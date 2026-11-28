@@ -115,7 +115,7 @@ class PalWelleX6NoteObstacleGateTest :
                 "pal/10-anforderungen-verriegelung-req" to NoteObstacleViolations(0, 0, 0),
                 "pal/11-anforderungen-druckhaltung-req" to NoteObstacleViolations(1, 0, 0),
                 "pal/12-anforderungen-einfrieren-erhitzer-req" to NoteObstacleViolations(0, 0, 0),
-                "pal/13-anforderungen-stoerung-schnittstellen-req" to NoteObstacleViolations(3, 0, 0),
+                "pal/13-anforderungen-stoerung-schnittstellen-req" to NoteObstacleViolations(1, 0, 0),
                 "pal/14-anforderungen-erhitzer-req" to NoteObstacleViolations(0, 0, 0),
                 "pal/15-anforderungen-stoerungen-req" to NoteObstacleViolations(0, 0, 0),
                 "pal/46-erhitzer-sicherheit-ibd" to NoteObstacleViolations(0, 0, 0),
@@ -242,8 +242,11 @@ class PalWelleX6NoteObstacleGateTest :
             check(rep.total.n1 <= 1) { "N1 ${rep.total.n1} > 1" }
         }
 
-        // Not applied (measured, red): a12-13 N1 = 1. The note is placed by the hint path (placement = BELOW), which this wave does not touch;
-        // the cause was not investigated further. Needs the PAL workspace.
+        // Not applied (measured, red): a12-13 N1 = 1. PAL wave Y6 diagnosis (master 9bf86959): the hint path is NOT the cause. preferredPlan
+        // (BELOW) already rejects every rectangle whose zone touches an edge and finds no free slot, so the fallback chain takes over:
+        // homePlan returns the strip slot with the fewest foreign edges (still 1), and the regular choosePlan search (tried as an
+        // experiment, then reverted) ends on a rectangle with 1 foreign edge as well. No candidate of the placer is edge-free, so a
+        // fix needs a wider candidate set (positions outside the strip and the usual candidates), not an extra check. Needs the PAL workspace.
         xtest("N1: no foreign edge runs through the hinted note a12-13 of Doc 13") {
             val svg = palSvg("13-anforderungen-stoerung-schnittstellen-req.md")!!
             check(NoteObstacleMetrics.report(svg).total.n1 == 0) { "N1 > 0" }

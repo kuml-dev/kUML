@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### PAL Welle Y6: diagnosis of the hinted note on an edge (Doc 13, no code change)
+
+- **Cause found (master 9bf86959, instrumented run, instrumentation not kept).** The assumption that `preferredPlan.accept` lacks an edge check is wrong: `hitsHardObstacle` already rejects every rectangle whose zone touches an `EDGE` or `ANCHOR_ROUTE` line. For a12-13 (`placement = BELOW`) `preferredPlan` finds no free slot (`hinted = null`), the fallback chain takes over, and `homePlan` returns the strip slot with the fewest foreign edges, which is still 1. W004 reports the hint as missed as before.
+- **Tried and reverted.** A fallback for hinted notes that also runs `choosePlan` and takes it with strictly fewer foreign edges: `choosePlan` ends above the anchor (y 202) with 1 foreign edge as well, so Doc 13 stayed at N1 = 1 and all 33 measured diagrams were byte-identical (SHA-256 against master). No candidate of the placer is edge-free; a fix needs a wider candidate set, not another check.
+- **Tests.** `PalWelleX6NoteObstacleGateTest`: baseline for pal/13 corrected from N1 = 3 to the measured 1, `xtest` comment updated with the cause. No behaviour change.
+
 ### PAL Welle Y5: lane-true note anchors and projection candidates for stage D (gated, Pareto)
 
 - **Measured (master 09f901e3, `PalWelleY5LeaderLaneGateTest`).** K2 = anchor line crosses a swimlane border that does not hold its anchor, K4 = anchor line crosses a foreign edge, L = leader length. Every other diagram (all vault examples, PAL 41/42/46/47, STM fixtures 52/56, PAL 46/55) is byte-identical.
