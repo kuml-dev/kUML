@@ -18,6 +18,9 @@ import kotlin.math.min
  *   frame closer than [GAP_PX] to a frame line.
  * - C3 the viewBox is wider than the non-note shapes plus 2 * 24 px, and the extra width is caused by a C1 note (the width is
  *   measured again without the C1 notes). Without a C1 note the extra width is only informative ([Report.extraPx], [Report.ratio]).
+ * - G1 (PAL Welle Y7) a node (never a note, never a frame) intersects a frame without lying completely inside it: it is inside the
+ *   frame although it is not a member, or a frame line cuts it. Touching a frame line exactly counts as crossing. Measured on the
+ *   SVG rectangles only; "every node whose rectangle meets the frame must be fully inside it" needs no baseline.
  */
 internal object C4FrameNoteMetrics {
     const val TITLE_INK_PX = 34f
@@ -41,12 +44,13 @@ internal object C4FrameNoteMetrics {
         val c1: Int,
         val c2: Int,
         val c3: Int,
+        val g1: Int,
         val extraPx: Double,
         val ratio: Double,
         val offenders: List<String>,
     ) {
         override fun toString(): String =
-            "C1=$c1 C2=$c2 C3=$c3 extraPx=${"%.1f".format(
+            "C1=$c1 C2=$c2 C3=$c3 G1=$g1 extraPx=${"%.1f".format(
                 java.util.Locale.ROOT,
                 extraPx,
             )} ratio=${"%.3f".format(java.util.Locale.ROOT, ratio)}"
@@ -223,7 +227,18 @@ internal object C4FrameNoteMetrics {
         val ratio = if (contentW > 0.0) vbW / contentW else 0.0
         val c3 = if (extra > 0.5 && c1Notes.isNotEmpty() && all != null && without != null && all.w > without.w + 0.5) 1 else 0
         if (c3 > 0) offenders += "C3"
-        return Report(c1, c2, c3, extra, ratio, offenders)
+        var g1 = 0
+        for (f in frames) {
+            val fr = f.rect
+            for ((id, r) in nodes) {
+                val meets = r.x <= fr.right && r.right >= fr.x && r.y <= fr.bottom && r.bottom >= fr.y
+                if (meets && !fr.contains(r, 0.0)) {
+                    g1++
+                    offenders += "G1:$id@${f.id}"
+                }
+            }
+        }
+        return Report(c1, c2, c3, g1, extra, ratio, offenders)
     }
 
     /**

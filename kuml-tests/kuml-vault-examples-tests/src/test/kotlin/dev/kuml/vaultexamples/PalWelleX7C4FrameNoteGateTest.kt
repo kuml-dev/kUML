@@ -209,6 +209,7 @@ class PalWelleX7C4FrameNoteGateTest :
                 "title keep-out differs"
             }
             check(C4FrameNoteMetrics.GAP_PX == dev.kuml.layout.bridge.note.C4NotePlacement.C4_FRAME_NOTE_GAP_PX) { "gap differs" }
+            check(C4FrameNoteMetrics.GAP_PX == dev.kuml.layout.bridge.note.C4NotePlacement.C4_FRAME_GROWTH_GAP_PX) { "growth gap differs" }
         }
 
         fun palSvg(name: String): String? {
@@ -235,17 +236,12 @@ class PalWelleX7C4FrameNoteGateTest :
             val rep = C4FrameNoteMetrics.measure(svg)
             check(rep.c1 + rep.c2 < 5) { "C1+C2 not below baseline: $rep ${rep.offenders}" }
             check(rep.c2 == 0) { "C2 > 0: ${rep.offenders}" }
+            check(rep.g1 == 0) { "G1 > 0: ${rep.offenders}" }
             check(C4FrameNoteMetrics.edgeHits(svg) == 0) { "edge through a note: ${C4FrameNoteMetrics.edgeHitNotes(svg)}" }
         }
 
-        // Not applied (measured, red): note a13e-36 stays outside (no slot inside the frame that its anchor line can reach by the
-        // placer's routing, C1 = 1) and the canvas is 12 px wider than the baseline of 548.7 px extra width (560.7 px) because the
-        // notes that straddled the frame line now keep 12 px clear of it. Fixing this needs frame growth (layout change).
-        xtest("X7: needs frame growth (layout change): Doc 36 has no C1 note and is not wider than the baseline") {
-            val svg = palSvg("36-container-c4.md")!!
-            val rep = C4FrameNoteMetrics.measure(svg)
-            check(rep.c1 == 0 && rep.extraPx <= 548.7 + 0.5) { "$rep ${rep.offenders}" }
-        }
+        // PAL Welle Y7: the former xtest "needs frame growth" is split into two tests in PalWelleY7C4FrameGrowthGateTest
+        // (no C1 note for doc 36 / not wider than the baseline), see there for the measured values.
 
         test("the detector is deterministic") {
             val svg = render(resource("/c4-x7/a-inside.kuml.kts"))!!

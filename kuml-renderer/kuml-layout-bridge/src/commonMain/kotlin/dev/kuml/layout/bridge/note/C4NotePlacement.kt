@@ -2,11 +2,17 @@ package dev.kuml.layout.bridge.note
 
 import dev.kuml.c4.model.C4Diagram
 import dev.kuml.c4.model.C4Model
+import dev.kuml.core.model.note.isHint
+import dev.kuml.layout.EdgeId
+import dev.kuml.layout.GroupId
+import dev.kuml.layout.GroupLayout
 import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.NodeId
 import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
+import kotlin.math.ceil
+import kotlin.math.max
 
 /**
  * Note placement for C4 diagrams. A note is shown when the diagram lists it in `noteIds` or when one of its
@@ -28,6 +34,15 @@ public object C4NotePlacement {
 
     /** PAL Welle X7: clear distance of a note inside a system boundary frame to the frame lines. */
     public const val C4_FRAME_NOTE_GAP_PX: Float = 12f
+
+    /**
+     * PAL Welle Y7: extra clear distance of a note that moves into a grown frame strip, on top of [C4_FRAME_NOTE_GAP_PX]. The shift
+     * of a growth side is the note size plus both gaps, rounded up to the 4 px grid. Equal to [C4_FRAME_NOTE_GAP_PX]; a separate
+     * constant so the detector test can name it.
+     */
+    public const val C4_FRAME_GROWTH_GAP_PX: Float = 12f
+
+    private const val GROWTH_GRID_PX: Float = 4f
 
     /** Places the notes of [model] that [diagram] shows; returns the layout unchanged when there are none. */
     public fun place(
@@ -125,26 +140,215 @@ public object C4NotePlacement {
         val labels = model.relationships.associate { it.id to listOfNotNull(it.label.takeIf { l -> l.isNotEmpty() }) }
         val obstacles = Sysml2NotePlacement.obstaclesOf(layout = layout, edgeLabels = { labels[it].orEmpty() })
         frameKeepOut(layout = layout, obstacles = obstacles)
-        val homes = frameHomes(model = model, inputs = inputs, layout = layout, resolver = resolver)
-        return NotePlacer.place(
-            layout = layout,
-            notes = inputs,
-            resolver = resolver,
-            obstacles = obstacles,
-            config =
-                config.let {
-                    if (homes.isEmpty()) {
-                        it
-                    } else {
-                        it.copy(
-                            noteHomes = homes,
-                            noteHomeClearance = C4_FRAME_NOTE_GAP_PX,
-                            noteHomeMaxCandidates = C4_FRAME_HOME_MAX_CANDIDATES,
-                            edgeClearance = C4_FRAME_NOTE_GAP_PX,
-                        )
-                    }
-                },
+        val frameHomes = frameHomes(model = model, inputs = inputs, layout = layout, resolver = resolver)
+        val homes = frameHomes.mapValues { it.value.home }
+        val placeConfig =
+            config.let {
+                if (homes.isEmpty()) {
+                    it
+                } else {
+                    it.copy(
+                        noteHomes = homes,
+                        noteHomeClearance = C4_FRAME_NOTE_GAP_PX,
+                        noteHomeMaxCandidates = C4_FRAME_HOME_MAX_CANDIDATES,
+                        edgeClearance = C4_FRAME_NOTE_GAP_PX,
+                    )
+                }
+            }
+        val first =
+            NotePlacer.place(
+                layout = layout,
+                notes = inputs,
+                resolver = resolver,
+                obstacles = obstacles,
+                config = placeConfig,
+            )
+        if (frameHomes.isEmpty()) return first
+        return growFrames(
+            model = model,
+            first = first,
+            inputs = inputs,
+            frameHomes = frameHomes,
+            placeConfig = placeConfig,
+            labels = labels,
         )
+    }
+
+    /** PAL Welle Y7: the side of a frame a note strip may be added to (never the top: the title stays put). */
+    private enum class GrowSide { RIGHT, BOTTOM, LEFT }
+
+    /** PAL Welle Y7: a note whose frame has to grow on [side] by [shift] px. */
+    private class GrowPlan(
+        val input: NotePlacementInput,
+        val frameId: GroupId,
+        val side: GrowSide,
+        val shift: Float,
+    )
+
+    /**
+     * PAL Welle Y7: a note whose anchors are all members of a system boundary frame but that the first pass had to put outside
+     * (no slot inside that its anchor line can reach) makes the frame grow by one note strip on one side, never the top, and is
+     * placed there in a second pass. Everything else stays pinned (all other notes are nodes of the layout of the second pass).
+     * The nearest side (distance of the centre of the first anchor to the frame line; ties RIGHT, BOTTOM, LEFT) is tried first;
+     * a side whose strip, plus a keep-out of [C4_FRAME_GROWTH_GAP_PX] beyond the new line, touches a node, a group or a note
+     * outside the old frame is skipped (no cascade, no moving neighbours). Without trigger, with every side blocked or when the
+     * second pass does not put every note into its strip, [first] is returned unchanged (same object).
+     */
+    private fun growFrames(
+        model: C4Model,
+        first: NotePlacementResult,
+        inputs: List<NotePlacementInput>,
+        frameHomes: Map<String, FrameHome>,
+        placeConfig: NotePlacementConfig,
+        labels: Map<String, List<String>>,
+    ): NotePlacementResult {
+        val firstLayout = first.layout
+        val triggers =
+            inputs.filter { n ->
+                val home = frameHomes[n.noteId] ?: return@filter false
+                val frame = firstLayout.groups[home.frameId]?.bounds ?: return@filter false
+                val rect = firstLayout.nodes[NodeId(n.noteId)]?.bounds ?: return@filter false
+                n.placement?.isHint() != true && !rect.intersects(frame)
+            }
+        if (triggers.isEmpty()) return first
+        val triggerIds = triggers.map { it.noteId }.toSet()
+        val grown = LinkedHashMap<GroupId, MutableMap<GrowSide, Float>>()
+        val plans = mutableListOf<GrowPlan>()
+        for (n in triggers) {
+            val home = frameHomes.getValue(n.noteId)
+            val frame = firstLayout.groups.getValue(home.frameId).bounds
+            val anchor =
+                n.anchors
+                    .firstNotNullOfOrNull { firstLayout.nodes[NodeId(it.targetId)]?.bounds }
+                    ?: continue
+            val size =
+                DefaultNoteMeasure.measure(body = n.body, maxWidth = placeConfig.maxNoteWidth, kind = n.kind)
+            val cx = anchor.left + anchor.size.width / 2f
+            val cy = anchor.top + anchor.size.height / 2f
+            val order =
+                listOf(
+                    GrowSide.RIGHT to frame.right - cx,
+                    GrowSide.BOTTOM to frame.bottom - cy,
+                    GrowSide.LEFT to cx - frame.left,
+                ).sortedBy { it.second }.map { it.first }
+            for (side in order) {
+                val dim = if (side == GrowSide.BOTTOM) size.height else size.width
+                val shift = ceil((dim + C4_FRAME_NOTE_GAP_PX + C4_FRAME_GROWTH_GAP_PX) / GROWTH_GRID_PX) * GROWTH_GRID_PX
+                val merged = max(shift, grown[home.frameId]?.get(side) ?: 0f)
+                val strip = growthStrip(frame = frame, side = side, shift = merged)
+                val blocked =
+                    firstLayout.nodes.any { (id, node) ->
+                        id.value !in triggerIds &&
+                            !contains(outer = frame, r = node.bounds) &&
+                            node.bounds.intersects(strip)
+                    } ||
+                        firstLayout.groups.any { (id, g) -> id != home.frameId && g.bounds.intersects(strip) }
+                if (blocked) continue
+                grown.getOrPut(home.frameId) { LinkedHashMap() }[side] = merged
+                plans += GrowPlan(input = n, frameId = home.frameId, side = side, shift = shift)
+                break
+            }
+        }
+        if (plans.isEmpty()) return first
+
+        val planned = plans.map { it.input.noteId }.toSet()
+        val newBounds =
+            grown.mapValues { (id, sides) ->
+                val f = firstLayout.groups.getValue(id).bounds
+                val l = sides[GrowSide.LEFT] ?: 0f
+                val r = sides[GrowSide.RIGHT] ?: 0f
+                val b = sides[GrowSide.BOTTOM] ?: 0f
+                Rect(origin = Point(x = f.left - l, y = f.top), size = Size(width = f.size.width + l + r, height = f.size.height + b))
+            }
+        val removedEdges = plans.flatMap { p -> p.input.anchors.map { EdgeId(it.linkId) } }.toSet()
+        val layout2 =
+            firstLayout.copy(
+                nodes = firstLayout.nodes.filterKeys { it.value !in planned },
+                edges = firstLayout.edges.filterKeys { it !in removedEdges },
+                groups =
+                    firstLayout.groups.mapValues { (id, g) ->
+                        newBounds[id]?.let { GroupLayout(bounds = it) } ?: g
+                    },
+            )
+        val homes2 = LinkedHashMap<String, Rect>()
+        for (p in plans) {
+            val old = firstLayout.groups.getValue(p.frameId).bounds
+            val nb = newBounds.getValue(p.frameId)
+            val g = C4_FRAME_NOTE_GAP_PX
+            val top = nb.top + C4_FRAME_TITLE_KEEP_OUT_PX - 12f
+            homes2[p.input.noteId] =
+                when (p.side) {
+                    GrowSide.BOTTOM ->
+                        Rect(
+                            origin = Point(x = nb.left + g, y = old.bottom - 12f),
+                            size = Size(width = nb.size.width - 2f * g, height = nb.bottom - g - (old.bottom - 12f)),
+                        )
+                    GrowSide.LEFT ->
+                        Rect(
+                            origin = Point(x = nb.left + g, y = top),
+                            size = Size(width = old.left - (nb.left + g), height = nb.bottom - g - top),
+                        )
+                    GrowSide.RIGHT ->
+                        Rect(
+                            origin = Point(x = old.right, y = top),
+                            size = Size(width = nb.right - g - old.right, height = nb.bottom - g - top),
+                        )
+                }
+        }
+        val resolver2 = AnchorGeometryResolver(layout = layout2)
+        val obstacles2 = Sysml2NotePlacement.obstaclesOf(layout = layout2, edgeLabels = { labels[it].orEmpty() })
+        frameKeepOut(layout = layout2, obstacles = obstacles2)
+        val second =
+            NotePlacer.place(
+                layout = layout2,
+                notes = plans.map { it.input },
+                resolver = resolver2,
+                obstacles = obstacles2,
+                config = placeConfig.copy(noteHomes = homes2),
+            )
+        val g = C4_FRAME_NOTE_GAP_PX
+        for (p in plans) {
+            val rect = second.layout.nodes[NodeId(p.input.noteId)]?.bounds ?: return first
+            val frame = second.layout.groups[p.frameId]?.bounds ?: return first
+            val inside =
+                rect.left >= frame.left + g - 0.01f &&
+                    rect.right <= frame.right - g + 0.01f &&
+                    rect.top >= frame.top + g - 0.01f &&
+                    rect.bottom <= frame.bottom - g + 0.01f
+            if (!inside) return first
+        }
+        return second.copy(
+            unresolved = first.unresolved.filter { it.noteId !in planned } + second.unresolved,
+            truncated = first.truncated.filter { it !in planned } + second.truncated,
+            dx = first.dx + second.dx,
+            dy = first.dy + second.dy,
+            degraded = first.degraded.filter { it !in planned } + second.degraded,
+            crossings = first.crossings + second.crossings,
+            hintNotHonoured = first.hintNotHonoured.filter { it.noteId !in planned } + second.hintNotHonoured,
+        )
+    }
+
+    private fun contains(
+        outer: Rect,
+        r: Rect,
+    ): Boolean = r.left >= outer.left && r.right <= outer.right && r.top >= outer.top && r.bottom <= outer.bottom
+
+    /** PAL Welle Y7: the area a growth of [frame] on [side] by [shift] adds, plus [C4_FRAME_GROWTH_GAP_PX] beyond the new line. */
+    private fun growthStrip(
+        frame: Rect,
+        side: GrowSide,
+        shift: Float,
+    ): Rect {
+        val reach = shift + C4_FRAME_GROWTH_GAP_PX
+        return when (side) {
+            GrowSide.BOTTOM -> Rect(origin = Point(x = frame.left, y = frame.bottom), size = Size(width = frame.size.width, height = reach))
+            GrowSide.LEFT ->
+                Rect(
+                    origin = Point(x = frame.left - reach, y = frame.top),
+                    size = Size(width = reach, height = frame.size.height),
+                )
+            GrowSide.RIGHT -> Rect(origin = Point(x = frame.right, y = frame.top), size = Size(width = reach, height = frame.size.height))
+        }
     }
 
     /**
@@ -186,11 +390,11 @@ public object C4NotePlacement {
         inputs: List<NotePlacementInput>,
         layout: LayoutResult,
         resolver: AnchorGeometryResolver,
-    ): Map<String, Rect> {
+    ): Map<String, FrameHome> {
         if (layout.groups.isEmpty()) return emptyMap()
         val g = C4_FRAME_NOTE_GAP_PX
         val top = C4_FRAME_TITLE_KEEP_OUT_PX - 12f
-        val out = LinkedHashMap<String, Rect>()
+        val out = LinkedHashMap<String, FrameHome>()
         for (n in inputs) {
             val targets =
                 model.noteLinks
@@ -198,20 +402,32 @@ public object C4NotePlacement {
                     .map { it.targetId }
                     .filter { resolver.canResolve(it) }
             if (targets.isEmpty()) continue
-            val frame =
-                layout.groups.values.map { it.bounds }.firstOrNull { f ->
+            val frameEntry =
+                layout.groups.entries.firstOrNull { (_, group) ->
+                    val f = group.bounds
                     targets.all { t ->
                         val b = layout.nodes[NodeId(t)]?.bounds ?: return@all false
                         b.left >= f.left && b.right <= f.right && b.top >= f.top && b.bottom <= f.bottom
                     }
                 } ?: continue
+            val frame = frameEntry.value.bounds
             val w = frame.size.width - 2f * g
             val h = frame.size.height - top - g
             if (w <= 0f || h <= 0f) continue
-            out[n.noteId] = Rect(origin = Point(x = frame.left + g, y = frame.top + top), size = Size(width = w, height = h))
+            out[n.noteId] =
+                FrameHome(
+                    frameId = frameEntry.key,
+                    home = Rect(origin = Point(x = frame.left + g, y = frame.top + top), size = Size(width = w, height = h)),
+                )
         }
         return out
     }
+
+    /** PAL Welle Y7: the area for a note inside its frame, and the frame it belongs to. */
+    private class FrameHome(
+        val frameId: GroupId,
+        val home: Rect,
+    )
 
     /** Warnings (`KUML-NOTE-W001`) for note anchors of [model] that name no element or relationship. */
     public fun unknownAnchors(model: C4Model): List<Pair<String, String>> {

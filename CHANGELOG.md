@@ -6,6 +6,22 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### PAL Welle Y7: C4 frame grows for a member note without an inside slot (measured first)
+
+- **Measured (master a5dcafb8, `PalWelleX7C4FrameNoteGateTest`, PAL doc 36).** C1 = 1 (a13e-36 outside the frame although its anchor is a member), C2 = 0, C3 = 1, extraPx = 560.7, edgeHits = 0. The note found no slot inside the frame that its anchor line can reach (member nodes 20 px from the frame lines), so the placer put it outside. a2e-36 had the same cause and lay below the frame as well (the detector does not count it as C1 because no straight-line slot exists).
+- **Rule (`C4NotePlacement`).** A note whose anchors are all members of a system boundary frame, without a placement hint, that the first pass placed strictly outside the frame makes the frame grow by one note strip on one side, never the top (the title stays put). Side order: ascending distance of the centre of the first anchor to the frame line, ties RIGHT, BOTTOM, LEFT. Shift = note size (width for left/right, height for bottom) + 12 + 12 px (`C4_FRAME_NOTE_GAP_PX`, `C4_FRAME_GROWTH_GAP_PX`), rounded up to the 4 px grid. Notes on the same frame and side share one strip of the largest shift. A side is skipped when its strip plus a 12 px keep-out beyond the new line touches a node, a group or a note outside the old frame (no cascade, no moving neighbours); with every side blocked, or when the second pass does not put each note inside its strip with 12 px clearance, the first-pass result is returned unchanged. The second pass places only the moved notes; every other node, edge and note is pinned. The canvas follows through the existing content-box refit.
+- **Result.**
+
+| Diagram | Before (master) | After |
+|---|---|---|
+| PAL 36 | C1 = 1, C2 = 0, C3 = 1, G1 = 0, extraPx = 560.7, SVG 1900.5 x 991.5 | C1 = 0, C2 = 0, C3 = 0, G1 = 0, extraPx = 292.3, SVG 1632.1 x 912, edgeHits = 0 (a13e-36 and a2e-36 share one bottom strip, frame 748 to 864 px high) |
+| X7 fixture a (`c4-x7/a-inside`) | three of four notes outside the frame, extraPx = 580.5, SVG 1162 x 757 | all four notes inside the frame, 12 px clear, extraPx = 0.0, SVG 845.5 x 845 |
+
+- **Byte identity.** Of the 734 SVGs of the vault examples module (all vault examples, X7 inputs, PAL documents, all gate fixtures) 732 have the same SHA-256 as on master; only the two rows above changed. PAL 35 and the other X7 inputs are byte-identical. The grow code runs only when a trigger note exists, otherwise the first-pass result is returned as the same object.
+- **New detector G1** (`C4FrameNoteMetrics`): a node (no note, no frame) that meets a frame without lying completely inside it; touching a frame line counts. G1 = 0 for every X7 input.
+- **Tests.** The X7 `xtest` is split into two active tests in the new `PalWelleY7C4FrameGrowthGateTest` (doc 36: no C1, C2, G1 and no edge through a note; not wider than the baseline of 548.7 px, now 292.3 px), plus the byte-identity test against recorded SHA-256 hashes (local only, the SVG text depends on the font metrics), a fixture a test and the G1 self-test. `C4FrameGrowthTest` (layout bridge, runs on CI) covers the nearest side, the tie order, a blocked side falling to the next, all sides blocked, the shared strip, hinted note, non-member anchor, no trigger and unchanged neighbours. The detector and placer constants are checked by the existing equality test (now including the growth gap).
+- **Stays as it is.** No top growth, no symmetric growth, no moving of neighbours, hinted notes are not grown for, `note at` in the DSL stays deferred, the 12 px of X7 remain. `NotePlacer` is untouched.
+
 ### PAL Welle Y6: diagnosis of the hinted note on an edge (Doc 13, no code change)
 
 - **Cause found (master 9bf86959, instrumented run, instrumentation not kept).** The assumption that `preferredPlan.accept` lacks an edge check is wrong: `hitsHardObstacle` already rejects every rectangle whose zone touches an `EDGE` or `ANCHOR_ROUTE` line. For a12-13 (`placement = BELOW`) `preferredPlan` finds no free slot (`hinted = null`), the fallback chain takes over, and `homePlan` returns the strip slot with the fewest foreign edges, which is still 1. W004 reports the hint as missed as before.
