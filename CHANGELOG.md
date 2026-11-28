@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### PAL Welle Y8: diagnosis of widened hint-side candidates for the hinted note a12-13 (no code change)
+
+- **Measured (master d524de95, instrumented run of `PalWelleX6NoteObstacleGateTest`, instrumentation not kept).** Baseline: 33 diagrams with notes measured, 734 SVGs in the vault examples module; PAL doc 13 N1 = 1 (a12-13, `placement = BELOW`, winner at y 506, 1 foreign edge), PAL doc 11 N1 = 0.
+- **Experiment.** A `widenHinted` step between the first plan and `improveByLanes` for a hinted note whose strict search found no slot: rectangles only on the wished side, 12 to 48 px away from the anchors' box in 4 px steps, in each ring centred first and then shifted alternately to both sides while the note still overlaps the box along the axis, with a new edge-tolerant hard check (`hitsHardObstacleIgnoringEdges`) and a Pareto filter (fewer foreign edges, anchor lines at most 1 px longer, K1/K2/K4 not higher, drawing not larger).
+- **Result.** Candidates tried: 1130 (10 rings of 113). Minimum edge count reached: none, because every candidate was rejected before the edge count. Most frequent (here only) exclusion reason: `overlapsNote` 1130 of 1130, i.e. a part box, keep-out area or already placed note lies under every rectangle on the BELOW side within 48 px and across the whole range that still overlaps the anchor box. Length, extent, K and routing rules were never reached.
+- **Decision.** Per the abort rule the code was not kept: `NotePlacer` and `ObstacleIndex` are unchanged, all 734 SVGs are byte-identical by construction. The wider candidate set cannot help on the hint side; a fix would have to move or resize the neighbouring boxes (layout), widen the distance beyond 48 px (the note then lies far from its anchor) or accept the mirrored side (rejected: Jobs/Raskin, the hint is a promise).
+- **Tests.** `PalWelleX6NoteObstacleGateTest`: the disabled test for a12-13 carries the measured values in its comment. No behaviour change.
+
 ### PAL Welle Y7: C4 frame grows for a member note without an inside slot (measured first)
 
 - **Measured (master a5dcafb8, `PalWelleX7C4FrameNoteGateTest`, PAL doc 36).** C1 = 1 (a13e-36 outside the frame although its anchor is a member), C2 = 0, C3 = 1, extraPx = 560.7, edgeHits = 0. The note found no slot inside the frame that its anchor line can reach (member nodes 20 px from the frame lines), so the placer put it outside. a2e-36 had the same cause and lay below the frame as well (the detector does not count it as C1 because no straight-line slot exists).

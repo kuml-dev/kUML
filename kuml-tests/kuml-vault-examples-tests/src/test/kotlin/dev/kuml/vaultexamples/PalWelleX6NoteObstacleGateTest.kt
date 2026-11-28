@@ -247,6 +247,11 @@ class PalWelleX6NoteObstacleGateTest :
         // homePlan returns the strip slot with the fewest foreign edges (still 1), and the regular choosePlan search (tried as an
         // experiment, then reverted) ends on a rectangle with 1 foreign edge as well. No candidate of the placer is edge-free, so a
         // fix needs a wider candidate set (positions outside the strip and the usual candidates), not an extra check. Needs the PAL workspace.
+        //
+        // PAL wave Y8 (master d524de95), the wider hint-side candidate set was measured and NOT adopted: 1130 rectangles on the BELOW side
+        // (12 to 48 px below the anchor box, 4 px grid, every shift that still overlaps the box along x, 10 rings of 113) were tried for a12-13
+        // (winner y 506, box y 168 to 298, 1 foreign edge). All 1130 are rejected by `overlapsNote` (a part box or a placed note under the
+        // rectangle), none reaches the edge count, so a wider search on the hint side cannot find an edge-free slot. Still disabled.
         xtest("N1: no foreign edge runs through the hinted note a12-13 of Doc 13") {
             val svg = palSvg("13-anforderungen-stoerung-schnittstellen-req.md")!!
             check(NoteObstacleMetrics.report(svg).total.n1 == 0) { "N1 > 0" }
