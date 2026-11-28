@@ -157,4 +157,68 @@ class EdgeLabelGapGateTest :
             val edges = mapOf("a" to line(0f, 100f, 300f, 100f), "b" to line(0f, 112f, 300f, 112f), "c" to line(0f, 124f, 300f, 124f))
             plan(edges, gate = true) shouldBe plan(edges, gate = true)
         }
+
+        // PAL Welle Y9: the candidate sets beyond the Y2 window (diagnosis only; no repair step is wired in).
+        fun req9(pts: List<Point>) = LabelRequest(id = "l", role = LabelRole.EDGE_CENTER, ownerId = "o", size = size, polyline = pts)
+
+        val straight = listOf(Point(0f, 100f), Point(300f, 100f))
+        val corner = listOf(Point(0f, 0f), Point(200f, 0f), Point(200f, 200f))
+
+        test("Y9: the along-line candidates keep the arrowhead margin to both line ends") {
+            val cands = StmEdgeGapRepair.y9AlongCandidates(req = req9(straight))
+            cands.isNotEmpty() shouldBe true
+            val margin = size.width / 2f + StmEdgeGapRepair.Y9_EDGE_MARGIN_PX
+            for (c in cands) {
+                val cx = c.rect.origin.x + c.rect.size.width / 2f
+                (cx >= margin - 0.01f && cx <= 300f - margin + 0.01f) shouldBe true
+            }
+        }
+
+        test("Y9: the elbow candidate of a right angle sits on the outer diagonal, 6 to 16 px from the line") {
+            val cands = StmEdgeGapRepair.y9ElbowCandidates(req = req9(corner))
+            cands.size shouldBe StmEdgeGapRepair.Y9_OFFSETS.size
+            for (c in cands) {
+                val cx = c.rect.origin.x + c.rect.size.width / 2f
+                val cy = c.rect.origin.y + c.rect.size.height / 2f
+                (cx > 200f && cy < 0f) shouldBe true
+                val d = LabelPlacer.rectDistanceToPolyline(r = c.rect, pts = corner)
+                d shouldBeGreaterThanOrEqual 5.99f
+                d shouldBeLessThanOrEqual 15f
+            }
+        }
+
+        test("Y9: candidates are deterministic, capped, contain the 12 px offset and not 16 px") {
+            val a = StmEdgeGapRepair.y9Candidates(req = req9(corner))
+            val b = StmEdgeGapRepair.y9Candidates(req = req9(corner))
+            a.map { it.rect to it.segment } shouldBe b.map { it.rect to it.segment }
+            (a.size <= StmEdgeGapRepair.Y9_MAX_CANDIDATES) shouldBe true
+            StmEdgeGapRepair.Y9_OFFSETS.contains(12f) shouldBe true
+            StmEdgeGapRepair.Y9_OFFSETS.contains(16f) shouldBe false
+        }
+
+        test("Y9: degenerate lines give no elbow candidate and no crash") {
+            StmEdgeGapRepair.y9ElbowCandidates(req = req9(listOf(Point(0f, 0f), Point(0f, 0f)))) shouldBe emptyList()
+            StmEdgeGapRepair.y9ElbowCandidates(req = req9(listOf(Point(0f, 0f), Point(100f, 0f), Point(200f, 0f)))) shouldBe emptyList()
+            StmEdgeGapRepair.y9ElbowCandidates(req = req9(listOf(Point(0f, 0f), Point(10f, 0f), Point(10f, 10f)))) shouldBe emptyList()
+            StmEdgeGapRepair.y9AlongCandidates(req = req9(listOf(Point(5f, 5f), Point(5f, 5f)))) shouldBe emptyList()
+            StmEdgeGapRepair.y9Candidates(req = req9(emptyList())) shouldBe emptyList()
+        }
+
+        test("Y9: a label that Y2 cannot place stays untouched, the plan is the same instance (no repair step beyond Y2)") {
+            val edges = mapOf("a" to line(0f, 100f, 300f, 100f))
+            val nodes = mapOf("above" to Rect(Point(-200f, 40f), Size(700f, 59f)), "below" to Rect(Point(-200f, 101f), Size(700f, 60f)))
+            val plan0 =
+                Sysml2LabelPlanResult(
+                    labels = mapOf("a" to PlacedLabel(rect = rectAt(x = 120f, y = 103f), onLine = false)),
+                    lines = mapOf("a" to listOf("label")),
+                )
+            val ctx = ctxOf(edges, nodes)
+            StmEdgeGapRepair.repair(
+                plan = plan0,
+                requests = ctx.requests,
+                base = ctx.buildIndex(),
+                polys = polysOf(edges),
+            ) shouldBeSameInstanceAs
+                plan0
+        }
     })

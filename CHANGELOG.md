@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### PAL Welle Y9: diagnosis of the 8 remaining E1 labels (no repair code added)
+
+- **Measured (master df8fa9e1, `PalWelleY2EdgeLabelRepairGateTest`, clean build, no cache).** The 8 labels left after Y2 are unchanged: Doc 51 x3 (d = 0.6, 3.0, 3.0), Doc 50 x1 (d = 0.0), Doc 53 x1 (d = 3.7), Doc 58 x3 (d = 3.0, 3.0, 0.0), total E1 = 8, E2 = E3 = 0.
+- **Levers tried (diagnosis only, DEBUG log `PAL-Y9 edge-gap`).** L1: positions along the whole line (64 steps, up to 0.5 of the length either side of the middle, offsets 6/8/10/14) with an arrowhead and node-border margin to both line ends (half the label extent along the line plus 8 px). L2: corner candidates on the outer bisector of each inner vertex (walked out until the rectangle is 6/8/10/14 px from the line; corners whose two segments are shorter than twice the margin and straight vertices are skipped). L3: L1 and L2 with the 12 px offset only. All three use the same band test (6 to 16 px) and the same hard-rule check as Y2 plus a rectangle-versus-every-edge crossing test.
+- **Result.** L1, L2 and L3 find no free in-band position for any of the 8 labels (130 to 940 in-band candidates each, all blocked by foreign edges, nodes or other labels). Opposite-side placement was already covered by Y2. The margin at the line ends makes L1 a subset of the Y2 window except for the 12 px offset, which does not free any position either. All 8 stay geometrically blocked: foreign edges (Doc 51, Doc 50), nodes (Doc 53 Voralarm and Sicherheitsabschaltung, Doc 58 a1-58/a1e-58), and in Doc 58 T49a/T50a a mix of node, foreign edge T52a and the other label.
+- **Not done on purpose.** Moving blocking labels or moving label pairs (Doc 58 T49a/T50a block each other, but not exclusively: a node and edge T52a also block) was not attempted; it is a candidate for a later wave.
+- **Decision.** Per the abort rule no step was added to `StmEdgeGapRepair.repair`. All 96 vault and fixture SVGs hash identically to master (gate with `KUML_EDGEGAP_Y2_BASELINE_HASHES`). What stays: the candidate generators `y9AlongCandidates`, `y9ElbowCandidates`, `y9Candidates` and the diagnosis log, plus unit tests (`EdgeLabelGapGateTest`) and a log assertion in `PalWelleY2EdgeLabelRepairGateTest`.
+
 ### PAL Welle Y8: diagnosis of widened hint-side candidates for the hinted note a12-13 (no code change)
 
 - **Measured (master d524de95, instrumented run of `PalWelleX6NoteObstacleGateTest`, instrumentation not kept).** Baseline: 33 diagrams with notes measured, 734 SVGs in the vault examples module; PAL doc 13 N1 = 1 (a12-13, `placement = BELOW`, winner at y 506, 1 foreign edge), PAL doc 11 N1 = 0.

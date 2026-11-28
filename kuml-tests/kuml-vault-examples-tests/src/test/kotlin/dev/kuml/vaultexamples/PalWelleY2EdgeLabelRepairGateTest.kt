@@ -125,7 +125,7 @@ class PalWelleY2EdgeLabelRepairGateTest :
         }
 
         // The geometric minimum of what is left after Y2 (E1, measured on the SVG). Disabled on purpose: each body states the goal (d >= 5.5 px)
-        // and is red today; the blocker is what the `PAL-Y2 edge-gap` debug log reports for the label.
+        // and is red today (PAL Y9 confirmed: along-line beyond the Y2 window, corner bisector and 12 px offset find no free in-band position for any of them); the blocker is what the `PAL-Y2 edge-gap` debug log reports for the label.
         xtest(
             "Doc 51 Regelbetrieb::Beide Türen offen: d=0.6 px, no in-band position free: foreign edges Wartezeit::Regelbetrieb and Regelbetrieb::Tür Mixing offen (geometric minimum)",
         ) {
@@ -175,6 +175,12 @@ class PalWelleY2EdgeLabelRepairGateTest :
             val lines = app.list.map { it.formattedMessage }.filter { it.startsWith("PAL-Y2 edge-gap") }
             lines.forEach { println("[y2-log] $it") }
             lines.none { it.any { ch -> ch.isISOControl() } } shouldBe true
+            val y9 = app.list.map { it.formattedMessage }.filter { it.startsWith("PAL-Y9 edge-gap") }
+            y9.forEach { println("[y9-log] $it") }
+            y9.isNotEmpty() shouldBe true
+            y9.none { it.any { ch -> ch.isISOControl() } } shouldBe true
+            // Y9 diagnosis: no lever (along the line, corner, 12 px) offers a free in-band position for any remaining label.
+            y9.all { it.contains("L1=none L2=none L3=none") } shouldBe true
         }
     }) {
     companion object {
