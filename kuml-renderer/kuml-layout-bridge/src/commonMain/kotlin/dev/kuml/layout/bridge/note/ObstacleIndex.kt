@@ -577,3 +577,50 @@ public class ObstacleIndex {
         const val PART_GAP_PENALTY: Float = 100_000f
     }
 }
+
+/** Tolerance (px) of the owner test in [laneBorderCrossings]; mirrors the swimlane check of the measuring detector. */
+internal const val LANE_OWNER_MARGIN: Float = 1.5f
+
+/**
+ * PAL Welle Y5: number of swimlanes whose border the polyline [pts] (an anchor line, note end first) crosses although they do
+ * not hold [anchorRep]: a lane that contains the anchor point (grown by [margin]) is skipped, every other lane counts at most
+ * once, however often the line touches its border. Touching counts, collinear contact does not (like the K2 detector).
+ */
+internal fun laneBorderCrossings(
+    pts: List<Point>,
+    anchorRep: Point,
+    lanes: List<LaneRect>,
+    margin: Float = LANE_OWNER_MARGIN,
+): Int {
+    var n = 0
+    for (lane in lanes) {
+        val r = lane.rect
+        if (anchorRep.x > r.left - margin &&
+            anchorRep.x < r.right + margin &&
+            anchorRep.y > r.top - margin &&
+            anchorRep.y < r.bottom + margin
+        ) {
+            continue
+        }
+        if (rectEdges(r).any { (c, d) -> (0 until pts.size - 1).any { segmentsTouch(a = pts[it], b = pts[it + 1], c = c, d = d) } }) n++
+    }
+    return n
+}
+
+/** Closed segment intersection; parallel segments (also collinear ones) do not intersect. */
+private fun segmentsTouch(
+    a: Point,
+    b: Point,
+    c: Point,
+    d: Point,
+): Boolean {
+    val rx = b.x - a.x
+    val ry = b.y - a.y
+    val sx = d.x - c.x
+    val sy = d.y - c.y
+    val den = rx * sy - ry * sx
+    if (kotlin.math.abs(den) < 1e-6f) return false
+    val t = ((c.x - a.x) * sy - (c.y - a.y) * sx) / den
+    val u = ((c.x - a.x) * ry - (c.y - a.y) * rx) / den
+    return t >= 0f && t <= 1f && u >= 0f && u <= 1f
+}

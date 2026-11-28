@@ -6,6 +6,19 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### PAL Welle Y5: lane-true note anchors and projection candidates for stage D (gated, Pareto)
+
+- **Measured (master 09f901e3, `PalWelleY5LeaderLaneGateTest`).** K2 = anchor line crosses a swimlane border that does not hold its anchor, K4 = anchor line crosses a foreign edge, L = leader length. Every other diagram (all vault examples, PAL 41/42/46/47, STM fixtures 52/56, PAL 46/55) is byte-identical.
+
+| Diagram | Before | After |
+|---|---|---|
+| PAL 62 (activity with swimlanes) | K2 = 2 (a5e-62, r23-62), L 821.9 | K2 = 1 (r23-62), L 630.9; a5e-62 now runs straight to its anchor along the lane |
+| STM 50 / 51 / 53 / 54 / 57 / 58 | K4 = 4 / 3 / 1 / 1 / 2 / 9 (sum 20) | unchanged (sum 20) |
+
+- **Mechanism.** `NotePlacer.improveByLanes` (lane mode only, no-op without lanes or when K2 is already 0) tries up to six rectangles at the two ends of the anchor's lane, outside the union of all lanes (`laneOuterGap`), in line with the anchor, so the anchor line runs along the lane. Hard rules: free of notes and nodes, clearance rule, lane invariant, a wished `ABOVE`/`BELOW` side stays honoured, a note inside its home lane is left alone, the line may be at most `2.0 * baseline + 48 px` long, and the drawing may only grow along the lane axis by the note's extent plus twice the outer gap. A candidate is taken only when its leader cost `LeaderCost(k1, k2, k4)` is Pareto better than the winner's (`ObstacleIndex.laneBorderCrossings` mirrors the K2 detector). Stage D (`improveByCrossings`) additionally tries projection rectangles (`projectionRects`: note centred on the anchor, 24 px outside each side of the content, at most 16, never growing the drawing); they are appended after the old candidates, accepted only with strictly fewer foreign edge crossings and a Pareto better cost, and may be up to `2.0 * baseline + 48 px` long.
+- **Gate.** Per diagram every K component is at most the baseline of master 09f901e3; a changed SVG must be Pareto strictly better with L at most `2.0 * baseline + 48 px` per leader; a diagram whose baseline is all zero must stay byte-identical.
+- **Rest.** PAL 62 K2 = 1: r23-62 (hint `ABOVE`, anchor in the middle of a lane) would need a 230 px line to the top lane end, the length limit is 198 px. STM K4 sum 20: the projection rectangles that stay inside the current extent lie on other notes or are not routable, the others would grow the drawing; the geometric minimum of the current layouts stands.
+
 ### PAL Welle Y4: note room for ABOVE/BELOW hints in the IBD layout (gated)
 
 - **Measured (master f8e0b7b2, `PalWelleY4NoteRoomGateTest`).** Every IBD input rendered twice in one JVM, gate off (the layout as before) and gate on. H1 = honoured ABOVE/BELOW hints, H2 = width added by hinted notes (px), area = image width times height.

@@ -456,7 +456,7 @@ public object NotePlacer {
                             budget = budget,
                         )
                 }
-            val plan =
+            val firstPlan =
                 hinted
                     ?: homePlan(
                         noteId = note.noteId,
@@ -475,6 +475,19 @@ public object NotePlacer {
                         config = config,
                         budget = budget,
                     )
+            // PAL Welle Y5: lane mode only (a no-op without lanes): lane-true rectangle at an end of the anchor's lane.
+            val plan =
+                improveByLanes(
+                    winner = firstPlan,
+                    anchors = resolved,
+                    size = size,
+                    extent = extent,
+                    hint = hint,
+                    home = home,
+                    obstacles = obstacles,
+                    config = config,
+                    budget = budget,
+                ) ?: firstPlan
             if (hint != null && confined == null) {
                 val box = anchorsBox(resolved)
                 // Exactly one miss per note: the out-of-lane variant replaces the plain hint miss.
@@ -1190,6 +1203,91 @@ public object NotePlacer {
     }
 
     /**
+     * PAL Welle Y5, lane mode only: when the winner's anchor lines cross a swimlane border that does not hold their anchor (K2),
+     * tries note rectangles at the two ends of the anchor's lane, outside the union of all lanes ([NotePlacementConfig.laneOuterGap]
+     * away), in line with the anchor, so the anchor line runs along the lane. A candidate is taken only when its leader cost is
+     * Pareto better ([paretoBetter]) than the winner's; it must be routed, keep the hard note rules, hit no node, note or label,
+     * stay within [LANE_LENGTH_FACTOR] times the winner's line length plus [ANCHOR_LENGTH_SLACK_PX], and the drawing may only
+     * grow along the lane axis, by at most the note's extent plus twice the outer gap. Otherwise null (the winner stays).
+     */
+    private fun improveByLanes(
+        winner: Plan,
+        anchors: List<Anchor>,
+        size: Size,
+        extent: Rect,
+        hint: NotePlacement?,
+        home: Rect?,
+        obstacles: ObstacleIndex,
+        config: NotePlacementConfig,
+        budget: ObstacleIndex.Budget,
+    ): Plan? {
+        val clearance = config.edgeClearance ?: return null
+        if (config.lanes.isEmpty() || budget.exhausted || !winner.routed) return null
+        // A note that sits inside its home lane stays there: a rectangle outside would be reported as a new hint miss.
+        if (home != null && insideLane(rect = winner.rect, lane = home, inset = config.laneInset)) return null
+        val winnerCost = leaderCost(plan = winner, anchors = anchors, obstacles = obstacles, config = config, budget = budget)
+        if (winnerCost.k2 == 0) return null
+        val mx = anchors.map { it.rep.x }.average().toFloat()
+        val my = anchors.map { it.rep.y }.average().toFloat()
+        val lane = config.lanes.firstOrNull { it.rect.contains(Point(x = mx, y = my)) }?.rect ?: return null
+        // The lane axis is the long side of the lane: its ends are the sides across it.
+        val vertical = lane.size.height >= lane.size.width
+        val union = laneExtent(baseExtent = lane, config = config)
+        val gap = config.laneOuterGap
+        val across = if (vertical) mx else my
+        val noteAcross = if (vertical) size.width else size.height
+        val shifts = listOf(0f, -(noteAcross / 2f + config.gridGap), noteAcross / 2f + config.gridGap)
+        val rects = ArrayList<Rect>()
+        for (end in 0..1) {
+            for (shift in shifts) {
+                val lo = across - noteAcross / 2f + shift
+                rects +=
+                    if (vertical) {
+                        val y = if (end == 0) union.bottom + gap else union.top - gap - size.height
+                        Rect(origin = Point(x = lo, y = y), size = size)
+                    } else {
+                        val x = if (end == 0) union.right + gap else union.left - gap - size.width
+                        Rect(origin = Point(x = x, y = lo), size = size)
+                    }
+            }
+        }
+        val reach =
+            winner.routes.flatten().fold(
+                extent.union(winner.rect),
+            ) { acc, p -> acc.union(rectOf(left = p.x, top = p.y, right = p.x, bottom = p.y)) }
+        val maxGrowth = (if (vertical) size.height else size.width) + 2f * gap
+        val maxLength = winner.routes.sumOf { polylineLength(it).toDouble() }.toFloat() * LANE_LENGTH_FACTOR + ANCHOR_LENGTH_SLACK_PX
+        var best: Plan? = null
+        var bestCost = winnerCost
+        val box = anchorsBox(anchors)
+        for (rect in rects.distinctBy { it.origin to it.size }) {
+            if (budget.exhausted) break
+            // A wished side stays honoured (strictly, as the hint accounting measures it).
+            if (hint != null && !onSideStrict(rect = rect, box = box, side = hint)) continue
+            if (obstacles.overlapsNote(rect)) continue
+            if (blocked(rect = rect, obstacles = obstacles, config = config, clearance = clearance, budget = budget)) continue
+            val grown = reach.union(rect)
+            val crossGrowth = if (vertical) (grown.size.width - reach.size.width) else (grown.size.height - reach.size.height)
+            val laneGrowth = if (vertical) (grown.size.height - reach.size.height) else (grown.size.width - reach.size.width)
+            if (crossGrowth > STRICT_EPS || laneGrowth > maxGrowth) continue
+            val plan = planFor(rect = rect, anchors = anchors, obstacles = obstacles, config = config, budget = budget)
+            if (!plan.routed) continue
+            if (plan.routes.sumOf { polylineLength(it).toDouble() }.toFloat() > maxLength) continue
+            val cost = leaderCost(plan = plan, anchors = anchors, obstacles = obstacles, config = config, budget = budget)
+            if (!paretoBetter(a = cost, b = winnerCost)) continue
+            val better =
+                best == null ||
+                    cost.k2 < bestCost.k2 ||
+                    (cost.k2 == bestCost.k2 && (cost.k4 < bestCost.k4 || (cost.k4 == bestCost.k4 && plan.cost < best.cost - TIE_EPS)))
+            if (better) {
+                best = plan
+                bestCost = cost
+            }
+        }
+        return best
+    }
+
+    /**
      * Nacharbeit 26 selection for [NotePlacementConfig.edgeClearance]: lexicographic, a crossing-free anchor line beats a
      * cheap one. A: columns beside the content; B: the ring candidates; C: the strip below; D: the cheapest of everything
      * found (the old cost model, crossings priced as before). Every stage only returns a plan that is clean and routed.
@@ -1284,12 +1382,48 @@ public object NotePlacer {
             pool = pool,
             candidates = candidates,
             anchors = anchors,
+            size = size,
+            extent = extent,
+            baseExtent = baseExtent,
             obstacles = obstacles,
             config = config,
             budget = budget,
             clearance = clearance,
         ) ?: baseline
     }
+
+    /** PAL Welle Y5: the leader cost vector of a plan: nodes or notes hit (K1), swimlane borders crossed (K2), foreign edges crossed (K4). */
+    private data class LeaderCost(
+        val k1: Int,
+        val k2: Int,
+        val k4: Int,
+    )
+
+    private fun leaderCost(
+        plan: Plan,
+        anchors: List<Anchor>,
+        obstacles: ObstacleIndex,
+        config: NotePlacementConfig,
+        budget: ObstacleIndex.Budget,
+    ): LeaderCost =
+        LeaderCost(
+            k1 =
+                plan.routes.indices.count {
+                    obstacles.routeHitsRects(
+                        pts = plan.routes[it],
+                        exemptOwners = anchors[it].exempt,
+                        budget = budget,
+                    )
+                },
+            k2 = plan.routes.sumOf { laneBorderCrossings(pts = it, anchorRep = it.last(), lanes = config.lanes) },
+            k4 = crossingsOf(plan = plan, anchors = anchors, obstacles = obstacles, budget = budget),
+        )
+
+    /** True when [a] is at most [b] in every component and smaller in at least one. */
+    private fun paretoBetter(
+        a: LeaderCost,
+        b: LeaderCost,
+    ): Boolean = a.k1 <= b.k1 && a.k2 <= b.k2 && a.k4 <= b.k4 && (a.k1 < b.k1 || a.k2 < b.k2 || a.k4 < b.k4)
 
     private fun crossingsOf(
         plan: Plan,
@@ -1312,15 +1446,20 @@ public object NotePlacer {
         pool: List<Plan>,
         candidates: List<Rect>,
         anchors: List<Anchor>,
+        size: Size,
+        extent: Rect,
+        baseExtent: Rect,
         obstacles: ObstacleIndex,
         config: NotePlacementConfig,
         budget: ObstacleIndex.Budget,
         clearance: Float,
     ): Plan? {
         if (budget.exhausted || !baseline.routed) return null
-        val baseCross = crossingsOf(plan = baseline, anchors = anchors, obstacles = obstacles, budget = budget)
-        if (baseCross == 0) return null
-        val maxLength = baseline.routes.sumOf { polylineLength(it).toDouble() }.toFloat() * ANCHOR_LENGTH_FACTOR + ANCHOR_LENGTH_SLACK_PX
+        val baseCost = leaderCost(plan = baseline, anchors = anchors, obstacles = obstacles, config = config, budget = budget)
+        if (baseCost.k4 == 0) return null
+        val baseLength = baseline.routes.sumOf { polylineLength(it).toDouble() }.toFloat()
+        val maxLength = baseLength * ANCHOR_LENGTH_FACTOR + ANCHOR_LENGTH_SLACK_PX
+        val maxProjectionLength = baseLength * LANE_LENGTH_FACTOR + ANCHOR_LENGTH_SLACK_PX
         // Candidate anchor sets: the original, then every connection anchor moved to an alternative attach point.
         val variants = ArrayList<List<Anchor>>()
         variants += anchors
@@ -1339,10 +1478,21 @@ public object NotePlacer {
                 variants += anchors.mapIndexed { k, o -> if (k == i) moved else o }
             }
         }
-        val rects = (listOf(baseline.rect) + pool.map { it.rect } + candidates).distinctBy { it.origin to it.size }
+        val ordinary = (listOf(baseline.rect) + pool.map { it.rect } + candidates).distinctBy { it.origin to it.size }
+        // PAL Welle Y5: projection rectangles come last, so every earlier choice keeps its place (see projectionRects).
+        val seen = ordinary.map { it.origin to it.size }.toHashSet()
+        val projections =
+            projectionRects(
+                points = anchors.filter { it.geometry is AnchorGeometry.Along || it.geometry is AnchorGeometry.Around }.map { it.rep },
+                baseExtent = baseExtent,
+                extent = extent,
+                size = size,
+            ).filter { seen.add(it.origin to it.size) }
+        val projectionSet = projections.map { it.origin to it.size }.toHashSet()
         var best: Plan? = null
-        var bestCross = baseCross
-        for (rect in rects) {
+        var bestCost = baseCost
+        for (rect in ordinary + projections) {
+            val isProjection = (rect.origin to rect.size) in projectionSet
             if (obstacles.overlapsNote(rect)) continue
             if (blocked(rect = rect, obstacles = obstacles, config = config, clearance = clearance, budget = budget)) continue
             for (variant in variants) {
@@ -1355,16 +1505,61 @@ public object NotePlacer {
                 ) {
                     continue
                 }
-                if (plan.routes.sumOf { polylineLength(it).toDouble() }.toFloat() > maxLength) continue
-                val n = crossingsOf(plan = plan, anchors = variant, obstacles = obstacles, budget = budget)
-                val better = n < bestCross || (n == bestCross && best != null && plan.cost < best.cost - TIE_EPS)
+                if (plan.routes.sumOf { polylineLength(it).toDouble() }.toFloat() >
+                    (if (isProjection) maxProjectionLength else maxLength)
+                ) {
+                    continue
+                }
+                val cost = leaderCost(plan = plan, anchors = variant, obstacles = obstacles, config = config, budget = budget)
+                // Pareto against the baseline: no component may rise (K2 and K1 never pay for fewer crossings).
+                if (!paretoBetter(a = cost, b = baseCost)) continue
+                // A projection only wins with strictly fewer crossings; a tie never displaces an earlier candidate.
+                val better =
+                    cost.k4 < bestCost.k4 ||
+                        (!isProjection && cost.k4 == bestCost.k4 && best != null && plan.cost < best.cost - TIE_EPS)
                 if (better) {
                     best = plan
-                    bestCross = n
+                    bestCost = cost
                 }
             }
         }
         return best
+    }
+
+    /**
+     * PAL Welle Y5: for each anchor point of a connection or node (at most [MAX_PROJECTION_RECTS] rectangles in all) the note centred on the
+     * anchor's coordinate, [PROJECTION_GAP_PX] outside each of the four sides of [baseExtent], so the anchor line can run straight
+     * out of the diagram. A rectangle that would grow the drawing beyond the current [extent] is dropped.
+     */
+    internal fun projectionRects(
+        points: List<Point>,
+        baseExtent: Rect,
+        extent: Rect,
+        size: Size,
+    ): List<Rect> {
+        val out = ArrayList<Rect>()
+        for (p in points) {
+            val candidates =
+                listOf(
+                    Rect(origin = Point(x = p.x - size.width / 2f, y = baseExtent.top - PROJECTION_GAP_PX - size.height), size = size),
+                    Rect(origin = Point(x = p.x - size.width / 2f, y = baseExtent.bottom + PROJECTION_GAP_PX), size = size),
+                    Rect(origin = Point(x = baseExtent.left - PROJECTION_GAP_PX - size.width, y = p.y - size.height / 2f), size = size),
+                    Rect(origin = Point(x = baseExtent.right + PROJECTION_GAP_PX, y = p.y - size.height / 2f), size = size),
+                )
+            for (r in candidates) {
+                if (out.size >= MAX_PROJECTION_RECTS) return out
+                val grown = extent.union(r)
+                if (grown.left < extent.left - STRICT_EPS ||
+                    grown.top < extent.top - STRICT_EPS ||
+                    grown.right > extent.right + STRICT_EPS ||
+                    grown.bottom > extent.bottom + STRICT_EPS
+                ) {
+                    continue
+                }
+                out += r
+            }
+        }
+        return out.distinctBy { it.origin to it.size }
     }
 
     /**
@@ -2190,6 +2385,9 @@ public object NotePlacer {
     private const val ALT_ANCHOR_LABEL_CLEARANCE: Float = 8f
     private const val ANCHOR_LENGTH_FACTOR: Float = 1.5f
     private const val ANCHOR_LENGTH_SLACK_PX: Float = 48f
+    private const val LANE_LENGTH_FACTOR: Float = 2.0f
+    private const val PROJECTION_GAP_PX: Float = 24f
+    private const val MAX_PROJECTION_RECTS: Int = 16
     private const val MAX_ANCHOR_CANDIDATES: Float = 200f
     private val ALONG_FRACTIONS: List<Float> = listOf(0.5f, 0.35f, 0.65f, 0.2f, 0.8f, 0.1f, 0.9f)
     private const val LONG_ROUTE_FACTOR: Float = 1.5f
