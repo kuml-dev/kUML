@@ -6,6 +6,28 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### PAL Welle Y10: diagnosis of the IBD width added by ABOVE/BELOW hints (41, 42, 47; no code change)
+
+- **Correction of the premise.** PAL 46 has no `ABOVE`/`BELOW` hint (H2 = 0), it is the control and stays byte-identical. The wide diagrams are PAL 41 (618.6 px), 42 (360.8 px) and 47 (634.2 px). Measured on the rendered SVG by `PalWelleY10NoteRoomDiagnosisTest` (master 8dcc4719, theme `elegant`); the PAL document numbers are measured locally only, the test skips them on CI (the fixtures `pal-ibd/41, 42, 46, 47` run everywhere with structural asserts).
+- **Mechanism.** H2 counts only notes whose rectangle lies completely outside the x range of the content, i.e. a side strip next to the diagram. Every H2 pixel comes from such a strip; no part widening and no port label is involved. The notes inside the x range contribute 0.
+
+| Diagram / note | Anchor | H1 | Strip | Note width | Gap to content | H2 share |
+|---|---|---|---|---|---|---|
+| 41 a6-41 (ABOVE) | part (eligible) | no | left | 256.6 | 48.0 | 304.6 |
+| 41 m2-41 (ABOVE) | part (eligible) | no | left | 250.0 | 64.0 | 314.0 |
+| 41 a23-41, a6e-41, a5-41 | part / multi-anchor | yes | inside | - | - | 0 |
+| 42 a13e-42 (ABOVE) | connector | no | left | 250.0 | 110.8 | 360.8 |
+| 42 a19-42, a20-42, m2-42 | part | yes | inside | - | - | 0 |
+| 47 a13e-47 (BELOW) | connector | no | right | 259.9 | 374.3 | 634.2 |
+| 46 | no ABOVE/BELOW hint | - | - | - | - | 0 |
+
+  The 47 value is note width plus a gap of 374.3 px: the note is parked far to the right of the content, so the distance, not the note width, is the larger share there.
+- **Why the gate keeps the first layout.** 42 and 47: the second layout is never asked for (the note hangs on a connector, the note room covers part boxes only). 41: asked for with a6-41 and m2-41 reserved, rejected by the first criterion of `ibdGateVerdict` (misses 2 -> 3), the area criterion (1 478 050 -> 1 775 083, +20 %) is not reached.
+- **Single-note candidates for 41 (Tesler).** Room for one note only, second layout forced: a6-41 gives misses 2 -> 3, H1 3, H2 618.6, area 1 903 224; m2-41 gives misses 2 -> 3, H1 3, H2 618.6, area 1 872 494. No new W001/W002, no note lost, but H2 does not shrink and misses and area grow: no candidate is Pareto better (the halves next to the entering connector are about 160 px wide, the notes 250 px). The test fails if a candidate ever becomes strictly better, so a subset loop in the gate would then be due. No production code changed; `IbdNoteRoomProbe` and `KumlSvgRenderer` are untouched, all vault examples and fixtures stay byte-identical.
+- **Open question.** The area criterion of `ibdGateVerdict` (`b.area > a.area + 0.01`) weighs width against height equally; it has no effect here (41 already fails on misses). Not changed.
+- **Follow-up wave candidate.** The connector anchors of 42 and 47 (the mid-label topic of Y6): H1 tests the anchor box, so room above the connector's end part would be a coincidence, not a repair.
+- **Rejected.** Wrapping the notes to a narrower width (readability, byte-identity risk for all notes) and changing the gate measure (no PAL document would change).
+
 ### PAL Welle Y9: diagnosis of the 8 remaining E1 labels (no repair code added)
 
 - **Measured (master df8fa9e1, `PalWelleY2EdgeLabelRepairGateTest`, clean build, no cache).** The 8 labels left after Y2 are unchanged: Doc 51 x3 (d = 0.6, 3.0, 3.0), Doc 50 x1 (d = 0.0), Doc 53 x1 (d = 3.7), Doc 58 x3 (d = 3.0, 3.0, 0.0), total E1 = 8, E2 = E3 = 0.

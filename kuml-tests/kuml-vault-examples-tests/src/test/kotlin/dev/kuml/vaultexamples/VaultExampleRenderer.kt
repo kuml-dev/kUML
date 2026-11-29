@@ -188,6 +188,37 @@ object VaultExampleRenderer {
     }
 
     /**
+     * PAL Welle Y10 (diagnosis only): renders an IBD script with the note room gate on and the second layout kept
+     * (`forceSecond`), but with the rooms of [roomNoteIds] instead of the rooms the renderer asked for. The same layout
+     * options as the production pipeline in [render]; `null` for a script that is not an IBD.
+     */
+    internal fun renderIbdWithRooms(
+        script: String,
+        roomNoteIds: Set<String>,
+        themeName: String = "elegant",
+    ): String? {
+        ensureInit()
+        val success = KumlScriptHost.eval(code = script) as? ResultWithDiagnostics.Success ?: return null
+        val extracted =
+            DiagramExtractor.extractAny(returnValue = success.value.returnValue, input = File("inline.kuml.kts"))
+                as? ExtractedDiagram.Sysml2 ?: return null
+        val diagram = extracted.diagram as? IbdDiagram ?: return null
+        val model = extracted.model
+        val engine = LayoutEngineRegistry.get("elk.layered") ?: return null
+        val theme = ThemeRegistry.get(themeName) ?: ThemeRegistry.get("plain") ?: return null
+        return KumlSvgRenderer.toSvg(
+            model = model,
+            diagram = diagram,
+            layoutResult = sysml2Layout(engine = engine, model = model, diagram = diagram),
+            theme = theme,
+            relayout = {
+                val rooms = Sysml2LayoutBridge.ibdNoteRooms(model = model, diagram = diagram, onlyNoteIds = roomNoteIds)
+                sysml2Layout(engine = engine, model = model, diagram = diagram, rooms = rooms)
+            },
+        )
+    }
+
+    /**
      * Activity checker findings (code, severity) of an activity script (Nacharbeit 121a): every activity diagram of the
      * extracted SysML 2 model is checked; empty for other diagrams and for scripts that fail to evaluate.
      */
