@@ -174,7 +174,15 @@ class PalWelleY4NoteRoomGateTest :
                     differing += name
                     check(allowedToDiffer.any { name.endsWith(it) }) { "$name changed although it is outside the allowed set" }
                     check(on.decisions.any { it.takenB }) { "$name differs without a gate decision for run B" }
-                    check(repOn.honouredAb > repOff.honouredAb) { "$name: H1 ${repOn.honouredAb} is not above ${repOff.honouredAb}" }
+                    // PAL Welle Y14: the room at a connector (fixture 42) removes the side strip; the hint of that note stays missed.
+                    val connectorRoom = name.endsWith("42-erhitzer-ibd")
+                    check(
+                        if (connectorRoom) {
+                            repOn.honouredAb >= repOff.honouredAb && repOn.widthPx < repOff.widthPx
+                        } else {
+                            repOn.honouredAb > repOff.honouredAb
+                        },
+                    ) { "$name: H1 ${repOn.honouredAb} is not above ${repOff.honouredAb}" }
                     check(
                         repOn.widthRatio <= repOff.widthRatio + 0.002,
                     ) { "$name: H2 width ratio ${repOn.widthRatio} > ${repOff.widthRatio}" }

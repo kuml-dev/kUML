@@ -142,7 +142,7 @@ class PalWelleY10NoteRoomDiagnosisTest :
             return Triple(off, on, rep)
         }
 
-        test("fixtures: 46 is the control, 42 and 47 never ask for a second layout") {
+        test("fixtures: 46 is the control, 42 takes the connector room (Y14), 47 asks and is rejected") {
             val out = StringBuilder()
             for (name in docs) {
                 val script = resource("/pal-ibd/$name.kuml.kts")
@@ -153,8 +153,15 @@ class PalWelleY10NoteRoomDiagnosisTest :
                         check(rep.widthPx == 0.0) { "$name: expected H2 = 0" }
                         check(sha(off.svg) == sha(on.svg)) { "$name: the control must be byte-identical" }
                     }
-                    "42-erhitzer-ibd", "47-erhitzer-stb-ibd" ->
-                        check(on.decisions.isEmpty()) { "$name: second layout was asked for: ${on.decisions}" }
+                    // PAL Welle Y14: the notes on a connector reserve room at both end parts.
+                    "42-erhitzer-ibd" ->
+                        check(on.decisions.single().takenB) { "$name: the connector room must be taken: ${on.decisions}" }
+                    "47-erhitzer-stb-ibd" ->
+                        check(
+                            on.decisions.single().let { !it.takenB && it.reason.startsWith("no fewer note misses") && it.areaB > it.areaA },
+                        ) {
+                            "$name: expected a rejection (no gain, larger drawing): ${on.decisions}"
+                        }
                 }
             }
             File("build/sample-output").mkdirs()
@@ -180,8 +187,18 @@ class PalWelleY10NoteRoomDiagnosisTest :
             near("47-erhitzer-stb-ibd", 634.2)
             val d41 = results["41-druckregelung-ibd"]!!.second.decisions.single()
             check(!d41.takenB && d41.reason == "no fewer note misses (2 -> 3)") { "41 gate: $d41" }
-            check(results["42-erhitzer-ibd"]!!.second.decisions.isEmpty()) { "42 asked for a second layout" }
-            check(results["47-erhitzer-stb-ibd"]!!.second.decisions.isEmpty()) { "47 asked for a second layout" }
+            check(
+                results["42-erhitzer-ibd"]!!
+                    .second.decisions
+                    .single()
+                    .takenB,
+            ) { "42: the connector room must be taken (Y14)" }
+            check(
+                !results["47-erhitzer-stb-ibd"]!!
+                    .second.decisions
+                    .single()
+                    .takenB,
+            ) { "47: the connector room must be rejected (Y14)" }
             check(h2("46-erhitzer-sicherheit-ibd") == 0.0) { "46 H2 ${h2("46-erhitzer-sicherheit-ibd")}" }
             check(results["46-erhitzer-sicherheit-ibd"]!!.third.hintedAb == 0) { "46 has ABOVE/BELOW hints" }
             check(sha(results["46-erhitzer-sicherheit-ibd"]!!.first.svg) == sha(results["46-erhitzer-sicherheit-ibd"]!!.second.svg))

@@ -2779,7 +2779,7 @@ public object KumlSvgRenderer {
 
         fun portFindings(code: String): Int = misses.count { it.code == code }
 
-        val area: Double
+        private val viewBoxSize: Pair<Double, Double>
             get() {
                 val box =
                     Regex("""<svg\b[^>]*?viewBox="([^"]+)"""")
@@ -2788,10 +2788,13 @@ public object KumlSvgRenderer {
                         ?.get(1)
                         ?.trim()
                         ?.split(Regex("\\s+"))
-                val w = box?.getOrNull(2)?.toDoubleOrNull() ?: 0.0
-                val h = box?.getOrNull(3)?.toDoubleOrNull() ?: 0.0
-                return w * h
+                return (box?.getOrNull(2)?.toDoubleOrNull() ?: 0.0) to (box?.getOrNull(3)?.toDoubleOrNull() ?: 0.0)
             }
+
+        val area: Double get() = viewBoxSize.let { it.first * it.second }
+
+        /** Width of the drawing (PAL Welle Y14: a note room at a connector must make the drawing narrower, not wider). */
+        val width: Double get() = viewBoxSize.first
     }
 
     private fun renderIbdScoped(
@@ -2844,7 +2847,10 @@ public object KumlSvgRenderer {
         options: SvgRenderOptions,
         relayout: (Map<dev.kuml.layout.NodeId, dev.kuml.layout.NoteRoom>) -> LayoutResult,
     ): String {
-        val eligible = Sysml2LayoutBridge.ibdNoteRoomNoteIds(model = model, diagram = diagram)
+        val partNotes = Sysml2LayoutBridge.ibdNoteRoomNoteIds(model = model, diagram = diagram)
+        // PAL Welle Y14: notes on a connector between two top-level parts reserve room at both end parts.
+        val connectorNotes = Sysml2LayoutBridge.ibdConnectorNoteRoomNoteIds(model = model, diagram = diagram, layoutResult = layoutResult)
+        val eligible = partNotes + connectorNotes
         if (eligible.isEmpty()) {
             return renderIbd(model = model, diagram = diagram, layoutResult = layoutResult, theme = theme, options = options)
         }
@@ -2855,11 +2861,12 @@ public object KumlSvgRenderer {
                 .map { it.noteId }
                 .toSet()
         if (missed.isEmpty()) return replay(a)
-        val rooms = Sysml2LayoutBridge.ibdNoteRooms(model = model, diagram = diagram, onlyNoteIds = missed)
+        val rooms =
+            Sysml2LayoutBridge.ibdNoteRooms(model = model, diagram = diagram, onlyNoteIds = missed, connectorLayout = layoutResult)
         if (rooms.isEmpty()) return replay(a)
         val b =
             renderIbdScoped(model = model, diagram = diagram, layoutResult = relayout(rooms), theme = theme, options = options)
-        val reason = ibdGateVerdict(a = a, b = b)
+        val reason = ibdGateVerdict(a = a, b = b, connectorRoom = missed.any { it in connectorNotes })
         val forced = dev.kuml.layout.bridge.IbdNoteRoomProbe.forced
         val takeB = reason == null || forced
         dev.kuml.layout.bridge.IbdNoteRoomProbe.record(
@@ -2887,16 +2894,21 @@ public object KumlSvgRenderer {
     /**
      * Why the second IBD layout (B) must not replace the first (A), or `null` when B is strictly better: it has fewer note hint
      * misses, its drawing is not larger, and it has no more port label findings and no note A drew that B leaves out.
+     * PAL Welle Y14: when the room was reserved for a note on a connector ([connectorRoom]), the hint of that note is often still
+     * missed in B (it lands on the other side of the line), but the room takes it out of the side strip: then a drawing that
+     * is narrower with the same number of misses counts as the strict gain.
      */
     internal fun ibdGateVerdict(
         a: IbdRun,
         b: IbdRun,
+        connectorRoom: Boolean = false,
     ): String? {
         val hintMiss = dev.kuml.layout.bridge.note.PlacementHintMiss.PORT_LABEL_HINT_NOT_HONOURED
         val noSpace = dev.kuml.layout.bridge.note.PlacementHintMiss.PORT_LABEL_NO_FREE_POSITION
         val undrawnA = a.undrawn.map { it.noteId to it.anchorId }.toSet()
         return when {
-            b.noteMisses >= a.noteMisses -> "no fewer note misses (${a.noteMisses} -> ${b.noteMisses})"
+            b.noteMisses >= a.noteMisses && !(connectorRoom && b.noteMisses == a.noteMisses && b.width < a.width - 0.01) ->
+                "no fewer note misses (${a.noteMisses} -> ${b.noteMisses})"
             b.area > a.area + 0.01 -> "larger drawing (${a.area} -> ${b.area})"
             b.portFindings(hintMiss) > a.portFindings(hintMiss) -> "more port label hint misses"
             b.portFindings(noSpace) > a.portFindings(noSpace) -> "more port labels without a free position"

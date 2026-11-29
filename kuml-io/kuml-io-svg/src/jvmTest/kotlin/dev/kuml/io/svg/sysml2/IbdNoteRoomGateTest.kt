@@ -83,6 +83,38 @@ class IbdNoteRoomGateTest :
             KumlSvgRenderer.ibdGateVerdict(a = a, b = run(misses = emptyList(), width = 400, height = 301)).shouldNotBeEmpty()
         }
 
+        test("verdict (Y14): with room at a connector, a narrower drawing with the same misses is the gain, never a wider or larger one") {
+            val a = run(misses = listOf(miss("n1")), width = 400, height = 300)
+            // same misses, narrower and not larger: kept only for a connector room
+            val narrower = run(misses = listOf(miss("n1")), width = 300, height = 300)
+            KumlSvgRenderer.ibdGateVerdict(a = a, b = narrower, connectorRoom = true) shouldBe null
+            KumlSvgRenderer.ibdGateVerdict(a = a, b = narrower, connectorRoom = false) shouldBe "no fewer note misses (1 -> 1)"
+            // narrower but taller and larger: rejected by the area rule
+            KumlSvgRenderer.ibdGateVerdict(
+                a = a,
+                b = run(misses = listOf(miss("n1")), width = 300, height = 500),
+                connectorRoom = true,
+            ) shouldBe
+                "larger drawing (120000.0 -> 150000.0)"
+            // same width: no gain
+            KumlSvgRenderer
+                .ibdGateVerdict(a = a, b = run(misses = listOf(miss("n1")), width = 400, height = 300), connectorRoom = true)
+                .shouldNotBeEmpty()
+            // more misses are never taken
+            KumlSvgRenderer
+                .ibdGateVerdict(a = a, b = run(misses = listOf(miss("n1"), miss("n2")), width = 300, height = 300), connectorRoom = true)
+                .shouldNotBeEmpty()
+            // a lost note and more port label findings still keep A
+            val lost =
+                run(
+                    misses = listOf(miss("n1")),
+                    width = 300,
+                    height = 300,
+                    undrawn = listOf(UndrawnNote(noteId = "x", anchorId = "y", reason = "r")),
+                )
+            KumlSvgRenderer.ibdGateVerdict(a = a, b = lost, connectorRoom = true) shouldBe "more undrawn notes"
+        }
+
         test("verdict: more port label findings or a note that is no longer drawn keep A") {
             val a = run(misses = listOf(miss("n1")), width = 400, height = 300)
             val worsePort = run(misses = listOf(miss("p", PlacementHintMiss.PORT_LABEL_NO_FREE_POSITION)), width = 400, height = 300)

@@ -1,22 +1,29 @@
 package dev.kuml.layout.bridge
 
 import dev.kuml.core.model.note.NotePlacement
+import dev.kuml.layout.EdgeRoute
+import dev.kuml.layout.LayoutGraph
+import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.NodeId
 import dev.kuml.layout.NoteRoom
+import dev.kuml.layout.Point
 import dev.kuml.layout.Size
 import dev.kuml.layout.bridge.note.DefaultNoteMeasure
 import dev.kuml.layout.bridge.note.NotePlacementConfig
 import dev.kuml.sysml2.IbdDiagram
 import dev.kuml.sysml2.Sysml2Model
 import dev.kuml.sysml2.projection.sysml2IbdProjection
+import kotlin.math.abs
+import kotlin.math.hypot
 
 /**
  * Note room of an IBD (PAL Welle Y4): which `ABOVE` / `BELOW` notes may reserve room above or below their part box in the
  * ELK layout, and how much. The layout bridge (room per node) and the note placement glue (home of the note) both derive
  * their data from here, so they cannot drift apart, like [ReqNoteRoom] does for requirement groups.
  *
- * Only a note with exactly one anchor that is a top-level part box is eligible. Notes on connectors, ports, nested parts
- * or with several anchors keep the general placement.
+ * Only a note with exactly one anchor that is a top-level part box is eligible. Notes on ports, nested parts or with several
+ * anchors keep the general placement. A note on a connector between two top-level parts is eligible through
+ * [eligibleConnectors] (PAL Welle Y14), which reserves the room at both end parts.
  */
 internal object IbdNoteRoom {
     /** Gap between stacked notes. */
@@ -105,8 +112,84 @@ internal object IbdNoteRoom {
             val id = NodeId(r.nodeId)
             val old = out[id] ?: NoteRoom()
             val h = heightOf(r.notes)
-            out[id] = if (r.side == NotePlacement.ABOVE) old.copy(top = h) else old.copy(bottom = h)
+            out[id] = if (r.side == NotePlacement.ABOVE) old.copy(top = maxOf(old.top, h)) else old.copy(bottom = maxOf(old.bottom, h))
         }
         return out
+    }
+
+    /**
+     * PAL Welle Y14: the notes on a connector between two top-level parts, as room at both end parts (the part the line starts
+     * at and the part it ends at), grouped per part and side. A note qualifies when it has exactly one anchor (a connector),
+     * an `ABOVE` / `BELOW` hint, and the connector of the first layout [layout] has a horizontal middle segment (so that
+     * above and below mean the same on the page as in the hint). [onlyNoteIds] restricts them to the notes that missed their
+     * hint in the first run (`null` = all). At most [MAX_PER_SIDE] notes per connector and side and [MAX_NODES] connectors.
+     */
+    fun eligibleConnectors(
+        model: Sysml2Model,
+        diagram: IbdDiagram,
+        graph: LayoutGraph,
+        layout: LayoutResult,
+        onlyNoteIds: Set<String>? = null,
+    ): List<Reserved> {
+        if (model.comments.isEmpty()) return emptyList()
+        val projection = sysml2IbdProjection(model = model, diagram = diagram)
+        val partIds = projection.partNodes.map { it.id }.toSet()
+        if (partIds.isEmpty()) return emptyList()
+        val wireIds = projection.connections.map { it.usage.id }.toSet()
+        val shown = model.notesVisibleIn(diagram = diagram, isAnchorVisible = { it in partIds || it in wireIds })
+        val maxWidth = NotePlacementConfig().maxNoteWidth
+
+        class Wire(
+            val source: String,
+            val target: String,
+            val side: NotePlacement,
+            val notes: MutableList<Pair<String, Size>>,
+        )
+        val wires = LinkedHashMap<Pair<String, NotePlacement>, Wire>()
+        for (c in shown.comments) {
+            val side = c.note.placement
+            if (side != NotePlacement.ABOVE && side != NotePlacement.BELOW) continue
+            if (onlyNoteIds != null && c.id !in onlyNoteIds) continue
+            val anchor =
+                model.commentLinks
+                    .filter { it.link.noteId == c.id }
+                    .map { it.link.targetId }
+                    .distinct()
+                    .singleOrNull() ?: continue
+            val edge = graph.edges.firstOrNull { it.id.value == "conn:$anchor" || it.id.value == anchor } ?: continue
+            val from = edge.source.nodeId.value
+            val to = edge.target.nodeId.value
+            if (from !in partIds || to !in partIds || from == to) continue
+            val route = layout.edges[edge.id] ?: continue
+            if (!hasHorizontalMiddle(route)) continue
+            val size = DefaultNoteMeasure.measure(body = c.note.body, maxWidth = maxWidth, kind = c.note.kind)
+            val wire = wires.getOrPut(edge.id.value to side) { Wire(from, to, side, ArrayList()) }
+            if (wire.notes.size < MAX_PER_SIDE) wire.notes += c.id to size
+        }
+        return wires.values
+            .take(MAX_NODES)
+            .flatMap { w ->
+                listOf(w.source, w.target).map { Reserved(nodeId = it, side = w.side, notes = w.notes.toList()) }
+            }
+    }
+
+    /** True when the segment of [route] that holds its middle (by length) is horizontal (less than 1 px off). */
+    internal fun hasHorizontalMiddle(route: EdgeRoute): Boolean {
+        val pts: List<Point> =
+            when (route) {
+                is EdgeRoute.Direct -> listOf(route.source, route.target)
+                is EdgeRoute.OrthogonalRounded -> listOf(route.source) + route.waypoints + route.target
+                is EdgeRoute.TreeRounded -> listOf(route.source) + route.waypoints + route.target
+                is EdgeRoute.Bezier -> return false
+            }
+        val segments = pts.zipWithNext()
+        val total = segments.sumOf { (p, q) -> hypot((q.x - p.x).toDouble(), (q.y - p.y).toDouble()) }
+        var run = 0.0
+        for ((p, q) in segments) {
+            val len = hypot((q.x - p.x).toDouble(), (q.y - p.y).toDouble())
+            if (run + len >= total / 2) return abs(q.y - p.y) < 1f
+            run += len
+        }
+        return false
     }
 }

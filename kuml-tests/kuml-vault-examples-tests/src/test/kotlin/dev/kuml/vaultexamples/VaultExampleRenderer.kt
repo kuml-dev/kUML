@@ -83,11 +83,19 @@ object VaultExampleRenderer {
         diagram: dev.kuml.sysml2.Sysml2Diagram,
         rooms: Map<dev.kuml.layout.NodeId, dev.kuml.layout.NoteRoom> = emptyMap(),
         quiet: Boolean = false,
+        edgeCenterLabels: Map<dev.kuml.layout.EdgeId, dev.kuml.layout.Size> = emptyMap(),
     ): dev.kuml.layout.LayoutResult {
         val graph =
             when (diagram) {
                 is BdDiagram -> Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
-                is IbdDiagram -> Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram).withNoteRooms(rooms)
+                is IbdDiagram ->
+                    Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram).withNoteRooms(rooms).let { g ->
+                        if (edgeCenterLabels.isEmpty()) {
+                            g
+                        } else {
+                            g.copy(edges = g.edges.map { e -> edgeCenterLabels[e.id]?.let { e.copy(centerLabel = it) } ?: e })
+                        }
+                    }
                 is UcDiagram -> Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
                 is ReqDiagram -> Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
                 is StmDiagram -> Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram).withNoteRooms(rooms)
@@ -216,6 +224,52 @@ object VaultExampleRenderer {
                 sysml2Layout(engine = engine, model = model, diagram = diagram, rooms = rooms)
             },
         )
+    }
+
+    /**
+     * PAL Welle Y14 (prototype, test only): renders an IBD script through the layout options of [render] (no second layout), with
+     * the note [rooms] on nodes and the centre label sizes [edgeCenterLabels] on edges set in the ELK graph; `null` for a script
+     * that is not an IBD. With both maps empty the result is the layout of today.
+     */
+    internal fun renderIbdPrototype(
+        script: String,
+        rooms: Map<dev.kuml.layout.NodeId, dev.kuml.layout.NoteRoom> = emptyMap(),
+        edgeCenterLabels: Map<dev.kuml.layout.EdgeId, dev.kuml.layout.Size> = emptyMap(),
+        themeName: String = "elegant",
+    ): String? {
+        ensureInit()
+        val success = KumlScriptHost.eval(code = script) as? ResultWithDiagnostics.Success ?: return null
+        val extracted =
+            DiagramExtractor.extractAny(returnValue = success.value.returnValue, input = File("inline.kuml.kts"))
+                as? ExtractedDiagram.Sysml2 ?: return null
+        val diagram = extracted.diagram as? IbdDiagram ?: return null
+        val model = extracted.model
+        val engine = LayoutEngineRegistry.get("elk.layered") ?: return null
+        val theme = ThemeRegistry.get(themeName) ?: ThemeRegistry.get("plain") ?: return null
+        return KumlSvgRenderer.toSvg(
+            model = model,
+            diagram = diagram,
+            layoutResult =
+                sysml2Layout(
+                    engine = engine,
+                    model = model,
+                    diagram = diagram,
+                    rooms = rooms,
+                    edgeCenterLabels = edgeCenterLabels,
+                ),
+            theme = theme,
+        )
+    }
+
+    /** PAL Welle Y14 (prototype, test only): model and internal block diagram of a script, `null` when it is no IBD. */
+    internal fun ibdOf(script: String): Pair<dev.kuml.sysml2.Sysml2Model, IbdDiagram>? {
+        ensureInit()
+        val success = KumlScriptHost.eval(code = script) as? ResultWithDiagnostics.Success ?: return null
+        val extracted =
+            DiagramExtractor.extractAny(returnValue = success.value.returnValue, input = File("inline.kuml.kts"))
+                as? ExtractedDiagram.Sysml2 ?: return null
+        val diagram = extracted.diagram as? IbdDiagram ?: return null
+        return extracted.model to diagram
     }
 
     /** PAL Welle Y13 (prototype, test only): the extracted SysML 2 model of a script, `null` when it does not evaluate to one. */

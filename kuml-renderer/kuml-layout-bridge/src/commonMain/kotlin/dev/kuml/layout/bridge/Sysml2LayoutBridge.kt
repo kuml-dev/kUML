@@ -1,5 +1,6 @@
 package dev.kuml.layout.bridge
 
+import dev.kuml.core.model.note.NotePlacement
 import dev.kuml.layout.EdgeHints
 import dev.kuml.layout.EdgeId
 import dev.kuml.layout.EdgeRoute
@@ -3019,7 +3020,46 @@ public object Sysml2LayoutBridge {
         model: Sysml2Model,
         diagram: IbdDiagram,
         onlyNoteIds: Set<String>? = null,
-    ): Map<NodeId, NoteRoom> = IbdNoteRoom.rooms(IbdNoteRoom.eligible(model = model, diagram = diagram, onlyNoteIds = onlyNoteIds))
+        connectorLayout: LayoutResult? = null,
+    ): Map<NodeId, NoteRoom> =
+        IbdNoteRoom.rooms(
+            IbdNoteRoom.eligible(model = model, diagram = diagram, onlyNoteIds = onlyNoteIds) +
+                connectorNotes(model = model, diagram = diagram, layout = connectorLayout, onlyNoteIds = onlyNoteIds),
+        )
+
+    /**
+     * PAL Welle Y14: the ids of the notes of [diagram] that may reserve room at both end parts of their connector (an `ABOVE` /
+     * `BELOW` note with exactly one anchor that is a connector between two top-level parts, whose line in the first layout
+     * [layoutResult] has a horizontal middle segment). Empty when no note qualifies.
+     */
+    public fun ibdConnectorNoteRoomNoteIds(
+        model: Sysml2Model,
+        diagram: IbdDiagram,
+        layoutResult: LayoutResult,
+    ): Set<String> =
+        connectorNotes(model = model, diagram = diagram, layout = layoutResult, onlyNoteIds = null)
+            .flatMap { r -> r.notes.map { it.first } }
+            .toSet()
+
+    private fun connectorNotes(
+        model: Sysml2Model,
+        diagram: IbdDiagram,
+        layout: LayoutResult?,
+        onlyNoteIds: Set<String>?,
+    ): List<IbdNoteRoom.Reserved> {
+        if (layout == null ||
+            model.comments.none { it.note.placement == NotePlacement.ABOVE || it.note.placement == NotePlacement.BELOW }
+        ) {
+            return emptyList()
+        }
+        return IbdNoteRoom.eligibleConnectors(
+            model = model,
+            diagram = diagram,
+            graph = toLayoutGraph(model = model, diagram = diagram),
+            layout = layout,
+            onlyNoteIds = onlyNoteIds,
+        )
+    }
 
     /**
      * Enriches a raw [LayoutResult] with port positions derived from the
