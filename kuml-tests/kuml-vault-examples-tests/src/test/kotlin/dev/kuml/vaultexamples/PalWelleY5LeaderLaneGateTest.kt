@@ -182,6 +182,8 @@ class PalWelleY5LeaderLaneGateTest :
 
         // Doc 62: K2 = 2 on master 09f901e3 (a5e-62, r23-62); 1 after Y5: a5e-62 now runs straight along its lane. r23-62 (hint
         // ABOVE, anchor in the middle of a lane) would need a 230 px line to the lane end (limit 2.0 * 75 + 48 = 198 px): not taken.
+        // Y11: a length exception (3.0 x + 48, cap 240 px) does not help: the straight 230 px slot above the anchor is unrouted
+        // (the line runs through a node), so it stays at K2 = 1; see PalWelleY11LaneExceptionGateTest.
         // Needs the PAL workspace (skipped on CI).
         xtest("K2: no anchor line of Doc 62 crosses a swimlane that does not hold its anchor") {
             val src = File(palDir, "62-stoerungsbehandlung-act.md")
