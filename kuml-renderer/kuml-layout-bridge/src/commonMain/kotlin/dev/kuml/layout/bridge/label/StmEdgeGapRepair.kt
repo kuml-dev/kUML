@@ -3,8 +3,8 @@ package dev.kuml.layout.bridge.label
 import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.bridge.note.ObstacleIndex
+import dev.kuml.layout.bridge.note.inflated
 import dev.kuml.layout.bridge.note.intersects
-import dev.kuml.layout.bridge.note.segmentIntersectsRect
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlin.math.abs
 import kotlin.math.sqrt
@@ -17,6 +17,9 @@ import kotlin.math.sqrt
  * [StmLabelRepair.isViolation] and keeps 6 to 16 px from its own line. All other labels stay where they are (no rip-up, no
  * wrap change, no font change). The result is kept only when it leaves fewer labels outside the band and nothing gets
  * worse; otherwise the incoming plan is returned (same instance). Deterministic: fixed order, fixed candidate lists.
+ *
+ * PAL Welle Y15: a label that finds no free position alone gets one pair move: the single label that blocks its in-band
+ * positions moves to another free in-band position and the target takes the freed one (no chains, no node or edge blockers).
  */
 internal object StmEdgeGapRepair {
     private val logger = KotlinLogging.logger {}
@@ -36,8 +39,6 @@ internal object StmEdgeGapRepair {
 
     /** Offsets of the Y9 search: the Y2 offsets plus 12 px; 16 px stays out (band edge, 16.01 would read as too far). */
     internal val Y9_OFFSETS: List<Float> = listOf(6f, 8f, 10f, 12f, 14f)
-    private val Y9_OFFSETS_NO_12: List<Float> = listOf(6f, 8f, 10f, 14f)
-    private val Y9_OFFSETS_ONLY_12: List<Float> = listOf(12f)
     private const val MAX_PASSES: Int = 3
     private const val OVERALL_FACTOR: Long = 4L
     private const val DIAGNOSE_BUDGET: Long = 400_000L
@@ -63,6 +64,7 @@ internal object StmEdgeGapRepair {
         base: ObstacleIndex,
         polys: Map<String, List<Point>>,
         costs: LabelCostModel = Sysml2DiagramLabelPlan.STM_COSTS_Y2,
+        pairWorkBudget: Long = PAIR_BUDGET,
     ): Sysml2LabelPlanResult {
         val targets = e1Labels(labels = plan.labels, polys = polys)
         if (targets.isEmpty()) return plan
@@ -132,6 +134,38 @@ internal object StmEdgeGapRepair {
             if (failedNow.isEmpty() || failedNow.size == pending.size || overall <= 0L) break
             pending = failedNow
         }
+        if (failed.isNotEmpty()) {
+            val stillFailed = ArrayList<Pair<String, Float>>()
+            var pairTotal = pairWorkBudget * OVERALL_FACTOR
+            for ((id, d0) in failed) {
+                val pairBudget = StmLabelRepair.Budget(left = minOf(pairWorkBudget, pairTotal))
+                val pair =
+                    tryPair(
+                        id = id,
+                        reqs = reqs,
+                        plan = plan,
+                        rects = rects,
+                        base = base,
+                        polys = polys,
+                        costs = costs,
+                        budget = pairBudget,
+                    )
+                pairTotal -= minOf(pairWorkBudget, pairTotal) - pairBudget.left
+                if (pair == null) {
+                    stillFailed += id to d0
+                    continue
+                }
+                logger.debug {
+                    "PAL-Y15 pair move: label=${Sysml2DiagramLabelPlan.logSafe(id).take(MAX_LOG_ID)} " +
+                        "partner=${Sysml2DiagramLabelPlan.logSafe(pair.bId).take(MAX_LOG_ID)}"
+                }
+                rects[id] = pair.tRect
+                rects[pair.bId] = pair.bRect
+                moved[id] = plan.labels.getValue(id).copy(rect = pair.tRect, onLine = false, clean = true, segment = pair.tSeg)
+                moved[pair.bId] = plan.labels.getValue(pair.bId).copy(rect = pair.bRect, onLine = false, clean = true, segment = pair.bSeg)
+            }
+            failed = stillFailed
+        }
         for ((id, d0) in failed) {
             diagnose(
                 id = id,
@@ -160,7 +194,8 @@ internal object StmEdgeGapRepair {
                 plan.unresolved.toSet().containsAll(repaired.unresolved) &&
                 plan.labels.none { (id, p) -> p.clean && repaired.labels[id]?.clean == false } &&
                 repaired.labels.count { !it.value.clean } <= plan.labels.count { !it.value.clean } &&
-                noNewOverlap(repaired = repaired.labels, moved = moved.keys)
+                noNewOverlap(repaired = repaired.labels, moved = moved.keys) &&
+                inBand(repaired = repaired.labels, moved = moved.keys, polys = polys)
         return if (ok) repaired else plan
     }
 
@@ -277,25 +312,65 @@ internal object StmEdgeGapRepair {
         return bestS
     }
 
-    /** First free in-band candidate of [cands] (band test first, then the full obstacle check), or null. */
-    private fun firstFree(
-        cands: List<StmLabelRepair.Cand>,
-        req: LabelRequest,
-        pts: List<Point>,
-        others: Map<String, Rect>,
+    internal class PairMove(
+        val tRect: Rect,
+        val tSeg: Int,
+        val bId: String,
+        val bRect: Rect,
+        val bSeg: Int,
+    )
+
+    internal const val PAIR_BUDGET: Long = 6_000_000L
+    private const val PAIR_MAX_T: Int = 1_000
+    private const val PAIR_MAX_B: Int = 400
+
+    /**
+     * Y15: moves the single label B that blocks the in-band positions of the E1 label [id], then puts [id] there. First hit in list order
+     * (T candidates, then B candidates), deterministic. Null when no pair exists. [rects] is not changed.
+     */
+    private fun tryPair(
+        id: String,
+        reqs: Map<String, LabelRequest>,
+        plan: Sysml2LabelPlanResult,
+        rects: Map<String, Rect>,
         base: ObstacleIndex,
+        polys: Map<String, List<Point>>,
         costs: LabelCostModel,
         budget: StmLabelRepair.Budget,
-        polys: Map<String, List<Point>>,
-    ): StmLabelRepair.Cand? {
-        for (c in cands) {
-            if (budget.left <= 0L) break
-            val d = LabelPlacer.rectDistanceToPolyline(r = c.rect, pts = pts)
+    ): PairMove? {
+        val reqT = reqs[id]?.copy(size = plan.labels[id]?.rect?.size ?: return null) ?: return null
+        val ptsT = polys[id] ?: return null
+        val offsets = costs.repairOffsets ?: return null
+        val tCands =
+            (
+                StmLabelRepair.repairCandidates(
+                    req = reqT,
+                    offsets = offsets,
+                    stepPx = Y2_STEP_PX,
+                    maxFraction = Y2_MAX_FRACTION,
+                    maxSteps = Y2_MAX_STEPS,
+                    maxCandidates = Y2_MAX_CANDIDATES,
+                ) + y9Candidates(req = reqT)
+            ).take(Y2_MAX_CANDIDATES + Y9_MAX_CANDIDATES)
+        val othersT = rects.filterKeys { it != id }
+        var tested = 0
+        for (c in tCands) {
+            if (budget.left <= 0L || tested >= PAIR_MAX_T) break
+            val d = LabelPlacer.rectDistanceToPolyline(r = c.rect, pts = ptsT)
             if (d < Sysml2DiagramLabelPlan.EDGE_GAP_MIN_PX || d > Sysml2DiagramLabelPlan.EDGE_GAP_MAX_PX) continue
+            val blockers = othersT.filter { (_, r) -> r.inflated(2f).intersects(c.rect) }.keys
+            if (blockers.size != 1) continue
+            val bId = blockers.first()
+            val bPlaced = plan.labels[bId] ?: continue
+            if (!bPlaced.clean) continue
+            val reqB = reqs[bId]?.copy(size = bPlaced.rect.size) ?: continue
+            val ptsB = polys[bId] ?: continue
+            tested++
+            val othersWithoutB = othersT.filterKeys { it != bId }
             if (StmLabelRepair.isViolation(
-                    req = req,
+                    req = reqT,
                     rect = c.rect,
-                    others = others,
+                    others = othersWithoutB,
                     index = base,
                     costs = costs,
                     budget = budget,
@@ -303,17 +378,54 @@ internal object StmEdgeGapRepair {
             ) {
                 continue
             }
-            // Belt and braces: no line of any edge may cross the label rectangle.
-            if (polys.values.any { poly ->
-                    (0 until poly.size - 1).any { i -> segmentIntersectsRect(a = poly[i], b = poly[i + 1], r = c.rect) }
+            val othersB = othersWithoutB + (id to c.rect)
+            val bCands =
+                (
+                    StmLabelRepair.repairCandidates(
+                        req = reqB,
+                        offsets = offsets,
+                        stepPx = Y2_STEP_PX,
+                        maxFraction = Y2_MAX_FRACTION,
+                        maxSteps = Y2_MAX_STEPS,
+                        maxCandidates = Y2_MAX_CANDIDATES,
+                    ) + y9Candidates(req = reqB)
+                )
+            var triedB = 0
+            for (cb in bCands) {
+                if (budget.left <= 0L || triedB >= PAIR_MAX_B) break
+                val db = LabelPlacer.rectDistanceToPolyline(r = cb.rect, pts = ptsB)
+                if (db < Sysml2DiagramLabelPlan.EDGE_GAP_MIN_PX || db > Sysml2DiagramLabelPlan.EDGE_GAP_MAX_PX) continue
+                triedB++
+                if (StmLabelRepair.isViolation(
+                        req = reqB,
+                        rect = cb.rect,
+                        others = othersB,
+                        index = base,
+                        costs = costs,
+                        budget = budget,
+                    )
+                ) {
+                    continue
                 }
-            ) {
-                continue
+                return PairMove(tRect = c.rect, tSeg = c.segment, bId = bId, bRect = cb.rect, bSeg = cb.segment)
             }
-            return c
         }
         return null
     }
+
+    /** Y15: every moved label (target and partner) ends 6 to 16 px from its own line, so a partner never turns into an E1 or E2 label. */
+    private fun inBand(
+        repaired: Map<String, PlacedLabel>,
+        moved: Set<String>,
+        polys: Map<String, List<Point>>,
+    ): Boolean =
+        moved.all { id ->
+            val rect = repaired[id]?.rect ?: return@all false
+            val pts = polys[id] ?: return@all false
+            val d = LabelPlacer.rectDistanceToPolyline(r = rect, pts = pts)
+            d >= Sysml2DiagramLabelPlan.EDGE_GAP_MIN_PX - Sysml2DiagramLabelPlan.EDGE_GAP_EPS_PX &&
+                d <= Sysml2DiagramLabelPlan.EDGE_GAP_MAX_PX + Sysml2DiagramLabelPlan.EDGE_GAP_EPS_PX
+        }
 
     private fun noNewOverlap(
         repaired: Map<String, PlacedLabel>,
@@ -379,65 +491,5 @@ internal object StmEdgeGapRepair {
                 .take(MAX_LOG_BLOCKERS)
                 .joinToString(", ") { "${Sysml2DiagramLabelPlan.logSafe(it.key).take(MAX_LOG_ID)} x${it.value}" }
         logger.debug { "PAL-Y2 edge-gap: label=${Sysml2DiagramLabelPlan.logSafe(id).take(MAX_LOG_ID)} d=$d0 blockers=[$top]" }
-        diagnoseY9(id = id, req = req, pts = pts, others = others, base = base, costs = costs, polys = polys)
-    }
-
-    /** Y9 diagnosis: which lever (L1 along the line, L2 corner, L3 only with 12 px) offers a free in-band position, and the blocking label of a mutual block. */
-    private fun diagnoseY9(
-        id: String,
-        req: LabelRequest,
-        pts: List<Point>,
-        others: Map<String, Rect>,
-        base: ObstacleIndex,
-        costs: LabelCostModel,
-        polys: Map<String, List<Point>>,
-    ) {
-        fun best(cands: List<StmLabelRepair.Cand>): String {
-            val c =
-                firstFree(
-                    cands = cands,
-                    req = req,
-                    pts = pts,
-                    others = others,
-                    base = base,
-                    costs = costs,
-                    budget = StmLabelRepair.Budget(left = DIAGNOSE_BUDGET),
-                    polys = polys,
-                ) ?: return "none"
-            return LabelPlacer.rectDistanceToPolyline(r = c.rect, pts = pts).toString()
-        }
-        val l1 = best(y9AlongCandidates(req = req, offsets = Y9_OFFSETS_NO_12))
-        val l2 = best(y9ElbowCandidates(req = req, offsets = Y9_OFFSETS_NO_12))
-        val l3 = best(y9Candidates(req = req, offsets = Y9_OFFSETS_ONLY_12))
-        // Pair hint: all in-band candidates blocked by exactly one label.
-        val budget = StmLabelRepair.Budget(left = DIAGNOSE_BUDGET)
-        val keys = LinkedHashMap<String, Int>()
-        var inBand = 0
-        for (c in y9Candidates(req = req)) {
-            if (budget.left <= 0L) break
-            val d = LabelPlacer.rectDistanceToPolyline(r = c.rect, pts = pts)
-            if (d < Sysml2DiagramLabelPlan.EDGE_GAP_MIN_PX || d > Sysml2DiagramLabelPlan.EDGE_GAP_MAX_PX) continue
-            val b = StmLabelRepair.violationBlocker(req = req, rect = c.rect, others = others, index = base, costs = costs, budget = budget)
-            inBand++
-            if (b != null) {
-                val k = "${b.kind} ${b.id.orEmpty()}".trim()
-                keys[k] = (keys[k] ?: 0) + 1
-            }
-        }
-        val pair =
-            keys.keys
-                .singleOrNull()
-                ?.takeIf { it.startsWith("label ") }
-                ?.removePrefix("label ")
-                ?.ifEmpty { null }
-        logger.debug {
-            "PAL-Y9 edge-gap: label=${Sysml2DiagramLabelPlan.logSafe(id).take(MAX_LOG_ID)} L1=$l1 L2=$l2 L3=$l3 inBand=$inBand " +
-                "top=[${keys.entries.sortedWith(
-                    compareBy<Map.Entry<String, Int>>({ -it.value }, { it.key }),
-                ).take(
-                    MAX_LOG_BLOCKERS,
-                ).joinToString(", ") { "${Sysml2DiagramLabelPlan.logSafe(it.key).take(MAX_LOG_ID)} x${it.value}" }}] " +
-                "pair=${pair?.let { Sysml2DiagramLabelPlan.logSafe(it).take(MAX_LOG_ID) } ?: "-"}"
-        }
     }
 }

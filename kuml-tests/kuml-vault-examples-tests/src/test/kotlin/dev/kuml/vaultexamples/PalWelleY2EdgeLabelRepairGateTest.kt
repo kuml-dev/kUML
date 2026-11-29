@@ -125,7 +125,7 @@ class PalWelleY2EdgeLabelRepairGateTest :
         }
 
         // The geometric minimum of what is left after Y2 (E1, measured on the SVG). Disabled on purpose: each body states the goal (d >= 5.5 px)
-        // and is red today (PAL Y9 confirmed: along-line beyond the Y2 window, corner bisector and 12 px offset find no free in-band position for any of them); the blocker is what the `PAL-Y2 edge-gap` debug log reports for the label.
+        // and is red today (PAL Y9 confirmed: along-line beyond the Y2 window, corner bisector and 12 px offset find no free in-band position for any of them; PAL Y15 lifted one of them with a pair move); the blocker is what the `PAL-Y2 edge-gap` debug log reports for the label.
         xtest(
             "Doc 51 Regelbetrieb::Beide Türen offen: d=0.6 px, no in-band position free: foreign edges Wartezeit::Regelbetrieb and Regelbetrieb::Tür Mixing offen (geometric minimum)",
         ) {
@@ -149,11 +149,7 @@ class PalWelleY2EdgeLabelRepairGateTest :
         xtest("Doc 53 Keine Störmeldung::Hauptalarm: d=3.7 px, blocked by nodes Voralarm and Sicherheitsabschaltung (geometric minimum)") {
             (3.7f >= 5.5f) shouldBe true
         }
-        xtest(
-            "Doc 58 Geschlossen gesperrt Interlock::Entriegelt Spannungsausfall: d=3.0 px, blocked by nodes a1-58 and a1e-58 (geometric minimum)",
-        ) {
-            (3.0f >= 5.5f) shouldBe true
-        }
+        // Doc 58 Geschlossen gesperrt Interlock::Entriegelt Spannungsausfall was lifted into the band by the PAL Welle Y15 pair move.
         xtest("Doc 58 T49a: d=3.0 px, blocked by a node and label T50a (geometric minimum)") {
             (3.0f >= 5.5f) shouldBe true
         }
@@ -175,12 +171,11 @@ class PalWelleY2EdgeLabelRepairGateTest :
             val lines = app.list.map { it.formattedMessage }.filter { it.startsWith("PAL-Y2 edge-gap") }
             lines.forEach { println("[y2-log] $it") }
             lines.none { it.any { ch -> ch.isISOControl() } } shouldBe true
-            val y9 = app.list.map { it.formattedMessage }.filter { it.startsWith("PAL-Y9 edge-gap") }
-            y9.forEach { println("[y9-log] $it") }
-            y9.isNotEmpty() shouldBe true
-            y9.none { it.any { ch -> ch.isISOControl() } } shouldBe true
-            // Y9 diagnosis: no lever (along the line, corner, 12 px) offers a free in-band position for any remaining label.
-            y9.all { it.contains("L1=none L2=none L3=none") } shouldBe true
+            // PAL Welle Y15: the pair move moved a partner label for the E1 label of doc 58 (debug line, ids cut and sanitised).
+            val y15 = app.list.map { it.formattedMessage }.filter { it.startsWith("PAL-Y15 pair move") }
+            y15.forEach { println("[y15-log] $it") }
+            y15.isNotEmpty() shouldBe true
+            y15.none { it.any { ch -> ch.isISOControl() } } shouldBe true
         }
     }) {
     companion object {

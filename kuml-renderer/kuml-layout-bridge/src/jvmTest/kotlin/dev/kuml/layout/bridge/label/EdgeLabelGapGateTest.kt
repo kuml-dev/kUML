@@ -158,7 +158,7 @@ class EdgeLabelGapGateTest :
             plan(edges, gate = true) shouldBe plan(edges, gate = true)
         }
 
-        // PAL Welle Y9: the candidate sets beyond the Y2 window (diagnosis only; no repair step is wired in).
+        // PAL Welle Y9: the candidate sets beyond the Y2 window (used by the Y15 pair move).
         fun req9(pts: List<Point>) = LabelRequest(id = "l", role = LabelRole.EDGE_CENTER, ownerId = "o", size = size, polyline = pts)
 
         val straight = listOf(Point(0f, 100f), Point(300f, 100f))
@@ -204,7 +204,7 @@ class EdgeLabelGapGateTest :
             StmEdgeGapRepair.y9Candidates(req = req9(emptyList())) shouldBe emptyList()
         }
 
-        test("Y9: a label that Y2 cannot place stays untouched, the plan is the same instance (no repair step beyond Y2)") {
+        test("Y9/Y15: a lone label that nothing can free stays untouched, the plan is the same instance") {
             val edges = mapOf("a" to line(0f, 100f, 300f, 100f))
             val nodes = mapOf("above" to Rect(Point(-200f, 40f), Size(700f, 59f)), "below" to Rect(Point(-200f, 101f), Size(700f, 60f)))
             val plan0 =
@@ -220,5 +220,80 @@ class EdgeLabelGapGateTest :
                 polys = polysOf(edges),
             ) shouldBeSameInstanceAs
                 plan0
+        }
+
+        // PAL Welle Y15: pair move. Line a is short (40 px), so every in-band position of its label meets the label of line b.
+        val shortA = line(0f, 100f, 40f, 100f)
+        val nodeAbove = Rect(Point(-200f, 40f), Size(700f, 59f))
+
+        fun pairPlan(): Sysml2LabelPlanResult =
+            Sysml2LabelPlanResult(
+                labels =
+                    mapOf(
+                        "a" to PlacedLabel(rect = rectAt(x = -10f, y = 97f), onLine = false),
+                        "b" to PlacedLabel(rect = rectAt(x = -10f, y = 114f), onLine = false),
+                    ),
+                lines = mapOf("a" to listOf("label"), "b" to listOf("label")),
+            )
+
+        fun repairPair(
+            lineB: EdgeRoute,
+            nodes: Map<String, Rect>,
+            budget: Long = StmEdgeGapRepair.PAIR_BUDGET,
+            plan0: Sysml2LabelPlanResult = pairPlan(),
+        ): Pair<Sysml2LabelPlanResult, Sysml2LabelPlanResult> {
+            val edges = mapOf("a" to shortA, "b" to lineB)
+            val ctx = ctxOf(edges, nodes)
+            return plan0 to
+                StmEdgeGapRepair.repair(
+                    plan = plan0,
+                    requests = ctx.requests,
+                    base = ctx.buildIndex(),
+                    polys = polysOf(edges),
+                    pairWorkBudget = budget,
+                )
+        }
+
+        val longB = line(0f, 140f, 300f, 140f)
+
+        test("Y15: a label blocked by one other label moves into the band when that label can step aside") {
+            val (before, after) = repairPair(lineB = longB, nodes = mapOf("above" to nodeAbove))
+            val polys = polysOf(mapOf("a" to shortA, "b" to longB))
+            Sysml2DiagramLabelPlan.edgeGapViolations(before.labels, polys) shouldBe 1
+            (after !== before) shouldBe true
+            Sysml2DiagramLabelPlan.edgeGapViolations(after.labels, polys) shouldBe 0
+            val a = after.labels.getValue("a").rect
+            val b = after.labels.getValue("b").rect
+            (
+                a.origin.x + a.size.width < b.origin.x ||
+                    b.origin.x + b.size.width < a.origin.x ||
+                    a.origin.y + a.size.height < b.origin.y ||
+                    b.origin.y + b.size.height < a.origin.y
+            ) shouldBe true
+            (b != before.labels.getValue("b").rect) shouldBe true
+            after.labels.getValue("b").clean shouldBe true
+        }
+
+        test("Y15: the gate refuses when the other label has nowhere to go (same instance)") {
+            val nodes = mapOf("above" to nodeAbove, "below" to Rect(Point(-200f, 141f), Size(700f, 60f)))
+            val (before, after) = repairPair(lineB = line(0f, 140f, 40f, 140f), nodes = nodes)
+            after shouldBeSameInstanceAs before
+        }
+
+        test("Y15: a node as blocker allows no pair (same instance)") {
+            val nodes = mapOf("above" to nodeAbove, "below" to Rect(Point(-200f, 101f), Size(700f, 14f)))
+            val (before, after) = repairPair(lineB = longB, nodes = nodes)
+            after shouldBeSameInstanceAs before
+        }
+
+        test("Y15: the same input gives the same result") {
+            val first = repairPair(lineB = longB, nodes = mapOf("above" to nodeAbove)).second
+            val second = repairPair(lineB = longB, nodes = mapOf("above" to nodeAbove)).second
+            first shouldBe second
+        }
+
+        test("Y15: a tiny work budget stops the search without an exception (same instance)") {
+            val (before, after) = repairPair(lineB = longB, nodes = mapOf("above" to nodeAbove), budget = 1L)
+            after shouldBeSameInstanceAs before
         }
     })
