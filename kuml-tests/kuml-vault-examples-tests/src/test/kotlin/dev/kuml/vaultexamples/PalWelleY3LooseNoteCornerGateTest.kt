@@ -176,6 +176,10 @@ class PalWelleY3LooseNoteCornerGateTest :
         // Not applied (measured, red): in the dense corner the legend stays below the content; the corner holds an end node and edge
         // labels. A smaller legend would fit between them only by moving 40 px or more, i.e. out of the corner. Measured: image area
         // 362628 against 326940.8 without the note.
+        // PAL Welle Y12 diagnosis (PalWelleY12DenseCornerDiagnosisTest): the legend is 230.2 x 46 px, wider than half the content box
+        // (447.6 px, grid precondition) and wider than the inner width of every lane (176 / 207.6 px), so no corner takes it under the
+        // Y3 rules; additionally the bottom corners are blocked by a node (BR) and an edge (BL). Structural, not a search gap; the
+        // placer stays unchanged, this test stays disabled.
         xtest("the legend of the dense-corner fixture does not grow the image") {
             val script = resource("/sysml2-act-y3/sysml2-act-y3-legend-dense-corner.kuml.kts")
             val svg = VaultExampleRenderer.render(script = script).svg!!

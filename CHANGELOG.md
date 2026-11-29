@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### PAL Welle Y12: free-standing legend in a dense corner
+
+Diagnosis wave, no layout change. The Y3 fixture `sysml2-act-y3-legend-dense-corner` keeps its legend below the content (image area
+362628 against 326940.8 without the legend). The new `PalWelleY12DenseCornerDiagnosisTest` scans all four corners of the content box and
+the bottom corners of each lane on a 4 px raster against the rendered SVG: the legend (230.2 x 46 px) is wider than half the content box
+(447.6 px) and wider than the inner width of each lane (176 / 207.6 px), so no corner qualifies under the Y3 rules; occupancy-only
+scans show a node in the bottom-right and an edge in the bottom-left corner. `NotePlacer` is therefore unchanged and the disabled Y3
+test stays disabled with this reason in its comment. Neither the real PAL documents (read-only workspace, skipped on CI) nor the vault
+examples contain a free-standing legend; only test fixtures are affected. All other diagrams are byte-identical.
+
 ### PAL Welle Y11: lane-end length exception for K2 evaluated and not adopted; STM K4 diagnosis (no production change)
 
 - **Lane exception (a), rejected.** Hypothesis from Y5: Doc 62 `r23-62` (hint `ABOVE`, anchor in the middle of a lane) would be K2-free with a 230 px line to the upper lane end, but the Y5 limit `2.0 x 75 + 48 = 198 px` rejects it. Implemented in `improveByLanes` as an exception band `min(3.0 x winner length + 48, 240 px)` (strictly lower K2, K1/K4 not higher, every line straight, note overlapping the anchor lane across its axis; regular candidates win over the exception, among exceptions the shortest line). Measured over 67 diagrams with notes (50 PAL documents, vault examples, STM x1/j2): the band is never reached and no SVG changes; Doc 62 stays at K2 = 1. Reason: the three upper lane-end slots are not routable. The straight line (147.8, -24) to (147.8, 206) runs through a node of the anchor's lane (`routeCrossesBoxes`), the slot shifted right by 124.5 px has the same defect, the one shifted left by 124.5 px grows the drawing across the lane axis by 85 px. Raising the cap would not help. The code was removed again (no unused production code); `xtest "Doc 62 K2"` in the Y5 gate stays disabled with an updated comment.

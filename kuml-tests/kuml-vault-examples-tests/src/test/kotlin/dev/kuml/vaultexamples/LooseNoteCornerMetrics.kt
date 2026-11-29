@@ -65,7 +65,9 @@ internal object LooseNoteCornerMetrics {
         val titles: List<SvgRect>,
         val lanes: List<SvgRect>,
         val edges: List<List<Pair<Double, Double>>>,
-    )
+    ) {
+        fun withoutLanes() = Foreign(nodes, labels, titles, emptyList(), edges)
+    }
 
     private fun foreign(svg: String): Foreign {
         val titles =
@@ -233,5 +235,113 @@ internal object LooseNoteCornerMetrics {
             return min(min(r.x - lane.x, lane.right - r.right), min(r.y - lane.y, lane.bottom - r.bottom)) < LANE_INSET - EPS
         }
         return !r.overlaps(lane) && r.gapTo(lane) < CLEARANCE - EPS
+    }
+
+    /** PAL Welle Y12 diagnosis: one row per corner (and per lane bottom corner) of the block of free-standing notes. */
+    data class CornerRow(
+        val corner: String,
+        val firstFree: Pair<Double, Double>?,
+        val blocker: String?,
+        val distancePx: Double?,
+    ) {
+        override fun toString(): String =
+            "$corner free=${firstFree?.let { "(${it.first},${it.second})" } ?: "none"} blocker=${blocker ?: "-"} gap=${distancePx ?: "-"}"
+    }
+
+    /** Candidate grid step of the diagnosis (4 px, finer than the 8 px of the Y3 search). */
+    const val DIAG_STEP = 4.0
+
+    private fun blockerOf(
+        r: SvgRect,
+        f: Foreign,
+        others: List<SvgRect>,
+    ): Pair<String, Double>? {
+        val cands = mutableListOf<Pair<String, Double>>()
+        cands += "node" to f.nodes.minOfOrNull { r.gapTo(it) }.orInf()
+        cands += "label" to f.labels.minOfOrNull { r.gapTo(it) }.orInf()
+        cands += "laneHead" to f.titles.minOfOrNull { r.gapTo(it) }.orInf()
+        cands += "note" to others.minOfOrNull { r.gapTo(it) }.orInf()
+        cands += "edge" to f.edges.minOfOrNull { SvgGeometry.distance(it, r) }.orInf()
+        cands += "laneBoundary" to
+            f.lanes
+                .map { lane -> if (laneGapBelow(lane, r) || laneLineCrosses(lane, r)) 0.0 else Double.MAX_VALUE }
+                .minOrNull()
+                .orInf()
+        val worst = cands.minByOrNull { it.second } ?: return null
+        return if (worst.second >= CLEARANCE && laneOk(r, f.lanes)) null else worst
+    }
+
+    private fun Double?.orInf(): Double = this ?: Double.MAX_VALUE
+
+    /**
+     * For each corner BR, BL, TR, TL of the content box (and the two bottom corners of every lane) the first free candidate of the
+     * Y3 sequence on a [DIAG_STEP] raster (alternately along both adjacent edges toward the box centre), or the blocker type and gap
+     * at the corner position itself. [svg] must contain free-standing notes; their block rectangle is the size searched for.
+     */
+    fun cornerDiagnosis(svg: String): List<CornerRow> {
+        val free = freeNotes(svg)
+        val f = foreign(svg)
+        val box = contentBox(f)
+        if (free.isEmpty() || box == null) return emptyList()
+        val rs = free.values
+        val size =
+            SvgRect(0.0, 0.0, rs.maxOf { it.right } - rs.minOf { it.x }, rs.maxOf { it.bottom } - rs.minOf { it.y })
+        val rows = mutableListOf<CornerRow>()
+        val m = if (f.lanes.isEmpty()) 0.0 else LANE_INSET
+        for (name in listOf("BR", "BL", "TR", "TL")) rows += scanCorner(name, box, m, size, f)
+        // Occupancy only: ignore the grid precondition (half box) and the one-lane rule, shift range half the box.
+        for (name in listOf("BR", "BL", "TR", "TL")) {
+            rows +=
+                scanCorner("$name-occupancy", box, m, size, f, cornerName = name, relaxed = true)
+        }
+        if (f.lanes.isNotEmpty()) {
+            f.lanes.sortedBy { it.x }.forEachIndexed { i, lane ->
+                for (c in listOf("BR", "BL")) rows += scanCorner("lane$i-$c", lane, LANE_INSET, size, f, cornerName = c, laneOnly = true)
+            }
+        }
+        return rows
+    }
+
+    private fun scanCorner(
+        label: String,
+        box: SvgRect,
+        m: Double,
+        size: SvgRect,
+        f: Foreign,
+        cornerName: String = label,
+        laneOnly: Boolean = false,
+        relaxed: Boolean = false,
+    ): CornerRow {
+        if (!relaxed &&
+            (size.w > box.w / 2 || size.h > box.h / 2)
+        ) {
+            return CornerRow(label, null, "grid ${size.w}x${size.h} > half of ${box.w}x${box.h}", null)
+        }
+        val right = cornerName.endsWith("R")
+        val bottom = cornerName.startsWith("B")
+        val x0 = if (right) box.right - m - size.w else box.x + m
+        val y0 = if (bottom) box.bottom - m - size.h else box.y + m
+        val maxShiftX = if (relaxed) box.w / 2 else box.w / 2 - size.w / 2 - m
+        val maxShiftY = if (relaxed) box.h / 2 else box.h / 2 - size.h / 2 - m
+
+        fun at(
+            dx: Double,
+            dy: Double,
+        ): SvgRect = SvgRect(x0 + (if (right) -dx else dx), y0 + (if (bottom) -dy else dy), size.w, size.h)
+
+        fun ok(r: SvgRect) = blockerOf(r, if (relaxed) f.withoutLanes() else f, emptyList()) == null
+        if (ok(at(0.0, 0.0))) return CornerRow(label, at(0.0, 0.0).let { it.x to it.y }, null, null)
+        var k = 1
+        while (true) {
+            val d = DIAG_STEP * k
+            val aOk = d <= maxShiftX
+            val bOk = d <= maxShiftY
+            if (!aOk && !bOk) break
+            if (aOk && ok(at(d, 0.0))) return CornerRow(label, at(d, 0.0).let { it.x to it.y }, null, null)
+            if (bOk && ok(at(0.0, d))) return CornerRow(label, at(0.0, d).let { it.x to it.y }, null, null)
+            k++
+        }
+        val b = blockerOf(at(0.0, 0.0), if (relaxed) f.withoutLanes() else f, emptyList())
+        return CornerRow(label, null, b?.first, b?.second?.takeIf { it < Double.MAX_VALUE })
     }
 }
