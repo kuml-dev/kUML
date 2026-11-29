@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### PAL Welle Y13: STM note room evaluated and not adopted (diagnosis wave, no production change)
+
+Question: can the note room of Y4 (space reserved above or below an IBD part box for ABOVE/BELOW notes) lower K4 (leader crosses a foreign edge, sum 20) and E1 (label closer than 6 px to its own line, sum 8) of state machines? A test-only prototype in `PalWelleY13StmNoteRoomTest` renders every state machine (the fixtures 50 to 58 and the A1/D2 fixtures, the vault STM examples) twice. Run A is today. From its SVG every note with exactly one anchor that is a plain state (not initial, final, choice, junction, history) gets a side (above or below the box). Run B reserves the room (24 px anchor gap + note heights + 12 px between notes + 16 px clearance, at most 200 px, 2 notes per side, 16 nodes, the `IbdNoteRoom` rule) through `LayoutNode.noteRoom` and renders again. Variants: V1 top-level states, V2 all plain states, V3 notes on transitions with the room at the source state (measured only). `VaultExampleRenderer` got two test helpers (`renderStmWithRooms`, `sysml2ModelOf`) and the STM branch of `sysml2Layout` applies `withNoteRooms`; with no rooms this is the same graph, so nothing else changes.
+
+Gate (a pure function, unit-tested with hand-made metrics): K4 and E1 do not rise, their sum falls strictly, drawing area at most +10 %, width and height at most +200 px, same note count, honoured hints not fewer, no new warning.
+
+- **Result: NO-GO.** Of 12 candidate runs none is accepted. Fixture 50 (V1/V2): K4 4 -> 2, E1 1 -> 0, but area +18.9 % (V3 +25.4 %). Fixture 53: E1 1 -> 0, K4 unchanged, area +38.5 %. Fixture 54 (V3): K4 1 -> 0 but E1 0 -> 1, area +16.1 %. Fixture 51 (V3): K4 3 -> 2, E1 3 -> 3, area +13.9 %. Fixtures 57 and 58: no change of K4+E1 (58 reserves room for one note, K4 9 and E1 3 stay). Fixtures 51, 54 and 57 have no note above or below a plain state, so V1/V2 find nothing. K4+E1 sum today 28, best accepted 28.
+- **Why.** A room reserved on two sides of a box in a layered drawing grows the whole drawing (+19 % to +38 %), and the remaining crossings and label gaps sit on transitions, not at the note position.
+- **Not shipped.** The disabled `xtest "STM note room lowers K4+E1 within the area limit"` stays as the open goal; no production class, no pipeline change, all SVGs byte-identical (nothing in production code was touched). Table: `build/sample-output/note-room-y13-stm.txt`. Only the classpath fixtures were measured (the PAL documents are copies of them).
+
 ### PAL Welle Y12: free-standing legend in a dense corner
 
 Diagnosis wave, no layout change. The Y3 fixture `sysml2-act-y3-legend-dense-corner` keeps its legend below the content (image area

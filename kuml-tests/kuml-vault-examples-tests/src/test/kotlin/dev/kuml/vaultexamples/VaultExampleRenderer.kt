@@ -90,7 +90,7 @@ object VaultExampleRenderer {
                 is IbdDiagram -> Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram).withNoteRooms(rooms)
                 is UcDiagram -> Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
                 is ReqDiagram -> Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
-                is StmDiagram -> Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
+                is StmDiagram -> Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram).withNoteRooms(rooms)
                 is ActDiagram -> Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
                 is SeqDiagram -> Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
                 is ParDiagram -> Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
@@ -215,6 +215,43 @@ object VaultExampleRenderer {
                 val rooms = Sysml2LayoutBridge.ibdNoteRooms(model = model, diagram = diagram, onlyNoteIds = roomNoteIds)
                 sysml2Layout(engine = engine, model = model, diagram = diagram, rooms = rooms)
             },
+        )
+    }
+
+    /** PAL Welle Y13 (prototype, test only): the extracted SysML 2 model of a script, `null` when it does not evaluate to one. */
+    internal fun sysml2ModelOf(script: String): dev.kuml.sysml2.Sysml2Model? {
+        ensureInit()
+        val success = KumlScriptHost.eval(code = script) as? ResultWithDiagnostics.Success ?: return null
+        return (
+            DiagramExtractor.extractAny(returnValue = success.value.returnValue, input = File("inline.kuml.kts"))
+                as? ExtractedDiagram.Sysml2
+        )?.model
+    }
+
+    /**
+     * PAL Welle Y13 (prototype, test only): renders a state machine script with the note [rooms] reserved in the ELK layout,
+     * through the same layout options as [render]; `null` for a script that is not a state machine.
+     */
+    internal fun renderStmWithRooms(
+        script: String,
+        rooms: Map<dev.kuml.layout.NodeId, dev.kuml.layout.NoteRoom>,
+        themeName: String = "elegant",
+    ): String? {
+        ensureInit()
+        val success = KumlScriptHost.eval(code = script) as? ResultWithDiagnostics.Success ?: return null
+        val extracted =
+            DiagramExtractor.extractAny(returnValue = success.value.returnValue, input = File("inline.kuml.kts"))
+                as? ExtractedDiagram.Sysml2 ?: return null
+        val diagram = extracted.diagram as? StmDiagram ?: return null
+        val model = extracted.model
+        val engine = LayoutEngineRegistry.get("elk.layered") ?: return null
+        val theme = ThemeRegistry.get(themeName) ?: ThemeRegistry.get("plain") ?: return null
+        return KumlSvgRenderer.toSvg(
+            model = model,
+            diagram = diagram,
+            layoutResult = sysml2Layout(engine = engine, model = model, diagram = diagram, rooms = rooms),
+            theme = theme,
+            options = SvgRenderOptions(paddingPx = 64f),
         )
     }
 
