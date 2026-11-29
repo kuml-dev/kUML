@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### ACP spike: minimal Agent Client Protocol client (new module kuml-ai-acp, fake agent only)
+
+- New module `:kuml-ai:kuml-ai-acp` (`dev.kuml.ai.acp`): ACP client, protocol version 1, JSON-RPC over the stdio of an agent subprocess. No SDK dependency (the Kotlin SDK is 0.x and changes quickly); only kotlinx-serialization and coroutines. No dependency on `kuml-desktop`, `kuml-ai-tools` or `kuml-mcp`.
+- Supported: `initialize`, `session/new` (stdio MCP servers, e.g. kuml-mcp), `session/prompt`, `session/cancel`, `session/update` as a bounded `Flow<AcpUpdate>`, `fs/read_text_file`, `fs/write_text_file`, `session/request_permission`. `terminal/*` is not offered.
+- Security: process started without a shell and killed as a whole tree; path sandbox below the workspace root (no `..`, no symlink escape, no path or root in error messages); file writes only as proposals to an `AcpWriteProposalSink` (the client never writes); permissions denied by default; per-line size limit, file size limits and timeouts everywhere; no secrets in logs or exception messages.
+- Research result (2026-11-29): ACP v1 is stable, v2 is a draft; the Claude Code adapter is `@agentclientprotocol/claude-agent-acp`.
+- Known gap: after `session/cancel` or a prompt timeout, open `session/request_permission` requests of that session are not yet answered with `outcome: cancelled` (ACP v1 requirement); they run until `permissionTimeout`.
+- Not tested against a real agent (Claude Code, Gemini, Codex); only a fake agent (in-process and subprocess). No UI wiring: the `PatchPreviewDialog` integration (text diffs instead of model patches) is open. No change to renderers or diagrams.
+
 ### PAL Welle Y16: layout reservation for the BELOW hint note a12-13 evaluated and not adopted (diagnosis wave, no production change)
 
 Question: in PAL Doc 13 (requirement diagram) the hint note a12-13 (`placement = BELOW`, anchored to the requirement Partikelsensor PAL) still has one foreign edge running through it (N1 = 1). Can a layout reservation, as Y4/Y14 do for IBD parts and connectors, give the note an edge-free slot?

@@ -204,6 +204,7 @@ if (!noAi) {
         "kuml-ai:kuml-ai-spi",        // V3.1.15 — Published provider SPI (zero Koog dep)
         "kuml-ai:kuml-ai-core",       // V3.0.22 — Koog integration + MultiLLM executor + secure API key vault
         "kuml-ai:kuml-ai-tools",      // V3.0.23 — @Tool-based DSL builder suite + MCP bridge + AgentEditingContext
+        "kuml-ai:kuml-ai-acp",        // ACP spike — minimal Agent Client Protocol client (stdio)
     )
 }
 

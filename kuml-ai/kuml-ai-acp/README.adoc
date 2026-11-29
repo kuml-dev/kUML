@@ -1,0 +1,61 @@
+= kuml-ai-acp
+:toc:
+
+Spike: a minimal link:https://agentclientprotocol.com[Agent Client Protocol] (ACP) *client* for kUML, speaking JSON-RPC 2.0 over the stdio of an agent subprocess (one JSON message per line).
+
+[IMPORTANT]
+====
+*Not verified against a real agent.* No real ACP agent (Claude Code, Gemini, Codex) was ever started with this module. All tests run against a fake agent (in-process and as a subprocess).
+There is also no UI wiring and no Windows verification of the process-tree handling.
+====
+
+== Purpose
+
+kUML acts as the ACP *client* (the editor side) and starts an external coding agent. This is the Agent Client Protocol of Zed/JetBrains, not IBM's unrelated "Agent Communication Protocol". The module has no dependency on `kuml-desktop`, `kuml-ai-tools` or `kuml-mcp`, so the renderer classpath is untouched.
+
+== Research summary (2026-11-29)
+
+* ACP version 1 is stable. A draft for v2 exists; adapters only speak v2 when the client explicitly asks for `protocolVersion >= 2`. This client requests `protocolVersion = 1` and rejects any other answer.
+* A Kotlin SDK exists on Maven Central (`com.agentclientprotocol:acp`, `acp-ktor`; Apache-2.0, the klibs page also names MIT). It is 0.x and changes quickly (0.10.5, 0.15.3, 0.19.0, 0.30.1 were seen, several minor jumps within months), pulls in Ktor and targets multiplatform.
+* The Claude Code adapter is `@agentclientprotocol/claude-agent-acp` (npm, 0.1xx versions, also fast-moving). It supports permission requests and client-provided MCP servers and is typically started with `npx -y @agentclientprotocol/claude-agent-acp`.
+* Koog ACP support: not checked in depth.
+
+== Why no SDK dependency
+
+The SDK is too unstable (0.x, many minor jumps) and brings Ktor. The client therefore uses only kotlinx-serialization and coroutines, which are already in the version catalog.
+
+== Protocol subset (v1)
+
+* Client to agent: `initialize`, `session/new` (with stdio MCP servers, e.g. `kumlMcpServer(path)`), `session/prompt`, `session/cancel`.
+* Agent to client: `session/update` (message and thought chunks, tool calls, plan; unknown kinds become `AcpUpdate.Other`), `fs/read_text_file`, `fs/write_text_file`, `session/request_permission`.
+* Not offered: `terminal/*` (capability `terminal = false`, requests are answered with `-32601`).
+
+== Security model
+
+* *Process*: argument list, never a shell; NUL check; working directory is the workspace root; the whole process tree is killed on close, cancel, timeout and failure (`npx` leaves child processes); shutdown hook is removed on close. The parent environment is inherited on purpose (agents need their login) and never logged.
+* *Paths* (`AcpPathGuard`): absolute only; no `..` segment in the raw path; must stay below the real workspace root (component-wise, so `/ws-evil` does not match `/ws`); symlink escapes are rejected; reads only regular files, opened with `NOFOLLOW_LINKS`. Rejections carry only an enum reason, never the root or the requested path. Residual risk: a TOCTOU window between check and access.
+* *Writes are proposals*: the client never writes a file. `fs/write_text_file` goes to an `AcpWriteProposalSink` together with the old and new content; on reject, timeout or exception the agent gets an error.
+* *Permissions*: deny by default. `Allow` counts only for a known option id whose kind starts with `allow_`; every other outcome selects `reject_once` (or `reject_always`, or `cancelled`).
+* *Limits*: per-line byte limit enforced while reading (no buffering beyond it), file size limits, timeouts for every request, permission and review, bounded update buffer (at most 256 updates and 4 MiB, text per update cut at 64 KiB and flagged as truncated, overflow dropped and counted), write timeout on the agent's stdin (a stalled agent fails the connection and is killed, closing never waits for a blocked write), at most four concurrent agent requests, agent stderr kept in a 16 KiB ring buffer and never logged.
+* *Secrets*: environment, arguments, prompts, file contents and paths appear in no log line and no exception message; `toString()` of config and MCP spec is redacted.
+* *Network*: no new network functionality; only stdio MCP servers are handed to the agent.
+* *Fail closed*: malformed JSON or an oversized line ends the connection and the process.
+
+== Not verified / open points
+
+* No real agent was tested.
+* Process-tree handling and subprocess tests were only run on macOS; no Windows run.
+* The log output itself is not asserted (no logging backend in this module); only exception messages and `toString()` are checked for secrets.
+* `AcpPathGuard` duplicates the rules of `WorkspacePathPolicy` in `kuml-desktop` on purpose (dependency direction). Merging both into a shared module is open.
+* After `session/cancel` (or a prompt timeout) the client does not yet answer open `session/request_permission` requests of that session with `outcome: cancelled`, as ACP v1 requires. A running permission dialog stays open until `permissionTimeout` and can still be answered with `selected`. Open.
+* Whether the environment should be filtered by a whitelist instead of inherited is open.
+
+== Next steps
+
+* `DesktopAcpWriteSink` in `kuml-desktop`: `PatchPreviewDialog` only knows `ModelPatch` (model changes), not text diffs, so a text-diff card is needed; on accept, save through `OkfDocumentWriter`.
+* Permission dialog in the desktop UI, agent settings or profiles.
+* Manual test against the Claude Code adapter.
+
+== Logging
+
+Uses kotlin-logging (as `kuml-desktop` and `kuml-layout-bridge` do) with the SLF4J API; the module ships no backend and no `logback.xml`. Only method names, ids, durations, stop reasons, exit codes and rejection reasons are logged.
