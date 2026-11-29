@@ -252,6 +252,10 @@ class PalWelleX6NoteObstacleGateTest :
         // (12 to 48 px below the anchor box, 4 px grid, every shift that still overlaps the box along x, 10 rings of 113) were tried for a12-13
         // (winner y 506, box y 168 to 298, 1 foreign edge). All 1130 are rejected by `overlapsNote` (a part box or a placed note under the
         // rectangle), none reaches the edge count, so a wider search on the hint side cannot find an edge-free slot. Still disabled.
+        //
+        // PAL wave Y16 (master be99554d): a layout reservation was measured and NOT adopted. noteRoom on the anchor is ignored by the
+        // ReqGroupGrid packer (identical layout), a group strip +24 px grows the area 6.5 % and leaves the foreign edge
+        // satisfy:Partikelsensor::Sensorschnittstellen (diagonal) in the note. See PalWelleY16ReqNoteRoomTest and the CHANGELOG. Still disabled.
         xtest("N1: no foreign edge runs through the hinted note a12-13 of Doc 13") {
             val svg = palSvg("13-anforderungen-stoerung-schnittstellen-req.md")!!
             check(NoteObstacleMetrics.report(svg).total.n1 == 0) { "N1 > 0" }

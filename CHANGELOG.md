@@ -6,6 +6,25 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### PAL Welle Y16: layout reservation for the BELOW hint note a12-13 evaluated and not adopted (diagnosis wave, no production change)
+
+Question: in PAL Doc 13 (requirement diagram) the hint note a12-13 (`placement = BELOW`, anchored to the requirement Partikelsensor PAL) still has one foreign edge running through it (N1 = 1). Can a layout reservation, as Y4/Y14 do for IBD parts and connectors, give the note an edge-free slot?
+
+Setup: `PalWelleY16ReqNoteRoomTest` (test only) renders every requirement diagram (7 classpath fixtures, 4 vault examples, Doc 13 locally from a temporary read-only copy) several times and measures the SVG. Prediction written down before the first run: NO-GO, because the foreign edge runs through the strip and a reservation moves the note, not the edge. Runs: A = today; V0 = control, a second layout without any room (asserted byte for byte equal to A); V1 = `LayoutNode.noteRoom` on the anchor (24 px anchor gap + note heights + 12 px + 16 px, at most 200 px); V2 = the note strip of the anchor's group grows by 24 px. Gate (a pure function `verdict`, unit-tested with hand-made metrics): N1 must fall strictly; N2, N3, W004 misses, E1, K1, K2, K4 and label findings must not rise; area at most 1.01 times A, height at most +200 px; leader length at most +24 px; same note count, every note stays in its group frame; stripe baseline skew at most +4 px.
+
+| Doc 13 | N1 | W004 | area | leader | blocking edge | verdict |
+|---|---|---|---|---|---|---|
+| A (today) | 1 | 2 | 2379669.8 | 3064.8 px | `satisfy:Partikelsensor::Sensorschnittstellen` (diagonal, through a12-13) | |
+| V0 control | 1 | 2 | identical | identical | same | byte-identical to A |
+| V1 noteRoom on the anchor | 1 | 2 | 2379669.8 (0.0 %) | 3064.8 px | same | rejected: `no fewer note obstacles (1 -> 1)` |
+| V2 group strip +24 px | 1 | 2 | 2535500.9 (+6.5 %) | 3484.2 px (+419 px) | same | rejected: N1 unchanged, also area +6.5 % against 1 % |
+
+- **Result: NO-GO, nothing shipped.** The other 11 requirement diagrams have no eligible note (no ABOVE/BELOW hint note with a foreign edge or a missed hint), so Doc 13 is the only candidate.
+- **Cause 1 (V1 has no effect).** A requirement diagram with `wrapColumns` is packed by `ReqGroupGrid`, which never reads `LayoutNode.noteRoom`; only the ELK graph builder does. The layout is identical to A.
+- **Cause 2 (V2 does not free the note).** The edge `satisfy:Partikelsensor::Sensorschnittstellen` crosses the note diagonally and stays there when the group frame grows; the room moves the note, not the edge. A fix needs another route for that edge or an explicit note position (`note at`), not a bigger reservation.
+- **Byte identity.** `PalWelleY16ByteIdentityTest` hashed 210 SVGs (vault examples, classpath fixtures, 54 PAL documents on the authoring machine) on `master` and on the branch: no difference, nothing in the production code changed. Only test code changed: the test helpers `renderReqVariant`/`reqOf` and the `rooms` parameter of the requirement branch in `VaultExampleRenderer.sysml2Layout` (empty rooms return the same graph).
+- **Tests.** Four tests in `PalWelleY16ReqNoteRoomTest` (verdict with hand-made metrics, room height rule, V0 control on a fixture, the measurement; the table goes to `build/sample-output/note-room-y16-req.txt`) and a disabled `xtest` with the measured values; the comment of the disabled Doc 13 test in `PalWelleX6NoteObstacleGateTest` points here.
+
 ### PAL Welle Y15: label pair move for the remaining STM E1 labels (adopted, one diagram gains)
 
 Question: after Y2 a few state-machine transition labels still sit closer than 6 px to their own line (E1) because every in-band position is taken by exactly one other label. Does moving that one blocking label aside, and putting the E1 label into the freed spot, lower E1 without making anything else worse?

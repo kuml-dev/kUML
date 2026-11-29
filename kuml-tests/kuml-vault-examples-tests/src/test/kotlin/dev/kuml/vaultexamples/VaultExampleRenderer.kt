@@ -84,6 +84,7 @@ object VaultExampleRenderer {
         rooms: Map<dev.kuml.layout.NodeId, dev.kuml.layout.NoteRoom> = emptyMap(),
         quiet: Boolean = false,
         edgeCenterLabels: Map<dev.kuml.layout.EdgeId, dev.kuml.layout.Size> = emptyMap(),
+        reqGraphTweak: ((dev.kuml.layout.LayoutGraph) -> dev.kuml.layout.LayoutGraph)? = null,
     ): dev.kuml.layout.LayoutResult {
         val graph =
             when (diagram) {
@@ -97,7 +98,10 @@ object VaultExampleRenderer {
                         }
                     }
                 is UcDiagram -> Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
-                is ReqDiagram -> Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
+                is ReqDiagram ->
+                    Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram).withNoteRooms(rooms).let { g ->
+                        reqGraphTweak?.invoke(g) ?: g
+                    }
                 is StmDiagram -> Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram).withNoteRooms(rooms)
                 is ActDiagram -> Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
                 is SeqDiagram -> Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
@@ -257,6 +261,39 @@ object VaultExampleRenderer {
                     rooms = rooms,
                     edgeCenterLabels = edgeCenterLabels,
                 ),
+            theme = theme,
+        )
+    }
+
+    /** PAL Welle Y16 (prototype, test only): model and requirement diagram of a script, `null` when it is no requirement diagram. */
+    internal fun reqOf(script: String): Pair<dev.kuml.sysml2.Sysml2Model, ReqDiagram>? {
+        ensureInit()
+        val success = KumlScriptHost.eval(code = script) as? ResultWithDiagnostics.Success ?: return null
+        val extracted =
+            DiagramExtractor.extractAny(returnValue = success.value.returnValue, input = File("inline.kuml.kts"))
+                as? ExtractedDiagram.Sysml2 ?: return null
+        val diagram = extracted.diagram as? ReqDiagram ?: return null
+        return extracted.model to diagram
+    }
+
+    /**
+     * PAL Welle Y16 (prototype, test only): renders a requirement diagram script with note [rooms] set on the nodes and an
+     * optional [graphTweak] of the layout graph (group note strips), through the same options as [render]; `null` for a
+     * script that is no requirement diagram. With empty rooms and no tweak the result is byte for byte [render].
+     */
+    internal fun renderReqVariant(
+        script: String,
+        rooms: Map<dev.kuml.layout.NodeId, dev.kuml.layout.NoteRoom> = emptyMap(),
+        graphTweak: ((dev.kuml.layout.LayoutGraph) -> dev.kuml.layout.LayoutGraph)? = null,
+        themeName: String = "elegant",
+    ): String? {
+        val (model, diagram) = reqOf(script) ?: return null
+        val engine = LayoutEngineRegistry.get("elk.layered") ?: return null
+        val theme = ThemeRegistry.get(themeName) ?: ThemeRegistry.get("plain") ?: return null
+        return KumlSvgRenderer.toSvg(
+            model = model,
+            diagram = diagram,
+            layoutResult = sysml2Layout(engine = engine, model = model, diagram = diagram, rooms = rooms, reqGraphTweak = graphTweak),
             theme = theme,
         )
     }
