@@ -1,6 +1,7 @@
 package dev.kuml.cli.reverse
 
 import dev.kuml.core.model.note.NoteKind
+import dev.kuml.core.model.note.toDsl
 import dev.kuml.erm.model.ErmAttribute
 import dev.kuml.erm.model.ErmCategory
 import dev.kuml.erm.model.ErmDataType
@@ -210,7 +211,8 @@ internal object ErmModelDslPrinter {
                 .joinToString("") { ", " + (valNames[it.link.targetId] ?: "\"${escape(it.link.targetId)}\"") }
         val kindArg =
             (if (note.note.kind != NoteKind.NOTE) ", kind = NoteKind.${note.note.kind.name}" else "") +
-                (note.note.placement?.let { ", placement = NotePlacement.${it.name}" } ?: "")
+                (note.note.placement?.let { ", placement = NotePlacement.${it.name}" } ?: "") +
+                (note.note.pin?.let { ", pin = ${it.toDsl()}" } ?: "")
         sb.appendLine("    note(\"${escape(note.note.body)}\"$anchors, id = \"${escape(note.id)}\"$kindArg)")
     }
 

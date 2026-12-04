@@ -4,6 +4,7 @@ import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
 import dev.kuml.core.model.KumlModel
 import dev.kuml.core.model.note.NoteKind
+import dev.kuml.core.model.note.toDsl
 import dev.kuml.uml.AggregationKind
 import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.ParameterDirection
@@ -632,7 +633,15 @@ public object InterpreterUmlModelDslPrinter {
             val textArg =
                 "text = ${quote(c.body)}" +
                     (if (c.kind != NoteKind.NOTE) ", kind = NoteKind.${c.kind.name}" else "") +
-                    (c.placement?.let { ", placement = NotePlacement.${it.name}" } ?: "")
+                    (c.placement?.let { ", placement = NotePlacement.${it.name}" } ?: "") +
+                    (
+                        c.pin?.let { pin ->
+                            require(pin.gap % 1.0 == 0.0 && pin.shift % 1.0 == 0.0) {
+                                "Note '${c.id}': the interpreter DSL supports whole numbers only in pin(...)"
+                            }
+                            ", pin = ${pin.toDsl()}"
+                        } ?: ""
+                    )
             if (resolvedAnchors.isEmpty()) {
                 sb.appendLine("    comment($textArg)")
             } else {

@@ -54,7 +54,7 @@ public object UmlNotePlacement {
     ): NotePlacementResult {
         val none = NotePlacementResult(layout = layout, unresolved = emptyList(), truncated = emptyList())
         if (diagram.type == DiagramType.SEQUENCE) return none
-        val comments = diagram.elements.filterIsInstance<UmlComment>().filter { it.placement.isHint() }
+        val comments = diagram.elements.filterIsInstance<UmlComment>().filter { it.placement.isHint() || it.pin != null }
         if (comments.isEmpty()) return none
         val links = diagram.elements.filterIsInstance<UmlCommentLink>()
 
@@ -78,9 +78,17 @@ public object UmlNotePlacement {
                             .filter { it.commentId == c.id && resolver.canResolve(it.annotatedElementId) }
                             .map { NoteAnchorRef(linkId = it.id, targetId = it.annotatedElementId) }
                     if (anchors.isEmpty()) {
+                        c.pin?.let { reportUndrawablePin(noteId = c.id, side = it.side) }
                         null
                     } else {
-                        NotePlacementInput(noteId = c.id, body = c.body, kind = c.kind, placement = c.placement, anchors = anchors)
+                        NotePlacementInput(
+                            noteId = c.id,
+                            body = c.body,
+                            kind = c.kind,
+                            placement = c.placement,
+                            anchors = anchors,
+                            pin = c.pin,
+                        )
                     }
                 }
         if (inputs.isEmpty()) return none
@@ -116,7 +124,7 @@ public object UmlNotePlacement {
                 obstacles = obstacles,
                 config = config,
             )
-        if (placed.hintNotHonoured.isNotEmpty()) NotePlacementMissCollector.report(placed.hintNotHonoured)
+        NotePlacementMissCollector.report(placed.findings)
         return placed
     }
 

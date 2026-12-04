@@ -61,7 +61,7 @@ public object ErmNotePlacement {
             layout.nodes.keys
                 .map { it.value }
                 .toSet()
-        val hinted = model.notes.filter { it.note.placement.isHint() && it.id in layoutIds }
+        val hinted = model.notes.filter { (it.note.placement.isHint() || it.note.pin != null) && it.id in layoutIds }
         if (hinted.isEmpty()) return none
         val hintedIds = hinted.map { it.id }.toSet()
         val linkIdsOfHinted =
@@ -87,6 +87,7 @@ public object ErmNotePlacement {
                             if (resolver.canResolve(target)) NoteAnchorRef(linkId = l.id, targetId = target) else null
                         }
                 if (anchors.isEmpty()) {
+                    n.note.pin?.let { reportUndrawablePin(noteId = n.id, side = it.side) }
                     null
                 } else {
                     NotePlacementInput(
@@ -94,6 +95,7 @@ public object ErmNotePlacement {
                         body = n.note.body,
                         kind = n.note.kind,
                         placement = n.note.placement,
+                        pin = n.note.pin,
                         anchors = anchors,
                     )
                 }
@@ -135,10 +137,10 @@ public object ErmNotePlacement {
                     ),
                 config = config,
             )
-        if (placed.hintNotHonoured.isEmpty()) return placed
+        if (placed.findings.isEmpty()) return placed
         val lines = model.notes.associate { it.id to it.note.sourceLine }
-        val misses = placed.hintNotHonoured.map { it.copy(sourceLine = lines[it.noteId]) }
-        NotePlacementMissCollector.report(misses)
-        return placed.copy(hintNotHonoured = misses)
+        val reported = placed.withSourceLines(lines)
+        NotePlacementMissCollector.report(reported.findings)
+        return reported
     }
 }

@@ -21,6 +21,7 @@ import dev.kuml.core.dsl.layout.LayoutMetadataKeys
 import dev.kuml.core.model.KumlMetaValue
 import dev.kuml.core.model.note.KumlNote
 import dev.kuml.core.model.note.NoteKind
+import dev.kuml.core.model.note.toDsl
 
 /**
  * Pretty-prints a [C4Model] as a `*.kuml.kts` source string.
@@ -534,6 +535,7 @@ public object C4DslPrinter {
             args += "id = ${quote(note.id)}"
             if (note.kind != NoteKind.NOTE) args += "kind = NoteKind.${note.kind.name}"
             note.placement?.let { args += "placement = NotePlacement.${it.name}" }
+            note.pin?.let { args += "pin = ${it.toDsl()}" }
             sb.appendLine("${indent}note(${args.joinToString(", ")})")
         }
     }

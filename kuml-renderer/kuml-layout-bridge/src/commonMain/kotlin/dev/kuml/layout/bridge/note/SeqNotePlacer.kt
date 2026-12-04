@@ -1,6 +1,7 @@
 package dev.kuml.layout.bridge.note
 
 import dev.kuml.core.model.note.NotePlacement
+import dev.kuml.core.model.note.effectiveHint
 import dev.kuml.core.model.note.isHint
 import dev.kuml.layout.EdgeId
 import dev.kuml.layout.EdgeRoute
@@ -221,7 +222,7 @@ public object SeqNotePlacer {
             val anchorKey = targets.map { targetId(it) }.toSet()
             val preferred = if (targets.size == 1) stickyColumn[anchorKey] ?: 0 else 0
             val ctx = Ctx(scene = scene, policy = policy, placed = placed, routes = routes, own = targets, preferredKind = preferred)
-            val hint = note.placement?.takeIf { it.isHint() }
+            val hint = effectiveHint(placement = note.placement, pin = note.pin)?.takeIf { it.isHint() }
             var plan: Plan? = null
             if (hint != null) {
                 val filter = filterFor(hint = hint, anchorCount = targets.size)
@@ -270,7 +271,7 @@ public object SeqNotePlacer {
             nodes[NodeId(note.noteId)] = NodeLayout(bounds = rect)
             placed += rect
             extent = extent.union(rect)
-            val hint = note.placement?.takeIf { it.isHint() }
+            val hint = effectiveHint(placement = note.placement, pin = note.pin)?.takeIf { it.isHint() }
             if (hint != null && hint != NotePlacement.RIGHT) {
                 hintMisses += PlacementHintMiss(noteId = note.noteId, wanted = hint, placed = NotePlacement.RIGHT)
             }
@@ -293,6 +294,10 @@ public object SeqNotePlacer {
             degraded = degraded,
             crossings = crossings,
             hintNotHonoured = hintMisses,
+            pinFindings =
+                notes.mapNotNull { n ->
+                    n.pin?.let { PlacementHintMiss.pinUnsupported(noteId = n.noteId, side = it.side, surface = "sequence diagram") }
+                },
         )
     }
 

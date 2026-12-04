@@ -4,6 +4,7 @@ import dev.kuml.core.model.KumlMetaValue
 import dev.kuml.core.model.note.KumlNote
 import dev.kuml.core.model.note.KumlNoteLink
 import dev.kuml.core.model.note.NoteKind
+import dev.kuml.core.model.note.NotePin
 import dev.kuml.core.model.note.NotePlacement
 import dev.kuml.core.model.note.callerScriptLine
 import dev.kuml.kerml.KermlMultiplicity
@@ -872,7 +873,8 @@ class Sysml2ModelBuilder(
         id: String? = null,
         kind: NoteKind = NoteKind.NOTE,
         placement: NotePlacement? = null,
-    ): Sysml2Comment = addComment(text = text, anchorIds = anchors.toList(), id = id, kind = kind, placement = placement)
+        pin: NotePin? = null,
+    ): Sysml2Comment = addComment(text = text, anchorIds = anchors.toList(), id = id, kind = kind, placement = placement, pin = pin)
 
     /** Adds a model-level comment anchored to the given elements. */
     fun comment(
@@ -882,6 +884,7 @@ class Sysml2ModelBuilder(
         id: String? = null,
         kind: NoteKind = NoteKind.NOTE,
         placement: NotePlacement? = null,
+        pin: NotePin? = null,
     ): Sysml2Comment =
         addComment(
             text = text,
@@ -892,6 +895,7 @@ class Sysml2ModelBuilder(
             id = id,
             kind = kind,
             placement = placement,
+            pin = pin,
         )
 
     /** Alias of [comment]. */
@@ -901,7 +905,8 @@ class Sysml2ModelBuilder(
         id: String? = null,
         kind: NoteKind = NoteKind.NOTE,
         placement: NotePlacement? = null,
-    ): Sysml2Comment = addComment(text = text, anchorIds = anchors.toList(), id = id, kind = kind, placement = placement)
+        pin: NotePin? = null,
+    ): Sysml2Comment = addComment(text = text, anchorIds = anchors.toList(), id = id, kind = kind, placement = placement, pin = pin)
 
     /** Alias of [comment]. */
     fun note(
@@ -911,6 +916,7 @@ class Sysml2ModelBuilder(
         id: String? = null,
         kind: NoteKind = NoteKind.NOTE,
         placement: NotePlacement? = null,
+        pin: NotePin? = null,
     ): Sysml2Comment =
         addComment(
             text = text,
@@ -921,6 +927,7 @@ class Sysml2ModelBuilder(
             id = id,
             kind = kind,
             placement = placement,
+            pin = pin,
         )
 
     internal fun addComment(
@@ -929,10 +936,13 @@ class Sysml2ModelBuilder(
         id: String?,
         kind: NoteKind = NoteKind.NOTE,
         placement: NotePlacement? = null,
+        pin: NotePin? = null,
     ): Sysml2Comment {
         val noteId = id ?: nextCommentId()
         val comment =
-            Sysml2Comment(note = KumlNote(id = noteId, body = text, kind = kind, placement = placement, sourceLine = callerScriptLine()))
+            Sysml2Comment(
+                note = KumlNote(id = noteId, body = text, kind = kind, placement = placement, pin = pin, sourceLine = callerScriptLine()),
+            )
         comments += comment
         for (target in anchorIds.distinct()) {
             commentLinks +=

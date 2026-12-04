@@ -13,6 +13,7 @@ import dev.kuml.blueprint.model.JourneyStep
 import dev.kuml.blueprint.model.TouchpointSymbol
 import dev.kuml.core.model.KumlMetaValue
 import dev.kuml.core.model.note.NoteKind
+import dev.kuml.core.model.note.toDsl
 
 /**
  * Pretty-prints a [BlueprintModel] as a `*.kuml.kts` source string (`blueprint(name) { … }`).
@@ -143,6 +144,7 @@ object BlueprintDslPrinter {
             args += "id = ${quote(note.id)}"
             if (note.kind != NoteKind.NOTE) args += "kind = NoteKind.${note.kind.name}"
             note.placement?.let { args += "placement = NotePlacement.${it.name}" }
+            note.pin?.let { args += "pin = ${it.toDsl()}" }
             sb.appendLine("    note(${args.joinToString(", ")})")
         }
 

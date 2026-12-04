@@ -7,6 +7,7 @@ import dev.kuml.c4.model.DeploymentDiagram
 import dev.kuml.c4.model.ElementId
 import dev.kuml.core.dsl.KumlDsl
 import dev.kuml.core.model.note.NoteKind
+import dev.kuml.core.model.note.NotePin
 import dev.kuml.core.model.note.NotePlacement
 
 /**
@@ -36,6 +37,7 @@ interface DeploymentDiagramBuilder {
         id: String? = null,
         kind: NoteKind = NoteKind.NOTE,
         placement: NotePlacement? = null,
+        pin: NotePin? = null,
     )
 }
 
@@ -84,9 +86,10 @@ class DeploymentDiagramBuilderImpl(
         id: String?,
         kind: NoteKind,
         placement: NotePlacement?,
+        pin: NotePin?,
     ) {
         annotations.add("NOTE: $text")
-        diagramNoteIds += noteRegistry.add(text = text, anchors = anchors.toList(), id = id, kind = kind, placement = placement)
+        diagramNoteIds += noteRegistry.add(text = text, anchors = anchors.toList(), id = id, kind = kind, placement = placement, pin = pin)
     }
 
     /**

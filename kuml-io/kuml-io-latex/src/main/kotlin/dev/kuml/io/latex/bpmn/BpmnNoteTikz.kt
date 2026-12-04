@@ -7,6 +7,7 @@ import dev.kuml.bpmn.model.BpmnProcess
 import dev.kuml.bpmn.model.BpmnTextAnnotation
 import dev.kuml.core.model.note.NoteKind
 import dev.kuml.core.model.note.NotePlacement
+import dev.kuml.core.model.note.effectiveHint
 import dev.kuml.core.model.note.isHint
 import dev.kuml.io.latex.LatexRenderOptions
 import dev.kuml.io.latex.fmtCoord
@@ -99,13 +100,16 @@ internal object BpmnNoteTikz {
             else -> null
         }
 
+    /** The side wish of [a]; a `pin` that is not supported counts with its side. */
+    private fun hintOf(a: BpmnTextAnnotation): NotePlacement? = effectiveHint(placement = a.note.placement, pin = a.note.pin)
+
     private fun missOf(
         item: Item,
         placed: NotePlacement = NotePlacement.NEAR,
     ): PlacementHintMiss =
         PlacementHintMiss(
             noteId = item.annotation.id,
-            wanted = item.annotation.note.placement ?: NotePlacement.NEAR,
+            wanted = hintOf(item.annotation) ?: NotePlacement.NEAR,
             placed = placed,
             sourceLine = item.annotation.note.sourceLine,
         )
@@ -137,6 +141,17 @@ internal object BpmnNoteTikz {
         val p = prefixFor(reserved)
         val items = items(annotations)
         val misses = mutableListOf<PlacementHintMiss>()
+        // The process view has no absolute geometry: a `pin` is reported (KUML-NOTE-W008) and its side used as hint.
+        for (a in annotations) {
+            val pin = a.note.pin ?: continue
+            misses +=
+                PlacementHintMiss.pinUnsupported(
+                    noteId = a.id,
+                    side = pin.side,
+                    surface = "BPMN process (LaTeX)",
+                    sourceLine = a.note.sourceLine,
+                )
+        }
 
         // Anchor: first association of the note whose target is a drawn flow node.
         fun anchorOf(a: BpmnTextAnnotation): String? =
@@ -149,7 +164,7 @@ internal object BpmnNoteTikz {
         val sideItems = LinkedHashMap<Side, MutableList<Item>>()
         val aboveItems = mutableListOf<Item>()
         for (item in items) {
-            val side = sideOf(item.annotation.note.placement)
+            val side = sideOf(hintOf(item.annotation))
             when {
                 side == null -> aboveItems += item
                 anchorOf(item.annotation) == null -> {
@@ -192,9 +207,7 @@ internal object BpmnNoteTikz {
             if (bottom + item.size.height > MAX_STACK_PT) {
                 truncated = true
                 for (rest in aboveItems.drop(index)) {
-                    if (rest.annotation.note.placement
-                            .isHint()
-                    ) {
+                    if (hintOf(rest.annotation).isHint()) {
                         misses += missOf(item = rest)
                     }
                 }
@@ -356,10 +369,25 @@ internal object BpmnNoteTikz {
         // note keeps the default rows below the pools (they are fixed obstacles for the hinted ones).
         val candidates =
             all.filter {
-                it.annotation.note.placement
-                    .isHint() &&
+                (
+                    it.annotation.note.placement
+                        .isHint() ||
+                        it.annotation.note.pin != null
+                ) &&
                     linksOf(it).any { l -> l.link.targetId in drawn }
             }
+        NotePlacementMissCollector.report(
+            all.filter { item -> item !in candidates }.mapNotNull { item ->
+                item.annotation.note.pin?.let {
+                    PlacementHintMiss.pinUnsupported(
+                        noteId = item.annotation.id,
+                        side = it.side,
+                        surface = "a note without a drawable anchor",
+                        sourceLine = item.annotation.note.sourceLine,
+                    )
+                }
+            },
+        )
         val absolute = LinkedHashMap<Item, Rect>()
         if (candidates.isNotEmpty()) {
             val candidateIds = candidates.map { it.k }.toSet()

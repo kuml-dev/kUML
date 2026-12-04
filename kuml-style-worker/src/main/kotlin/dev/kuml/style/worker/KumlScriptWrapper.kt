@@ -21,6 +21,8 @@ internal val KUML_DEFAULT_IMPORTS: List<String> =
         "dev.kuml.core.model.DiagramType.*",
         "dev.kuml.core.model.note.NoteKind",
         "dev.kuml.core.model.note.NotePlacement",
+        "dev.kuml.core.model.note.NotePin",
+        "dev.kuml.core.model.note.pin",
         "dev.kuml.core.dsl.*",
         "dev.kuml.uml.dsl.*",
         "dev.kuml.uml.*",

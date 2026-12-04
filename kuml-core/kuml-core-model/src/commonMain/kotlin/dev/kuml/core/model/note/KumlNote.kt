@@ -36,6 +36,12 @@ object KumlNoteLimits {
 
     /** Maximum length of a link target. */
     const val MAX_URL_LEN: Int = 2_048
+
+    /** Largest gap of a [NotePin] in px. */
+    const val PIN_MAX_GAP: Double = 1000.0
+
+    /** Largest absolute shift of a [NotePin] in px. */
+    const val PIN_MAX_SHIFT: Double = 2000.0
 }
 
 /**
@@ -105,19 +111,32 @@ data class KumlNote(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val sourceLine: Int? = null,
     /** Soft placement hint, `null` when unset. Serialised only when set. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val placement: NotePlacement? = null,
+    /** Explicit position, `null` when unset. Serialised only when set. See [NotePin]. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val pin: NotePin? = null,
 ) {
     init {
         require(id.isNotBlank()) { "Note id must not be blank" }
         require(body.length <= KumlNoteLimits.MAX_BODY_CHARS) {
             "Note '$id' body has ${body.length} chars, limit is ${KumlNoteLimits.MAX_BODY_CHARS}"
         }
+        require(placement == null || pin == null || placement == pin.side) {
+            "Note '$id': placement $placement contradicts pin side ${pin?.side}"
+        }
     }
 
     /** Equality ignores [sourceLine]: where a note was written is not part of what the note is (round-trips through the printer differ in it). */
     override fun equals(other: Any?): Boolean =
-        other is KumlNote && id == other.id && body == other.body && kind == other.kind && placement == other.placement
+        other is KumlNote &&
+            id == other.id &&
+            body == other.body &&
+            kind == other.kind &&
+            placement == other.placement &&
+            pin == other.pin
 
-    override fun hashCode(): Int = 31 * (31 * (31 * id.hashCode() + body.hashCode()) + kind.hashCode()) + (placement?.hashCode() ?: 0)
+    override fun hashCode(): Int {
+        val base = 31 * (31 * (31 * id.hashCode() + body.hashCode()) + kind.hashCode()) + (placement?.hashCode() ?: 0)
+        return if (pin == null) base else 31 * base + pin.hashCode()
+    }
 }
 
 /** Anchor link from a note ([noteId]) to the annotated element ([targetId]). */

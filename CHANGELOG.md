@@ -6,6 +6,26 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Pinned note position (`pin`)
+
+- New: `pin = pin(side = NotePlacement.BELOW, gap = 48, shift = -120)` on every note verb (UML, SysML 2, C4, BPMN, ERM, Service Blueprint). The note is put `gap` px (0..1000, default 24) from that side of its first anchor and moved by `shift` px (+/-2000) along the side. No snapping, no collision avoidance, no pin symbol; frames, lanes and layout rooms do not grow for a pinned note.
+- `NEAR`, values outside the limits, `NaN`/infinity and a `placement` naming another side than the pin are rejected when the model is built or decoded.
+- `KUML-NOTE-W007`: the pinned note covers something or crosses a frame (count and at most three ids). `KUML-NOTE-W008`: the output cannot honour a pin (sequence diagrams, Service Blueprint, BPMN process in LaTeX, BPMN collaboration LaTeX for notes outside its candidates, notes without a drawable anchor); the side is then used as a placement hint. ERM LaTeX honours the pin.
+- JSON: `"pin": {"side": …, "gap": …, "shift": …}`; absent when unset. Older readers that do not ignore unknown keys (for example kUML Portal until it is updated) reject JSON that contains `pin`. DSL printers write the call back; the script interpreter accepts integers only.
+- Without `pin` the output is unchanged: SVG and LaTeX hashes of the vault examples, `*.kuml.kts` fixtures and (authoring machine only) the PAL documents are identical to `master` (`PinByteIdentityCliProbeTest`; four entries fail to render on both).
+- Measurement (`PalWelleZ1PinMeasurementTest`, opt-in with `KUML_PIN_MEASURE=1`, copies of PAL documents, 155 variants per note, CLI render path; the workspace is unchanged by SHA-256). Best variant per note, all without `KUML-NOTE-W007`; the anchor line of the note is not judged by W007:
+
+| Doc | note | pin | variants without W007 | drawing area against baseline |
+|---|---|---|---|---|
+| 13 | a12-13 | `BELOW, gap = 24, shift = -520` | 32 | -0.02 % |
+| 47 | a13e-47 | `BELOW, gap = 24, shift = -520` | 71 | -45.87 % |
+| 62 | r23-62 | `ABOVE, gap = 24, shift = 280` | 57 | 0.00 % |
+| 41 | p1-41 | `RIGHT, gap = 24, shift = -320` | 125 | -4.90 % |
+| 41 | a6-41 | `ABOVE, gap = 144, shift = -320` | 40 | -0.22 % |
+| 41 | a5e-41 | `LEFT, gap = 24, shift = 320` | 75 | 0.00 % |
+
+- Diagnosis (`PalWelleZ1Doc13RenderPathDiagnosisTest`, local only): for Doc 13, theme (`kuml`, `elegant`) and padding (64, 16) do not change the route `satisfy:Partikelsensor::Sensorschnittstellen` or the position of a12-13 relative to the nodes; they only translate by the padding. The route is orthogonal with rounded corners in all four combinations. The diagonal route reported in Welle Y16 was therefore not reproduced by these two parameters; its cause is not determined by this wave.
+
 ### ACP spike: minimal Agent Client Protocol client (new module kuml-ai-acp, fake agent only)
 
 - New module `:kuml-ai:kuml-ai-acp` (`dev.kuml.ai.acp`): ACP client, protocol version 1, JSON-RPC over the stdio of an agent subprocess. No SDK dependency (the Kotlin SDK is 0.x and changes quickly); only kotlinx-serialization and coroutines. No dependency on `kuml-desktop`, `kuml-ai-tools` or `kuml-mcp`.

@@ -2,6 +2,7 @@ package dev.kuml.core.script.interpreter
 
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.note.NoteKind
+import dev.kuml.core.model.note.NotePin
 import dev.kuml.core.model.note.NotePlacement
 import dev.kuml.uml.AggregationKind
 import dev.kuml.uml.UmlClassifier
@@ -71,6 +72,9 @@ internal class DslInterpretException(
  * V0.23.3 — Welle 9.
  */
 internal object DslInterpreter {
+    /** Guard against Long literals far outside the pin limits before they become doubles. */
+    private const val PIN_LITERAL_MAX: Long = 1_000_000L
+
     /** The single allowlisted top-level entry point for this slice. */
     private const val ENTRY_CLASS_DIAGRAM = "classDiagram"
 
@@ -592,8 +596,12 @@ internal object DslInterpreter {
             arg(call = call, named = "firstAnchor", positionalIndex = 1) ?: arg(call = call, named = "anchor", positionalIndex = 1)
         val kind = optNoteKindArg(call = call, named = "kind") ?: NoteKind.NOTE
         val placement = optNotePlacementArg(call = call, named = "placement")
+        val pin = optNotePinArg(call = call, named = "pin")
+        if (placement != null && pin != null && placement != pin.side) {
+            throw DslInterpretException(message = "comment placement $placement contradicts pin side ${pin.side}", line = call.line)
+        }
         if (anchorArg == null) {
-            builder.comment(text = text, kind = kind, placement = placement)
+            builder.comment(text = text, kind = kind, placement = placement, pin = pin)
             return
         }
 
@@ -611,7 +619,14 @@ internal object DslInterpreter {
         val handle = resolveAnchor(a = anchorArg, label = "firstAnchor")
         val secondArg = arg(call = call, named = "secondAnchor", positionalIndex = 2)
         val second = secondArg?.let { resolveAnchor(a = it, label = "secondAnchor") }
-        builder.comment(text = text, firstAnchor = handle, secondAnchor = second, kind = kind, placement = placement)
+        builder.comment(
+            text = text,
+            firstAnchor = handle,
+            secondAnchor = second,
+            kind = kind,
+            placement = placement,
+            pin = pin,
+        )
     }
 
     // ── Argument helpers ─────────────────────────────────────────────────────────
@@ -693,6 +708,41 @@ internal object DslInterpreter {
                 message = "Unknown NotePlacement '${ref.member}' — one of ${NotePlacement.entries.joinToString { it.name }}",
                 line = call.line,
             )
+    }
+
+    /** `pin = pin(side = NotePlacement.X, gap = 48, shift = -120)`: integer literals only, anything else is an error with the line. */
+    private fun optNotePinArg(
+        call: DslCall,
+        named: String,
+    ): NotePin? {
+        val a = call.args.firstOrNull { it.name == named } ?: return null
+        val pinCall = a.value as? DslCall
+        if (pinCall == null || pinCall.name != "pin" || pinCall.body != null) {
+            throw DslInterpretException(message = "Expected 'pin(side = NotePlacement.*, ...)' for '$named'", line = call.line)
+        }
+        val names = pinCall.args.map { it.name }
+        if (names.any { it !in setOf("side", "gap", "shift") } || names.toSet().size != names.size) {
+            throw DslInterpretException(message = "pin(...) takes only the named arguments side, gap and shift, once", line = pinCall.line)
+        }
+        val side =
+            optNotePlacementArg(call = pinCall, named = "side")
+                ?: throw DslInterpretException(message = "pin(...) needs 'side = NotePlacement.*'", line = pinCall.line)
+
+        fun number(name: String): Double? {
+            val arg = pinCall.args.firstOrNull { it.name == name } ?: return null
+            val value =
+                (arg.value as? DslInt)?.value
+                    ?: throw DslInterpretException(message = "pin '$name' must be an integer literal", line = pinCall.line)
+            if (value < -PIN_LITERAL_MAX || value > PIN_LITERAL_MAX) {
+                throw DslInterpretException(message = "pin '$name' $value is out of range", line = pinCall.line)
+            }
+            return value.toDouble()
+        }
+        return try {
+            NotePin(side = side, gap = number("gap") ?: NotePin.DEFAULT_GAP, shift = number("shift") ?: 0.0)
+        } catch (e: IllegalArgumentException) {
+            throw DslInterpretException(message = e.message ?: "Invalid pin", line = pinCall.line)
+        }
     }
 
     private fun optVisibilityArg(

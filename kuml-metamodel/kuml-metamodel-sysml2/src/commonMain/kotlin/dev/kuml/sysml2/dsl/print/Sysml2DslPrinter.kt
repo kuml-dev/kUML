@@ -1,6 +1,7 @@
 package dev.kuml.sysml2.dsl.print
 
 import dev.kuml.core.model.note.NoteKind
+import dev.kuml.core.model.note.toDsl
 import dev.kuml.kerml.KermlMultiplicity
 import dev.kuml.sysml2.ACT_MAX_REGION_DEPTH
 import dev.kuml.sysml2.ActDiagram
@@ -956,7 +957,8 @@ public object Sysml2DslPrinter {
                     .joinToString("") { ", ${quote(it.link.targetId)}" }
             val kindArg =
                 (if (c.note.kind != NoteKind.NOTE) ", kind = NoteKind.${c.note.kind.name}" else "") +
-                    (c.note.placement?.let { ", placement = NotePlacement.${it.name}" } ?: "")
+                    (c.note.placement?.let { ", placement = NotePlacement.${it.name}" } ?: "") +
+                    (c.note.pin?.let { ", pin = ${it.toDsl()}" } ?: "")
             sb.appendLine("    comment(${quote(c.note.body)}$anchors, id = ${quote(c.id)}$kindArg)")
         }
     }

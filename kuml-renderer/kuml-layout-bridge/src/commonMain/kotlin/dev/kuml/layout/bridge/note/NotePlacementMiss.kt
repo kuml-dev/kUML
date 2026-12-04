@@ -1,5 +1,6 @@
 package dev.kuml.layout.bridge.note
 
+import dev.kuml.core.model.note.KumlNoteCodes
 import dev.kuml.core.model.note.NotePlacement
 
 /**
@@ -33,6 +34,43 @@ public data class PlacementHintMiss(
             if (outsideHomeLane) ", outside the lane or pool of its anchor" else ""
 
     public companion object {
+        /** `KUML-NOTE-W007`: the pinned note covers [covered] (the first [KumlNoteCodes.MAX_PIN_OVERLAP_IDS] ids are named). */
+        public fun pinOverlaps(
+            noteId: String,
+            side: NotePlacement,
+            covered: List<String>,
+            truncated: Boolean = false,
+            sourceLine: Int? = null,
+        ): PlacementHintMiss {
+            val named = covered.take(KumlNoteCodes.MAX_PIN_OVERLAP_IDS).joinToString(", ")
+            val more = if (covered.size > KumlNoteCodes.MAX_PIN_OVERLAP_IDS) ", …" else ""
+            val cut = if (truncated) " (check truncated)" else ""
+            return PlacementHintMiss(
+                noteId = noteId,
+                wanted = side,
+                placed = side,
+                sourceLine = sourceLine,
+                code = KumlNoteCodes.PIN_OVERLAPS,
+                customMessage = "pinned note position covers ${covered.size} element(s): $named$more: $noteId$cut",
+            )
+        }
+
+        /** `KUML-NOTE-W008`: [surface] cannot honour the pin; [side] is used as a placement hint. */
+        public fun pinUnsupported(
+            noteId: String,
+            side: NotePlacement,
+            surface: String,
+            sourceLine: Int? = null,
+        ): PlacementHintMiss =
+            PlacementHintMiss(
+                noteId = noteId,
+                wanted = side,
+                placed = NotePlacement.NEAR,
+                sourceLine = sourceLine,
+                code = KumlNoteCodes.PIN_UNSUPPORTED,
+                customMessage = "pinned note position not supported in $surface, side ${side.name} used as hint: $noteId",
+            )
+
         /** `labelAt` of a port could not be honoured (PAL Welle B). */
         public const val PORT_LABEL_HINT_NOT_HONOURED: String = "KUML-IBD-W001"
 
@@ -47,7 +85,7 @@ public data class PlacementHintMiss(
  * the single-threaded JS and wasm targets.
  */
 public object NotePlacementMissCollector {
-    /** Runs [block] and returns its value with the misses reported while it ran (each note once). */
+    /** Runs [block] and returns its value with the misses reported while it ran (each note once per finding code). */
     public fun <T> collecting(block: () -> T): Pair<T, List<PlacementHintMiss>> {
         val previous = currentPlacementMissSink()
         val sink = mutableListOf<PlacementHintMiss>()
@@ -65,7 +103,9 @@ public object NotePlacementMissCollector {
         if (misses.isEmpty()) return
         val sink = currentPlacementMissSink() ?: return
         for (m in misses) {
-            if (sink.none { it.noteId == m.noteId }) sink += m
+            // once per note and finding code: a W008 and a W004 of the same note are two findings
+            val code = m.code ?: KumlNoteCodes.PLACEMENT_NOT_HONOURED
+            if (sink.none { it.noteId == m.noteId && (it.code ?: KumlNoteCodes.PLACEMENT_NOT_HONOURED) == code }) sink += m
         }
     }
 }

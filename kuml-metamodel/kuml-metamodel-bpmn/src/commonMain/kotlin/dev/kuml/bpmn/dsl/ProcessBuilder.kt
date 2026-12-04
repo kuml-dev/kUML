@@ -18,6 +18,7 @@ import dev.kuml.bpmn.model.GatewayType
 import dev.kuml.bpmn.model.SequenceFlow
 import dev.kuml.bpmn.model.TaskType
 import dev.kuml.core.model.note.NoteKind
+import dev.kuml.core.model.note.NotePin
 import dev.kuml.core.model.note.NotePlacement
 import dev.kuml.uml.UmlConstraint
 
@@ -339,6 +340,7 @@ class ProcessBuilder(
         id: String? = null,
         kind: NoteKind = NoteKind.NOTE,
         placement: NotePlacement? = null,
+        pin: NotePin? = null,
     ): String {
         val (annotation, links) =
             buildTextAnnotation(
@@ -349,6 +351,7 @@ class ProcessBuilder(
                 id = id,
                 kind = kind,
                 placement = placement,
+                pin = pin,
             )
         textAnnotations += annotation
         associations += links
@@ -362,7 +365,8 @@ class ProcessBuilder(
         id: String? = null,
         kind: NoteKind = NoteKind.NOTE,
         placement: NotePlacement? = null,
-    ): String = textAnnotation(text = text, *anchors, id = id, kind = kind, placement = placement)
+        pin: NotePin? = null,
+    ): String = textAnnotation(text = text, *anchors, id = id, kind = kind, placement = placement, pin = pin)
 
     // ── Constraints (V3.2.23) ───────────────────────────────────────────────────
 

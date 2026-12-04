@@ -479,6 +479,57 @@ Nacharbeit 103, so it is no longer reported. `KUML-NOTE-W004` is a warning and n
 note id and the sides, never the note text. The hint is not written to BPMN XML (only `kuml:kind` is); it travels in the kUML JSON
 model and the DSL printers.
 
+[[note-pin]]
+=== Pinned note position
+
+When the hint is not enough, a note verb takes `pin = pin(side = NotePlacement.X, gap = 24, shift = 0)`, which fixes the
+position. `pin` is imported in every script by default.
+
+[source,kotlin]
+----
+sysml2Model("Plant") {
+    val pump = partDef("Pump")
+    bdd("Plant") {
+        include(pump)
+        comment("Check pressure", pump, pin = pin(side = NotePlacement.BELOW, gap = 48, shift = -120))
+    }
+}
+----
+
+* `side` is `ABOVE`, `BELOW`, `LEFT` or `RIGHT`; `NEAR` is rejected.
+* `gap` is the distance in px between the anchor and the facing note edge (0 to 1000, default 24).
+* `shift` moves the note along that side (-2000 to 2000, default 0): for `ABOVE`/`BELOW` in x (positive is right), for
+  `LEFT`/`RIGHT` in y (positive is down). With 0 the note is centred on the anchor.
+* The reference is the *first* drawable anchor: the box of an element or port; for an anchor on a line (edge, message,
+  stem) a single point on it.
+* There is no snapping and no collision avoidance, and no pin symbol is drawn. Frames and lanes do not grow for a pinned
+  note, and no layout room is reserved for it; the drawing area grows so that the note is visible.
+* `placement` and `pin` together are only allowed when both name the same side. Values outside the limits, `NaN`,
+  infinities and a contradicting `placement` fail when the model is built or the JSON is read.
+* Without `pin` the output is unchanged.
+
+Two warnings belong to `pin` (see xref:validate.adoc[Validation]): `KUML-NOTE-W007` when the pinned note covers something
+or crosses a frame (the position is still used), `KUML-NOTE-W008` when the surface cannot honour a pin; there the pin
+side is used like a `placement` hint.
+
+[cols="2,1",options="header"]
+|===
+| Output | `pin`
+
+| SysML 2 (except sequence), UML (except sequence), C4, ERM, BPMN process and collaboration: SVG and PNG | honoured
+| ERM LaTeX (Martin, Bachman, IDEF1X) | honoured
+| BPMN collaboration, LaTeX | honoured on the estimated geometry for notes that are placed there, otherwise `KUML-NOTE-W008`
+| Sequence diagrams (SysML 2 and UML) | `KUML-NOTE-W008`
+| Service Blueprint | `KUML-NOTE-W008`
+| BPMN process, LaTeX | `KUML-NOTE-W008`
+| Any output: a note without a drawable anchor | `KUML-NOTE-W008`
+|===
+
+The kUML JSON model carries the pin as `"pin": {"side": "BELOW", "gap": 48.0, "shift": -120.0}`; notes without a pin are
+written as before. Readers of an older kUML version that do not ignore unknown keys reject JSON that contains `pin`. The
+DSL printers write the `pin(...)` call back. The script interpreter (without Kotlin compiler) accepts integer values only.
+BPMN XML does not carry the pin.
+
 [[formatted-note-text]]
 === Formatted note text
 

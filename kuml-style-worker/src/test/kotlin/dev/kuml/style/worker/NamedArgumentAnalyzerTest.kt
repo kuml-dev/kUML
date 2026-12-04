@@ -43,6 +43,11 @@ class NamedArgumentAnalyzerTest :
             return KumlAnalysisSession.analyzeWithSourceFixtures(wrapped = wrapped, fixtureSources = listOf(kumlFixture))
         }
 
+        test("a pin(...) call with named arguments is not flagged") {
+            findingsFor("""val x = single(only = "pin(side = NotePlacement.BELOW)")""") shouldHaveSize 0
+            ("dev.kuml.core.model.note.pin" in KUML_DEFAULT_IMPORTS) shouldBe true
+        }
+
         // ── happy path ───────────────────────────────────────────────────────
         test("flags every positional argument of a 3-parameter kUML function") {
             val findings = findingsFor("""val x = many("q", 1, true)""")

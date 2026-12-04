@@ -222,6 +222,49 @@ public class ObstacleIndex {
         return false
     }
 
+    /**
+     * Owners of everything [r] covers (pinned notes, `KUML-NOTE-W007`): rectangles as drawn (nodes, notes, labels,
+     * titles, keep-out bands, ports), lines (edges, anchor lines, arrow heads, frames) and the [groups] whose frame [r]
+     * crosses (neither fully inside nor clear of it). Each owner once, in insertion order; every test counts against
+     * [budget] and the search stops when it is spent.
+     */
+    internal fun coveredOwners(
+        r: Rect,
+        groups: List<Pair<String, Rect>>,
+        budget: Budget,
+    ): List<String> {
+        val out = LinkedHashSet<String>()
+        for (o in rects) {
+            if (budget.exhausted) return out.toList()
+            budget.spend()
+            if (o.kind != ObstacleKind.LANE && o.core.intersects(r)) {
+                out += o.ownerId ?: o.kind.name
+                    .lowercase()
+                    .replace('_', ' ')
+            }
+        }
+        for (l in lines) {
+            if (l.kind == ObstacleKind.LANE) continue
+            for (i in 0 until l.points.size - 1) {
+                if (budget.exhausted) return out.toList()
+                budget.spend()
+                if (segmentIntersectsRect(a = l.points[i], b = l.points[i + 1], r = r)) {
+                    out += l.ownerId ?: l.kind.name
+                        .lowercase()
+                        .replace('_', ' ')
+                    break
+                }
+            }
+        }
+        for ((id, frame) in groups) {
+            if (budget.exhausted) break
+            budget.spend()
+            val inside = r.left >= frame.left && r.right <= frame.right && r.top >= frame.top && r.bottom <= frame.bottom
+            if (!inside && r.intersects(frame)) out += id
+        }
+        return out.toList()
+    }
+
     /** Number of notes placed so far. */
     internal fun noteCount(): Int = rects.count { it.kind == ObstacleKind.NOTE }
 

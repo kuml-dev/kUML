@@ -52,11 +52,10 @@ public object C4NotePlacement {
         config: NotePlacementConfig = NotePlacementConfig(),
     ): NotePlacementResult {
         var placed = placeNotes(model = model, diagram = diagram, layout = layout, config = config)
-        if (placed.hintNotHonoured.isNotEmpty()) {
+        if (placed.findings.isNotEmpty()) {
             val lines = model.notes.associate { it.id to it.sourceLine }
-            val misses = placed.hintNotHonoured.map { it.copy(sourceLine = lines[it.noteId]) }
-            NotePlacementMissCollector.report(misses)
-            placed = placed.copy(hintNotHonoured = misses)
+            placed = placed.withSourceLines(lines)
+            NotePlacementMissCollector.report(placed.findings)
         }
         val drawn =
             placed.layout.nodes.keys
@@ -127,6 +126,7 @@ public object C4NotePlacement {
                         body = n.body,
                         kind = n.kind,
                         placement = n.placement,
+                        pin = n.pin,
                         anchors =
                             model.noteLinks.filter { it.noteId == n.id }.map {
                                 NoteAnchorRef(
@@ -140,7 +140,8 @@ public object C4NotePlacement {
         val labels = model.relationships.associate { it.id to listOfNotNull(it.label.takeIf { l -> l.isNotEmpty() }) }
         val obstacles = Sysml2NotePlacement.obstaclesOf(layout = layout, edgeLabels = { labels[it].orEmpty() })
         frameKeepOut(layout = layout, obstacles = obstacles)
-        val frameHomes = frameHomes(model = model, inputs = inputs, layout = layout, resolver = resolver)
+        // A pinned note has its position: no frame home, so no frame growth either.
+        val frameHomes = frameHomes(model = model, inputs = inputs.filter { it.pin == null }, layout = layout, resolver = resolver)
         val homes = frameHomes.mapValues { it.value.home }
         val placeConfig =
             config.let {
@@ -325,6 +326,7 @@ public object C4NotePlacement {
             degraded = first.degraded.filter { it !in planned } + second.degraded,
             crossings = first.crossings + second.crossings,
             hintNotHonoured = first.hintNotHonoured.filter { it.noteId !in planned } + second.hintNotHonoured,
+            pinFindings = first.pinFindings,
         )
     }
 

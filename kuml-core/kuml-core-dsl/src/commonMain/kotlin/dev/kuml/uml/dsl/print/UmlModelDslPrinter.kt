@@ -6,6 +6,7 @@ import dev.kuml.core.model.KumlElement
 import dev.kuml.core.model.KumlMetaValue
 import dev.kuml.core.model.KumlModel
 import dev.kuml.core.model.note.NoteKind
+import dev.kuml.core.model.note.toDsl
 import dev.kuml.uml.AggregationKind
 import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.ParameterDirection
@@ -498,6 +499,7 @@ public object UmlModelDslPrinter {
             args += "id = ${quote(c.id)}"
             if (c.kind != NoteKind.NOTE) args += "kind = NoteKind.${c.kind.name}"
             c.placement?.let { args += "placement = NotePlacement.${it.name}" }
+            c.pin?.let { args += "pin = ${it.toDsl()}" }
             sb.appendLine("    comment(${args.joinToString(", ")})")
         }
     }

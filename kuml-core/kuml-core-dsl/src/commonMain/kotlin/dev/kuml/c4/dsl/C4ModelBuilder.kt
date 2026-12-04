@@ -12,6 +12,7 @@ import dev.kuml.c4.model.C4SoftwareSystem
 import dev.kuml.core.dsl.KumlDsl
 import dev.kuml.core.dsl.layout.LayoutHintsBuilder
 import dev.kuml.core.model.note.NoteKind
+import dev.kuml.core.model.note.NotePin
 import dev.kuml.core.model.note.NotePlacement
 
 /**
@@ -316,7 +317,8 @@ class C4ModelBuilder(
         id: String? = null,
         kind: NoteKind = NoteKind.NOTE,
         placement: NotePlacement? = null,
-    ): String = noteRegistry.add(text = text, anchors = anchors.toList(), id = id, kind = kind, placement = placement)
+        pin: NotePin? = null,
+    ): String = noteRegistry.add(text = text, anchors = anchors.toList(), id = id, kind = kind, placement = placement, pin = pin)
 
     /**
      * Builds the immutable C4Model.

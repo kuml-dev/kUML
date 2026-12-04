@@ -59,11 +59,11 @@ public object Sysml2NotePlacement {
                 placedLabels = placedLabels,
                 measure = measure,
             )
-        if (placed.hintNotHonoured.isNotEmpty()) {
+        if (placed.findings.isNotEmpty()) {
             val lines = model.comments.associate { it.id to it.note.sourceLine }
-            val misses = placed.hintNotHonoured.map { it.copy(sourceLine = lines[it.noteId]) }
-            NotePlacementMissCollector.report(misses)
-            return withUndrawn(model = model, diagram = diagram, placed = placed.copy(hintNotHonoured = misses))
+            val reported = placed.withSourceLines(lines)
+            NotePlacementMissCollector.report(reported.findings)
+            return withUndrawn(model = model, diagram = diagram, placed = reported)
         }
         return withUndrawn(model = model, diagram = diagram, placed = placed)
     }
@@ -114,6 +114,7 @@ public object Sysml2NotePlacement {
                         body = c.note.body,
                         kind = c.note.kind,
                         placement = c.note.placement,
+                        pin = c.note.pin,
                         anchors =
                             model.commentLinks
                                 .filter { it.link.noteId == c.id }

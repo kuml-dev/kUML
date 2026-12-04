@@ -8,6 +8,7 @@ import dev.kuml.c4.model.ElementId
 import dev.kuml.c4.model.SystemContextDiagram
 import dev.kuml.core.dsl.KumlDsl
 import dev.kuml.core.model.note.NoteKind
+import dev.kuml.core.model.note.NotePin
 import dev.kuml.core.model.note.NotePlacement
 
 /**
@@ -43,6 +44,7 @@ interface SystemContextDiagramBuilder {
         id: String? = null,
         kind: NoteKind = NoteKind.NOTE,
         placement: NotePlacement? = null,
+        pin: NotePin? = null,
     )
 }
 
@@ -108,8 +110,9 @@ class SystemContextDiagramBuilderImpl(
         id: String?,
         kind: NoteKind,
         placement: NotePlacement?,
+        pin: NotePin?,
     ) {
-        diagramNoteIds += noteRegistry.add(text = text, anchors = anchors.toList(), id = id, kind = kind, placement = placement)
+        diagramNoteIds += noteRegistry.add(text = text, anchors = anchors.toList(), id = id, kind = kind, placement = placement, pin = pin)
     }
 
     /**

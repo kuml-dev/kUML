@@ -1,6 +1,7 @@
 package dev.kuml.layout.bridge.note
 
 import dev.kuml.core.model.note.NoteKind
+import dev.kuml.core.model.note.NotePin
 import dev.kuml.core.model.note.NotePlacement
 import dev.kuml.core.model.note.isHint
 import dev.kuml.layout.EdgeId
@@ -180,6 +181,8 @@ public data class NotePlacementInput(
     val kind: NoteKind = NoteKind.NOTE,
     /** Soft side wish (N2); only ABOVE/BELOW/LEFT/RIGHT are evaluated, `null` and NEAR leave the placement untouched. */
     val placement: NotePlacement? = null,
+    /** Explicit position; wins over [placement] (see [dev.kuml.core.model.note.NotePin]). */
+    val pin: NotePin? = null,
 )
 
 /** An anchor whose target the layout does not show. */
@@ -207,7 +210,12 @@ public data class NotePlacementResult(
     val undrawn: List<UndrawnNote> = emptyList(),
     /** Notes whose placement hint could not be honoured (`KUML-NOTE-W004`); empty when no note carried a hint or all were honoured. */
     val hintNotHonoured: List<PlacementHintMiss> = emptyList(),
-)
+    /** Findings of pinned notes: `KUML-NOTE-W007` (covers something) and `KUML-NOTE-W008` (pin not honoured). */
+    val pinFindings: List<PlacementHintMiss> = emptyList(),
+) {
+    /** [hintNotHonoured] and [pinFindings], what a surface hands to [NotePlacementMissCollector]. */
+    public val findings: List<PlacementHintMiss> get() = hintNotHonoured + pinFindings
+}
 
 /**
  * Places notes after the layout: near their anchors, away from nodes, labels and other notes, with one
@@ -387,8 +395,70 @@ public object NotePlacer {
         // PAL Welle X5: where the anchor lines of the notes placed so far end (memory over all targets, only used to fan out shared ends).
         val assignedEnds = mutableListOf<Point>()
         val hintMisses = mutableListOf<PlacementHintMiss>()
+        val pinFindings = mutableListOf<PlacementHintMiss>()
 
-        for (note in limited) {
+        // Pinned notes first (declaration order), so every other note avoids them. Without a pinned note nothing below changes.
+        val pinned = limited.filter { it.pin != null }
+        for (note in pinned) {
+            val pin = checkNotNull(note.pin)
+            val size = measure.measure(body = note.body, maxWidth = config.maxNoteWidth, kind = note.kind)
+            if (note.anchors.size > config.maxAnchors) truncated += note.noteId
+            // Same anchor resolution as the loop below (duplicated on purpose: that loop must stay untouched).
+            val resolved =
+                resolveAnchors(
+                    note = note,
+                    resolver = resolver,
+                    obstacles = obstacles,
+                    config = config,
+                    usedAlong = usedAlong,
+                    unresolved = unresolved,
+                )
+            if (resolved.isEmpty()) {
+                loose += note to size
+                pinFindings +=
+                    PlacementHintMiss.pinUnsupported(noteId = note.noteId, side = pin.side, surface = "a note without a drawable anchor")
+                continue
+            }
+            val reference = referenceBox(resolved.first())
+            val rect = pinnedRect(pin = pin, reference = reference, size = size)
+            val routes =
+                pinnedRoutes(
+                    rect = rect,
+                    anchors = resolved,
+                    reference = reference,
+                    obstacles = obstacles,
+                    config = config,
+                    budget = budget,
+                )
+            val covered = obstacles.coveredOwners(r = rect, groups = layout.groups.map { (id, g) -> id.value to g.bounds }, budget = budget)
+            if (covered.isNotEmpty() || budget.exhausted) {
+                if (covered.isNotEmpty()) {
+                    pinFindings +=
+                        PlacementHintMiss.pinOverlaps(
+                            noteId = note.noteId,
+                            side = pin.side,
+                            covered = covered,
+                            truncated = budget.exhausted,
+                        )
+                }
+            }
+            logger.debug { "pin note=${note.noteId} side=${pin.side} gap=${pin.gap} shift=${pin.shift} overlaps=${covered.size}" }
+            nodes[NodeId(note.noteId)] = NodeLayout(bounds = rect)
+            obstacles.addRect(kind = ObstacleKind.NOTE, r = rect, ownerId = note.noteId)
+            placedRects += rect
+            extent = extent.union(rect)
+            val fanned =
+                fanOutSharedEnds(routes = routes, anchors = resolved, assigned = assignedEnds, obstacles = obstacles, budget = budget)
+            fanned.forEach { assignedEnds += it.last() }
+            resolved.forEachIndexed { i, a ->
+                val pts = fanned[i]
+                edges[EdgeId(a.ref.linkId)] = routeOf(pts)
+                obstacles.addPolyline(kind = ObstacleKind.ANCHOR_ROUTE, pts = pts, ownerId = a.ref.linkId)
+                pts.forEach { extent = extent.union(rectOf(left = it.x, top = it.y, right = it.x, bottom = it.y)) }
+            }
+        }
+
+        for (note in limited.filter { it.pin == null }) {
             val size = measure.measure(body = note.body, maxWidth = config.maxNoteWidth, kind = note.kind)
             if (note.anchors.size > config.maxAnchors) truncated += note.noteId
             val resolved = mutableListOf<Anchor>()
@@ -582,7 +652,125 @@ public object NotePlacer {
             dx = dx,
             dy = dy,
             hintNotHonoured = hintMisses,
+            pinFindings = pinFindings,
         )
+    }
+
+    // ---------------------------------------------------------------- explicit position (pin)
+
+    private fun resolveAnchors(
+        note: NotePlacementInput,
+        resolver: AnchorGeometryResolver,
+        obstacles: ObstacleIndex,
+        config: NotePlacementConfig,
+        usedAlong: HashMap<String, MutableList<Point>>,
+        unresolved: MutableList<UnresolvedAnchor>,
+    ): List<Anchor> {
+        val resolved = mutableListOf<Anchor>()
+        for (ref in note.anchors.take(config.maxAnchors)) {
+            val g = resolver.resolve(ref.targetId)
+            if (g == null) {
+                unresolved += UnresolvedAnchor(noteId = note.noteId, anchorId = ref.targetId)
+                continue
+            }
+            val used = usedAlong.getOrPut(ref.targetId) { mutableListOf() }
+            // The first anchor of a pinned note on a connection attaches at the middle by arc length: the position must
+            // not depend on what else is in the way.
+            val fixed = if (resolved.isEmpty() && g is AnchorGeometry.Along) polylineMidpoint(g.pts) else null
+            val anchor =
+                Anchor(
+                    ref = ref,
+                    geometry = g,
+                    obstacles = obstacles,
+                    used = used,
+                    spacing = config.minAttachSpacing,
+                    clearance = config.anchorLabelClearance,
+                    repAt = fixed,
+                )
+            if (g is AnchorGeometry.Along) used += anchor.rep
+            resolved += anchor
+        }
+        return resolved
+    }
+
+    /** The box the pin position refers to: the first anchor (a point for a connection or point anchor). */
+    private fun referenceBox(a: Anchor): Rect =
+        when (val g = a.geometry) {
+            is AnchorGeometry.Around -> g.r
+            is AnchorGeometry.Ellipse -> g.bounds
+            is AnchorGeometry.Port -> g.box
+            else -> rectOf(left = a.rep.x, top = a.rep.y, right = a.rep.x, bottom = a.rep.y)
+        }
+
+    /** The rectangle of a pinned note; no snapping. */
+    internal fun pinnedRect(
+        pin: NotePin,
+        reference: Rect,
+        size: Size,
+    ): Rect {
+        val gap = pin.gap.toFloat()
+        val shift = pin.shift.toFloat()
+        val w = size.width
+        val h = size.height
+        val origin =
+            when (pin.side) {
+                NotePlacement.BELOW -> Point(x = reference.cx - w / 2f + shift, y = reference.bottom + gap)
+                NotePlacement.ABOVE -> Point(x = reference.cx - w / 2f + shift, y = reference.top - gap - h)
+                NotePlacement.RIGHT -> Point(x = reference.right + gap, y = reference.cy - h / 2f + shift)
+                NotePlacement.LEFT -> Point(x = reference.left - gap - w, y = reference.cy - h / 2f + shift)
+                NotePlacement.NEAR -> error("NotePin rejects NEAR")
+            }
+        return Rect(origin = origin, size = size)
+    }
+
+    private fun pinnedRoutes(
+        rect: Rect,
+        anchors: List<Anchor>,
+        reference: Rect,
+        obstacles: ObstacleIndex,
+        config: NotePlacementConfig,
+        budget: ObstacleIndex.Budget,
+    ): List<List<Point>> {
+        val first = straightRoute(rect = rect, anchor = anchors.first(), target = reference)
+        if (anchors.size == 1) return listOf(first)
+        val rest = anchors.drop(1)
+        val plan = planFor(rect = rect, anchors = rest, obstacles = obstacles, config = config, budget = budget)
+        val others =
+            if (plan.routed) plan.routes else rest.map { straightRoute(rect = rect, anchor = it, target = referenceBox(it)) }
+        return listOf(first) + others
+    }
+
+    /** One straight line from the note to [target]: vertical or horizontal where the two overlap, else corner to corner. */
+    private fun straightRoute(
+        rect: Rect,
+        anchor: Anchor,
+        target: Rect,
+    ): List<Point> {
+        val xLo = max(rect.left, target.left)
+        val xHi = min(rect.right, target.right)
+        val yLo = max(rect.top, target.top)
+        val yHi = min(rect.bottom, target.bottom)
+        val from: Point
+        val to: Point
+        if (xLo <= xHi) {
+            val x = (xLo + xHi) / 2f
+            val below = rect.cy >= target.cy
+            from = Point(x = x, y = if (below) rect.top else rect.bottom)
+            to = Point(x = x, y = if (below) target.bottom else target.top)
+        } else if (yLo <= yHi) {
+            val y = (yLo + yHi) / 2f
+            val right = rect.cx >= target.cx
+            from = Point(x = if (right) rect.left else rect.right, y = y)
+            to = Point(x = if (right) target.right else target.left, y = y)
+        } else {
+            val right = rect.cx >= target.cx
+            val below = rect.cy >= target.cy
+            from = Point(x = if (right) rect.left else rect.right, y = if (below) rect.top else rect.bottom)
+            to = Point(x = if (right) target.right else target.left, y = if (below) target.bottom else target.top)
+        }
+        // An ellipse (use case) ends on its outline, never on the bounding box.
+        val end = if (anchor.geometry is AnchorGeometry.Ellipse) anchor.attach(from) else to
+        return listOf(from, end)
     }
 
     // ---------------------------------------------------------------- placement hint (N2)

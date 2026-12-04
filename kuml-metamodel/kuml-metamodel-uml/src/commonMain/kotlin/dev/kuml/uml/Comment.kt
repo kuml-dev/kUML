@@ -2,6 +2,7 @@ package dev.kuml.uml
 
 import dev.kuml.core.model.KumlMetaValue
 import dev.kuml.core.model.note.NoteKind
+import dev.kuml.core.model.note.NotePin
 import dev.kuml.core.model.note.NotePlacement
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -62,6 +63,7 @@ import kotlinx.serialization.Serializable
  *   wraps long lines to fit the note's width.
  * @property kind Semantic kind (symbol and colour tone); [NoteKind.NOTE] is the plain note.
  * @property placement Soft placement hint (see [NotePlacement]); `null` when unset.
+ * @property pin Explicit position (see [NotePin]); `null` when unset.
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
@@ -71,7 +73,14 @@ data class UmlComment(
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val kind: NoteKind = NoteKind.NOTE,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val placement: NotePlacement? = null,
-) : UmlElement
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val pin: NotePin? = null,
+) : UmlElement {
+    init {
+        require(placement == null || pin == null || placement == pin.side) {
+            "Note '$id': placement $placement contradicts pin side ${pin?.side}"
+        }
+    }
+}
 
 /**
  * A dashed anchor line from a [UmlComment] to one annotated model element.

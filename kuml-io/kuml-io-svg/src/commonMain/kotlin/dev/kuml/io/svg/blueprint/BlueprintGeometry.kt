@@ -6,6 +6,7 @@ import dev.kuml.blueprint.model.BlueprintLayer
 import dev.kuml.blueprint.model.BlueprintLine
 import dev.kuml.blueprint.model.BlueprintModel
 import dev.kuml.blueprint.model.Phase
+import dev.kuml.core.model.note.effectiveHint
 import dev.kuml.core.model.note.isHint
 import dev.kuml.layout.bridge.note.NotePlacementMissCollector
 import dev.kuml.layout.bridge.note.PlacementHintMiss
@@ -220,7 +221,17 @@ internal class BlueprintGeometry(
             val steps = anchored.getValue(n.id)
             val first = steps.firstOrNull()?.let { cellOf(it) }
             // Nacharbeit 101: a side hint places the note against the first anchor card (the note column stays right of the lanes).
-            val hint = n.placement.takeIf { it.isHint() && first != null }
+            // `pin` is not supported here: its side is the hint and KUML-NOTE-W008 is reported.
+            n.pin?.let {
+                misses +=
+                    PlacementHintMiss.pinUnsupported(
+                        noteId = n.id,
+                        side = it.side,
+                        surface = "service blueprint",
+                        sourceLine = n.sourceLine,
+                    )
+            }
+            val hint = effectiveHint(placement = n.placement, pin = n.pin).takeIf { it.isHint() && first != null }
             val anchorCard = if (hint != null) cardRect(steps.first().id) else null
             val default = if (first != null) first.second + bandHeight(steps.first().layer) / 2 - h / 2 else bottom
             var y = maxOf(default, bottom)

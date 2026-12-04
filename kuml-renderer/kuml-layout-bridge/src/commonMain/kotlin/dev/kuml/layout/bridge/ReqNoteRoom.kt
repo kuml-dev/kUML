@@ -73,6 +73,8 @@ internal object ReqNoteRoom {
         val maxWidth = NotePlacementConfig().maxNoteWidth
         val out = LinkedHashMap<GroupId, MutableList<Pair<String, Size>>>()
         for (c in shown.comments) {
+            // a pinned note has its position: no strip, no home
+            if (c.note.pin != null) continue
             val targets = model.commentLinks.filter { it.link.noteId == c.id }.map { it.link.targetId }
             if (targets.isEmpty()) continue
             val owners = targets.map { groupOfNode[it] }.distinct()

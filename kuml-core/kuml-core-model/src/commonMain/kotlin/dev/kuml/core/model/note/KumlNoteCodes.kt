@@ -2,7 +2,7 @@ package dev.kuml.core.model.note
 
 /**
  * Stable diagnostic codes for notes, shared by every notation and every surface
- * (CLI, workspace validation, Desktop, MCP). All six are warnings: a note that
+ * (CLI, workspace validation, Desktop, MCP). All eight are warnings: a note that
  * cannot be anchored is shown free-standing or not at all, it never aborts a render.
  *
  * Messages name note ids, anchor ids and diagram ids, never the note body.
@@ -28,6 +28,15 @@ object KumlNoteCodes {
 
     /** The text of a note starts with a configured prefix that maps to a different [NoteKind] than the note has (opt-in, workspace marker `[note-prefixes]`). */
     const val PREFIX_KIND_MISMATCH: String = "KUML-NOTE-W006"
+
+    /** A note with an explicit position (`pin`) covers other elements or crosses a frame; it stays where it was put. */
+    const val PIN_OVERLAPS: String = "KUML-NOTE-W007"
+
+    /** A `pin` could not be honoured on this surface; its side was used as a placement hint. */
+    const val PIN_UNSUPPORTED: String = "KUML-NOTE-W008"
+
+    /** At most this many element ids are named in a `KUML-NOTE-W007` message. */
+    const val MAX_PIN_OVERLAP_IDS: Int = 3
 
     /** Anchors beyond this count are not drawn (first ones in declaration order win). */
     const val MAX_ANCHORS_PER_NOTE: Int = 8

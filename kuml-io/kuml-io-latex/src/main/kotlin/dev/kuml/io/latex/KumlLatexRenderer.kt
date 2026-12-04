@@ -15,6 +15,7 @@ import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
 import dev.kuml.core.model.note.NotePlacement
+import dev.kuml.core.model.note.effectiveHint
 import dev.kuml.core.model.note.isHint
 import dev.kuml.erm.model.ErmDiagram
 import dev.kuml.erm.model.ErmModel
@@ -239,8 +240,19 @@ public object KumlLatexRenderer {
         )
         NotePlacementMissCollector.report(
             comments
-                .filter { it.placement.isHint() && it.id in drawn }
-                .map { PlacementHintMiss(noteId = it.id, wanted = checkNotNull(it.placement), placed = NotePlacement.NEAR) },
+                .filter { effectiveHint(placement = it.placement, pin = it.pin).isHint() && it.id in drawn }
+                .map {
+                    PlacementHintMiss(
+                        noteId = it.id,
+                        wanted = checkNotNull(effectiveHint(placement = it.placement, pin = it.pin)),
+                        placed = NotePlacement.NEAR,
+                    )
+                },
+        )
+        NotePlacementMissCollector.report(
+            comments.mapNotNull { c ->
+                c.pin?.let { PlacementHintMiss.pinUnsupported(noteId = c.id, side = it.side, surface = "LaTeX sequence") }
+            },
         )
     }
 

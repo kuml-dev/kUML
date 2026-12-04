@@ -1037,6 +1037,7 @@ public object KumlSvgRenderer {
                     body = c.body,
                     kind = c.kind,
                     placement = c.placement,
+                    pin = c.pin,
                     anchors =
                         links
                             .filter { it.commentId == c.id }
@@ -1049,9 +1050,9 @@ public object KumlSvgRenderer {
         val placed =
             dev.kuml.layout.bridge.note.SeqNotePlacer
                 .place(layout = base, notes = inputs, scene = scene, measure = measure)
-        // Nacharbeit 102: the placer evaluates the placement hint itself; its misses become KUML-NOTE-W004.
+        // Nacharbeit 102: the placer evaluates the placement hint itself; its misses become KUML-NOTE-W004 (and W008 for a pin).
         dev.kuml.layout.bridge.note.NotePlacementMissCollector
-            .report(placed.hintNotHonoured)
+            .report(placed.findings)
         return placed
     }
 
@@ -5408,6 +5409,7 @@ public object KumlSvgRenderer {
                         body = c.note.body,
                         kind = c.note.kind,
                         placement = c.note.placement,
+                        pin = c.note.pin,
                         anchors =
                             model.commentLinks
                                 .filter { it.link.noteId == c.id }
@@ -5421,13 +5423,14 @@ public object KumlSvgRenderer {
         val placed =
             dev.kuml.layout.bridge.note.SeqNotePlacer
                 .place(layout = layout, notes = inputs, scene = scene, measure = measure)
-        if (placed.hintNotHonoured.isEmpty()) return placed
-        // Nacharbeit 102: the placer evaluates the placement hint itself; its misses become KUML-NOTE-W004.
+        if (placed.findings.isEmpty()) return placed
+        // Nacharbeit 102: the placer evaluates the placement hint itself; its misses become KUML-NOTE-W004 (and W008 for a pin).
         val lines = model.comments.associate { it.id to it.note.sourceLine }
-        val misses = placed.hintNotHonoured.map { it.copy(sourceLine = lines[it.noteId]) }
+        val hintMisses = placed.hintNotHonoured.map { it.copy(sourceLine = lines[it.noteId]) }
+        val pinFindings = placed.pinFindings.map { it.copy(sourceLine = lines[it.noteId]) }
         dev.kuml.layout.bridge.note.NotePlacementMissCollector
-            .report(misses)
-        return placed.copy(hintNotHonoured = misses)
+            .report(hintMisses + pinFindings)
+        return placed.copy(hintNotHonoured = hintMisses, pinFindings = pinFindings)
     }
 
     /**

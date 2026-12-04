@@ -83,7 +83,7 @@ public object NoteChecks {
             }
     }
 
-    /** The `KUML-NOTE-W004` findings for placement hints a render could not honour (see [dev.kuml.layout.bridge.note.NotePlacementMissCollector]). */
+    /** Placement findings of a render: `KUML-NOTE-W004`, `W007`/`W008` (pin) and the IBD findings (see [dev.kuml.layout.bridge.note.NotePlacementMissCollector]). */
     public fun placementMisses(misses: List<PlacementHintMiss>): List<Finding> =
         misses.map { m ->
             Finding(

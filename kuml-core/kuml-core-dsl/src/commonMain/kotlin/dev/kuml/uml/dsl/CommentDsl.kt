@@ -1,6 +1,7 @@
 package dev.kuml.uml.dsl
 
 import dev.kuml.core.model.note.NoteKind
+import dev.kuml.core.model.note.NotePin
 import dev.kuml.core.model.note.NotePlacement
 import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommentLink
@@ -57,6 +58,7 @@ public fun UmlModelScope.comment(
     id: String? = null,
     kind: NoteKind = NoteKind.NOTE,
     placement: NotePlacement? = null,
+    pin: NotePin? = null,
 ): UmlComment {
     val commentId =
         id
@@ -65,7 +67,7 @@ public fun UmlModelScope.comment(
                 taken = takenIds,
             )
     takenIds += commentId
-    val c = UmlComment(id = commentId, body = text, kind = kind, placement = placement)
+    val c = UmlComment(id = commentId, body = text, kind = kind, placement = placement, pin = pin)
     addComment(c)
     for (anchorId in anchors) {
         val linkId =
@@ -97,6 +99,7 @@ public fun UmlModelScope.comment(
     id: String? = null,
     kind: NoteKind = NoteKind.NOTE,
     placement: NotePlacement? = null,
+    pin: NotePin? = null,
 ): UmlComment =
     comment(
         text = text,
@@ -104,6 +107,7 @@ public fun UmlModelScope.comment(
         id = id,
         kind = kind,
         placement = placement,
+        pin = pin,
     )
 
 /**
@@ -119,6 +123,7 @@ public fun UmlInteractionScope.comment(
     id: String? = null,
     kind: NoteKind = NoteKind.NOTE,
     placement: NotePlacement? = null,
+    pin: NotePin? = null,
 ): UmlComment {
     val commentId =
         id
@@ -127,7 +132,7 @@ public fun UmlInteractionScope.comment(
                 taken = takenIds,
             )
     takenIds += commentId
-    val c = UmlComment(id = commentId, body = text, kind = kind, placement = placement)
+    val c = UmlComment(id = commentId, body = text, kind = kind, placement = placement, pin = pin)
     addComment(c)
     for (anchorId in anchors) {
         val linkId =
@@ -162,6 +167,7 @@ public fun UmlInteractionScope.comment(
     id: String? = null,
     kind: NoteKind = NoteKind.NOTE,
     placement: NotePlacement? = null,
+    pin: NotePin? = null,
 ): UmlComment =
     comment(
         text = text,
@@ -169,6 +175,7 @@ public fun UmlInteractionScope.comment(
         id = id,
         kind = kind,
         placement = placement,
+        pin = pin,
     )
 
 /**
@@ -185,6 +192,7 @@ public fun UmlStateMachineScope.comment(
     id: String? = null,
     kind: NoteKind = NoteKind.NOTE,
     placement: NotePlacement? = null,
+    pin: NotePin? = null,
 ): UmlComment {
     val commentId =
         id
@@ -193,7 +201,7 @@ public fun UmlStateMachineScope.comment(
                 taken = takenIds,
             )
     takenIds += commentId
-    val c = UmlComment(id = commentId, body = text, kind = kind, placement = placement)
+    val c = UmlComment(id = commentId, body = text, kind = kind, placement = placement, pin = pin)
     addComment(c)
     for (anchorId in anchors) {
         val linkId =
@@ -228,6 +236,7 @@ public fun UmlStateMachineScope.comment(
     id: String? = null,
     kind: NoteKind = NoteKind.NOTE,
     placement: NotePlacement? = null,
+    pin: NotePin? = null,
 ): UmlComment =
     comment(
         text = text,
@@ -235,6 +244,7 @@ public fun UmlStateMachineScope.comment(
         id = id,
         kind = kind,
         placement = placement,
+        pin = pin,
     )
 
 // ── Index helpers ─────────────────────────────────────────────────────────────

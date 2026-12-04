@@ -5,6 +5,7 @@ package dev.kuml.core.script.print
 import dev.kuml.core.dsl.classDiagram
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.note.NotePlacement
+import dev.kuml.core.model.note.pin
 import dev.kuml.core.script.EvaluatedScript
 import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.core.script.InProcessScriptEvaluator
@@ -44,6 +45,19 @@ class NotePlacementPrinterRoundTripTest :
             printed shouldContain "placement = NotePlacement.ABOVE"
             printed shouldContain "placement = NotePlacement.NEAR"
             placementsOf(reparse(printed)) shouldBe placementsOf(original)
+        }
+
+        test("placement and pin set together both round-trip") {
+            val original =
+                classDiagram(name = "Both") {
+                    val a = classOf(name = "A")
+                    comment(text = "n", a, placement = NotePlacement.BELOW, pin = pin(side = NotePlacement.BELOW))
+                }
+            val printed = InterpreterUmlModelDslPrinter.print(original)
+            val reparsed = reparse(printed)
+            placementsOf(reparsed) shouldBe listOf(NotePlacement.BELOW)
+            reparsed.elements.filterIsInstance<UmlComment>().map { it.pin } shouldBe
+                original.elements.filterIsInstance<UmlComment>().map { it.pin }
         }
 
         test("a diagram without placements prints no placement argument") {

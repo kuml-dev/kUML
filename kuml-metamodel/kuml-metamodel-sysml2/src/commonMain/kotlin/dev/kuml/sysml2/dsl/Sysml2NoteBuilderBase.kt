@@ -3,6 +3,7 @@ package dev.kuml.sysml2.dsl
 import dev.kuml.core.model.layout.LayoutSpecBuilder
 import dev.kuml.core.model.layout.LayoutSpecCollector
 import dev.kuml.core.model.note.NoteKind
+import dev.kuml.core.model.note.NotePin
 import dev.kuml.core.model.note.NotePlacement
 import dev.kuml.sysml2.Sysml2Comment
 import dev.kuml.sysml2.Sysml2Element
@@ -26,8 +27,9 @@ abstract class Sysml2NoteBuilderBase internal constructor(
         id: String? = null,
         kind: NoteKind = NoteKind.NOTE,
         placement: NotePlacement? = null,
+        pin: NotePin? = null,
     ): Sysml2Comment {
-        val c = modelBuilder.addComment(text = text, anchorIds = anchors.toList(), id = id, kind = kind, placement = placement)
+        val c = modelBuilder.addComment(text = text, anchorIds = anchors.toList(), id = id, kind = kind, placement = placement, pin = pin)
         noteIds += c.id
         return c
     }
@@ -40,6 +42,7 @@ abstract class Sysml2NoteBuilderBase internal constructor(
         id: String? = null,
         kind: NoteKind = NoteKind.NOTE,
         placement: NotePlacement? = null,
+        pin: NotePin? = null,
     ): Sysml2Comment =
         comment(
             text = text,
@@ -50,6 +53,7 @@ abstract class Sysml2NoteBuilderBase internal constructor(
             id = id,
             kind = kind,
             placement = placement,
+            pin = pin,
         )
 
     /** Alias of [comment]. */
@@ -59,7 +63,8 @@ abstract class Sysml2NoteBuilderBase internal constructor(
         id: String? = null,
         kind: NoteKind = NoteKind.NOTE,
         placement: NotePlacement? = null,
-    ): Sysml2Comment = comment(text = text, *anchors, id = id, kind = kind, placement = placement)
+        pin: NotePin? = null,
+    ): Sysml2Comment = comment(text = text, *anchors, id = id, kind = kind, placement = placement, pin = pin)
 
     /** Alias of [comment]. */
     fun note(
@@ -69,7 +74,8 @@ abstract class Sysml2NoteBuilderBase internal constructor(
         id: String? = null,
         kind: NoteKind = NoteKind.NOTE,
         placement: NotePlacement? = null,
-    ): Sysml2Comment = comment(text = text, firstAnchor = firstAnchor, *moreAnchors, id = id, kind = kind, placement = placement)
+        pin: NotePin? = null,
+    ): Sysml2Comment = comment(text = text, firstAnchor = firstAnchor, *moreAnchors, id = id, kind = kind, placement = placement, pin = pin)
 
     /** Lists a model-level comment in this diagram. */
     fun include(comment: Sysml2Comment) {

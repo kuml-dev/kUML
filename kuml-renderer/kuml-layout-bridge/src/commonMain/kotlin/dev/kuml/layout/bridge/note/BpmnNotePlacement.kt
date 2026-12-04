@@ -239,7 +239,7 @@ public object BpmnNotePlacement {
             layout.nodes.keys
                 .map { it.value }
                 .toSet()
-        val hinted = annotations.filter { it.note.placement.isHint() && it.id in inLayout }
+        val hinted = annotations.filter { (it.note.placement.isHint() || it.note.pin != null) && it.id in inLayout }
         if (hinted.isEmpty()) return none
         val hintedIds = hinted.map { it.id }.toSet()
         val linksOfHinted = associations.filter { it.link.noteId in hintedIds }.map { it.id }.toSet()
@@ -258,6 +258,7 @@ public object BpmnNotePlacement {
                         .filter { it.link.noteId == a.id && resolver.canResolve(it.link.targetId) }
                         .map { NoteAnchorRef(linkId = it.id, targetId = it.link.targetId) }
                 if (anchors.isEmpty()) {
+                    a.note.pin?.let { reportUndrawablePin(noteId = a.id, side = it.side) }
                     null
                 } else {
                     NotePlacementInput(
@@ -265,6 +266,7 @@ public object BpmnNotePlacement {
                         body = a.note.body,
                         kind = a.note.kind,
                         placement = a.note.placement,
+                        pin = a.note.pin,
                         anchors = anchors,
                     )
                 }
@@ -283,7 +285,7 @@ public object BpmnNotePlacement {
                 lanes = containers,
                 homeLanes =
                     homeLanesOf(
-                        inputs = inputs,
+                        inputs = inputs.filter { it.pin == null },
                         containers = containers,
                         layout = base,
                         anchorExtras = anchorExtras,
@@ -304,11 +306,11 @@ public object BpmnNotePlacement {
                 obstacles = obstaclesOf(layout = drawn, bands = bands, labelled = labelled),
                 config = policy,
             )
-        if (placed.hintNotHonoured.isNotEmpty()) {
+        if (placed.findings.isNotEmpty()) {
             val lines = annotations.associate { it.id to it.note.sourceLine }
-            val misses = placed.hintNotHonoured.map { it.copy(sourceLine = lines[it.noteId]) }
-            NotePlacementMissCollector.report(misses)
-            return placed.copy(hintNotHonoured = misses)
+            val reported = placed.withSourceLines(lines)
+            NotePlacementMissCollector.report(reported.findings)
+            return reported
         }
         return placed
     }

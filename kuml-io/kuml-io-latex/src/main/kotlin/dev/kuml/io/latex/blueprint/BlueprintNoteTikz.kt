@@ -1,6 +1,7 @@
 package dev.kuml.io.latex.blueprint
 
 import dev.kuml.core.model.note.KumlNote
+import dev.kuml.core.model.note.effectiveHint
 import dev.kuml.core.model.note.isHint
 import dev.kuml.layout.Size
 import dev.kuml.layout.bridge.NoteFrameStyle
@@ -55,13 +56,23 @@ internal object BlueprintNoteTikz {
         for ((k, note) in notes.withIndex()) {
             val size = NoteLayout.sizeOf(body = note.body, frame = NoteFrameStyle.DOG_EAR, kind = note.kind)
             var top = y
-            val anchor = if (note.placement.isHint()) anchorOf(note) else null
+            note.pin?.let {
+                misses +=
+                    PlacementHintMiss.pinUnsupported(
+                        noteId = note.id,
+                        side = it.side,
+                        surface = "service blueprint",
+                        sourceLine = note.sourceLine,
+                    )
+            }
+            val hint = effectiveHint(placement = note.placement, pin = note.pin)
+            val anchor = if (hint.isHint()) anchorOf(note) else null
             if (anchor != null) {
                 val r =
                     ColumnNoteHint.resolve(
                         noteId = note.id,
                         sourceLine = note.sourceLine,
-                        hint = note.placement!!,
+                        hint = hint!!,
                         anchor = anchor,
                         noteHeight = size.height.toDouble(),
                         fallbackY = y.toDouble(),

@@ -44,6 +44,8 @@ object KumlScriptCompilationConfiguration : ScriptCompilationConfiguration({
         // Note kinds (`comment(..., kind = NoteKind.WARNING)`)
         "dev.kuml.core.model.note.NoteKind",
         "dev.kuml.core.model.note.NotePlacement",
+        "dev.kuml.core.model.note.NotePin",
+        "dev.kuml.core.model.note.pin",
         // DSL entry-points (diagram, umlModel)
         "dev.kuml.core.dsl.*",
         // UML DSL builders (classOf, interfaceOf, enumOf, `package`, association, …)

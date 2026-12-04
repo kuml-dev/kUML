@@ -68,6 +68,8 @@ internal object IbdNoteRoom {
         val maxWidth = NotePlacementConfig().maxNoteWidth
         val groups = LinkedHashMap<Pair<String, NotePlacement>, MutableList<Pair<String, Size>>>()
         for (c in shown.comments) {
+            // a pinned note has its position and never reserves room
+            if (c.note.pin != null) continue
             val side = c.note.placement
             if (side != NotePlacement.ABOVE && side != NotePlacement.BELOW) continue
             if (onlyNoteIds != null && c.id !in onlyNoteIds) continue
@@ -147,6 +149,8 @@ internal object IbdNoteRoom {
         )
         val wires = LinkedHashMap<Pair<String, NotePlacement>, Wire>()
         for (c in shown.comments) {
+            // a pinned note has its position and never reserves room
+            if (c.note.pin != null) continue
             val side = c.note.placement
             if (side != NotePlacement.ABOVE && side != NotePlacement.BELOW) continue
             if (onlyNoteIds != null && c.id !in onlyNoteIds) continue
