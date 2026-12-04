@@ -51,6 +51,8 @@ internal class MarkdownCommand : CliktCommand(name = "markdown") {
         .int()
         .default(1024)
 
+    private val themeName by option("--theme", help = "Theme name (e.g. kuml, plain); default is 'kuml'")
+
     override fun help(context: Context): String = "Render kuml code blocks in a Markdown file to SVG or PNG."
 
     override fun run() {
@@ -68,6 +70,7 @@ internal class MarkdownCommand : CliktCommand(name = "markdown") {
                     input = input.readText(Charsets.UTF_8),
                     mode = outputMode,
                     baseName = input.nameWithoutExtension,
+                    themeName = themeName,
                 )
             output.parentFile?.mkdirs()
             output.writeText(result.output, Charsets.UTF_8)

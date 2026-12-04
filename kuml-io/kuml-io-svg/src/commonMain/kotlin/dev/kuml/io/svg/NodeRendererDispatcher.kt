@@ -116,6 +116,7 @@ internal object NodeRendererDispatcher {
         builder: SvgBuilder,
         sysml2Context: dev.kuml.io.svg.sysml2.Sysml2NodeContext? = null,
         showVisibility: Boolean = true,
+        instancesById: Map<String, UmlInstanceSpecification> = emptyMap(),
     ) {
         when (element) {
             is UmlClass ->
@@ -135,7 +136,14 @@ internal object NodeRendererDispatcher {
             is UmlState -> renderUmlState(element = element, layout = layout, theme = theme, builder = builder)
             is UmlPseudostate -> renderUmlPseudostate(element = element, layout = layout, theme = theme, builder = builder)
             is UmlFinalState -> renderUmlFinalState(element = element, layout = layout, theme = theme, builder = builder)
-            is UmlInstanceSpecification -> renderUmlInstance(element = element, layout = layout, theme = theme, builder = builder)
+            is UmlInstanceSpecification ->
+                renderUmlInstance(
+                    element = element,
+                    layout = layout,
+                    theme = theme,
+                    builder = builder,
+                    instancesById = instancesById,
+                )
             is UmlNode -> renderUmlNode(element = element, layout = layout, theme = theme, builder = builder)
             is UmlArtifact -> renderUmlArtifact(element = element, layout = layout, theme = theme, builder = builder)
             is UmlStereotype -> renderUmlStereotype(element = element, layout = layout, theme = theme, builder = builder)

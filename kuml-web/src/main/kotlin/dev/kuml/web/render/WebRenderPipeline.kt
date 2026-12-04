@@ -4,10 +4,8 @@ import dev.kuml.bpmn.model.ChoreographyDiagram
 import dev.kuml.bpmn.model.CollaborationDiagram
 import dev.kuml.bpmn.model.ConversationDiagram
 import dev.kuml.bpmn.model.ProcessDiagram
-import dev.kuml.core.dsl.layout.LayoutMetadataKeys
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
-import dev.kuml.core.model.KumlMetaValue
 import dev.kuml.core.script.DiagramExtractor
 import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.core.script.KumlScriptGuard
@@ -23,16 +21,13 @@ import dev.kuml.io.png.KumlPngRenderer
 import dev.kuml.io.png.PngRenderOptions
 import dev.kuml.io.svg.KumlSvgRenderer
 import dev.kuml.io.svg.SvgRenderOptions
-import dev.kuml.layout.DiagramKind
-import dev.kuml.layout.KumlLayoutEngine
-import dev.kuml.layout.LayoutEngineId
 import dev.kuml.layout.LayoutEngineRegistry
 import dev.kuml.layout.LayoutHints
 import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.bridge.C4ContentSizeProvider
 import dev.kuml.layout.bridge.C4LayoutBridge
+import dev.kuml.layout.bridge.DiagramLayoutSetup
 import dev.kuml.layout.bridge.Sysml2LayoutBridge
-import dev.kuml.layout.bridge.UmlLayoutBridge
 import dev.kuml.layout.bridge.bpmn.BpmnContentSizeProvider
 import dev.kuml.layout.bridge.bpmn.BpmnLayoutBridge
 import dev.kuml.layout.bridge.bpmn.ChoreographyGridLayout
@@ -265,13 +260,9 @@ internal object WebRenderPipeline {
         watermark: Boolean = false,
     ): WebRenderResult {
         val diagram = extracted.diagram
-        val layoutGraph = UmlLayoutBridge.toLayoutGraph(diagram = diagram)
-        val engine = pickEngine(diagram = diagram, override = layoutOverride)
-        // V3.0.x — see CLI's RenderPipeline.kt for the full rationale: UML sequence
-        // diagrams are the one diagram type where declaration order is semantically
-        // meaningful, so pin it via LayoutHints.preserveNodeOrder.
-        val hints = LayoutHints.DEFAULT.copy(preserveNodeOrder = diagram.type == DiagramType.SEQUENCE)
-        val layoutResult: LayoutResult = engine.layout(graph = layoutGraph, hints = hints)
+        // UML-0024: same hints, sizes, engine choice and layout-spec handling as `kuml render`.
+        val setup = DiagramLayoutSetup.derive(diagram = diagram, engineOverride = layoutOverride)
+        val layoutResult: LayoutResult = setup.layout(diagram = diagram).result
         return when (format) {
             "svg" -> {
                 val geometry = NodeGeometryExtractor.extract(diagramType = diagram.type, layoutResult = layoutResult)
@@ -975,38 +966,6 @@ internal object WebRenderPipeline {
             else -> WebRenderResult.Error("Unsupported format: $format")
         }
 
-    private fun pickEngine(
-        diagram: KumlDiagram,
-        override: String?,
-    ): KumlLayoutEngine {
-        // CLI override takes precedence
-        if (!override.isNullOrBlank() && override != "auto") {
-            val engineId = override.normaliseEngineId()
-            return LayoutEngineRegistry.get(engineId)
-                ?: error("Layout engine '$override' not found. Available: ${LayoutEngineRegistry.ids().map { it.value }}")
-        }
-        // DSL metadata
-        val dslEngine = (diagram.metadata[LayoutMetadataKeys.ENGINE] as? KumlMetaValue.Text)?.value
-        if (dslEngine != null) {
-            val engineId = dslEngine.normaliseEngineId()
-            return LayoutEngineRegistry.get(engineId)
-                ?: error("Layout engine '$dslEngine' (from diagram metadata) not found.")
-        }
-        // ELK as default for all diagram types (Grid via layoutOverride = "grid", opt-in)
-        val kind = diagram.type.toDiagramKind()
-        return LayoutEngineRegistry.pickFor(kind = kind, preferredEngineId = LayoutEngineId("elk.layered"))
-            ?: error("No layout engine available for diagram kind $kind.")
-    }
-
-    private fun String.normaliseEngineId(): LayoutEngineId =
-        LayoutEngineId(
-            when (this) {
-                "elk" -> "elk.layered"
-                "grid" -> "kuml.grid"
-                else -> this
-            },
-        )
-
     /**
      * BPMN render branch for the web render pipeline (V3.1.6).
      *
@@ -1329,16 +1288,6 @@ internal object WebRenderPipeline {
             else -> WebRenderResult.Error("Unsupported format for ERM: $format (supported: svg, png, latex)")
         }
     }
-
-    private fun DiagramType.toDiagramKind(): DiagramKind =
-        when (this) {
-            DiagramType.CLASS -> DiagramKind.UmlClass
-            DiagramType.COMPONENT -> DiagramKind.UmlComponent
-            DiagramType.USE_CASE -> DiagramKind.UmlUseCase
-            DiagramType.STATE -> DiagramKind.UmlState
-            DiagramType.SEQUENCE -> DiagramKind.UmlSequence
-            else -> DiagramKind.Generic
-        }
 }
 
 /** Helper to base64-encode PNG bytes for JSON transport. */

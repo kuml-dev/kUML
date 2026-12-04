@@ -12,8 +12,8 @@ import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.io.svg.KumlSvgRenderer
 import dev.kuml.io.svg.SvgRenderOptions
-import dev.kuml.layout.LayoutHints
 import dev.kuml.layout.LayoutResult
+import dev.kuml.layout.bridge.DiagramLayoutSetup
 import dev.kuml.layout.bridge.SizeProvider
 import dev.kuml.layout.bridge.UmlLayoutBridge
 import dev.kuml.layout.elk.ElkLayoutEngine
@@ -40,7 +40,8 @@ internal fun computeLayout(model: UmlStateMachine): LayoutResult {
         )
     val graph = UmlLayoutBridge.toLayoutGraph(diagram = diagram, sizeProvider = SizeProvider.constant(width = 120f, height = 60f))
     val engine = ElkLayoutEngine()
-    return engine.layout(graph = graph, hints = LayoutHints.DEFAULT)
+    // Hints as in `kuml render` (UML-0024). The sizes stay constant on purpose: the widget draws its own fixed boxes.
+    return engine.layout(graph = graph, hints = DiagramLayoutSetup.derive(diagram = diagram).hints)
 }
 
 /**

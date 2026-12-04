@@ -6,7 +6,7 @@ import dev.kuml.io.svg.xmlEscapeAttr
 import dev.kuml.layout.NodeLayout
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.uml.UmlInstanceSpecification
-import dev.kuml.uml.UmlInstanceValue
+import dev.kuml.uml.UmlInstanceValueFormat
 
 /**
  * Renders an [UmlInstanceSpecification] as a two-section rectangle:
@@ -21,6 +21,7 @@ internal fun renderUmlInstance(
     layout: NodeLayout,
     theme: KumlTheme,
     builder: SvgBuilder,
+    instancesById: Map<String, UmlInstanceSpecification> = emptyMap(),
 ) {
     val x = layout.bounds.origin.x
     val y = layout.bounds.origin.y
@@ -69,17 +70,11 @@ internal fun renderUmlInstance(
             )
             cy += 14f
             for (slot in element.slots) {
-                val rhs =
-                    when (val v = slot.value) {
-                        is UmlInstanceValue.Literal -> v.text
-                        is UmlInstanceValue.InstanceRef -> "→ ${v.instanceId}"
-                        is UmlInstanceValue.Null -> "null"
-                    }
                 tag(
                     name = "text",
                     attrs = mapOf("class" to "kuml-body", "x" to fmt(bo.thinPx + 4f), "y" to fmt(cy)),
                 ) {
-                    text("${slot.featureName} = $rhs")
+                    text(UmlInstanceValueFormat.slotText(slot = slot, instancesById = instancesById))
                 }
                 cy += 13f
             }

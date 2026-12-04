@@ -24,6 +24,7 @@ import dev.kuml.layout.LayoutHints
 import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.bridge.C4ContentSizeProvider
 import dev.kuml.layout.bridge.C4LayoutBridge
+import dev.kuml.layout.bridge.DiagramLayoutSetup
 import dev.kuml.layout.bridge.Sysml2LayoutBridge
 import dev.kuml.layout.bridge.UmlLayoutBridge
 import dev.kuml.layout.bridge.bpmn.BpmnContentSizeProvider
@@ -34,6 +35,8 @@ import dev.kuml.layout.bridge.layoutHintsFor
 import dev.kuml.layout.bridge.note.NotePlacementMissCollector
 import dev.kuml.layout.bridge.note.NoteUndrawnCollector
 import dev.kuml.layout.bridge.withNoteRooms
+import dev.kuml.layout.elk.ElkLayoutEngineProvider
+import dev.kuml.layout.grid.GridLayoutEngineProvider
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.renderer.theme.core.ThemeRegistry
 import dev.kuml.runtime.sysml2.Sysml2StateMachineAdapter
@@ -200,12 +203,13 @@ internal object DesktopRenderPipeline {
             spec: dev.kuml.core.model.layout.LayoutSpec? = null,
             kind: dev.kuml.layout.bridge.SpecDiagramKind? = null,
             diagramName: String? = null,
+            engine: dev.kuml.layout.KumlLayoutEngine = elkEngine,
             render: (LayoutResult) -> String,
         ): String {
-            if (kind == null) return render(elkEngine.layout(graph = graph, hints = hints))
+            if (kind == null) return render(engine.layout(graph = graph, hints = hints))
             val outcome =
                 dev.kuml.layout.bridge.LayoutSpecRunner
-                    .layout(engine = elkEngine, graph = graph, hints = hints, spec = spec, kind = kind, diagramName = diagramName)
+                    .layout(engine = engine, graph = graph, hints = hints, spec = spec, kind = kind, diagramName = diagramName)
             layoutFindings += outcome.findings.map { "[${it.code}] ${it.message}" }
             return render(outcome.result)
         }
@@ -288,22 +292,32 @@ internal object DesktopRenderPipeline {
             is ExtractedDiagram.Erm -> renderErm(extracted = extracted, env = env)
         }
 
+    /** The desktop ELK engine, unless the diagram metadata names another one. */
+    private fun umlEngine(
+        setup: DiagramLayoutSetup,
+        default: dev.kuml.layout.KumlLayoutEngine,
+    ): dev.kuml.layout.KumlLayoutEngine {
+        if (setup.isDefaultEngine || setup.engineId == default.id) return default
+        if (LayoutEngineRegistry.ids().isEmpty()) {
+            LayoutEngineRegistry.register(ElkLayoutEngineProvider())
+            LayoutEngineRegistry.register(GridLayoutEngineProvider())
+        }
+        return setup.engine()
+    }
+
     private fun renderUml(
         extracted: ExtractedDiagram.Uml,
         env: RenderEnv,
     ): String {
-        // V3.0.x — see CLI's RenderPipeline.kt for the full rationale: UML
-        // sequence diagrams are the one diagram type where declaration order
-        // is semantically meaningful, so pin it via LayoutHints.preserveNodeOrder.
-        val hints = LayoutHints.DEFAULT.copy(preserveNodeOrder = extracted.diagram.type == DiagramType.SEQUENCE)
+        // UML-0024: same hints, sizes and engine choice as `kuml render`.
+        val setup = DiagramLayoutSetup.derive(diagram = extracted.diagram)
         return env.layoutThenRender(
-            graph = UmlLayoutBridge.toLayoutGraph(diagram = extracted.diagram),
-            hints = hints,
+            graph = UmlLayoutBridge.toLayoutGraph(diagram = extracted.diagram, sizeProvider = setup.sizeProvider),
+            hints = setup.hints,
             spec = extracted.diagram.layout,
-            kind =
-                dev.kuml.layout.bridge.SpecDiagramKinds
-                    .of(extracted.diagram.type),
+            kind = setup.specKind,
             diagramName = extracted.diagram.name,
+            engine = umlEngine(setup = setup, default = env.elkEngine),
         ) { layout ->
             KumlSvgRenderer.toSvg(diagram = extracted.diagram, layoutResult = layout, theme = env.theme, options = env.svgOptions)
         }
@@ -621,8 +635,9 @@ internal object DesktopRenderPipeline {
                         .filterIsInstance<UmlStateMachine>()
                         .firstOrNull()
                         ?: return SimulationPrepareResult.Failed("STATE diagram has no UmlStateMachine element")
-                val graph = UmlLayoutBridge.toLayoutGraph(diagram = extracted.diagram)
-                val layout = elkEngine.layout(graph = graph, hints = LayoutHints.DEFAULT)
+                // UML-0024: the simulated picture uses the same layout as the rendered one.
+                val setup = DiagramLayoutSetup.derive(diagram = extracted.diagram)
+                val layout = setup.layout(diagram = extracted.diagram, engine = umlEngine(setup = setup, default = elkEngine)).result
                 val svg =
                     KumlSvgRenderer.toSvg(
                         diagram = extracted.diagram,

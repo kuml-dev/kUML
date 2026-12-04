@@ -1,5 +1,6 @@
 package dev.kuml.layout.elk
 
+import dev.kuml.layout.EdgeHints
 import dev.kuml.layout.GroupId
 import dev.kuml.layout.LayerPin
 import dev.kuml.layout.LayoutEdge
@@ -31,7 +32,18 @@ import org.eclipse.elk.core.options.PortSide as ElkPortSide
  */
 internal class ElkGraphBuilder(
     private val graph: LayoutGraph,
+    private val mergeEdges: Boolean = false,
 ) {
+    /** UML-0014: synthetic docking ports shared by (node, role, bundle key). Never part of [portMap]. */
+    private val bundlePorts: MutableMap<Triple<NodeId, String, String>, ElkPort> = mutableMapOf()
+
+    private val declaredPortNodes: Set<NodeId> by lazy {
+        graph.nodes
+            .filter { it.ports.isNotEmpty() }
+            .map { it.id }
+            .toSet()
+    }
+
     /** Mapping von kUML-NodeId → ELK-Knoten für spätere Ergebnis-Rückübersetzung. */
     val nodeMap: MutableMap<NodeId, ElkNode> = mutableMapOf()
 
@@ -267,8 +279,12 @@ internal class ElkGraphBuilder(
             // Gruppe trotz korrekt aufgebauter `diagram.relationships`).
             val sourceNode = resolveEndpoint(edge.source.nodeId) ?: continue
             val targetNode = resolveEndpoint(edge.target.nodeId) ?: continue
-            val sourcePort = edge.source.portId?.let { portMap[edge.source.nodeId to it] }
-            val targetPort = edge.target.portId?.let { portMap[edge.target.nodeId to it] }
+            val sourcePort =
+                edge.source.portId?.let { portMap[edge.source.nodeId to it] }
+                    ?: dockingPort(edge = edge, nodeId = edge.source.nodeId, role = ROLE_SOURCE)
+            val targetPort =
+                edge.target.portId?.let { portMap[edge.target.nodeId to it] }
+                    ?: dockingPort(edge = edge, nodeId = edge.target.nodeId, role = ROLE_TARGET)
             val elkEdge =
                 if (sourcePort != null || targetPort != null) {
                     ElkGraphUtil.createEdge(null).also {
@@ -295,6 +311,33 @@ internal class ElkGraphBuilder(
     }
 
     /**
+     * UML-0014: ELK's `mergeEdges` joins all port-less edges of a node. For edges that carry a bundle key every
+     * end gets an explicit zero-sized port instead, shared only within the same bundle; [EdgeHints.BUNDLE_NONE]
+     * gets a port of its own. Nodes with declared ports and group anchors are left alone.
+     */
+    private fun dockingPort(
+        edge: LayoutEdge,
+        nodeId: NodeId,
+        role: String,
+    ): ElkPort? {
+        if (!mergeEdges) return null
+        val key = edge.hints.bundleKey ?: return null
+        val elkNode = nodeMap[nodeId] ?: return null
+        if (nodeId in declaredPortNodes) return null
+
+        fun newPort(identifier: String): ElkPort {
+            elkNode.setProperty(CoreOptions.PORT_CONSTRAINTS, PortConstraints.FREE)
+            return ElkGraphUtil.createPort(elkNode).also {
+                it.identifier = identifier
+                it.width = 0.0
+                it.height = 0.0
+            }
+        }
+        if (key == EdgeHints.BUNDLE_NONE) return newPort("__edge:${edge.id.value}:$role")
+        return bundlePorts.getOrPut(Triple(nodeId, role, key)) { newPort("__bundle:$key:$role") }
+    }
+
+    /**
      * Findet den ELK-Knoten für die gegebene [NodeId]. Sucht erst unter den regulären
      * [nodeMap]-Einträgen; fällt — falls die ID gleichzeitig die einer Group ist (Anker-
      * Konvention von C4-Diagrammen) — auf den Compound-Node aus [groupMap] zurück.
@@ -309,4 +352,9 @@ internal class ElkGraphBuilder(
 
     /** Liefert alle [LayoutEdge]-Objekte des ursprünglichen Graphen. */
     fun edges(): List<LayoutEdge> = graph.edges
+
+    private companion object {
+        const val ROLE_SOURCE = "source"
+        const val ROLE_TARGET = "target"
+    }
 }

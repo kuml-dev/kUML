@@ -12,11 +12,14 @@ import dev.kuml.ai.tools.result.ValidateResult
 import dev.kuml.c4.model.SystemContextDiagram
 import dev.kuml.io.png.KumlPngRenderer
 import dev.kuml.io.svg.KumlSvgRenderer
+import dev.kuml.layout.LayoutEngineRegistry
 import dev.kuml.layout.bridge.C4LayoutBridge
+import dev.kuml.layout.bridge.DiagramLayoutSetup
 import dev.kuml.layout.bridge.Sysml2LayoutBridge
-import dev.kuml.layout.bridge.UmlLayoutBridge
 import dev.kuml.layout.bridge.layoutHintsFor
 import dev.kuml.layout.elk.ElkLayoutEngine
+import dev.kuml.layout.elk.ElkLayoutEngineProvider
+import dev.kuml.layout.grid.GridLayoutEngineProvider
 import dev.kuml.runtime.Event
 import dev.kuml.runtime.StateMachineRuntime
 import dev.kuml.sysml2.BdDiagram
@@ -185,9 +188,11 @@ public class RenderingTools internal constructor(
     ): RenderResult {
         val kumlModel = model.toKumlModel()
         val diagram = kumlModel.root as dev.kuml.core.model.KumlDiagram
-        val engine = ElkLayoutEngine()
-        val graph = UmlLayoutBridge.toLayoutGraph(diagram = diagram)
-        val layoutResult = engine.layout(graph = graph)
+        if (LayoutEngineRegistry.ids().isEmpty()) {
+            LayoutEngineRegistry.register(ElkLayoutEngineProvider())
+            LayoutEngineRegistry.register(GridLayoutEngineProvider())
+        }
+        val layoutResult = DiagramLayoutSetup.derive(diagram = diagram).layout(diagram = diagram).result
         val nodeCount = model.elements.size
         val edgeCount = model.relationships.size
         val summary = "Rendered '${model.name}' with $nodeCount elements, $edgeCount relationships"

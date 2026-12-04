@@ -218,7 +218,15 @@ public object KumlSvgRenderer {
             } else if (diagram.type == DiagramType.ACTIVITY) {
                 umlActivityWidenForGuardOverhang(layoutResult = layoutResult, elements = diagram.elements, padding = options.paddingPx)
             } else if (diagram.type == DiagramType.CLASS || diagram.type == DiagramType.OBJECT) {
-                val fit = umlFitEdgeLabels(layoutResult = layoutResult, elements = elementIndex, theme = theme, padding = options.paddingPx)
+                // UML-0013: package frames are drawn here too, so a dependency between two packages
+                // has to end on the package body, not in the notch beside the folder tab.
+                val routed =
+                    if (diagram.type == DiagramType.CLASS) {
+                        snapPackageEdgesToBodyBoundary(elementIndex = elementIndex, layoutResult = layoutResult)
+                    } else {
+                        layoutResult
+                    }
+                val fit = umlFitEdgeLabels(layoutResult = routed, elements = elementIndex, theme = theme, padding = options.paddingPx)
                 fittedLabelPlan = fit.labelPlan
                 fit.layout
             } else {
@@ -226,8 +234,9 @@ public object KumlSvgRenderer {
             }
         // Package groups need name + folder tab; collect them keyed by id so
         // the group loop can decorate each LayoutGroup with the correct shape.
-        val packagesById: Map<String, UmlPackage> =
-            if (diagram.type == DiagramType.PACKAGE) collectUmlPackages(diagram.elements) else emptyMap()
+        // UML-0013: every diagram type reserves the tab inset for a package group, so every
+        // diagram type draws the name and the tab.
+        val packagesById: Map<String, UmlPackage> = collectUmlPackages(diagram.elements)
         val showFolderTabs =
             (diagram.config as? PackageDiagramConfig)?.showFolderTabs ?: true
 
@@ -444,6 +453,10 @@ public object KumlSvgRenderer {
             // Nodes
             // UML-0010: only class diagrams carry the option; every other diagram type keeps the marks.
             val showVisibility = (diagram.config as? ClassDiagramConfig)?.showVisibility ?: true
+            // UML-0007: slot values that refer to another instance are drawn with its name.
+            val instancesById =
+                dev.kuml.uml.UmlInstanceValueFormat
+                    .instancesById(diagram.elements)
             for ((nodeId, nodeLayout) in effectiveLayoutResult.nodes) {
                 val element = elementIndex[nodeId.value]
                 if (element != null) {
@@ -478,6 +491,7 @@ public object KumlSvgRenderer {
                             theme = theme,
                             builder = nodesBuilder,
                             showVisibility = showVisibility,
+                            instancesById = instancesById,
                         )
                     }
                 }
@@ -8181,20 +8195,23 @@ public object KumlSvgRenderer {
                 ComponentSubtree(comp, collectSubtreeIds(comp))
             }
 
+        val componentsById =
+            dev.kuml.uml.UmlConnectorEnds
+                .componentsById(elements)
+
+        // A component ID may itself contain the separator (nested parts), so resolve before splitting.
+        fun nodeIdOf(endId: String): String =
+            dev.kuml.uml.UmlConnectorEnds
+                .resolve(endId = endId, componentsById = componentsById)
+                ?.componentId
+                ?: endId.substringBeforeLast(sep)
+
         // For each UmlConnector in elements, check whether both endpoint nodeIds
         // fall within a single top-level component's subtree.
         for (element in elements) {
             if (element !is UmlConnector) continue
-            val end1NodeId =
-                element.end1Id.let { id ->
-                    val sepIdx = id.lastIndexOf(sep)
-                    if (sepIdx > 0) id.substring(0, sepIdx) else id
-                }
-            val end2NodeId =
-                element.end2Id.let { id ->
-                    val sepIdx = id.lastIndexOf(sep)
-                    if (sepIdx > 0) id.substring(0, sepIdx) else id
-                }
+            val end1NodeId = nodeIdOf(element.end1Id)
+            val end2NodeId = nodeIdOf(element.end2Id)
             // Find the unique top-level component whose subtree contains both endpoints.
             val parentSubtree =
                 subtrees.firstOrNull { st ->

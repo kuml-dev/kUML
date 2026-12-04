@@ -15,12 +15,13 @@ import dev.kuml.erm.model.ErmNotation
 import dev.kuml.io.png.KumlPngRenderer
 import dev.kuml.io.png.PngRenderOptions
 import dev.kuml.io.svg.KumlSvgRenderer
+import dev.kuml.layout.LayoutEngineRegistry
 import dev.kuml.layout.LayoutHints
 import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.bridge.C4ContentSizeProvider
 import dev.kuml.layout.bridge.C4LayoutBridge
+import dev.kuml.layout.bridge.DiagramLayoutSetup
 import dev.kuml.layout.bridge.Sysml2LayoutBridge
-import dev.kuml.layout.bridge.UmlLayoutBridge
 import dev.kuml.layout.bridge.bpmn.BpmnContentSizeProvider
 import dev.kuml.layout.bridge.bpmn.BpmnLayoutBridge
 import dev.kuml.layout.bridge.bpmn.ChoreographyGridLayout
@@ -32,8 +33,9 @@ import dev.kuml.layout.bridge.erm.ErmLayoutBridge
 import dev.kuml.layout.bridge.layoutHintsFor
 import dev.kuml.layout.bridge.withNoteRooms
 import dev.kuml.layout.elk.ElkLayoutEngine
+import dev.kuml.layout.elk.ElkLayoutEngineProvider
+import dev.kuml.layout.grid.GridLayoutEngineProvider
 import dev.kuml.renderer.theme.core.KumlTheme
-import dev.kuml.renderer.theme.core.PlainTheme
 import dev.kuml.renderer.theme.core.ThemeRegistry
 import dev.kuml.sysml2.ActDiagram
 import dev.kuml.sysml2.BdDiagram
@@ -58,18 +60,16 @@ import dev.kuml.erm.constraint.ViolationSeverity as ErmViolationSeverity
  * [ExtractedDiagram.Uml], [ExtractedDiagram.C4], [ExtractedDiagram.Sysml2],
  * [ExtractedDiagram.Bpmn], [ExtractedDiagram.Blueprint], and [ExtractedDiagram.Erm]
  * (all four ERM notations — Martin, Bachman, Chen, IDEF1X). The dispatch
- * mirrors `kuml-cli`'s `RenderPipeline` (same bridges, same ELK engine, same
- * per-kind spacing tweaks are intentionally *not* duplicated here — Antora
- * docs favour the plain default spacing over the CLI's diagram-specific
- * hand-tuned hints).
+ * mirrors `kuml-cli`'s `RenderPipeline` (same bridges, same ELK engine). UML diagrams use the same layout
+ * derivation as the CLI (UML-0024); the other families use default spacing, without the CLI's tuned hints.
  *
- * Theme resolution: defaults to [PlainTheme] (undecorated, documentation-friendly),
+ * Theme resolution: defaults to `kuml`, like `kuml render`,
  * but a per-block `theme="..."` AsciiDoc attribute can select any theme registered
  * in [ThemeRegistry] — see [AsciidocProcessor].
  */
 internal object AsciidocRenderPipeline {
     private val layoutEngine = ElkLayoutEngine()
-    private val defaultTheme: KumlTheme = PlainTheme()
+    private val defaultTheme: KumlTheme by lazy { resolveTheme("kuml") }
 
     init {
         if (ThemeRegistry.names().isEmpty()) {
@@ -77,7 +77,7 @@ internal object AsciidocRenderPipeline {
         }
     }
 
-    /** Resolves a theme by name from [ThemeRegistry], falling back to [PlainTheme] when `null`. */
+    /** Resolves a theme by name from [ThemeRegistry], using `kuml` (the default of `kuml render`) when `null`. */
     internal fun resolveTheme(themeName: String?): KumlTheme {
         if (themeName == null) return defaultTheme
         return ThemeRegistry.get(themeName)
@@ -86,11 +86,14 @@ internal object AsciidocRenderPipeline {
             )
     }
 
-    // V3.0.x — see RenderPipeline.kt (CLI) for the full rationale: UML sequence
-    // diagrams are the one diagram type where declaration order is semantically
-    // meaningful, so pin it via LayoutHints.preserveNodeOrder.
-    private fun umlHintsFor(diagram: KumlDiagram): LayoutHints =
-        LayoutHints.DEFAULT.copy(preserveNodeOrder = diagram.type == DiagramType.SEQUENCE)
+    /** UML-0024: layout of a UML diagram, derived like `kuml render` does it. */
+    internal fun umlLayoutOf(diagram: KumlDiagram): LayoutResult {
+        if (LayoutEngineRegistry.ids().isEmpty()) {
+            LayoutEngineRegistry.register(ElkLayoutEngineProvider())
+            LayoutEngineRegistry.register(GridLayoutEngineProvider())
+        }
+        return DiagramLayoutSetup.derive(diagram = diagram).layout(diagram = diagram).result
+    }
 
     internal fun evaluate(
         source: String,
@@ -114,8 +117,7 @@ internal object AsciidocRenderPipeline {
     ): String =
         when (extracted) {
             is ExtractedDiagram.Uml -> {
-                val layoutGraph = UmlLayoutBridge.toLayoutGraph(diagram = extracted.diagram)
-                val layoutResult = layoutEngine.layout(graph = layoutGraph, hints = umlHintsFor(extracted.diagram))
+                val layoutResult = umlLayoutOf(diagram = extracted.diagram)
                 KumlSvgRenderer.toSvg(diagram = extracted.diagram, layoutResult = layoutResult, theme = theme)
             }
             is ExtractedDiagram.Blueprint -> KumlSvgRenderer.toSvg(model = extracted.model, diagram = extracted.diagram, theme = theme)
@@ -142,8 +144,7 @@ internal object AsciidocRenderPipeline {
     ): ByteArray =
         when (extracted) {
             is ExtractedDiagram.Uml -> {
-                val layoutGraph = UmlLayoutBridge.toLayoutGraph(diagram = extracted.diagram)
-                val layoutResult = layoutEngine.layout(graph = layoutGraph, hints = umlHintsFor(extracted.diagram))
+                val layoutResult = umlLayoutOf(diagram = extracted.diagram)
                 KumlPngRenderer.toPng(
                     diagram = extracted.diagram,
                     layoutResult = layoutResult,

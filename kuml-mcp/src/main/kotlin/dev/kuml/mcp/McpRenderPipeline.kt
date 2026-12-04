@@ -1,14 +1,15 @@
 package dev.kuml.mcp
 
-import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.io.png.KumlPngRenderer
 import dev.kuml.io.png.PngRenderOptions
 import dev.kuml.io.svg.KumlSvgRenderer
 import dev.kuml.io.svg.toSvgFile
-import dev.kuml.layout.LayoutHints
-import dev.kuml.layout.bridge.UmlLayoutBridge
+import dev.kuml.layout.LayoutEngineRegistry
+import dev.kuml.layout.bridge.DiagramLayoutSetup
 import dev.kuml.layout.elk.ElkLayoutEngine
+import dev.kuml.layout.elk.ElkLayoutEngineProvider
+import dev.kuml.layout.grid.GridLayoutEngineProvider
 import dev.kuml.mcp.tools.McpToolException
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.renderer.theme.core.ThemeRegistry
@@ -81,12 +82,12 @@ internal object McpRenderPipeline {
         widthPx: Int = 1024,
         themeName: String? = null,
     ): RenderResult {
-        val layoutGraph = UmlLayoutBridge.toLayoutGraph(diagram = diagram)
-        // V3.0.x — see CLI's RenderPipeline.kt for the full rationale: UML sequence
-        // diagrams are the one diagram type where declaration order is semantically
-        // meaningful, so pin it via LayoutHints.preserveNodeOrder.
-        val hints = LayoutHints.DEFAULT.copy(preserveNodeOrder = diagram.type == DiagramType.SEQUENCE)
-        val layoutResult = layoutEngine.layout(graph = layoutGraph, hints = hints)
+        // UML-0024: same hints, sizes, engine choice and layout-spec handling as `kuml render`.
+        if (LayoutEngineRegistry.ids().isEmpty()) {
+            LayoutEngineRegistry.register(ElkLayoutEngineProvider())
+            LayoutEngineRegistry.register(GridLayoutEngineProvider())
+        }
+        val layoutResult = DiagramLayoutSetup.derive(diagram = diagram).layout(diagram = diagram).result
         val theme = resolveTheme(themeName = themeName)
 
         return when (format) {

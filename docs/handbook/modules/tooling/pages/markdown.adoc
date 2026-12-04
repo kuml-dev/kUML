@@ -51,12 +51,13 @@ The Markdown preprocessor mirrors the AsciiDoc one:
 
 [source,bash]
 ----
-kuml render README.md --markdown --output README.rendered.md \
+kuml markdown --input README.md --output README.rendered.md \
     --mode linked-svg --assets-dir docs/diagrams
 ----
 
-The CLI walks the input, processes every `kuml` fenced block, and writes the result.
-External assets are written to the chosen directory.
+`--mode` is `inline` (default), `linked-svg` or `linked-png` (with `--width`). Diagrams are laid out like
+`kuml render` and use the theme `kuml`; `--theme <name>` selects another one (`plain`, `elegant`, ...). An unknown name is
+an error.
 
 == Programmatic usage
 

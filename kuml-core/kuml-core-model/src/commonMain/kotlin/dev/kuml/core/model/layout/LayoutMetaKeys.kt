@@ -1,0 +1,19 @@
+package dev.kuml.core.model.layout
+
+/**
+ * The reserved `kuml.layout.*` metadata keys, defined once. `LayoutMetadataKeys` of the DSL and the
+ * layout bridge refer to these constants.
+ */
+public object LayoutMetaKeys {
+    public const val NAMESPACE: String = "kuml.layout"
+    public const val GRID_COL: String = "kuml.layout.gridCol"
+    public const val GRID_ROW: String = "kuml.layout.gridRow"
+    public const val GRID_COL_SPAN: String = "kuml.layout.gridColSpan"
+    public const val GRID_ROW_SPAN: String = "kuml.layout.gridRowSpan"
+    public const val PINNED: String = "kuml.layout.pinned"
+    public const val RELATIVE: String = "kuml.layout.relative"
+    public const val REL_KIND: String = "kind"
+    public const val REL_OTHER: String = "other"
+    public const val ENGINE: String = "kuml.layout.engine"
+    public const val MERGE_EDGES: String = "kuml.layout.mergeEdges"
+}

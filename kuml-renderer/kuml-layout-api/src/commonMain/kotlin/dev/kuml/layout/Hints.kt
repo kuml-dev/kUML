@@ -140,8 +140,17 @@ public data class EdgeHints(
      * stay at the start of the flow. Set by the layout runner only.
      */
     val keepDirection: Boolean = false,
+    /**
+     * Bundling group under [LayoutHints.mergeEdges]: edges with the same key share one docking point per node and role
+     * (source or target); [BUNDLE_NONE] = never shared; `null` = engine default (unchanged behaviour for non-UML bridges).
+     */
+    val bundleKey: String? = null,
 ) {
     public companion object {
+        public const val BUNDLE_GENERALIZATION: String = "generalization"
+        public const val BUNDLE_REALIZATION: String = "realization"
+        public const val BUNDLE_NONE: String = "none"
+
         /** EdgeHints ohne Einschränkungen — Engine wählt den Routing-Stil. */
         public val NONE: EdgeHints = EdgeHints()
     }

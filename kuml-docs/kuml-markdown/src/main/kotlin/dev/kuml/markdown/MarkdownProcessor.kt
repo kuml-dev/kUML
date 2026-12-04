@@ -36,12 +36,16 @@ public class MarkdownProcessor {
      * @param mode How to embed rendered diagrams (see [MarkdownOutputMode]).
      * @param baseName File stem used for generated assets when a block has no
      *  `name` attribute. Index is appended (e.g. `readme-1.svg`, `readme-2.svg`).
+     * @param themeName Registered theme name; `null` = `kuml`.
      */
     public fun process(
         input: String,
         mode: MarkdownOutputMode,
         baseName: String = "diagram",
+        themeName: String? = null,
     ): MarkdownProcessResult {
+        // Resolved up front so an unknown theme fails even for a file without kuml blocks.
+        val theme = MarkdownRenderPipeline.resolveTheme(themeName)
         val blocks = CodeBlockExtractor.extract(input)
         if (blocks.isEmpty()) return MarkdownProcessResult(output = input)
 
@@ -56,14 +60,14 @@ public class MarkdownProcessor {
             val replacement: List<String> =
                 when (mode) {
                     MarkdownOutputMode.InlineSvg -> {
-                        val svg = MarkdownRenderPipeline.renderSvg(diagram)
+                        val svg = MarkdownRenderPipeline.renderSvg(diagram = diagram, theme = theme)
                         listOf(svg)
                     }
                     is MarkdownOutputMode.LinkedSvg -> {
                         mode.assetsDir.mkdirs()
                         val stem = block.name ?: "$baseName-${idx + 1}"
                         val file = File(mode.assetsDir, "$stem.svg")
-                        file.writeText(MarkdownRenderPipeline.renderSvg(diagram), Charsets.UTF_8)
+                        file.writeText(MarkdownRenderPipeline.renderSvg(diagram = diagram, theme = theme), Charsets.UTF_8)
                         assets.add(file)
                         listOf("![${diagram.name}](${relativize(file)})")
                     }
@@ -72,7 +76,7 @@ public class MarkdownProcessor {
                         val stem = block.name ?: "$baseName-${idx + 1}"
                         val width = block.width ?: mode.widthPx
                         val file = File(mode.assetsDir, "$stem.png")
-                        file.writeBytes(MarkdownRenderPipeline.renderPng(diagram = diagram, widthPx = width))
+                        file.writeBytes(MarkdownRenderPipeline.renderPng(diagram = diagram, widthPx = width, theme = theme))
                         assets.add(file)
                         listOf("![${diagram.name}](${relativize(file)})")
                     }

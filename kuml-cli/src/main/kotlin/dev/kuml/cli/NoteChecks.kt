@@ -17,6 +17,7 @@ import dev.kuml.layout.bridge.note.PlacementHintMiss
 import dev.kuml.layout.bridge.note.UndrawnNote
 import dev.kuml.sysml2.constraint.Sysml2NoteChecker
 import dev.kuml.uml.UmlComment
+import dev.kuml.uml.constraint.UmlReferenceChecks
 
 /**
  * Structural note findings (unknown anchors, ...) plus display-limit warnings
@@ -27,7 +28,7 @@ import dev.kuml.uml.UmlComment
  *
  * `KUML-NOTE-W006` (prefix/kind mismatch) is opt-in: it is only produced when a [NotePrefixKinds] table is passed (workspace marker `[note-prefixes]`).
  *
- * It also carries the Service Blueprint findings `KUML-BP-W001` (duplicate step ids) and `KUML-BP-W002` (one id used by several element kinds), because this is the single funnel
+ * It also carries the UML reference findings (`KUML-UML-W001`, `KUML-UML-W002`), the Service Blueprint findings `KUML-BP-W001` (duplicate step ids) and `KUML-BP-W002` (one id used by several element kinds), because this is the single funnel
  * that both `render` and `validate` already consume, and the C4 findings `KUML-C4-W001` / `KUML-C4-W002` (duplicate and near-duplicate relationships).
  */
 public object NoteChecks {
@@ -170,7 +171,7 @@ public object NoteChecks {
             truncated.map {
                 Finding(code = it.code, isError = false, subjectId = it.noteId, message = it.message, sourceLine = lines[it.noteId])
             }
-        return structural + display + blueprintFindings(extracted) + c4Findings(extracted) +
+        return structural + display + blueprintFindings(extracted) + c4Findings(extracted) + umlFindings(extracted) +
             prefixKindFindings(extracted = extracted, prefixKinds = prefixKinds, lines = lines)
     }
 
@@ -241,6 +242,18 @@ public object NoteChecks {
                     }
             else -> emptyList()
         }
+
+    /** `KUML-UML-W001`: a slot refers to no instance of the diagram. `KUML-UML-W002`: a connector is not drawn. */
+    private fun umlFindings(extracted: ExtractedDiagram): List<Finding> {
+        if (extracted !is ExtractedDiagram.Uml) return emptyList()
+        val diagram = extracted.diagram
+        val findings =
+            UmlReferenceChecks.unresolvedInstanceRefs(diagram.elements) +
+                UmlReferenceChecks.undrawableConnectors(elements = diagram.elements, diagramType = diagram.type)
+        return findings.map {
+            Finding(code = it.code, isError = false, subjectId = it.subjectId, message = it.message, sourceLine = null)
+        }
+    }
 
     /**
      * `KUML-C4-W001` / `KUML-C4-W002`: one warning per group of identical / near-identical (case, whitespace)

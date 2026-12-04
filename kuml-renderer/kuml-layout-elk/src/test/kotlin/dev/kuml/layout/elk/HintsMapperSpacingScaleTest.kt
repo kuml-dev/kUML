@@ -67,7 +67,7 @@ class HintsMapperSpacingScaleTest :
                     edges = emptyList(),
                     groups = listOf(LayoutGroup(id = GroupId("g"), layoutAsCompound = true)),
                 )
-            val builder = ElkGraphBuilder(graph)
+            val builder = ElkGraphBuilder(graph = graph)
             builder.build()
             HintsMapper.applyGroupPadding(builder = builder, hints = LayoutHints(), config = ElkEngineConfiguration())
             val g = builder.groupMap.getValue(GroupId("g"))

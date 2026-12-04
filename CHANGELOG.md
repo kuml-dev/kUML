@@ -6,6 +6,25 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance: package names, instance references, portless connectors, edge bundling, render-path parity
+
+**Visible change:**
+
+- `kuml markdown` and the AsciiDoc/Antora processor now render with the theme `kuml` by default instead of `plain`. `theme=plain` (AsciiDoc) or the new `--theme plain` (Markdown) gives the old look.
+- Markdown, AsciiDoc, Gradle, MCP, Web, Desktop, the AI rendering tool and `dump-json` now evaluate `mergeEdges`, orientation, state machine spacing, `layout { }` and `kuml.layout.engine` like `kuml render`, so their UML pictures change (general classes on top, content-sized boxes). `dump-json` of a state machine uses the wider edge spacing of `render` (56 instead of 36).
+- Desktop now follows a `kuml.layout.engine = grid` set in the diagram.
+- `mergeEdges` bundles only generalizations and realizations, each kind separately. Associations, dependencies and all other UML edges keep their own line.
+- Class, object and other non-package diagrams now show the name and folder tab of a package.
+
+Changes:
+
+- Fix (UML-0013): `packageOf` in a class diagram drew an unnamed frame.
+- Fix (UML-0007): a slot that refers to an instance shows the instance name (`content = first`, `:Item` for an anonymous instance) instead of an arrow and the internal ID. A reference to no instance of the diagram keeps the raw ID and is reported as `KUML-UML-W001` by `validate` and `render`.
+- Fix (UML-0008): a connector between parts without ports is drawn from border to border (no port symbol is added). A connector that still cannot be drawn (unknown end, or a nested part connected across top-level components) is reported as `KUML-UML-W002`; it is not routed across composite borders.
+- Fix (UML-0014): with `mergeEdges`, associations no longer share the stem of a generalization. ERM and other non-UML diagrams are unchanged.
+- Fix (UML-0024): all UML render paths derive hints, box sizes and engine in one place (`DiagramLayoutSetup`). Limits: the WASM playground uses the grid engine (no `mergeEdges` bundling); the runtime widget takes the hints but keeps its fixed box sizes; the internal render smoke check of the AI patch tools is unchanged. Themes of Gradle, MCP, Web and Desktop are unchanged.
+- New: `kuml markdown --theme <name>`.
+
 ### Class boxes and edge labels follow the UML notation more closely
 
 **Visible change:** existing diagrams (reverse-engineered ones included) now show `[mult]` and `{readOnly}` behind attributes. Anyone who wrote these into the type text will see them twice. LaTeX/TikZ output now writes `name: Type` instead of `name : Type`.

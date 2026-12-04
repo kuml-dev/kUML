@@ -137,7 +137,7 @@ public class ElkLayoutEngine(
             // (KDoc: "Jede Instanz ist für genau einen Layout-Lauf gedacht"), and a previous
             // attempt's ELK graph has already been mutated in place by `engine.layout()`, so
             // a re-layout with different padding needs to start from a clean graph.
-            builder = ElkGraphBuilder(graph)
+            builder = ElkGraphBuilder(graph = graph, mergeEdges = hints.mergeEdges)
             root = builder.build()
 
             // 2. Apply hints and configuration (deterministic given `graph`/`hints`, so the

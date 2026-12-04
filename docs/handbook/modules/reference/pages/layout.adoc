@@ -762,6 +762,19 @@ classDiagram(name = "X") {
 }
 ----
 
+=== Merged edges (`mergeEdges`)
+
+`mergeEdges = true` in a UML diagram lets generalizations that meet at the same class share one stem, and likewise
+realizations; the two kinds are never joined. Associations, dependencies and all other UML relationships keep their own
+line. Nodes with declared ports are not changed. For ERM diagrams the setting works as before.
+
+=== Same layout on every render path
+
+`kuml render`, `kuml markdown`, the AsciiDoc processor, the Gradle plugin, MCP, the web and desktop applications, the AI
+rendering tool and `dump-json` derive the layout of a UML diagram in the same way (`mergeEdges`, orientation, state
+machine spacing, `layout { }`, `kuml.layout.engine`). Themes can still differ between them. Exceptions: the WASM
+playground uses the grid engine, so `mergeEdges` has no effect there, and the runtime widget uses fixed box sizes.
+
 == Performance characteristics
 
 [cols="1,2,2"]

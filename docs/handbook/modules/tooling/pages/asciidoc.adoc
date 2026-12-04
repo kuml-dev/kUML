@@ -222,7 +222,8 @@ Blueprint / Journey Map). Dispatch mirrors `kuml-cli`'s `RenderPipeline` (same
 bridges, same ELK engine).
 
 Each block also accepts an optional `theme` attribute to render with a theme other
-than the pipeline default (`plain`):
+than the pipeline default (`kuml`, the same as `kuml render`; `theme=plain` gives the
+undecorated look):
 
 [source,asciidoc]
 -----

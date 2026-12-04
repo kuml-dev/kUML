@@ -14,17 +14,20 @@ import dev.kuml.io.png.KumlPngRenderer
 import dev.kuml.io.png.PngRenderOptions
 import dev.kuml.io.svg.KumlSvgRenderer
 import dev.kuml.io.svg.SvgRenderOptions
+import dev.kuml.layout.LayoutEngineRegistry
 import dev.kuml.layout.LayoutHints
 import dev.kuml.layout.bridge.C4ContentSizeProvider
 import dev.kuml.layout.bridge.C4LayoutBridge
+import dev.kuml.layout.bridge.DiagramLayoutSetup
 import dev.kuml.layout.bridge.Sysml2LayoutBridge
-import dev.kuml.layout.bridge.UmlLayoutBridge
 import dev.kuml.layout.bridge.bpmn.BpmnContentSizeProvider
 import dev.kuml.layout.bridge.bpmn.BpmnLayoutBridge
 import dev.kuml.layout.bridge.bpmn.ChoreographyGridLayout
 import dev.kuml.layout.bridge.layoutHintsFor
 import dev.kuml.layout.bridge.withNoteRooms
 import dev.kuml.layout.elk.ElkLayoutEngine
+import dev.kuml.layout.elk.ElkLayoutEngineProvider
+import dev.kuml.layout.grid.GridLayoutEngineProvider
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.renderer.theme.core.PlainTheme
 import dev.kuml.renderer.theme.core.ThemeRegistry
@@ -59,11 +62,14 @@ import kotlin.script.experimental.jvmhost.BasicJvmScriptingHost
 internal object GradlePipeline {
     private val layoutEngine = ElkLayoutEngine()
 
-    // V3.0.x — see RenderPipeline.kt (CLI) for the full rationale: UML sequence
-    // diagrams are the one diagram type where declaration order is semantically
-    // meaningful, so pin it via LayoutHints.preserveNodeOrder.
-    private fun umlHintsFor(diagram: KumlDiagram): LayoutHints =
-        LayoutHints.DEFAULT.copy(preserveNodeOrder = diagram.type == DiagramType.SEQUENCE)
+    /** UML-0024: layout of a UML diagram, derived like `kuml render` does it. */
+    private fun umlLayoutOf(diagram: dev.kuml.core.model.KumlDiagram): dev.kuml.layout.LayoutResult {
+        if (LayoutEngineRegistry.ids().isEmpty()) {
+            LayoutEngineRegistry.register(ElkLayoutEngineProvider())
+            LayoutEngineRegistry.register(GridLayoutEngineProvider())
+        }
+        return DiagramLayoutSetup.derive(diagram = diagram).layout(diagram = diagram).result
+    }
 
     /**
      * Plugin-eigener Scripting-Host für Gradle-Worker-Klassen­hierarchien.
@@ -169,10 +175,7 @@ internal object GradlePipeline {
         return when (extracted) {
             is ExtractedDiagram.Uml -> {
                 val layout =
-                    layoutEngine.layout(
-                        graph = UmlLayoutBridge.toLayoutGraph(diagram = extracted.diagram),
-                        hints = umlHintsFor(extracted.diagram),
-                    )
+                    umlLayoutOf(diagram = extracted.diagram)
                 KumlSvgRenderer.toSvg(diagram = extracted.diagram, layoutResult = layout, theme = theme, options = svgOptions)
             }
             is ExtractedDiagram.C4 -> {
@@ -426,10 +429,7 @@ internal object GradlePipeline {
         return when (extracted) {
             is ExtractedDiagram.Uml -> {
                 val layout =
-                    layoutEngine.layout(
-                        graph = UmlLayoutBridge.toLayoutGraph(diagram = extracted.diagram),
-                        hints = umlHintsFor(extracted.diagram),
-                    )
+                    umlLayoutOf(diagram = extracted.diagram)
                 KumlPngRenderer.toPng(
                     diagram = extracted.diagram,
                     layoutResult = layout,

@@ -7,8 +7,10 @@ import dev.kuml.io.svg.xmlEscapeContent
 import dev.kuml.layout.NodeLayout
 import dev.kuml.layout.Rect
 import dev.kuml.renderer.theme.core.KumlTheme
+import dev.kuml.uml.ConnectorEnd
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlConnector
+import dev.kuml.uml.UmlConnectorEnds
 
 /**
  * Rendert eine [UmlComponent] — Rechteck mit zwei kleinen Rechteck-Glyphen
@@ -566,13 +568,21 @@ private fun SvgBuilder.renderPortLabels(
 /** Stub length (px) added at each port to leave the component edge orthogonally. */
 private const val INTERNAL_STUB_PX = 16f
 
-/** Full port information needed for orthogonal routing of internal connectors. */
-private data class PortAnchor(
+/** Side of a box on which an internal connector docks. */
+internal enum class AnchorSide { LEFT, RIGHT, TOP, BOTTOM }
+
+/** Docking information needed for orthogonal routing of internal connectors. */
+internal data class PortAnchor(
     val cx: Float,
     val cy: Float,
-    val isLeft: Boolean,
+    val side: AnchorSide,
     val compId: String,
-)
+    /** `false` for an end on the element border itself (UML-0008): no port symbol is drawn there. */
+    val isPort: Boolean = true,
+) {
+    val isLeft: Boolean get() = side == AnchorSide.LEFT
+    val isHorizontal: Boolean get() = side == AnchorSide.LEFT || side == AnchorSide.RIGHT
+}
 
 /**
  * Draws all [connectors] as SVG polylines within the current parent-local
@@ -601,10 +611,15 @@ private fun drawInternalConnectors(
         } else {
             connectors
         }
-    val sep = "::"
     for (connector in cappedConnectors) {
-        val pa1 = resolvePortAnchor(endId = connector.end1Id, sep = sep, partRects = partRects, componentById = componentById) ?: continue
-        val pa2 = resolvePortAnchor(endId = connector.end2Id, sep = sep, partRects = partRects, componentById = componentById) ?: continue
+        // Ends that cannot be resolved are reported statically as KUML-UML-W002.
+        val (pa1, pa2) =
+            resolveAnchors(
+                end1Id = connector.end1Id,
+                end2Id = connector.end2Id,
+                partRects = partRects,
+                componentById = componentById,
+            ) ?: continue
 
         val points = buildInternalRoute(p1 = pa1, p2 = pa2, partRects = partRects)
         val pointsAttr = points.joinToString(" ") { (x, y) -> "${fmt(x)},${fmt(y)}" }
@@ -648,11 +663,24 @@ private fun drawInternalConnectors(
  * component boxes (i.e., above or below both parts). This prevents the route
  * from cutting diagonally through either component rectangle.
  */
-private fun buildInternalRoute(
+internal fun buildInternalRoute(
     p1: PortAnchor,
     p2: PortAnchor,
     partRects: Map<String, Rect>,
 ): List<Pair<Float, Float>> {
+    if (!p1.isHorizontal || !p2.isHorizontal) return buildVerticalRoute(p1 = p1, p2 = p2)
+    // Two border ends on the same side (parts with another part between them): a corridor inside
+    // the margin of the composite, narrower than the port stub.
+    if (!p1.isPort && !p2.isPort && p1.side == p2.side && p1.compId != p2.compId) {
+        val corridorX =
+            if (p1.isLeft) minOf(p1.cx, p2.cx) - NESTED_SIDE_PAD / 2f else maxOf(p1.cx, p2.cx) + NESTED_SIDE_PAD / 2f
+        val nested =
+            partRects[p1.compId]?.let { r1 ->
+                partRects[p2.compId]?.let { r2 -> rectContains(outer = r1, inner = r2) || rectContains(outer = r2, inner = r1) }
+            } == true
+        if (!nested) return listOf(p1.cx to p1.cy, corridorX to p1.cy, corridorX to p2.cy, p2.cx to p2.cy)
+        if (p1.cy == p2.cy) return listOf(p1.cx to p1.cy, p2.cx to p2.cy)
+    }
     // Determine whether one endpoint sits on a box that geometrically CONTAINS
     // the other endpoint's box — i.e. a delegation connector from the composite's
     // own boundary port to an inner part's port. The containing box's port lies
@@ -732,6 +760,144 @@ private fun buildInternalRoute(
     }
 }
 
+/** Orthogonal route when at least one end docks on a top or bottom border. */
+private fun buildVerticalRoute(
+    p1: PortAnchor,
+    p2: PortAnchor,
+): List<Pair<Float, Float>> {
+    fun stubX(p: PortAnchor): Float = if (p.isLeft) p.cx - INTERNAL_STUB_PX else p.cx + INTERNAL_STUB_PX
+
+    fun stubY(p: PortAnchor): Float = if (p.side == AnchorSide.TOP) p.cy - INTERNAL_STUB_PX else p.cy + INTERNAL_STUB_PX
+
+    return when {
+        !p1.isHorizontal && !p2.isHorizontal -> {
+            // Facing borders meet in the middle of the gap; otherwise both leave by a stub first.
+            val upper = if (p1.cy <= p2.cy) p1 else p2
+            val lower = if (upper === p1) p2 else p1
+            val midY =
+                if (upper.side == AnchorSide.BOTTOM && lower.side == AnchorSide.TOP) {
+                    (p1.cy + p2.cy) / 2f
+                } else if (p1.side == AnchorSide.TOP) {
+                    minOf(stubY(p1), stubY(p2))
+                } else {
+                    maxOf(stubY(p1), stubY(p2))
+                }
+            listOf(p1.cx to p1.cy, p1.cx to midY, p2.cx to midY, p2.cx to p2.cy)
+        }
+        p1.isHorizontal ->
+            listOf(p1.cx to p1.cy, stubX(p1) to p1.cy, stubX(p1) to stubY(p2), p2.cx to stubY(p2), p2.cx to p2.cy)
+        else ->
+            listOf(p1.cx to p1.cy, p1.cx to stubY(p1), stubX(p2) to stubY(p1), stubX(p2) to p2.cy, p2.cx to p2.cy)
+    }
+}
+
+/**
+ * Both anchors of a connector, or `null` when an end names no component or port of this composite.
+ * Port ends use the port position; an end without a port docks on the border facing the other end.
+ */
+internal fun resolveAnchors(
+    end1Id: String,
+    end2Id: String,
+    partRects: Map<String, Rect>,
+    componentById: Map<String, UmlComponent>,
+): Pair<PortAnchor, PortAnchor>? {
+    val end1 = UmlConnectorEnds.resolve(endId = end1Id, componentsById = componentById) ?: return null
+    val end2 = UmlConnectorEnds.resolve(endId = end2Id, componentsById = componentById) ?: return null
+    val port1 = end1.portName?.let { resolvePortAnchor(end = end1, partRects = partRects, componentById = componentById) ?: return null }
+    val port2 = end2.portName?.let { resolvePortAnchor(end = end2, partRects = partRects, componentById = componentById) ?: return null }
+    if (port1 != null && port2 != null) return port1 to port2
+    val box1 = partRects[end1.componentId] ?: return null
+    val box2 = partRects[end2.componentId] ?: return null
+    if (port1 == null && port2 == null && end1.componentId == end2.componentId) return null
+
+    // The portless end is the composite around the other end: dock on its side nearest to the inner box.
+    fun delegationSide(
+        outer: Rect,
+        inner: Rect,
+    ): AnchorSide =
+        listOf(
+            AnchorSide.LEFT to inner.origin.x - outer.origin.x,
+            AnchorSide.RIGHT to outer.origin.x + outer.size.width - inner.origin.x - inner.size.width,
+            AnchorSide.BOTTOM to outer.origin.y + outer.size.height - inner.origin.y - inner.size.height,
+        ).minBy { it.second }.first
+
+    fun borderAnchor(
+        box: Rect,
+        side: AnchorSide,
+        compId: String,
+        alignX: Float = box.origin.x + box.size.width / 2f,
+        alignY: Float = box.origin.y + box.size.height / 2f,
+    ): PortAnchor =
+        PortAnchor(
+            cx =
+                when (side) {
+                    AnchorSide.LEFT -> box.origin.x
+                    AnchorSide.RIGHT -> box.origin.x + box.size.width
+                    else -> alignX
+                },
+            cy =
+                when (side) {
+                    AnchorSide.TOP -> box.origin.y
+                    AnchorSide.BOTTOM -> box.origin.y + box.size.height
+                    else -> alignY
+                },
+            side = side,
+            compId = compId,
+            isPort = false,
+        )
+
+    fun anchorFor(
+        compId: String,
+        box: Rect,
+        otherId: String,
+        other: Rect,
+        otherPort: PortAnchor?,
+    ): PortAnchor {
+        val otherCx = otherPort?.cx ?: (other.origin.x + other.size.width / 2f)
+        val otherCy = otherPort?.cy ?: (other.origin.y + other.size.height / 2f)
+        if (compId != otherId && rectContains(outer = box, inner = other)) {
+            val side = delegationSide(outer = box, inner = other)
+            return borderAnchor(box = box, side = side, compId = compId, alignX = otherCx, alignY = otherCy)
+        }
+        if (compId != otherId && rectContains(outer = other, inner = box)) {
+            return borderAnchor(box = box, side = delegationSide(outer = other, inner = box), compId = compId)
+        }
+        val dx = otherCx - (box.origin.x + box.size.width / 2f)
+        val dy = otherCy - (box.origin.y + box.size.height / 2f)
+        val side =
+            if (kotlin.math.abs(dx) >= kotlin.math.abs(dy)) {
+                if (dx >= 0f) AnchorSide.RIGHT else AnchorSide.LEFT
+            } else {
+                if (dy >= 0f) AnchorSide.BOTTOM else AnchorSide.TOP
+            }
+        return borderAnchor(box = box, side = side, compId = compId)
+    }
+
+    // Two border ends with a third part between them would be joined by a line through that part.
+    val blocked =
+        port1 == null &&
+            port2 == null &&
+            partRects.any { (id, r) ->
+                id != end1.componentId &&
+                    id != end2.componentId &&
+                    !rectContains(outer = r, inner = box1) &&
+                    !rectContains(outer = r, inner = box2) &&
+                    !rectContains(outer = box1, inner = r) &&
+                    !rectContains(outer = box2, inner = r) &&
+                    r.origin.y >= minOf(box1.origin.y + box1.size.height, box2.origin.y + box2.size.height) &&
+                    r.origin.y + r.size.height <= maxOf(box1.origin.y, box2.origin.y)
+            }
+    if (blocked) {
+        return borderAnchor(box = box1, side = AnchorSide.RIGHT, compId = end1.componentId) to
+            borderAnchor(box = box2, side = AnchorSide.RIGHT, compId = end2.componentId)
+    }
+    val first =
+        port1 ?: anchorFor(compId = end1.componentId, box = box1, otherId = end2.componentId, other = box2, otherPort = port2)
+    val second =
+        port2 ?: anchorFor(compId = end2.componentId, box = box2, otherId = end1.componentId, other = box1, otherPort = port1)
+    return first to second
+}
+
 /**
  * Resolves an endpoint id of the form `"<componentId>::<portName>"` to its
  * [PortAnchor] — port-center (cx, cy), which side it sits on, and the
@@ -742,20 +908,16 @@ private fun buildInternalRoute(
  *   - Odd port index (1,3,5,…) → right side, center x = box.origin.x + box.size.width
  *   - y = box.origin.y + box.size.height × (indexOnSide + 1) / (sideCount + 1)
  *
- * Returns `null` if the endpoint id cannot be split, the component is unknown,
- * or the port is not found.
+ * Returns `null` if the component is unknown or the port is not found.
  */
 private fun resolvePortAnchor(
-    endId: String,
-    sep: String,
+    end: ConnectorEnd,
     partRects: Map<String, Rect>,
     componentById: Map<String, UmlComponent>,
 ): PortAnchor? {
-    val sepIdx = endId.lastIndexOf(sep)
-    if (sepIdx <= 0) return null
-    val componentId = endId.substring(0, sepIdx)
-    val portName = endId.substring(sepIdx + sep.length)
-    if (portName.isEmpty()) return null
+    val componentId = end.componentId
+    val portName = end.portName
+    if (portName.isNullOrEmpty()) return null
 
     val box = partRects[componentId] ?: return null
     val component = componentById[componentId] ?: return null
@@ -780,7 +942,8 @@ private fun resolvePortAnchor(
     //           right-side port sits at x=bw-portSize/2 → center x=bx+bw.
     val cxLocal = if (isLeft) bx else bx + bw
 
-    return PortAnchor(cx = cxLocal, cy = by + cyLocal, isLeft = isLeft, compId = componentId)
+    val side = if (isLeft) AnchorSide.LEFT else AnchorSide.RIGHT
+    return PortAnchor(cx = cxLocal, cy = by + cyLocal, side = side, compId = componentId)
 }
 
 /**

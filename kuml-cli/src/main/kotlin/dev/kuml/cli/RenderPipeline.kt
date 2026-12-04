@@ -9,14 +9,8 @@ import dev.kuml.bpmn.model.CollaborationDiagram
 import dev.kuml.bpmn.model.ConversationDiagram
 import dev.kuml.bpmn.model.ProcessDiagram
 import dev.kuml.core.config.KumlConfig
-import dev.kuml.core.dsl.layout.LayoutMetadataKeys
-import dev.kuml.core.model.ActivityDiagramConfig
-import dev.kuml.core.model.ActivityOrientation
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
-import dev.kuml.core.model.KumlMetaValue
-import dev.kuml.core.model.StateDiagramConfig
-import dev.kuml.core.model.StateDiagramOrientation
 import dev.kuml.core.script.DiagramExtractor
 import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.core.script.KumlScriptHost
@@ -43,18 +37,16 @@ import dev.kuml.io.svg.toSvgFile
 import dev.kuml.io.svg.uml.smil.SequenceAnimationContext
 import dev.kuml.io.svg.uml.smil.SequenceSmilRenderer
 import dev.kuml.layout.DiagramKind
-import dev.kuml.layout.LayoutDirection
 import dev.kuml.layout.LayoutEngineId
 import dev.kuml.layout.LayoutEngineRegistry
 import dev.kuml.layout.LayoutHints
 import dev.kuml.layout.LayoutResult
-import dev.kuml.layout.Spacing
 import dev.kuml.layout.bridge.C4ContentSizeProvider
 import dev.kuml.layout.bridge.C4LayoutBridge
+import dev.kuml.layout.bridge.DiagramLayoutSetup
 import dev.kuml.layout.bridge.LayoutSpecRunner
 import dev.kuml.layout.bridge.SpecDiagramKind
 import dev.kuml.layout.bridge.Sysml2LayoutBridge
-import dev.kuml.layout.bridge.UmlContentSizeProvider
 import dev.kuml.layout.bridge.UmlLayoutBridge
 import dev.kuml.layout.bridge.actAspectFinding
 import dev.kuml.layout.bridge.bddAspectFinding
@@ -92,22 +84,6 @@ import java.nio.file.Path
 import kotlin.script.experimental.api.ResultWithDiagnostics
 import kotlin.script.experimental.api.ScriptDiagnostic
 import dev.kuml.erm.constraint.ViolationSeverity as ErmViolationSeverity
-
-/**
- * Maps a [DiagramType] to the default [DiagramKind] used for engine selection.
- *
- * UML diagram types that have dedicated [DiagramKind] values map explicitly;
- * all others fall back to [DiagramKind.Generic].
- */
-private fun DiagramType.toDiagramKind(): DiagramKind =
-    when (this) {
-        DiagramType.CLASS -> DiagramKind.UmlClass
-        DiagramType.COMPONENT -> DiagramKind.UmlComponent
-        DiagramType.USE_CASE -> DiagramKind.UmlUseCase
-        DiagramType.STATE -> DiagramKind.UmlState
-        DiagramType.SEQUENCE -> DiagramKind.UmlSequence
-        else -> DiagramKind.Generic
-    }
 
 /**
  * Result of a successful [RenderPipeline.run].
@@ -155,55 +131,6 @@ internal object RenderPipeline {
             LayoutEngineRegistry.register(GridLayoutEngineProvider())
         }
     }
-
-    /**
-     * Wählt die Layout-Engine für [diagram] aus.
-     *
-     * Priorität (höchste zuerst):
-     * 1. [cliOverride] — `--layout=grid` oder `--layout=elk` vom CLI-Flag
-     * 2. `kuml.layout.engine`-Metadaten im Diagramm (DSL-Ebene)
-     * 3. ELK als Default für alle Typen (Grid via `--layout=grid` opt-in)
-     */
-    private fun pickEngine(
-        diagram: KumlDiagram,
-        cliOverride: String?,
-    ): dev.kuml.layout.KumlLayoutEngine {
-        ensureEnginesRegistered()
-        // 1. CLI-Flag gewinnt immer
-        if (cliOverride != null && cliOverride != "auto") {
-            val engineId = cliOverride.normaliseEngineId()
-            return LayoutEngineRegistry.get(engineId)
-                ?: error(
-                    "Layout engine '$cliOverride' not found. Available: ${LayoutEngineRegistry.ids().map { it.value }}",
-                )
-        }
-        // 2. DSL-Metadaten
-        val dslEngine = (diagram.metadata[LayoutMetadataKeys.ENGINE] as? KumlMetaValue.Text)?.value
-        if (dslEngine != null) {
-            val engineId = dslEngine.normaliseEngineId()
-            return LayoutEngineRegistry.get(engineId)
-                ?: error("Layout engine '$dslEngine' (from diagram metadata) not found.")
-        }
-        // 3. ELK als Default für alle Typen
-        val kind = diagram.type.toDiagramKind()
-        return LayoutEngineRegistry.pickFor(kind = kind, preferredEngineId = LayoutEngineId("elk.layered"))
-            ?: error("No layout engine available for diagram kind $kind.")
-    }
-
-    /**
-     * Normalisiert Kurzformen auf vollständige Engine-IDs:
-     * - `"elk"` → `"elk.layered"`
-     * - `"grid"` → `"kuml.grid"`
-     * - Alle anderen Werte bleiben unverändert.
-     */
-    private fun String.normaliseEngineId(): LayoutEngineId =
-        LayoutEngineId(
-            when (this) {
-                "elk" -> "elk.layered"
-                "grid" -> "kuml.grid"
-                else -> this
-            },
-        )
 
     /** Findings of the current [run], see [RenderOutcome.layoutFindings]. */
     private val layoutFindingSink = ThreadLocal<MutableList<dev.kuml.layout.bridge.LayoutSpecFinding>?>()
@@ -566,84 +493,13 @@ internal object RenderPipeline {
         watermark: Boolean = false,
     ) {
         val diagram = extracted.diagram
-        // V2.x — Connection-aware sizing braucht die Layout-Richtung, damit der
-        // Anschluss-Puffer auf der richtigen Seite (Breite bei vertikalem
-        // Layout-Fluss, Höhe bei horizontalem) addiert wird.
-        //
-        // V2.x — Diagramm-seitige Layout-Hints aus `KumlDiagram.metadata`
-        // werden in die globalen [LayoutHints] gefaltet, bevor das Layout
-        // läuft. Bisher unterstützt: `kuml.layout.mergeEdges` (opt-in für
-        // Tree-Trunk-Routing bei großen Fan-Ins).
-        val diagramMergeEdges =
-            (diagram.metadata[LayoutMetadataKeys.MERGE_EDGES] as? KumlMetaValue.Flag)?.value
-        // V2.x — `ActivityDiagramConfig.orientation` / `StateDiagramConfig.orientation`
-        // are DSL-level layout hints (LEFT_RIGHT vs. TOP_DOWN) that were previously
-        // never consumed anywhere in the pipeline. Fold them into the actual
-        // `LayoutHints.direction` so the DSL setting has a real effect on the
-        // rendered layout instead of being silently ignored.
-        val diagramDirection =
-            when (val config = diagram.config) {
-                is ActivityDiagramConfig ->
-                    if (config.orientation == ActivityOrientation.LEFT_RIGHT) LayoutDirection.LeftToRight else null
-                is StateDiagramConfig ->
-                    if (config.orientation == StateDiagramOrientation.LEFT_RIGHT) LayoutDirection.LeftToRight else null
-                else -> null
-            }
-        // UML STATE diagrams pack many transition labels around shared states
-        // (guard conditions, action labels, composite state entry/exit transitions).
-        // The default spacing crowds the states so the transition arrows and their
-        // labels (`confirm() [valid]`, `ship() / notifyCustomer()`, …) overlap and
-        // become hard to follow. Open everything up generously:
-        //  - `nodeToNode = 110f` — horizontal breathing room between sibling states
-        //    (e.g. Picking / Packing inside a composite, or a state and its
-        //    self-transition loop).
-        //  - `edgeToEdge = 56f` — keeps parallel/adjacent transition labels apart.
-        //    Bumped from 36f (Vault feedback: a state with several back-edges
-        //    converging on it from below — e.g. multiple "E-Mail sent
-        //    successful" transitions — still bunched their near-parallel
-        //    return lines only a few px apart even at 36f).
-        //  - `layerToLayer = 130f` — the dominant knob for top-to-bottom state
-        //    machines: it widens the vertical gap between successive states so the
-        //    inter-state transition labels sit in clear space, not on a box edge.
-        //  - `groupPadding = 28f` — extra inset around composite-state frames.
-        val baseSpacing =
-            if (diagram.type == DiagramType.STATE) {
-                Spacing(
-                    nodeToNode = 110f,
-                    edgeToEdge = 56f,
-                    groupPadding = 28f,
-                    layerToLayer = 130f,
-                )
-            } else {
-                LayoutHints.DEFAULT.spacing
-            }
-        // V3.0.x — sequence-diagram lifelines are laid out as edge-less ELK nodes (see
-        // UmlLayoutBridge's UmlInteraction branch), so ELK's crossing minimization has no
-        // cost signal to keep them in declaration order once their widths differ. UML
-        // sequence diagrams are the one diagram type where left-to-right order is
-        // semantically meaningful (standard UML convention) — pin it via
-        // LayoutHints.preserveNodeOrder. Other diagram types keep free reordering.
-        val hints =
-            LayoutHints.DEFAULT.copy(
-                mergeEdges = diagramMergeEdges ?: LayoutHints.DEFAULT.mergeEdges,
-                spacing = baseSpacing,
-                direction = diagramDirection ?: LayoutHints.DEFAULT.direction,
-                preserveNodeOrder = diagram.type == DiagramType.SEQUENCE,
-            )
-        val layoutGraph =
-            UmlLayoutBridge.toLayoutGraph(
-                diagram = diagram,
-                sizeProvider =
-                    UmlContentSizeProvider(
-                        diagram = diagram,
-                        // The spec's flow direction decides where edges dock, so it sizes the boxes too.
-                        layoutDirection = LayoutSpecRunner.hintsWith(base = hints, spec = diagram.layout).direction,
-                    ),
-            )
-        val engine = pickEngine(diagram = diagram, cliOverride = layoutEngineOverride)
-        val umlSpecKind =
-            dev.kuml.layout.bridge.SpecDiagramKinds
-                .of(diagram.type)
+        // UML-0024: hints, sizes and engine come from the derivation shared by all render paths.
+        ensureEnginesRegistered()
+        val setup = DiagramLayoutSetup.derive(diagram = diagram, engineOverride = layoutEngineOverride)
+        val hints = setup.hints
+        val layoutGraph = UmlLayoutBridge.toLayoutGraph(diagram = diagram, sizeProvider = setup.sizeProvider)
+        val engine = setup.engine()
+        val umlSpecKind = setup.specKind
         val layoutResult: LayoutResult =
             if (diagram.type == DiagramType.STATE) {
                 layoutWithSpecMeasuredOnFinalImage(
@@ -1992,7 +1848,7 @@ internal object RenderPipeline {
      * (`diagram.notation`).
      *
      * [layoutEngineOverride] is the raw `--layout` CLI flag value, same
-     * semantics as in [renderUml]/[pickEngine]. ERM has no DSL-level
+     * semantics as in [renderUml]. ERM has no DSL-level
      * `KumlDiagram.metadata`-style engine override ([ErmDiagram] carries no
      * diagram-level metadata map), so the priority chain is just
      * CLI-override → ELK default — no middle "DSL metadata" tier.
@@ -2037,7 +1893,7 @@ internal object RenderPipeline {
         ensureEnginesRegistered()
         val engine =
             if (layoutEngineOverride != null && layoutEngineOverride != "auto") {
-                val engineId = layoutEngineOverride.normaliseEngineId()
+                val engineId = DiagramLayoutSetup.normaliseEngineId(layoutEngineOverride)
                 LayoutEngineRegistry.get(engineId)
                     ?: error(
                         "Layout engine '$layoutEngineOverride' not found. Available: ${LayoutEngineRegistry.ids().map { it.value }}",

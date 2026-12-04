@@ -1,5 +1,7 @@
 package dev.kuml.core.dsl.layout
 
+import dev.kuml.core.model.layout.LayoutMetaKeys
+
 /**
  * Reservierte Metadaten-Schlüssel im Namespace `kuml.layout.*`.
  *
@@ -14,31 +16,31 @@ package dev.kuml.core.dsl.layout
  */
 public object LayoutMetadataKeys {
     /** Gemeinsames Präfix aller Layout-Schlüssel. */
-    public const val NAMESPACE: String = "kuml.layout"
+    public const val NAMESPACE: String = LayoutMetaKeys.NAMESPACE
 
     /** Gewünschte Spalte im Grid-Layout (0-basiert). */
-    public const val GRID_COL: String = "kuml.layout.gridCol"
+    public const val GRID_COL: String = LayoutMetaKeys.GRID_COL
 
     /** Gewünschte Zeile im Grid-Layout (0-basiert). */
-    public const val GRID_ROW: String = "kuml.layout.gridRow"
+    public const val GRID_ROW: String = LayoutMetaKeys.GRID_ROW
 
     /** Anzahl der belegten Spalten (Standard: 1). */
-    public const val GRID_COL_SPAN: String = "kuml.layout.gridColSpan"
+    public const val GRID_COL_SPAN: String = LayoutMetaKeys.GRID_COL_SPAN
 
     /** Anzahl der belegten Zeilen (Standard: 1). */
-    public const val GRID_ROW_SPAN: String = "kuml.layout.gridRowSpan"
+    public const val GRID_ROW_SPAN: String = LayoutMetaKeys.GRID_ROW_SPAN
 
     /** Wenn `true`: Engine soll den Knoten nicht verschieben. */
-    public const val PINNED: String = "kuml.layout.pinned"
+    public const val PINNED: String = LayoutMetaKeys.PINNED
 
     /** Geordnete Liste relativer Positionierungsconstraints. */
-    public const val RELATIVE: String = "kuml.layout.relative"
+    public const val RELATIVE: String = LayoutMetaKeys.RELATIVE
 
     /** Sub-Schlüssel in einem `Entries`-Wert: Art des Constraints (z.B. `"above"`). */
-    public const val REL_KIND: String = "kind"
+    public const val REL_KIND: String = LayoutMetaKeys.REL_KIND
 
     /** Sub-Schlüssel in einem `Entries`-Wert: ID des Referenz-Elements. */
-    public const val REL_OTHER: String = "other"
+    public const val REL_OTHER: String = LayoutMetaKeys.REL_OTHER
 
     /**
      * Diagramm-seitiger Override der Layout-Engine-ID.
@@ -47,7 +49,7 @@ public object LayoutMetadataKeys {
      * Wird in [KumlDiagram.metadata] geschrieben und von der Render-Pipeline
      * ausgewertet.
      */
-    public const val ENGINE: String = "kuml.layout.engine"
+    public const val ENGINE: String = LayoutMetaKeys.ENGINE
 
     /**
      * Diagramm-seitiger Opt-in für Edge-Merging (Konsolidierung von Kanten,
@@ -58,5 +60,5 @@ public object LayoutMetadataKeys {
      * 18 Generalisierungen auf eine gemeinsame `AbstractTable`). Kann andere
      * Diagramme schwieriger lesbar machen, deshalb explizit opt-in.
      */
-    public const val MERGE_EDGES: String = "kuml.layout.mergeEdges"
+    public const val MERGE_EDGES: String = LayoutMetaKeys.MERGE_EDGES
 }

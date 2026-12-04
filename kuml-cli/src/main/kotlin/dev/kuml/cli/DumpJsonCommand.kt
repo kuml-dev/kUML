@@ -14,26 +14,21 @@ import dev.kuml.bpmn.model.ConversationDiagram
 import dev.kuml.bpmn.model.ProcessDiagram
 import dev.kuml.c4.model.C4Diagram
 import dev.kuml.c4.model.C4Model
-import dev.kuml.core.dsl.layout.LayoutMetadataKeys
-import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
-import dev.kuml.core.model.KumlMetaValue
 import dev.kuml.core.script.DiagramExtractor
 import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.core.script.KumlScriptHost
 import dev.kuml.erm.model.ErmDiagram
 import dev.kuml.erm.model.ErmModel
 import dev.kuml.erm.model.ErmNotation
-import dev.kuml.layout.DiagramKind
 import dev.kuml.layout.LayoutEngineRegistry
 import dev.kuml.layout.LayoutHints
 import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.Spacing
 import dev.kuml.layout.bridge.C4ContentSizeProvider
 import dev.kuml.layout.bridge.C4LayoutBridge
+import dev.kuml.layout.bridge.DiagramLayoutSetup
 import dev.kuml.layout.bridge.Sysml2LayoutBridge
-import dev.kuml.layout.bridge.UmlContentSizeProvider
-import dev.kuml.layout.bridge.UmlLayoutBridge
 import dev.kuml.layout.bridge.bpmn.BpmnContentSizeProvider
 import dev.kuml.layout.bridge.bpmn.BpmnLayoutBridge
 import dev.kuml.layout.bridge.bpmn.ChoreographyGridLayout
@@ -128,42 +123,11 @@ internal class DumpJsonCommand : CliktCommand(name = "dump-json") {
         }
     }
 
-    private fun DiagramType.toDiagramKind(): DiagramKind =
-        when (this) {
-            DiagramType.CLASS -> DiagramKind.UmlClass
-            DiagramType.COMPONENT -> DiagramKind.UmlComponent
-            DiagramType.USE_CASE -> DiagramKind.UmlUseCase
-            DiagramType.STATE -> DiagramKind.UmlState
-            DiagramType.SEQUENCE -> DiagramKind.UmlSequence
-            else -> DiagramKind.Generic
-        }
-
     // ── UML ──────────────────────────────────────────────────────────────
     private fun umlLayout(diagram: KumlDiagram): LayoutResult {
         ensureEnginesRegistered()
-        val diagramMergeEdges =
-            (diagram.metadata[LayoutMetadataKeys.MERGE_EDGES] as? KumlMetaValue.Flag)?.value
-        val baseSpacing =
-            if (diagram.type == DiagramType.STATE) {
-                Spacing(nodeToNode = 110f, edgeToEdge = 36f, groupPadding = 28f, layerToLayer = 130f)
-            } else {
-                LayoutHints.DEFAULT.spacing
-            }
-        val hints =
-            LayoutHints.DEFAULT.copy(
-                mergeEdges = diagramMergeEdges ?: LayoutHints.DEFAULT.mergeEdges,
-                spacing = baseSpacing,
-            )
-        val layoutGraph =
-            UmlLayoutBridge.toLayoutGraph(
-                diagram = diagram,
-                sizeProvider = UmlContentSizeProvider(diagram = diagram, layoutDirection = hints.direction),
-            )
-        val kind = diagram.type.toDiagramKind()
-        val engine =
-            LayoutEngineRegistry.pickFor(kind = kind, preferredEngineId = null)
-                ?: error("No layout engine registered for kind=$kind")
-        return engine.layout(graph = layoutGraph, hints = hints)
+        // UML-0024: same hints, sizes and layout-spec handling as `kuml render`.
+        return DiagramLayoutSetup.derive(diagram = diagram).layout(diagram = diagram).result
     }
 
     // ── C4 ───────────────────────────────────────────────────────────────

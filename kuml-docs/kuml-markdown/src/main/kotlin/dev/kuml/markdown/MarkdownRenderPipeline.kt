@@ -1,6 +1,5 @@
 package dev.kuml.markdown
 
-import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.script.DiagramExtractor
 import dev.kuml.core.script.KumlScriptHost
@@ -8,10 +7,13 @@ import dev.kuml.core.script.ScriptEvaluationException
 import dev.kuml.io.png.KumlPngRenderer
 import dev.kuml.io.png.PngRenderOptions
 import dev.kuml.io.svg.KumlSvgRenderer
-import dev.kuml.layout.LayoutHints
-import dev.kuml.layout.bridge.UmlLayoutBridge
-import dev.kuml.layout.elk.ElkLayoutEngine
-import dev.kuml.renderer.theme.core.PlainTheme
+import dev.kuml.layout.LayoutEngineRegistry
+import dev.kuml.layout.LayoutResult
+import dev.kuml.layout.bridge.DiagramLayoutSetup
+import dev.kuml.layout.elk.ElkLayoutEngineProvider
+import dev.kuml.layout.grid.GridLayoutEngineProvider
+import dev.kuml.renderer.theme.core.KumlTheme
+import dev.kuml.renderer.theme.core.ThemeRegistry
 import java.io.File
 import kotlin.script.experimental.api.ResultWithDiagnostics
 import kotlin.script.experimental.api.ScriptDiagnostic
@@ -23,8 +25,24 @@ import kotlin.script.experimental.api.ScriptDiagnostic
  * instead of a `.kuml.kts` file.
  */
 internal object MarkdownRenderPipeline {
-    private val layoutEngine = ElkLayoutEngine()
-    private val theme = PlainTheme()
+    private const val DEFAULT_THEME_NAME = "kuml"
+
+    /** Theme by name; `null` = `kuml`, the default of `kuml render`. */
+    internal fun resolveTheme(themeName: String?): KumlTheme {
+        if (ThemeRegistry.names().isEmpty()) ThemeRegistry.loadFromClasspath()
+        val name = themeName ?: DEFAULT_THEME_NAME
+        return ThemeRegistry.get(name)
+            ?: throw ScriptEvaluationException(message = "Unknown theme: '$name'. Registered themes: ${ThemeRegistry.names()}")
+    }
+
+    /** The layout of [diagram], derived like `kuml render` does it. */
+    internal fun layoutOf(diagram: KumlDiagram): LayoutResult {
+        if (LayoutEngineRegistry.ids().isEmpty()) {
+            LayoutEngineRegistry.register(ElkLayoutEngineProvider())
+            LayoutEngineRegistry.register(GridLayoutEngineProvider())
+        }
+        return DiagramLayoutSetup.derive(diagram = diagram).layout(diagram = diagram).result
+    }
 
     /** Evaluate [source] and return the extracted [KumlDiagram]. */
     internal fun evaluate(
@@ -45,30 +63,21 @@ internal object MarkdownRenderPipeline {
     }
 
     /** Render [diagram] to a self-contained SVG string. */
-    internal fun renderSvg(diagram: KumlDiagram): String {
-        val layoutGraph = UmlLayoutBridge.toLayoutGraph(diagram = diagram)
-        val layoutResult = layoutEngine.layout(graph = layoutGraph, hints = hintsFor(diagram))
-        return KumlSvgRenderer.toSvg(diagram = diagram, layoutResult = layoutResult, theme = theme)
-    }
+    internal fun renderSvg(
+        diagram: KumlDiagram,
+        theme: KumlTheme = resolveTheme(null),
+    ): String = KumlSvgRenderer.toSvg(diagram = diagram, layoutResult = layoutOf(diagram = diagram), theme = theme)
 
     /** Render [diagram] to PNG bytes at [widthPx]. */
     internal fun renderPng(
         diagram: KumlDiagram,
         widthPx: Int,
-    ): ByteArray {
-        val layoutGraph = UmlLayoutBridge.toLayoutGraph(diagram = diagram)
-        val layoutResult = layoutEngine.layout(graph = layoutGraph, hints = hintsFor(diagram))
-        return KumlPngRenderer.toPng(
+        theme: KumlTheme = resolveTheme(null),
+    ): ByteArray =
+        KumlPngRenderer.toPng(
             diagram = diagram,
-            layoutResult = layoutResult,
+            layoutResult = layoutOf(diagram = diagram),
             theme = theme,
             options = PngRenderOptions(widthPx = widthPx),
         )
-    }
-
-    // V3.0.x — see RenderPipeline.kt (CLI) for the full rationale: UML sequence
-    // diagrams are the one diagram type where declaration order is semantically
-    // meaningful, so pin it via LayoutHints.preserveNodeOrder.
-    private fun hintsFor(diagram: KumlDiagram): LayoutHints =
-        LayoutHints.DEFAULT.copy(preserveNodeOrder = diagram.type == DiagramType.SEQUENCE)
 }

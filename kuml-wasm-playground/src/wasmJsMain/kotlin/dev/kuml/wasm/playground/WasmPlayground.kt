@@ -18,11 +18,11 @@ import dev.kuml.io.svg.SvgRenderOptions
 import dev.kuml.layout.EdgeId
 import dev.kuml.layout.EdgeRoute
 import dev.kuml.layout.LayoutEngineId
-import dev.kuml.layout.LayoutHints
 import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.NodeId
 import dev.kuml.layout.NodeLayout
 import dev.kuml.layout.Size
+import dev.kuml.layout.bridge.DiagramLayoutSetup
 import dev.kuml.layout.bridge.UmlContentSizeProvider
 import dev.kuml.layout.bridge.UmlLayoutBridge
 import dev.kuml.layout.grid.GridLayoutEngine
@@ -278,12 +278,11 @@ public fun renderDiagramJsonWithGrid(diagramJson: String): String {
  * diagram has no layoutable elements.
  */
 private fun layoutUmlWithGrid(diagram: KumlDiagram): LayoutResult {
-    val hints = LayoutHints.DEFAULT
-    val graph =
-        UmlLayoutBridge.toLayoutGraph(
-            diagram,
-            UmlContentSizeProvider(diagram, hints.direction),
-        )
+    // Hints and sizes as in `kuml render`. The engine stays the grid engine (ELK is JVM-only), so
+    // `mergeEdges` bundling has no effect here.
+    val setup = DiagramLayoutSetup.derive(diagram = diagram)
+    val hints = setup.hints
+    val graph = UmlLayoutBridge.toLayoutGraph(diagram, setup.sizeProvider)
     if (graph.nodes.isEmpty()) {
         // Nothing to lay out — return an empty canvas so the renderer still
         // produces a valid (empty) SVG rather than throwing.

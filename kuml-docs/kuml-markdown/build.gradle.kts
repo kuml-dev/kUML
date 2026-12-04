@@ -17,6 +17,7 @@ dependencies {
     implementation(project(":kuml-renderer:kuml-layout-api"))
     implementation(project(":kuml-renderer:kuml-layout-bridge"))
     implementation(project(":kuml-renderer:kuml-layout-elk"))
+    implementation(project(":kuml-renderer:kuml-layout-grid"))
     implementation(project(":kuml-renderer:kuml-themes-core"))
     implementation(project(":kuml-io:kuml-io-svg"))
     implementation(project(":kuml-io:kuml-io-png"))

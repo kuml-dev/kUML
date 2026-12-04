@@ -25,8 +25,10 @@ import dev.kuml.uml.UmlConnector
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlExtend
 import dev.kuml.uml.UmlFinalState
+import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInclude
 import dev.kuml.uml.UmlInteraction
+import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlPackage
@@ -529,7 +531,7 @@ public object UmlLayoutBridge {
                                 id = EdgeId(transition.id),
                                 source = EndpointRef(nodeId = NodeId(transition.sourceId)),
                                 target = EndpointRef(nodeId = NodeId(transition.targetId)),
-                                hints = EdgeHints.NONE,
+                                hints = EdgeHints(bundleKey = EdgeHints.BUNDLE_NONE),
                             ),
                         )
                     }
@@ -811,6 +813,14 @@ public object UmlLayoutBridge {
     private const val LABEL_LINE_PX: Float = 15f
     private const val LABEL_PAD_PX: Float = 8f
 
+    /** UML-0014: only generalizations and realizations may share a stem, each kind on its own. */
+    private fun bundleKeyOf(relationship: UmlRelationship?): String =
+        when (relationship) {
+            is UmlGeneralization -> EdgeHints.BUNDLE_GENERALIZATION
+            is UmlInterfaceRealization -> EdgeHints.BUNDLE_REALIZATION
+            else -> EdgeHints.BUNDLE_NONE
+        }
+
     private fun toEdge(
         edgeId: String,
         endpoints: ResolvedEndpoints,
@@ -828,7 +838,7 @@ public object UmlLayoutBridge {
                     nodeId = NodeId(endpoints.targetNodeId),
                     portId = endpoints.targetPortId?.let(::PortId),
                 ),
-            hints = EdgeHints.NONE,
+            hints = EdgeHints(bundleKey = bundleKeyOf(relationship)),
             centerLabel = centerLabelSizeOf(relationship),
         )
 

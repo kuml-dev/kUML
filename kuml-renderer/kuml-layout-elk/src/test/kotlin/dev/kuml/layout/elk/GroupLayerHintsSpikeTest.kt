@@ -62,7 +62,7 @@ class GroupLayerHintsSpikeTest :
             separate: Boolean,
             rootPartitioning: Boolean = false,
         ): LayoutResult {
-            val builder = ElkGraphBuilder(graph)
+            val builder = ElkGraphBuilder(graph = graph)
             val root = builder.build()
             val hints = LayoutHints(direction = LayoutDirection.TopToBottom)
             HintsMapper.applyGlobalHints(root = root, hints = hints, config = ElkEngineConfiguration.DEFAULT)
