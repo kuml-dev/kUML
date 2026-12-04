@@ -13,6 +13,8 @@ import dev.kuml.io.svg.renderInlineArrow
 import dev.kuml.io.svg.sourceArrowDirection
 import dev.kuml.layout.EdgeRoute
 import dev.kuml.layout.Point
+import dev.kuml.layout.Rect
+import dev.kuml.layout.Size
 import dev.kuml.layout.bridge.label.PlacedLabel
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.uml.AggregationKind
@@ -699,6 +701,41 @@ internal fun renderUmlLink(
     val (tag, attrs) = EdgePathBuilder.build(route)
     builder.tag(name = tag, attrs = attrs + mapOf("class" to "kuml-edge"))
 
+    val labels =
+        umlLinkRoleLabels(rel = rel, route = route, sourceStackIndex = sourceStackIndex, targetStackIndex = targetStackIndex)
+    for (label in labels) {
+        endpointLabel(builder = builder, x = label.x, y = label.y, label = label.text)
+    }
+}
+
+/** A role name of an object diagram link at the position it is drawn: [x] is the text centre, [y] its baseline. */
+internal class UmlLinkRoleLabel(
+    val text: String,
+    val x: Float,
+    val y: Float,
+) {
+    /** Font-independent estimate of the area the text covers, matching the sizes of the association label planner. */
+    fun estimatedRect(): Rect {
+        val width = text.length * LINK_LABEL_CHAR_PX + LINK_LABEL_PAD_PX
+        return Rect(
+            origin = Point(x = x - width / 2f, y = y - LINK_LABEL_ASCENT_PX),
+            size = Size(width = width, height = LINK_LABEL_HEIGHT_PX),
+        )
+    }
+}
+
+private const val LINK_LABEL_CHAR_PX = 6f
+private const val LINK_LABEL_PAD_PX = 6f
+private const val LINK_LABEL_ASCENT_PX = 10f
+private const val LINK_LABEL_HEIGHT_PX = 13f
+
+/** Positions of the role names of [rel]; shared by [renderUmlLink] and the canvas fit of the renderer (UML-0004). */
+internal fun umlLinkRoleLabels(
+    rel: UmlLink,
+    route: EdgeRoute,
+    sourceStackIndex: Int,
+    targetStackIndex: Int,
+): List<UmlLinkRoleLabel> {
     // Role-Labels werden an die jeweilige Endpoint angesetzt — dieselbe Konvention
     // wie für Multiplizitäts-Labels in [renderUmlAssociation] (V3.0.11): 16 px
     // entlang des ersten/letzten Segments, 10 px perpendikulär. Das hält das
@@ -710,28 +747,30 @@ internal fun renderUmlLink(
     val perpOff = 10f
     val srcStep = sourceStackIndex.coerceIn(0, UML_ENDPOINT_LABEL_MAX_STACK_INDEX) * UML_ENDPOINT_LABEL_STACK_PX
     val tgtStep = targetStackIndex.coerceIn(0, UML_ENDPOINT_LABEL_MAX_STACK_INDEX) * UML_ENDPOINT_LABEL_STACK_PX
+    val labels = ArrayList<UmlLinkRoleLabel>(2)
 
     rel.sourceRoleName?.let { label ->
         val (tx, ty) = EdgeLabelGeometry.sourceSegmentTangent(route)
         val m = margin + srcStep
-        endpointLabel(
-            builder = builder,
-            x = route.source.x + tx * m - ty * perpOff,
-            y = route.source.y + ty * m + tx * perpOff,
-            label = label,
-        )
+        labels +=
+            UmlLinkRoleLabel(
+                text = label,
+                x = route.source.x + tx * m - ty * perpOff,
+                y = route.source.y + ty * m + tx * perpOff,
+            )
     }
 
     rel.targetRoleName?.let { label ->
         val (tx, ty) = EdgeLabelGeometry.targetSegmentTangent(route)
         val m = margin + tgtStep
-        endpointLabel(
-            builder = builder,
-            x = route.target.x - tx * m - ty * perpOff,
-            y = route.target.y - ty * m + tx * perpOff,
-            label = label,
-        )
+        labels +=
+            UmlLinkRoleLabel(
+                text = label,
+                x = route.target.x - tx * m - ty * perpOff,
+                y = route.target.y - ty * m + tx * perpOff,
+            )
     }
+    return labels
 }
 
 /**

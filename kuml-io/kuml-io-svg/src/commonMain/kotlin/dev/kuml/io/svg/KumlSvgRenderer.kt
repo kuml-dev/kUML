@@ -25,6 +25,7 @@ import dev.kuml.c4.model.DeploymentDiagram
 import dev.kuml.c4.model.DynamicDiagram
 import dev.kuml.c4.model.SystemContextDiagram
 import dev.kuml.c4.model.SystemLandscapeDiagram
+import dev.kuml.core.model.ClassDiagramConfig
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
@@ -209,13 +210,17 @@ public object KumlSvgRenderer {
         // Post-processing snaps every package-dependency route to a Direct line
         // that enters/exits at the body rectangle (y = groupOrigin + tabH),
         // which is always full-width and therefore always visually reachable.
+        // UML-0004: label plan in drawn coordinates, set only when the canvas had to grow around the labels.
+        var fittedLabelPlan: Map<String, Map<String, dev.kuml.layout.bridge.label.PlacedLabel>>? = null
         val effectiveLayoutResult: LayoutResult =
             if (diagram.type == DiagramType.PACKAGE) {
                 snapPackageEdgesToBodyBoundary(elementIndex = elementIndex, layoutResult = layoutResult)
             } else if (diagram.type == DiagramType.ACTIVITY) {
                 umlActivityWidenForGuardOverhang(layoutResult = layoutResult, elements = diagram.elements, padding = options.paddingPx)
             } else if (diagram.type == DiagramType.CLASS || diagram.type == DiagramType.OBJECT) {
-                umlWidenForVerticalSelfLoops(layoutResult = layoutResult, elements = elementIndex, theme = theme)
+                val fit = umlFitEdgeLabels(layoutResult = layoutResult, elements = elementIndex, theme = theme, padding = options.paddingPx)
+                fittedLabelPlan = fit.labelPlan
+                fit.layout
             } else {
                 layoutResult
             }
@@ -437,6 +442,8 @@ public object KumlSvgRenderer {
             }
 
             // Nodes
+            // UML-0010: only class diagrams carry the option; every other diagram type keeps the marks.
+            val showVisibility = (diagram.config as? ClassDiagramConfig)?.showVisibility ?: true
             for ((nodeId, nodeLayout) in effectiveLayoutResult.nodes) {
                 val element = elementIndex[nodeId.value]
                 if (element != null) {
@@ -462,9 +469,16 @@ public object KumlSvgRenderer {
                                 theme = theme,
                                 builder = nodesBuilder,
                                 internalConnectors = connectors,
+                                showVisibility = showVisibility,
                             )
                     } else {
-                        NodeRendererDispatcher.dispatch(element = element, layout = shifted, theme = theme, builder = nodesBuilder)
+                        NodeRendererDispatcher.dispatch(
+                            element = element,
+                            layout = shifted,
+                            theme = theme,
+                            builder = nodesBuilder,
+                            showVisibility = showVisibility,
+                        )
                     }
                 }
             }
@@ -554,73 +568,7 @@ public object KumlSvgRenderer {
             // applied to ERM/Chen cardinality labels via
             // `chenCardinalityStackIndex` in [renderErmChen].
             val umlEndpointStackIndex: Map<Pair<String, UmlEndpointSide>, Int> =
-                run {
-                    val buckets = mutableMapOf<Pair<String, String>, MutableList<Pair<String, UmlEndpointSide>>>()
-                    for ((edgeId, route) in effectiveLayoutResult.edges) {
-                        when (val el = flatElementIndex[edgeId.value]) {
-                            is UmlAssociation -> {
-                                if (el.ends.size >= 2) {
-                                    val sourceEnd = el.ends[0]
-                                    val targetEnd = el.ends[1]
-                                    if (sourceEnd.role != null || sourceEnd.multiplicityLabel() != null) {
-                                        val face = umlEndpointFaceBucket(EdgeLabelGeometry.sourceSegmentTangent(route))
-                                        buckets
-                                            .getOrPut(sourceEnd.typeId to face) { mutableListOf() }
-                                            .add(edgeId.value to UmlEndpointSide.SOURCE)
-                                    }
-                                    if (targetEnd.role != null || targetEnd.multiplicityLabel() != null) {
-                                        val face = umlEndpointFaceBucket(EdgeLabelGeometry.targetSegmentTangent(route))
-                                        buckets
-                                            .getOrPut(targetEnd.typeId to face) { mutableListOf() }
-                                            .add(edgeId.value to UmlEndpointSide.TARGET)
-                                    }
-                                }
-                            }
-                            is UmlAssociationClass -> {
-                                // Mirrors the UmlAssociation branch above — an association
-                                // class's ends carry the exact same role/multiplicity labels
-                                // and must fan out identically against converging neighbours.
-                                if (el.ends.size >= 2) {
-                                    val sourceEnd = el.ends[0]
-                                    val targetEnd = el.ends[1]
-                                    if (sourceEnd.role != null || sourceEnd.multiplicityLabel() != null) {
-                                        val face = umlEndpointFaceBucket(EdgeLabelGeometry.sourceSegmentTangent(route))
-                                        buckets
-                                            .getOrPut(sourceEnd.typeId to face) { mutableListOf() }
-                                            .add(edgeId.value to UmlEndpointSide.SOURCE)
-                                    }
-                                    if (targetEnd.role != null || targetEnd.multiplicityLabel() != null) {
-                                        val face = umlEndpointFaceBucket(EdgeLabelGeometry.targetSegmentTangent(route))
-                                        buckets
-                                            .getOrPut(targetEnd.typeId to face) { mutableListOf() }
-                                            .add(edgeId.value to UmlEndpointSide.TARGET)
-                                    }
-                                }
-                            }
-                            is UmlLink -> {
-                                if (el.sourceRoleName != null) {
-                                    val face = umlEndpointFaceBucket(EdgeLabelGeometry.sourceSegmentTangent(route))
-                                    buckets
-                                        .getOrPut(el.sourceInstanceId to face) { mutableListOf() }
-                                        .add(edgeId.value to UmlEndpointSide.SOURCE)
-                                }
-                                if (el.targetRoleName != null) {
-                                    val face = umlEndpointFaceBucket(EdgeLabelGeometry.targetSegmentTangent(route))
-                                    buckets
-                                        .getOrPut(el.targetInstanceId to face) { mutableListOf() }
-                                        .add(edgeId.value to UmlEndpointSide.TARGET)
-                                }
-                            }
-                            else -> {}
-                        }
-                    }
-                    buckets.values
-                        .flatMap { siblings ->
-                            siblings
-                                .sortedWith(compareBy({ it.first }, { it.second.name }))
-                                .mapIndexed { index, key -> key to index }
-                        }.toMap()
-                }
+                umlEndpointStackIndices(edges = effectiveLayoutResult.edges, elements = flatElementIndex)
 
             // PAL 2B-b — name / stereotype / multiplicity / role of associations are placed by the shared
             // LabelPlacer (cost model over nodes, other labels and foreign edges) instead of fixed offsets.
@@ -630,7 +578,7 @@ public object KumlSvgRenderer {
                 if (isComponentDiagram) {
                     emptyMap()
                 } else {
-                    dev.kuml.io.svg.uml.UmlAssociationLabelPlan
+                    fittedLabelPlan ?: dev.kuml.io.svg.uml.UmlAssociationLabelPlan
                         .planFor(
                             layout = effectiveLayoutResult,
                             elements = flatElementIndex,
@@ -1272,6 +1220,9 @@ public object KumlSvgRenderer {
             }
         }
     }
+
+    /** UML-0004: minimum distance of a planned edge label from the visible edge of a class or object diagram. */
+    private const val UML_LABEL_MARGIN_PX: Float = 8f
 
     /** Minimum canvas padding of C4 diagrams (PAL wave E2, 16b). */
     private const val C4_CANVAS_PADDING_PX: Float = 24f
@@ -5797,15 +5748,15 @@ public object KumlSvgRenderer {
                 if (side == SelfLoopSide.BOTTOM) bottom = maxOf(bottom, placed.rect.origin.y + placed.rect.size.height)
             }
         }
-        return growCanvasForSelfLoops(layout = layoutResult, left = left, top = top, right = right, bottom = bottom)
+        return growCanvasToFit(layout = layoutResult, left = left, top = top, right = right, bottom = bottom)
     }
 
     /**
-     * Nacharbeit 132 — grows [layout]'s canvas to the extents of the self-loops and their labels. Extents beyond the left or
+     * Nacharbeit 132 — grows [layout]'s canvas to the given extents (self-loops and, for UML, planned edge labels). Extents beyond the left or
      * top edge are brought back into the coordinate space by shifting everything once (Nacharbeit 129); extents beyond the
      * right or bottom edge only enlarge the canvas. With no extent outside the canvas, [layout] is returned unchanged.
      */
-    private fun growCanvasForSelfLoops(
+    private fun growCanvasToFit(
         layout: LayoutResult,
         left: Float,
         top: Float,
@@ -5820,8 +5771,8 @@ public object KumlSvgRenderer {
                     canvas = layout.canvas.copy(width = maxOf(right, layout.canvas.width), height = maxOf(bottom, layout.canvas.height)),
                 )
             }
-        // Nacharbeit 129: a loop on the left side must stay inside the canvas too — shift everything right, once, before
-        // anything is planned or drawn. Only when a left loop (or its labels) actually leaves the coordinate space.
+        // Nacharbeit 129: a loop or label on the left side must stay inside the canvas too — shift everything right, once, before
+        // anything is planned or drawn. Only when a loop or a label actually leaves the coordinate space.
         if (left >= 0f && top >= 0f) return widened
         return shiftLayout(
             layout = widened,
@@ -5835,6 +5786,175 @@ public object KumlSvgRenderer {
                 },
             dy = if (top < 0f) kotlin.math.ceil(-top) else 0f,
         )
+    }
+
+    /**
+     * Fan-out index per label-bearing association / link end: ends docking on the same face of the same node get consecutive
+     * 0-based indices. Read by the edge loop and by [umlFitEdgeLabels], so both see the same label positions.
+     */
+    private fun umlEndpointStackIndices(
+        edges: Map<dev.kuml.layout.EdgeId, EdgeRoute>,
+        elements: Map<String, KumlElement>,
+    ): Map<Pair<String, UmlEndpointSide>, Int> {
+        val buckets = mutableMapOf<Pair<String, String>, MutableList<Pair<String, UmlEndpointSide>>>()
+        for ((edgeId, route) in edges) {
+            when (val el = elements[edgeId.value]) {
+                is UmlAssociation -> {
+                    if (el.ends.size >= 2) {
+                        val sourceEnd = el.ends[0]
+                        val targetEnd = el.ends[1]
+                        if (sourceEnd.role != null || sourceEnd.multiplicityLabel() != null) {
+                            val face = umlEndpointFaceBucket(EdgeLabelGeometry.sourceSegmentTangent(route))
+                            buckets
+                                .getOrPut(sourceEnd.typeId to face) { mutableListOf() }
+                                .add(edgeId.value to UmlEndpointSide.SOURCE)
+                        }
+                        if (targetEnd.role != null || targetEnd.multiplicityLabel() != null) {
+                            val face = umlEndpointFaceBucket(EdgeLabelGeometry.targetSegmentTangent(route))
+                            buckets
+                                .getOrPut(targetEnd.typeId to face) { mutableListOf() }
+                                .add(edgeId.value to UmlEndpointSide.TARGET)
+                        }
+                    }
+                }
+                is UmlAssociationClass -> {
+                    // Mirrors the UmlAssociation branch above — an association
+                    // class's ends carry the exact same role/multiplicity labels
+                    // and must fan out identically against converging neighbours.
+                    if (el.ends.size >= 2) {
+                        val sourceEnd = el.ends[0]
+                        val targetEnd = el.ends[1]
+                        if (sourceEnd.role != null || sourceEnd.multiplicityLabel() != null) {
+                            val face = umlEndpointFaceBucket(EdgeLabelGeometry.sourceSegmentTangent(route))
+                            buckets
+                                .getOrPut(sourceEnd.typeId to face) { mutableListOf() }
+                                .add(edgeId.value to UmlEndpointSide.SOURCE)
+                        }
+                        if (targetEnd.role != null || targetEnd.multiplicityLabel() != null) {
+                            val face = umlEndpointFaceBucket(EdgeLabelGeometry.targetSegmentTangent(route))
+                            buckets
+                                .getOrPut(targetEnd.typeId to face) { mutableListOf() }
+                                .add(edgeId.value to UmlEndpointSide.TARGET)
+                        }
+                    }
+                }
+                is UmlLink -> {
+                    if (el.sourceRoleName != null) {
+                        val face = umlEndpointFaceBucket(EdgeLabelGeometry.sourceSegmentTangent(route))
+                        buckets
+                            .getOrPut(el.sourceInstanceId to face) { mutableListOf() }
+                            .add(edgeId.value to UmlEndpointSide.SOURCE)
+                    }
+                    if (el.targetRoleName != null) {
+                        val face = umlEndpointFaceBucket(EdgeLabelGeometry.targetSegmentTangent(route))
+                        buckets
+                            .getOrPut(el.targetInstanceId to face) { mutableListOf() }
+                            .add(edgeId.value to UmlEndpointSide.TARGET)
+                    }
+                }
+                else -> {}
+            }
+        }
+        return buckets.values
+            .flatMap { siblings ->
+                siblings
+                    .sortedWith(compareBy({ it.first }, { it.second.name }))
+                    .mapIndexed { index, key -> key to index }
+            }.toMap()
+    }
+
+    /** Result of [umlFitEdgeLabels]: the layout to draw and, if the canvas grew around labels, their plan in drawn coordinates. */
+    private class UmlLabelFit(
+        val layout: LayoutResult,
+        val labelPlan: Map<String, Map<String, dev.kuml.layout.bridge.label.PlacedLabel>>?,
+    )
+
+    /**
+     * Fits the canvas of a UML class or object diagram around its self-loops and planned edge labels. Neither is known to the
+     * layout engine, so both can reach past the frame.
+     *
+     * - Nacharbeit 132: a self-loop above or below its class extends the canvas to its waypoints and labels
+     *   ([umlWidenForVerticalSelfLoops]).
+     * - UML-0004: every planned label (name, stereotype, multiplicity, role) that comes closer than
+     *   [UML_LABEL_MARGIN_PX] to the visible edge of the drawing (canvas plus [padding]) extends the canvas. Labels are never
+     *   wrapped or shortened. A diagram without such a label is returned as before.
+     *
+     * The label planner breaks ties between equally good positions by coordinate arithmetic, so planning again after a shift may
+     * pick another side. The plan the canvas was fitted to is therefore moved along and returned for drawing.
+     */
+    private fun umlFitEdgeLabels(
+        layoutResult: LayoutResult,
+        elements: Map<String, KumlElement>,
+        theme: KumlTheme,
+        padding: Float,
+    ): UmlLabelFit {
+        val base = umlWidenForVerticalSelfLoops(layoutResult = layoutResult, elements = elements, theme = theme)
+        val plan =
+            dev.kuml.io.svg.uml.UmlAssociationLabelPlan
+                .planFor(layout = base, elements = elements, theme = theme, padding = padding)
+        // Extents in layout coordinates (before canvas padding); the plan is in drawn coordinates.
+        var left = 0f
+        var top = 0f
+        var right = base.canvas.width
+        var bottom = base.canvas.height
+        val labelRects =
+            plan.values.flatMap { byKey -> byKey.values.map { it.rect } } +
+                umlLinkLabelRects(layout = base, elements = elements, padding = padding)
+        for (rect in labelRects) {
+            left = minOf(left, rect.origin.x - UML_LABEL_MARGIN_PX)
+            top = minOf(top, rect.origin.y - UML_LABEL_MARGIN_PX)
+            right = maxOf(right, rect.origin.x + rect.size.width + UML_LABEL_MARGIN_PX - 2 * padding)
+            bottom = maxOf(bottom, rect.origin.y + rect.size.height + UML_LABEL_MARGIN_PX - 2 * padding)
+        }
+        if (left >= 0f && top >= 0f && right <= base.canvas.width && bottom <= base.canvas.height) {
+            return UmlLabelFit(layout = base, labelPlan = null)
+        }
+        val dx = if (left < 0f) kotlin.math.ceil(-left) else 0f
+        val dy = if (top < 0f) kotlin.math.ceil(-top) else 0f
+        val moved =
+            plan.mapValues { (_, byKey) ->
+                byKey.mapValues { (_, placed) ->
+                    val origin = placed.rect.origin
+                    placed.copy(
+                        rect = placed.rect.copy(origin = dev.kuml.layout.Point(x = origin.x + dx, y = origin.y + dy)),
+                    )
+                }
+            }
+        return UmlLabelFit(
+            layout = growCanvasToFit(layout = base, left = left, top = top, right = right, bottom = bottom),
+            labelPlan = moved,
+        )
+    }
+
+    /**
+     * UML-0004: estimated rectangles, in drawn coordinates, of the role names of object diagram links. The label planner does
+     * not place them; they sit at the fixed positions [dev.kuml.io.svg.uml.umlLinkRoleLabels] that the link renderer draws.
+     */
+    private fun umlLinkLabelRects(
+        layout: LayoutResult,
+        elements: Map<String, KumlElement>,
+        padding: Float,
+    ): List<dev.kuml.layout.Rect> {
+        val selfLoopPlan = SelfLoopRouter.planAll(layout = layout, elementLookup = elements::get)
+        val stackIndices = umlEndpointStackIndices(edges = layout.edges, elements = elements)
+        return layout.edges.flatMap { (edgeId, route) ->
+            val link = elements[edgeId.value] as? dev.kuml.uml.UmlLink ?: return@flatMap emptyList()
+            val routed =
+                SelfLoopRouter.adjust(
+                    element = link,
+                    originalRoute = route,
+                    nodeLookup = { id -> layout.nodes[NodeId(id)] },
+                    plan = selfLoopPlan,
+                    edgeId = edgeId.value,
+                )
+            dev.kuml.io.svg.uml
+                .umlLinkRoleLabels(
+                    rel = link,
+                    route = shiftRoute(route = routed, dx = padding),
+                    sourceStackIndex = stackIndices[edgeId.value to UmlEndpointSide.SOURCE] ?: 0,
+                    targetStackIndex = stackIndices[edgeId.value to UmlEndpointSide.TARGET] ?: 0,
+                ).map { it.estimatedRect() }
+        }
     }
 
     /**
@@ -5874,7 +5994,7 @@ public object KumlSvgRenderer {
                 }
             }
         }
-        return growCanvasForSelfLoops(layout = layoutResult, left = 0f, top = top, right = layoutResult.canvas.width, bottom = bottom)
+        return growCanvasToFit(layout = layoutResult, left = 0f, top = top, right = layoutResult.canvas.width, bottom = bottom)
     }
 
     /** Shifts every coordinate of [layout] by [dx] to the right and [dy] down and grows the canvas by the same amounts (Nacharbeit 129, 132). */

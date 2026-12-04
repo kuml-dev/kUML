@@ -30,6 +30,7 @@ internal fun renderUmlComponent(
     theme: KumlTheme,
     builder: SvgBuilder,
     internalConnectors: List<UmlConnector> = emptyList(),
+    showVisibility: Boolean = true,
 ) {
     drawComponentBox(
         element = element,
@@ -40,6 +41,7 @@ internal fun renderUmlComponent(
         theme = theme,
         builder = builder,
         internalConnectors = internalConnectors,
+        showVisibility = showVisibility,
     )
 }
 
@@ -72,6 +74,7 @@ private fun drawComponentBox(
     builder: SvgBuilder,
     internalConnectors: List<UmlConnector> = emptyList(),
     depth: Int = NESTED_MAX_DEPTH,
+    showVisibility: Boolean = true,
 ) {
     if (depth <= 0) {
         throw IllegalStateException(
@@ -167,7 +170,15 @@ private fun drawComponentBox(
                 tag(
                     name = "text",
                     attrs = mapOf("class" to "kuml-body", "x" to "8", "y" to fmt(cy)),
-                ) { rawXml(stereoPrefix + staticUnderline(escapedContent = xmlEscapeContent(attr.format()), isStatic = attr.isStatic)) }
+                ) {
+                    rawXml(
+                        stereoPrefix +
+                            staticUnderline(
+                                escapedContent = xmlEscapeContent(attr.format(showVisibility = showVisibility)),
+                                isStatic = attr.isStatic,
+                            ),
+                    )
+                }
                 cy += 13f
             }
 
@@ -191,7 +202,15 @@ private fun drawComponentBox(
                 tag(
                     name = "text",
                     attrs = mapOf("class" to "kuml-body", "x" to "8", "y" to fmt(cy)),
-                ) { rawXml(stereoPrefix + staticUnderline(escapedContent = xmlEscapeContent(op.format(theme)), isStatic = op.isStatic)) }
+                ) {
+                    rawXml(
+                        stereoPrefix +
+                            staticUnderline(
+                                escapedContent = xmlEscapeContent(op.format(theme = theme, showVisibility = showVisibility)),
+                                isStatic = op.isStatic,
+                            ),
+                    )
+                }
                 cy += 13f
             }
         }
@@ -257,6 +276,7 @@ private fun drawComponentBox(
                     builder = this,
                     depth =
                         depth - 1,
+                    showVisibility = showVisibility,
                 )
                 py += ph + NESTED_PART_GAP
             }

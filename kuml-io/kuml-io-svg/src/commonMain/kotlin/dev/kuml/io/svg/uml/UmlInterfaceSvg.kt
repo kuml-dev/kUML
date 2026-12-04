@@ -20,6 +20,7 @@ internal fun renderUmlInterface(
     layout: NodeLayout,
     theme: KumlTheme,
     builder: SvgBuilder,
+    showVisibility: Boolean = true,
 ) {
     val x = layout.bounds.origin.x
     val y = layout.bounds.origin.y
@@ -79,7 +80,15 @@ internal fun renderUmlInterface(
             tag(
                 name = "text",
                 attrs = mapOf("class" to "kuml-body", "x" to "8", "y" to fmt(cy)),
-            ) { rawXml(stereoPrefix + staticUnderline(escapedContent = xmlEscapeContent(attr.format()), isStatic = attr.isStatic)) }
+            ) {
+                rawXml(
+                    stereoPrefix +
+                        staticUnderline(
+                            escapedContent = xmlEscapeContent(attr.format(showVisibility = showVisibility)),
+                            isStatic = attr.isStatic,
+                        ),
+                )
+            }
             cy += 13f
         }
         if (element.attributes.isNotEmpty() && element.operations.isNotEmpty()) {
@@ -94,7 +103,15 @@ internal fun renderUmlInterface(
             tag(
                 name = "text",
                 attrs = mapOf("class" to "kuml-body", "x" to "8", "y" to fmt(cy)),
-            ) { rawXml(stereoPrefix + staticUnderline(escapedContent = xmlEscapeContent(op.format(theme)), isStatic = op.isStatic)) }
+            ) {
+                rawXml(
+                    stereoPrefix +
+                        staticUnderline(
+                            escapedContent = xmlEscapeContent(op.format(theme = theme, showVisibility = showVisibility)),
+                            isStatic = op.isStatic,
+                        ),
+                )
+            }
             cy += 13f
         }
     }

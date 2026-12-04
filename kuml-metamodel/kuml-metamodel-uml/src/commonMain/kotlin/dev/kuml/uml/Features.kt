@@ -152,15 +152,48 @@ fun Visibility.displaySymbol(): String =
     }
 
 /**
- * The single-line display form of a property: `vis name: Type`, followed by
- * ` = defaultValue` when a default is set. The default is rendered verbatim
- * (no quoting, no truncation). Static properties are shown underlined by the
- * renderers via [UmlProperty.isStatic]; the text itself is unchanged.
+ * The single-line display form of a property:
+ * `[vis ]name[: Type][ [mult]][ = default][ {readOnly}]`.
+ *
+ * - the visibility symbol is omitted when [showVisibility] is `false`;
+ * - `: Type` is omitted when the type name is blank;
+ * - the multiplicity is omitted when it is exactly `1..1`;
+ * - the default is rendered verbatim (no quoting, no truncation).
+ *
+ * Static properties are shown underlined by the renderers via [UmlProperty.isStatic];
+ * the text itself is unchanged.
  *
  * All renderers and the box-width estimator MUST use this function so that the
  * measured width and the drawn text cannot drift apart.
  */
-fun UmlProperty.displayLine(): String {
-    val base = "${visibility.displaySymbol()} $name: ${type.name}"
-    return if (defaultValue != null) "$base = $defaultValue" else base
-}
+fun UmlProperty.displayLine(showVisibility: Boolean = true): String =
+    buildString {
+        if (showVisibility) append(visibility.displaySymbol()).append(' ')
+        append(name)
+        if (type.name.isNotBlank()) append(": ").append(type.name)
+        multiplicityLabel(multiplicity = multiplicity, explicit = false)?.let { append(" [").append(it).append(']') }
+        if (defaultValue != null) append(" = ").append(defaultValue)
+        if (isReadOnly) append(" {readOnly}")
+    }
+
+/**
+ * The single-line display form of an operation: `[vis ]name(p1, p2)[: Return]`.
+ * Parameters with direction [ParameterDirection.RETURN] are not listed; a blank
+ * return type name is omitted. [formatParameter] lets a renderer decorate each
+ * parameter (e.g. with stereotype prefixes).
+ */
+fun UmlOperation.displayLine(
+    showVisibility: Boolean = true,
+    formatParameter: (UmlParameter) -> String = UmlParameter::displayLine,
+): String =
+    buildString {
+        if (showVisibility) append(visibility.displaySymbol()).append(' ')
+        append(name)
+        parameters
+            .filter { it.direction != ParameterDirection.RETURN }
+            .joinTo(this, separator = ", ", prefix = "(", postfix = ")") { formatParameter(it) }
+        returnType?.name?.takeIf { it.isNotBlank() }?.let { append(": ").append(it) }
+    }
+
+/** The display form of a parameter: `name[: Type]`. */
+fun UmlParameter.displayLine(): String = if (type.name.isNotBlank()) "$name: ${type.name}" else name

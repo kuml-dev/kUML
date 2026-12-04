@@ -15,7 +15,6 @@ import dev.kuml.renderer.theme.KumlTheme
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlProperty
-import dev.kuml.uml.Visibility
 import dev.kuml.uml.displayLine
 
 /**
@@ -31,6 +30,7 @@ import dev.kuml.uml.displayLine
 internal fun UmlClassNode(
     element: UmlClass,
     theme: KumlTheme,
+    showVisibility: Boolean = true,
 ) {
     Column(
         modifier =
@@ -58,7 +58,7 @@ internal fun UmlClassNode(
         // Attributes section
         element.attributes.forEach { attr ->
             Text(
-                text = attr.format(),
+                text = attr.format(showVisibility = showVisibility),
                 style =
                     if (attr.isStatic) {
                         theme.typography.body.copy(textDecoration = TextDecoration.Underline)
@@ -76,7 +76,7 @@ internal fun UmlClassNode(
         // Operations section
         element.operations.forEach { op ->
             Text(
-                text = op.format(),
+                text = op.format(showVisibility = showVisibility),
                 style =
                     if (op.isStatic) {
                         theme.typography.body.copy(textDecoration = TextDecoration.Underline)
@@ -91,22 +91,6 @@ internal fun UmlClassNode(
 
 // ── Formatting helpers ────────────────────────────────────────────────────────
 
-internal fun UmlProperty.format(): String = displayLine()
+internal fun UmlProperty.format(showVisibility: Boolean = true): String = displayLine(showVisibility = showVisibility)
 
-internal fun UmlOperation.format(): String {
-    val vis = visibility.symbol()
-    val params =
-        parameters
-            .filter { it.direction != dev.kuml.uml.ParameterDirection.RETURN }
-            .joinToString(", ") { "${it.name}: ${it.type.name}" }
-    val ret = returnType?.name?.let { ": $it" } ?: ""
-    return "$vis $name($params)$ret"
-}
-
-internal fun Visibility.symbol(): String =
-    when (this) {
-        Visibility.PUBLIC -> "+"
-        Visibility.PRIVATE -> "-"
-        Visibility.PROTECTED -> "#"
-        Visibility.PACKAGE -> "~"
-    }
+internal fun UmlOperation.format(showVisibility: Boolean = true): String = displayLine(showVisibility = showVisibility)

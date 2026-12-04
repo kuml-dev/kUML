@@ -1,5 +1,7 @@
 package dev.kuml.io.latex
 
+import dev.kuml.core.model.ClassDiagramConfig
+import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.layout.EdgeId
 import dev.kuml.layout.EdgeRoute
@@ -194,15 +196,64 @@ class KumlLatexRendererTest :
             // somewhere in the output.
             tex shouldContain "Order"
             // Attributes — with visibility glyphs.
-            tex shouldContain "- orderId : String"
-            tex shouldContain "+ total : Money"
+            tex shouldContain "- orderId: String"
+            tex shouldContain "+ total: Money"
             // Operation with parameter and return type.
-            tex shouldContain "+ place(customer: Customer) : Receipt"
+            tex shouldContain "+ place(customer: Customer): Receipt"
             // Two compartment dividers (between header/attrs and attrs/ops).
             val dividerCount = "\\\\draw\\[line width=0\\.4pt\\]".toRegex().findAll(tex).count()
             dividerCount shouldBe 2
 
             SampleOutput.write(filename = "uml/class-with-attributes-and-operations.tex", content = tex)
+        }
+
+        "multiplicity, readOnly, blank types and showVisibility = false reach the TikZ output" {
+            val cls =
+                UmlClass(
+                    id = "C",
+                    name = "C",
+                    attributes =
+                        listOf(
+                            UmlProperty(
+                                id = "a",
+                                name = "optional",
+                                type = UmlTypeRef(name = "Int"),
+                                multiplicity = Multiplicity(lower = 0, upper = 1),
+                                isReadOnly = true,
+                            ),
+                            UmlProperty(id = "b", name = "untyped", type = UmlTypeRef(name = "")),
+                        ),
+                    operations = listOf(UmlOperation(id = "o", name = "run")),
+                )
+            val tex =
+                KumlLatexRenderer.toLatex(
+                    diagram =
+                        KumlDiagram(
+                            name = "d",
+                            type = DiagramType.CLASS,
+                            elements = listOf(cls),
+                            config = ClassDiagramConfig(showVisibility = false),
+                        ),
+                    layoutResult =
+                        LayoutResult(
+                            engineId = LayoutEngineId("test"),
+                            seed = 1L,
+                            canvas = Size(width = 300f, height = 200f),
+                            nodes =
+                                mapOf(
+                                    NodeId("C") to
+                                        NodeLayout(bounds = Rect(origin = Point(x = 0f, y = 0f), size = Size(width = 200f, height = 120f))),
+                                ),
+                            edges = emptyMap(),
+                            groups = emptyMap(),
+                        ),
+                )
+
+            tex shouldContain "{optional: Int [0..1] \\{readOnly\\}}"
+            tex shouldContain "{untyped}"
+            tex shouldContain "{run()}"
+            tex shouldNotContain "untyped:"
+            tex shouldNotContain "untyped :"
         }
 
         "association edge picks the kuml-association style and direct route" {

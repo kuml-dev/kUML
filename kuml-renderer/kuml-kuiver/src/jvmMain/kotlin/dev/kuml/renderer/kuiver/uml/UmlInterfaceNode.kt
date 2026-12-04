@@ -23,6 +23,7 @@ import dev.kuml.uml.UmlInterface
 internal fun UmlInterfaceNode(
     element: UmlInterface,
     theme: KumlTheme,
+    showVisibility: Boolean = true,
 ) {
     Column(
         modifier =
@@ -49,7 +50,7 @@ internal fun UmlInterfaceNode(
 
         element.attributes.forEach { attr ->
             Text(
-                text = attr.format(),
+                text = attr.format(showVisibility = showVisibility),
                 style = theme.typography.body,
                 color = theme.colors.foreground,
             )
@@ -61,7 +62,7 @@ internal fun UmlInterfaceNode(
 
         element.operations.forEach { op ->
             Text(
-                text = op.format(),
+                text = op.format(showVisibility = showVisibility),
                 style = theme.typography.body,
                 color = theme.colors.foreground,
             )

@@ -115,14 +115,19 @@ internal object NodeRendererDispatcher {
         theme: KumlTheme,
         builder: SvgBuilder,
         sysml2Context: dev.kuml.io.svg.sysml2.Sysml2NodeContext? = null,
+        showVisibility: Boolean = true,
     ) {
         when (element) {
-            is UmlClass -> renderUmlClass(element = element, layout = layout, theme = theme, builder = builder)
-            is UmlAssociationClass -> renderUmlClass(element = element, layout = layout, theme = theme, builder = builder)
+            is UmlClass ->
+                renderUmlClass(element = element, layout = layout, theme = theme, builder = builder, showVisibility = showVisibility)
+            is UmlAssociationClass ->
+                renderUmlClass(element = element, layout = layout, theme = theme, builder = builder, showVisibility = showVisibility)
             is UmlComment -> renderUmlComment(element = element, layout = layout, theme = theme, builder = builder)
-            is UmlInterface -> renderUmlInterface(element = element, layout = layout, theme = theme, builder = builder)
+            is UmlInterface ->
+                renderUmlInterface(element = element, layout = layout, theme = theme, builder = builder, showVisibility = showVisibility)
             is UmlEnumeration -> renderUmlEnum(element = element, layout = layout, theme = theme, builder = builder)
-            is UmlComponent -> renderUmlComponent(element = element, layout = layout, theme = theme, builder = builder)
+            is UmlComponent ->
+                renderUmlComponent(element = element, layout = layout, theme = theme, builder = builder, showVisibility = showVisibility)
             is UmlActor -> renderUmlActor(element = element, layout = layout, theme = theme, builder = builder)
             is UmlUseCase -> renderUmlUseCase(element = element, layout = layout, theme = theme, builder = builder)
             is UmlCollaboration -> renderUmlCollaboration(element = element, layout = layout, theme = theme, builder = builder)

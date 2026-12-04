@@ -1,5 +1,6 @@
 package dev.kuml.layout.bridge
 
+import dev.kuml.core.model.ClassDiagramConfig
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.layout.LayoutDirection
 import dev.kuml.layout.Size
@@ -34,7 +35,6 @@ import dev.kuml.uml.UmlState
 import dev.kuml.uml.UmlStateMachine
 import dev.kuml.uml.UmlStereotype
 import dev.kuml.uml.UmlUseCase
-import dev.kuml.uml.Visibility
 import dev.kuml.uml.displayLine
 
 /**
@@ -75,6 +75,12 @@ public class UmlContentSizeProvider
         diagram: KumlDiagram,
         private val layoutDirection: LayoutDirection = LayoutDirection.TopToBottom,
     ) : SizeProvider {
+        /**
+         * UML-0010: `showVisibility` of the class diagram; every other diagram type keeps the marks.
+         * MUST be declared before [byId], whose initializer already measures the feature lines.
+         */
+        private val showVisibility: Boolean = (diagram.config as? ClassDiagramConfig)?.showVisibility ?: true
+
         /**
          * Anzahl ein-/ausgehender Relationship-Kanten pro Knoten-ID. Wird einmal
          * beim Konstruktor-Lauf berechnet und in [classSize] / [interfaceSize] /
@@ -788,24 +794,14 @@ public class UmlContentSizeProvider
             // a plain `stereotypes += "Column"` overflows the class box to the right.
             val names = (appliedStereotypes.map { it.stereotypeName } + stereotypes.filter { it.isNotBlank() }).distinct()
             val stereoPrefix = if (names.isEmpty()) "" else "«${names.joinToString(", ")}» "
-            return stereoPrefix + displayLine()
+            return stereoPrefix + displayLine(showVisibility = showVisibility)
         }
 
         private fun UmlOperation.toFormattedLine(): String {
-            val vis =
-                when (visibility) {
-                    Visibility.PUBLIC -> "+"
-                    Visibility.PRIVATE -> "-"
-                    Visibility.PROTECTED -> "#"
-                    Visibility.PACKAGE -> "~"
-                }
-            val params =
-                parameters.joinToString(", ") { p -> "${p.name}: ${p.type.name}" }
-            val ret = returnType?.name?.let { ": $it" } ?: ""
             // ADR-0017: see UmlProperty.toFormattedLine() above — merge applied + plain.
             val names = (appliedStereotypes.map { it.stereotypeName } + stereotypes.filter { it.isNotBlank() }).distinct()
             val stereoPrefix = if (names.isEmpty()) "" else "«${names.joinToString(", ")}» "
-            return "$stereoPrefix$vis $name($params)$ret"
+            return stereoPrefix + displayLine(showVisibility = showVisibility)
         }
 
         private fun stereoLabel(applied: List<AppliedStereotype>): String? =

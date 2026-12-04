@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Class boxes and edge labels follow the UML notation more closely
+
+**Visible change:** existing diagrams (reverse-engineered ones included) now show `[mult]` and `{readOnly}` behind attributes. Anyone who wrote these into the type text will see them twice. LaTeX/TikZ output now writes `name: Type` instead of `name : Type`.
+
+- Fix (UML-0004): a long edge label of a class or object diagram is no longer cut off at the frame. The drawing area grows (and shifts for overhang to the left or top) when a planned label comes within 8 px of the visible edge; labels are not wrapped or shortened. Diagrams without such a label are unchanged. Label widths are font-independent estimates, so a label made mostly of very wide glyphs (e.g. `WWW…`) can still be clipped.
+- Fix (UML-0010): `showVisibility = false` in `classDiagram` now hides the visibility marks (SVG, PNG, LaTeX, Compose viewer, box width estimate). Component diagrams have no such option.
+- Fix (UML-0011): attributes show their multiplicity (`[0..1]`, `[1..*]`; `1..1` stays invisible) and `{readOnly}`.
+- Fix (UML-0012): an attribute with a blank type is drawn without a dangling colon. The same applies to blank parameter and return types, and LaTeX no longer lists a `return` parameter among the parameters.
+
 ### Pinned note position (`pin`)
 
 - New: `pin = pin(side = NotePlacement.BELOW, gap = 48, shift = -120)` on every note verb (UML, SysML 2, C4, BPMN, ERM, Service Blueprint). The note is put `gap` px (0..1000, default 24) from that side of its first anchor and moved by `shift` px (+/-2000) along the side. No snapping, no collision avoidance, no pin symbol; frames, lanes and layout rooms do not grow for a pinned note.

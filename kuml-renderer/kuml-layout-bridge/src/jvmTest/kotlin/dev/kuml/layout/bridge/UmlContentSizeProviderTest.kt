@@ -1,7 +1,9 @@
 package dev.kuml.layout.bridge
 
+import dev.kuml.core.model.ClassDiagramConfig
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.layout.LayoutDirection
+import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlAssociationEnd
@@ -223,5 +225,32 @@ class UmlContentSizeProviderTest :
             val provider = UmlContentSizeProvider(diagram = diagram, layoutDirection = LayoutDirection.TopToBottom)
             val size = provider.sizeOf(elementId = "Broken", elementKind = "UmlAssociationClass")
             (size.width >= UmlContentSizeProvider.DEFAULT_W) shouldBe true
+        }
+
+        test("multiplicity and readOnly widen the box; hidden visibility never does") {
+            fun width(
+                decorated: Boolean,
+                showVisibility: Boolean = true,
+            ): Float {
+                val attribute =
+                    UmlProperty(
+                        id = "a",
+                        name = "aRatherLongNeutralAttributeName",
+                        type = UmlTypeRef(name = "SomeNeutralType"),
+                        multiplicity = if (decorated) Multiplicity(lower = 0, upper = 1) else Multiplicity(),
+                        isReadOnly = decorated,
+                    )
+                val diagram =
+                    KumlDiagram(
+                        name = "W",
+                        elements = listOf(UmlClass(id = "C", name = "C", attributes = listOf(attribute))),
+                        config = ClassDiagramConfig(showVisibility = showVisibility),
+                    )
+                return UmlContentSizeProvider(diagram = diagram).sizeOf(elementId = "C", elementKind = "UmlClass").width
+            }
+
+            width(decorated = false) shouldBeGreaterThan UmlContentSizeProvider.DEFAULT_W
+            width(decorated = true) shouldBeGreaterThan width(decorated = false)
+            width(decorated = true) shouldBeGreaterThan width(decorated = true, showVisibility = false)
         }
     })

@@ -7,6 +7,7 @@ import com.dk.kuiver.renderer.KuiverViewer
 import com.dk.kuiver.renderer.KuiverViewerConfig
 import dev.kuml.c4.model.C4Diagram
 import dev.kuml.c4.model.C4Model
+import dev.kuml.core.model.ClassDiagramConfig
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.layout.LayoutResult
 import dev.kuml.renderer.theme.KumlTheme
@@ -68,6 +69,8 @@ public object KumlKuiverRenderer {
 
         // Build a quick lookup: Kuiver node ID → KumlElement
         val elementIndex = diagram.elements.associateBy { it.id }
+        // UML-0010: only class diagrams carry the option.
+        val showVisibility = (diagram.config as? ClassDiagramConfig)?.showVisibility ?: true
 
         KuiverViewer(
             state = state,
@@ -80,7 +83,7 @@ public object KumlKuiverRenderer {
             nodeContent = { kuiverNode ->
                 val element = elementIndex[kuiverNode.id]
                 if (element != null) {
-                    NodeContentDispatcher.render(element = element, theme = theme)
+                    NodeContentDispatcher.render(element = element, theme = theme, showVisibility = showVisibility)
                 } else {
                     GenericFallbackNode(
                         element =

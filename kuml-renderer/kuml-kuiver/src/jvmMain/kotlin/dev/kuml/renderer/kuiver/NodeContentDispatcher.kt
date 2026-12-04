@@ -55,10 +55,11 @@ internal object NodeContentDispatcher {
     internal fun render(
         element: KumlElement,
         theme: KumlTheme,
+        showVisibility: Boolean = true,
     ) {
         when (element) {
-            is UmlClass -> UmlClassNode(element = element, theme = theme)
-            is UmlInterface -> UmlInterfaceNode(element = element, theme = theme)
+            is UmlClass -> UmlClassNode(element = element, theme = theme, showVisibility = showVisibility)
+            is UmlInterface -> UmlInterfaceNode(element = element, theme = theme, showVisibility = showVisibility)
             is UmlEnumeration -> UmlEnumNode(element = element, theme = theme)
             is UmlComponent -> UmlComponentNode(element = element, theme = theme)
             is UmlActor -> UmlActorNode(element = element, theme = theme)

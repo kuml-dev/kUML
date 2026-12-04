@@ -10,9 +10,7 @@ import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlInterface
-import dev.kuml.uml.UmlOperation
-import dev.kuml.uml.UmlProperty
-import dev.kuml.uml.Visibility
+import dev.kuml.uml.displayLine
 
 /**
  * Emits the TikZ source for a single UML classifier — the three-compartment
@@ -37,10 +35,27 @@ internal object UmlClassLatexRenderer {
         layout: NodeLayout,
         options: LatexRenderOptions,
         out: StringBuilder,
+        showVisibility: Boolean = true,
     ) {
         when (classifier) {
-            is UmlClass -> renderClass(cls = classifier, nodeId = nodeId, layout = layout, options = options, out = out)
-            is UmlInterface -> renderInterface(iface = classifier, nodeId = nodeId, layout = layout, options = options, out = out)
+            is UmlClass ->
+                renderClass(
+                    cls = classifier,
+                    nodeId = nodeId,
+                    layout = layout,
+                    options = options,
+                    out = out,
+                    showVisibility = showVisibility,
+                )
+            is UmlInterface ->
+                renderInterface(
+                    iface = classifier,
+                    nodeId = nodeId,
+                    layout = layout,
+                    options = options,
+                    out = out,
+                    showVisibility = showVisibility,
+                )
             is UmlEnumeration -> renderEnum(enum = classifier, nodeId = nodeId, layout = layout, options = options, out = out)
             else -> renderFallback(nodeId = nodeId, layout = layout, options = options, out = out, label = classifier.name)
         }
@@ -75,6 +90,7 @@ internal object UmlClassLatexRenderer {
         layout: NodeLayout,
         options: LatexRenderOptions,
         out: StringBuilder,
+        showVisibility: Boolean,
     ) {
         val attrs = cls.attributes
         val ops = cls.operations
@@ -88,8 +104,8 @@ internal object UmlClassLatexRenderer {
             stereotypes = cls.stereotypes,
             headerName = cls.name,
             headerIsAbstract = cls.isAbstract,
-            attributes = attrs.map(::formatAttribute),
-            operations = ops.map(::formatOperation),
+            attributes = attrs.map { it.displayLine(showVisibility = showVisibility) },
+            operations = ops.map { it.displayLine(showVisibility = showVisibility) },
             showAttributesCompartment = hasAttrs,
             showOperationsCompartment = hasOps,
         )
@@ -101,6 +117,7 @@ internal object UmlClassLatexRenderer {
         layout: NodeLayout,
         options: LatexRenderOptions,
         out: StringBuilder,
+        showVisibility: Boolean,
     ) {
         val ops = iface.operations
         renderCompartmented(
@@ -111,8 +128,8 @@ internal object UmlClassLatexRenderer {
             stereotypes = listOf("interface") + iface.stereotypes,
             headerName = iface.name,
             headerIsAbstract = false,
-            attributes = iface.attributes.map(::formatAttribute),
-            operations = ops.map(::formatOperation),
+            attributes = iface.attributes.map { it.displayLine(showVisibility = showVisibility) },
+            operations = ops.map { it.displayLine(showVisibility = showVisibility) },
             showAttributesCompartment = iface.attributes.isNotEmpty(),
             showOperationsCompartment = ops.isNotEmpty(),
         )
@@ -289,28 +306,6 @@ internal object UmlClassLatexRenderer {
             }
         return "\\begin{tabular}{c}\\textit{\\small $stereo}\\\\\\textbf{$name0}\\end{tabular}"
     }
-
-    private fun formatAttribute(p: UmlProperty): String {
-        val visibility = visibilityGlyph(p.visibility)
-        val type = p.type.name
-        val default = p.defaultValue?.let { " = $it" } ?: ""
-        return "$visibility ${p.name} : $type$default"
-    }
-
-    private fun formatOperation(op: UmlOperation): String {
-        val visibility = visibilityGlyph(op.visibility)
-        val params = op.parameters.joinToString(", ") { "${it.name}: ${it.type.name}" }
-        val ret = op.returnType?.let { " : ${it.name}" } ?: ""
-        return "$visibility ${op.name}($params)$ret"
-    }
-
-    private fun visibilityGlyph(v: Visibility): String =
-        when (v) {
-            Visibility.PUBLIC -> "+"
-            Visibility.PRIVATE -> "-"
-            Visibility.PROTECTED -> "#"
-            Visibility.PACKAGE -> "~"
-        }
 
     // ─── Coordinate helpers ──────────────────────────────────────────────────
 

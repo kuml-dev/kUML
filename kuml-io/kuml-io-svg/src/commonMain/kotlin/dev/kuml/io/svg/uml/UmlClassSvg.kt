@@ -37,6 +37,7 @@ private fun renderClassBox(
     layout: NodeLayout,
     theme: KumlTheme,
     builder: SvgBuilder,
+    showVisibility: Boolean,
 ) {
     val x = layout.bounds.origin.x
     val y = layout.bounds.origin.y
@@ -96,7 +97,15 @@ private fun renderClassBox(
             tag(
                 name = "text",
                 attrs = mapOf("class" to "kuml-body", "x" to fmt(bo.thinPx + 4f), "y" to fmt(cy)),
-            ) { rawXml(stereoPrefix + staticUnderline(escapedContent = xmlEscapeContent(attr.format()), isStatic = attr.isStatic)) }
+            ) {
+                rawXml(
+                    stereoPrefix +
+                        staticUnderline(
+                            escapedContent = xmlEscapeContent(attr.format(showVisibility = showVisibility)),
+                            isStatic = attr.isStatic,
+                        ),
+                )
+            }
             cy += 13f
         }
 
@@ -120,7 +129,15 @@ private fun renderClassBox(
             tag(
                 name = "text",
                 attrs = mapOf("class" to "kuml-body", "x" to fmt(bo.thinPx + 4f), "y" to fmt(cy)),
-            ) { rawXml(stereoPrefix + staticUnderline(escapedContent = xmlEscapeContent(op.format(theme)), isStatic = op.isStatic)) }
+            ) {
+                rawXml(
+                    stereoPrefix +
+                        staticUnderline(
+                            escapedContent = xmlEscapeContent(op.format(theme = theme, showVisibility = showVisibility)),
+                            isStatic = op.isStatic,
+                        ),
+                )
+            }
             cy += 13f
         }
     }
@@ -131,6 +148,7 @@ internal fun renderUmlClass(
     layout: NodeLayout,
     theme: KumlTheme,
     builder: SvgBuilder,
+    showVisibility: Boolean = true,
 ) = renderClassBox(
     id = element.id,
     name = element.name,
@@ -141,6 +159,7 @@ internal fun renderUmlClass(
     layout = layout,
     theme = theme,
     builder = builder,
+    showVisibility = showVisibility,
 )
 
 /**
@@ -154,6 +173,7 @@ internal fun renderUmlClass(
     layout: NodeLayout,
     theme: KumlTheme,
     builder: SvgBuilder,
+    showVisibility: Boolean = true,
 ) = renderClassBox(
     id = element.id,
     name = element.name,
@@ -164,6 +184,7 @@ internal fun renderUmlClass(
     layout = layout,
     theme = theme,
     builder = builder,
+    showVisibility = showVisibility,
 )
 
 private fun fmt(v: Float): String = fmt2(v)

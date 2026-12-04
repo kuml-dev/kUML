@@ -125,10 +125,13 @@ classDiagram(name = "Domain") {
 
 | `attribute(name, type)`
 | `type` can be a `String` or any classifier-producing val (returns a typed reference).
-  Optional: `multiplicity`, `visibility`, `isStatic`, `defaultValue`. The default value is drawn verbatim after the
-  type (`- limit: Int = -5`, no quotes added, never shortened); a static attribute or operation is underlined.
+  Optional: `multiplicity`, `visibility`, `isStatic`, `isReadOnly`, `defaultValue`. An attribute is drawn as
+  `[visibility ]name[: Type][ [multiplicity]][ = default][ {readOnly}]`: a blank type leaves out the colon, and the
+  multiplicity `1..1` is not written. The default value is drawn verbatim
+  (`- limit: Int = -5`, no quotes added, never shortened); a static attribute or operation is underlined.
   *Visibility defaults:* attributes are `private` (`-`), operations `public` (`+`).
-  An attribute or operation that does not set `visibility` is drawn with that default mark; there is no "no mark" state.
+  An attribute or operation that does not set `visibility` is drawn with that default mark;
+  `showVisibility = false` in `classDiagram` hides all marks of the diagram.
   All four levels are drawn: `+` public, `-` private, `#` protected, `~` package.
 
 | `operation(name)`

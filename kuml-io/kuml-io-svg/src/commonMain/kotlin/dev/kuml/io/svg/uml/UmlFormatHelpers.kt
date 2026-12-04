@@ -1,15 +1,13 @@
 package dev.kuml.io.svg.uml
 
 import dev.kuml.renderer.theme.core.KumlTheme
-import dev.kuml.uml.ParameterDirection
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlProperty
-import dev.kuml.uml.Visibility
 import dev.kuml.uml.displayLine
 
-/** Formatiert eine [UmlProperty] als `+ name: Type`. */
-internal fun UmlProperty.format(): String = displayLine()
+/** Formatiert eine [UmlProperty], z. B. `+ name: Type [0..1] {readOnly}` (siehe [displayLine]). */
+internal fun UmlProperty.format(showVisibility: Boolean = true): String = displayLine(showVisibility = showVisibility)
 
 /**
  * Formatiert eine [UmlOperation] als `+ name(params): ReturnType`.
@@ -18,15 +16,10 @@ internal fun UmlProperty.format(): String = displayLine()
  * `«Stereo» name: Type`, sofern [theme] `showFeatureStereotypes = true` setzt.
  * Mehrere Stereotypen werden mit dem Theme-`joinSeparator` separiert.
  */
-internal fun UmlOperation.format(theme: KumlTheme): String {
-    val vis = visibility.symbol()
-    val params =
-        parameters
-            .filter { it.direction != ParameterDirection.RETURN }
-            .joinToString(", ") { it.formatParameter(theme) }
-    val ret = returnType?.name?.let { ": $it" } ?: ""
-    return "$vis $name($params)$ret"
-}
+internal fun UmlOperation.format(
+    theme: KumlTheme,
+    showVisibility: Boolean = true,
+): String = displayLine(showVisibility = showVisibility) { it.formatParameter(theme) }
 
 /**
  * Formatiert einen einzelnen [UmlParameter] als `name: Type`, optional
@@ -37,7 +30,7 @@ internal fun UmlOperation.format(theme: KumlTheme): String {
  *  - das [theme] `stereotypes.showFeatureStereotypes = true` setzt
  */
 internal fun UmlParameter.formatParameter(theme: KumlTheme): String {
-    val base = "$name: ${type.name}"
+    val base = displayLine()
     if (!theme.stereotypes.showFeatureStereotypes) return base
     if (appliedStereotypes.isEmpty()) return base
     val joined =
@@ -46,15 +39,6 @@ internal fun UmlParameter.formatParameter(theme: KumlTheme): String {
         }
     return "«$joined» $base"
 }
-
-/** Gibt das Sichtbarkeits-Symbol zurück. */
-internal fun Visibility.symbol(): String =
-    when (this) {
-        Visibility.PUBLIC -> "+"
-        Visibility.PRIVATE -> "-"
-        Visibility.PROTECTED -> "#"
-        Visibility.PACKAGE -> "~"
-    }
 
 /**
  * Wraps already-escaped feature text in an underlined `<tspan>` when the feature is

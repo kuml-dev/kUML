@@ -11,6 +11,7 @@ import dev.kuml.c4.model.C4Diagram
 import dev.kuml.c4.model.C4Element
 import dev.kuml.c4.model.C4Model
 import dev.kuml.c4.model.C4Relationship
+import dev.kuml.core.model.ClassDiagramConfig
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
@@ -287,10 +288,18 @@ public object KumlLatexRenderer {
             // Nodes — index elements by id once, then iterate the layout to
             // preserve the engine's deterministic ordering.
             val nodesById: Map<String, KumlElement> = diagram.elements.associateBy { it.id }
+            // UML-0010: only class diagrams carry the option.
+            val showVisibility = (diagram.config as? ClassDiagramConfig)?.showVisibility ?: true
 
             for ((nodeId, nodeLayout) in layoutResult.nodes) {
                 val element = nodesById[nodeId.value] ?: continue
-                renderNode(element = element, nodeId = nodeId, nodeLayout = nodeLayout, options = options)
+                renderNode(
+                    element = element,
+                    nodeId = nodeId,
+                    nodeLayout = nodeLayout,
+                    options = options,
+                    showVisibility = showVisibility,
+                )
             }
             for (note in extraNotes) {
                 NoteTikz.renderNote(spec = note, options = options, out = this, maxWidth = noteMaxWidth)
@@ -498,6 +507,7 @@ public object KumlLatexRenderer {
         nodeId: NodeId,
         nodeLayout: dev.kuml.layout.NodeLayout,
         options: LatexRenderOptions,
+        showVisibility: Boolean = true,
     ) {
         when (element) {
             is Sysml2Definition ->
@@ -529,6 +539,7 @@ public object KumlLatexRenderer {
                     layout = nodeLayout,
                     options = options,
                     out = this,
+                    showVisibility = showVisibility,
                 )
             is UmlNamedElement ->
                 UmlClassLatexRenderer.renderFallback(
