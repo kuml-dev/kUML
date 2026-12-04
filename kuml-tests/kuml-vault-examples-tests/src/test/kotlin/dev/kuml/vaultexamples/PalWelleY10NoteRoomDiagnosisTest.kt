@@ -46,7 +46,13 @@ class PalWelleY10NoteRoomDiagnosisTest :
                 if (!src.isFile) return@mapNotNull null
                 val copy = File(tmp, src.name).also { src.copyTo(it, overwrite = true) }
                 val m = fenced.find(copy.readText()) ?: return@mapNotNull null
-                name to m.groupValues[1]
+                // The measured numbers below describe the automatic note placement; an explicit
+                // pin() added to the workspace later would change them, so it is dropped here.
+                name to
+                    m.groupValues[1]
+                        .lineSequence()
+                        .filterNot { it.trimStart().startsWith("pin = pin(") }
+                        .joinToString("\n")
             }
         }
 
