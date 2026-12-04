@@ -1,5 +1,6 @@
 package dev.kuml.runtime
 
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -390,8 +391,6 @@ class OclGuardEvaluatorTest :
             instance.variables["a"] = true
             val event = Event.of("any")
 
-            fun median(values: List<Long>): Double = values.sorted()[values.size / 2].toDouble()
-
             fun timedNanos(guard: String): Long {
                 val start = System.nanoTime()
                 ev.evaluate(guard = guard, instance = instance, event = event) shouldBe GuardResult.True
@@ -402,25 +401,26 @@ class OclGuardEvaluatorTest :
             val longGuard = (1..1_200).joinToString(separator = " && ") { "vars.a" }
 
             // Warm up parse cache and JIT on both sizes before timing anything.
-            repeat(20) {
+            repeat(200) {
                 timedNanos(shortGuard)
                 timedNanos(longGuard)
             }
 
             // Interleave the samples so load spikes hit both sizes alike, and
-            // use nanoseconds and the median so integer truncation and single
-            // outliers cannot skew the ratio.
+            // compare the fastest run of each size: scheduling, GC and JIT only
+            // ever add time, so the minimum is the least noisy estimate, while a
+            // quadratic walk is still ~16x slower in its fastest run.
             val shortSamples = mutableListOf<Long>()
             val longSamples = mutableListOf<Long>()
-            repeat(21) {
+            repeat(101) {
                 shortSamples += timedNanos(shortGuard)
                 longSamples += timedNanos(longGuard)
             }
-            val ratio = median(longSamples) / median(shortSamples).coerceAtLeast(1.0)
+            val ratio = longSamples.min().toDouble() / shortSamples.min().coerceAtLeast(1L)
 
             // O(n): ~4x. O(n^2): ~16x. 10x leaves headroom for scheduling
             // noise on either measurement without masking a real regression.
-            (ratio < 10.0) shouldBe true
+            withClue("long/short time ratio $ratio") { (ratio < 10.0) shouldBe true }
         }
 
         test("a fail-open comparison against a missing variable, buried partway through a 1,200-term '&&' chain, still fails closed") {
