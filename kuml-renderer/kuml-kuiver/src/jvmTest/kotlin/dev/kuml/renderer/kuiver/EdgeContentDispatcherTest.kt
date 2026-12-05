@@ -7,9 +7,11 @@ import dev.kuml.uml.UmlConnector
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlExtend
 import dev.kuml.uml.UmlGeneralization
+import dev.kuml.uml.UmlGeneralizationSet
 import dev.kuml.uml.UmlInclude
 import dev.kuml.uml.UmlInterfaceRealization
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
 
 class EdgeContentDispatcherTest {
@@ -37,5 +39,12 @@ class EdgeContentDispatcherTest {
         cases.forEach { (relationship, expectedKey) ->
             EdgeContentDispatcher.dispatchKey(relationship) shouldBe expectedKey
         }
+    }
+
+    @Test
+    fun `EdgeContentDispatcher does not treat a generalization set as a relationship kind`() {
+        val set = UmlGeneralizationSet(id = "s1", name = "category", generalizationIds = listOf("r2"))
+
+        EdgeContentDispatcher.dispatchKey(set) shouldNotBe "UmlGeneralization"
     }
 }

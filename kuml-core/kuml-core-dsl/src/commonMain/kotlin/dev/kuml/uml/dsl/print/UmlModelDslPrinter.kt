@@ -21,6 +21,7 @@ import dev.kuml.uml.UmlConstraintKind
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
+import dev.kuml.uml.UmlGeneralizationSet
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlNamedElement
@@ -161,7 +162,10 @@ public object UmlModelDslPrinter {
         elements.filterIsInstance<UmlPackage>().forEach { pkg ->
             printPackageTodo(sb = sb, pkg = pkg)
         }
-        elements.filterIsInstance<UmlGeneralization>().forEach { g ->
+        val sets = elements.filterIsInstance<UmlGeneralizationSet>()
+        // A generalization is printed inside the block of the first set that lists it.
+        val inSet = sets.flatMapTo(mutableSetOf()) { it.generalizationIds }
+        elements.filterIsInstance<UmlGeneralization>().filter { it.id !in inSet }.forEach { g ->
             printGeneralization(sb = sb, g = g)
         }
         elements.filterIsInstance<UmlInterfaceRealization>().forEach { r ->
@@ -173,6 +177,7 @@ public object UmlModelDslPrinter {
         elements.filterIsInstance<UmlDependency>().forEach { d ->
             printDependency(sb = sb, d = d)
         }
+        printGeneralizationSets(sb = sb, sets = sets, elements = elements)
         printComments(sb = sb, elements = elements)
 
         sb.appendLine("}")
@@ -401,6 +406,37 @@ public object UmlModelDslPrinter {
         g: UmlGeneralization,
     ) {
         sb.appendLine("    generalization(specificId = ${quote(g.specificId)}, generalId = ${quote(g.generalId)})")
+    }
+
+    private fun printGeneralizationSets(
+        sb: StringBuilder,
+        sets: List<UmlGeneralizationSet>,
+        elements: List<KumlElement>,
+    ) {
+        val byId = elements.filterIsInstance<UmlGeneralization>().associateBy { it.id }
+        val printed = mutableSetOf<String>()
+        sets.forEach { set ->
+            val args = mutableListOf<String>()
+            if (set.name.isNotEmpty()) args += "name = ${quote(set.name)}"
+            if (set.isCovering) args += "isCovering = true"
+            if (set.isDisjoint) args += "isDisjoint = true"
+            set.powertypeId?.let { args += "powertypeId = ${quote(it)}" }
+            (set.metadata[LayoutMetadataKeys.SHARED_TARGET] as? KumlMetaValue.Flag)?.let { args += "sharedTarget = ${it.value}" }
+            args += "id = ${quote(set.id)}"
+            sb.appendLine("    generalizationSet(${args.joinToString(", ")}) {")
+            set.generalizationIds.forEach { memberId ->
+                val g = byId[memberId]
+                if (g != null && printed.add(memberId)) {
+                    sb.appendLine(
+                        "        generalization(specificId = ${quote(g.specificId)}, generalId = ${quote(g.generalId)}, " +
+                            "id = ${quote(g.id)})",
+                    )
+                } else {
+                    sb.appendLine("        include(generalizationId = ${quote(memberId)})")
+                }
+            }
+            sb.appendLine("    }")
+        }
     }
 
     private fun printRealization(

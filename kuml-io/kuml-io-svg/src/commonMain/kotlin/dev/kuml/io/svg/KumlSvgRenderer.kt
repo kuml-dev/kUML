@@ -29,7 +29,9 @@ import dev.kuml.core.model.ClassDiagramConfig
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
+import dev.kuml.core.model.KumlMetaValue
 import dev.kuml.core.model.PackageDiagramConfig
+import dev.kuml.core.model.layout.LayoutMetaKeys
 import dev.kuml.erm.model.ErmDiagram
 import dev.kuml.erm.model.ErmModel
 import dev.kuml.erm.model.ErmNotation
@@ -602,6 +604,29 @@ public object KumlSvgRenderer {
                         )
                 }
 
+            // UML-0001/0002: generalization sets of class diagrams (empty for every other diagram).
+            val generalizationSetPlan: dev.kuml.io.svg.uml.UmlGeneralizationSetSvg.SetRenderPlan? =
+                dev.kuml.uml.GeneralizationSets
+                    .setsOf(diagram.elements)
+                    .takeIf { diagram.type == DiagramType.CLASS && it.isNotEmpty() }
+                    ?.let { sets ->
+                        dev.kuml.io.svg.uml.UmlGeneralizationSetSvg.plan(
+                            sets = sets,
+                            elements = flatElementIndex,
+                            routes =
+                                effectiveLayoutResult.edges.entries.associate { (id, route) ->
+                                    id.value to shiftRoute(route = route, dx = padding)
+                                },
+                            diagramMergeEdges =
+                                (diagram.metadata[LayoutMetaKeys.MERGE_EDGES] as? KumlMetaValue.Flag)?.value ?: false,
+                        )
+                    }
+            val suppressedArrowheads: Set<String> =
+                generalizationSetPlan?.let {
+                    dev.kuml.io.svg.uml.UmlGeneralizationSetSvg
+                        .suppressedArrowheads(it)
+                } ?: emptySet()
+
             for ((edgeId, route) in effectiveLayoutResult.edges) {
                 val element = flatElementIndex[edgeId.value]
                 if (element != null) {
@@ -666,6 +691,7 @@ public object KumlSvgRenderer {
                         sourceStackIndex = srcStackIdx,
                         targetStackIndex = tgtStackIdx,
                         placedLabels = associationLabelPlan[edgeId.value],
+                        suppressArrowhead = edgeId.value in suppressedArrowheads,
                     )
                 }
             }
@@ -706,6 +732,34 @@ public object KumlSvgRenderer {
                 val mid = shiftedRoute.arcLengthMidpoint()
                 val anchor = shiftedBounds.borderIntersectionTowards(from = mid)
                 renderUmlAssociationClassTether(from = mid, to = anchor, builder = edgesBuilder)
+            }
+
+            if (generalizationSetPlan != null) {
+                dev.kuml.io.svg.uml.UmlGeneralizationSetSvg.render(
+                    plan = generalizationSetPlan,
+                    nodeRects =
+                        effectiveLayoutResult.nodes.values.map { nl ->
+                            nl.bounds.copy(
+                                origin =
+                                    nl.bounds.origin.copy(
+                                        x = nl.bounds.origin.x + padding,
+                                        y = nl.bounds.origin.y + padding,
+                                    ),
+                            )
+                        },
+                    placedLabelRects = associationLabelPlan.values.flatMap { labels -> labels.values.map { it.rect } },
+                    canvas =
+                        Rect(
+                            origin = dev.kuml.layout.Point(x = 0f, y = 0f),
+                            size =
+                                dev.kuml.layout.Size(
+                                    width = effectiveLayoutResult.canvas.width + 2 * padding,
+                                    height = effectiveLayoutResult.canvas.height + 2 * padding,
+                                ),
+                        ),
+                    theme = theme,
+                    builder = edgesBuilder,
+                )
             }
         }
     }

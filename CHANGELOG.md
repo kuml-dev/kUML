@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance: generalization sets and per-set arrowheads (UML-0001, UML-0002)
+
+**Visible change:** a horizontal class diagram (`LayoutFlow.Right` / `Left`) with a labelled generalization set gets a wider layer gap so that the label fits. Diagrams without generalization sets are unchanged.
+
+Changes:
+
+- New (UML-0001): `generalizationSet(name, isCovering, isDisjoint, powertype, sharedTarget, id) { ... }` on class diagrams and UML models, with `generalization(...)` and `include(...)` inside the block. Shown as `name : Powertype` and `{complete|incomplete, disjoint|overlapping}`. `generalization(...)` now also accepts an `id`.
+- New (UML-0002): each set chooses its arrowhead with `sharedTarget`; unset, it follows the diagram's `mergeEdges`. A set with `sharedTarget = false` keeps separate arrowheads, joined by a dashed line, even with `mergeEdges`.
+- New: `validate` and `render` report `KUML-UML-W003` to `W007` for generalization sets.
+- Not covered yet: generalization sets are not shown in LaTeX/TikZ, XMI and Kuiver output; code generators ignore them; the grid engine does not bundle per set.
+
 ### UML conformance: package names, instance references, portless connectors, edge bundling, render-path parity
 
 **Visible change:**

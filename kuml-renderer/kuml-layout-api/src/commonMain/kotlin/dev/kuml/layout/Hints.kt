@@ -143,8 +143,20 @@ public data class EdgeHints(
     /**
      * Bundling group under [LayoutHints.mergeEdges]: edges with the same key share one docking point per node and role
      * (source or target); [BUNDLE_NONE] = never shared; `null` = engine default (unchanged behaviour for non-UML bridges).
+     * Without [LayoutHints.mergeEdges] it only has an effect together with [bundleAlways].
      */
     val bundleKey: String? = null,
+    /**
+     * [bundleKey] applies even without [LayoutHints.mergeEdges], but then only at one end: edges with the same key meet
+     * in one point there, their other ends stay free (UML generalization sets with a shared arrowhead). The end is the
+     * target, or the source when [bundleAtSource] is set.
+     */
+    val bundleAlways: Boolean = false,
+    /**
+     * [bundleAlways] joins the source ends instead of the target ends. Set by the layout runner when it hands an edge
+     * to the engine in reversed orientation, so that the same model end stays joined.
+     */
+    val bundleAtSource: Boolean = false,
 ) {
     public companion object {
         public const val BUNDLE_GENERALIZATION: String = "generalization"

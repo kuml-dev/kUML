@@ -337,7 +337,16 @@ public object LayoutSpecRunner {
     internal fun reverseGeneralizations(graph: LayoutGraph): LayoutGraph {
         if (graph.edges.none { isGeneralization(it) }) return graph
         return graph.copy(
-            edges = graph.edges.map { if (isGeneralization(it)) it.copy(source = it.target, target = it.source) else it },
+            edges =
+                graph.edges.map {
+                    if (!isGeneralization(it)) {
+                        it
+                    } else {
+                        // The general classifier is now the source end, so a forced bundle has to move with it.
+                        val hints = if (it.hints.bundleAlways) it.hints.copy(bundleAtSource = true) else it.hints
+                        it.copy(source = it.target, target = it.source, hints = hints)
+                    }
+                },
         )
     }
 

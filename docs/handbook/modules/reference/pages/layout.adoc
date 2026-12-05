@@ -768,6 +768,10 @@ classDiagram(name = "X") {
 realizations; the two kinds are never joined. Associations, dependencies and all other UML relationships keep their own
 line. Nodes with declared ports are not changed. For ERM diagrams the setting works as before.
 
+A generalization set chooses for itself with `sharedTarget`; unset, it follows `mergeEdges`. The members of a shared set
+meet in one arrowhead of their own, even without `mergeEdges`; the members of a set with `sharedTarget = false` stay
+separate even with `mergeEdges`. See xref:uml-dsl.adoc#generalization-sets[Generalization sets].
+
 === Same layout on every render path
 
 `kuml render`, `kuml markdown`, the AsciiDoc processor, the Gradle plugin, MCP, the web and desktop applications, the AI

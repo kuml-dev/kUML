@@ -28,7 +28,7 @@ import dev.kuml.uml.UmlRelationship
 @KumlDsl
 class ClassDiagramBuilder(
     private val name: String,
-) : UmlModelScope,
+) : UmlGeneralizationSetHost,
     DiagramLayoutScope {
     override val layoutCollector: LayoutSpecCollector = LayoutSpecCollector()
     override val containerId: String? = null
@@ -103,6 +103,14 @@ class ClassDiagramBuilder(
         elements += comment
         takenIds += comment.id
     }
+
+    override fun addGeneralizationSet(set: dev.kuml.uml.UmlGeneralizationSet) {
+        elements += set
+        takenIds += set.id
+    }
+
+    override val generalizationSetCount: Int
+        get() = elements.count { it is dev.kuml.uml.UmlGeneralizationSet }
 
     // ── Validation ────────────────────────────────────────────────────────────
 

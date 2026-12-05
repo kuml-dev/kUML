@@ -414,11 +414,14 @@ internal fun renderUmlGeneralization(
     theme: KumlTheme,
     builder: SvgBuilder,
     placed: Map<String, PlacedLabel>? = null,
+    drawArrowhead: Boolean = true,
 ) {
     val (tag, attrs) = EdgePathBuilder.build(route)
     builder.tag(name = tag, attrs = attrs + mapOf("class" to "kuml-edge"))
     val (arrowFrom, arrowTip) = route.arrowDirection()
-    renderInlineArrow(from = arrowFrom, tip = arrowTip, style = ArrowStyle.TRIANGLE, theme = theme, builder = builder)
+    if (drawArrowhead) {
+        renderInlineArrow(from = arrowFrom, tip = arrowTip, style = ArrowStyle.TRIANGLE, theme = theme, builder = builder)
+    }
     if (renderPlacedCenter(placed = placed, stereotypable = rel, fixedLabel = null, name = null, theme = theme, builder = builder)) return
     val (mx, my) = routeLabelMid(route)
     StereotypeHelper.renderEdgeStereotype(element = rel, theme = theme, builder = builder, midX = mx, midY = my)

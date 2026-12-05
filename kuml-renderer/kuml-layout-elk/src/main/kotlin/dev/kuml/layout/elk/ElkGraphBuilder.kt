@@ -314,13 +314,17 @@ internal class ElkGraphBuilder(
      * UML-0014: ELK's `mergeEdges` joins all port-less edges of a node. For edges that carry a bundle key every
      * end gets an explicit zero-sized port instead, shared only within the same bundle; [EdgeHints.BUNDLE_NONE]
      * gets a port of its own. Nodes with declared ports and group anchors are left alone.
+     *
+     * Without `mergeEdges`, only edges with [EdgeHints.bundleAlways] get a port, and only at one end: the target,
+     * or the source with [EdgeHints.bundleAtSource].
      */
     private fun dockingPort(
         edge: LayoutEdge,
         nodeId: NodeId,
         role: String,
     ): ElkPort? {
-        if (!mergeEdges) return null
+        val bundledRole = if (edge.hints.bundleAtSource) ROLE_SOURCE else ROLE_TARGET
+        if (!mergeEdges && (!edge.hints.bundleAlways || role != bundledRole)) return null
         val key = edge.hints.bundleKey ?: return null
         val elkNode = nodeMap[nodeId] ?: return null
         if (nodeId in declaredPortNodes) return null

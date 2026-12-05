@@ -9,6 +9,7 @@ import dev.kuml.core.model.ModelingLanguage
 import dev.kuml.profile.KumlProfile
 import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlElement
+import dev.kuml.uml.UmlGeneralizationSet
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlRelationship
 
@@ -24,7 +25,7 @@ import dev.kuml.uml.UmlRelationship
 class UmlModelBuilder(
     private val name: String,
     private val level: ModelLevel = ModelLevel.PIM,
-) : UmlModelScope {
+) : UmlGeneralizationSetHost {
     override val containerId: String? = null
     override val takenIds: MutableSet<String> = mutableSetOf()
 
@@ -45,6 +46,14 @@ class UmlModelBuilder(
         elements += comment
         takenIds += comment.id
     }
+
+    override fun addGeneralizationSet(set: UmlGeneralizationSet) {
+        elements += set
+        takenIds += set.id
+    }
+
+    override val generalizationSetCount: Int
+        get() = elements.count { it is UmlGeneralizationSet }
 
     override fun addAppliedProfile(profile: KumlProfile) {
         appliedProfilesList += profile

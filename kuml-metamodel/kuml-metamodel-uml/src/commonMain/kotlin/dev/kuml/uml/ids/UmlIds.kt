@@ -26,6 +26,7 @@ package dev.kuml.uml.ids
  * | Generalization           | `gen::Animal-|>LivingBeing`             |
  * | Interface realization    | `real::OrderSvc..|>IOrderSvc`           |
  * | Dependency               | `dep::Order..>OrderStatus`              |
+ * | Generalization set       | `gset::Device::category`                |
  * | Include                  | `include::Checkout..>ValidateCart`      |
  * | Extend                   | `extend::Checkout..>ApplyDiscount`      |
  * | Connector                | `conn::portA--portB`                    |
@@ -169,6 +170,16 @@ object UmlIds {
         end1Id: String,
         end2Id: String,
     ): String = "conn$SEP$end1Id--$end2Id"
+
+    /**
+     * ID for a [dev.kuml.uml.UmlGeneralizationSet]; [discriminator] is its name, or a 1-based index when unnamed.
+     *
+     * `"gset::Device::category"`
+     */
+    fun generalizationSet(
+        generalId: String?,
+        discriminator: String,
+    ): String = "gset$SEP${generalId ?: "_"}$SEP$discriminator"
 
     // ── Interaction elements ──────────────────────────────────────────────────
 

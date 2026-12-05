@@ -16,4 +16,7 @@ public object LayoutMetaKeys {
     public const val REL_OTHER: String = "other"
     public const val ENGINE: String = "kuml.layout.engine"
     public const val MERGE_EDGES: String = "kuml.layout.mergeEdges"
+
+    /** Per generalization set: the members share one arrowhead (a flag; unset = the diagram's [MERGE_EDGES]). */
+    public const val SHARED_TARGET: String = "kuml.layout.sharedTarget"
 }

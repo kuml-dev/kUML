@@ -1,6 +1,8 @@
 package dev.kuml.layout.bridge
 
 import dev.kuml.core.model.KumlDiagram
+import dev.kuml.core.model.KumlMetaValue
+import dev.kuml.core.model.layout.LayoutMetaKeys
 import dev.kuml.layout.EdgeHints
 import dev.kuml.layout.EdgeId
 import dev.kuml.layout.EndpointRef
@@ -13,6 +15,7 @@ import dev.kuml.layout.LayoutNode
 import dev.kuml.layout.NodeId
 import dev.kuml.layout.PortId
 import dev.kuml.layout.Size
+import dev.kuml.uml.GeneralizationSets
 import dev.kuml.uml.PseudostateKind
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
@@ -26,6 +29,7 @@ import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlExtend
 import dev.kuml.uml.UmlFinalState
 import dev.kuml.uml.UmlGeneralization
+import dev.kuml.uml.UmlGeneralizationSet
 import dev.kuml.uml.UmlInclude
 import dev.kuml.uml.UmlInteraction
 import dev.kuml.uml.UmlInterfaceRealization
@@ -223,6 +227,9 @@ public object UmlLayoutBridge {
         // sub-packages and nested components transitively.
         val componentPorts: Map<String, Set<String>> = collectComponentPorts(diagram)
 
+        // Pre-pass: arrowhead choice of the generalization set members (UML-0002).
+        val setHints: Map<String, EdgeHints> = generalizationSetHints(diagram)
+
         // Pre-pass: collect IDs of nested-part components (i.e. components that
         // appear as nestedComponents of another component). These are NOT top-level
         // ELK nodes — they are drawn by the SVG renderer inside their parent box.
@@ -344,7 +351,7 @@ public object UmlLayoutBridge {
                                 // Relationships inside packages are treated as edges
                                 val endpoints = EndpointResolver.resolveWithPorts(relationship = member, componentPorts = componentPorts)
                                 if (endpoints != null) {
-                                    edges.add(toEdge(edgeId = member.id, endpoints = endpoints, relationship = member))
+                                    edges.add(toEdge(edgeId = member.id, endpoints = endpoints, relationship = member, setHints = setHints))
                                 }
                             }
                             else -> {
@@ -411,12 +418,12 @@ public object UmlLayoutBridge {
                             //    through ELK as well would cause a double-draw.
                             // In both cases: exclude from ELK unconditionally.
                         } else if (endpoints != null) {
-                            edges.add(toEdge(edgeId = element.id, endpoints = endpoints, relationship = element))
+                            edges.add(toEdge(edgeId = element.id, endpoints = endpoints, relationship = element, setHints = setHints))
                         }
                     } else {
                         val endpoints = EndpointResolver.resolveWithPorts(relationship = element, componentPorts = componentPorts)
                         if (endpoints != null) {
-                            edges.add(toEdge(edgeId = element.id, endpoints = endpoints, relationship = element))
+                            edges.add(toEdge(edgeId = element.id, endpoints = endpoints, relationship = element, setHints = setHints))
                         }
                     }
                 }
@@ -539,6 +546,9 @@ public object UmlLayoutBridge {
                 is UmlUseCaseSubject -> {
                     // Already handled in the pre-pass above (LayoutGroup + useCaseGroupMap).
                     // Do NOT add as a LayoutNode — the subject is the bounding box, not a node.
+                }
+                is UmlGeneralizationSet -> {
+                    // A set is neither a node nor an edge; it only steers the arrowheads of its members.
                 }
                 is UmlComment -> {
                     // V0.23.1 — UML note. Not a UmlNamedElement (no name/visibility),
@@ -813,6 +823,26 @@ public object UmlLayoutBridge {
     private const val LABEL_LINE_PX: Float = 15f
     private const val LABEL_PAD_PX: Float = 8f
 
+    /** Layout hints per generalization that belongs to a generalization set (UML-0002). */
+    private fun generalizationSetHints(diagram: KumlDiagram): Map<String, EdgeHints> {
+        val sets = GeneralizationSets.setsOf(diagram.elements)
+        if (sets.isEmpty()) return emptyMap()
+        val merge = (diagram.metadata[LayoutMetaKeys.MERGE_EDGES] as? KumlMetaValue.Flag)?.value ?: false
+        return GeneralizationSets
+            .decidingSetByGeneralization(
+                sets = sets,
+                generalizations = GeneralizationSets.generalizationsById(diagram.elements),
+                diagramMergeEdges = merge,
+            ).mapValues { (_, decision) ->
+                val (set, shared) = decision
+                if (shared) {
+                    EdgeHints(bundleKey = "gset:${set.id}", bundleAlways = true)
+                } else {
+                    EdgeHints(bundleKey = EdgeHints.BUNDLE_NONE)
+                }
+            }
+    }
+
     /** UML-0014: only generalizations and realizations may share a stem, each kind on its own. */
     private fun bundleKeyOf(relationship: UmlRelationship?): String =
         when (relationship) {
@@ -825,6 +855,7 @@ public object UmlLayoutBridge {
         edgeId: String,
         endpoints: ResolvedEndpoints,
         relationship: UmlRelationship? = null,
+        setHints: Map<String, EdgeHints> = emptyMap(),
     ): LayoutEdge =
         LayoutEdge(
             id = EdgeId(edgeId),
@@ -838,7 +869,7 @@ public object UmlLayoutBridge {
                     nodeId = NodeId(endpoints.targetNodeId),
                     portId = endpoints.targetPortId?.let(::PortId),
                 ),
-            hints = EdgeHints(bundleKey = bundleKeyOf(relationship)),
+            hints = setHints[edgeId] ?: EdgeHints(bundleKey = bundleKeyOf(relationship)),
             centerLabel = centerLabelSizeOf(relationship),
         )
 

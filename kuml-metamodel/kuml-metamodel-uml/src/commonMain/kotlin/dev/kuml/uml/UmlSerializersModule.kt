@@ -94,6 +94,7 @@ public val UmlSerializersModule: SerializersModule =
 
             // Comments (V0.23.1)
             subclass(UmlComment::class, UmlComment.serializer())
+            subclass(UmlGeneralizationSet::class, UmlGeneralizationSet.serializer())
             subclass(UmlCommentLink::class, UmlCommentLink.serializer())
 
             // Use cases

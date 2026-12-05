@@ -15,6 +15,8 @@ import dev.kuml.layout.LayoutEngineId
 import dev.kuml.layout.LayoutEngineRegistry
 import dev.kuml.layout.LayoutHints
 import dev.kuml.layout.Spacing
+import dev.kuml.uml.GeneralizationSets
+import dev.kuml.uml.UmlClassifier
 
 /**
  * UML-0024: the one derivation of layout settings of a UML diagram, used by every render path, so the same
@@ -103,16 +105,22 @@ public class DiagramLayoutSetup private constructor(
                     // Sequence diagrams are the one type where declaration order carries meaning.
                     preserveNodeOrder = diagram.type == DiagramType.SEQUENCE,
                 )
+            // The spec's flow direction decides where edges dock, so it sizes the boxes and the layer gap too.
+            val flow = LayoutSpecRunner.hintsWith(base = hints, spec = diagram.layout).direction
+            val labelGap = generalizationSetLabelGap(diagram = diagram, direction = flow)
+            val spaced =
+                if (labelGap > 0f &&
+                    !(hints.spacing.layerToLayer >= labelGap)
+                ) {
+                    hints.copy(spacing = hints.spacing.copy(layerToLayer = labelGap))
+                } else {
+                    hints
+                }
             val override = engineOverride?.takeIf { it != "auto" }
             val metadataEngine = (diagram.metadata[LayoutMetaKeys.ENGINE] as? KumlMetaValue.Text)?.value
             return DiagramLayoutSetup(
-                hints = hints,
-                sizeProvider =
-                    UmlContentSizeProvider(
-                        diagram = diagram,
-                        // The spec's flow direction decides where edges dock, so it sizes the boxes too.
-                        layoutDirection = LayoutSpecRunner.hintsWith(base = hints, spec = diagram.layout).direction,
-                    ),
+                hints = spaced,
+                sizeProvider = UmlContentSizeProvider(diagram = diagram, layoutDirection = flow),
                 engineId = normaliseEngineId(override ?: metadataEngine ?: DEFAULT_ENGINE),
                 specKind = SpecDiagramKinds.of(diagram.type),
                 diagramKind = diagramKindOf(diagram.type),
@@ -120,6 +128,28 @@ public class DiagramLayoutSetup private constructor(
                 metadataEngine = metadataEngine.takeIf { override == null },
             )
         }
+
+        /**
+         * Layer gap a class diagram with a horizontal flow needs so that generalization set labels fit between the
+         * layers; `0` when there is nothing to make room for (vertical flows have enough height).
+         */
+        private fun generalizationSetLabelGap(
+            diagram: KumlDiagram,
+            direction: LayoutDirection,
+        ): Float {
+            val horizontal = direction == LayoutDirection.LeftToRight || direction == LayoutDirection.RightToLeft
+            if (diagram.type != DiagramType.CLASS || !horizontal) return 0f
+            val names = diagram.elements.filterIsInstance<UmlClassifier>().associate { it.id to it.name }
+            val longest =
+                GeneralizationSets
+                    .setsOf(diagram.elements)
+                    .flatMap { GeneralizationSets.labelLines(set = it, powertypeName = it.powertypeId?.let(names::get)) }
+                    .maxOfOrNull { it.length } ?: return 0f
+            return longest * SET_LABEL_CHAR_PX + SET_LABEL_STEM_PX
+        }
+
+        private const val SET_LABEL_CHAR_PX = 5.4f
+        private const val SET_LABEL_STEM_PX = 90f
 
         /** Maps the short forms `elk` and `grid` to engine IDs. */
         public fun normaliseEngineId(raw: String): LayoutEngineId =

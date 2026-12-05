@@ -22,4 +22,5 @@ internal object BridgeLayoutKeys {
     /** Diagramm-seitiger Override der Layout-Engine-ID (z.B. `"kuml.grid"`, `"elk.layered"`). */
     const val ENGINE = LayoutMetaKeys.ENGINE
     const val MERGE_EDGES = LayoutMetaKeys.MERGE_EDGES
+    const val SHARED_TARGET = LayoutMetaKeys.SHARED_TARGET
 }

@@ -225,6 +225,50 @@ codegen (Java/Kotlin/TypeScript/C#/C++/Exposed, JPA-M2M, UML→ERM), the Kuiver
 (Compose) renderer, EMF/UML2 export, OCL navigation, MCP `list`/`describe` tools, and
 LaTeX compartment rendering do not yet have dedicated association-class handling.
 
+[#generalization-sets]
+=== Generalization sets
+
+A generalization set groups generalizations, optionally typed by a power type.
+
+[source,kotlin]
+----
+classDiagram(name = "Devices") {
+    val device = classOf(name = "Device")
+    val phone = classOf(name = "Phone")
+    val tablet = classOf(name = "Tablet")
+    val category = classOf(name = "DeviceCategory")
+
+    generalizationSet(name = "category", isCovering = true, isDisjoint = true, powertype = category, sharedTarget = true) {
+        generalization(specific = phone, general = device)
+        generalization(specific = tablet, general = device)
+    }
+}
+----
+
+Inside the block, `generalization(...)` declares a new generalization and adds it to the set. `include(...)` adds an
+existing one: prefer `include(generalization = handle)`, where `handle` is the value returned by `generalization(...)`,
+over `include(generalizationId = "...")`, because repeated generalizations get IDs with a `~2` suffix. A generalization
+may belong to several sets.
+
+[cols="1,3"]
+|===
+| Parameter | Meaning
+
+| `name` | Name of the set; may be empty.
+| `isCovering`, `isDisjoint` | Constraints. The line `{complete\|incomplete, disjoint\|overlapping}` is shown only if at least one is `true`.
+| `powertype` | Power type classifier, shown as `name : Powertype`. No `«powertype»` stereotype and no line to that class is added.
+| `sharedTarget` | `true`: one arrowhead for the members; `false`: one each, joined by a dashed line; unset: follows `mergeEdges`.
+| `id` | Explicit ID; derived from the general classifier and the name when unset.
+|===
+
+Several sets at one general classifier get separate stems. A generalization in several sets with a shared arrowhead is
+drawn with the first declared one (`KUML-UML-W007`).
+
+*Limits:* sets are declared at diagram or model level, not inside `packageOf`. Generalization sets are not shown in
+LaTeX/TikZ, XMI and Kuiver output yet, and code generators ignore them. A set gets a shared arrowhead only where its
+member routes end in one point, otherwise the dashed line is shown. The grid engine (also used by the WASM playground)
+does not bundle per set, and its set labels can overlap boxes.
+
 === Worked example — Order Domain
 
 A larger, fully working class diagram exercising enums, interfaces, abstract

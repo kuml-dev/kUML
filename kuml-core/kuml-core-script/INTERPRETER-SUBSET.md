@@ -53,7 +53,8 @@ to the compiler path (proven by `InterpreterVsCompilerTest` on the unmodified
 | Scope | Allowlisted builders / properties |
 |---|---|
 | top-level | `classDiagram(name = ...)` |
-| diagram body | `classOf`, `interfaceOf`, `enumOf`, `association`, `generalization`, `realization`, `dependency`, `comment`; properties `showAttributes`, `showOperations`, `showVisibility`, `showPackageNames`, `mergeEdges` |
+| diagram body | `classOf`, `interfaceOf`, `enumOf`, `association`, `generalization`, `generalizationSet`, `realization`, `dependency`, `comment`; properties `showAttributes`, `showOperations`, `showVisibility`, `showPackageNames`, `mergeEdges` |
+| generalization set body | `generalization`, `include` (`generalization = <val>` or `generalizationId = "..."`) |
 | class body | `attribute`, `operation`, `constraint`, `extends`, `implements`; properties `isAbstract`, `visibility` |
 | interface body | `attribute`, `operation`, `constraint` |
 | enum body | `literal` |

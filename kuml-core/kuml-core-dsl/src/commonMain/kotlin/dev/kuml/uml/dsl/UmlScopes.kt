@@ -5,6 +5,7 @@ import dev.kuml.profile.KumlProfile
 import dev.kuml.profile.KumlStereotypeApplication
 import dev.kuml.profile.UmlMetaclass
 import dev.kuml.uml.UmlComment
+import dev.kuml.uml.UmlGeneralizationSet
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlRelationship
 
@@ -84,6 +85,20 @@ interface UmlModelScope : UmlContainerScope {
      * needs its own registration hook alongside [addNamedElement] / [addRelationship].
      */
     fun addComment(comment: UmlComment)
+}
+
+/**
+ * A diagram or model root that can own [UmlGeneralizationSet]s.
+ *
+ * Implemented by [ClassDiagramBuilder] and [UmlModelBuilder]; [generalizationSet] is defined on it.
+ */
+@KumlDsl
+interface UmlGeneralizationSetHost : UmlModelScope {
+    /** Registers [set] on this diagram or model root. */
+    fun addGeneralizationSet(set: UmlGeneralizationSet)
+
+    /** Number of sets registered so far; used to derive the ID of an unnamed set. */
+    val generalizationSetCount: Int
 }
 
 /**

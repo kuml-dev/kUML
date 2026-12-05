@@ -6,6 +6,8 @@ import dev.kuml.bpmn.constraint.BpmnNoteChecker
 import dev.kuml.c4.constraint.C4Codes
 import dev.kuml.c4.constraint.C4DuplicateRelationships
 import dev.kuml.c4.constraint.C4NearDuplicateRelationships
+import dev.kuml.core.model.KumlMetaValue
+import dev.kuml.core.model.layout.LayoutMetaKeys
 import dev.kuml.core.model.note.KumlNoteCodes
 import dev.kuml.core.model.note.KumlNoteIssue
 import dev.kuml.core.model.note.NoteKind
@@ -17,6 +19,7 @@ import dev.kuml.layout.bridge.note.PlacementHintMiss
 import dev.kuml.layout.bridge.note.UndrawnNote
 import dev.kuml.sysml2.constraint.Sysml2NoteChecker
 import dev.kuml.uml.UmlComment
+import dev.kuml.uml.constraint.GeneralizationSetChecks
 import dev.kuml.uml.constraint.UmlReferenceChecks
 
 /**
@@ -243,13 +246,20 @@ public object NoteChecks {
             else -> emptyList()
         }
 
-    /** `KUML-UML-W001`: a slot refers to no instance of the diagram. `KUML-UML-W002`: a connector is not drawn. */
+    /**
+     * `KUML-UML-W001`: a slot refers to no instance of the diagram. `KUML-UML-W002`: a connector is not drawn.
+     * `KUML-UML-W003` to `W007`: generalization set findings (see [GeneralizationSetChecks]).
+     */
     private fun umlFindings(extracted: ExtractedDiagram): List<Finding> {
         if (extracted !is ExtractedDiagram.Uml) return emptyList()
         val diagram = extracted.diagram
         val findings =
             UmlReferenceChecks.unresolvedInstanceRefs(diagram.elements) +
-                UmlReferenceChecks.undrawableConnectors(elements = diagram.elements, diagramType = diagram.type)
+                UmlReferenceChecks.undrawableConnectors(elements = diagram.elements, diagramType = diagram.type) +
+                GeneralizationSetChecks.check(
+                    elements = diagram.elements,
+                    diagramMergeEdges = (diagram.metadata[LayoutMetaKeys.MERGE_EDGES] as? KumlMetaValue.Flag)?.value ?: false,
+                )
         return findings.map {
             Finding(code = it.code, isError = false, subjectId = it.subjectId, message = it.message, sourceLine = null)
         }

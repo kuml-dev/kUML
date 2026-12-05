@@ -8,6 +8,7 @@ import dev.kuml.core.model.layout.LayoutMetaKeys
 import dev.kuml.core.model.layout.LayoutSpec
 import dev.kuml.layout.LayoutDirection
 import dev.kuml.layout.Spacing
+import dev.kuml.uml.UmlGeneralizationSet
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
@@ -46,5 +47,21 @@ class DiagramLayoutSetupTest :
         test("the spec direction is left to the runner") {
             val setup = DiagramLayoutSetup.derive(diagram = diagram(layout = LayoutSpec(direction = LayoutFlow.Right)))
             setup.hints.direction shouldBe LayoutDirection.TopToBottom
+        }
+
+        test("a horizontal class diagram with a labelled generalization set gets a wider layer gap") {
+            val set = UmlGeneralizationSet(id = "gset::A::category", name = "category", isDisjoint = true)
+
+            fun gap(flow: LayoutFlow): Float =
+                DiagramLayoutSetup
+                    .derive(diagram = diagram(layout = LayoutSpec(direction = flow)).copy(elements = listOf(set)))
+                    .hints.spacing.layerToLayer
+
+            val base =
+                DiagramLayoutSetup
+                    .derive(diagram = diagram())
+                    .hints.spacing.layerToLayer
+            (gap(flow = LayoutFlow.Right) > 150f) shouldBe true
+            gap(flow = LayoutFlow.Down).toString() shouldBe base.toString()
         }
     })

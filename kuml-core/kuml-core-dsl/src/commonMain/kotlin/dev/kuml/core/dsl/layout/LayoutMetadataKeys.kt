@@ -61,4 +61,7 @@ public object LayoutMetadataKeys {
      * Diagramme schwieriger lesbar machen, deshalb explizit opt-in.
      */
     public const val MERGE_EDGES: String = LayoutMetaKeys.MERGE_EDGES
+
+    /** Pro Generalisierungsmenge: die Mitglieder teilen sich eine Pfeilspitze (Flag; ohne Wert gilt [MERGE_EDGES]). */
+    public const val SHARED_TARGET: String = LayoutMetaKeys.SHARED_TARGET
 }

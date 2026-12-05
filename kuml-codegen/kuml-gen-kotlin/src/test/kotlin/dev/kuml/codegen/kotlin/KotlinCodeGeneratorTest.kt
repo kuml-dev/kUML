@@ -5,11 +5,14 @@ import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlEnumerationLiteral
+import dev.kuml.uml.UmlGeneralization
+import dev.kuml.uml.UmlGeneralizationSet
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlTypeRef
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import java.nio.file.Files
 
@@ -153,5 +156,29 @@ class KotlinCodeGeneratorTest :
             } finally {
                 tmpDir.deleteRecursively()
             }
+        }
+
+        test("a generalization set does not change the generated code") {
+            val elements =
+                listOf(
+                    UmlClass(id = "Device", name = "Device"),
+                    UmlClass(id = "Phone", name = "Phone"),
+                    UmlGeneralization(id = "g1", specificId = "Phone", generalId = "Device"),
+                )
+            val set = UmlGeneralizationSet(id = "s1", name = "category", generalizationIds = listOf("g1"))
+
+            fun generate(diagram: KumlDiagram): Map<String, String> {
+                val dir = Files.createTempDirectory("kuml-gen-gset").toFile()
+                return try {
+                    KotlinCodeGenerator()
+                        .generate(diagram = diagram, outputDir = dir, options = emptyMap())
+                        .associate { it.name to it.readText() }
+                } finally {
+                    dir.deleteRecursively()
+                }
+            }
+
+            generate(diagram = KumlDiagram(name = "m", elements = elements + set)) shouldBe
+                generate(diagram = KumlDiagram(name = "m", elements = elements))
         }
     })

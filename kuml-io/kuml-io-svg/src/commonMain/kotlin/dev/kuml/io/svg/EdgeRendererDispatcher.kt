@@ -80,6 +80,7 @@ internal object EdgeRendererDispatcher {
         targetStackIndex: Int = 0,
         anchorDot: Boolean = true,
         placedLabels: Map<String, dev.kuml.layout.bridge.label.PlacedLabel>? = null,
+        suppressArrowhead: Boolean = false,
     ) {
         builder.tag(name = "g", attrs = mapOf("id" to xmlEscapeAttr(relationship.id))) {
             when (relationship) {
@@ -110,6 +111,7 @@ internal object EdgeRendererDispatcher {
                         theme = theme,
                         builder = this,
                         placed = placedLabels,
+                        drawArrowhead = !suppressArrowhead,
                     )
                 is UmlInterfaceRealization ->
                     renderUmlInterfaceRealization(

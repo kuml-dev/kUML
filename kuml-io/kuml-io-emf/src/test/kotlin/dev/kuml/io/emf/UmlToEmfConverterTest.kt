@@ -6,6 +6,8 @@ import dev.kuml.core.model.KumlModel
 import dev.kuml.core.model.ModelLevel
 import dev.kuml.core.model.ModelingLanguage
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlGeneralization
+import dev.kuml.uml.UmlGeneralizationSet
 import dev.kuml.uml.Visibility
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -61,5 +63,28 @@ class UmlToEmfConverterTest :
             val emfModel = converter.convert(kumlModel(cls))
             val emfClasses = emfModel.ownedTypes.filterIsInstance<EmfClass>()
             emfClasses.first().visibility shouldBe VisibilityKind.PRIVATE_LITERAL
+        }
+
+        test("a generalization set does not disturb the XMI round trip of its generalizations") {
+            val diagram =
+                KumlDiagram(
+                    id = "gset",
+                    name = "Sets",
+                    type = DiagramType.CLASS,
+                    elements =
+                        listOf(
+                            UmlClass(id = "Device", name = "Device"),
+                            UmlClass(id = "Phone", name = "Phone"),
+                            UmlGeneralization(id = "g1", specificId = "Phone", generalId = "Device"),
+                            UmlGeneralizationSet(id = "s1", name = "category", generalizationIds = listOf("g1")),
+                        ),
+                )
+            val model =
+                KumlModel(root = diagram, language = ModelingLanguage.UML, level = ModelLevel.PIM, name = "Sets")
+
+            val elements = (EmfToUmlConverter().convert(emfModel = converter.convert(model)).root as KumlDiagram).elements
+
+            elements.filterIsInstance<UmlGeneralization>() shouldHaveSize 1
+            elements.filterIsInstance<UmlGeneralizationSet>().shouldBeEmpty()
         }
     })

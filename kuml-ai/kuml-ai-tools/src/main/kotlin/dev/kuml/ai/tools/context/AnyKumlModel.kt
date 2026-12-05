@@ -100,7 +100,7 @@ public sealed interface AnyKumlModel {
  * anchored comments in [diagram] are silently dropped by this function. This is
  * a structural gap in [AnyKumlModel.Uml] itself, not a printer round-trip nuance
  * like `dev.kuml.uml.UmlPackage` (which the printer already flags with a TODO
- * comment). Fixing it would require a third bucket here plus matching changes in
+ * comment). `dev.kuml.uml.UmlGeneralizationSet` is dropped the same way. Fixing it would require a third bucket here plus matching changes in
  * DeepCopy/ModelMutationRouter/ScriptSerializer/PatchApplyEngine — out of scope
  * for this wave; deferred to a follow-up.
  *

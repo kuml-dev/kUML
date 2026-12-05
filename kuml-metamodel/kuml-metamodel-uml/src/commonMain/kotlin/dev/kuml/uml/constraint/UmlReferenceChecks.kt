@@ -14,6 +14,11 @@ import dev.kuml.uml.UmlPackage
 object UmlFindingCodes {
     const val UNRESOLVED_INSTANCE_REF: String = "KUML-UML-W001"
     const val CONNECTOR_NOT_DRAWN: String = "KUML-UML-W002"
+    const val GSET_UNKNOWN_MEMBER: String = "KUML-UML-W003"
+    const val GSET_MIXED_GENERAL: String = "KUML-UML-W004"
+    const val GSET_UNKNOWN_POWERTYPE: String = "KUML-UML-W005"
+    const val GSET_EMPTY: String = "KUML-UML-W006"
+    const val GSET_SHARED_CONFLICT: String = "KUML-UML-W007"
 }
 
 /** One finding; [message] names IDs and feature names only, never values or note texts. */
@@ -100,7 +105,7 @@ object UmlReferenceChecks {
         return capped(findings = findings, code = UmlFindingCodes.CONNECTOR_NOT_DRAWN)
     }
 
-    private fun elementIds(elements: List<KumlElement>): Set<String> {
+    internal fun elementIds(elements: List<KumlElement>): Set<String> {
         val ids = mutableSetOf<String>()
         val pending = ArrayDeque(elements)
         while (pending.isNotEmpty()) {

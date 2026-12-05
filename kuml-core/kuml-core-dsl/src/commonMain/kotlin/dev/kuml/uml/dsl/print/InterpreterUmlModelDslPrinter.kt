@@ -2,7 +2,9 @@ package dev.kuml.uml.dsl.print
 
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
+import dev.kuml.core.model.KumlMetaValue
 import dev.kuml.core.model.KumlModel
+import dev.kuml.core.model.layout.LayoutMetaKeys
 import dev.kuml.core.model.note.NoteKind
 import dev.kuml.core.model.note.toDsl
 import dev.kuml.uml.AggregationKind
@@ -19,6 +21,7 @@ import dev.kuml.uml.UmlConstraintKind
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
+import dev.kuml.uml.UmlGeneralizationSet
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlOperation
@@ -146,9 +149,9 @@ import dev.kuml.uml.Visibility
  *   handling does not read an `id` argument at all; the ID is always
  *   re-derived from the running `takenIds` size, unlike the compiler
  *   dialect's explicit `id = "…"`.
- * - **Relationship IDs are never preserved**, regardless of what this printer
- *   emits — [DslInterpreter]'s `generalization`/`realization`/`dependency`/
- *   `association` cases never read an `id` argument; every relationship ID is
+ * - **Relationship IDs are not preserved** (except for the members of a
+ *   generalization set, printed with `id = "…"`) — [DslInterpreter]'s
+ *   `realization`/`dependency`/`association` cases never read an `id` argument; every relationship ID is
  *   unconditionally re-derived via `UmlIds.disambiguate(...)`. This is a
  *   grammar limitation, not something this printer could route around.
  * - [UmlPackage] — out of scope, exactly as in [UmlModelDslPrinter]; a
@@ -230,10 +233,16 @@ public object InterpreterUmlModelDslPrinter {
         elements.filterIsInstance<UmlPackage>().forEach { pkg -> printPackageTodo(sb = sb, pkg = pkg) }
 
         // Pass 2 — relationships + comments, referencing the vals from pass 1.
-        elements.filterIsInstance<UmlGeneralization>().forEach { g -> printGeneralization(sb = sb, g = g, identOf = identOf) }
+        val sets = elements.filterIsInstance<UmlGeneralizationSet>()
+        // A generalization is printed inside the block of the first set that lists it.
+        val inSet = sets.flatMapTo(mutableSetOf()) { it.generalizationIds }
+        elements.filterIsInstance<UmlGeneralization>().filter { it.id !in inSet }.forEach { g ->
+            printGeneralization(sb = sb, g = g, identOf = identOf)
+        }
         elements.filterIsInstance<UmlInterfaceRealization>().forEach { r -> printRealization(sb = sb, r = r, identOf = identOf) }
         elements.filterIsInstance<UmlAssociation>().forEach { a -> printAssociation(sb = sb, a = a, identOf = identOf) }
         elements.filterIsInstance<UmlDependency>().forEach { d -> printDependency(sb = sb, d = d, identOf = identOf) }
+        printGeneralizationSets(sb = sb, sets = sets, elements = elements, identOf = identOf)
         printComments(sb = sb, elements = elements, identOf = identOf)
 
         sb.appendLine("}")
@@ -500,6 +509,40 @@ public object InterpreterUmlModelDslPrinter {
     }
 
     // ── relationships ──────────────────────────────────────────────────────
+
+    private fun printGeneralizationSets(
+        sb: StringBuilder,
+        sets: List<UmlGeneralizationSet>,
+        elements: List<KumlElement>,
+        identOf: Map<String, String>,
+    ) {
+        val byId = elements.filterIsInstance<UmlGeneralization>().associateBy { it.id }
+        val printed = mutableSetOf<String>()
+        sets.forEach { set ->
+            val args = mutableListOf<String>()
+            if (set.name.isNotEmpty()) args += "name = ${quote(set.name)}"
+            if (set.isCovering) args += "isCovering = true"
+            if (set.isDisjoint) args += "isDisjoint = true"
+            set.powertypeId?.let { typeId ->
+                val ident = identOf[typeId]
+                args += if (ident != null) "powertype = $ident" else "powertypeId = ${quote(typeId)}"
+            }
+            (set.metadata[LayoutMetaKeys.SHARED_TARGET] as? KumlMetaValue.Flag)?.let { args += "sharedTarget = ${it.value}" }
+            args += "id = ${quote(set.id)}"
+            sb.appendLine("    generalizationSet(${args.joinToString(", ")}) {")
+            set.generalizationIds.forEach { memberId ->
+                val g = byId[memberId]
+                val specific = g?.let { identOf[it.specificId] }
+                val general = g?.let { identOf[it.generalId] }
+                if (g != null && specific != null && general != null && printed.add(memberId)) {
+                    sb.appendLine("        generalization(specific = $specific, general = $general, id = ${quote(g.id)})")
+                } else {
+                    sb.appendLine("        include(generalizationId = ${quote(memberId)})")
+                }
+            }
+            sb.appendLine("    }")
+        }
+    }
 
     private fun printGeneralization(
         sb: StringBuilder,

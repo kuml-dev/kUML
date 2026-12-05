@@ -55,6 +55,9 @@ kotlin {
             implementation(project(":kuml-io:kuml-io-png"))
             // Notes e2e tests lay out SysML 2 / BPMN / ERM diagrams with the real ELK engine
             implementation(project(":kuml-renderer:kuml-layout-elk"))
+            // Generalization set tests build their diagrams with the DSL and check the grid engine fallback
+            implementation(project(":kuml-core:kuml-core-dsl"))
+            implementation(project(":kuml-renderer:kuml-layout-grid"))
             // V3.1.36 — ArxmlComponentRenderTest: render an imported ARXML composition as SVG
             implementation(project(":kuml-io:kuml-io-arxml"))
         }

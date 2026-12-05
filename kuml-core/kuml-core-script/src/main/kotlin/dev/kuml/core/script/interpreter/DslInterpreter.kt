@@ -7,6 +7,8 @@ import dev.kuml.core.model.note.NotePlacement
 import dev.kuml.uml.AggregationKind
 import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlEnumeration
+import dev.kuml.uml.UmlGeneralization
+import dev.kuml.uml.UmlGeneralizationSet
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.Visibility
@@ -16,6 +18,7 @@ import dev.kuml.uml.dsl.AssociationEndBuilder
 import dev.kuml.uml.dsl.ClassBuilder
 import dev.kuml.uml.dsl.ClassDiagramBuilder
 import dev.kuml.uml.dsl.EnumerationBuilder
+import dev.kuml.uml.dsl.GeneralizationSetBuilder
 import dev.kuml.uml.dsl.InterfaceBuilder
 import dev.kuml.uml.dsl.OperationBuilder
 import dev.kuml.uml.dsl.association
@@ -28,6 +31,7 @@ import dev.kuml.uml.dsl.dependency
 import dev.kuml.uml.dsl.enumOf
 import dev.kuml.uml.dsl.extends
 import dev.kuml.uml.dsl.generalization
+import dev.kuml.uml.dsl.generalizationSet
 import dev.kuml.uml.dsl.implements
 import dev.kuml.uml.dsl.interfaceOf
 import dev.kuml.uml.dsl.operation
@@ -62,7 +66,7 @@ internal class DslInterpretException(
  *   `classDiagram`, `classOf`, `interfaceOf`, `enumOf` (+ `literal`),
  *   `attribute`, `operation` (+ `parameter`, `returns`), `constraint`,
  *   `association` (+ `source`/`target`/`multiplicity`/`role`/`navigable`),
- *   `generalization`, `realization`, `dependency`, `extends`, `implements`,
+ *   `generalization`, `generalizationSet` (+ `include`), `realization`, `dependency`, `extends`, `implements`,
  *   `comment`, and the `Visibility` / `AggregationKind` enums.
  *
  * Any other top-level diagram (`c4Model`, `sysml2Model`, `bpmnModel`,
@@ -194,7 +198,8 @@ internal object DslInterpreter {
 
     /**
      * Dispatches a call in the *diagram* scope. Returns the built handle for
-     * `val` bindings (UmlClass etc.); relationship builders return [Unit].
+     * `val` bindings (UmlClass etc.); `generalization` and `generalizationSet` return
+     * their element too, the other relationship builders return [Unit].
      */
     private fun callDiagramBuilder(
         builder: ClassDiagramBuilder,
@@ -231,9 +236,9 @@ internal object DslInterpreter {
             "generalization" -> {
                 val specific = requireClassifierArg(env = env, call = call, named = "specific", positionalIndex = 0)
                 val general = requireClassifierArg(env = env, call = call, named = "general", positionalIndex = 1)
-                builder.generalization(specific = specific, general = general)
-                Unit
+                builder.generalization(specific = specific, general = general, id = optStringArg(call = call, named = "id"))
             }
+            "generalizationSet" -> buildGeneralizationSet(builder = builder, env = env, call = call)
             "realization" -> {
                 val impl = requireClassifierArg(env = env, call = call, named = "implementing", positionalIndex = 0)
                 val iface = requireInterfaceArg(env = env, call = call, named = "iface", positionalIndex = 1)
@@ -253,6 +258,98 @@ internal object DslInterpreter {
             }
             else -> throw unknownBuilder(call = call, where = "the class-diagram scope")
         }
+
+    // ── Generalization sets ──────────────────────────────────────────────────────
+
+    private fun buildGeneralizationSet(
+        builder: ClassDiagramBuilder,
+        env: Env,
+        call: DslCall,
+    ): UmlGeneralizationSet {
+        val name = optStringArg(call = call, named = "name") ?: ""
+        val isCovering = optBoolArg(call = call, named = "isCovering") ?: false
+        val isDisjoint = optBoolArg(call = call, named = "isDisjoint") ?: false
+        val hasHandle = call.args.any { it.name == "powertype" }
+        val explicitPowertypeId = optStringArg(call = call, named = "powertypeId")
+        if (hasHandle && explicitPowertypeId != null) {
+            throw DslInterpretException(message = "Give either 'powertype' or 'powertypeId', not both", line = call.line)
+        }
+        val powertypeId =
+            if (hasHandle) {
+                requireClassifierArg(env = env, call = call, named = "powertype", positionalIndex = -1).id
+            } else {
+                explicitPowertypeId
+            }
+        val sharedTarget = optBoolArg(call = call, named = "sharedTarget")
+        val explicitId = optStringArg(call = call, named = "id")
+        return builder.generalizationSet(
+            name = name,
+            isCovering = isCovering,
+            isDisjoint = isDisjoint,
+            powertypeId = powertypeId,
+            sharedTarget = sharedTarget,
+            id = explicitId,
+        ) {
+            call.body?.forEach { stmt -> interpretGeneralizationSetStatement(set = this, env = env, stmt = stmt) }
+        }
+    }
+
+    private fun interpretGeneralizationSetStatement(
+        set: GeneralizationSetBuilder,
+        env: Env,
+        stmt: DslStatement,
+    ) {
+        when (stmt) {
+            is DslValBinding ->
+                throw DslInterpretException(
+                    message = "'val' bindings are not supported inside a generalization set body",
+                    line = stmt.line,
+                )
+            is DslPropertyAssignment ->
+                throw DslInterpretException(
+                    message = "A generalization set body has no properties; pass them as arguments of generalizationSet(...)",
+                    line = stmt.line,
+                )
+            is DslCallStatement -> callGeneralizationSetMember(set = set, env = env, call = stmt.call)
+        }
+    }
+
+    private fun callGeneralizationSetMember(
+        set: GeneralizationSetBuilder,
+        env: Env,
+        call: DslCall,
+    ) {
+        when (call.name) {
+            "generalization" -> {
+                val specific = requireClassifierArg(env = env, call = call, named = "specific", positionalIndex = 0)
+                val general = requireClassifierArg(env = env, call = call, named = "general", positionalIndex = 1)
+                set.generalization(specific = specific, general = general, id = optStringArg(call = call, named = "id"))
+            }
+            "include" -> {
+                val byId = optStringArg(call = call, named = "generalizationId")
+                if (byId != null) {
+                    set.include(generalizationId = byId)
+                } else {
+                    set.include(generalization = requireGeneralizationArg(env = env, call = call))
+                }
+            }
+            else -> throw unknownBuilder(call = call, where = "a generalization set body")
+        }
+    }
+
+    private fun requireGeneralizationArg(
+        env: Env,
+        call: DslCall,
+    ): UmlGeneralization {
+        val a =
+            arg(call = call, named = "generalization", positionalIndex = 0)
+                ?: throw missingArg(call = call, named = "generalization")
+        val v =
+            a.value as? DslIdentifier
+                ?: throw DslInterpretException(message = "'include' takes a val handle of a generalization", line = call.line)
+        return env.resolve(name = v.name, line = v.line) as? UmlGeneralization
+            ?: throw DslInterpretException(message = "'${v.name}' is not a generalization handle", line = v.line)
+    }
 
     // ── Class body ───────────────────────────────────────────────────────────────
 

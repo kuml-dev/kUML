@@ -1,0 +1,35 @@
+package dev.kuml.uml
+
+import dev.kuml.core.model.KumlMetaValue
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
+
+/**
+ * A UML generalization set: a named grouping of [UmlGeneralization]s, optionally typed by a power type.
+ *
+ * The set holds the IDs of its members; the generalizations carry no back reference, so membership is
+ * many-to-many (one generalization can belong to several sets). It is deliberately neither a
+ * [UmlNamedElement] nor a [UmlRelationship]: it is never drawn as a box and never laid out as an edge of
+ * its own (like [UmlComment], it is a plain [UmlElement] in `KumlDiagram.elements`).
+ *
+ * Whether the members of a set share one arrowhead is a presentation choice stored in the metadata key
+ * `kuml.layout.sharedTarget`; when unset the diagram's `mergeEdges` applies.
+ *
+ * @property name Name of the set; may be empty.
+ * @property isCovering `true` for `{complete}`.
+ * @property isDisjoint `true` for `{disjoint}`.
+ * @property powertypeId [UmlElement.id] of the power type classifier, or `null`.
+ * @property generalizationIds IDs of the member generalizations, in order of first mention.
+ */
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+data class UmlGeneralizationSet(
+    override val id: String,
+    val name: String = "",
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isCovering: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isDisjoint: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val powertypeId: String? = null,
+    val generalizationIds: List<String> = emptyList(),
+    override val metadata: Map<String, KumlMetaValue> = emptyMap(),
+) : UmlElement
