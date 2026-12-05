@@ -22,4 +22,8 @@ dependencies {
     testImplementation(libs.kotest.assertions.core)
 }
 
-tasks.withType<Test>().configureEach { useJUnitPlatform() }
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+    // Show assertion messages (e.g. the measured timing ratio) in the CI log.
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+}
