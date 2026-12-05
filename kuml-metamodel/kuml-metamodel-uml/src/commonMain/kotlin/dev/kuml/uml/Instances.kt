@@ -29,6 +29,8 @@ import kotlinx.serialization.Serializable
  * @property classifierName Human-readable classifier name (denormalised so the
  *  renderer can produce the `name : Type` header without a model-wide lookup).
  * @property slots Slot values for the instance's attributes.
+ * @property specification Value of the instance as a whole, drawn below the header. `null` means no value is given;
+ *  [UmlInstanceValue.Null] is an explicit value shown as `null`.
  */
 @Serializable
 data class UmlInstanceSpecification(
@@ -41,6 +43,7 @@ data class UmlInstanceSpecification(
     override val stereotypes: List<String> = emptyList(),
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+    val specification: UmlInstanceValue? = null,
 ) : UmlNamedElement,
     Stereotypable
 
@@ -61,7 +64,7 @@ data class UmlSlot(
 )
 
 /**
- * The value held by a [UmlSlot] or a link end.
+ * The value held by a [UmlSlot], by a whole [UmlInstanceSpecification] or a link end.
  *
  * Sealed because UML 2.x permits only a small fixed set of value shapes in an
  * object-diagram context: a literal expression, a reference to another
@@ -98,6 +101,7 @@ sealed interface UmlInstanceValue {
  * @property targetInstanceId ID of the target [UmlInstanceSpecification].
  * @property sourceRoleName Optional role label rendered at the source end.
  * @property targetRoleName Optional role label rendered at the target end.
+ * @property navigable The end at [targetInstanceId] is navigable; it is drawn with an open arrowhead.
  */
 @Serializable
 data class UmlLink(
@@ -108,4 +112,5 @@ data class UmlLink(
     val sourceRoleName: String? = null,
     val targetRoleName: String? = null,
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
+    val navigable: Boolean = false,
 ) : UmlRelationship

@@ -1,0 +1,38 @@
+<g id="a" transform="translate(16,16)">
+      <rect width="160" height="80" class="kuml-instance"/>
+      <text class="kuml-title" x="80" y="18" text-anchor="middle" text-decoration="underline">
+        a : Item
+      </text>
+      <line x1="0" y1="24" x2="160" y2="24" class="kuml-divider"/>
+      <text class="kuml-body" x="5" y="38">
+        size = 1
+      </text>
+      <text class="kuml-body" x="5" y="51">
+        next = b
+      </text>
+    </g>
+    <g id="b" transform="translate(316,16)">
+      <rect width="160" height="80" class="kuml-instance"/>
+      <text class="kuml-title" x="80" y="18" text-anchor="middle" text-decoration="underline">
+        b : Item
+      </text>
+    </g>
+  </g>
+  <g id="edges">
+    <g id="l">
+      <line x1="176" y1="56" x2="316" y2="56" class="kuml-edge"/>
+      <text class="kuml-small-halo" x="192" y="66" text-anchor="middle">
+        prev
+      </text>
+      <text class="kuml-small" x="192" y="66" text-anchor="middle">
+        prev
+      </text>
+      <text class="kuml-small-halo" x="300" y="66" text-anchor="middle">
+        next
+      </text>
+      <text class="kuml-small" x="300" y="66" text-anchor="middle">
+        next
+      </text>
+    </g>
+  </g>
+</svg>

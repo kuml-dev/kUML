@@ -109,6 +109,8 @@ fun useCaseDiagram(
  * - inside `instanceOf { … }`:
  *   `slot(feature, value)`, with value helpers
  *   [dev.kuml.uml.dsl.literal], [dev.kuml.uml.dsl.ref], [dev.kuml.uml.dsl.nullValue]
+ * - inside `instanceOf { … }`: `value(...)`, the value of the instance as a whole (once)
+ * - `link(from, to, navigable = true)` draws an open arrowhead at the `to` end
  *
  * ```kotlin
  * val customer = classOf("Customer") { attribute("name", type = "String") }

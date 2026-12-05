@@ -33,26 +33,24 @@ import dev.kuml.uml.ids.UmlIds
  * Available builders inside the lambda:
  *  - [instanceOf] (creates a [UmlInstanceSpecification]),
  *  - [UmlInstanceSpecificationBuilder.slot] (inside `instanceOf { … }`),
+ *  - [UmlInstanceSpecificationBuilder.value] (inside `instanceOf { … }`, value of the instance as a whole),
  *  - [link] (creates a binary [UmlLink] between two instances).
  *
  * Example:
  *
  * ```kotlin
- * val customer = classOf(name = "Customer") {
- *     attribute(name = "id",   type = "UUID")
- *     attribute(name = "name", type = "String")
- * }
+ * val customerClass = UmlClass(id = "Customer", name = "Customer")
+ * val orderClass = UmlClass(id = "Order", name = "Order")
  *
  * objectDiagram(name = "Order #42 snapshot") {
- *     val alice = instanceOf(classifier = customer, name = "alice") {
- *         slot(feature = "id",   value = literal("c0ffee42"))
+ *     val alice = instanceOf(classifier = customerClass, name = "alice") {
  *         slot(feature = "name", value = literal("Alice"))
  *     }
- *     val order = instanceOf(classifier = order, name = "order42") {
- *         slot(feature = "id",     value = literal("ord-42"))
+ *     val order42 = instanceOf(classifier = orderClass, name = "order42") {
  *         slot(feature = "amount", value = literal("19.95"))
  *     }
- *     link(from = alice, to = order, association = customerOrder)
+ *     instanceOf(classifier = orderClass, name = "total") { value(literal("19.95")) }
+ *     link(from = alice, to = order42, targetRole = "orders", navigable = true)
  * }
  * ```
  *
@@ -124,7 +122,7 @@ public class ObjectDiagramBuilder(
                 candidate = UmlIds.child(parentId = containerId, name = "${name.ifEmpty { "anon" }}@${classifier.name}"),
                 taken = takenIds,
             )
-        val builder = UmlInstanceSpecificationBuilder(classifier = classifier)
+        val builder = UmlInstanceSpecificationBuilder(classifier = classifier, instanceName = name)
         builder.apply(block)
         val instance =
             UmlInstanceSpecification(
@@ -133,6 +131,7 @@ public class ObjectDiagramBuilder(
                 classifierId = classifier.id,
                 classifierName = classifier.name,
                 slots = builder.buildSlots(),
+                specification = builder.buildSpecification(),
             )
         addNamedElement(instance)
         return instance
@@ -147,6 +146,8 @@ public class ObjectDiagramBuilder(
      *   bare link not derived from a named association.
      * @param sourceRole Optional role label rendered near the source end.
      * @param targetRole Optional role label rendered near the target end.
+     * @param navigable The end at [to] is navigable and gets an open arrowhead. Only the [to] end can be navigable;
+     *   for the opposite direction add a second link.
      */
     public fun link(
         from: UmlInstanceSpecification,
@@ -154,6 +155,7 @@ public class ObjectDiagramBuilder(
         association: UmlAssociation? = null,
         sourceRole: String? = null,
         targetRole: String? = null,
+        navigable: Boolean = false,
     ): UmlLink {
         val linkId =
             UmlIds.disambiguate(
@@ -168,6 +170,7 @@ public class ObjectDiagramBuilder(
                 targetInstanceId = to.id,
                 sourceRoleName = sourceRole,
                 targetRoleName = targetRole,
+                navigable = navigable,
             )
         addRelationship(link)
         return link
@@ -239,14 +242,24 @@ public class ObjectDiagramBuilder(
 }
 
 /**
- * Scope inside an `instanceOf(…) { }` block — only [slot] declarations are
- * permitted.
+ * Scope inside an `instanceOf(…) { }` block: [slot] declarations and at most one [value].
  */
 @KumlDsl
 public class UmlInstanceSpecificationBuilder internal constructor(
     private val classifier: UmlClassifier,
+    private val instanceName: String,
 ) {
     private val slots = mutableListOf<dev.kuml.uml.UmlSlot>()
+    private var specification: UmlInstanceValue? = null
+
+    /**
+     * Sets the value of the instance as a whole (drawn below the header, without a feature name). This is not the
+     * `value` parameter of [slot], which fills one feature. Allowed once per instance.
+     */
+    public fun value(value: UmlInstanceValue) {
+        check(specification == null) { "value(...) already set for instance '$instanceName'" }
+        specification = value
+    }
 
     /**
      * Adds a slot for a feature by *name*. The feature is looked up among the
@@ -288,6 +301,8 @@ public class UmlInstanceSpecificationBuilder internal constructor(
         }
 
     internal fun buildSlots(): List<dev.kuml.uml.UmlSlot> = slots.toList()
+
+    internal fun buildSpecification(): UmlInstanceValue? = specification
 }
 
 // ── Value helpers ────────────────────────────────────────────────────────────

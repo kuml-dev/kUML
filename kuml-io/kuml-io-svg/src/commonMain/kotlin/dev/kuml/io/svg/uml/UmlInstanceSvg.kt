@@ -9,8 +9,9 @@ import dev.kuml.uml.UmlInstanceSpecification
 import dev.kuml.uml.UmlInstanceValueFormat
 
 /**
- * Renders an [UmlInstanceSpecification] as a two-section rectangle:
+ * Renders an [UmlInstanceSpecification] as a rectangle:
  *  - Header: `name : ClassifierName`, underlined per UML 2.x convention.
+ *  - Instance value (optional): centred below the header, without a divider.
  *  - Slot compartment: one `feature = value` line per slot.
  *
  * Anonymous instances (empty [UmlInstanceSpecification.name]) render with a
@@ -55,8 +56,16 @@ internal fun renderUmlInstance(
                 ),
         ) { text(header) }
 
+        val specification = element.specification
+        if (specification != null) {
+            tag(
+                name = "text",
+                attrs = mapOf("class" to "kuml-body", "x" to fmt(w / 2f), "y" to "38", "text-anchor" to "middle"),
+            ) { text(UmlInstanceValueFormat.valueText(value = specification, instancesById = instancesById)) }
+        }
+
         if (element.slots.isNotEmpty()) {
-            var cy = 24f
+            var cy = if (specification != null) 46f else 24f
             tag(
                 name = "line",
                 attrs =

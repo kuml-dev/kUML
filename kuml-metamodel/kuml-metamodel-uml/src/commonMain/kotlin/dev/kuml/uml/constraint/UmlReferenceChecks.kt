@@ -33,22 +33,29 @@ object UmlReferenceChecks {
     /** Upper bound of findings per check; one summary finding replaces the rest. */
     const val MAX_FINDINGS: Int = 200
 
-    /** `KUML-UML-W001`: a slot refers to an instance that is not part of the diagram. */
+    /** `KUML-UML-W001`: a slot or the instance value refers to an instance that is not part of the diagram. */
     fun unresolvedInstanceRefs(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val instances: Map<String, UmlInstanceSpecification> = UmlInstanceValueFormat.instancesById(elements)
+
+        fun unresolved(
+            instance: UmlInstanceSpecification,
+            value: UmlInstanceValue?,
+            subject: String,
+        ): UmlReferenceFinding? {
+            val ref = value as? UmlInstanceValue.InstanceRef ?: return null
+            if (ref.instanceId in instances) return null
+            return UmlReferenceFinding(
+                code = UmlFindingCodes.UNRESOLVED_INSTANCE_REF,
+                subjectId = instance.id,
+                message = "$subject of instance '${instance.id}' refers to '${ref.instanceId}', which is not an instance of this diagram.",
+            )
+        }
         val findings =
             instances.values.flatMap { instance ->
-                instance.slots.mapNotNull { slot ->
-                    val ref = slot.value as? UmlInstanceValue.InstanceRef ?: return@mapNotNull null
-                    if (ref.instanceId in instances) return@mapNotNull null
-                    UmlReferenceFinding(
-                        code = UmlFindingCodes.UNRESOLVED_INSTANCE_REF,
-                        subjectId = instance.id,
-                        message =
-                            "slot '${slot.featureName}' of instance '${instance.id}' refers to '${ref.instanceId}', " +
-                                "which is not an instance of this diagram.",
-                    )
-                }
+                listOfNotNull(unresolved(instance = instance, value = instance.specification, subject = "specification")) +
+                    instance.slots.mapNotNull { slot ->
+                        unresolved(instance = instance, value = slot.value, subject = "slot '${slot.featureName}'")
+                    }
             }
         return capped(findings = findings, code = UmlFindingCodes.UNRESOLVED_INSTANCE_REF)
     }

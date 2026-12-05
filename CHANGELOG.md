@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance: instance values and navigable links (UML-0005, UML-0006)
+
+- New (UML-0005): `value(...)` inside `instanceOf { }` sets the value of an instance as a whole (`literal(...)`, `ref(...)` or `nullValue`); it is drawn centred below the header. A second call fails.
+- New (UML-0006): `link(from, to, navigable = true)` draws an open arrowhead at the `to` end; the target role name moves along the line past it. Only the `to` end can be navigable.
+- `KUML-UML-W001` now also reports an instance value that refers to no instance of the diagram.
+- Diagrams that use neither look the same as before; JSON without the new fields loads unchanged.
+- API: `UmlInstanceSpecification`, `UmlLink` and `ObjectDiagramBuilder.link` have a new last parameter with a default (source compatible, not binary compatible).
+- Not covered: LaTeX/TikZ shows only the instance name (no value, no arrowhead); XMI, code generators and the script interpreter ignore the new fields; the runtime widget keeps fixed box sizes, so a long value can overflow; a very long role name on a very short link can reach into the box at the other end.
+- Docs: the handbook example for object diagrams used calls that do not exist; it is replaced by examples that render.
+
 ### UML conformance: generalization sets and per-set arrowheads (UML-0001, UML-0002)
 
 **Visible change:** a horizontal class diagram (`LayoutFlow.Right` / `Left`) with a labelled generalization set gets a wider layer gap so that the label fits. Diagrams without generalization sets are unchanged.

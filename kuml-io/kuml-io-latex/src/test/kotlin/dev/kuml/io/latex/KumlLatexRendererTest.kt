@@ -17,6 +17,9 @@ import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlGeneralization
+import dev.kuml.uml.UmlInstanceSpecification
+import dev.kuml.uml.UmlInstanceValue
+import dev.kuml.uml.UmlLink
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlProperty
@@ -411,5 +414,44 @@ class KumlLatexRendererTest :
                 )
 
             tex shouldContain "\\begin{tikzpicture}[scale=0.500"
+        }
+
+        // UML-0005/0006: LaTeX output is not extended; it must keep working and draw no arrowhead for a navigable link.
+        "an object diagram with an instance value and a navigable link renders" {
+            val a =
+                UmlInstanceSpecification(
+                    id = "a",
+                    name = "first",
+                    classifierId = "Item",
+                    classifierName = "Item",
+                    specification = UmlInstanceValue.Literal("42"),
+                )
+            val b = UmlInstanceSpecification(id = "b", name = "second", classifierId = "Item", classifierName = "Item")
+
+            fun tex(navigable: Boolean): String {
+                val link = UmlLink(id = "l", associationId = "", sourceInstanceId = "a", targetInstanceId = "b", navigable = navigable)
+                val size = Size(width = 120f, height = 80f)
+                val layout =
+                    LayoutResult(
+                        engineId = LayoutEngineId("test"),
+                        seed = 1L,
+                        canvas = Size(width = 400f, height = 100f),
+                        nodes =
+                            mapOf(
+                                NodeId("a") to NodeLayout(bounds = Rect(origin = Point(x = 0f, y = 0f), size = size)),
+                                NodeId("b") to NodeLayout(bounds = Rect(origin = Point(x = 240f, y = 0f), size = size)),
+                            ),
+                        edges =
+                            mapOf(
+                                EdgeId("l") to EdgeRoute.Direct(source = Point(x = 120f, y = 40f), target = Point(x = 240f, y = 40f)),
+                            ),
+                        groups = emptyMap(),
+                    )
+                val diagram = KumlDiagram(name = "o", type = DiagramType.OBJECT, elements = listOf(a, b, link))
+                return KumlLatexRenderer.toLatex(diagram = diagram, layoutResult = layout)
+            }
+
+            tex(navigable = true) shouldContain "first"
+            tex(navigable = true) shouldBe tex(navigable = false)
         }
     })

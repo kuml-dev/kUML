@@ -167,4 +167,64 @@ class ObjectDiagramBuilderTest :
             cfg.showSlotCompartment shouldBe true
             cfg.showNullSlots shouldBe false
         }
+
+        test("value records a literal, a reference or an explicit null; without value the field is null") {
+            val (customer, _) = buildClasses()
+            val diagram =
+                objectDiagram(name = "snap") {
+                    val a = instanceOf(classifier = customer, name = "a") { value(literal("42")) }
+                    instanceOf(classifier = customer, name = "b") { value(ref(a)) }
+                    instanceOf(classifier = customer, name = "c") { value(nullValue) }
+                    instanceOf(classifier = customer, name = "d")
+                }
+            val instances = diagram.elements.filterIsInstance<UmlInstanceSpecification>()
+            instances.map { it.specification } shouldBe
+                listOf(UmlInstanceValue.Literal("42"), UmlInstanceValue.InstanceRef(instances[0].id), UmlInstanceValue.Null, null)
+        }
+
+        test("a second value is rejected, also for an anonymous instance") {
+            val (customer, _) = buildClasses()
+            for (instanceName in listOf("a", "")) {
+                val error =
+                    shouldThrow<IllegalStateException> {
+                        objectDiagram(name = "snap") {
+                            instanceOf(classifier = customer, name = instanceName) {
+                                value(literal("1"))
+                                value(literal("2"))
+                            }
+                        }
+                    }
+                error.message shouldBe "value(...) already set for instance '$instanceName'"
+            }
+        }
+
+        test("value and slots can be combined") {
+            val (customer, _) = buildClasses()
+            val diagram =
+                objectDiagram(name = "snap") {
+                    instanceOf(classifier = customer, name = "a") {
+                        value(literal("v"))
+                        slot(feature = "name", value = literal("n"))
+                    }
+                }
+            val a = diagram.elements.filterIsInstance<UmlInstanceSpecification>().single()
+            a.specification shouldBe UmlInstanceValue.Literal("v")
+            a.slots shouldHaveSize 1
+        }
+
+        test("link navigability defaults to false; opposite and self links have their own ids") {
+            val (customer, _) = buildClasses()
+            val diagram =
+                objectDiagram(name = "snap") {
+                    val a = instanceOf(classifier = customer, name = "a")
+                    val b = instanceOf(classifier = customer, name = "b")
+                    link(from = a, to = b)
+                    link(from = b, to = a, navigable = true)
+                    link(from = a, to = a, navigable = true)
+                }
+            val links = diagram.elements.filterIsInstance<UmlLink>()
+            links.map { it.navigable } shouldBe listOf(false, true, true)
+            links.map { it.id }.toSet() shouldHaveSize 3
+            links[2].sourceInstanceId shouldBe links[2].targetInstanceId
+        }
     })

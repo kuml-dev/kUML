@@ -3,6 +3,7 @@ package dev.kuml.uml
 import dev.kuml.core.model.KumlElement
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -84,5 +85,36 @@ class UmlSerializersModuleTest :
                 val decoded = json.decodeFromString<KumlElement>(text)
                 decoded shouldBe element
             }
+        }
+
+        test(name = "JSON written before instance values and navigable links still loads") {
+            val instance =
+                json.decodeFromString<KumlElement>(
+                    """{"@type":"dev.kuml.uml.UmlInstanceSpecification","id":"i","name":"i","classifierId":"c","classifierName":"c"}""",
+                )
+            (instance as UmlInstanceSpecification).specification shouldBe null
+            val link =
+                json.decodeFromString<KumlElement>(
+                    """{"@type":"dev.kuml.uml.UmlLink","id":"l","associationId":"","sourceInstanceId":"s","targetInstanceId":"t"}""",
+                )
+            (link as UmlLink).navigable shouldBe false
+        }
+
+        test(name = "instance values and navigability round-trip; defaults are not written") {
+            val values =
+                listOf(UmlInstanceValue.Literal("42"), UmlInstanceValue.InstanceRef("x"), UmlInstanceValue.Null)
+            values.forEach { value ->
+                val element: KumlElement =
+                    UmlInstanceSpecification(id = "i", name = "i", classifierId = "c", classifierName = "c", specification = value)
+                json.decodeFromString<KumlElement>(json.encodeToString(element)) shouldBe element
+            }
+            val link: KumlElement =
+                UmlLink(id = "l", associationId = "", sourceInstanceId = "s", targetInstanceId = "t", navigable = true)
+            json.decodeFromString<KumlElement>(json.encodeToString(link)) shouldBe link
+
+            val plainInstance: KumlElement = UmlInstanceSpecification(id = "i", name = "i", classifierId = "c", classifierName = "c")
+            val plainLink: KumlElement = UmlLink(id = "l", associationId = "", sourceInstanceId = "s", targetInstanceId = "t")
+            json.encodeToString(plainInstance) shouldNotContain "specification"
+            json.encodeToString(plainLink) shouldNotContain "navigable"
         }
     })

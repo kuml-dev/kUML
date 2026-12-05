@@ -440,10 +440,12 @@ public class UmlContentSizeProvider
                     "${i.name} : ${i.classifierName}"
                 }
             val slotLines = i.slots.map { UmlInstanceValueFormat.slotText(slot = it, instancesById = instancesById) }
+            val specLine = i.specification?.let { UmlInstanceValueFormat.valueText(value = it, instancesById = instancesById) }
             // Instance hat keine Stereotype-Zeile — Header ist nur der unterstrichene
-            // Klassifikator-Bezug.
-            val w = boxWidth(nameLine = nameLine, stereoLine = "", bodyLines = slotLines)
-            val h = boxHeight(hasStereo = false, attrs = i.slots.size, ops = 0)
+            // Klassifikator-Bezug. Der Instanzwert (falls vorhanden) steht als eigene Zeile darunter.
+            val w = boxWidth(nameLine = nameLine, stereoLine = "", bodyLines = listOfNotNull(specLine) + slotLines)
+            val extra = if (specLine != null) INSTANCE_SPEC_LINE_H else 0f
+            val h = boxHeight(hasStereo = false, attrs = i.slots.size, ops = 0, extra = extra)
             val (wExtra, hExtra) = connectionPuffer(i.id)
             return Size(width = w + wExtra, height = h + hExtra)
         }
@@ -818,6 +820,7 @@ public class UmlContentSizeProvider
             hasStereo: Boolean,
             attrs: Int,
             ops: Int,
+            extra: Float = 0f,
         ): Float {
             val hasCompartments = attrs > 0 || ops > 0
             val attrCompartment = if (attrs > 0) DIVIDER_GAP + attrs * FEATURE_LINE_H else 0f
@@ -827,7 +830,8 @@ public class UmlContentSizeProvider
                     NAME_LINE_H +
                     (if (hasCompartments) 0f else 0f) +
                     attrCompartment + opsCompartment +
-                    BOX_BOTTOM_PAD
+                    BOX_BOTTOM_PAD +
+                    extra
             return maxOf(h, DEFAULT_H)
         }
 
@@ -847,6 +851,9 @@ public class UmlContentSizeProvider
             public const val FEATURE_LINE_H: Float = 13f
             public const val DIVIDER_GAP: Float = 14f
             public const val BOX_BOTTOM_PAD: Float = 12f
+
+            /** Height of the instance value line of an object box. */
+            public const val INSTANCE_SPEC_LINE_H: Float = 22f
 
             /** Component-glyph header reserve (two stacked 6px rects + top padding). */
             public const val COMP_HEADER_H: Float = 4f

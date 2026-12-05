@@ -16,6 +16,7 @@ import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
 import dev.kuml.layout.bridge.label.PlacedLabel
+import dev.kuml.layout.bridge.port.PortEdgeClamp
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.uml.AggregationKind
 import dev.kuml.uml.Stereotypable
@@ -682,7 +683,7 @@ private fun renderEdgeLabel(
 }
 
 /**
- * UML Link — solid line, no arrowhead. Object-diagram instances of an
+ * UML Link — solid line, without an arrowhead unless navigable. Object-diagram instances of an
  * association. Optional `sourceRole` / `targetRole` labels appear near the
  * respective endpoints. If neither role is set, the link is unlabelled.
  *
@@ -692,6 +693,9 @@ private fun renderEdgeLabel(
  * linked from multiple line-item instances). [sourceStackIndex] /
  * [targetStackIndex] apply the identical along-edge fan-out; see
  * [renderUmlAssociation]'s KDoc for the full rationale.
+ *
+ * A [UmlLink.navigable] link has an open arrowhead at its target end; its target role label is moved along
+ * the edge past the arrowhead.
  */
 internal fun renderUmlLink(
     rel: UmlLink,
@@ -703,6 +707,10 @@ internal fun renderUmlLink(
 ) {
     val (tag, attrs) = EdgePathBuilder.build(route)
     builder.tag(name = tag, attrs = attrs + mapOf("class" to "kuml-edge"))
+    if (rel.navigable) {
+        val (arrowFrom, arrowTip) = route.arrowDirection()
+        renderInlineArrow(from = arrowFrom, tip = arrowTip, style = ArrowStyle.OPEN, theme = theme, builder = builder)
+    }
 
     val labels =
         umlLinkRoleLabels(rel = rel, route = route, sourceStackIndex = sourceStackIndex, targetStackIndex = targetStackIndex)
@@ -719,7 +727,7 @@ internal class UmlLinkRoleLabel(
 ) {
     /** Font-independent estimate of the area the text covers, matching the sizes of the association label planner. */
     fun estimatedRect(): Rect {
-        val width = text.length * LINK_LABEL_CHAR_PX + LINK_LABEL_PAD_PX
+        val width = linkLabelWidth(text)
         return Rect(
             origin = Point(x = x - width / 2f, y = y - LINK_LABEL_ASCENT_PX),
             size = Size(width = width, height = LINK_LABEL_HEIGHT_PX),
@@ -731,6 +739,8 @@ private const val LINK_LABEL_CHAR_PX = 6f
 private const val LINK_LABEL_PAD_PX = 6f
 private const val LINK_LABEL_ASCENT_PX = 10f
 private const val LINK_LABEL_HEIGHT_PX = 13f
+
+private fun linkLabelWidth(text: String): Float = text.length * LINK_LABEL_CHAR_PX + LINK_LABEL_PAD_PX
 
 /** Positions of the role names of [rel]; shared by [renderUmlLink] and the canvas fit of the renderer (UML-0004). */
 internal fun umlLinkRoleLabels(
@@ -765,7 +775,15 @@ internal fun umlLinkRoleLabels(
 
     rel.targetRoleName?.let { label ->
         val (tx, ty) = EdgeLabelGeometry.targetSegmentTangent(route)
-        val m = margin + tgtStep
+        // The label is centred on its x position: past the arrowhead it also needs half its width along the edge.
+        val base =
+            if (rel.navigable) {
+                val head = PortEdgeClamp.ARROW_LEN_PX
+                maxOf(margin + head, head + abs(tx) * linkLabelWidth(label) / 2f)
+            } else {
+                margin
+            }
+        val m = base + tgtStep
         labels +=
             UmlLinkRoleLabel(
                 text = label,

@@ -624,25 +624,63 @@ LaTeX/TikZ output draws notes for UML, SysML 2, C4, BPMN, Service Blueprint and 
 
 == Object diagrams
 
-Object diagrams show concrete instances. Use them for examples and snapshots.
+Object diagrams show concrete instances. Use them for examples and snapshots. `instanceOf` creates an instance of a
+classifier, `slot(feature = ..., value = ...)` fills one feature, and `link(from, to)` connects two instances.
+Classifiers are plain `dev.kuml.uml.UmlClass` values, because `classOf` is not allowed inside `objectDiagram`.
 
 [source,kotlin]
 ----
-objectDiagram(name = "Order #42") {
-    val order = objectOf(name = "order42", classifier = "Order") {
-        slot(name = "status", value = "CONFIRMED")
-        slot(name = "total", value = "99.50")
+val orderClass = dev.kuml.uml.UmlClass(id = "Order", name = "Order")
+val itemClass = dev.kuml.uml.UmlClass(id = "OrderItem", name = "OrderItem")
+
+objectDiagram(name = "Order 42") {
+    val order = instanceOf(classifier = orderClass, name = "order42") {
+        slot(feature = "status", value = literal("CONFIRMED"))
+        slot(feature = "total", value = literal("99.50"))
     }
-    val item1 = objectOf(name = "item1", classifier = "OrderItem")
-    val item2 = objectOf(name = "item2", classifier = "OrderItem")
-    link(source = order, target = item1)
-    link(source = order, target = item2)
+    val item1 = instanceOf(classifier = itemClass, name = "item1")
+    val item2 = instanceOf(classifier = itemClass, name = "item2")
+    link(from = order, to = item1)
+    link(from = order, to = item2)
 }
 ----
 
-A slot can refer to another instance: `slot(feature = "content", value = ref(first))`. The box shows the name of that
-instance (`content = first`), or `:Classifier` for an anonymous one. A reference to an instance that is not part of the
+=== Instance values and navigable links
+
+`value(...)` sets the value of an instance as a whole. It is drawn centred below the header, without a feature name,
+and may be set once per instance. It is not the same as the `value` parameter of `slot`. It takes the same values as a
+slot: `literal(...)`, `ref(instance)` or `nullValue` (drawn as `null`). Without `value(...)` nothing is drawn.
+
+`link(from, to, navigable = true)` draws an open arrowhead at the `to` end. Only that end can be navigable; for the
+opposite direction add a second link.
+
+[source,kotlin]
+----
+val nodeClass = dev.kuml.uml.UmlClass(id = "Node", name = "Node")
+val numberClass = dev.kuml.uml.UmlClass(id = "Integer", name = "Integer")
+
+objectDiagram(name = "Two linked nodes") {
+    layout { direction = Right }
+    val count = instanceOf(classifier = numberClass, name = "count") { value(literal(2)) }
+    val head = instanceOf(classifier = nodeClass, name = "head") {
+        slot(feature = "size", value = ref(count))
+    }
+    val tail = instanceOf(classifier = nodeClass, name = "tail")
+    link(from = head, to = tail, targetRole = "next", navigable = true)
+    link(from = tail, to = head, targetRole = "previous", navigable = true)
+}
+----
+
+A slot or an instance value can refer to another instance: `value = ref(count)`. The box shows the name of that
+instance (`size = count`), or `:Classifier` for an anonymous one. A reference to an instance that is not part of the
 diagram shows the raw ID and is reported as `KUML-UML-W001`.
+
+Limits:
+
+* LaTeX/TikZ output shows only the instance name: no instance value and no arrowhead.
+* XMI export, the code generators and the script interpreter do not handle instance values or link navigability.
+* The runtime widget keeps fixed box sizes, so a long value can overflow its box.
+* A very long role name on a very short link can reach into the box at the other end.
 
 == Component diagrams
 

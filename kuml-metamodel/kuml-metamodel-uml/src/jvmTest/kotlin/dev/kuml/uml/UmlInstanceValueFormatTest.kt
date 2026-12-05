@@ -59,4 +59,23 @@ class UmlInstanceValueFormatTest :
             val holder = instance(id = "h", name = "h", slots = List(UmlReferenceChecks.MAX_FINDINGS + 5) { ref("missing$it") })
             UmlReferenceChecks.unresolvedInstanceRefs(listOf(holder)) shouldHaveSize UmlReferenceChecks.MAX_FINDINGS + 1
         }
+
+        test("a dangling instance value is reported, a valid one (also in a package) is not") {
+            val dangling = instance(id = "h", name = "h").copy(specification = UmlInstanceValue.InstanceRef("missing"))
+            val finding = UmlReferenceChecks.unresolvedInstanceRefs(listOf(dangling)).single()
+            finding.code shouldBe UmlFindingCodes.UNRESOLVED_INSTANCE_REF
+            finding.subjectId shouldBe "h"
+            finding.message shouldBe "specification of instance 'h' refers to 'missing', which is not an instance of this diagram."
+
+            val valid = instance(id = "h", name = "h").copy(specification = UmlInstanceValue.InstanceRef("deep@Item"))
+            val pkg = UmlPackage(id = "p", name = "p", members = listOf(nested))
+            UmlReferenceChecks.unresolvedInstanceRefs(listOf(valid, pkg)) shouldHaveSize 0
+        }
+
+        test("a dangling value and a dangling slot are two findings") {
+            val both =
+                instance(id = "h", name = "h", slots = listOf(ref("gone")))
+                    .copy(specification = UmlInstanceValue.InstanceRef("missing"))
+            UmlReferenceChecks.unresolvedInstanceRefs(listOf(both)) shouldHaveSize 2
+        }
     })

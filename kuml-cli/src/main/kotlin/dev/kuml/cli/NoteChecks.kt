@@ -247,7 +247,7 @@ public object NoteChecks {
         }
 
     /**
-     * `KUML-UML-W001`: a slot refers to no instance of the diagram. `KUML-UML-W002`: a connector is not drawn.
+     * `KUML-UML-W001`: a slot or instance value refers to no instance of the diagram. `KUML-UML-W002`: a connector is not drawn.
      * `KUML-UML-W003` to `W007`: generalization set findings (see [GeneralizationSetChecks]).
      */
     private fun umlFindings(extracted: ExtractedDiagram): List<Finding> {

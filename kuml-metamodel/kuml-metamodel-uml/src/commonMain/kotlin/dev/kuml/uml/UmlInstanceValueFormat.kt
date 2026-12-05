@@ -3,7 +3,7 @@ package dev.kuml.uml
 import dev.kuml.core.model.KumlElement
 
 /**
- * Text of a slot as drawn in an object box. Shared by the SVG renderer and the size estimate, so the box
+ * Text of a slot or instance value as drawn in an object box. Shared by the SVG renderer and the size estimate, so the box
  * is measured with exactly the text it shows.
  */
 object UmlInstanceValueFormat {
