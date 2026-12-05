@@ -639,6 +639,7 @@ public object InterpreterUmlModelDslPrinter {
             parts += "multiplicity(${quote(multiplicityString(end.multiplicity))})"
         }
         if (!end.navigable) parts += "navigable = false"
+        if (end.ownedByClassifier) parts += "ownedByClassifier = true"
         end.role?.let { parts += "role = ${quote(it)}" }
         return if (parts.isEmpty()) null else parts.joinToString("; ")
     }

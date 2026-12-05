@@ -4,14 +4,20 @@ import com.github.ajalt.clikt.testing.test
 import dev.kuml.cli.validate.StructuralValidator
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
+import dev.kuml.core.model.KumlElement
 import dev.kuml.uml.AggregationKind
 import dev.kuml.uml.AppliedStereotype
 import dev.kuml.uml.TagValue
+import dev.kuml.uml.UmlArtifact
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlComponent
+import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlGeneralization
+import dev.kuml.uml.UmlNode
+import dev.kuml.uml.UmlPackage
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
@@ -329,5 +335,59 @@ class StructuralValidatorTest :
             // which has "violations" as an array — key exists
             result.output shouldContain "\"violations\""
             result.statusCode shouldBe 0
+        }
+
+        // ── UML-0019: nested elements are known targets ───────────────────────
+
+        fun dangling(vararg elements: KumlElement): List<String> =
+            StructuralValidator
+                .validate(KumlDiagram(name = "Test", type = DiagramType.CLASS, elements = elements.toList()))
+                .filter { it.id == "DANGLING_REFERENCE" }
+                .map { it.message }
+
+        fun assoc(
+            source: String,
+            target: String,
+        ) = UmlAssociation(
+            id = "assoc-$source-$target",
+            ends = listOf(UmlAssociationEnd(typeId = source), UmlAssociationEnd(typeId = target)),
+        )
+
+        val classA = UmlClass(id = "a", name = "A")
+        val classB = UmlClass(id = "b", name = "B")
+
+        test("associations to classes inside a package are not dangling") {
+            dangling(UmlPackage(id = "p", name = "p", members = listOf(classA, classB)), assoc("a", "b")).shouldBeEmpty()
+        }
+
+        test("classes three packages deep are known") {
+            val deep =
+                UmlPackage(
+                    id = "p1",
+                    name = "p1",
+                    members =
+                        listOf(
+                            UmlPackage(
+                                id = "p2",
+                                name = "p2",
+                                members = listOf(UmlPackage(id = "p3", name = "p3", members = listOf(classA))),
+                            ),
+                        ),
+                )
+            dangling(deep, classB, assoc("a", "b")).shouldBeEmpty()
+        }
+
+        test("a real unknown reference inside and beside packages is still reported") {
+            dangling(
+                UmlPackage(id = "p", name = "p", members = listOf(classA)),
+                assoc("a", "missing"),
+            ) shouldBe listOf("Association 'assoc-a-missing' references unknown type 'missing'.")
+        }
+
+        test("a dependency on a nested artifact or component is known") {
+            val node = UmlNode(id = "n", name = "n", artifacts = listOf(UmlArtifact(id = "jar", name = "app.jar")))
+            val component =
+                UmlComponent(id = "outer", name = "Outer", nestedComponents = listOf(UmlComponent(id = "inner", name = "Inner")))
+            dangling(node, component, UmlDependency(id = "d", clientId = "inner", supplierId = "jar")).shouldBeEmpty()
         }
     })

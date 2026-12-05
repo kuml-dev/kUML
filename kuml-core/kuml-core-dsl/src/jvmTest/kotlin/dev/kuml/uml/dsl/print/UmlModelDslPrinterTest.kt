@@ -349,14 +349,14 @@ class UmlModelDslPrinterTest :
                     aggregation = AggregationKind.COMPOSITE,
                     ends =
                         listOf(
-                            UmlAssociationEnd(typeId = "kt:Customer", navigable = false),
+                            UmlAssociationEnd(typeId = "kt:Customer", navigable = false, ownedByClassifier = true),
                             UmlAssociationEnd(typeId = "kt:Order", role = "orders", multiplicity = Multiplicity(lower = 0, upper = null)),
                         ),
                 )
             val out = UmlModelDslPrinter.print(makeModel(listOf(a, b, assoc)))
             out shouldContain "name = \"places\""
             out shouldContain "aggregation = AggregationKind.COMPOSITE"
-            out shouldContain "source { navigable = false }"
+            out shouldContain "source { navigable = false; ownedByClassifier = true }"
             out shouldContain "target { multiplicity(\"0..*\"); role = \"orders\" }"
         }
 

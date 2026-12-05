@@ -595,6 +595,7 @@ internal object DslInterpreter {
                     when (s.property) {
                         "role" -> end.role = asString(e = s.value, line = s.line)
                         "navigable" -> end.navigable = asBool(e = s.value, line = s.line)
+                        "ownedByClassifier" -> end.ownedByClassifier = asBool(e = s.value, line = s.line)
                         else -> throw DslInterpretException(message = "Unknown association-end property '${s.property}'", line = s.line)
                     }
                 is DslCallStatement -> {

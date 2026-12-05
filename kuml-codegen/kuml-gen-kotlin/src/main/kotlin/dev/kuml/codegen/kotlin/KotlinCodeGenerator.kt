@@ -10,6 +10,7 @@ import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.Visibility
+import dev.kuml.uml.withOwnedEndAttributes
 import java.io.File
 
 /**
@@ -23,6 +24,8 @@ import java.io.File
  * Relationships:
  * - [UmlGeneralization] → `: SuperClass()` / `: SuperInterface`
  * - [UmlInterfaceRealization] → `: Interface`
+ *
+ * Association ends owned by a class ([dev.kuml.uml.UmlAssociationEnd.ownedByClassifier]) become properties of it.
  *
  * Multiplicity:
  * - `(1,1)` → `TypeName`
@@ -72,7 +75,12 @@ public class KotlinCodeGenerator : KumlCodeGenerator {
                 when (element) {
                     is UmlClass ->
                         element.name to
-                            generateClass(cls = element, packageName = packageName, parents = classParents[element.id] ?: emptyList())
+                            generateClass(
+                                cls = element.withOwnedEndAttributes(diagram.elements),
+                                packageName = packageName,
+                                parents =
+                                    classParents[element.id] ?: emptyList(),
+                            )
                     is UmlInterface ->
                         element.name to
                             generateInterface(iface = element, packageName = packageName, parents = classParents[element.id] ?: emptyList())

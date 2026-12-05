@@ -29,6 +29,7 @@ import kotlin.math.sin
  * UML Association — solid line with an open arrowhead.
  *
  * Optional [UmlAssociation.name] is rendered as a label near the midpoint.
+ * The association-end ownership dot (`ownedByClassifier`) is not drawn by this renderer.
  */
 @Composable
 internal fun AssociationEdge(

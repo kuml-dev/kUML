@@ -208,6 +208,7 @@ public class UmlToJpaTransformer : KumlTransformer<KumlDiagram, List<GeneratedFi
 
         for (assoc in associations) {
             if (assoc.ends.size != 2) continue
+            // UmlAssociationEnd.ownedByClassifier is not needed here: fields are derived from the association itself.
             val sourceEnd = assoc.ends[0]
             val targetEnd = assoc.ends[1]
 

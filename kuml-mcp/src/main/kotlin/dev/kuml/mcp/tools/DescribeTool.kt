@@ -6,6 +6,8 @@ import dev.kuml.mcp.McpContent
 import dev.kuml.mcp.McpScriptEvaluator
 import dev.kuml.mcp.McpToolDescriptor
 import dev.kuml.uml.UmlAssociation
+import dev.kuml.uml.UmlAssociationClass
+import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
@@ -112,6 +114,7 @@ public object DescribeTool : McpTool {
                 val target = element.ends.lastOrNull()?.typeId ?: "?"
                 sb.appendLine("  source: $source  →  target: $target")
                 sb.appendLine("  aggregation: ${element.aggregation}")
+                appendOwnership(sb = sb, ends = element.ends)
             }
             is UmlGeneralization -> {
                 sb.appendLine("Generalization: ${element.id}")
@@ -120,9 +123,26 @@ public object DescribeTool : McpTool {
             else -> {
                 sb.appendLine("${element::class.simpleName}: id=${element.id}")
                 sb.appendLine("  (no detailed description available for this element type)")
+                if (element is UmlAssociationClass) appendOwnership(sb = sb, ends = element.ends)
             }
         }
 
         return listOf(McpContent(type = "text", text = sb.toString().trimEnd()))
+    }
+
+    /** One line per classifier-owned association end; nothing when no end carries the flag. */
+    private fun appendOwnership(
+        sb: StringBuilder,
+        ends: List<UmlAssociationEnd>,
+    ) {
+        if (ends.size != 2) return
+        ends.forEachIndexed { i, end ->
+            if (end.ownedByClassifier) {
+                val side = if (i == 0) "source" else "target"
+                sb.appendLine(
+                    "  $side end (typed ${end.typeId}): owned by ${ends[1 - i].typeId} (ownership dot at ${end.typeId})",
+                )
+            }
+        }
     }
 }

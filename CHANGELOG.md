@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance: association-end ownership, nested references, layout warnings (UML-0015, UML-0019, UML-0020)
+
+- New (UML-0015): `source { ownedByClassifier = true }` / `target { ownedByClassifier = true }` draws the ownership dot at that end (its property belongs to the classifier at the opposite end). SVG/PNG and LaTeX/TikZ draw it, `kuml.describe` names it, the DSL printers keep it. Without the flag pictures are unchanged and the field is omitted from JSON.
+- **Visible change (XMI):** classifier-owned ends are exported as attributes of the opposite classifier. On import (also of models from other tools) classifier-owned ends of binary associations get the dot and no longer appear additionally as attributes. They stay attributes as well when the association end cannot hold everything: the type is not an imported class, interface or enumeration, or the property is non-public, static, read-only or has a default.
+- Kotlin and Java generators and the REST (OpenAPI) transformation emit classifier-owned ends as fields of the owning class (an attribute of the same name wins; an end without a role is named after its type). This also applies to ends flagged in the DSL.
+- Fixed (UML-0019): `validate` and the AI patch checks no longer report `DANGLING_REFERENCE` for elements nested in packages, components or deployment nodes; `validate` now also checks the ends of association classes declared inside packages.
+- Fixed (UML-0020): `KUML-LAYOUT-W001` no longer names the automatic `wrapColumns` of wide class diagrams.
+- API: `UmlAssociationEnd` has a new last parameter with a default (source compatible, not binary compatible).
+- Not covered: LaTeX shows no dot on association classes; the Kuiver renderer draws no dot; the other code generators (including the TypeScript and C# example plugins) do not turn owned ends into fields; Kotlin and Java emit no interface properties; the UML-to-ERM merge treats declarations that differ only in ownership as the same (the first wins); AI patch tools cannot set the flag; `navigable` is not derived from it and there is no new validation rule. XMI loses `navigable = false` on a classifier-owned end. On a self-association, diamond, dot and arrowhead together reach past the first corner of the loop. Duplicate-ID, inheritance-cycle and stereotype checks still look at top-level elements only.
+
 ### UML conformance: instance values and navigable links (UML-0005, UML-0006)
 
 - New (UML-0005): `value(...)` inside `instanceOf { }` sets the value of an instance as a whole (`literal(...)`, `ref(...)` or `nullValue`); it is drawn centred below the header. A second call fails.

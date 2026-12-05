@@ -8,6 +8,7 @@ import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.Visibility
+import dev.kuml.uml.withOwnedEndAttributes
 import java.io.File
 
 /**
@@ -19,6 +20,8 @@ import java.io.File
  *
  * Schreibt für jede `UmlClass`/`UmlInterface`/`UmlEnumeration` eine `.java`-
  * Datei in eine echte Paket-Verzeichnisstruktur (`outputDir/com/example/User.java`).
+ *
+ * Klasseneigene Assoziationsenden (`ownedByClassifier`) werden zu Feldern der besitzenden Klasse.
  *
  * Stereotyp-aware: JavaEE-Stereotypen werden als JPA-Annotations ausgegeben.
  * `«Transient»`/`«Internal»` schließen Properties aus.
@@ -43,7 +46,13 @@ public class JavaCodeGenerator : KumlCodeGenerator {
         for (element in diagram.elements) {
             val file: File? =
                 when (element) {
-                    is UmlClass -> renderClass(cls = element, packageDir = packageDir, pkg = pkg, style = style)
+                    is UmlClass ->
+                        renderClass(
+                            cls = element.withOwnedEndAttributes(diagram.elements),
+                            packageDir = packageDir,
+                            pkg = pkg,
+                            style = style,
+                        )
                     is UmlInterface -> renderInterface(iface = element, packageDir = packageDir, pkg = pkg)
                     is UmlEnumeration -> renderEnum(en = element, packageDir = packageDir, pkg = pkg)
                     else -> null

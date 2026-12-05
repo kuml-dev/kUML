@@ -319,6 +319,8 @@ public object LayoutSpecRunner {
                 spec = effective,
                 kind = SpecDiagramKind.UML_CLASS,
                 diagramName = diagramName,
+                // KUML-LAYOUT-W001 reports what the author set, not the automatic wrapColumns.
+                reportSpec = spec,
             )
         var result = restoreGeneralizations(result = outcome.result, original = engineGraph)
         val columns = effective?.wrapColumns?.takeIf { it in 1..LayoutLimits.WRAP_COLUMNS_MAX }
@@ -425,12 +427,13 @@ public object LayoutSpecRunner {
         kind: SpecDiagramKind,
         diagramName: String?,
         clearanceGate: Boolean = true,
+        reportSpec: LayoutSpec? = spec,
     ): SpecLayoutOutcome {
         val findings = mutableListOf<LayoutSpecFinding>()
         val scope = if (kind in LayoutEffectMatrix.honouredInSelfContainedCompound) CompoundLayerScope.of(graph) else null
         findings +=
             noEffectFindings(
-                spec = spec,
+                spec = reportSpec,
                 kind = kind,
                 diagramName = diagramName,
                 compoundMembers = hasCompoundMembers(graph),

@@ -470,6 +470,35 @@ class InterpreterPrinterRoundTripTest :
             val reparsed = reparse(printed)
             reparsed shouldNotBe original
         }
+
+        "association end ownership round-trips and false is not printed" {
+            val original =
+                classDiagram(name = "D") {
+                    val a = classOf(name = "A")
+                    val b = classOf(name = "B")
+                    association(source = a, target = b) {
+                        target { ownedByClassifier = true }
+                    }
+                }
+
+            val printed = InterpreterUmlModelDslPrinter.print(original)
+            printed shouldContain "target { ownedByClassifier = true }"
+            printed.contains("ownedByClassifier = false") shouldBe false
+            reparse(printed) shouldBe original
+        }
+
+        "association class end ownership round-trips" {
+            val original =
+                classDiagram(name = "D") {
+                    val a = classOf(name = "A")
+                    val b = classOf(name = "B")
+                    associationClass(name = "Link", source = a, target = b) {
+                        source { ownedByClassifier = true }
+                    }
+                }
+
+            reparse(InterpreterUmlModelDslPrinter.print(original)) shouldBe original
+        }
     })
 
 /** Small helper so the stereotype-leak test above reads as a single assertion. */

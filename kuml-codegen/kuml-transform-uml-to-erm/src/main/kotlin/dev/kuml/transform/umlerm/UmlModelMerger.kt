@@ -446,7 +446,11 @@ public object UmlModelMerger {
                     .sortedWith(compareBy({ it.first }, { it.second })),
         )
 
-    /** Everything besides the signature that distinguishes two declarations of the same association. */
+    /**
+     * Everything besides the signature that distinguishes two declarations of the same association.
+     * `ownedByClassifier` is deliberately not part of it: declarations that differ only in end ownership
+     * map to the same foreign keys, so they must not be generated twice (the first declaration wins).
+     */
     private fun UmlAssociation.detailKey(): List<Any?> =
         listOf(name, aggregation, appliedStereotypes.map { it.toString() }.sorted()) +
             ends

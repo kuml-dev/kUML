@@ -6,6 +6,7 @@ import dev.kuml.uml.AggregationKind
 import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.ParameterDirection
 import dev.kuml.uml.UmlAssociation
+import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlEnumeration
@@ -228,24 +229,58 @@ public class UmlToEmfConverter {
             emfAssoc.name = assoc.name
         }
 
-        // Create ends manually to have full control over aggregation + navigability
-        val emfEnd0 =
-            if (end0.navigable) {
-                emfAssoc.createNavigableOwnedEnd(end0.role ?: "", type0)
-            } else {
-                emfAssoc.createOwnedEnd(end0.role ?: "", type0)
-            }
+        // Create ends one after the other (0, then 1) so that memberEnds keeps the kUML end order.
+        val emfEnd0 = createEnd(association = emfAssoc, end = end0, type = type0, opposite = type1)
         emfEnd0.aggregation = if (assoc.aggregation != AggregationKind.NONE) emfAggregation else EmfAggregationKind.NONE_LITERAL
         applyMultiplicity(elem = emfEnd0, mult = end0.multiplicity)
 
-        val emfEnd1 =
-            if (end1.navigable) {
-                emfAssoc.createNavigableOwnedEnd(end1.role ?: "", type1)
-            } else {
-                emfAssoc.createOwnedEnd(end1.role ?: "", type1)
-            }
+        val emfEnd1 = createEnd(association = emfAssoc, end = end1, type = type1, opposite = type0)
         emfEnd1.aggregation = EmfAggregationKind.NONE_LITERAL
         applyMultiplicity(elem = emfEnd1, mult = end1.multiplicity)
+    }
+
+    /**
+     * Creates the member end typed [type]. With [UmlAssociationEnd.ownedByClassifier] the property is an
+     * attribute of the [opposite] classifier (in UML such an end is always navigable, so `navigable = false`
+     * cannot be expressed); otherwise it is owned by the association. Classes, interfaces and data types
+     * (including enumerations) can own attributes; any other opposite type keeps the end on the association.
+     */
+    private fun createEnd(
+        association: org.eclipse.uml2.uml.Association,
+        end: UmlAssociationEnd,
+        type: Type,
+        opposite: Type,
+    ): Property {
+        val name = end.role ?: ""
+        if (end.ownedByClassifier) {
+            // A class may also list this property as an attribute (e.g. imported with a private visibility):
+            // turn that attribute into the end instead of creating a second property of the same name.
+            val declared =
+                (opposite as? org.eclipse.uml2.uml.Classifier)
+                    ?.attributes
+                    ?.firstOrNull { it.association == null && it.name == name && it.type?.name == type.name }
+            if (declared != null) {
+                declared.type = type
+                declared.association = association
+                return declared
+            }
+            val attribute =
+                when (opposite) {
+                    is EmfClass -> opposite.createOwnedAttribute(name, type)
+                    is EmfInterface -> opposite.createOwnedAttribute(name, type)
+                    is org.eclipse.uml2.uml.DataType -> opposite.createOwnedAttribute(name, type)
+                    else -> null
+                }
+            if (attribute != null) {
+                attribute.association = association
+                return attribute
+            }
+        }
+        return if (end.navigable) {
+            association.createNavigableOwnedEnd(name, type)
+        } else {
+            association.createOwnedEnd(name, type)
+        }
     }
 
     private fun convertGeneralization(

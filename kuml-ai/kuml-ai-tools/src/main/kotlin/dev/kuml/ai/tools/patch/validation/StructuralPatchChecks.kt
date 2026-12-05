@@ -5,10 +5,14 @@ package dev.kuml.ai.tools.patch.validation
 // Reference: kuml-cli/src/main/kotlin/dev/kuml/cli/validate/StructuralValidator.kt
 
 import dev.kuml.ai.tools.context.AnyKumlModel
+import dev.kuml.core.model.KumlElement
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlCommunicationPath
+import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlGeneralization
+import dev.kuml.uml.UmlNode
+import dev.kuml.uml.UmlPackage
 
 /**
  * Structural integrity checks for a patched [AnyKumlModel]. This is a clone of the
@@ -40,7 +44,11 @@ internal object StructuralPatchChecks {
                 errors +=
                     checkDuplicateIds(knownIds = allElementIds, allIds = model.elements.map { it.id } + model.relationships.map { it.id })
                 errors += checkCircularInheritance(model.relationships.filterIsInstance<UmlGeneralization>())
-                val (danglingErrors, danglingWarnings) = checkDanglingReferences(model = model, knownIds = allElementIds)
+                val (danglingErrors, danglingWarnings) =
+                    checkDanglingReferences(
+                        model = model,
+                        knownIds = allElementIds + nestedIds(model.elements),
+                    )
                 // Per V2.0.31: dangling references are warnings, not errors
                 warnings.addAll(danglingWarnings)
                 errors.addAll(danglingErrors.filter { it.code != "DANGLING_REFERENCE" })
@@ -59,6 +67,29 @@ internal object StructuralPatchChecks {
         }
 
         return errors
+    }
+
+    /**
+     * IDs of [roots] and everything nested in packages, components and deployment nodes. Iterative, so deeply
+     * nested models cannot overflow the stack. Used only by the dangling-reference check.
+     */
+    private fun nestedIds(roots: List<KumlElement>): Set<String> {
+        val ids = mutableSetOf<String>()
+        val pending = ArrayDeque<KumlElement>(roots)
+        while (pending.isNotEmpty()) {
+            val element = pending.removeLast()
+            ids += element.id
+            when (element) {
+                is UmlPackage -> pending.addAll(element.members)
+                is UmlComponent -> pending.addAll(element.nestedComponents)
+                is UmlNode -> {
+                    pending.addAll(element.children)
+                    pending.addAll(element.artifacts)
+                }
+                else -> {}
+            }
+        }
+        return ids
     }
 
     // ── Check 1: Duplicate IDs ────────────────────────────────────────────────

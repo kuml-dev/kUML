@@ -53,6 +53,30 @@ internal object UmlEdgeLatexRenderer {
     /** Open arrowhead (chevron) marking the single navigable end. */
     internal const val OPEN_HEAD = "Straight Barb[length=${OPEN_HEAD_LENGTH_PT}pt, width=10pt]"
 
+    /** Diameter in pt of the association-end ownership dot. */
+    internal const val OWNED_DOT_LENGTH_PT = 6
+
+    /** Space in pt between the ownership dot and a neighbouring tip on the same end. */
+    internal const val OWNED_DOT_GAP_PT = 2
+
+    /** Filled ownership dot (UML 2.5.1), drawn at the end owned by the opposite classifier. */
+    internal const val OWNED_DOT = "Circle[length=${OWNED_DOT_LENGTH_PT}pt, width=${OWNED_DOT_LENGTH_PT}pt]"
+
+    /** Length along the line of [end], including the ownership dot and its gap when [owned]. */
+    fun endLength(
+        end: UmlLineEnd,
+        owned: Boolean,
+    ): Float {
+        if (!owned) return end.lengthPt
+        val gaps =
+            when (end) {
+                UmlLineEnd.NONE -> 0
+                UmlLineEnd.OPEN_HEAD, UmlLineEnd.DIAMOND -> 1
+                UmlLineEnd.DIAMOND_AND_OPEN_HEAD -> 2
+            }
+        return end.lengthPt + OWNED_DOT_LENGTH_PT + gaps * OWNED_DOT_GAP_PT
+    }
+
     /** What is drawn at one end of an association line, with the length it occupies along the line. */
     internal enum class UmlLineEnd(
         val lengthPt: Float,
@@ -90,23 +114,48 @@ internal object UmlEdgeLatexRenderer {
      * end navigable) must override it with `-` to be a bare line, as in the SVG output.
      *
      * Diamonds sit at the source end (the aggregate or composite), matching the SVG renderer;
-     * the open arrowhead sits at the one navigable end.
+     * the open arrowhead sits at the one navigable end. An ownership dot ([sourceOwned] / [targetOwned])
+     * sits between them: from the node border diamond, dot, arrowhead.
      */
     fun edgeEndsOverride(
         aggregation: AggregationKind,
         navigability: UmlNavigability,
-    ): String? {
+        sourceOwned: Boolean = false,
+        targetOwned: Boolean = false,
+    ): String {
         val diamond =
             when (aggregation) {
                 AggregationKind.NONE -> null
                 AggregationKind.SHARED -> DIAMOND_OPEN
                 AggregationKind.COMPOSITE -> DIAMOND_FILLED
             }
-        return when (navigability) {
-            UmlNavigability.BOTH, UmlNavigability.NEITHER -> if (diamond == null) "-" else "{$diamond}-"
-            UmlNavigability.TARGET_ONLY -> if (diamond == null) "-{$OPEN_HEAD}" else "{$diamond}-{$OPEN_HEAD}"
-            UmlNavigability.SOURCE_ONLY -> if (diamond == null) "{$OPEN_HEAD}-" else "{$diamond $OPEN_HEAD}-"
-        }
+        // Both lists are in TikZ writing order: at the start the first tip is outermost, at the end the last one.
+        val start =
+            listOfNotNull(
+                diamond,
+                OWNED_DOT.takeIf { sourceOwned },
+                OPEN_HEAD.takeIf { navigability == UmlNavigability.SOURCE_ONLY },
+            )
+        val end =
+            listOfNotNull(
+                OPEN_HEAD.takeIf { navigability == UmlNavigability.TARGET_ONLY },
+                OWNED_DOT.takeIf { targetOwned },
+            )
+        return "${tips(start)}-${tips(end)}"
+    }
+
+    /** `{a b}`, with a gap on both sides of an ownership dot; empty for no tips. */
+    private fun tips(parts: List<String>): String {
+        if (parts.isEmpty()) return ""
+        return parts
+            .mapIndexed { i, tip ->
+                val next = parts.getOrNull(i + 1)
+                if (next != null && (tip == OWNED_DOT || next == OWNED_DOT)) {
+                    tip.removeSuffix("]") + ", sep=${OWNED_DOT_GAP_PT}pt]"
+                } else {
+                    tip
+                }
+            }.joinToString(separator = " ", prefix = "{", postfix = "}")
     }
 
     fun render(

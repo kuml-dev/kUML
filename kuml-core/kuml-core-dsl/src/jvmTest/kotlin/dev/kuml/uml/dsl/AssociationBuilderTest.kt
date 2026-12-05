@@ -223,6 +223,18 @@ class AssociationBuilderTest :
             assoc.ends[0].multiplicityExplicit shouldBe false
             assoc.ends[1].multiplicityExplicit shouldBe true
         }
+
+        test(name = "ownedByClassifier is set per end and defaults to false") {
+            val model =
+                umlModel(name = "M") {
+                    association(sourceId = "A", targetId = "B") { target { ownedByClassifier = true } }
+                }
+            model.elements
+                .filterIsInstance<UmlAssociation>()
+                .first()
+                .ends
+                .map { it.ownedByClassifier } shouldBe listOf(false, true)
+        }
     })
 
 private val dev.kuml.core.model.KumlModel.elements

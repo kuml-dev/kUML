@@ -1,6 +1,9 @@
 package dev.kuml.io.svg.uml
 
 import dev.kuml.core.model.KumlElement
+import dev.kuml.io.svg.arrowDirection
+import dev.kuml.io.svg.ownedDotCenter
+import dev.kuml.io.svg.sourceArrowDirection
 import dev.kuml.layout.EdgeRoute
 import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
@@ -13,6 +16,7 @@ import dev.kuml.layout.bridge.label.PlacedLabel
 import dev.kuml.layout.bridge.note.ObstacleIndex
 import dev.kuml.layout.bridge.note.ObstacleKind
 import dev.kuml.renderer.theme.core.KumlTheme
+import dev.kuml.uml.AggregationKind
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlAssociationEnd
@@ -46,6 +50,9 @@ public object UmlAssociationLabelPlan {
     private const val SMALL_CHAR_PX = 6f
     private const val SMALL_H_PX = 13f
     private const val SMALL_PAD_PX = 6f
+
+    // Exactly the dot: label boxes carry their own padding; a larger obstacle pushes self-loop labels into each other.
+    private const val DOT_OBSTACLE_PX = 6f
 
     /**
      * The plan for a UML [diagram] laid out as [layout] (no canvas padding); the same code path the SVG renderer uses.
@@ -141,6 +148,7 @@ public object UmlAssociationLabelPlan {
         for ((i, rect) in fixedObstacles.withIndex()) index.addRect(kind = ObstacleKind.ROLE, r = rect, ownerId = "fixed#$i")
         val polylines = routes.entries.sortedBy { it.key }.associate { it.key to polylineOf(it.value) }
         for ((id, pts) in polylines) index.addPolyline(kind = ObstacleKind.EDGE, pts = pts, ownerId = id)
+        addOwnedDotObstacles(index = index, routes = routes, elements = elements)
 
         val requests = ArrayList<LabelRequest>()
         for ((edgeId, pts) in polylines) {
@@ -198,6 +206,48 @@ public object UmlAssociationLabelPlan {
             byEdge.getOrPut(edgeId) { LinkedHashMap() }[key] = label
         }
         return byEdge
+    }
+
+    /**
+     * Keeps labels off the ownership dots. Positions come from the same [ownedDotCenter] the renderer uses,
+     * on the route itself (not the polyline), so Bezier tangents match.
+     */
+    private fun addOwnedDotObstacles(
+        index: ObstacleIndex,
+        routes: Map<String, EdgeRoute>,
+        elements: Map<String, KumlElement>,
+    ) {
+        for ((edgeId, route) in routes.entries.sortedBy { it.key }) {
+            val el = elements[edgeId]
+            val ends: List<UmlAssociationEnd>
+            val aggregation: AggregationKind
+            when (el) {
+                is UmlAssociation -> {
+                    ends = el.ends
+                    aggregation = el.aggregation
+                }
+                is UmlAssociationClass -> {
+                    ends = el.ends
+                    aggregation = el.aggregation
+                }
+                else -> continue
+            }
+            for ((i, end) in ends.take(2).withIndex()) {
+                if (!end.ownedByClassifier) continue
+                val (from, tip) = if (i == 0) route.sourceArrowDirection() else route.arrowDirection()
+                val behindDiamond = i == 0 && aggregation != AggregationKind.NONE
+                val c = ownedDotCenter(from = from, tip = tip, behindDiamond = behindDiamond) ?: continue
+                index.addRect(
+                    kind = ObstacleKind.ROLE,
+                    r =
+                        Rect(
+                            origin = Point(x = c.x - DOT_OBSTACLE_PX / 2f, y = c.y - DOT_OBSTACLE_PX / 2f),
+                            size = Size(width = DOT_OBSTACLE_PX, height = DOT_OBSTACLE_PX),
+                        ),
+                    ownerId = "dot#$edgeId#$i",
+                )
+            }
+        }
     }
 
     private fun endRequests(

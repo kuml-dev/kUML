@@ -110,7 +110,7 @@ class UmlEdgeEndsTest :
             for (nav in UmlNavigability.values()) {
                 "lineEnds matches edgeEndsOverride for $agg / $nav" {
                     val override = UmlEdgeLatexRenderer.edgeEndsOverride(aggregation = agg, navigability = nav)
-                    val cut = override!!.indexOf('-')
+                    val cut = override.indexOf('-')
                     val expectedSource = tipLength(override.substring(0, cut))
                     val expectedTarget = tipLength(override.substring(cut + 1))
                     val (source, target) = UmlEdgeLatexRenderer.lineEnds(aggregation = agg, navigability = nav)
@@ -125,5 +125,58 @@ class UmlEdgeEndsTest :
             UmlEdgeLatexRenderer.OPEN_HEAD shouldBe "Straight Barb[length=12pt, width=10pt]"
             UmlEdgeLatexRenderer.DIAMOND_LENGTH_PT shouldBe 16
             UmlEdgeLatexRenderer.OPEN_HEAD_LENGTH_PT shouldBe 12
+        }
+
+        // ── ownership dot ───────────────────────────────────────────────────
+        val dot = "Circle[length=6pt, width=6pt]"
+        val dotSep = "Circle[length=6pt, width=6pt, sep=2pt]"
+        val ohSep = "Straight Barb[length=12pt, width=10pt, sep=2pt]"
+        val dfSep = "Diamond[length=16pt, width=10pt, sep=2pt]"
+        val owned =
+            listOf(
+                listOf(AggregationKind.NONE, UmlNavigability.BOTH, true, false, "{$dot}-"),
+                listOf(AggregationKind.NONE, UmlNavigability.BOTH, false, true, "-{$dot}"),
+                listOf(AggregationKind.NONE, UmlNavigability.BOTH, true, true, "{$dot}-{$dot}"),
+                listOf(AggregationKind.NONE, UmlNavigability.TARGET_ONLY, false, true, "-{$ohSep $dot}"),
+                listOf(AggregationKind.NONE, UmlNavigability.SOURCE_ONLY, true, false, "{$dotSep $OH}-"),
+                listOf(AggregationKind.COMPOSITE, UmlNavigability.BOTH, true, false, "{$dfSep $dot}-"),
+                listOf(AggregationKind.COMPOSITE, UmlNavigability.SOURCE_ONLY, true, false, "{$dfSep $dotSep $OH}-"),
+                listOf(AggregationKind.COMPOSITE, UmlNavigability.SOURCE_ONLY, false, true, "{$DF $OH}-{$dot}"),
+            )
+        for ((agg, nav, s, t, expected) in owned) {
+            "ownership dot for $agg / $nav / source=$s target=$t" {
+                UmlEdgeLatexRenderer.edgeEndsOverride(
+                    aggregation = agg as AggregationKind,
+                    navigability = nav as UmlNavigability,
+                    sourceOwned = s as Boolean,
+                    targetOwned = t as Boolean,
+                ) shouldBe expected
+            }
+        }
+
+        "line end lengths include dot and gaps" {
+            val seps = Regex("""sep=(\d+)pt""")
+            for (agg in AggregationKind.values()) {
+                for (nav in UmlNavigability.values()) {
+                    for (flags in listOf(true to false, false to true, true to true)) {
+                        val override =
+                            UmlEdgeLatexRenderer.edgeEndsOverride(
+                                aggregation = agg,
+                                navigability = nav,
+                                sourceOwned = flags.first,
+                                targetOwned = flags.second,
+                            )
+                        val cut = override.indexOf('-')
+                        val sides = listOf(override.substring(0, cut), override.substring(cut + 1))
+                        val lengths = sides.map { side -> tipLength(side) + seps.findAll(side).sumOf { it.groupValues[1].toInt() } }
+                        val (source, target) = UmlEdgeLatexRenderer.lineEnds(aggregation = agg, navigability = nav)
+                        lengths shouldBe
+                            listOf(
+                                UmlEdgeLatexRenderer.endLength(end = source, owned = flags.first),
+                                UmlEdgeLatexRenderer.endLength(end = target, owned = flags.second),
+                            )
+                    }
+                }
+            }
         }
     })

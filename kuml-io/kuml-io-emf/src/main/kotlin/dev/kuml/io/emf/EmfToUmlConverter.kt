@@ -23,6 +23,7 @@ import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
+import org.eclipse.emf.ecore.util.EcoreUtil
 import org.eclipse.uml2.uml.Association
 import org.eclipse.uml2.uml.Dependency
 import org.eclipse.uml2.uml.Enumeration
@@ -113,7 +114,7 @@ public class EmfToUmlConverter {
             name = emfClass.name ?: "Unnamed",
             isAbstract = emfClass.isAbstract,
             visibility = convertVisibility(emfClass.visibility),
-            attributes = emfClass.ownedAttributes.map { convertProperty(it) },
+            attributes = emfClass.ownedAttributes.filterNot { it.isFullyCoveredByAssociationEnd() }.map { convertProperty(it) },
             operations = emfClass.ownedOperations.map { convertOperation(it) },
         )
 
@@ -122,7 +123,7 @@ public class EmfToUmlConverter {
             id = emfInterface.name ?: "unnamed",
             name = emfInterface.name ?: "Unnamed",
             visibility = convertVisibility(emfInterface.visibility),
-            attributes = emfInterface.ownedAttributes.map { convertProperty(it) },
+            attributes = emfInterface.ownedAttributes.filterNot { it.isFullyCoveredByAssociationEnd() }.map { convertProperty(it) },
             operations = emfInterface.ownedOperations.map { convertOperation(it) },
         )
 
@@ -140,6 +141,28 @@ public class EmfToUmlConverter {
                     )
                 },
         )
+
+    /**
+     * `true` for a classifier-owned end of a binary association that the imported association end
+     * ([UmlAssociationEnd.ownedByClassifier]) represents completely; it is then not imported a second
+     * time as an attribute.
+     *
+     * It stays an attribute (in addition to the end) when dropping it would lose information: its type is
+     * not imported as a classifier of this model (data type, primitive type, external element), or it has
+     * a non-public visibility, a default value, or is static or read-only.
+     */
+    private fun Property.isFullyCoveredByAssociationEnd(): Boolean {
+        if (association?.memberEnds?.size != 2) return false
+        val endType = type
+        val typeIsImported =
+            (endType is EmfClass || endType is EmfInterface || endType is Enumeration) &&
+                EcoreUtil.getRootContainer(endType) === EcoreUtil.getRootContainer(this)
+        return typeIsImported &&
+            visibility == VisibilityKind.PUBLIC_LITERAL &&
+            default.isNullOrBlank() &&
+            !isStatic &&
+            !isReadOnly
+    }
 
     // ── Feature converters ─────────────────────────────────────────────────────
 
@@ -195,6 +218,7 @@ public class EmfToUmlConverter {
                     role = prop.name?.takeIf { it.isNotBlank() },
                     multiplicity = convertMultiplicity(prop),
                     navigable = emfAssoc.navigableOwnedEnds.contains(prop) || prop.owner !is Association,
+                    ownedByClassifier = prop.owner != null && prop.owner !is Association,
                 )
             }
         // Determine aggregation from the ends: first COMPOSITE or SHARED end wins

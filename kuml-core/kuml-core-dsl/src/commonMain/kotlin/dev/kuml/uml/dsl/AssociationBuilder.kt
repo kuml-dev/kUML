@@ -35,6 +35,12 @@ class AssociationEndBuilder internal constructor(
     var navigable: Boolean = true
 
     /**
+     * `true` draws the ownership dot at this end: the property typed by this end's classifier is owned by the
+     * classifier at the opposite end. Does not change [navigable].
+     */
+    var ownedByClassifier: Boolean = false
+
+    /**
      * Sets [multiplicity] from a compact string such as `"1"`, `"0..1"`,
      * `"1..*"`, or `"0..*"`.
      */
@@ -49,6 +55,7 @@ class AssociationEndBuilder internal constructor(
             multiplicity = multiplicity,
             navigable = navigable,
             multiplicityExplicit = multiplicityExplicit,
+            ownedByClassifier = ownedByClassifier,
         )
 }
 

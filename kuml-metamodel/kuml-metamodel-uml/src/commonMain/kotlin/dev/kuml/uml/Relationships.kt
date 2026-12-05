@@ -50,6 +50,10 @@ data class UmlAssociation(
  * @property multiplicityExplicit `true` when the author set [multiplicity] explicitly (DSL
  *   `multiplicity("1")` or `multiplicity = ...`). An explicit `1` is drawn as a label; the
  *   implicit default `1` is not. Omitted from JSON when `false`, so older documents still load.
+ * @property ownedByClassifier `true` when the property of this end (typed by the classifier at this end) is
+ *   owned by the classifier at the **opposite** end (the UML 2.5.1 ownership dot). The dot is drawn at this
+ *   end. `false` means the end is owned by the association. In UML a classifier-owned end is navigable;
+ *   kUML does not derive [navigable] from this flag. Omitted from JSON when `false`.
  */
 @Serializable
 data class UmlAssociationEnd(
@@ -58,6 +62,7 @@ data class UmlAssociationEnd(
     val multiplicity: Multiplicity = Multiplicity(),
     val navigable: Boolean = true,
     val multiplicityExplicit: Boolean = false,
+    val ownedByClassifier: Boolean = false,
 )
 
 // ── Generalization ────────────────────────────────────────────────────────────

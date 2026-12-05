@@ -9,6 +9,7 @@ import dev.kuml.codegen.m2m.TransformResult
 import dev.kuml.codegen.m2m.TransformTrace
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.withOwnedEndAttributes
 
 /**
  * Transforms a UML class diagram into an OpenAPI 3.0 YAML specification.
@@ -176,11 +177,12 @@ public class UmlToRestTransformer : KumlTransformer<KumlDiagram, List<GeneratedF
             sb.appendLine("    ${cls.name}:")
             sb.appendLine("      type: object")
 
-            if (cls.attributes.isEmpty()) {
+            val attributes = cls.withOwnedEndAttributes(source.elements).attributes
+            if (attributes.isEmpty()) {
                 sb.appendLine("      properties: {}")
             } else {
                 sb.appendLine("      properties:")
-                for (attr in cls.attributes) {
+                for (attr in attributes) {
                     val (type, format) = openApiType(attr.type.name)
                     sb.appendLine("        ${attr.name}:")
                     sb.appendLine("          type: $type")

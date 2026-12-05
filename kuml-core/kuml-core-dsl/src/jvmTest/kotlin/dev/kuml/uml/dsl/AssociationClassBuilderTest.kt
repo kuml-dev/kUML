@@ -229,6 +229,20 @@ class AssociationClassBuilderTest :
             assoc.ends[0].typeId shouldBe "Tally"
             assoc.ends[1].typeId shouldBe "Auditor"
         }
+
+        test(name = "association class ends carry ownedByClassifier") {
+            val model =
+                umlModel(name = "M") {
+                    val a = classOf(name = "A")
+                    val b = classOf(name = "B")
+                    associationClass(name = "Link", source = a, target = b) { source { ownedByClassifier = true } }
+                }
+            model.elements
+                .filterIsInstance<dev.kuml.uml.UmlAssociationClass>()
+                .single()
+                .ends
+                .map { it.ownedByClassifier } shouldBe listOf(true, false)
+        }
     })
 
 private val dev.kuml.core.model.KumlModel.elements

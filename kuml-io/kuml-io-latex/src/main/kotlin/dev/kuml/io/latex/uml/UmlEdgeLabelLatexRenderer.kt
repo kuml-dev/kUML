@@ -148,6 +148,8 @@ internal object UmlEdgeLabelLatexRenderer {
         out: StringBuilder,
         sourceEnd: UmlEdgeLatexRenderer.UmlLineEnd = UmlEdgeLatexRenderer.UmlLineEnd.NONE,
         targetEnd: UmlEdgeLatexRenderer.UmlLineEnd = UmlEdgeLatexRenderer.UmlLineEnd.NONE,
+        sourceOwned: Boolean = false,
+        targetOwned: Boolean = false,
     ) {
         if (labels.isEmpty) return
         renderCenter(labels = labels, route = route, options = options, out = out)
@@ -158,6 +160,7 @@ internal object UmlEdgeLabelLatexRenderer {
                 role = labels.sourceRole,
                 multiplicity = labels.sourceMultiplicity,
                 end = sourceEnd,
+                owned = sourceOwned,
                 options = options,
                 out = out,
             )
@@ -169,6 +172,7 @@ internal object UmlEdgeLabelLatexRenderer {
                 role = labels.targetRole,
                 multiplicity = labels.targetMultiplicity,
                 end = targetEnd,
+                owned = targetOwned,
                 options = options,
                 out = out,
             )
@@ -204,7 +208,12 @@ internal object UmlEdgeLabelLatexRenderer {
     internal fun endLabelOffset(
         end: UmlEdgeLatexRenderer.UmlLineEnd,
         segmentLength: Float,
-    ): Float = min(max(END_OFFSET_MIN_PT, end.lengthPt + END_LABEL_GAP_PT), END_OFFSET_MAX_FRACTION * segmentLength)
+        owned: Boolean = false,
+    ): Float =
+        min(
+            max(END_OFFSET_MIN_PT, UmlEdgeLatexRenderer.endLength(end = end, owned = owned) + END_LABEL_GAP_PT),
+            END_OFFSET_MAX_FRACTION * segmentLength,
+        )
 
     /** Places role and multiplicity beside the end segment [p] (the endpoint) to [q] (the next point inwards). */
     private fun renderEnd(
@@ -213,6 +222,7 @@ internal object UmlEdgeLabelLatexRenderer {
         role: String?,
         multiplicity: String?,
         end: UmlEdgeLatexRenderer.UmlLineEnd,
+        owned: Boolean,
         options: LatexRenderOptions,
         out: StringBuilder,
     ) {
@@ -223,7 +233,7 @@ internal object UmlEdgeLabelLatexRenderer {
         if (len < MIN_SEGMENT) return
         val ux = dx / len
         val uy = dy / len
-        val d = endLabelOffset(end = end, segmentLength = len)
+        val d = endLabelOffset(end = end, segmentLength = len, owned = owned)
         val ax = p.x + ux * d
         val ay = p.y + uy * d
         val roleAnchor: String

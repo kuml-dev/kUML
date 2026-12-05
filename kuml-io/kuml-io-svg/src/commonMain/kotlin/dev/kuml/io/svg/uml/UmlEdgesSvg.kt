@@ -6,10 +6,13 @@ import dev.kuml.io.svg.EdgeLabelGeometry
 import dev.kuml.io.svg.EdgePathBuilder
 import dev.kuml.io.svg.SvgBuilder
 import dev.kuml.io.svg.arrowDirection
+import dev.kuml.io.svg.arrowInset
 import dev.kuml.io.svg.fmt2
 import dev.kuml.io.svg.insetTip
+import dev.kuml.io.svg.ownedDotCenter
 import dev.kuml.io.svg.renderEdgeLabelWithHalo
 import dev.kuml.io.svg.renderInlineArrow
+import dev.kuml.io.svg.renderOwnedDot
 import dev.kuml.io.svg.sourceArrowDirection
 import dev.kuml.layout.EdgeRoute
 import dev.kuml.layout.Point
@@ -126,17 +129,20 @@ private fun renderAssociationLine(
     // restricts navigation to one direction. See [UmlNavigability]'s KDoc.
     val nav = navigability
     val hasDiamond = aggregation != AggregationKind.NONE
+    val sourceOwned = ends.getOrNull(0)?.ownedByClassifier == true
+    val targetOwned = ends.getOrNull(1)?.ownedByClassifier == true
     when (nav) {
         UmlNavigability.TARGET_ONLY -> {
             val (arrowFrom, arrowTip) = route.arrowDirection()
-            renderInlineArrow(from = arrowFrom, tip = arrowTip, style = ArrowStyle.OPEN, theme = theme, builder = builder)
+            val tip = insetTip(from = arrowFrom, tip = arrowTip, by = arrowInset(hasDiamond = false, hasDot = targetOwned))
+            renderInlineArrow(from = arrowFrom, tip = tip, style = ArrowStyle.OPEN, theme = theme, builder = builder)
         }
         UmlNavigability.SOURCE_ONLY -> {
             // The arrowhead lands at the same end as an aggregation/composition
-            // diamond, if one is drawn below — inset the tip so the two
-            // decorations don't collide (both anchor at the node border).
+            // diamond and/or ownership dot, if drawn below — inset the tip so the
+            // decorations don't collide (all anchor at the node border).
             val (arrowFrom, arrowTip) = route.sourceArrowDirection()
-            val tip = if (hasDiamond) insetTip(from = arrowFrom, tip = arrowTip, by = DIAMOND_LEN) else arrowTip
+            val tip = insetTip(from = arrowFrom, tip = arrowTip, by = arrowInset(hasDiamond = hasDiamond, hasDot = sourceOwned))
             renderInlineArrow(from = arrowFrom, tip = tip, style = ArrowStyle.OPEN, theme = theme, builder = builder)
         }
         UmlNavigability.BOTH, UmlNavigability.NEITHER -> {
@@ -156,6 +162,21 @@ private fun renderAssociationLine(
     diamondStyle?.let { style ->
         val (diaFrom, diaTip) = route.sourceArrowDirection()
         renderInlineArrow(from = diaFrom, tip = diaTip, style = style, theme = theme, builder = builder)
+    }
+
+    // Ownership dots (UML 2.5.1): drawn at the end whose property the opposite classifier owns,
+    // behind the diamond at the source end. Also drawn without any arrowhead.
+    if (sourceOwned) {
+        val (from, tip) = route.sourceArrowDirection()
+        ownedDotCenter(
+            from = from,
+            tip = tip,
+            behindDiamond = hasDiamond,
+        )?.let { renderOwnedDot(center = it, theme = theme, builder = builder) }
+    }
+    if (targetOwned) {
+        val (from, tip) = route.arrowDirection()
+        ownedDotCenter(from = from, tip = tip, behindDiamond = false)?.let { renderOwnedDot(center = it, theme = theme, builder = builder) }
     }
 
     // Stereotype label takes precedence over association name; name is appended below it
@@ -252,8 +273,10 @@ private fun renderAssociationLine(
         val tgtStep = targetStackIndex.coerceIn(0, UML_ENDPOINT_LABEL_MAX_STACK_INDEX) * UML_ENDPOINT_LABEL_STACK_PX
 
         val (stx, sty) = EdgeLabelGeometry.sourceSegmentTangent(route)
+        // A dot behind a diamond reaches 24 px from the border: move the source labels past it.
+        val dotShift = if (hasDiamond && sourceOwned) DIAMOND_LEN else 0f
         sourceEnd.multiplicityLabel()?.let { label ->
-            val m = mulMargin + srcStep
+            val m = mulMargin + srcStep + dotShift
             endpointLabel(
                 builder = builder,
                 x = route.source.x + stx * m - sty * perpOff,
@@ -262,7 +285,7 @@ private fun renderAssociationLine(
             )
         }
         sourceEnd.role?.let { label ->
-            val m = roleMargin + srcStep
+            val m = roleMargin + srcStep + dotShift
             endpointLabel(
                 builder = builder,
                 x = route.source.x + stx * m + sty * perpOff,

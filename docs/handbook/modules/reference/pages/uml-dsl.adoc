@@ -158,6 +158,78 @@ classDiagram(name = "Domain") {
 | Aggregation kind on an `association { ... }`.
 |===
 
+=== Association end ownership
+
+`source { ownedByClassifier = true }` / `target { ownedByClassifier = true }` marks an association end whose property
+is owned by the classifier at the *opposite* end, drawn with the UML 2.5.1 ownership dot. Without the flag the end
+belongs to the association and nothing is drawn.
+
+The dot sits at the type; the property belongs to the other side.
+
+Here the property `tracks : Track` belongs to `Playlist`, and the dot is drawn at `Track`:
+
+[source,kuml]
+----
+classDiagram(name = "Playlist") {
+    val playlist = classOf(name = "Playlist")
+    val track = classOf(name = "Track")
+    association(source = playlist, target = track) {
+        target { role = "tracks"; multiplicity("0..*"); ownedByClassifier = true }
+    }
+}
+----
+
+The same association, navigable only towards `Track` (`source { navigable = false }`):
+
+[source,kuml]
+----
+classDiagram(name = "Navigable Playlist") {
+    val playlist = classOf(name = "Playlist")
+    val track = classOf(name = "Track")
+    association(source = playlist, target = track) {
+        source { navigable = false }
+        target { role = "tracks"; multiplicity("0..*"); ownedByClassifier = true }
+    }
+}
+----
+
+A composition in which `Track` owns the property `album` (the dot sits behind the diamond), and a self-association:
+
+[source,kuml]
+----
+classDiagram(name = "Album") {
+    val album = classOf(name = "Album")
+    val track = classOf(name = "Track")
+    val employee = classOf(name = "Employee")
+    association(source = album, target = track) {
+        aggregation = AggregationKind.COMPOSITE
+        source { ownedByClassifier = true; role = "album"; multiplicity("1") }
+        target { role = "tracks"; multiplicity("1..*") }
+    }
+    association(source = employee, target = employee) {
+        source { role = "reports"; multiplicity("0..*") }
+        target { role = "manager"; multiplicity("0..1"); ownedByClassifier = true }
+    }
+}
+----
+
+NOTE: In UML a classifier-owned end is navigable. kUML does not derive `navigable` from `ownedByClassifier`, and no
+validation rule enforces the combination.
+
+Limits:
+
+* LaTeX/TikZ draws the dot on associations, not on the line of an association class.
+* The Kuiver renderer does not draw the dot.
+* The Kotlin and Java generators and the REST (OpenAPI) transformation emit a classifier-owned end as a field of the
+  owning class (an attribute of the same name wins). Interfaces get no such field, and other generators ignore the
+  flag.
+* On a self-association, a diamond, a dot and an arrowhead on the same end are longer than the first segment of the
+  loop and reach past its corner.
+* XMI: a classifier-owned end becomes an attribute of the opposite classifier and is always navigable there, so
+  `navigable = false` combined with the flag is lost in a round trip. On import, classifier-owned ends of binary
+  associations get the dot and no longer appear as attributes. They also stay attributes if their type is
+  not an imported class, interface or enumeration, or if they are non-public, static, read-only or have a default value.
+
 === Association classes
 
 UML 2.5 (§11.5.3) defines the association class — a modelling element with a genuine

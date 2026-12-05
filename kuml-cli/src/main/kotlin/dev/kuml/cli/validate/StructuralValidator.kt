@@ -1,11 +1,15 @@
 package dev.kuml.cli.validate
 
 import dev.kuml.core.model.KumlDiagram
+import dev.kuml.core.model.KumlElement
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlCommunicationPath
+import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlGeneralization
+import dev.kuml.uml.UmlNode
+import dev.kuml.uml.UmlPackage
 
 /**
  * A structural violation found during [StructuralValidator.validate].
@@ -51,14 +55,37 @@ internal object StructuralValidator {
      */
     internal fun validate(diagram: KumlDiagram): List<StructuralViolation> {
         val violations = mutableListOf<StructuralViolation>()
-        val knownIds = diagram.elements.map { it.id }.toSet()
+        val all = allElements(diagram.elements)
+        val knownIds = all.map { it.id }.toSet()
 
         violations += checkDuplicateIds(diagram)
         violations += checkCircularInheritance(diagram)
-        violations += checkDanglingReferences(diagram = diagram, knownIds = knownIds)
+        violations += checkDanglingReferences(elements = all, knownIds = knownIds)
         violations += checkMissingRequiredStereotypeProperties(diagram)
 
         return violations
+    }
+
+    /**
+     * Flattens [roots] with everything nested in packages, components and deployment nodes, in declaration
+     * order. Iterative, so deeply nested models cannot overflow the stack.
+     */
+    private fun allElements(roots: List<KumlElement>): List<KumlElement> {
+        val out = mutableListOf<KumlElement>()
+        val pending = ArrayDeque<KumlElement>(roots)
+        while (pending.isNotEmpty()) {
+            val element = pending.removeFirst()
+            out += element
+            val children: List<KumlElement> =
+                when (element) {
+                    is UmlPackage -> element.members
+                    is UmlComponent -> element.nestedComponents
+                    is UmlNode -> element.children + element.artifacts
+                    else -> emptyList()
+                }
+            for (child in children.asReversed()) pending.addFirst(child)
+        }
+        return out
     }
 
     // ── Check 1: Duplicate IDs ────────────────────────────────────────────────
@@ -138,11 +165,11 @@ internal object StructuralValidator {
     // ── Check 3: Dangling references ─────────────────────────────────────────
 
     private fun checkDanglingReferences(
-        diagram: KumlDiagram,
+        elements: List<KumlElement>,
         knownIds: Set<String>,
     ): List<StructuralViolation> {
         val violations = mutableListOf<StructuralViolation>()
-        for (element in diagram.elements) {
+        for (element in elements) {
             when (element) {
                 is UmlAssociation -> {
                     for (end in element.ends) {

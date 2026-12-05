@@ -7,6 +7,7 @@ import dev.kuml.ai.tools.patch.validation.PatchValidationResult
 import dev.kuml.ai.tools.patch.validation.ValidationPhase
 import dev.kuml.runtime.sandbox.SandboxPolicy
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlPackage
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -299,5 +300,20 @@ class PatchValidatorTest :
             val mutate = ModelMutationRouter.mutateFor(patch)
             val result = validator.validate(baseModel = model, patch = patch, mutate = mutate)
             result.shouldBeInstanceOf<PatchValidationResult.Valid>()
+        }
+
+        test("a relationship to a class inside a package raises no dangling warning") {
+            val model =
+                AnyKumlModel.Uml(
+                    name = "Test",
+                    elements =
+                        listOf(
+                            UmlPackage(id = "p", name = "p", members = listOf(UmlClass(id = "inner", name = "Inner"))),
+                            UmlClass(id = "outer", name = "Outer"),
+                        ),
+                )
+            val patch = addRelPatch(relId = "g1", sourceId = "outer", targetId = "inner")
+            val result = validator.validate(baseModel = model, patch = patch, mutate = ModelMutationRouter.mutateFor(patch))
+            result.shouldBeInstanceOf<PatchValidationResult.Valid>().warnings.shouldBeEmpty()
         }
     })

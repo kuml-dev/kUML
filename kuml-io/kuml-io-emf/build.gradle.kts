@@ -24,6 +24,9 @@ dependencies {
 
     testImplementation(libs.kotest.runner.junit5)
     testImplementation(libs.kotest.assertions.core)
+    // Import-then-generate tests
+    testImplementation(project(":kuml-codegen:kuml-gen-kotlin"))
+    testImplementation(project(":kuml-codegen:kuml-gen-java"))
     // Profile implementations for round-trip tests
     testImplementation(project(":kuml-profile:kuml-profile-autosar"))
     testImplementation(project(":kuml-profile:kuml-profile-spring"))

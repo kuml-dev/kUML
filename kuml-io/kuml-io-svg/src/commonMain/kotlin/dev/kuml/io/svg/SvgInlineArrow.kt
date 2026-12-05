@@ -59,6 +59,58 @@ internal const val CROSSHAIR_RADIUS = 5f
 /** Half-width of the diamond at its widest (mid) point, in pixels. */
 private const val DIAMOND_WING = 5f
 
+/** Radius of the association-end ownership dot, in pixels. */
+internal const val OWNED_DOT_RADIUS = 3f
+
+/** Space between the ownership dot and the next decoration on the same end, in pixels. */
+internal const val OWNED_DOT_GAP = 2f
+
+/** Distance from the node border to the centre of the ownership dot, along the edge. */
+internal fun ownedDotCenterOffset(behindDiamond: Boolean): Float =
+    if (behindDiamond) DIAMOND_LEN + OWNED_DOT_GAP + OWNED_DOT_RADIUS else OWNED_DOT_RADIUS
+
+/** How far a navigation arrowhead is moved back from the node border to clear a diamond and/or an ownership dot. */
+internal fun arrowInset(
+    hasDiamond: Boolean,
+    hasDot: Boolean,
+): Float =
+    (if (hasDiamond) DIAMOND_LEN else 0f) +
+        (if (hasDot) 2f * OWNED_DOT_RADIUS + OWNED_DOT_GAP else 0f)
+
+/**
+ * Centre of the ownership dot on the `from -> tip` segment, or `null` for a degenerate segment. Shared by the
+ * edge renderer and the label planner so that both see the same geometry.
+ */
+internal fun ownedDotCenter(
+    from: Point,
+    tip: Point,
+    behindDiamond: Boolean,
+): Point? {
+    val dx = tip.x - from.x
+    val dy = tip.y - from.y
+    if (sqrt((dx * dx + dy * dy).toDouble()) < 0.001) return null
+    return insetTip(from = from, tip = tip, by = ownedDotCenterOffset(behindDiamond))
+}
+
+/** Appends the filled ownership dot centred at [center]. */
+internal fun renderOwnedDot(
+    center: Point,
+    theme: KumlTheme,
+    builder: SvgBuilder,
+) {
+    builder.tag(
+        name = "circle",
+        attrs =
+            mapOf(
+                "class" to "kuml-assoc-owned-end",
+                "cx" to fa(center.x),
+                "cy" to fa(center.y),
+                "r" to fa(OWNED_DOT_RADIUS),
+                "style" to "fill:${theme.colors.edge.toHex()};stroke:none;",
+            ),
+    )
+}
+
 /**
  * Returns the two points that define the direction of the last edge segment:
  * `(prevPoint, endPoint)`. The arrowhead tip is placed at `endPoint`,

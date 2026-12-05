@@ -163,6 +163,8 @@ classDiagram(name = "Zoo") {
 * Options a diagram kind does not honour (sequence, timing) report `KUML-LAYOUT-W001`; an unreachable
   `maxWidth` is `KUML-LAYOUT-W002`, an unreachable `aspectRatio` `KUML-LAYOUT-W003`, out-of-range values
   `KUML-LAYOUT-E001` (the value is ignored).
+* `KUML-LAYOUT-W001` only names options set in the script, not values kUML chooses itself (such as the automatic
+  `wrapColumns` of wide class diagrams).
 * Availability: the block is evaluated by `kuml render` and `kuml validate` (CLI), by kUML Desktop (render and
   validate) and by the vault tests. Web, MCP, Asciidoc, Markdown and Gradle ignore it, so the same script can
   render differently there.

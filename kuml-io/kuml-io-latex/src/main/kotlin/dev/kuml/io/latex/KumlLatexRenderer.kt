@@ -1066,16 +1066,22 @@ public object KumlLatexRenderer {
         var arrowOverride: String? = null
         var sourceEnd = UmlEdgeLatexRenderer.UmlLineEnd.NONE
         var targetEnd = UmlEdgeLatexRenderer.UmlLineEnd.NONE
+        var sourceOwned = false
+        var targetOwned = false
         val style =
             when (relationship) {
                 is UmlGeneralization -> UmlEdgeLatexRenderer.Style.GENERALIZATION
                 is UmlInterfaceRealization -> UmlEdgeLatexRenderer.Style.REALIZATION
                 is UmlDependency -> UmlEdgeLatexRenderer.Style.DEPENDENCY
                 is UmlAssociation -> {
+                    sourceOwned = relationship.ends.getOrNull(0)?.ownedByClassifier == true
+                    targetOwned = relationship.ends.getOrNull(1)?.ownedByClassifier == true
                     arrowOverride =
                         UmlEdgeLatexRenderer.edgeEndsOverride(
                             aggregation = relationship.aggregation,
                             navigability = relationship.navigability(),
+                            sourceOwned = sourceOwned,
+                            targetOwned = targetOwned,
                         )
                     UmlEdgeLatexRenderer
                         .lineEnds(aggregation = relationship.aggregation, navigability = relationship.navigability())
@@ -1103,6 +1109,8 @@ public object KumlLatexRenderer {
             out = this,
             sourceEnd = sourceEnd,
             targetEnd = targetEnd,
+            sourceOwned = sourceOwned,
+            targetOwned = targetOwned,
         )
     }
 
