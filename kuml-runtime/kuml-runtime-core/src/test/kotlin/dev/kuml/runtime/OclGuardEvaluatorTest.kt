@@ -381,12 +381,10 @@ class OclGuardEvaluatorTest :
             // reintroduced O(n^2) — a 10x ratio ceiling comfortably separates
             // the two without chasing an absolute-time budget.
             //
-            // n=1,200 is chosen (rather than the n=20,000 the
-            // StackOverflowError tests above use) specifically to stay well
-            // clear of this evaluator's recursive-descent stack limit on a
-            // Gradle test-worker JVM's default thread stack size (empirically
-            // ~1,200-1,600 terms on this codebase's CI/dev machines) — this
-            // test needs both chains to actually *finish*, not overflow.
+            // n=800 stays well below this evaluator's recursive-descent stack
+            // limit (the n=20,000 tests above hit it on purpose). The limit
+            // depends on the JVM's stack frames; 1,200 terms overflowed on
+            // Linux CI runners, and this test needs both chains to *finish*.
             val instance = newInstance()
             instance.variables["a"] = true
             val event = Event.of("any")
@@ -397,8 +395,8 @@ class OclGuardEvaluatorTest :
                 return System.nanoTime() - start
             }
 
-            val shortGuard = (1..300).joinToString(separator = " && ") { "vars.a" }
-            val longGuard = (1..1_200).joinToString(separator = " && ") { "vars.a" }
+            val shortGuard = (1..200).joinToString(separator = " && ") { "vars.a" }
+            val longGuard = (1..800).joinToString(separator = " && ") { "vars.a" }
 
             // Warm up parse cache and JIT on both sizes before timing anything.
             repeat(200) {
@@ -423,7 +421,7 @@ class OclGuardEvaluatorTest :
             withClue("long/short time ratio $ratio") { (ratio < 10.0) shouldBe true }
         }
 
-        test("a fail-open comparison against a missing variable, buried partway through a 1,200-term '&&' chain, still fails closed") {
+        test("a fail-open comparison against a missing variable, buried partway through an 800-term '&&' chain, still fails closed") {
             // Covers the same previously-untested "expensive band" as the
             // timing test above, but for correctness rather than
             // performance: "vars.missing != 1" alone evaluates to a definite
@@ -435,8 +433,11 @@ class OclGuardEvaluatorTest :
             // chain node only once.
             val instance = newInstance()
             instance.variables["a"] = true
-            val terms = (1..1_200).map { i -> if (i == 600) "vars.missing != 1" else "vars.a" }
+            val terms = (1..800).map { i -> if (i == 400) "vars.missing != 1" else "vars.a" }
             val guard = terms.joinToString(separator = " && ")
+            // The plain chain succeeds, so the failure below is not the depth limit.
+            val plain = (1..800).joinToString(separator = " && ") { "vars.a" }
+            ev.evaluate(guard = plain, instance = instance, event = Event.of("any")) shouldBe GuardResult.True
             val result = ev.evaluate(guard = guard, instance = instance, event = Event.of("any"))
             result.shouldBeInstanceOf<GuardResult.Failed>()
         }
