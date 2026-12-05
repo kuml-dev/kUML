@@ -27,6 +27,7 @@ import dev.kuml.uml.UmlExtend
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInclude
 import dev.kuml.uml.UmlInterfaceRealization
+import dev.kuml.uml.labelLines
 import dev.kuml.uml.multiplicityLabel
 
 /** Keys of the labels one association edge carries in a label plan. */
@@ -119,12 +120,23 @@ public object UmlAssociationLabelPlan {
                     dev.kuml.layout.bridge.SelfLoopRouter
                         .verticalInterior(it) != null
                 }.keys
+        // UML-0003: labels keep clear of the template parameter boxes.
+        val templateBoxes =
+            drawnNodes.mapNotNull { (id, bounds) ->
+                val params = (elements[id] as? dev.kuml.uml.UmlClass)?.templateParameters.orEmpty()
+                if (params.isEmpty()) return@mapNotNull null
+                val box =
+                    dev.kuml.layout.bridge.UmlTemplateGeometry
+                        .boxSize(params)
+                val out = dev.kuml.layout.bridge.UmlTemplateGeometry.TEMPLATE_OUT
+                Rect(origin = Point(x = bounds.origin.x + bounds.size.width + out - box.width, y = bounds.origin.y - out), size = box)
+            }
         return compute(
             routes = drawn,
             nodes = drawnNodes,
             elements = elements,
             theme = theme,
-            fixedObstacles = pockets,
+            fixedObstacles = pockets + templateBoxes,
             verticalLoops = verticalLoops,
         )
     }
@@ -173,6 +185,7 @@ public object UmlAssociationLabelPlan {
                 is UmlInterfaceRealization -> lines = listOfNotNull(StereotypeHelper.headerLabel(element = el, theme = theme.stereotypes))
                 is UmlInclude -> lines = listOf("«include»")
                 is UmlExtend -> lines = listOf("«extend»")
+                is dev.kuml.uml.UmlTemplateBinding -> lines = el.labelLines()
                 else -> continue
             }
             if (lines.isNotEmpty()) {

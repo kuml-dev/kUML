@@ -13,6 +13,7 @@ import dev.kuml.uml.UmlInclude
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlLink
 import dev.kuml.uml.UmlRelationship
+import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.ids.UmlIds
 
 /**
@@ -68,6 +69,7 @@ internal object EndpointResolver {
             is UmlGeneralization -> relationship.specificId to relationship.generalId
             is UmlInterfaceRealization -> relationship.implementingId to relationship.interfaceId
             is UmlDependency -> relationship.clientId to relationship.supplierId
+            is UmlTemplateBinding -> relationship.boundId to relationship.templateId
             is UmlConnector -> relationship.end1Id to relationship.end2Id
             is UmlCommunicationPath -> relationship.end1Id to relationship.end2Id
             is UmlInclude -> relationship.baseId to relationship.additionId

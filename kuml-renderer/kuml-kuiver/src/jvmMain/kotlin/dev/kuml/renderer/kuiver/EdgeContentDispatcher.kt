@@ -22,6 +22,7 @@ import dev.kuml.uml.UmlExtend
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInclude
 import dev.kuml.uml.UmlInterfaceRealization
+import dev.kuml.uml.labelLines
 
 /**
  * Routes a relationship [KumlElement] to the matching edge Composable.
@@ -74,6 +75,19 @@ internal object EdgeContentDispatcher {
                     theme = theme,
                 )
             is UmlDependency -> DependencyEdge(relationship = relationship, source = source, target = target, theme = theme)
+            is dev.kuml.uml.UmlTemplateBinding ->
+                DependencyEdge(
+                    relationship =
+                        UmlDependency(
+                            id = relationship.id,
+                            clientId = relationship.boundId,
+                            supplierId = relationship.templateId,
+                            name = relationship.labelLines().joinToString(" "),
+                        ),
+                    source = source,
+                    target = target,
+                    theme = theme,
+                )
             is UmlConnector -> ConnectorEdge(relationship = relationship, source = source, target = target, theme = theme)
             is UmlCommunicationPath ->
                 ConnectorEdge(

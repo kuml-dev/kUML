@@ -3,14 +3,17 @@ package dev.kuml.io.latex.uml
 import dev.kuml.io.latex.LatexRenderOptions
 import dev.kuml.io.latex.escapeLatex
 import dev.kuml.io.latex.fmtCoord
+import dev.kuml.io.latex.stripControl
 import dev.kuml.io.latex.tikzId
 import dev.kuml.layout.NodeId
 import dev.kuml.layout.NodeLayout
+import dev.kuml.layout.bridge.UmlTemplateGeometry
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.displayLine
+import dev.kuml.uml.displayText
 
 /**
  * Emits the TikZ source for a single UML classifier — the three-compartment
@@ -108,6 +111,24 @@ internal object UmlClassLatexRenderer {
             operations = ops.map { it.displayLine(showVisibility = showVisibility) },
             showAttributesCompartment = hasAttrs,
             showOperationsCompartment = hasOps,
+        )
+        if (cls.templateParameters.isNotEmpty()) {
+            appendTemplateBox(cls = cls, nodeId = nodeId, options = options, out = out)
+        }
+    }
+
+    /** UML-0003: the dashed parameter box on the top right corner of a template class. */
+    private fun appendTemplateBox(
+        cls: UmlClass,
+        nodeId: NodeId,
+        options: LatexRenderOptions,
+        out: StringBuilder,
+    ) {
+        val shift = fmtCoord(UmlTemplateGeometry.TEMPLATE_OUT)
+        val lines = cls.templateParameters.joinToString("\\\\") { escapeLatex(stripControl(it.displayText())) }
+        out.appendLine(
+            "${options.indent}\\node[draw, dashed, fill=white, anchor=north east, align=left, inner sep=3pt, " +
+                "font=\\sffamily\\footnotesize] at ([xshift=${shift}pt,yshift=${shift}pt]${tikzId(nodeId)}.north east) {$lines};",
         )
     }
 

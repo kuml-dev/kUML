@@ -19,6 +19,8 @@ import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInclude
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlRelationship
+import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.labelLines
 import dev.kuml.uml.multiplicityLabel
 import kotlin.math.abs
 import kotlin.math.max
@@ -90,6 +92,7 @@ internal data class UmlEdgeLabels(
                     )
                 is UmlInclude -> UmlEdgeLabels(stereotypes = listOf("include"))
                 is UmlExtend -> UmlEdgeLabels(stereotypes = listOf("extend"))
+                is UmlTemplateBinding -> UmlEdgeLabels(stereotypes = listOf("bind"), name = relationship.labelLines().getOrNull(1))
                 else -> NONE
             }
 

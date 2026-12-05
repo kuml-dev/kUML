@@ -6,6 +6,28 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance: template classes and template bindings (UML-0003)
+
+- New: `templateParameter(name, type, default)` inside `classOf { }` declares a template parameter; the class is drawn with a dashed parameter box on its top right corner.
+- New: `templateBinding(...)` draws a dashed `«bind»` arrow from a bound element to a template, with the substitutions in a second line.
+- `kuml.describe` and `kuml.list_elements` show templates and bindings, the compiler DSL printer keeps them, and XMI export writes the template signature and bindings.
+- Validate codes: new errors `DUPLICATE_TEMPLATE_PARAMETER`, `UNKNOWN_TEMPLATE_PARAMETER`, `DUPLICATE_TEMPLATE_SUBSTITUTION`; a binding to a missing element is `DANGLING_REFERENCE`.
+- Pictures and JSON of models without templates are unchanged and old JSON loads. Diagrams with template classes get 10 px more padding.
+- API: `UmlClass` has a new last parameter with a default (source compatible, not binary compatible). `UmlTemplateBinding` is a new `UmlRelationship` subtype, so exhaustive `when`s over relationships need a branch.
+- Limits:
+  - No interface or association class templates.
+  - Types, defaults and actuals are plain strings.
+  - A binding written into a class name is plain text.
+  - No code generation and no UML-to-ERM support.
+  - The script interpreter does not support templates.
+  - No AI patch operations, and the AI delete operations do not cascade to bindings.
+  - The Kuiver renderer draws no parameter box.
+  - LaTeX does not widen the class for the box.
+  - XMI exports no constraint or default, does not import templates, and drops substitutions it cannot resolve.
+  - Edges, labels or notes near the top right corner can run across or under the box (edges are painted above the nodes).
+  - Routing around packages handles dependencies only.
+  - Inside a package, the box can touch the package frame.
+
 ### UML conformance: classes with parts (UML-0009)
 
 - New: `part(name, type, multiplicity, id)` inside `classOf { }` adds a part, drawn as a nested box `name : Type [multiplicity]`. `connectByIds` between two parts of the same class is drawn inside the class box (straight line for neighbours, bracket on the right otherwise). `kuml.describe` lists the parts and the compiler DSL printer keeps them.

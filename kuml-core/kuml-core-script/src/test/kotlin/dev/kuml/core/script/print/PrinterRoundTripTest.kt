@@ -25,9 +25,11 @@ import dev.kuml.uml.dsl.generalization
 import dev.kuml.uml.dsl.interfaceOf
 import dev.kuml.uml.dsl.literal
 import dev.kuml.uml.dsl.operation
+import dev.kuml.uml.dsl.packageOf
 import dev.kuml.uml.dsl.part
 import dev.kuml.uml.dsl.print.UmlModelDslPrinter
 import dev.kuml.uml.dsl.realization
+import dev.kuml.uml.dsl.templateBinding
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -374,5 +376,30 @@ class PrinterRoundTripTest :
                     }
                 }
             reparse(UmlModelDslPrinter.print(diagram)).elements shouldBe diagram.elements
+        }
+
+        "template parameters and bindings survive the round trip (UML-0003)" {
+            val diagram =
+                classDiagram(name = "Templates") {
+                    val box = classOf(name = "Box") { templateParameter(name = "E", type = "Comparable") }
+                    classOf(name = "Pair") {
+                        templateParameter(name = "K")
+                        templateParameter(name = "V", default = "String")
+                    }
+                    val intBox = classOf(name = "IntBox")
+                    templateBinding(bound = intBox, template = box, "E" to "Int")
+                    templateBinding(boundId = "Pair", templateId = "Box")
+                }
+            reparse(UmlModelDslPrinter.print(diagram)).elements shouldBe diagram.elements
+        }
+
+        "a packaged class with only template parameters is counted as lost (UML-0003)" {
+            val diagram =
+                classDiagram(name = "Templates") {
+                    packageOf(name = "p") { classOf(name = "Box") { templateParameter(name = "E") } }
+                }
+            val printed = UmlModelDslPrinter.print(diagram)
+            printed shouldContain "2 nested member(s)"
+            reparse(printed).elements shouldBe emptyList()
         }
     })

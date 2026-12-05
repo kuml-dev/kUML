@@ -26,6 +26,7 @@ package dev.kuml.uml.ids
  * | Generalization           | `gen::Animal-|>LivingBeing`             |
  * | Interface realization    | `real::OrderSvc..|>IOrderSvc`           |
  * | Dependency               | `dep::Order..>OrderStatus`              |
+ * | Template binding         | `bind::IntBox-->Box`                    |
  * | Generalization set       | `gset::Device::category`                |
  * | Include                  | `include::Checkout..>ValidateCart`      |
  * | Extend                   | `extend::Checkout..>ApplyDiscount`      |
@@ -140,6 +141,16 @@ object UmlIds {
         clientId: String,
         supplierId: String,
     ): String = "dep$SEP$clientId..>$supplierId"
+
+    /**
+     * ID for a [dev.kuml.uml.UmlTemplateBinding].
+     *
+     * `"bind::IntBox-->Box"`
+     */
+    fun templateBinding(
+        boundId: String,
+        templateId: String,
+    ): String = "bind$SEP$boundId-->$templateId"
 
     /**
      * ID for a [dev.kuml.uml.UmlInclude] relationship.

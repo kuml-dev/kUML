@@ -43,6 +43,7 @@ import dev.kuml.uml.UmlState
 import dev.kuml.uml.UmlStateMachine
 import dev.kuml.uml.UmlUseCaseSubject
 import dev.kuml.uml.UmlVertex
+import dev.kuml.uml.labelLines
 
 /**
  * Übersetzt ein UML-Diagramm in einen [LayoutGraph].
@@ -820,6 +821,7 @@ public object UmlLayoutBridge {
                 is UmlCommunicationPath -> listOfNotNull(rel.name)
                 is UmlInclude -> listOf("«include»")
                 is UmlExtend -> listOf("«extend»")
+                is dev.kuml.uml.UmlTemplateBinding -> rel.labelLines()
                 else -> return null
             }.toMutableList()
         if (rel is dev.kuml.uml.Stereotypable && rel.appliedStereotypes.isNotEmpty()) lines += "«stereotype»"

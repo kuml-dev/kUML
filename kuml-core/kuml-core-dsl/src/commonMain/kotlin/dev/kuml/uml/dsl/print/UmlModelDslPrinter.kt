@@ -30,6 +30,8 @@ import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlPart
 import dev.kuml.uml.UmlProperty
+import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
 
@@ -178,6 +180,9 @@ public object UmlModelDslPrinter {
         elements.filterIsInstance<UmlDependency>().forEach { d ->
             printDependency(sb = sb, d = d)
         }
+        elements.filterIsInstance<UmlTemplateBinding>().forEach { b ->
+            printTemplateBinding(sb = sb, binding = b)
+        }
         printGeneralizationSets(sb = sb, sets = sets, elements = elements)
         printComments(sb = sb, elements = elements)
 
@@ -226,6 +231,7 @@ public object UmlModelDslPrinter {
         c.attributes.forEach { printAttribute(sb = sb, p = it, indent = "        ") }
         c.operations.forEach { printOperation(sb = sb, o = it, indent = "        ") }
         c.parts.forEach { printPart(sb = sb, part = it, indent = "        ") }
+        c.templateParameters.forEach { printTemplateParameter(sb = sb, parameter = it, indent = "        ") }
         c.constraints.forEach { printConstraint(sb = sb, c = it, indent = "        ") }
         printLayoutHints(sb = sb, element = c, indent = "        ")
         sb.appendLine("    }")
@@ -299,7 +305,9 @@ public object UmlModelDslPrinter {
             1 +
                 when (member) {
                     is UmlPackage -> countNestedMembers(member)
-                    is UmlClass -> member.attributes.size + member.operations.size + member.constraints.size + member.parts.size
+                    is UmlClass ->
+                        member.attributes.size + member.operations.size + member.constraints.size + member.parts.size +
+                            member.templateParameters.size
                     is UmlInterface -> member.attributes.size + member.operations.size + member.constraints.size
                     is UmlEnumeration -> member.literals.size
                     else -> 0
@@ -470,6 +478,30 @@ public object UmlModelDslPrinter {
         val args = mutableListOf("clientId = ${quote(d.clientId)}", "supplierId = ${quote(d.supplierId)}")
         d.name?.let { args += "name = ${quote(it)}" }
         sb.appendLine("    dependency(${args.joinToString(", ")})")
+    }
+
+    private fun printTemplateParameter(
+        sb: StringBuilder,
+        parameter: UmlTemplateParameter,
+        indent: String,
+    ) {
+        val args = mutableListOf("name = ${quote(parameter.name)}")
+        parameter.constrainingType?.let { args += "type = ${quote(it)}" }
+        parameter.default?.let { args += "default = ${quote(it)}" }
+        sb.appendLine("${indent}templateParameter(${args.joinToString(", ")})")
+    }
+
+    private fun printTemplateBinding(
+        sb: StringBuilder,
+        binding: UmlTemplateBinding,
+    ) {
+        val args = mutableListOf("boundId = ${quote(binding.boundId)}", "templateId = ${quote(binding.templateId)}")
+        if (binding.substitutions.isNotEmpty()) {
+            val pairs = binding.substitutions.joinToString(", ") { "${quote(it.formal)} to ${quote(it.actual)}" }
+            args += "substitutions = listOf($pairs)"
+        }
+        args += "id = ${quote(binding.id)}"
+        sb.appendLine("    templateBinding(${args.joinToString(", ")})")
     }
 
     private fun printAssociation(

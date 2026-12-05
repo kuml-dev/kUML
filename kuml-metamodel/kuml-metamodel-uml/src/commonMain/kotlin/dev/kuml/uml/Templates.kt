@@ -1,0 +1,65 @@
+package dev.kuml.uml
+
+import dev.kuml.core.model.KumlMetaValue
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
+
+/**
+ * A formal parameter of a template class (UML-0003, UML 2.5.1 chapter 9.3).
+ *
+ * @property name Name of the parameter, e.g. `E`.
+ * @property constrainingType Name of the type an actual must conform to; free text.
+ * @property default Name of the actual used when a binding gives none; free text.
+ */
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+data class UmlTemplateParameter(
+    val name: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val constrainingType: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val default: String? = null,
+)
+
+/** Replaces the formal template parameter [formal] by [actual]. Both are names. */
+@Serializable
+data class UmlTemplateSubstitution(
+    val formal: String,
+    val actual: String,
+)
+
+/**
+ * `«bind»` relationship from a bound element to a template (UML-0003), drawn as a dashed arrow
+ * from [boundId] to [templateId].
+ */
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+data class UmlTemplateBinding(
+    override val id: String,
+    val boundId: String,
+    val templateId: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val substitutions: List<UmlTemplateSubstitution> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val metadata: Map<String, KumlMetaValue> = emptyMap(),
+) : UmlRelationship
+
+/** `E`, `E > Number`, `E = Int` or `E > Number = Int`. Shared by size provider and renderers. */
+fun UmlTemplateParameter.displayText(): String {
+    val constraint = constrainingType?.takeIf { it.isNotBlank() }?.let { " > $it" }.orEmpty()
+    val fallback = default?.takeIf { it.isNotBlank() }?.let { " = $it" }.orEmpty()
+    return "$name$constraint$fallback"
+}
+
+/** The class name, followed by `<…>` with the template parameters if there are any. */
+fun UmlClass.templateDisplayName(): String =
+    if (templateParameters.isEmpty()) {
+        name
+    } else {
+        "$name<${templateParameters.joinToString(", ") { it.displayText() }}>"
+    }
+
+/** The lines of the edge label: `«bind»` and, with substitutions, `<E -> Int, K -> String>`. */
+fun UmlTemplateBinding.labelLines(): List<String> =
+    if (substitutions.isEmpty()) {
+        listOf("«bind»")
+    } else {
+        listOf("«bind»", substitutions.joinToString(", ", prefix = "<", postfix = ">") { "${it.formal} -> ${it.actual}" })
+    }

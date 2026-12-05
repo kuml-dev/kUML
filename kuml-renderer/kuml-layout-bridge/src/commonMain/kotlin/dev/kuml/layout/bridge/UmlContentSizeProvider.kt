@@ -35,6 +35,8 @@ import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlState
 import dev.kuml.uml.UmlStateMachine
 import dev.kuml.uml.UmlStereotype
+import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.UmlUseCase
 import dev.kuml.uml.displayLine
 import dev.kuml.uml.partLabel
@@ -247,6 +249,10 @@ public class UmlContentSizeProvider
                         bump(e.clientId)
                         bump(e.supplierId)
                     }
+                    is UmlTemplateBinding -> {
+                        bump(e.boundId)
+                        bump(e.templateId)
+                    }
                     is UmlConnector -> {
                         bump(e.end1Id)
                         bump(e.end2Id)
@@ -341,6 +347,7 @@ public class UmlContentSizeProvider
             attributes: List<UmlProperty>,
             operations: List<UmlOperation>,
             parts: List<UmlPart> = emptyList(),
+            templateParameters: List<UmlTemplateParameter> = emptyList(),
         ): Size {
             // V2.x: stereoLabel() only covered appliedStereotypes (typed, via profiles).
             // Plain `stereotypes: List<String>` (e.g. "metaclass" set by ProfileDiagramBuilder)
@@ -375,6 +382,15 @@ public class UmlContentSizeProvider
                 val stack = parts.size * PART_H + (parts.size - 1) * PART_GAP
                 h = maxOf(DEFAULT_H, content - BOX_BOTTOM_PAD + PART_HEADER_RESERVE + PART_TOP_GAP + stack + PART_BOTTOM_PAD)
             }
+            if (templateParameters.isNotEmpty()) {
+                // UML-0003: the centred title stays clear of the parameter box on both sides.
+                val box = UmlTemplateGeometry.boxSize(templateParameters)
+                val inner = box.width - UmlTemplateGeometry.TEMPLATE_OUT
+                val titleW = estimateLabelWidth(text = name, charPx = TITLE_CHAR_PX)
+                val stereoW = if (stereoLine.isEmpty()) 0 else estimateLabelWidth(text = stereoLine, charPx = STEREO_CHAR_PX)
+                w = maxOf(w, maxOf(titleW, stereoW) + 2 * (inner + UmlTemplateGeometry.TEMPLATE_TITLE_GAP) + BOX_H_PADDING)
+                h += maxOf(0f, UmlTemplateGeometry.requiredHeaderHeight(box.height) - UmlTemplateGeometry.NATURAL_HEADER_H)
+            }
             val (wExtra, hExtra) = connectionPuffer(id)
             return Size(width = w + wExtra, height = h + hExtra)
         }
@@ -392,6 +408,7 @@ public class UmlContentSizeProvider
                 attributes = c.attributes,
                 operations = c.operations,
                 parts = c.parts,
+                templateParameters = c.templateParameters,
             )
 
         /**

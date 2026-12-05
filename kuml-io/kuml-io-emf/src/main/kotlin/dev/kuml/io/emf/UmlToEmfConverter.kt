@@ -16,6 +16,8 @@ import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPart
 import dev.kuml.uml.UmlProperty
+import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.Visibility
 import org.eclipse.uml2.uml.Classifier
 import org.eclipse.uml2.uml.LiteralUnlimitedNatural
@@ -25,6 +27,7 @@ import org.eclipse.uml2.uml.ParameterDirectionKind
 import org.eclipse.uml2.uml.Property
 import org.eclipse.uml2.uml.Type
 import org.eclipse.uml2.uml.UMLFactory
+import org.eclipse.uml2.uml.UMLPackage
 import org.eclipse.uml2.uml.VisibilityKind
 import org.eclipse.uml2.uml.AggregationKind as EmfAggregationKind
 import org.eclipse.uml2.uml.Class as EmfClass
@@ -78,6 +81,13 @@ public class UmlToEmfConverter {
             convertDependency(dep = dep, emfModel = emfModel, index = elementIndex)
         }
 
+        // Last: the primitive types an actual may name exist only after all features are converted.
+        convertTemplateBindings(
+            bindings = diagram.elements.filterIsInstance<UmlTemplateBinding>(),
+            emfModel = emfModel,
+            index = elementIndex,
+        )
+
         return emfModel
     }
 
@@ -92,7 +102,51 @@ public class UmlToEmfConverter {
         cls.attributes.forEach { prop -> convertProperty(prop = prop, owner = emfClass, emfModel = emfModel) }
         cls.operations.forEach { op -> convertOperation(op = op, owner = emfClass, emfModel = emfModel) }
         cls.parts.forEach { part -> convertPart(part = part, owner = emfClass, emfModel = emfModel) }
+        if (cls.templateParameters.isNotEmpty()) convertTemplateSignature(parameters = cls.templateParameters, owner = emfClass)
         return emfClass
+    }
+
+    /** UML-0003: one classifier template parameter per kUML parameter; constraint and default are not exported. */
+    private fun convertTemplateSignature(
+        parameters: List<UmlTemplateParameter>,
+        owner: EmfClass,
+    ) {
+        val signature = owner.createOwnedTemplateSignature(UMLPackage.Literals.REDEFINABLE_TEMPLATE_SIGNATURE)
+        parameters.forEach { parameter ->
+            val emfParameter = signature.createOwnedParameter(UMLPackage.Literals.CLASSIFIER_TEMPLATE_PARAMETER)
+            val element = emfParameter.createOwnedParameteredElement(UMLPackage.Literals.CLASS) as EmfClass
+            element.name = parameter.name
+        }
+    }
+
+    /**
+     * UML-0003: a binding is exported if its template has a signature. A substitution whose formal is not a parameter
+     * of it, or whose actual names neither an exported classifier nor an existing primitive type, is left out.
+     */
+    private fun convertTemplateBindings(
+        bindings: List<UmlTemplateBinding>,
+        emfModel: EmfModel,
+        index: Map<String, NamedElement>,
+    ) {
+        if (bindings.isEmpty()) return
+        val typesByName = mutableMapOf<String, Type>()
+        emfModel.ownedTypes.forEach { type -> type.name?.let { typesByName.putIfAbsent(it, type) } }
+        bindings.forEach { binding ->
+            val bound = index[binding.boundId] as? Classifier ?: return@forEach
+            val signature = (index[binding.templateId] as? Classifier)?.ownedTemplateSignature ?: return@forEach
+            val emfBinding = bound.createTemplateBinding(signature)
+            val formals =
+                signature.ownedParameters.associateBy { (it.parameteredElement as? NamedElement)?.name }
+            binding.substitutions.forEach { substitution ->
+                val formal = formals[substitution.formal]
+                val actual = index[substitution.actual] as? Classifier ?: typesByName[substitution.actual]
+                if (formal != null && actual != null) {
+                    val emfSubstitution = emfBinding.createParameterSubstitution()
+                    emfSubstitution.formal = formal
+                    emfSubstitution.actual = actual
+                }
+            }
+        }
     }
 
     public fun convertInterface(

@@ -16,6 +16,7 @@ import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPart
 import dev.kuml.uml.UmlProperty
+import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
 import dev.kuml.uml.ids.UmlIds
@@ -112,6 +113,7 @@ class ClassBuilder internal constructor(
     private val operations = mutableListOf<UmlOperation>()
     private val constraints = mutableListOf<UmlConstraint>()
     private val parts = mutableListOf<UmlPart>()
+    private val templateParameters = mutableListOf<UmlTemplateParameter>()
     private val pendingGeneralizations = mutableListOf<Pair<String, String>>() // specificId -> generalId
     private val pendingRealizations = mutableListOf<Pair<String, String>>() // implementingId -> interfaceId
     private val stereotypeApplications = mutableListOf<KumlStereotypeApplication>()
@@ -150,6 +152,28 @@ class ClassBuilder internal constructor(
         parts += part
     }
 
+    /**
+     * Declares a formal template parameter (UML-0003); the class is then drawn with a dashed parameter box.
+     * Duplicate names are reported by validation.
+     *
+     * ```kotlin
+     * classOf(name = "Box") { templateParameter(name = "E", type = "Comparable") }
+     * ```
+     *
+     * @param name Parameter name.
+     * @param type Optional constraining type, shown as `name > type`.
+     * @param default Optional default, shown as `name = default`.
+     */
+    fun templateParameter(
+        name: String,
+        type: String? = null,
+        default: String? = null,
+    ): UmlTemplateParameter {
+        val parameter = UmlTemplateParameter(name = name, constrainingType = type, default = default)
+        templateParameters += parameter
+        return parameter
+    }
+
     internal fun buildClass(): UmlClass =
         UmlClass(
             id = id,
@@ -163,6 +187,7 @@ class ClassBuilder internal constructor(
             metadata = layoutHintsBuilder.toMetadata(),
             appliedStereotypes = stereotypeApplications.toList<AppliedStereotype>(),
             parts = parts.toList(),
+            templateParameters = templateParameters.toList(),
         )
 
     internal fun buildPendingGeneralizations(): List<UmlGeneralization> =

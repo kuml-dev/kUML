@@ -40,6 +40,8 @@ data class UmlClass(
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
     /** Parts of the internal structure (UML-0009), drawn as nested boxes. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val parts: List<UmlPart> = emptyList(),
+    /** Formal template parameters (UML-0003); a class with parameters is a template. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val templateParameters: List<UmlTemplateParameter> = emptyList(),
 ) : UmlClassifier,
     Stereotypable
 

@@ -5,6 +5,7 @@ import dev.kuml.io.svg.fmt2
 import dev.kuml.io.svg.xmlEscapeAttr
 import dev.kuml.io.svg.xmlEscapeContent
 import dev.kuml.layout.NodeLayout
+import dev.kuml.layout.bridge.UmlTemplateGeometry
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.uml.Stereotypable
 import dev.kuml.uml.UmlAssociationClass
@@ -13,6 +14,7 @@ import dev.kuml.uml.UmlConnector
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPart
 import dev.kuml.uml.UmlProperty
+import dev.kuml.uml.UmlTemplateParameter
 
 /**
  * Rendert eine klassen-förmige Box (drei-Sektions-Rechteck) für [UmlClass]
@@ -42,6 +44,7 @@ private fun renderClassBox(
     showVisibility: Boolean,
     parts: List<UmlPart> = emptyList(),
     internalConnectors: List<UmlConnector> = emptyList(),
+    templateParameters: List<UmlTemplateParameter> = emptyList(),
 ) {
     val x = layout.bounds.origin.x
     val y = layout.bounds.origin.y
@@ -56,6 +59,21 @@ private fun renderClassBox(
         tag(name = "rect", attrs = mapOf("width" to fmt(w), "height" to fmt(h), "class" to "kuml-class"))
 
         var cy = 18f
+
+        // UML-0003: a template class gets a taller header so that the parameter box stays above the first divider.
+        var templateExtra = 0f
+        if (templateParameters.isNotEmpty()) {
+            val stereoAdvance =
+                if (StereotypeHelper.headerLabel(element = stereotypable, theme = theme.stereotypes) == null) {
+                    0f
+                } else {
+                    theme.stereotypes.headerFontSize + 4f
+                }
+            val naturalHeader = cy + stereoAdvance + 6f
+            val boxHeight = UmlTemplateGeometry.boxSize(templateParameters).height
+            templateExtra = maxOf(0f, UmlTemplateGeometry.requiredHeaderHeight(boxHeight) - naturalHeader)
+            cy += templateExtra / 2f
+        }
 
         // Applied stereotypes header (V1.1)
         val stereoAdv = StereotypeHelper.renderHeader(element = stereotypable, theme = theme, builder = this, cx = w / 2f, cy = cy)
@@ -75,7 +93,7 @@ private fun renderClassBox(
                 if (isAbstract) put("font-style", "italic")
             }
         tag(name = "text", attrs = nameAttrs) { text(name) }
-        cy += 6f
+        cy += 6f + templateExtra / 2f
 
         // Tagged-value compartment (V1.1, opt-in)
         val tvAdv = StereotypeHelper.renderTaggedValues(element = stereotypable, theme = theme, builder = this, w = w, cy = cy)
@@ -155,6 +173,9 @@ private fun renderClassBox(
             drawParts(parts = parts, rects = rects)
             drawPartConnectors(connectors = internalConnectors, rects = rects, classWidth = w)
         }
+
+        // Template parameter box (UML-0003), last so that it lies on top of the class box.
+        if (templateParameters.isNotEmpty()) drawTemplateBox(params = templateParameters, classWidth = w)
     }
 }
 
@@ -178,6 +199,7 @@ internal fun renderUmlClass(
     showVisibility = showVisibility,
     parts = element.parts,
     internalConnectors = internalConnectors,
+    templateParameters = element.templateParameters,
 )
 
 /**

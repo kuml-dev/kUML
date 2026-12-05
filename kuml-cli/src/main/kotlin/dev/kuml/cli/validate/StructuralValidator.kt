@@ -11,6 +11,8 @@ import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlPackage
+import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.constraint.UmlReferenceChecks
 
 /**
  * A structural violation found during [StructuralValidator.validate].
@@ -61,6 +63,10 @@ internal object StructuralValidator {
 
         violations += checkDuplicateIds(diagram)
         violations += checkParts(all)
+        violations +=
+            UmlReferenceChecks.templateProblems(all).map {
+                StructuralViolation(id = it.code, severity = "error", message = it.message, location = it.subjectId)
+            }
         violations += checkCircularInheritance(diagram)
         violations += checkDanglingReferences(elements = all, knownIds = knownIds)
         violations += checkMissingRequiredStereotypeProperties(diagram)
@@ -268,6 +274,20 @@ internal object StructuralValidator {
                                 location = element.id,
                             ),
                         )
+                    }
+                }
+                is UmlTemplateBinding -> {
+                    for ((label, endId) in listOf("bound element" to element.boundId, "template" to element.templateId)) {
+                        if (endId !in knownIds) {
+                            violations.add(
+                                StructuralViolation(
+                                    id = "DANGLING_REFERENCE",
+                                    severity = "warning",
+                                    message = "Template binding '${element.id}' has unknown $label '$endId'.",
+                                    location = element.id,
+                                ),
+                            )
+                        }
                     }
                 }
                 is UmlCommunicationPath -> {

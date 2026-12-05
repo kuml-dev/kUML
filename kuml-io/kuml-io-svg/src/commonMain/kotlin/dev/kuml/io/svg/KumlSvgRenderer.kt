@@ -79,6 +79,7 @@ import dev.kuml.layout.bridge.SelfLoopPlacement
 import dev.kuml.layout.bridge.SelfLoopRouter
 import dev.kuml.layout.bridge.SelfLoopSide
 import dev.kuml.layout.bridge.Sysml2LayoutBridge
+import dev.kuml.layout.bridge.UmlTemplateGeometry
 import dev.kuml.layout.bridge.erm.ErmChenLayoutBridge
 import dev.kuml.layout.bridge.erm.ErmIdef1xLayoutBridge
 import dev.kuml.layout.bridge.normalizeActLayout
@@ -215,7 +216,13 @@ public object KumlSvgRenderer {
         // which is always full-width and therefore always visually reachable.
         // UML-0004: label plan in drawn coordinates, set only when the canvas had to grow around the labels.
         var fittedLabelPlan: Map<String, Map<String, dev.kuml.layout.bridge.label.PlacedLabel>>? = null
-        val effectiveLayoutResult: LayoutResult =
+        // UML-0003: template parameter boxes reach past the top and right edges of their class. The extra padding is
+        // fixed before the labels are planned, so that planned and drawn coordinates agree.
+        val templateNodeIds: List<NodeId> =
+            layoutResult.nodes.keys.filter { (elementIndex[it.value] as? UmlClass)?.templateParameters?.isNotEmpty() == true }
+        val templatePadding =
+            if (templateNodeIds.isEmpty()) options.paddingPx else options.paddingPx + UmlTemplateGeometry.TEMPLATE_OUT
+        val fittedLayoutResult: LayoutResult =
             if (diagram.type == DiagramType.PACKAGE) {
                 snapPackageEdgesToBodyBoundary(elementIndex = elementIndex, layoutResult = layoutResult)
             } else if (diagram.type == DiagramType.ACTIVITY) {
@@ -229,11 +236,23 @@ public object KumlSvgRenderer {
                     } else {
                         layoutResult
                     }
-                val fit = umlFitEdgeLabels(layoutResult = routed, elements = elementIndex, theme = theme, padding = options.paddingPx)
+                val fit = umlFitEdgeLabels(layoutResult = routed, elements = elementIndex, theme = theme, padding = templatePadding)
                 fittedLabelPlan = fit.labelPlan
                 fit.layout
             } else {
                 layoutResult
+            }
+        // UML-0003: widen the canvas so that a parameter box on the rightmost class stays inside.
+        val templateRight =
+            templateNodeIds.maxOfOrNull { id ->
+                val bounds = fittedLayoutResult.nodes.getValue(id).bounds
+                bounds.origin.x + bounds.size.width + UmlTemplateGeometry.TEMPLATE_OUT
+            }
+        val effectiveLayoutResult: LayoutResult =
+            if (templateRight != null && templateRight > fittedLayoutResult.canvas.width) {
+                fittedLayoutResult.copy(canvas = fittedLayoutResult.canvas.copy(width = templateRight))
+            } else {
+                fittedLayoutResult
             }
         // Package groups need name + folder tab; collect them keyed by id so
         // the group loop can decorate each LayoutGroup with the correct shape.
@@ -344,7 +363,7 @@ public object KumlSvgRenderer {
         val frameGapPx = 10f
         val requiredPadding =
             maxOf(
-                options.paddingPx,
+                templatePadding,
                 if (needsContractPadding) {
                     dev.kuml.io.svg.uml.UmlComponentContracts.TOTAL_UPWARD_EXTENT_PX + 4f
                 } else {

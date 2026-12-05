@@ -28,6 +28,7 @@ import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlProperty
+import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
 
@@ -242,6 +243,8 @@ public object InterpreterUmlModelDslPrinter {
         elements.filterIsInstance<UmlInterfaceRealization>().forEach { r -> printRealization(sb = sb, r = r, identOf = identOf) }
         elements.filterIsInstance<UmlAssociation>().forEach { a -> printAssociation(sb = sb, a = a, identOf = identOf) }
         elements.filterIsInstance<UmlDependency>().forEach { d -> printDependency(sb = sb, d = d, identOf = identOf) }
+        val bindings = elements.count { it is UmlTemplateBinding }
+        if (bindings > 0) sb.appendLine("    // TODO: $bindings template binding(s) not represented")
         printGeneralizationSets(sb = sb, sets = sets, elements = elements, identOf = identOf)
         printComments(sb = sb, elements = elements, identOf = identOf)
 
@@ -298,6 +301,10 @@ public object InterpreterUmlModelDslPrinter {
     ) {
         // The interpreter dialect has no `part(...)` builder (UML-0009): record the loss instead of printing a call.
         if (c.parts.isNotEmpty()) sb.appendLine("    // TODO: ${c.parts.size} part(s) not represented")
+        // Neither template parameters nor bindings (UML-0003) exist in the interpreter dialect.
+        if (c.templateParameters.isNotEmpty()) {
+            sb.appendLine("    // TODO: ${c.templateParameters.size} template parameter(s) not represented")
+        }
         sb.appendLine("    val $ident = classOf(name = ${quote(c.name)}, id = ${quote(c.id)}) {")
         if (c.visibility != Visibility.PUBLIC) sb.appendLine("        visibility = Visibility.${c.visibility.name}")
         if (c.isAbstract) sb.appendLine("        isAbstract = true")
@@ -406,7 +413,8 @@ public object InterpreterUmlModelDslPrinter {
                 when (member) {
                     is UmlPackage -> pending.addLast(member)
                     is UmlClass ->
-                        count += member.attributes.size + member.operations.size + member.constraints.size + member.parts.size
+                        count += member.attributes.size + member.operations.size + member.constraints.size + member.parts.size +
+                            member.templateParameters.size
                     is UmlInterface -> count += member.attributes.size + member.operations.size + member.constraints.size
                     is UmlEnumeration -> count += member.literals.size
                     else -> Unit

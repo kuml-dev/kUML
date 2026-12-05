@@ -400,4 +400,32 @@ class StructuralValidatorTest :
             val diagram = KumlDiagram(name = "Test", type = DiagramType.CLASS, elements = listOf(cls))
             StructuralValidator.validate(diagram).map { it.id }.sorted() shouldBe listOf("DUPLICATE_ID", "DUPLICATE_PART_NAME")
         }
+
+        test("template parameter and binding errors, also for a template inside a package (UML-0003)") {
+            val parameter = dev.kuml.uml.UmlTemplateParameter(name = "E")
+
+            fun validate(
+                parameters: List<dev.kuml.uml.UmlTemplateParameter>,
+                vararg formals: String,
+                boundId: String = "B",
+            ): List<Pair<String, String>> {
+                val box = UmlClass(id = "Box", name = "Box", templateParameters = parameters)
+                val binding =
+                    dev.kuml.uml.UmlTemplateBinding(
+                        id = "b",
+                        boundId = boundId,
+                        templateId = "Box",
+                        substitutions = formals.map { dev.kuml.uml.UmlTemplateSubstitution(formal = it, actual = "Int") },
+                    )
+                val elements = listOf(UmlPackage(id = "p", name = "p", members = listOf(box)), UmlClass(id = "B", name = "B"), binding)
+                return StructuralValidator
+                    .validate(KumlDiagram(name = "Test", type = DiagramType.CLASS, elements = elements))
+                    .map { it.id to it.severity }
+            }
+            validate(listOf(parameter), "E").shouldBeEmpty()
+            validate(listOf(parameter, parameter)) shouldBe listOf("DUPLICATE_TEMPLATE_PARAMETER" to "error")
+            validate(listOf(parameter), "E", "E") shouldBe listOf("DUPLICATE_TEMPLATE_SUBSTITUTION" to "error")
+            validate(listOf(parameter), "X") shouldBe listOf("UNKNOWN_TEMPLATE_PARAMETER" to "error")
+            validate(listOf(parameter), boundId = "nope") shouldBe listOf("DANGLING_REFERENCE" to "warning")
+        }
     })

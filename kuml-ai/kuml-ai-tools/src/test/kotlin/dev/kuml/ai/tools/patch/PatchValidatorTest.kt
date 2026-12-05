@@ -13,6 +13,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 
 private fun addElementPatch(
@@ -108,6 +109,47 @@ class PatchValidatorTest :
             val result = validator.validate(baseModel = model, patch = patch, mutate = ModelMutationRouter.mutateFor(patch))
             val invalid = result.shouldBeInstanceOf<PatchValidationResult.Invalid>()
             invalid.errors.map { it.code } shouldBe listOf("DUPLICATE_PART_NAME")
+        }
+
+        test("template errors are Invalid, a dangling binding is a warning (UML-0003)") {
+            fun validate(
+                formals: List<String>,
+                parameters: Int = 1,
+                boundId: String = "B",
+            ): PatchValidationResult {
+                val model =
+                    AnyKumlModel.Uml(
+                        name = "Test",
+                        elements =
+                            listOf(
+                                UmlClass(
+                                    id = "Box",
+                                    name = "Box",
+                                    templateParameters = List(parameters) { dev.kuml.uml.UmlTemplateParameter(name = "E") },
+                                ),
+                                UmlClass(id = "B", name = "B"),
+                            ),
+                        relationships =
+                            listOf(
+                                dev.kuml.uml.UmlTemplateBinding(
+                                    id = "b",
+                                    boundId = boundId,
+                                    templateId = "Box",
+                                    substitutions = formals.map { dev.kuml.uml.UmlTemplateSubstitution(formal = it, actual = "Int") },
+                                ),
+                            ),
+                    )
+                val patch = addElementPatch(elementId = "cls1")
+                return validator.validate(baseModel = model, patch = patch, mutate = ModelMutationRouter.mutateFor(patch))
+            }
+
+            fun codes(result: PatchValidationResult) = result.shouldBeInstanceOf<PatchValidationResult.Invalid>().errors.map { it.code }
+
+            codes(validate(listOf("E"), parameters = 2)) shouldBe listOf("DUPLICATE_TEMPLATE_PARAMETER")
+            codes(validate(listOf("E", "E"))) shouldBe listOf("DUPLICATE_TEMPLATE_SUBSTITUTION")
+            codes(validate(listOf("X"))) shouldBe listOf("UNKNOWN_TEMPLATE_PARAMETER")
+            val dangling = validate(listOf("E"), boundId = "nope").shouldBeInstanceOf<PatchValidationResult.Valid>()
+            dangling.warnings.single() shouldContain "unknown bound element 'nope'"
         }
 
         test("add_generalization creating a cycle returns Invalid STRUCTURAL with CIRCULAR_INHERITANCE") {

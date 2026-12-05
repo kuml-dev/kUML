@@ -341,6 +341,40 @@ LaTeX/TikZ, XMI and Kuiver output yet, and code generators ignore them. A set ge
 member routes end in one point, otherwise the dashed line is shown. The grid engine (also used by the WASM playground)
 does not bundle per set, and its set labels can overlap boxes.
 
+=== Template classes
+
+A class with `templateParameter(...)` is a template. It is drawn with a dashed parameter box on its top right
+corner. `templateBinding(...)` draws a dashed `«bind»` arrow from a bound element to the template, with the
+substitutions in a second line.
+
+[source,kuml]
+----
+classDiagram(name = "Templates") {
+    val box = classOf(name = "Box") { templateParameter(name = "E", type = "Comparable") }
+    classOf(name = "Pair") { templateParameter(name = "K"); templateParameter(name = "V", default = "String") }
+    val intBox = classOf(name = "IntBox")
+    templateBinding(bound = intBox, template = box, "E" to "Int")
+}
+----
+
+Signatures:
+
+* `templateParameter(name: String, type: String? = null, default: String? = null): UmlTemplateParameter`, inside
+  `classOf { }`. A parameter is shown as `name`, `name > type`, `name = default` or `name > type = default`.
+* `templateBinding(boundId: String, templateId: String, substitutions: List<Pair<String, String>> = emptyList(), id: String? = null)`
+* `templateBinding(bound: UmlClassifier, template: UmlClassifier, vararg substitutions: Pair<String, String>, id: String? = null)`
+
+Validation reports the errors `DUPLICATE_TEMPLATE_PARAMETER`, `DUPLICATE_TEMPLATE_SUBSTITUTION` and
+`UNKNOWN_TEMPLATE_PARAMETER`; a binding to a missing element is a `DANGLING_REFERENCE` warning.
+
+*Limits:* only classes can be templates (no interface or association class templates). Types, defaults and actuals
+are plain names. An anonymous bound class such as `Box<E -> Int>` is just a class name. Code generators, the
+UML-to-ERM transformation, the script interpreter and the AI patch tools do not support templates, and deleting an
+element through the AI tools does not delete its bindings. The Kuiver renderer draws no parameter box; LaTeX does
+not widen the class for it. XMI exports no constraint and no default, drops substitutions it cannot resolve and
+does not import templates. Edges, labels or notes near the top right corner of a template class can run across or
+under the box. Routing around packages considers dependencies only, not bindings.
+
 === Worked example — Order Domain
 
 A larger, fully working class diagram exercising enums, interfaces, abstract

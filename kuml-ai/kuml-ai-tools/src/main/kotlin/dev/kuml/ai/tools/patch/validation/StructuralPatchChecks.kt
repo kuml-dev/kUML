@@ -14,6 +14,8 @@ import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlPackage
+import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.constraint.UmlReferenceChecks
 
 /**
  * Structural integrity checks for a patched [AnyKumlModel]. This is a clone of the
@@ -45,6 +47,10 @@ internal object StructuralPatchChecks {
                 errors +=
                     checkDuplicateIds(knownIds = allElementIds, allIds = model.elements.map { it.id } + model.relationships.map { it.id })
                 errors += checkParts(model.elements)
+                errors +=
+                    UmlReferenceChecks
+                        .templateProblems(flattened(model.elements) + model.relationships)
+                        .map { ValidationError(code = it.code, message = it.message, locationHint = it.subjectId) }
                 errors += checkCircularInheritance(model.relationships.filterIsInstance<UmlGeneralization>())
                 val (danglingErrors, danglingWarnings) =
                     checkDanglingReferences(
@@ -116,8 +122,8 @@ internal object StructuralPatchChecks {
 
     // ── UML-0009: parts ───────────────────────────────────────────────────────
 
-    /** Clone of `StructuralValidator.checkParts`; keep both in sync. */
-    private fun checkParts(roots: List<KumlElement>): List<ValidationError> {
+    /** [roots] with everything nested in packages, components and deployment nodes, in declaration order. */
+    private fun flattened(roots: List<KumlElement>): List<KumlElement> {
         val all = mutableListOf<KumlElement>()
         val pending = ArrayDeque(roots)
         while (pending.isNotEmpty()) {
@@ -133,6 +139,12 @@ internal object StructuralPatchChecks {
                 else -> {}
             }
         }
+        return all
+    }
+
+    /** Clone of `StructuralValidator.checkParts`; keep both in sync. */
+    private fun checkParts(roots: List<KumlElement>): List<ValidationError> {
+        val all = flattened(roots)
         val errors = mutableListOf<ValidationError>()
         val elementIds = all.map { it.id }.toSet()
         val seenPartIds = mutableSetOf<String>()
@@ -223,6 +235,14 @@ internal object StructuralPatchChecks {
                     }
                     if (rel.supplierId !in knownIds) {
                         warningMessages.add("Dependency '${rel.id}' has unknown supplier '${rel.supplierId}'.")
+                    }
+                }
+                is UmlTemplateBinding -> {
+                    if (rel.boundId !in knownIds) {
+                        warningMessages.add("Template binding '${rel.id}' has unknown bound element '${rel.boundId}'.")
+                    }
+                    if (rel.templateId !in knownIds) {
+                        warningMessages.add("Template binding '${rel.id}' has unknown template '${rel.templateId}'.")
                     }
                 }
                 is UmlCommunicationPath -> {

@@ -2,6 +2,7 @@ package dev.kuml.uml.constraint
 
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlElement
+import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlConnector
 import dev.kuml.uml.UmlConnectorEnds
@@ -9,6 +10,7 @@ import dev.kuml.uml.UmlInstanceSpecification
 import dev.kuml.uml.UmlInstanceValue
 import dev.kuml.uml.UmlInstanceValueFormat
 import dev.kuml.uml.UmlPackage
+import dev.kuml.uml.UmlTemplateBinding
 
 /** Diagnostic codes of the UML reference checks. */
 object UmlFindingCodes {
@@ -19,6 +21,9 @@ object UmlFindingCodes {
     const val GSET_UNKNOWN_POWERTYPE: String = "KUML-UML-W005"
     const val GSET_EMPTY: String = "KUML-UML-W006"
     const val GSET_SHARED_CONFLICT: String = "KUML-UML-W007"
+    const val DUPLICATE_TEMPLATE_PARAMETER: String = "DUPLICATE_TEMPLATE_PARAMETER"
+    const val UNKNOWN_TEMPLATE_PARAMETER: String = "UNKNOWN_TEMPLATE_PARAMETER"
+    const val DUPLICATE_TEMPLATE_SUBSTITUTION: String = "DUPLICATE_TEMPLATE_SUBSTITUTION"
 }
 
 /** One finding; [message] names IDs and feature names only, never values or note texts. */
@@ -130,6 +135,71 @@ object UmlReferenceChecks {
                 }
             }
         return capped(findings = findings, code = UmlFindingCodes.CONNECTOR_NOT_DRAWN)
+    }
+
+    /**
+     * Template errors (UML-0003): a parameter name used twice in one class, a binding that substitutes one formal
+     * twice, and a binding that substitutes a formal its template does not declare. A missing template is left to the
+     * dangling-reference check; a target that is not a class declares no parameter.
+     *
+     * Takes the flattened element list (packages already expanded) including relationships.
+     */
+    fun templateProblems(elements: List<KumlElement>): List<UmlReferenceFinding> {
+        val byId = elements.associateBy { it.id }
+        val duplicateParameters = mutableListOf<UmlReferenceFinding>()
+        val duplicateSubstitutions = mutableListOf<UmlReferenceFinding>()
+        val unknownParameters = mutableListOf<UmlReferenceFinding>()
+        val parameterNames = mutableMapOf<String, Set<String>>()
+
+        fun namesOf(template: KumlElement): Set<String> =
+            parameterNames.getOrPut(template.id) {
+                (template as? UmlClass)?.templateParameters?.mapTo(mutableSetOf()) { it.name }.orEmpty()
+            }
+
+        for (element in elements) {
+            when (element) {
+                is UmlClass ->
+                    repeated(element.templateParameters.map { it.name }).forEach { name ->
+                        duplicateParameters +=
+                            UmlReferenceFinding(
+                                code = UmlFindingCodes.DUPLICATE_TEMPLATE_PARAMETER,
+                                subjectId = element.id,
+                                message = "Class '${element.id}' declares the template parameter '$name' more than once.",
+                            )
+                    }
+                is UmlTemplateBinding -> {
+                    val formals = element.substitutions.map { it.formal }
+                    repeated(formals).forEach { formal ->
+                        duplicateSubstitutions +=
+                            UmlReferenceFinding(
+                                code = UmlFindingCodes.DUPLICATE_TEMPLATE_SUBSTITUTION,
+                                subjectId = element.id,
+                                message = "Binding '${element.id}' substitutes the formal '$formal' more than once.",
+                            )
+                    }
+                    val template = byId[element.templateId] ?: continue
+                    val declared = namesOf(template)
+                    formals.distinct().filter { it !in declared }.forEach { formal ->
+                        unknownParameters +=
+                            UmlReferenceFinding(
+                                code = UmlFindingCodes.UNKNOWN_TEMPLATE_PARAMETER,
+                                subjectId = element.id,
+                                message = "Binding '${element.id}' substitutes '$formal', which '${template.id}' does not declare.",
+                            )
+                    }
+                }
+                else -> {}
+            }
+        }
+        return capped(findings = duplicateParameters, code = UmlFindingCodes.DUPLICATE_TEMPLATE_PARAMETER) +
+            capped(findings = duplicateSubstitutions, code = UmlFindingCodes.DUPLICATE_TEMPLATE_SUBSTITUTION) +
+            capped(findings = unknownParameters, code = UmlFindingCodes.UNKNOWN_TEMPLATE_PARAMETER)
+    }
+
+    /** The names that occur more than once, each reported once. */
+    private fun repeated(names: List<String>): Set<String> {
+        val seen = mutableSetOf<String>()
+        return names.filterTo(mutableSetOf()) { !seen.add(it) }
     }
 
     internal fun elementIds(elements: List<KumlElement>): Set<String> {

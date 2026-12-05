@@ -12,7 +12,10 @@ import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
+import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.labelLines
 import dev.kuml.uml.partLabel
+import dev.kuml.uml.templateDisplayName
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -71,7 +74,7 @@ public object DescribeTool : McpTool {
         val sb = StringBuilder()
         when (element) {
             is UmlClass -> {
-                sb.appendLine("Class: ${element.name} (id: ${element.id})")
+                sb.appendLine("Class: ${element.templateDisplayName()} (id: ${element.id})")
                 if (element.isAbstract) sb.appendLine("  abstract: true")
                 if (element.stereotypes.isNotEmpty()) sb.appendLine("  stereotypes: ${element.stereotypes.joinToString()}")
                 if (element.attributes.isNotEmpty()) {
@@ -97,6 +100,19 @@ public object DescribeTool : McpTool {
                     sb.appendLine("  Constraints:")
                     element.constraints.forEach { c -> sb.appendLine("    - ${c.name}: ${c.body}") }
                 }
+                val bindings =
+                    diagram.elements
+                        .filterIsInstance<UmlTemplateBinding>()
+                        .filter { it.boundId == element.id || it.templateId == element.id }
+                if (bindings.isNotEmpty()) {
+                    sb.appendLine("  Template bindings:")
+                    bindings.forEach { sb.appendLine("    - ${bindingText(it)}") }
+                }
+            }
+            is UmlTemplateBinding -> {
+                sb.appendLine("TemplateBinding: ${element.id}")
+                sb.appendLine("  bound: ${element.boundId}  →  template: ${element.templateId}")
+                element.substitutions.forEach { sb.appendLine("  substitution: ${it.formal} -> ${it.actual}") }
             }
             is UmlInterface -> {
                 sb.appendLine("Interface: ${element.name} (id: ${element.id})")
@@ -134,6 +150,9 @@ public object DescribeTool : McpTool {
 
         return listOf(McpContent(type = "text", text = sb.toString().trimEnd()))
     }
+
+    private fun bindingText(binding: UmlTemplateBinding): String =
+        "${binding.boundId} -> ${binding.templateId} ${binding.labelLines().joinToString(" ")} (id: ${binding.id})"
 
     /** One line per classifier-owned association end; nothing when no end carries the flag. */
     private fun appendOwnership(

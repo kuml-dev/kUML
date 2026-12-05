@@ -209,6 +209,7 @@ public class ObjectDiagramBuilder(
                 is dev.kuml.uml.UmlGeneralization,
                 is dev.kuml.uml.UmlInterfaceRealization,
                 is dev.kuml.uml.UmlDependency,
+                is dev.kuml.uml.UmlTemplateBinding,
                 -> "${rel::class.simpleName} (object diagrams hold UmlLink, not type-level relationships)"
                 else -> null
             }

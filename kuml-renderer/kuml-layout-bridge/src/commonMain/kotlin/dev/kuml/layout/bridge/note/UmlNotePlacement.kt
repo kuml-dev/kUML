@@ -18,6 +18,7 @@ import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInclude
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlNamedElement
+import dev.kuml.uml.labelLines
 
 /**
  * Note placement for UML diagrams (Nacharbeit 99). UML notes are ordinary ELK nodes joined to their anchors by
@@ -147,6 +148,7 @@ public object UmlNotePlacement {
                     is UmlInterfaceRealization -> listOfNotNull(header(el))
                     is UmlInclude -> listOf("«include»")
                     is UmlExtend -> listOf("«extend»")
+                    is dev.kuml.uml.UmlTemplateBinding -> el.labelLines()
                     else -> emptyList()
                 }.filter { it.isNotBlank() }
             if (lines.isNotEmpty()) out[el.id] = lines

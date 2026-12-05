@@ -35,6 +35,8 @@ import dev.kuml.uml.UmlInclude
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlLink
 import dev.kuml.uml.UmlNavigability
+import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.labelLines
 import dev.kuml.uml.multiplicityLabel
 import dev.kuml.uml.navigability
 import kotlin.math.abs
@@ -46,6 +48,9 @@ private const val CENTER_FIRST_BASELINE: Float = 11f
 
 /** Line step of a placed centre-label block. */
 private const val CENTER_LINE_STEP: Float = 15f
+
+/** Line step of the template binding label when it was not placed. */
+private const val UNPLACED_BINDING_LINE_STEP: Float = 13f
 
 /** Baseline offset of a placed small label from the centre of its rectangle. */
 private const val SMALL_BASELINE_SHIFT: Float = 3.5f
@@ -506,6 +511,41 @@ internal fun renderUmlDependency(
     val labelY = if (hadStereo) my + (theme.stereotypes.headerFontSize + 3f) else null
     rel.name?.let { label ->
         renderEdgeLabel(label = label, route = route, theme = theme, builder = builder, overrideY = labelY)
+    }
+}
+
+/**
+ * UML TemplateBinding (UML-0003): dashed line with open arrowhead from the bound element to the template, labelled
+ * `«bind»` and, in a second line, the substitutions.
+ */
+internal fun renderUmlTemplateBinding(
+    rel: UmlTemplateBinding,
+    route: EdgeRoute,
+    theme: KumlTheme,
+    builder: SvgBuilder,
+    placed: Map<String, PlacedLabel>? = null,
+) {
+    val (tag, attrs) = EdgePathBuilder.build(route)
+    builder.tag(name = tag, attrs = attrs + mapOf("class" to "kuml-edge-dashed"))
+    val (arrowFrom, arrowTip) = route.arrowDirection()
+    renderInlineArrow(from = arrowFrom, tip = arrowTip, style = ArrowStyle.OPEN_MUTED, theme = theme, builder = builder)
+    val rect = placed?.get(UmlLabelKeys.CENTER)?.rect
+    val x: Float
+    var y: Float
+    val step: Float
+    if (rect != null) {
+        x = rect.origin.x + rect.size.width / 2f
+        y = rect.origin.y + CENTER_FIRST_BASELINE
+        step = CENTER_LINE_STEP
+    } else {
+        val (mx, my) = routeLabelMid(route)
+        x = mx
+        y = my
+        step = UNPLACED_BINDING_LINE_STEP
+    }
+    rel.labelLines().forEach { line ->
+        builder.renderEdgeLabelWithHalo(label = line, x = x, y = y, textAnchor = "middle")
+        y += step
     }
 }
 

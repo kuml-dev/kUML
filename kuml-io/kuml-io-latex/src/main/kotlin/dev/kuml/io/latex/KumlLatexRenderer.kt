@@ -1072,7 +1072,7 @@ public object KumlLatexRenderer {
             when (relationship) {
                 is UmlGeneralization -> UmlEdgeLatexRenderer.Style.GENERALIZATION
                 is UmlInterfaceRealization -> UmlEdgeLatexRenderer.Style.REALIZATION
-                is UmlDependency -> UmlEdgeLatexRenderer.Style.DEPENDENCY
+                is UmlDependency, is dev.kuml.uml.UmlTemplateBinding -> UmlEdgeLatexRenderer.Style.DEPENDENCY
                 is UmlAssociation -> {
                     sourceOwned = relationship.ends.getOrNull(0)?.ownedByClassifier == true
                     targetOwned = relationship.ends.getOrNull(1)?.ownedByClassifier == true

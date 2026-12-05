@@ -5,6 +5,8 @@ import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlInterfaceRealization
+import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.UmlTemplateSubstitution
 import dev.kuml.uml.ids.UmlIds
 
 // ── Generalization ────────────────────────────────────────────────────────────
@@ -121,3 +123,49 @@ fun UmlModelScope.dependency(
     name: String? = null,
     id: String? = null,
 ): UmlDependency = dependency(clientId = client.id, supplierId = supplier.id, name = name, id = id)
+
+// ── Template binding (UML-0003) ───────────────────────────────────────────────
+
+/**
+ * Adds a `«bind»` relationship from a bound element to a template class.
+ *
+ * ```kotlin
+ * templateBinding(boundId = "IntBox", templateId = "Box", substitutions = listOf("E" to "Int"))
+ * ```
+ *
+ * @param boundId Qualified ID of the bound element.
+ * @param templateId Qualified ID of the template class.
+ * @param substitutions Pairs of formal parameter name and actual type name.
+ * @param id Optional explicit ID override.
+ */
+fun UmlModelScope.templateBinding(
+    boundId: String,
+    templateId: String,
+    substitutions: List<Pair<String, String>> = emptyList(),
+    id: String? = null,
+): UmlTemplateBinding {
+    val bindingId =
+        id
+            ?: UmlIds.disambiguate(
+                candidate = UmlIds.templateBinding(boundId = boundId, templateId = templateId),
+                taken = takenIds,
+            )
+    takenIds += bindingId
+    val binding =
+        UmlTemplateBinding(
+            id = bindingId,
+            boundId = boundId,
+            templateId = templateId,
+            substitutions = substitutions.map { UmlTemplateSubstitution(formal = it.first, actual = it.second) },
+        )
+    addRelationship(binding)
+    return binding
+}
+
+/** Overload — classifiers via builder handles. */
+fun UmlModelScope.templateBinding(
+    bound: UmlClassifier,
+    template: UmlClassifier,
+    vararg substitutions: Pair<String, String>,
+    id: String? = null,
+): UmlTemplateBinding = templateBinding(boundId = bound.id, templateId = template.id, substitutions = substitutions.toList(), id = id)
