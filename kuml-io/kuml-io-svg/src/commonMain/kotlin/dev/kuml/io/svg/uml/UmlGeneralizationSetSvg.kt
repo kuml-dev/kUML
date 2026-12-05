@@ -40,6 +40,8 @@ internal object UmlGeneralizationSetSvg {
     private const val STEM_GAP_PX = 8f
     private const val MAX_LABELS = 500
     private const val MAX_FORK_SEGMENTS = 256
+    private const val SIDE_STEPS = 6
+    private const val SIDE_STEP_PX = 24f
 
     /** One drawn piece of a set: the members of a set that have the same general classifier. */
     internal class Group(
@@ -245,10 +247,20 @@ internal object UmlGeneralizationSetSvg {
                     Point(x = low.x - CLEARANCE_PX - size.width, y = low.y - LINE_PX / 2f),
                 )
             } else {
-                listOf(
-                    Point(x = high.x - size.width / 2f, y = high.y + CLEARANCE_PX),
-                    Point(x = low.x - size.width / 2f, y = low.y - CLEARANCE_PX - size.height),
-                )
+                val below = high.y + CLEARANCE_PX
+                val above = low.y - CLEARANCE_PX - size.height
+                // Centred first; then stepped sideways, for a line next to a box or between other edges.
+                val centred = listOf(Point(x = high.x - size.width / 2f, y = below), Point(x = low.x - size.width / 2f, y = above))
+                centred +
+                    (0 until SIDE_STEPS).flatMap { step ->
+                        val shift = CLEARANCE_PX + step * SIDE_STEP_PX
+                        listOf(
+                            Point(x = high.x + shift, y = below),
+                            Point(x = high.x - shift - size.width, y = below),
+                            Point(x = low.x + shift, y = above),
+                            Point(x = low.x - shift - size.width, y = above),
+                        )
+                    }
             }.map { Rect(origin = it, size = size) }
         }
     }

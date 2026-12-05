@@ -212,6 +212,27 @@ class GeneralizationSetSvgTest :
             assertLabelsClear(svg = svg)
         }
 
+        test(name = "V8 horizontal flow with a shared and a separate set keeps labels off the boxes") {
+            val diagram =
+                classDiagram(name = "V8") {
+                    layout { direction = LayoutFlow.Right }
+                    val device = classOf(name = "Device")
+                    val phone = classOf(name = "Phone")
+                    val tablet = classOf(name = "Tablet")
+                    val owned = classOf(name = "Owned")
+                    val leased = classOf(name = "Leased")
+                    generalizationSet(name = "category", isCovering = true, isDisjoint = true, sharedTarget = true) {
+                        generalization(specific = phone, general = device)
+                        generalization(specific = tablet, general = device)
+                    }
+                    generalizationSet(name = "ownership", isDisjoint = true, sharedTarget = false) {
+                        generalization(specific = owned, general = device)
+                        generalization(specific = leased, general = device)
+                    }
+                }
+            assertLabelsClear(svg = render(diagram = diagram, sample = "v8-horizontal-two-sets"))
+        }
+
         test(name = "without sets nothing of the set rendering appears") {
             val diagram =
                 classDiagram(name = "Plain") {
