@@ -1063,7 +1063,8 @@ interactionOverviewDiagram(name = "Order Process Overview") {
 
 Composite structure diagrams show the internal architecture of a classifier: nested
 `component` parts, `port` boundary points, and `connect` calls for delegation and
-assembly connectors.
+assembly connectors. A class can show its internal structure with `part(...)`
+(see <<classes-with-parts>>).
 
 [source,kuml]
 ----
@@ -1105,6 +1106,52 @@ compositeStructureDiagram(name = "OrderService Internals") {
 Ports are optional. A connector between two parts without ports, for example `connectByIds(end1Id = x.id, end2Id = y.id)`,
 is drawn from border to border. Connectors are drawn inside one top-level component only; a nested part connected to
 something outside it is not drawn and is reported as `KUML-UML-W002`.
+
+[[classes-with-parts]]
+=== Classes with parts
+
+A class declares parts with `part(...)`. Each part is a nested box labelled `name : Type [multiplicity]`
+(`: Type` without a name). Connectors between two parts of the same class are drawn inside the class box:
+neighbouring parts get a straight line, other pairs a bracket on the right.
+
+[source,kuml]
+----
+compositeStructureDiagram(name = "Greenhouse") {
+    lateinit var sensor: UmlPart
+    lateinit var ctrl: UmlPart
+    lateinit var pump: UmlPart
+    classOf(name = "Greenhouse") {
+        sensor = part(name = "sensor", type = "Hygrometer", multiplicity = Multiplicity(lower = 2, upper = 2))
+        ctrl = part(name = "ctrl", type = "Controller")
+        pump = part(type = "Pump")
+    }
+    connectByIds(end1Id = sensor.id, end2Id = ctrl.id)
+    connectByIds(end1Id = ctrl.id, end2Id = pump.id)
+}
+----
+
+Signature: `part(name: String? = null, type: String | UmlClassifier | UmlTypeRef, multiplicity: Multiplicity = Multiplicity(), id: String? = null): UmlPart`.
+The ID defaults to `Class::name` (or `Class::Type`). Parts also work in class diagrams, where connectors are not allowed.
+A connector that touches a part but does not join two different parts of one class is not drawn and is reported as
+`KUML-UML-W002`; two parts of a class with the same name are the error `DUPLICATE_PART_NAME`.
+XMI export writes each part as a composite owned attribute.
+
+Limits:
+
+- No ports on parts.
+- No connectors from a part to the outside of its owner class.
+- No recursive expansion of the part type.
+- No explicit `[1]`.
+- No multiplicity shadow or stack.
+- Parts stack vertically only.
+- Bracket offset after 4 overlaps.
+- TikZ and codegen ignore parts.
+- XMI import does not recognise parts.
+- The Kuiver renderer ignores parts, and the script interpreter does not support `part(...)`.
+- AI patch tools cannot set parts.
+- In narrow boxes, brackets can fall together earlier (only 14 px margin).
+- Connector names reserve no space.
+- The optional tagged-value compartment is not measured (unchanged behaviour); with parts, the content can then overflow.
 
 == Composing diagrams
 

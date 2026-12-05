@@ -73,6 +73,7 @@ object UmlReferenceChecks {
         if (connectors.isEmpty()) return emptyList()
         val components = UmlConnectorEnds.componentsById(elements)
         val otherIds = elementIds(elements)
+        val partOwners = UmlConnectorEnds.partOwnersById(elements)
         val composite = diagramType == DiagramType.COMPOSITE_STRUCTURE || diagramType == DiagramType.COMPONENT
         // Component ID to the top-level component that contains it, and the IDs of all nested parts.
         val rootOf = mutableMapOf<String, String>()
@@ -91,9 +92,28 @@ object UmlReferenceChecks {
             message = "connector '${connector.id}' is not drawn: $reason",
         )
 
+        // UML-0009: a connector that touches a part must join two different parts of one class.
+        fun partFinding(
+            connector: UmlConnector,
+            ends: List<String>,
+        ): UmlReferenceFinding? {
+            val portEnd = ends.firstOrNull { it !in partOwners && UmlConnectorEnds.partIdOf(endId = it, partOwners = partOwners) != null }
+            val owners = ends.map { partOwners[it] }
+            return when {
+                portEnd != null -> finding(connector, "ports on parts are not supported ('$portEnd').")
+                owners.any { it == null } || owners[0] != owners[1] ->
+                    finding(connector, "'${ends[0]}' and '${ends[1]}' are not parts of the same class.")
+                ends[0] == ends[1] -> finding(connector, "both ends are '${ends[0]}'.")
+                else -> null
+            }
+        }
+
         val findings =
             connectors.mapNotNull { connector ->
                 val ends = listOf(connector.end1Id, connector.end2Id)
+                if (ends.any { UmlConnectorEnds.partIdOf(endId = it, partOwners = partOwners) != null }) {
+                    return@mapNotNull partFinding(connector = connector, ends = ends)
+                }
                 val resolved = ends.map { UmlConnectorEnds.resolve(endId = it, componentsById = components) }
                 val unknown = ends.indices.firstOrNull { resolved[it] == null && ends[it] !in otherIds }
                 if (unknown != null) return@mapNotNull finding(connector, "end '${ends[unknown]}' names no element or port.")

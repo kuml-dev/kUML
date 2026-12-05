@@ -14,6 +14,7 @@ import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlOperation
+import dev.kuml.uml.UmlPart
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
@@ -110,6 +111,7 @@ class ClassBuilder internal constructor(
     private val attributes = mutableListOf<UmlProperty>()
     private val operations = mutableListOf<UmlOperation>()
     private val constraints = mutableListOf<UmlConstraint>()
+    private val parts = mutableListOf<UmlPart>()
     private val pendingGeneralizations = mutableListOf<Pair<String, String>>() // specificId -> generalId
     private val pendingRealizations = mutableListOf<Pair<String, String>>() // implementingId -> interfaceId
     private val stereotypeApplications = mutableListOf<KumlStereotypeApplication>()
@@ -144,6 +146,10 @@ class ClassBuilder internal constructor(
         stereotypeApplications += app
     }
 
+    internal fun addPart(part: UmlPart) {
+        parts += part
+    }
+
     internal fun buildClass(): UmlClass =
         UmlClass(
             id = id,
@@ -156,6 +162,7 @@ class ClassBuilder internal constructor(
             stereotypes = stereotypes.toList(),
             metadata = layoutHintsBuilder.toMetadata(),
             appliedStereotypes = stereotypeApplications.toList<AppliedStereotype>(),
+            parts = parts.toList(),
         )
 
     internal fun buildPendingGeneralizations(): List<UmlGeneralization> =
@@ -317,6 +324,58 @@ fun UmlClassifierScope.attribute(
     id: String? = null,
     block: AttributeBuilder.() -> Unit,
 ): UmlProperty = attribute(name = name, type = typeRef(type), id = id, block = block)
+
+// ── Parts (UML-0009) ─────────────────────────────────────────────────────────
+
+/**
+ * Adds a part to the internal structure of this class. It is drawn as a nested box labelled
+ * `name : Type [multiplicity]`; connect parts of the same class with `connectByIds`.
+ *
+ * ```kotlin
+ * lateinit var sensor: UmlPart
+ * classOf(name = "Greenhouse") {
+ *     sensor = part(name = "sensor", type = "Hygrometer", multiplicity = Multiplicity(lower = 2, upper = 2))
+ * }
+ * ```
+ *
+ * @param name Role name; `null` or blank for an anonymous part.
+ * @param type Type of the part.
+ * @param multiplicity Defaults to `1..1`, which is not drawn.
+ * @param id Optional explicit ID; otherwise derived from the class ID and the name (or type).
+ */
+fun ClassBuilder.part(
+    name: String? = null,
+    type: UmlTypeRef,
+    multiplicity: Multiplicity = Multiplicity(),
+    id: String? = null,
+): UmlPart {
+    val role = name?.takeIf { it.isNotBlank() }
+    val partId =
+        id ?: UmlIds.disambiguate(
+            candidate = UmlIds.child(parentId = this.id, name = role ?: type.name),
+            taken = takenIds,
+        )
+    takenIds += partId
+    val part = UmlPart(id = partId, name = role.orEmpty(), type = type, multiplicity = multiplicity)
+    addPart(part)
+    return part
+}
+
+/** Convenience overload — type by name string. */
+fun ClassBuilder.part(
+    name: String? = null,
+    type: String,
+    multiplicity: Multiplicity = Multiplicity(),
+    id: String? = null,
+): UmlPart = part(name = name, type = typeRef(type), multiplicity = multiplicity, id = id)
+
+/** Convenience overload — type by classifier handle. */
+fun ClassBuilder.part(
+    name: String? = null,
+    type: UmlClassifier,
+    multiplicity: Multiplicity = Multiplicity(),
+    id: String? = null,
+): UmlPart = part(name = name, type = typeRef(type), multiplicity = multiplicity, id = id)
 
 /**
  * Declares that this class extends (inherits from) [generalId].

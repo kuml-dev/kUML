@@ -381,7 +381,7 @@ private const val NESTED_MAX_DEPTH = 64
  * contain hundreds or thousands of [UmlConnector]s within a single component
  * subtree. Connectors beyond this limit are silently dropped with a logged warning.
  */
-private const val MAX_INTERNAL_CONNECTORS = 500
+internal const val MAX_INTERNAL_CONNECTORS = 500
 
 private const val NESTED_CHROME_START = 20f
 private const val NESTED_STEREO_H = 18f

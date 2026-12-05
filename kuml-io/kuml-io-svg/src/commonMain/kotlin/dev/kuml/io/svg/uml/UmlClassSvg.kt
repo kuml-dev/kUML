@@ -9,7 +9,9 @@ import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.uml.Stereotypable
 import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlConnector
 import dev.kuml.uml.UmlOperation
+import dev.kuml.uml.UmlPart
 import dev.kuml.uml.UmlProperty
 
 /**
@@ -38,6 +40,8 @@ private fun renderClassBox(
     theme: KumlTheme,
     builder: SvgBuilder,
     showVisibility: Boolean,
+    parts: List<UmlPart> = emptyList(),
+    internalConnectors: List<UmlConnector> = emptyList(),
 ) {
     val x = layout.bounds.origin.x
     val y = layout.bounds.origin.y
@@ -140,6 +144,17 @@ private fun renderClassBox(
             }
             cy += 13f
         }
+
+        // Parts compartment (UML-0009)
+        if (parts.isNotEmpty()) {
+            tag(
+                name = "line",
+                attrs = mapOf("x1" to "0", "y1" to fmt(cy), "x2" to fmt(w), "y2" to fmt(cy), "class" to "kuml-divider"),
+            )
+            val rects = partRects(parts = parts, width = w, top = cy + PART_TOP_GAP)
+            drawParts(parts = parts, rects = rects)
+            drawPartConnectors(connectors = internalConnectors, rects = rects, classWidth = w)
+        }
     }
 }
 
@@ -149,6 +164,7 @@ internal fun renderUmlClass(
     theme: KumlTheme,
     builder: SvgBuilder,
     showVisibility: Boolean = true,
+    internalConnectors: List<UmlConnector> = emptyList(),
 ) = renderClassBox(
     id = element.id,
     name = element.name,
@@ -160,6 +176,8 @@ internal fun renderUmlClass(
     theme = theme,
     builder = builder,
     showVisibility = showVisibility,
+    parts = element.parts,
+    internalConnectors = internalConnectors,
 )
 
 /**

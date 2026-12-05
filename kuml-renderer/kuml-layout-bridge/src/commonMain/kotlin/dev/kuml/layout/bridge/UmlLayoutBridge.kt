@@ -25,6 +25,7 @@ import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommunicationPath
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlConnector
+import dev.kuml.uml.UmlConnectorEnds
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlExtend
 import dev.kuml.uml.UmlFinalState
@@ -240,6 +241,8 @@ public object UmlLayoutBridge {
         // (e.g. "OrderService::api" → nodeId="OrderService", which IS a top-level
         // ELK node and must NOT be filtered).
         val nestedPartIds: Set<String> = collectNestedPartIds(diagram)
+        // UML-0009: parts of a class are not layout nodes.
+        val partOwners = UmlConnectorEnds.partOwnersById(diagram.elements)
 
         // Note: boundary-to-boundary connectors (both endpoint nodeIds resolve to the
         // SAME top-level component, e.g. "OrderService::api1" → "OrderService::api2")
@@ -391,7 +394,12 @@ public object UmlLayoutBridge {
                     // the nested-part set.
                     if (element is UmlConnector) {
                         val endpoints = EndpointResolver.resolveWithPorts(relationship = element, componentPorts = componentPorts)
-                        if (endpoints != null &&
+                        if (UmlConnectorEnds.partIdOf(endId = element.end1Id, partOwners = partOwners) != null ||
+                            UmlConnectorEnds.partIdOf(endId = element.end2Id, partOwners = partOwners) != null
+                        ) {
+                            // UML-0009: a connector that touches a part is drawn by the SVG renderer inside the
+                            // class box, or reported as not drawn (KUML-UML-W002); never an ELK edge.
+                        } else if (endpoints != null &&
                             (
                                 endpoints.sourceNodeId in nestedPartIds ||
                                     endpoints.targetNodeId in nestedPartIds

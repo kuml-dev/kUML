@@ -14,6 +14,7 @@ import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlOperation
+import dev.kuml.uml.UmlPart
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.Visibility
 import org.eclipse.uml2.uml.Classifier
@@ -90,6 +91,7 @@ public class UmlToEmfConverter {
         emfClass.visibility = convertVisibility(cls.visibility)
         cls.attributes.forEach { prop -> convertProperty(prop = prop, owner = emfClass, emfModel = emfModel) }
         cls.operations.forEach { op -> convertOperation(op = op, owner = emfClass, emfModel = emfModel) }
+        cls.parts.forEach { part -> convertPart(part = part, owner = emfClass, emfModel = emfModel) }
         return emfClass
     }
 
@@ -128,6 +130,19 @@ public class UmlToEmfConverter {
         val emfProp = owner.createOwnedAttribute(prop.name, type)
         applyPropertyDetails(emfProp = emfProp, prop = prop)
         return emfProp
+    }
+
+    /** UML-0009: a part is a private composite owned attribute. */
+    private fun convertPart(
+        part: UmlPart,
+        owner: EmfClass,
+        emfModel: EmfModel,
+    ) {
+        val type = resolveOrCreatePrimitiveType(typeName = part.type.name, emfModel = emfModel)
+        val emfProp = owner.createOwnedAttribute(part.name.takeIf { it.isNotBlank() }, type)
+        applyMultiplicity(elem = emfProp, mult = part.multiplicity)
+        emfProp.aggregation = EmfAggregationKind.COMPOSITE_LITERAL
+        emfProp.visibility = VisibilityKind.PRIVATE_LITERAL
     }
 
     private fun convertInterfaceProperty(

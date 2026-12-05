@@ -97,6 +97,19 @@ class PatchValidatorTest :
             result.warnings.shouldNotBeEmpty()
         }
 
+        test("duplicate part names of one class are DUPLICATE_PART_NAME (UML-0009)") {
+            fun part(id: String) = dev.kuml.uml.UmlPart(id = id, name = "x", type = dev.kuml.uml.UmlTypeRef(name = "T"))
+            val model =
+                AnyKumlModel.Uml(
+                    name = "Test",
+                    elements = listOf(UmlClass(id = "A", name = "A", parts = listOf(part("p1"), part("p2")))),
+                )
+            val patch = addElementPatch(elementId = "cls1")
+            val result = validator.validate(baseModel = model, patch = patch, mutate = ModelMutationRouter.mutateFor(patch))
+            val invalid = result.shouldBeInstanceOf<PatchValidationResult.Invalid>()
+            invalid.errors.map { it.code } shouldBe listOf("DUPLICATE_PART_NAME")
+        }
+
         test("add_generalization creating a cycle returns Invalid STRUCTURAL with CIRCULAR_INHERITANCE") {
             val model =
                 AnyKumlModel.Uml(

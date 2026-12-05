@@ -30,12 +30,14 @@ import dev.kuml.uml.UmlLink
 import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPackage
+import dev.kuml.uml.UmlPart
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlState
 import dev.kuml.uml.UmlStateMachine
 import dev.kuml.uml.UmlStereotype
 import dev.kuml.uml.UmlUseCase
 import dev.kuml.uml.displayLine
+import dev.kuml.uml.partLabel
 
 /**
  * Content-aware [SizeProvider] for UML class diagrams (V2.0.44).
@@ -338,6 +340,7 @@ public class UmlContentSizeProvider
             appliedStereotypes: List<AppliedStereotype>,
             attributes: List<UmlProperty>,
             operations: List<UmlOperation>,
+            parts: List<UmlPart> = emptyList(),
         ): Size {
             // V2.x: stereoLabel() only covered appliedStereotypes (typed, via profiles).
             // Plain `stereotypes: List<String>` (e.g. "metaclass" set by ProfileDiagramBuilder)
@@ -364,11 +367,21 @@ public class UmlContentSizeProvider
             val attrLines = attributes.map { it.toFormattedLine() }
             val opLines = operations.map { it.toFormattedLine() }
 
-            val w = boxWidth(nameLine = name, stereoLine = stereoLine, bodyLines = attrLines + opLines)
-            val h = boxHeight(hasStereo = stereoLine.isNotEmpty(), attrs = attributes.size, ops = operations.size)
+            var w = boxWidth(nameLine = name, stereoLine = stereoLine, bodyLines = attrLines + opLines)
+            var h = boxHeight(hasStereo = stereoLine.isNotEmpty(), attrs = attributes.size, ops = operations.size)
+            if (parts.isNotEmpty()) {
+                w = maxOf(w, parts.maxOf { partWidth(it) } + 2 * PART_SIDE_PAD)
+                val content = boxContentHeight(hasStereo = stereoLine.isNotEmpty(), attrs = attributes.size, ops = operations.size)
+                val stack = parts.size * PART_H + (parts.size - 1) * PART_GAP
+                h = maxOf(DEFAULT_H, content - BOX_BOTTOM_PAD + PART_HEADER_RESERVE + PART_TOP_GAP + stack + PART_BOTTOM_PAD)
+            }
             val (wExtra, hExtra) = connectionPuffer(id)
             return Size(width = w + wExtra, height = h + hExtra)
         }
+
+        /** Width of one part box (UML-0009); mirrors `partWidth` in `UmlClassPartsSvg`. */
+        private fun partWidth(part: UmlPart): Float =
+            maxOf(PART_MIN_W, estimateLabelWidth(text = partLabel(part), charPx = BODY_CHAR_PX) + 2 * PART_TEXT_PAD_X)
 
         private fun classSize(c: UmlClass): Size =
             classLikeSize(
@@ -378,6 +391,7 @@ public class UmlContentSizeProvider
                 appliedStereotypes = c.appliedStereotypes,
                 attributes = c.attributes,
                 operations = c.operations,
+                parts = c.parts,
             )
 
         /**
@@ -821,18 +835,22 @@ public class UmlContentSizeProvider
             attrs: Int,
             ops: Int,
             extra: Float = 0f,
+        ): Float = maxOf(boxContentHeight(hasStereo = hasStereo, attrs = attrs, ops = ops, extra = extra), DEFAULT_H)
+
+        /** [boxHeight] without the minimum height. */
+        private fun boxContentHeight(
+            hasStereo: Boolean,
+            attrs: Int,
+            ops: Int,
+            extra: Float = 0f,
         ): Float {
-            val hasCompartments = attrs > 0 || ops > 0
             val attrCompartment = if (attrs > 0) DIVIDER_GAP + attrs * FEATURE_LINE_H else 0f
-            val opsCompartment = if (ops > 0) (if (attrs > 0) DIVIDER_GAP else DIVIDER_GAP) + ops * FEATURE_LINE_H else 0f
-            val h =
-                (if (hasStereo) STEREO_LINE_H else 0f) +
-                    NAME_LINE_H +
-                    (if (hasCompartments) 0f else 0f) +
-                    attrCompartment + opsCompartment +
-                    BOX_BOTTOM_PAD +
-                    extra
-            return maxOf(h, DEFAULT_H)
+            val opsCompartment = if (ops > 0) DIVIDER_GAP + ops * FEATURE_LINE_H else 0f
+            return (if (hasStereo) STEREO_LINE_H else 0f) +
+                NAME_LINE_H +
+                attrCompartment + opsCompartment +
+                BOX_BOTTOM_PAD +
+                extra
         }
 
         private fun estimateLabelWidth(
@@ -857,6 +875,18 @@ public class UmlContentSizeProvider
 
             /** Component-glyph header reserve (two stacked 6px rects + top padding). */
             public const val COMP_HEADER_H: Float = 4f
+
+            // ── Class parts (UML-0009) — mirrored in kuml-io-svg `UmlClassPartsSvg` ──
+
+            /** The renderer starts its compartments up to this much below the measured header (name baseline). */
+            public const val PART_HEADER_RESERVE: Float = 4f
+            public const val PART_TOP_GAP: Float = 10f
+            public const val PART_GAP: Float = 10f
+            public const val PART_SIDE_PAD: Float = 14f
+            public const val PART_BOTTOM_PAD: Float = 12f
+            public const val PART_H: Float = 28f
+            public const val PART_TEXT_PAD_X: Float = 10f
+            public const val PART_MIN_W: Float = 60f
 
             // ── Horizontal char-width estimates ───────────────────────────────────
 

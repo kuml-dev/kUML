@@ -28,6 +28,7 @@ import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlParameter
+import dev.kuml.uml.UmlPart
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
@@ -224,6 +225,7 @@ public object UmlModelDslPrinter {
         stereotypesLines(s = c.stereotypes, indent = "        ").forEach(sb::appendLine)
         c.attributes.forEach { printAttribute(sb = sb, p = it, indent = "        ") }
         c.operations.forEach { printOperation(sb = sb, o = it, indent = "        ") }
+        c.parts.forEach { printPart(sb = sb, part = it, indent = "        ") }
         c.constraints.forEach { printConstraint(sb = sb, c = it, indent = "        ") }
         printLayoutHints(sb = sb, element = c, indent = "        ")
         sb.appendLine("    }")
@@ -297,7 +299,7 @@ public object UmlModelDslPrinter {
             1 +
                 when (member) {
                     is UmlPackage -> countNestedMembers(member)
-                    is UmlClass -> member.attributes.size + member.operations.size + member.constraints.size
+                    is UmlClass -> member.attributes.size + member.operations.size + member.constraints.size + member.parts.size
                     is UmlInterface -> member.attributes.size + member.operations.size + member.constraints.size
                     is UmlEnumeration -> member.literals.size
                     else -> 0
@@ -368,6 +370,21 @@ public object UmlModelDslPrinter {
             o.stereotypes.forEach { sb.appendLine("$indent    stereotypes += ${quote(it)}") }
             sb.appendLine("$indent }")
         }
+    }
+
+    private fun printPart(
+        sb: StringBuilder,
+        part: UmlPart,
+        indent: String,
+    ) {
+        val args = mutableListOf<String>()
+        if (part.name.isNotEmpty()) args += "name = ${quote(part.name)}"
+        args += "type = ${typeArg(part.type)}"
+        if (part.multiplicity != Multiplicity()) {
+            args += "multiplicity = parseMultiplicity(${quote(multiplicityString(part.multiplicity))})"
+        }
+        args += "id = ${quote(part.id)}"
+        sb.appendLine("$indent part(${args.joinToString(", ")})")
     }
 
     private fun printParameter(

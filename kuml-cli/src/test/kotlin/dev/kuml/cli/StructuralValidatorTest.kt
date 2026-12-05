@@ -390,4 +390,14 @@ class StructuralValidatorTest :
                 UmlComponent(id = "outer", name = "Outer", nestedComponents = listOf(UmlComponent(id = "inner", name = "Inner")))
             dangling(node, component, UmlDependency(id = "d", clientId = "inner", supplierId = "jar")).shouldBeEmpty()
         }
+
+        test("DUPLICATE_PART_NAME and colliding part ids are errors (UML-0009)") {
+            fun part(
+                id: String,
+                name: String,
+            ) = dev.kuml.uml.UmlPart(id = id, name = name, type = dev.kuml.uml.UmlTypeRef(name = "T"))
+            val cls = UmlClass(id = "A", name = "A", parts = listOf(part("p1", "x"), part("p2", "x"), part("A", ""), part("p3", "")))
+            val diagram = KumlDiagram(name = "Test", type = DiagramType.CLASS, elements = listOf(cls))
+            StructuralValidator.validate(diagram).map { it.id }.sorted() shouldBe listOf("DUPLICATE_ID", "DUPLICATE_PART_NAME")
+        }
     })

@@ -296,6 +296,8 @@ public object InterpreterUmlModelDslPrinter {
         identOf: Map<String, String>,
         declaredSoFar: Set<String>,
     ) {
+        // The interpreter dialect has no `part(...)` builder (UML-0009): record the loss instead of printing a call.
+        if (c.parts.isNotEmpty()) sb.appendLine("    // TODO: ${c.parts.size} part(s) not represented")
         sb.appendLine("    val $ident = classOf(name = ${quote(c.name)}, id = ${quote(c.id)}) {")
         if (c.visibility != Visibility.PUBLIC) sb.appendLine("        visibility = Visibility.${c.visibility.name}")
         if (c.isAbstract) sb.appendLine("        isAbstract = true")
@@ -403,7 +405,8 @@ public object InterpreterUmlModelDslPrinter {
                 count += 1
                 when (member) {
                     is UmlPackage -> pending.addLast(member)
-                    is UmlClass -> count += member.attributes.size + member.operations.size + member.constraints.size
+                    is UmlClass ->
+                        count += member.attributes.size + member.operations.size + member.constraints.size + member.parts.size
                     is UmlInterface -> count += member.attributes.size + member.operations.size + member.constraints.size
                     is UmlEnumeration -> count += member.literals.size
                     else -> Unit

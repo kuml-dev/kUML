@@ -4,6 +4,7 @@ import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationClass
+import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlCommunicationPath
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlDependency
@@ -59,6 +60,7 @@ internal object StructuralValidator {
         val knownIds = all.map { it.id }.toSet()
 
         violations += checkDuplicateIds(diagram)
+        violations += checkParts(all)
         violations += checkCircularInheritance(diagram)
         violations += checkDanglingReferences(elements = all, knownIds = knownIds)
         violations += checkMissingRequiredStereotypeProperties(diagram)
@@ -106,6 +108,45 @@ internal object StructuralValidator {
                 location = id,
             )
         }
+    }
+
+    // ── UML-0009: parts ──────────────────────────────────────────────────────
+
+    /**
+     * Part IDs must not collide with other part or element IDs, and the non-empty part names of one class
+     * must be unique. Part IDs are deliberately not part of the known reference targets.
+     */
+    private fun checkParts(all: List<KumlElement>): List<StructuralViolation> {
+        val violations = mutableListOf<StructuralViolation>()
+        val elementIds = all.map { it.id }.toSet()
+        val seenPartIds = mutableSetOf<String>()
+        val reported = mutableSetOf<String>()
+        for (cls in all.filterIsInstance<UmlClass>()) {
+            val names = mutableSetOf<String>()
+            for (part in cls.parts) {
+                if ((part.id in elementIds || !seenPartIds.add(part.id)) && reported.add(part.id)) {
+                    violations.add(
+                        StructuralViolation(
+                            id = "DUPLICATE_ID",
+                            severity = "error",
+                            message = "Duplicate element ID '${part.id}' — each element must have a unique ID.",
+                            location = part.id,
+                        ),
+                    )
+                }
+                if (part.name.isNotEmpty() && !names.add(part.name)) {
+                    violations.add(
+                        StructuralViolation(
+                            id = "DUPLICATE_PART_NAME",
+                            severity = "error",
+                            message = "Class '${cls.id}' has more than one part with the name of part '${part.id}'.",
+                            location = part.id,
+                        ),
+                    )
+                }
+            }
+        }
+        return violations
     }
 
     // ── Check 2: Circular inheritance ────────────────────────────────────────

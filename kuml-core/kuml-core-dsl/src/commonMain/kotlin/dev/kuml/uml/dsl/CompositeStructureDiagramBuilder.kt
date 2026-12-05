@@ -27,7 +27,8 @@ import dev.kuml.uml.UmlRelationship
  * Shows the internal structure of a classifier — its parts (typed properties),
  * ports, and the connectors that wire them together. Reuses
  * [classOf] / [interfaceOf] / [component] from [UmlModelScope] so existing
- * structural builders apply.
+ * structural builders apply. Parts of a class are declared with `part(...)` inside
+ * `classOf { }` and wired with `connectByIds` (UML-0009).
  */
 @KumlDsl
 public class CompositeStructureDiagramBuilder(

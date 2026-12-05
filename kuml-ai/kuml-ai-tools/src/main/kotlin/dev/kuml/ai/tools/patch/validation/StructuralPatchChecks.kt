@@ -7,6 +7,7 @@ package dev.kuml.ai.tools.patch.validation
 import dev.kuml.ai.tools.context.AnyKumlModel
 import dev.kuml.core.model.KumlElement
 import dev.kuml.uml.UmlAssociation
+import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlCommunicationPath
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlDependency
@@ -43,6 +44,7 @@ internal object StructuralPatchChecks {
 
                 errors +=
                     checkDuplicateIds(knownIds = allElementIds, allIds = model.elements.map { it.id } + model.relationships.map { it.id })
+                errors += checkParts(model.elements)
                 errors += checkCircularInheritance(model.relationships.filterIsInstance<UmlGeneralization>())
                 val (danglingErrors, danglingWarnings) =
                     checkDanglingReferences(
@@ -110,6 +112,55 @@ internal object StructuralPatchChecks {
                 locationHint = id,
             )
         }
+    }
+
+    // ── UML-0009: parts ───────────────────────────────────────────────────────
+
+    /** Clone of `StructuralValidator.checkParts`; keep both in sync. */
+    private fun checkParts(roots: List<KumlElement>): List<ValidationError> {
+        val all = mutableListOf<KumlElement>()
+        val pending = ArrayDeque(roots)
+        while (pending.isNotEmpty()) {
+            val element = pending.removeFirst()
+            all += element
+            when (element) {
+                is UmlPackage -> pending.addAll(element.members)
+                is UmlComponent -> pending.addAll(element.nestedComponents)
+                is UmlNode -> {
+                    pending.addAll(element.children)
+                    pending.addAll(element.artifacts)
+                }
+                else -> {}
+            }
+        }
+        val errors = mutableListOf<ValidationError>()
+        val elementIds = all.map { it.id }.toSet()
+        val seenPartIds = mutableSetOf<String>()
+        val reported = mutableSetOf<String>()
+        for (cls in all.filterIsInstance<UmlClass>()) {
+            val names = mutableSetOf<String>()
+            for (part in cls.parts) {
+                if ((part.id in elementIds || !seenPartIds.add(part.id)) && reported.add(part.id)) {
+                    errors.add(
+                        ValidationError(
+                            code = "DUPLICATE_ID",
+                            message = "Duplicate element ID '${part.id}' — each element must have a unique ID.",
+                            locationHint = part.id,
+                        ),
+                    )
+                }
+                if (part.name.isNotEmpty() && !names.add(part.name)) {
+                    errors.add(
+                        ValidationError(
+                            code = "DUPLICATE_PART_NAME",
+                            message = "Class '${cls.id}' has more than one part with the name of part '${part.id}'.",
+                            locationHint = part.id,
+                        ),
+                    )
+                }
+            }
+        }
+        return errors
     }
 
     // ── Check 2: Circular inheritance ─────────────────────────────────────────

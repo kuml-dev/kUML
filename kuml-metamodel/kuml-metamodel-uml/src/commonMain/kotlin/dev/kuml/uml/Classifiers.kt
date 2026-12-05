@@ -1,6 +1,8 @@
 package dev.kuml.uml
 
 import dev.kuml.core.model.KumlMetaValue
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /**
@@ -24,6 +26,7 @@ sealed interface UmlClassifier : UmlNamedElement
  *   Structural placeholder — interpretation is Phase 2 ([kuml-core-ocl]).
  */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class UmlClass(
     override val id: String,
     override val name: String,
@@ -35,6 +38,8 @@ data class UmlClass(
     override val stereotypes: List<String> = emptyList(),
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+    /** Parts of the internal structure (UML-0009), drawn as nested boxes. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val parts: List<UmlPart> = emptyList(),
 ) : UmlClassifier,
     Stereotypable
 

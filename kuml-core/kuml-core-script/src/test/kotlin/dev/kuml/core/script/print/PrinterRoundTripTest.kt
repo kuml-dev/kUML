@@ -7,6 +7,7 @@ import dev.kuml.core.script.EvaluatedScript
 import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.core.script.InProcessScriptEvaluator
 import dev.kuml.uml.AggregationKind
+import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.ParameterDirection
 import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlAssociationEnd
@@ -24,6 +25,7 @@ import dev.kuml.uml.dsl.generalization
 import dev.kuml.uml.dsl.interfaceOf
 import dev.kuml.uml.dsl.literal
 import dev.kuml.uml.dsl.operation
+import dev.kuml.uml.dsl.part
 import dev.kuml.uml.dsl.print.UmlModelDslPrinter
 import dev.kuml.uml.dsl.realization
 import io.kotest.core.spec.style.StringSpec
@@ -360,5 +362,17 @@ class PrinterRoundTripTest :
 
             val printed = UmlModelDslPrinter.print(original)
             reparse(printed) shouldBe original
+        }
+
+        "parts survive the round trip (UML-0009)" {
+            val diagram =
+                classDiagram(name = "Parts") {
+                    val pump = classOf(name = "Pump")
+                    classOf(name = "Greenhouse") {
+                        part(name = "sensor", type = "Hygrometer", multiplicity = Multiplicity(lower = 0, upper = null))
+                        part(type = pump)
+                    }
+                }
+            reparse(UmlModelDslPrinter.print(diagram)).elements shouldBe diagram.elements
         }
     })

@@ -6,6 +6,29 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance: classes with parts (UML-0009)
+
+- New: `part(name, type, multiplicity, id)` inside `classOf { }` adds a part, drawn as a nested box `name : Type [multiplicity]`. `connectByIds` between two parts of the same class is drawn inside the class box (straight line for neighbours, bracket on the right otherwise). `kuml.describe` lists the parts and the compiler DSL printer keeps them.
+- Pictures of classes without parts are unchanged; JSON without parts is unchanged and old JSON loads.
+- XMI export writes each part as a private composite owned attribute with its multiplicity.
+- Validate codes: new error `DUPLICATE_PART_NAME`; colliding part IDs are `DUPLICATE_ID`; a connector that touches a part without joining two different parts of one class is `KUML-UML-W002`.
+- API: `UmlClass` has a new last parameter with a default (source compatible, not binary compatible).
+- Limits:
+  - No ports on parts.
+  - No connectors from a part to the outside of its owner class.
+  - No recursive expansion of the part type.
+  - No explicit `[1]`.
+  - No multiplicity shadow or stack.
+  - Parts stack vertically only.
+  - Bracket offset after 4 overlaps.
+  - TikZ and codegen ignore parts.
+  - XMI import does not recognise parts.
+  - The Kuiver renderer ignores parts, and the script interpreter does not support `part(...)`.
+  - AI patch tools cannot set parts.
+  - In narrow boxes, brackets can fall together earlier (only 14 px margin).
+  - Connector names reserve no space.
+  - The optional tagged-value compartment is not measured (unchanged behaviour); with parts, the content can then overflow.
+
 ### UML conformance: association-end ownership, nested references, layout warnings (UML-0015, UML-0019, UML-0020)
 
 - New (UML-0015): `source { ownedByClassifier = true }` / `target { ownedByClassifier = true }` draws the ownership dot at that end (its property belongs to the classifier at the opposite end). SVG/PNG and LaTeX/TikZ draw it, `kuml.describe` names it, the DSL printers keep it. Without the flag pictures are unchanged and the field is omitted from JSON.

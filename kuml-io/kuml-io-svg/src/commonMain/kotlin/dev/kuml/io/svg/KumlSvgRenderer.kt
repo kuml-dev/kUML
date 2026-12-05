@@ -125,6 +125,7 @@ import dev.kuml.sysml2.edge.UcEdgeAdapter
 import dev.kuml.sysml2.visibleStateIds
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationClass
+import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlConnector
 import dev.kuml.uml.UmlDependency
@@ -485,6 +486,17 @@ public object KumlSvgRenderer {
                                 builder = nodesBuilder,
                                 internalConnectors = connectors,
                                 showVisibility = showVisibility,
+                            )
+                    } else if (connectors != null && element is UmlClass) {
+                        // UML-0009: connectors between the parts of a class are drawn inside its box.
+                        dev.kuml.io.svg.uml
+                            .renderUmlClass(
+                                element = element,
+                                layout = shifted,
+                                theme = theme,
+                                builder = nodesBuilder,
+                                showVisibility = showVisibility,
+                                internalConnectors = connectors,
                             )
                     } else {
                         NodeRendererDispatcher.dispatch(
@@ -8262,8 +8274,25 @@ public object KumlSvgRenderer {
 
         // For each UmlConnector in elements, check whether both endpoint nodeIds
         // fall within a single top-level component's subtree.
+        val partOwners =
+            dev.kuml.uml.UmlConnectorEnds
+                .partOwnersById(elements)
+
         for (element in elements) {
             if (element !is UmlConnector) continue
+            // UML-0009: a connector that touches a part is only drawn between two different parts of one class.
+            val partEnds =
+                listOf(element.end1Id, element.end2Id).map {
+                    dev.kuml.uml.UmlConnectorEnds
+                        .partIdOf(endId = it, partOwners = partOwners)
+                }
+            if (partEnds.any { it != null }) {
+                val owner = partOwners[element.end1Id]
+                if (owner != null && owner == partOwners[element.end2Id] && element.end1Id != element.end2Id) {
+                    result.getOrPut(owner) { mutableListOf() } += element
+                }
+                continue
+            }
             val end1NodeId = nodeIdOf(element.end1Id)
             val end2NodeId = nodeIdOf(element.end2Id)
             // Find the unique top-level component whose subtree contains both endpoints.

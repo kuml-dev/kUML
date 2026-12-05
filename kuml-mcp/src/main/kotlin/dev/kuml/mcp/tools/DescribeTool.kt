@@ -12,6 +12,7 @@ import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
+import dev.kuml.uml.partLabel
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -87,6 +88,10 @@ public object DescribeTool : McpTool {
                         val params = op.parameters.joinToString(", ") { "${it.name}: ${it.type.name}" }
                         sb.appendLine("    - ${op.name}($params): ${op.returnType?.name ?: "void"}")
                     }
+                }
+                if (element.parts.isNotEmpty()) {
+                    sb.appendLine("  Parts:")
+                    element.parts.forEach { part -> sb.appendLine("    - ${partLabel(part)} (id: ${part.id})") }
                 }
                 if (element.constraints.isNotEmpty()) {
                     sb.appendLine("  Constraints:")
