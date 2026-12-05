@@ -7,9 +7,13 @@ import dev.kuml.core.script.KumlScriptHost
 import dev.kuml.core.script.diagnostics.ScriptProblemCode
 import dev.kuml.core.script.diagnostics.ScriptProblems
 import dev.kuml.erm.model.ErmNotation
+import dev.kuml.layout.LayoutEngineId
+import dev.kuml.layout.LayoutEngineRegistry
 import dev.kuml.layout.LayoutGraph
 import dev.kuml.layout.bridge.C4LayoutBridge
 import dev.kuml.layout.bridge.CompoundLayerScope
+import dev.kuml.layout.bridge.DiagramLayoutSetup
+import dev.kuml.layout.bridge.ElementLayoutHintCheck
 import dev.kuml.layout.bridge.LayerPinCheck
 import dev.kuml.layout.bridge.LayoutSpecRunner
 import dev.kuml.layout.bridge.SpecDiagramKind
@@ -135,9 +139,9 @@ public object ValidationService {
                     message = f.message,
                 )
             }
+        val graph = layoutGraphOf(extracted)
         val layout =
             layoutOf(extracted).let { (kind, spec) ->
-                val graph = layoutGraphOf(extracted)
                 LayoutSpecRunner
                     .validate(
                         kind = kind,
@@ -160,7 +164,45 @@ public object ValidationService {
                         )
                     }
             }
-        return notes + layout + structuralOf(extracted = extracted, diagramId = diagramId)
+        val elementHints = elementHintsOf(extracted = extracted, graph = graph, diagramId = diagramId)
+        return notes + layout + elementHints + structuralOf(extracted = extracted, diagramId = diagramId)
+    }
+
+    /**
+     * Element layout hints the diagram's own engine ignores (UML-0021, `KUML-LAYOUT-W015`). `validate` has no
+     * `--layout`, so the engine is the one named by the diagram. An unknown engine yields no warning.
+     */
+    private fun elementHintsOf(
+        extracted: ExtractedDiagram,
+        graph: LayoutGraph?,
+        diagramId: String?,
+    ): List<Finding> {
+        if (graph == null || graph.nodes.none { ElementLayoutHintCheck.hasElementHints(it.hints) }) return emptyList()
+        return runCatching {
+            RenderPipeline.ensureEnginesRegistered()
+            val (engine, kind) =
+                when (extracted) {
+                    is ExtractedDiagram.Uml ->
+                        DiagramLayoutSetup.derive(diagram = extracted.diagram).let { it.engine() to it.specKind }
+                    is ExtractedDiagram.C4 ->
+                        checkNotNull(LayoutEngineRegistry.get(LayoutEngineId("elk.layered"))) to SpecDiagramKind.C4
+                    else -> return emptyList()
+                }
+            ElementLayoutHintCheck
+                .findings(graph = graph, engineId = engine.id, capabilities = engine.capabilities, kind = kind)
+                .map {
+                    Finding(
+                        code = it.code,
+                        severity = Severity.WARNING,
+                        line = null,
+                        column = null,
+                        diagramId = diagramId,
+                        anchorId = null,
+                        anchorName = null,
+                        message = it.message,
+                    )
+                }
+        }.getOrDefault(emptyList())
     }
 
     /**

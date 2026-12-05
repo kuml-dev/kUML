@@ -44,6 +44,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
+import kotlin.script.experimental.api.ResultValue
 import kotlin.script.experimental.api.ResultWithDiagnostics
 import kotlin.script.experimental.api.ScriptDiagnostic
 
@@ -135,7 +136,10 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
         val styleErrors = styleViolations.filter { it.severity == "error" }
         val styleWarnings = styleViolations.filter { it.severity == "warning" }
 
-        if (errors.isNotEmpty() || evalResult is ResultWithDiagnostics.Failure) {
+        // A script that threw while running is a "successful" evaluation with an error return value (UML-0022).
+        val threw = (evalResult as? ResultWithDiagnostics.Success)?.value?.returnValue is ResultValue.Error
+
+        if (errors.isNotEmpty() || evalResult is ResultWithDiagnostics.Failure || threw) {
             if (styleViolations.isNotEmpty()) {
                 echo("\nStyle validation:")
                 for (sv in styleErrors) echo("  ERROR [${sv.id}] ${sv.location}: ${sv.message}")

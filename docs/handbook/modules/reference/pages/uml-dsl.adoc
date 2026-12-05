@@ -732,14 +732,15 @@ LaTeX/TikZ output draws notes for UML, SysML 2, C4, BPMN, Service Blueprint and 
 
 Object diagrams show concrete instances. Use them for examples and snapshots. `instanceOf` creates an instance of a
 classifier, `slot(feature = ..., value = ...)` fills one feature, and `link(from, to)` connects two instances.
-Classifiers are plain `dev.kuml.uml.UmlClass` values, because `classOf` is not allowed inside `objectDiagram`.
+`classOf` is not allowed inside `objectDiagram`. Declare the classifier with `classifier(name = ...)` inside the block:
+it is not part of the diagram (not drawn, not serialised), and `slot` finds the attributes declared in its block. Only
+classes can be declared, without `extends` or `implements`.
 
 [source,kotlin]
 ----
-val orderClass = dev.kuml.uml.UmlClass(id = "Order", name = "Order")
-val itemClass = dev.kuml.uml.UmlClass(id = "OrderItem", name = "OrderItem")
-
 objectDiagram(name = "Order 42") {
+    val orderClass = classifier(name = "Order")
+    val itemClass = classifier(name = "OrderItem")
     val order = instanceOf(classifier = orderClass, name = "order42") {
         slot(feature = "status", value = literal("CONFIRMED"))
         slot(feature = "total", value = literal("99.50"))
@@ -762,10 +763,9 @@ opposite direction add a second link.
 
 [source,kotlin]
 ----
-val nodeClass = dev.kuml.uml.UmlClass(id = "Node", name = "Node")
-val numberClass = dev.kuml.uml.UmlClass(id = "Integer", name = "Integer")
-
 objectDiagram(name = "Two linked nodes") {
+    val nodeClass = classifier(name = "Node")
+    val numberClass = classifier(name = "Integer")
     layout { direction = Right }
     val count = instanceOf(classifier = numberClass, name = "count") { value(literal(2)) }
     val head = instanceOf(classifier = nodeClass, name = "head") {

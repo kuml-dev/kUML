@@ -8,6 +8,7 @@ import dev.kuml.core.model.ObjectDiagramConfig
 import dev.kuml.core.model.layout.LayoutSpecCollector
 import dev.kuml.profile.KumlProfile
 import dev.kuml.uml.UmlAssociation
+import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommentLink
@@ -31,6 +32,7 @@ import dev.kuml.uml.ids.UmlIds
  *  - documenting examples in API references.
  *
  * Available builders inside the lambda:
+ *  - [classifier] (declares a class for [instanceOf] without drawing it),
  *  - [instanceOf] (creates a [UmlInstanceSpecification]),
  *  - [UmlInstanceSpecificationBuilder.slot] (inside `instanceOf { … }`),
  *  - [UmlInstanceSpecificationBuilder.value] (inside `instanceOf { … }`, value of the instance as a whole),
@@ -39,10 +41,9 @@ import dev.kuml.uml.ids.UmlIds
  * Example:
  *
  * ```kotlin
- * val customerClass = UmlClass(id = "Customer", name = "Customer")
- * val orderClass = UmlClass(id = "Order", name = "Order")
- *
  * objectDiagram(name = "Order #42 snapshot") {
+ *     val customerClass = classifier(name = "Customer")
+ *     val orderClass = classifier(name = "Order")
  *     val alice = instanceOf(classifier = customerClass, name = "alice") {
  *         slot(feature = "name", value = literal("Alice"))
  *     }
@@ -67,6 +68,9 @@ public class ObjectDiagramBuilder(
 
     private val appliedProfilesList = mutableListOf<KumlProfile>()
     private val elements = mutableListOf<UmlElement>()
+
+    /** IDs of the [classifier] declarations; separate, so they never change the IDs of instances and links. */
+    private val declaredClassifierIds = mutableSetOf<String>()
 
     // ── Display options ───────────────────────────────────────────────────────
 
@@ -100,6 +104,38 @@ public class ObjectDiagramBuilder(
     }
 
     // ── Builders ──────────────────────────────────────────────────────────────
+
+    /**
+     * Declares a classifier for [instanceOf]. It is NOT part of the diagram: not drawn, not serialised.
+     *
+     * Attributes declared in [block] are found by [UmlInstanceSpecificationBuilder.slot]. Only classes can be
+     * declared. `extends` / `implements` in the block are rejected, because an object diagram cannot hold them.
+     *
+     * @param name Classifier name, shown in the instance header.
+     * @param id Optional explicit ID. Default: derived from [name].
+     * @param block Class body, as in `classOf { }`.
+     */
+    public fun classifier(
+        name: String,
+        id: String? = null,
+        block: ClassBuilder.() -> Unit = {},
+    ): UmlClass {
+        val builder =
+            ClassBuilder(
+                name = name,
+                parentId = containerId,
+                takenIds = declaredClassifierIds,
+                explicitId = id,
+                container = this,
+            )
+        builder.block()
+        val declared = builder.buildClass()
+        require(builder.buildPendingGeneralizations().isEmpty() && builder.buildPendingRealizations().isEmpty()) {
+            "[${this.name}] classifier '$name' must not declare extends/implements: an object diagram holds no " +
+                "type-level relationships (use classDiagram { })."
+        }
+        return declared
+    }
 
     /**
      * Creates an instance of [classifier] and adds it to this diagram.
@@ -182,7 +218,8 @@ public class ObjectDiagramBuilder(
         val rejected =
             when (element) {
                 is UmlInstanceSpecification -> null // ✓
-                is dev.kuml.uml.UmlClass -> "UmlClass (object diagrams contain instances, not classifiers)"
+                is dev.kuml.uml.UmlClass ->
+                    "UmlClass (object diagrams contain instances, not classifiers; declare it with classifier(name = …))"
                 is dev.kuml.uml.UmlInterface -> "UmlInterface (use classDiagram { })"
                 is dev.kuml.uml.UmlEnumeration -> "UmlEnumeration (use classDiagram { })"
                 is dev.kuml.uml.UmlStateMachine -> "UmlStateMachine (use stateDiagram { })"

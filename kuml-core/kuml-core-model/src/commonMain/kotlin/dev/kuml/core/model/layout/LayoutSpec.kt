@@ -183,6 +183,12 @@ object LayoutCodes {
      * (PAL Welle T).
      */
     const val SAME_LAYER_NOT_HONOURED = "KUML-LAYOUT-W014"
+
+    /**
+     * Element layout hints (`col`/`row`, spans, `pinned`, relative placement) have no effect with the engine that lays
+     * out the diagram, or in the way they were combined (UML-0021). The layout is unchanged.
+     */
+    const val ELEMENT_HINT_IGNORED = "KUML-LAYOUT-W015"
     const val OUT_OF_RANGE = "KUML-LAYOUT-E001"
 
     /** Informational: a `sameLayer` of groups widens its row beyond the column count (wave 2E-a). Not an error. */

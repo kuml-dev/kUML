@@ -32,6 +32,9 @@ public object ScriptProblems {
     private const val MAX_PROBLEMS = 20
     private const val MAX_MESSAGE = 300
 
+    /** Input bound of [clean]: exception messages are script-controlled and Java regexes cannot be interrupted. */
+    private const val MAX_CLEAN_INPUT = 2_000
+
     /** Problems of a failed or erroneous evaluation; empty if the evaluation succeeded cleanly. */
     public fun describe(
         result: ResultWithDiagnostics<EvaluationResult>,
@@ -60,13 +63,16 @@ public object ScriptProblems {
         if (result is ResultWithDiagnostics.Success) {
             val rv = result.value.returnValue
             if (rv is ResultValue.Error) {
-                val t = rv.error
-                val frame = t.stackTrace.firstOrNull { it.fileName == scriptFileName }
-                val raw = "${t.javaClass.simpleName}: ${t.message ?: ""}"
-                val msg = clean(text = raw, scriptFileName = scriptFileName)
+                val msg = rawRuntimeMessage(error = rv.error, scriptFileName = scriptFileName)
                 val code = if (msg.contains("anchor", ignoreCase = true)) ScriptProblemCode.UNKNOWN_ANCHOR else ScriptProblemCode.DSL_ERROR
                 out +=
-                    ScriptProblem(code = code, line = frame?.lineNumber?.takeIf { it > 0 }, column = null, function = null, message = msg)
+                    ScriptProblem(
+                        code = code,
+                        line = scriptLine(error = rv.error, scriptFileName = scriptFileName),
+                        column = null,
+                        function = null,
+                        message = msg,
+                    )
             }
         }
         return out
@@ -133,14 +139,42 @@ public object ScriptProblems {
             else -> null
         }
 
-    /** Strips file-system paths from [text] and bounds its length. */
+    /** Cause of a script that threw while running: `Type: message (line N)`, without file-system paths. */
+    internal fun runtimeFailureMessage(
+        error: Throwable,
+        scriptFileName: String,
+    ): String {
+        val message = rawRuntimeMessage(error = error, scriptFileName = scriptFileName)
+        val line = scriptLine(error = error, scriptFileName = scriptFileName)
+        return if (line != null) "$message (line $line)" else message
+    }
+
+    private fun rawRuntimeMessage(
+        error: Throwable,
+        scriptFileName: String,
+    ): String = clean(text = "${error.javaClass.simpleName}: ${error.message ?: ""}", scriptFileName = scriptFileName)
+
+    private fun scriptLine(
+        error: Throwable,
+        scriptFileName: String,
+    ): Int? =
+        error.stackTrace
+            .firstOrNull { it.fileName == scriptFileName }
+            ?.lineNumber
+            ?.takeIf { it > 0 }
+
+    /**
+     * Strips file-system paths from the first line of [text] and bounds its length. The input is cut
+     * before any regex runs; the patterns have no repeated groups, so they cannot overflow the stack.
+     */
     internal fun clean(
         text: String,
         scriptFileName: String,
     ): String {
-        val withName = text.replace(Regex("(/[^\\s:'\"]+)+/" + Regex.escape(scriptFileName)), scriptFileName)
-        val noPaths = withName.replace(Regex("(?:/[A-Za-z0-9._ -]+){2,}"), "<path>")
-        return noPaths.lines().first().take(MAX_MESSAGE)
+        val bounded = text.lineSequence().first().take(MAX_CLEAN_INPUT)
+        val withName = bounded.replace(Regex("/[^\\s:'\"]+/" + Regex.escape(scriptFileName)), scriptFileName)
+        val noPaths = withName.replace(Regex("/[A-Za-z0-9._ -]++/[A-Za-z0-9._ -][A-Za-z0-9._ /-]*+"), "<path>")
+        return noPaths.take(MAX_MESSAGE)
     }
 
     /**

@@ -7,6 +7,7 @@ import dev.kuml.bpmn.model.BpmnModel
 import dev.kuml.c4.model.C4Diagram
 import dev.kuml.c4.model.C4Model
 import dev.kuml.core.model.KumlDiagram
+import dev.kuml.core.script.diagnostics.ScriptProblems
 import dev.kuml.erm.model.ErmDiagram
 import dev.kuml.erm.model.ErmModel
 import dev.kuml.sysml2.ActDiagram
@@ -125,6 +126,7 @@ object DiagramExtractor {
         returnValue: ResultValue,
         input: File,
     ): KumlDiagram {
+        failIfScriptThrew(returnValue = returnValue, input = input)
         // Case 1: the script's last expression is the diagram itself
         if (returnValue is ResultValue.Value) {
             val value = returnValue.value
@@ -158,6 +160,21 @@ object DiagramExtractor {
         )
     }
 
+    /** A script that threw has no instance to scan; report its cause instead of "no diagram" (UML-0022). */
+    private fun failIfScriptThrew(
+        returnValue: ResultValue,
+        input: File,
+    ) {
+        if (returnValue is ResultValue.Error) {
+            throw ScriptEvaluationException(
+                message =
+                    "Script '${input.name}' failed: " +
+                        ScriptProblems.runtimeFailureMessage(error = returnValue.error, scriptFileName = input.name),
+                cause = returnValue.error,
+            )
+        }
+    }
+
     /**
      * Extracts either a UML [KumlDiagram] or a C4 [C4Diagram] (with its
      * parent [C4Model]) from the script's [ResultValue]. Resolution order:
@@ -180,6 +197,7 @@ object DiagramExtractor {
         returnValue: ResultValue,
         input: File,
     ): ExtractedDiagram {
+        failIfScriptThrew(returnValue = returnValue, input = input)
         // Case 1: last expression is a KumlDiagram
         if (returnValue is ResultValue.Value) {
             val value = returnValue.value

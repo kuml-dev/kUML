@@ -132,4 +132,9 @@ class ScriptProblemsTest :
             ScriptProblems.classify("'fun x(): Unit' cannot be called in this context with an implicit receiver.") shouldBe
                 ScriptProblemCode.RECEIVER_SCOPE
         }
+
+        test("clean strips script and other absolute paths") {
+            ScriptProblems.clean(text = "at /tmp/ab/x.kuml.kts: no /Users/me/secret.txt\nsecond", scriptFileName = "x.kuml.kts") shouldBe
+                "at x.kuml.kts: no <path>"
+        }
     })

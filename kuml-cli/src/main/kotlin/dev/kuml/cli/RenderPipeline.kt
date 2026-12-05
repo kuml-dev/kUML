@@ -44,6 +44,7 @@ import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.bridge.C4ContentSizeProvider
 import dev.kuml.layout.bridge.C4LayoutBridge
 import dev.kuml.layout.bridge.DiagramLayoutSetup
+import dev.kuml.layout.bridge.ElementLayoutHintCheck
 import dev.kuml.layout.bridge.LayoutSpecRunner
 import dev.kuml.layout.bridge.SpecDiagramKind
 import dev.kuml.layout.bridge.Sysml2LayoutBridge
@@ -122,7 +123,7 @@ internal object RenderPipeline {
     private const val PAR_INCLUDE_NO_EFFECT_CODE = 442
 
     // Registry is initialised lazily on first use; tests can pre-populate it.
-    private fun ensureEnginesRegistered() {
+    internal fun ensureEnginesRegistered() {
         if (LayoutEngineRegistry.ids().isEmpty()) {
             // Register ELK FIRST so pickFor(kind, null) prefers ELK over Grid
             // for diagram kinds that both engines support.
@@ -500,6 +501,14 @@ internal object RenderPipeline {
         val layoutGraph = UmlLayoutBridge.toLayoutGraph(diagram = diagram, sizeProvider = setup.sizeProvider)
         val engine = setup.engine()
         val umlSpecKind = setup.specKind
+        report(
+            ElementLayoutHintCheck.findings(
+                graph = layoutGraph,
+                engineId = engine.id,
+                capabilities = engine.capabilities,
+                kind = umlSpecKind,
+            ),
+        )
         val layoutResult: LayoutResult =
             if (diagram.type == DiagramType.STATE) {
                 layoutWithSpecMeasuredOnFinalImage(
@@ -1471,6 +1480,14 @@ internal object RenderPipeline {
         val c4Engine =
             LayoutEngineRegistry.get("elk.layered")
                 ?: error("ELK layout engine not available for C4 diagrams.")
+        report(
+            ElementLayoutHintCheck.findings(
+                graph = layoutGraph,
+                engineId = c4Engine.id,
+                capabilities = c4Engine.capabilities,
+                kind = SpecDiagramKind.C4,
+            ),
+        )
         // Dynamic-Diagramme tragen typischerweise Request/Response-Paare
         // zwischen denselben Knoten — ELK platziert die beiden Pfeile auf
         // engen Parallelbahnen, sodass die Sequenznummer-Labels (jeweils

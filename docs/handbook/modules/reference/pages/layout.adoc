@@ -32,7 +32,7 @@ Override per render:
 
 [source,bash]
 ----
-kuml render diagram.kuml.kts --engine kuml.grid
+kuml render diagram.kuml.kts --layout grid
 ----
 
 === Spacing between components
@@ -58,28 +58,39 @@ materialize into `kuml.layout.*` metadata, the bridge reads them into the engine
 
 [source,kotlin]
 ----
+import dev.kuml.core.dsl.layout.below
+import dev.kuml.core.dsl.layout.layout
+import dev.kuml.core.dsl.layout.sameColAs
+
 classDiagram(name = "Domain") {
-    val customer = classOf("Customer") {
+    layoutEngine = "kuml.grid"
+
+    val customer = classOf(name = "Customer") {
         layout {
             col = 0; row = 0
         }
     }
 
-    val order = classOf("Order") {
+    val order = classOf(name = "Order") {
         layout {
             col = 1; row = 0
             colSpan = 2
         }
     }
 
-    val item = classOf("OrderItem") {
+    val item = classOf(name = "OrderItem") {
         layout {
             below(order)
             sameColAs(order)
         }
     }
+
+    association(source = customer, target = order)
+    association(source = order, target = item)
 }
 ----
+
+The hints need an engine that honours them. The default engine does not, see <<ignored-hints>>.
 
 Hint vocabulary:
 
@@ -100,7 +111,7 @@ Hint vocabulary:
 | Element spans N rows.
 
 | `pinned = true`
-| Engine must not move this element from its current slot.
+| Reserved. No engine acts on it by itself; set `col` and `row` to fix a position.
 
 | `above(other)`
 | Place above the referenced element.
@@ -121,14 +132,32 @@ Hint vocabulary:
 | Same column as the referenced element.
 |===
 
-References take either a typed val (preferred — IDE-checked) or a String ID:
+References take either a typed val (preferred, IDE-checked; import the function, e.g. `dev.kuml.core.dsl.layout.below`) or a String ID:
 
 [source,kotlin]
 ----
 val order = classOf("Order")
-classOf("Item") { layout { below(order) } }       // Typed reference
-classOf("Item") { layout { below("Order") } }      // String — looser, also works
+classOf(name = "Item") { layout { below(order) } }          // Typed reference
+classOf(name = "Other") { layout { below("Order") } }       // String, also works
 ----
+
+[#ignored-hints]
+=== When element hints are ignored
+
+`kuml render` and `kuml validate` report element hints without effect as the warning `KUML-LAYOUT-W015`. It never
+changes the layout or the exit code. `validate` has no `--layout` option and checks the engine named by the diagram.
+
+* `elk.layered`, the default, ignores `col`, `row`, `colSpan`, `rowSpan`, `pinned` and the relative hints. Use
+  `layoutEngine = "kuml.grid"` (available in class, component, use case and state diagrams) or `kuml render --layout grid`.
+* C4 diagrams are always laid out with `elk.layered`. There is currently no way to have their element hints honoured.
+* `kuml.grid` honours the hints with these exceptions:
+** `col` and `row` only act together.
+** `pinned` alone has no effect.
+** An element with `col` and `row` ignores relative hints.
+** A relative hint needs a referenced element that is already placed: one with `col` and `row`, or one that has relative
+   hints itself and an ID that sorts earlier. Referring to an element without any hint has no effect.
+** In a class diagram, a classifier without any relationship is drawn in a band below the diagram, so its hints have no
+   effect (unless no classifier has a relationship).
 
 == Diagram `layout { }` block
 

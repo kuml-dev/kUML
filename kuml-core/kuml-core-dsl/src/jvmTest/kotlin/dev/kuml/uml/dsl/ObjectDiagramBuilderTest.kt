@@ -10,8 +10,10 @@ import dev.kuml.uml.UmlInstanceValue
 import dev.kuml.uml.UmlLink
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 
 class ObjectDiagramBuilderTest :
@@ -226,5 +228,35 @@ class ObjectDiagramBuilderTest :
             links.map { it.navigable } shouldBe listOf(false, true, true)
             links.map { it.id }.toSet() shouldHaveSize 3
             links[2].sourceInstanceId shouldBe links[2].targetInstanceId
+        }
+
+        test("classifier declares a class that is not part of the diagram") {
+            var declared: UmlClass? = null
+            val withDeclaration =
+                objectDiagram(name = "snap") {
+                    val item = classifier(name = "Item") { attribute(name = "price", type = "String") }
+                    declared = item
+                    instanceOf(classifier = item, name = "a") { slot(feature = "price", value = literal("1")) }
+                }
+            val item = declared!!
+            withDeclaration.elements.filterIsInstance<UmlClass>().shouldBeEmpty()
+            val instance = withDeclaration.elements.filterIsInstance<UmlInstanceSpecification>().single()
+            instance.slots.single().definingFeatureId shouldBe item.attributes.single().id
+
+            val plain = UmlClass(id = item.id, name = item.name, attributes = item.attributes)
+            val withValue =
+                objectDiagram(name = "snap") {
+                    instanceOf(classifier = plain, name = "a") { slot(feature = "price", value = literal("1")) }
+                }
+            withDeclaration shouldBe withValue
+        }
+
+        test("classifier rejects extends") {
+            shouldThrow<IllegalArgumentException> {
+                objectDiagram(name = "snap") {
+                    val base = classifier(name = "Base")
+                    classifier(name = "Sub") { extends(general = base) }
+                }
+            }.message!! shouldContain "extends"
         }
     })

@@ -6,6 +6,19 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance: ignored layout hints (UML-0021) and classifiers in object diagrams (UML-0022)
+
+- New warning `KUML-LAYOUT-W015` in `kuml render` and `kuml validate`: element layout hints (`col`/`row`, spans, `pinned`, relative placement) that have no effect, for example with the default `elk.layered` engine, in C4 diagrams, or in the combinations `kuml.grid` does not honour. Layouts, pictures and JSON are unchanged.
+- New: `classifier(name = ...)` inside `objectDiagram { }` declares a class for `instanceOf` without drawing or serialising it.
+- Behaviour change: a script that throws while running is no longer reported as valid. `kuml validate` exits with the script error code and names the cause and line; `render` and the other front ends that extract the diagram name the cause instead of "did not produce a renderable diagram". This applies to all diagram kinds.
+- Limits:
+  - W015 appears only in CLI `render` / `validate` and in paths that use the validation service; web, Gradle, MCP, Markdown and Asciidoc rendering do not print it.
+  - Hints on parts and nested components (they are not layout nodes) are not reported.
+  - Occupied grid slots are not reported.
+  - Automatic wrapping or the generalization grid can override grid positions, which is not reported.
+  - C4 has no way to have element hints honoured.
+  - `classifier` declares classes only, and the script interpreter does not know it.
+
 ### UML conformance: template classes and template bindings (UML-0003)
 
 - New: `templateParameter(name, type, default)` inside `classOf { }` declares a template parameter; the class is drawn with a dashed parameter box on its top right corner.
