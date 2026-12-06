@@ -6,6 +6,20 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance: generalization set labels, bound names, untyped attributes (UML-0029, UML-0035, UML-0036, UML-0037, UML-0038)
+
+- Fix: the label of a set with one member and one path stands 6 px beside its own leg (the first segment seen from the specialist), on the side away from the nearest foreign route, instead of the middle of the route where it could sit between two parallel lines (UML-0029). A vertical leg has the text start (right) or end (left) at the gap. Sets with several members keep their cross-line label.
+- Behaviour change: the label of a generalization set shows the constraint line first and the name or power type line second, as the specification figures do (UML-0035). This changes every stored and newly rendered diagram with sets, in all three styles.
+- New: `GeneralizationSetStyle.FIRST_ARROW` puts the constraints and the name at the first arrow only; own member labels (`generalization(label = ...)`) stay at their arrows; no cross line, no shared arrowhead (UML-0036). Written as `firstArrow` in JSON; older kUML versions do not know the value and fall back to the default drawing.
+- Behaviour change: a bound class in the bound-name style is titled `Name : Template<T -> Actual>` (UML-0037); a blank name keeps `Template<T -> Actual>`. The box is as wide as the title and, without attributes, operations and parts, only as high as its title (no empty compartment). The name is cut at 120 characters and cleaned of control characters. Many substitutions make a wide box.
+- New: `attribute(name = "n")` (also with `defaultValue`, `multiplicity`, as a string too) declares an attribute without a type (UML-0038). It is stored as `UmlTypeRef(name = "")` (`UNTYPED_TYPE_REF`, `UmlTypeRef.isUntyped`), no schema change, and drawn `n`, `n = 5`, `n [0..1]` without a colon.
+- API: `GeneralizationSets.STYLE_FIRST_ARROW`, `isFirstArrow`, `drawsPerArrow`; `boundNameTitle(template, boundName = "")`; `MAX_BOUND_NAME_CHARS`; `UmlBoundNameView.isBoundTitle`.
+- Limits:
+  - The 0029 rule only covers sets with one member; no log message is written when every spot is blocked, the middle spot stays.
+  - Code generators (Kotlin, Java, SQL, JPA, ...) read the empty type name verbatim and emit invalid code (`val n: ,`) for untyped attributes; XMI and EMF export were not checked (the native CLI has no EMF). A nullable type in the metamodel is not part of this wave.
+  - The LaTeX renderer and the script interpreter were not adapted for the new bound-name title; the interpreter supports `FIRST_ARROW` through the shared enum, untyped `attribute(name)` is untested there.
+  - FIRST_ARROW with a member label on the first arrow: the label replaces the set name there.
+
 ### UML conformance: slot types in object diagrams (UML-0033)
 
 - New: a slot is drawn as `name : Type = value` when the defining attribute has a type (UML-0033). The DSL derives the type from the attribute of the same name declared in `classifier(...)`, or from the `UmlProperty` passed to `slot`, and stores it in the new `UmlSlot.featureType`. Opt out per diagram with `showSlotTypes = false`.
@@ -32,7 +46,7 @@ All notable changes to this project are documented here. Format follows
 - Errors: a bound-name binding without substitution, or a second one for the same class (`BOUND_NAME_WITHOUT_SUBSTITUTION`, `BOUND_NAME_DUPLICATE`); the DSL rejects them when the diagram is built.
 - API: `UmlTemplateParameter.parameterType` (between `name` and `constrainingType`, so construct it with named arguments), `TemplateBindingStyle`, `PartsLayout`, the metadata keys `kuml.layout.templateBindingStyle` and `kuml.layout.partsLayout`. All new parameters have defaults and old JSON loads unchanged.
 - Limits:
-  - The own name of a bound class is not drawn in the bound-name style.
+  - ~~The own name of a bound class is not drawn in the bound-name style.~~ Fixed by UML-0037 below.
   - Bindings with their own `id` keep the direction of the model (only `bind::` IDs are turned).
   - A row of parts does not wrap; LaTeX draws no parts; XMI does not export `parameterType`; the script interpreter supports none of the new options.
   - Names of brackets sit under their line and can touch a nested bracket.

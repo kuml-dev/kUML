@@ -1,9 +1,12 @@
 package dev.kuml.uml.dsl
 
+import dev.kuml.uml.UNTYPED_TYPE_REF
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterfaceRealization
+import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
+import dev.kuml.uml.isUntyped
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
@@ -252,6 +255,34 @@ class ClassBuilderTest :
             reals shouldHaveSize 1
             reals[0].implementingId shouldBe "Order"
             reals[0].interfaceId shouldBe "Serializable"
+        }
+
+        test(name = "UML-0038 attribute without a type has an empty, untyped type reference") {
+            val cls =
+                umlModel(name = "M") {
+                    classOf(name = "Counter") {
+                        attribute(name = "n")
+                        attribute(name = "m", defaultValue = "5")
+                        attribute(name = "k", multiplicity = "0..1")
+                        attribute(name = "t", type = "Int")
+                    }
+                }.elements.filterIsInstance<UmlClass>().first()
+            val byName = cls.attributes.associateBy { it.name }
+            byName.getValue("n").type.isUntyped shouldBe true
+            byName.getValue("n").type.name shouldBe ""
+            byName.getValue("m").defaultValue shouldBe "5"
+            byName.getValue("k").multiplicity.lower shouldBe 0
+            byName.getValue("k").type.isUntyped shouldBe true
+            byName.getValue("t").type.isUntyped shouldBe false
+            UNTYPED_TYPE_REF.isUntyped shouldBe true
+        }
+
+        test(name = "UML-0038 an untyped attribute survives a JSON round trip") {
+            val ref =
+                kotlinx.serialization.json.Json
+                    .encodeToString(UmlTypeRef.serializer(), UNTYPED_TYPE_REF)
+            kotlinx.serialization.json.Json
+                .decodeFromString(UmlTypeRef.serializer(), ref) shouldBe UNTYPED_TYPE_REF
         }
     })
 

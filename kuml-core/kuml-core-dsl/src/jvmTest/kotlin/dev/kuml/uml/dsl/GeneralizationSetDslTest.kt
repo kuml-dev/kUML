@@ -193,4 +193,31 @@ class GeneralizationSetDslTest :
                 "style = GeneralizationSetStyle.PER_ARROW, constraints = \"incomplete\", powertypeText = \"T\", id = "
             printed shouldContain "id = \"gen::Tablet-|>Device\", label = \"x\")"
         }
+
+        test(name = "UML-0036 FIRST_ARROW is written as firstArrow, without shared target, and rejects sharedTarget = true") {
+            val meta =
+                gen { general, phone, _ ->
+                    generalizationSet(name = "k", style = GeneralizationSetStyle.FIRST_ARROW) {
+                        generalization(specific = phone, general = general, label = "own")
+                    }
+                }.sets().single().metadata
+            meta[LayoutMetaKeys.GENERALIZATION_SET_STYLE] shouldBe KumlMetaValue.Text("firstArrow")
+            meta.containsKey(LayoutMetaKeys.SHARED_TARGET) shouldBe false
+            val error =
+                shouldThrow<IllegalArgumentException> {
+                    gen { _, _, _ -> generalizationSet(name = "k", style = GeneralizationSetStyle.FIRST_ARROW, sharedTarget = true) }
+                }
+            error.message shouldBe
+                "generalizationSet 'k': style = FIRST_ARROW needs separate arrowheads; remove sharedTarget = true"
+        }
+
+        test(name = "UML-0036 the printers write FIRST_ARROW back") {
+            val diagram =
+                gen { general, phone, _ ->
+                    generalizationSet(name = "k", style = GeneralizationSetStyle.FIRST_ARROW) {
+                        generalization(specific = phone, general = general)
+                    }
+                }
+            UmlModelDslPrinter.print(diagram) shouldContain "style = GeneralizationSetStyle.FIRST_ARROW"
+        }
     })

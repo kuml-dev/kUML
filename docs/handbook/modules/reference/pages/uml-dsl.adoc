@@ -123,7 +123,7 @@ classDiagram(name = "Domain") {
 |===
 | Element | Notes
 
-| `attribute(name, type)`
+| `attribute(name, type)`; `attribute(name)` without a type (UML-0038: drawn `n`, `n = 5`, `n [0..1]`; code generators then emit invalid code, XMI/EMF export untested)
 | `type` can be a `String` or any classifier-producing val (returns a typed reference).
   Optional: `multiplicity`, `visibility`, `isStatic`, `isReadOnly`, `isDerived`, `redefinedProperty`, `defaultValue`.
   An attribute is drawn as
@@ -333,7 +333,7 @@ may belong to several sets.
 | `isCovering`, `isDisjoint` | Constraints. The line `{complete\|incomplete, disjoint\|overlapping}` is shown only if at least one is `true`.
 | `powertype` | Power type classifier, shown as `name : Powertype`. No `«powertype»` stereotype and no line to that class is added.
 | `sharedTarget` | `true`: one arrowhead for the members; `false`: one each, joined by a dashed line; unset: follows `mergeEdges`.
-| `style` | `GeneralizationSetStyle.CROSS_LINE` (the default look: separate arrowheads, a dashed line across them) or `GeneralizationSetStyle.PER_ARROW` (no line; the set name sits at every member arrow, the constraints once, under the first). Combined with `sharedTarget = true` it is an error, because both styles need separate arrowheads. `CROSS_LINE` fixes the arrowheads as separate, whatever `mergeEdges` says.
+| `style` | `GeneralizationSetStyle.CROSS_LINE` (the default look: separate arrowheads, a dashed line across them) `GeneralizationSetStyle.PER_ARROW` (no line; the set name sits at every member arrow, the constraints once, above the name at the first) or `GeneralizationSetStyle.FIRST_ARROW` (no line; name and constraints at the first arrow only, own member labels stay at their arrows). Combined with `sharedTarget = true` it is an error, because the non-default styles need separate arrowheads. `CROSS_LINE` fixes the arrowheads as separate, whatever `mergeEdges` says.
 | `constraints` | Free text for the second label line, for example `"incomplete"` (as in the specification's figure 9.19). It is put in braces if it has none, shortened to 120 characters, and replaces the `{complete, disjoint}` line. An empty text hides the line. The text is only drawn: `isCovering` and `isDisjoint` stay as given, and kUML does not compare them with the text.
 | `powertypeText` | Text after the colon of the first line instead of the power type's name, written without spaces: `powertypeText = "TreeSpecies"` gives `kind:TreeSpecies` (figure 9.24).
 | `id` | Explicit ID; derived from the general classifier and the name when unset.
@@ -346,11 +346,21 @@ generalizationSet(name = "kind", isCovering = true, style = GeneralizationSetSty
     generalization(specific = phone, general = device)
     generalization(specific = tablet, general = device, label = "mobile")
 }
+// Name and constraints once at the first arrow; "mobile" stays at the tablet arrow (figure 9.2 style free labels).
+generalizationSet(name = "kind", style = GeneralizationSetStyle.FIRST_ARROW) {
+    generalization(specific = phone, general = device)
+    generalization(specific = tablet, general = device, label = "mobile")
+}
 // Figure 9.19 and 9.24 style texts.
 generalizationSet(name = "tree", constraints = "incomplete", powertypeText = "TreeSpecies") { /* ... */ }
 // Figure 9.2 style: a label on a generalization without any set.
 generalization(specific = phone, general = device, label = "is a")
 ----
+
+Label lines (UML-0035): the constraint line comes first, the name or power type line second, as in the
+specification figures. A set with a single member and a single path (UML-0029) puts its label 6 px beside its own leg,
+on the side away from the nearest foreign route. Older kUML versions do not know `FIRST_ARROW` and draw the default
+instead; LaTeX, XMI and the script interpreter's untested paths show no set labels.
 
 `generalization(..., label = "...")` puts a text at the arrow, inside or outside a set. In a per-arrow set it replaces
 the set name at that arrow. Blank labels are ignored.
@@ -419,9 +429,9 @@ classDiagram(name = "Typed") {
 ----
 
 *Bound-name style (UML-0027).* `templateBinding(..., style = TemplateBindingStyle.BOUND_NAME)` draws no arrow and
-titles the bound class `Template<T -> Actual>`; a template that serves only such bindings is not drawn. The own name
-of the bound class is not drawn in this style, so use `ARROW` (the default) when it matters. The model, JSON and XMI
-keep the binding and the real name. The style needs at least one substitution and allows one such binding per
+titles the bound class `Name : Template<T -> Actual>` (UML-0037; a blank name gives `Template<T -> Actual>`); a template
+that serves only such bindings is not drawn. A bound class without attributes, operations and parts is only as high as
+its title, and many substitutions make the box wide. The model, JSON and XMI keep the binding and the real name. The style needs at least one substitution and allows one such binding per
 bound class; both are errors otherwise.
 
 [source,kuml]

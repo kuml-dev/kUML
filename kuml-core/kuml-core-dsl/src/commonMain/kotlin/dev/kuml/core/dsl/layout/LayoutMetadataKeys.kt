@@ -65,7 +65,7 @@ public object LayoutMetadataKeys {
     /** Pro Generalisierungsmenge: die Mitglieder teilen sich eine Pfeilspitze (Flag; ohne Wert gilt [MERGE_EDGES]). */
     public const val SHARED_TARGET: String = LayoutMetaKeys.SHARED_TARGET
 
-    /** Pro Generalisierungsmenge: Darstellungsstil (`crossLine` oder `perArrow`). */
+    /** Pro Generalisierungsmenge: Darstellungsstil (`crossLine`, `perArrow` oder `firstArrow`). */
     public const val GENERALIZATION_SET_STYLE: String = LayoutMetaKeys.GENERALIZATION_SET_STYLE
 
     /** Pro Generalisierungsmenge: freier Constraint-Text der zweiten Beschriftungszeile. */

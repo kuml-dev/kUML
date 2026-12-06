@@ -32,19 +32,29 @@ object GeneralizationSets {
     /** Style value of [LayoutMetaKeys.GENERALIZATION_SET_STYLE] that puts the label at every arrow. */
     const val STYLE_PER_ARROW: String = "perArrow"
 
+    /** Style value of [LayoutMetaKeys.GENERALIZATION_SET_STYLE] that puts the set label at the first arrow only (UML-0036). */
+    const val STYLE_FIRST_ARROW: String = "firstArrow"
+
     /** `true` when [set] shows its label at every member arrow instead of one cross line. */
     fun isPerArrow(set: UmlGeneralizationSet): Boolean =
         textOf(metadata = set.metadata, key = LayoutMetaKeys.GENERALIZATION_SET_STYLE) == STYLE_PER_ARROW
 
+    /** `true` when [set] shows its name and constraints at the first member arrow only; own member labels stay (UML-0036). */
+    fun isFirstArrow(set: UmlGeneralizationSet): Boolean =
+        textOf(metadata = set.metadata, key = LayoutMetaKeys.GENERALIZATION_SET_STYLE) == STYLE_FIRST_ARROW
+
+    /** `true` when [set] is drawn arrow by arrow (no cross line, no shared head): per arrow or first arrow. */
+    fun drawsPerArrow(set: UmlGeneralizationSet): Boolean = isPerArrow(set) || isFirstArrow(set)
+
     /**
      * `true` when the members of [set] share one arrowhead; without an own setting [diagramMergeEdges] applies.
-     * A set drawn per arrow never shares an arrowhead, whatever else its metadata says.
+     * A set drawn per arrow (or at the first arrow) never shares an arrowhead, whatever else its metadata says.
      */
     fun effectiveSharedTarget(
         set: UmlGeneralizationSet,
         diagramMergeEdges: Boolean,
     ): Boolean =
-        !isPerArrow(set) &&
+        !drawsPerArrow(set) &&
             ((set.metadata[LayoutMetaKeys.SHARED_TARGET] as? KumlMetaValue.Flag)?.value ?: diagramMergeEdges)
 
     /** The own label of [generalization] (cleaned, `null` when unset or blank). */
@@ -76,15 +86,16 @@ object GeneralizationSets {
     }
 
     /**
-     * The label of [set]: first line ([nameLine]) and second line ([constraintLine]). Empty without content.
+     * The label of [set]: first line ([constraintLine]) and second line ([nameLine]), as the specification draws
+     * it (UML-0035). Empty without content.
      */
     fun labelLines(
         set: UmlGeneralizationSet,
         powertypeName: String?,
-    ): List<String> = listOfNotNull(nameLine(set = set, powertypeName = powertypeName), constraintLine(set = set))
+    ): List<String> = listOfNotNull(constraintLine(set = set), nameLine(set = set, powertypeName = powertypeName))
 
     /**
-     * First label line: `name : Powertype`, `name` or `: Powertype`. An own power type text
+     * Second label line (below the constraints): `name : Powertype`, `name` or `: Powertype`. An own power type text
      * ([LayoutMetaKeys.GENERALIZATION_SET_POWERTYPE_TEXT]) replaces the power type name and is joined without
      * spaces (`kind:TreeSpecies`), as the specification draws it.
      */
@@ -109,7 +120,7 @@ object GeneralizationSets {
     }
 
     /**
-     * Second label line. Without own constraint text it is `{complete|incomplete, disjoint|overlapping}`, only if
+     * First label line. Without own constraint text it is `{complete|incomplete, disjoint|overlapping}`, only if
      * one of the two flags is set. An own text ([LayoutMetaKeys.GENERALIZATION_SET_CONSTRAINTS]) replaces it,
      * is put in braces if it has none, and a blank text suppresses the line.
      */

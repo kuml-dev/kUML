@@ -803,7 +803,9 @@ A generalization set chooses for itself with `sharedTarget`; unset, it follows `
 meet in one arrowhead of their own, even without `mergeEdges`; the members of a set with `sharedTarget = false` stay
 separate even with `mergeEdges`. See xref:uml-dsl.adoc#generalization-sets[Generalization sets].
 
-`style = GeneralizationSetStyle.PER_ARROW` always means separate arrowheads (the layout does not bundle the members)
+The label of a set with one member stands beside its own leg (6 px away, on the side away from the nearest foreign route); sets with several members keep the label at the cross line.
+
+`style = GeneralizationSetStyle.PER_ARROW` (and `FIRST_ARROW`) always means separate arrowheads (the layout does not bundle the members)
 and draws no cross line. These metadata keys are written by the DSL and read by the layout and renderer; set them
 through the DSL, not by hand:
 

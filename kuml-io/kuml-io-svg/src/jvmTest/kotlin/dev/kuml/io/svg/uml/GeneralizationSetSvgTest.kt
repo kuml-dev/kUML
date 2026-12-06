@@ -442,4 +442,97 @@ class GeneralizationSetSvgTest :
                 }
             render(diagram = diagram, sample = "g30-hostile") shouldNotContain "<script>"
         }
+
+        /** Distance from the rectangle [box] to the nearest point of [path]; 0 when they touch. */
+        fun rectGap(
+            box: Box,
+            path: List<Pair<Float, Float>>,
+        ): Float =
+            path.zipWithNext().minOf { (p, q) ->
+                var best = Float.MAX_VALUE
+                for (i in 0..100) {
+                    val x = p.first + (q.first - p.first) * i / 100f
+                    val y = p.second + (q.second - p.second) * i / 100f
+                    val dx = maxOf(box.x - x, 0f, x - (box.x + box.w))
+                    val dy = maxOf(box.y - y, 0f, y - (box.y + box.h))
+                    best = minOf(best, kotlin.math.sqrt(dx * dx + dy * dy))
+                }
+                best
+            }
+
+        fun setBlock(
+            svg: String,
+            id: String,
+        ): String =
+            Regex("<g id=\"${Regex.escape(id)}\" class=\"kuml-generalization-set\">(.*?)</g>", RegexOption.DOT_MATCHES_ALL)
+                .find(svg)!!
+                .groupValues[1]
+
+        test(name = "UML-0029 coordinates: the label of a one-member set hugs its own leg and is far from the others") {
+            val svg = render(diagram = classDiagram(name = "Leg") { findingSets() }, sample = "g29-leg")
+            val label = boxes(svg = setBlock(svg = svg, id = "gset::S::two"), cssClass = "kuml-generalization-set-label").single()
+            val own = rectGap(box = label, path = edgePath(svg = svg, idPrefix = "gen::C-|"))
+            val foreign = listOf("gen::A-|", "gen::B-|").minOf { rectGap(box = label, path = edgePath(svg = svg, idPrefix = it)) }
+            check(own <= 8f) { "own gap $own" }
+            check(foreign >= 12f && foreign >= 2 * own) { "foreign gap $foreign, own $own" }
+            setBlock(svg = svg, id = "gset::S::two") shouldContain "text-anchor=\"start\""
+            assertLabelsClear(svg = svg)
+        }
+
+        test(name = "UML-0029 three sets at one arrowhead: every one-member label stays at its own leg") {
+            val diagram =
+                classDiagram(name = "Three") {
+                    val s = classOf(name = "S")
+                    val a = classOf(name = "A")
+                    val b = classOf(name = "B")
+                    val c = classOf(name = "C")
+                    val d = classOf(name = "D")
+                    generalizationSet(name = "one") { generalization(specific = a, general = s) }
+                    generalizationSet(name = "two") { generalization(specific = b, general = s) }
+                    generalizationSet(name = "three") {
+                        generalization(specific = c, general = s)
+                        generalization(specific = d, general = s)
+                    }
+                }
+            val svg = render(diagram = diagram, sample = "g29-three")
+            for ((set, member) in listOf("one" to "A", "two" to "B")) {
+                val label = boxes(svg = setBlock(svg = svg, id = "gset::S::$set"), cssClass = "kuml-generalization-set-label").single()
+                val own = rectGap(box = label, path = edgePath(svg = svg, idPrefix = "gen::$member-|"))
+                check(own <= 8f) { "label of $set: own gap $own" }
+            }
+            assertLabelsClear(svg = svg)
+        }
+
+        test(name = "UML-0029 sets with several members keep the cross line label") {
+            val svg = render(diagram = classDiagram(name = "Cross") { findingSets() }, sample = "g29-cross")
+            setBlock(svg = svg, id = "gset::S::one") shouldContain "stroke-dasharray"
+            setBlock(svg = svg, id = "gset::S::one") shouldContain "text-anchor=\"middle\""
+        }
+
+        test(name = "UML-0035 the constraint line stands above the name line") {
+            val svg = render(diagram = classDiagram(name = "Order") { devices(shared = true) }, sample = "g35-order")
+            check(svg.indexOf("{complete, disjoint}") < svg.indexOf("category : DeviceCategory")) { "constraints must come first" }
+        }
+
+        test(name = "UML-0036 FIRST_ARROW puts name and constraints at the first arrow only, own labels stay") {
+            val diagram =
+                classDiagram(name = "First") {
+                    val device = classOf(name = "Device")
+                    val phone = classOf(name = "Phone")
+                    val tablet = classOf(name = "Tablet")
+                    val laptop = classOf(name = "Laptop")
+                    generalizationSet(name = "kind", isCovering = true, isDisjoint = true, style = GeneralizationSetStyle.FIRST_ARROW) {
+                        generalization(specific = phone, general = device)
+                        generalization(specific = tablet, general = device, label = "mobile")
+                        generalization(specific = laptop, general = device)
+                    }
+                }
+            val svg = render(diagram = diagram, sample = "g36-first-arrow")
+            count(svg = svg, text = "kind") shouldBe 1
+            count(svg = svg, text = "{complete, disjoint}") shouldBe 1
+            count(svg = svg, text = "mobile") shouldBe 1
+            crossLines(svg = svg) shouldBe 0
+            triangles(svg = svg) shouldBe 3
+            assertLabelsClear(svg = svg)
+        }
     })

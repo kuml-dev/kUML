@@ -70,9 +70,8 @@ class UmlTemplateNotationSvgTest :
             arrow shouldContain "ItemStore"
 
             val svg = render(diagram = store(TemplateBindingStyle.BOUND_NAME), sample = "binding-bound-name")
-            plain(svg) shouldContain "Store<T -> Item>"
+            plain(svg) shouldContain "ItemStore : Store<T -> Item>"
             plain(svg) shouldNotContain "«bind»"
-            svg shouldNotContain "ItemStore\n"
             // The template is not drawn either: one class box, no template parameter box, no edge.
             Regex("class=\"kuml-class\"").findAll(svg).count() shouldBe 1
             Regex("<g id=\"edges\">\\s*</g>").containsMatchIn(svg) shouldBe true
@@ -80,6 +79,24 @@ class UmlTemplateNotationSvgTest :
             val layout = layoutOf(store(TemplateBindingStyle.BOUND_NAME))
             layout.nodes.keys.map { it.value } shouldBe listOf("ItemStore")
             layout.edges.size shouldBe 0
+        }
+
+        test("UML-0037: the finding example titles DieselCar, is only as high as its title and escapes special characters") {
+            val d =
+                classDiagram(name = "Cars") {
+                    val t = classOf(name = "Car") { templateParameter(name = "E") }
+                    val b = classOf(name = "DieselCar")
+                    val c = classOf(name = "A&B<x>")
+                    templateBinding(bound = b, template = t, "E" to "Diesel", style = TemplateBindingStyle.BOUND_NAME)
+                    templateBinding(bound = c, template = t, "E" to "Gas", style = TemplateBindingStyle.BOUND_NAME)
+                }
+            val svg = render(diagram = d, sample = "binding-bound-name-own-name")
+            plain(svg) shouldContain "DieselCar : Car<E -> Diesel>"
+            svg shouldContain "A&amp;B&lt;x&gt; : Car&lt;E -&gt; Gas&gt;"
+            val layout = layoutOf(d)
+            layout.nodes
+                .getValue(NodeId("DieselCar"))
+                .bounds.size.height shouldBe 32f
         }
 
         test("UML-0027: a template that is used elsewhere stays visible, the binding has no arrow") {

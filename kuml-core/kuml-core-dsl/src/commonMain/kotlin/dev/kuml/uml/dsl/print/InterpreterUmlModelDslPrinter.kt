@@ -535,6 +535,7 @@ public object InterpreterUmlModelDslPrinter {
         fun text(key: String) = (set.metadata[key] as? KumlMetaValue.Text)?.value
         when (text(LayoutMetaKeys.GENERALIZATION_SET_STYLE)) {
             "perArrow" -> args += "style = GeneralizationSetStyle.PER_ARROW"
+            "firstArrow" -> args += "style = GeneralizationSetStyle.FIRST_ARROW"
             "crossLine" -> args += "style = GeneralizationSetStyle.CROSS_LINE"
         }
         text(LayoutMetaKeys.GENERALIZATION_SET_CONSTRAINTS)?.let { args += "constraints = ${quote(it)}" }

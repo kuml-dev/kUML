@@ -83,8 +83,26 @@ const val TEMPLATE_BINDING_STYLE_BOUND_NAME: String = "boundName"
 fun UmlTemplateBinding.isBoundName(): Boolean =
     (metadata[LayoutMetaKeys.TEMPLATE_BINDING_STYLE] as? KumlMetaValue.Text)?.value == TEMPLATE_BINDING_STYLE_BOUND_NAME
 
-/** Title of the bound class in the bound-name style: the template's own name and the substitutions, `Store<T -> Item>`. */
-fun UmlTemplateBinding.boundNameTitle(template: UmlClass): String = "${template.name}${expressionText()}"
+/**
+ * Title of the bound class in the bound-name style: `Store<T -> Item>`, or `Name : Store<T -> Item>` when the bound class
+ * has a name of its own (UML-0037). A blank [boundName] keeps the short form.
+ */
+fun UmlTemplateBinding.boundNameTitle(
+    template: UmlClass,
+    boundName: String = "",
+): String {
+    val own =
+        boundName
+            .take(MAX_BOUND_NAME_CHARS)
+            .map { if (it.isISOControl()) ' ' else it }
+            .joinToString("")
+            .trim()
+    val title = "${template.name}${expressionText()}"
+    return if (own.isEmpty()) title else "$own : $title"
+}
+
+/** Longest own name of a bound class that appears in its title (UML-0037). */
+const val MAX_BOUND_NAME_CHARS: Int = 120
 
 /** `true` if the class draws its parts side by side ([LayoutMetaKeys.PARTS_LAYOUT] is `row`; UML-0034). */
 fun UmlClass.hasRowParts(): Boolean = (metadata[LayoutMetaKeys.PARTS_LAYOUT] as? KumlMetaValue.Text)?.value == PARTS_LAYOUT_ROW

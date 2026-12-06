@@ -20,7 +20,7 @@ public object LayoutMetaKeys {
     /** Per generalization set: the members share one arrowhead (a flag; unset = the diagram's [MERGE_EDGES]). */
     public const val SHARED_TARGET: String = "kuml.layout.sharedTarget"
 
-    /** Per generalization set: `crossLine` (dashed cross line, default) or `perArrow` (label at each arrow). Text. */
+    /** Per generalization set: `crossLine` (dashed cross line, default) or `perArrow` (label at each arrow) or `firstArrow` (name at the first arrow only). Text. */
     public const val GENERALIZATION_SET_STYLE: String = "kuml.layout.generalizationSetStyle"
 
     /** Per generalization set: free constraint text for the second label line, e.g. `incomplete`. Text. */

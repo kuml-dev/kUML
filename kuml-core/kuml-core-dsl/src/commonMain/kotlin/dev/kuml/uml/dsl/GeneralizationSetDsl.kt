@@ -58,6 +58,9 @@ enum class GeneralizationSetStyle {
 
     /** No cross line: the set name sits at every member arrow, the constraints at the first one. */
     PER_ARROW,
+
+    /** No cross line: the set name and constraints sit at the first arrow only; own member labels stay (UML-0036). */
+    FIRST_ARROW,
 }
 
 /**
@@ -77,7 +80,8 @@ enum class GeneralizationSetStyle {
  * @param sharedTarget `true`: the members share one arrowhead; `false`: each has its own; `null`: follow
  *   the diagram's `mergeEdges`.
  * @param style [GeneralizationSetStyle.CROSS_LINE] (cross line, always separate arrowheads) or
- *   [GeneralizationSetStyle.PER_ARROW] (label at every arrow); `null` keeps the default. Combining either
+ *   [GeneralizationSetStyle.PER_ARROW] (label at every arrow) or [GeneralizationSetStyle.FIRST_ARROW] (name and
+ *   constraints at the first arrow only); `null` keeps the default. Combining any but the default
  *   with `sharedTarget = true` is rejected.
  * @param constraints Free constraint text for the second label line, e.g. `"incomplete"`; put in braces when it
  *   has none. An empty text hides the line. It does not change [isCovering] or [isDisjoint].
@@ -153,9 +157,7 @@ private fun buildGeneralizationSet(
 ): UmlGeneralizationSet {
     require(style == null || sharedTarget != true) {
         val reason =
-            if (style ==
-                GeneralizationSetStyle.PER_ARROW
-            ) {
+            if (style == GeneralizationSetStyle.PER_ARROW || style == GeneralizationSetStyle.FIRST_ARROW) {
                 "needs separate arrowheads"
             } else {
                 "draws a cross line and needs separate arrowheads"
@@ -185,7 +187,7 @@ private fun buildGeneralizationSet(
                 buildMap {
                     // CROSS_LINE implies separate arrowheads, so it is spelled out instead of following mergeEdges.
                     val shared = if (style == GeneralizationSetStyle.CROSS_LINE) false else sharedTarget
-                    if (shared != null && style != GeneralizationSetStyle.PER_ARROW) {
+                    if (shared != null && style != GeneralizationSetStyle.PER_ARROW && style != GeneralizationSetStyle.FIRST_ARROW) {
                         put(LayoutMetaKeys.SHARED_TARGET, KumlMetaValue.Flag(shared))
                     }
                     style?.let { put(LayoutMetaKeys.GENERALIZATION_SET_STYLE, KumlMetaValue.Text(styleText(it))) }
@@ -201,4 +203,5 @@ private fun styleText(style: GeneralizationSetStyle): String =
     when (style) {
         GeneralizationSetStyle.CROSS_LINE -> "crossLine"
         GeneralizationSetStyle.PER_ARROW -> "perArrow"
+        GeneralizationSetStyle.FIRST_ARROW -> "firstArrow"
     }

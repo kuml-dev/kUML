@@ -17,6 +17,12 @@ data class UmlTypeRef(
     val referencedId: String? = null,
 )
 
+/** The type reference of an attribute that has no type (UML-0038): an empty name, no referenced element. */
+val UNTYPED_TYPE_REF: UmlTypeRef = UmlTypeRef(name = "")
+
+/** `true` for an attribute type reference without a name and without a referenced element (UML-0038). */
+val UmlTypeRef.isUntyped: Boolean get() = name.isBlank() && referencedId == null
+
 /**
  * Multiplicity of a structural feature or association end.
  *

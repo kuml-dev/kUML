@@ -359,6 +359,7 @@ public class UmlContentSizeProvider
             parts: List<UmlPart> = emptyList(),
             templateParameters: List<UmlTemplateParameter> = emptyList(),
             partsInRow: Boolean = false,
+            titleOnly: Boolean = false,
         ): Size {
             // V2.x: stereoLabel() only covered appliedStereotypes (typed, via profiles).
             // Plain `stereotypes: List<String>` (e.g. "metaclass" set by ProfileDiagramBuilder)
@@ -405,6 +406,10 @@ public class UmlContentSizeProvider
                 }
                 h = maxOf(DEFAULT_H, content - BOX_BOTTOM_PAD + PART_HEADER_RESERVE + PART_TOP_GAP + stack + PART_BOTTOM_PAD)
             }
+            if (titleOnly && attributes.isEmpty() && operations.isEmpty() && parts.isEmpty()) {
+                // UML-0037: a bound class drawn as a title has no compartments, so the box is only as high as its title.
+                h = boxContentHeight(hasStereo = stereoLine.isNotEmpty(), attrs = 0, ops = 0)
+            }
             if (templateParameters.isNotEmpty()) {
                 // UML-0003: the centred title stays clear of the parameter box on both sides.
                 val box = UmlTemplateGeometry.boxSize(templateParameters)
@@ -433,6 +438,7 @@ public class UmlContentSizeProvider
                 parts = c.parts,
                 templateParameters = c.templateParameters,
                 partsInRow = c.hasRowParts(),
+                titleOnly = UmlBoundNameView.isBoundTitle(c),
             )
 
         /** The connectors of the diagram that join two parts of the class [id] (UML-0034 row layout). */

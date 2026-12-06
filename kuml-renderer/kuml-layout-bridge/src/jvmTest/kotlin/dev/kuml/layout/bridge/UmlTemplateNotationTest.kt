@@ -10,6 +10,7 @@ import dev.kuml.layout.LayoutGraph
 import dev.kuml.layout.LayoutNode
 import dev.kuml.layout.NodeId
 import dev.kuml.layout.Size
+import dev.kuml.uml.MAX_BOUND_NAME_CHARS
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateParameter
@@ -65,10 +66,30 @@ class UmlTemplateNotationTest :
             val d = diagram(boundName = true)
             val view = UmlBoundNameView.apply(d)
             view.elements.size shouldBe 1
-            (view.elements.single() as UmlClass).name shouldBe "Store<T -> Item, U -> Y>"
+            (view.elements.single() as UmlClass).name shouldBe "B : Store<T -> Item, U -> Y>"
+            UmlBoundNameView.isBoundTitle(view.elements.single() as UmlClass) shouldBe true
+            // UML-0037: a second apply does not title the class twice.
+            (UmlBoundNameView.apply(view).elements.single() as UmlClass).name shouldBe "B : Store<T -> Item, U -> Y>"
             // The model keeps everything.
             d.elements.size shouldBe 3
             UmlBoundNameView.apply(view) shouldBe view
+        }
+
+        test("UML-0037: a bound class without an own name keeps the short title, a long name is cut") {
+            val d = diagram(boundName = true)
+            val anonymous = d.copy(elements = d.elements.map { if (it.id == "B") (it as UmlClass).copy(name = "  ") else it })
+            (UmlBoundNameView.apply(anonymous).elements.single() as UmlClass).name shouldBe "Store<T -> Item, U -> Y>"
+            val long = d.copy(elements = d.elements.map { if (it.id == "B") (it as UmlClass).copy(name = "N".repeat(500)) else it })
+            val title = (UmlBoundNameView.apply(long).elements.single() as UmlClass).name
+            title.startsWith("N".repeat(MAX_BOUND_NAME_CHARS) + " : Store<") shouldBe true
+        }
+
+        test("UML-0037: a bound class without features is as high as its title, an arrow binding keeps the default") {
+            val bound = UmlContentSizeProvider(diagram = diagram(boundName = true)).sizeOf(elementId = "B", elementKind = "class")
+            val arrow = UmlContentSizeProvider(diagram = diagram(boundName = false)).sizeOf(elementId = "B", elementKind = "class")
+            bound.height shouldBe 32f
+            arrow.height shouldBe 80f
+            check(bound.width > arrow.width) { "the title widens the box: ${bound.width} vs ${arrow.width}" }
         }
 
         test("UML-0027: an arrow binding or a template with another relationship is left as it is") {

@@ -98,7 +98,10 @@ class UmlTemplateTest :
             titled.isBoundName() shouldBe true
             titled.expressionText() shouldBe "<E -> Int, K -> Int>"
             titled.labelLines()[1] shouldBe titled.expressionText()
-            titled.boundNameTitle(box) shouldBe "Box<E -> Int, K -> Int>"
+            titled.boundNameTitle(template = box) shouldBe "Box<E -> Int, K -> Int>"
+            titled.boundNameTitle(template = box, boundName = "DieselCar") shouldBe "DieselCar : Box<E -> Int, K -> Int>"
+            titled.boundNameTitle(template = box, boundName = "  ") shouldBe "Box<E -> Int, K -> Int>"
+            titled.boundNameTitle(template = box, boundName = "a\nb") shouldBe "a b : Box<E -> Int, K -> Int>"
         }
 
         test("UML-0027: a bound-name binding needs a substitution and is unique per bound class") {

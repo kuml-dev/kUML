@@ -10,6 +10,7 @@ import dev.kuml.profile.UmlMetaclass
 import dev.kuml.uml.AppliedStereotype
 import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.PARTS_LAYOUT_ROW
+import dev.kuml.uml.UNTYPED_TYPE_REF
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlConstraint
@@ -299,6 +300,44 @@ fun UmlClassifierScope.attribute(
     addAttribute(prop)
     return prop
 }
+
+/**
+ * Overload for an attribute without a type (UML-0038): the type reference is empty ([UNTYPED_TYPE_REF]) and the
+ * notation shows `n`, `n = 5` or `n [0..1]` without a colon. Limits: code generators, XMI and EMF export see an
+ * empty type name.
+ */
+fun UmlClassifierScope.attribute(
+    name: String,
+    visibility: Visibility = Visibility.PRIVATE,
+    multiplicity: Multiplicity = Multiplicity(),
+    defaultValue: String? = null,
+    id: String? = null,
+): UmlProperty =
+    attribute(
+        name = name,
+        type = UNTYPED_TYPE_REF,
+        visibility = visibility,
+        multiplicity = multiplicity,
+        defaultValue = defaultValue,
+        id = id,
+    )
+
+/** Untyped attribute (UML-0038) with the multiplicity as a string (`"0..1"`, see [parseMultiplicity]). */
+fun UmlClassifierScope.attribute(
+    name: String,
+    visibility: Visibility = Visibility.PRIVATE,
+    multiplicity: String,
+    defaultValue: String? = null,
+    id: String? = null,
+): UmlProperty =
+    attribute(
+        name = name,
+        type = UNTYPED_TYPE_REF,
+        visibility = visibility,
+        multiplicity = parseMultiplicity(multiplicity),
+        defaultValue = defaultValue,
+        id = id,
+    )
 
 /** Convenience overload — type by name string. */
 fun UmlClassifierScope.attribute(

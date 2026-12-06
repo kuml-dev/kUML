@@ -98,14 +98,14 @@ class GeneralizationSetsTest :
                 powertypeName = null,
             )
             line(null) shouldBe listOf("kind")
-            line("incomplete") shouldBe listOf("kind", "{incomplete}")
-            line("disjoint, incomplete") shouldBe listOf("kind", "{disjoint, incomplete}")
-            line("{incomplete}") shouldBe listOf("kind", "{incomplete}")
-            line("{a} {b}") shouldBe listOf("kind", "{a} {b}")
-            line("  x\u0007y ") shouldBe listOf("kind", "{x y}")
+            line("incomplete") shouldBe listOf("{incomplete}", "kind")
+            line("disjoint, incomplete") shouldBe listOf("{disjoint, incomplete}", "kind")
+            line("{incomplete}") shouldBe listOf("{incomplete}", "kind")
+            line("{a} {b}") shouldBe listOf("{a} {b}", "kind")
+            line("  x\u0007y ") shouldBe listOf("{x y}", "kind")
             line("", covering = true) shouldBe listOf("kind")
             line("{}") shouldBe listOf("kind")
-            line("incomplete", covering = true) shouldBe listOf("kind", "{incomplete}")
+            line("incomplete", covering = true) shouldBe listOf("{incomplete}", "kind")
         }
 
         test(name = "a long constraint text is shortened without losing the closing brace") {
@@ -145,5 +145,23 @@ class GeneralizationSetsTest :
             GeneralizationSets.memberLabel(labelled("x\ny")) shouldBe "x y"
             GeneralizationSets.memberLabel(labelled("  ")) shouldBe null
             GeneralizationSets.memberLabel(labelled(null)) shouldBe null
+        }
+
+        test(name = "UML-0036 style firstArrow is drawn per arrow but never shares an arrowhead") {
+            val style = LayoutMetaKeys.GENERALIZATION_SET_STYLE
+            val first =
+                withMeta(style to "firstArrow").copy(
+                    metadata = withMeta(style to "firstArrow").metadata + (LayoutMetaKeys.SHARED_TARGET to KumlMetaValue.Flag(true)),
+                )
+            GeneralizationSets.isFirstArrow(first) shouldBe true
+            GeneralizationSets.isPerArrow(first) shouldBe false
+            GeneralizationSets.drawsPerArrow(first) shouldBe true
+            GeneralizationSets.effectiveSharedTarget(set = first, diagramMergeEdges = true) shouldBe false
+            GeneralizationSets.isFirstArrow(withMeta(style to "perArrow")) shouldBe false
+        }
+
+        test(name = "UML-0035 the constraint line comes first, the name line second") {
+            GeneralizationSets.labelLines(set = set(id = "a", name = "n", covering = true, disjoint = true), powertypeName = null) shouldBe
+                listOf("{complete, disjoint}", "n")
         }
     })

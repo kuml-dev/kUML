@@ -2,6 +2,7 @@ package dev.kuml.layout.bridge
 
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
+import dev.kuml.core.model.KumlMetaValue
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlGeneralizationSet
@@ -26,6 +27,12 @@ public object UmlBoundNameView {
         val template: UmlClass,
     )
 
+    /** Marker on a class of the drawn view whose title was built from a binding (UML-0037); not part of the model. */
+    private const val BOUND_TITLE_KEY: String = "kuml.layout.boundNameTitle"
+
+    /** `true` for a class of the view that [apply] titled `Name : Template<...>`; its box has no empty compartments. */
+    public fun isBoundTitle(c: UmlClass): Boolean = c.metadata.containsKey(BOUND_TITLE_KEY)
+
     /** Returns [diagram] unchanged when it has no bound-name binding that can be drawn as a title. */
     public fun apply(diagram: KumlDiagram): KumlDiagram {
         val bindings = collect(elements = diagram.elements, out = mutableListOf<UmlTemplateBinding>()).filter { it.isBoundName() }
@@ -41,7 +48,8 @@ public object UmlBoundNameView {
         if (drawn.isEmpty()) return diagram
         val hiddenBindings = drawn.values.map { it.binding.id }.toSet()
         val hiddenTemplates = hiddenTemplateIds(diagram = diagram, drawn = drawn.values.toList(), hiddenBindings = hiddenBindings)
-        val titles = drawn.mapValues { (_, d) -> d.binding.boundNameTitle(d.template) }
+        val titles =
+            drawn.mapValues { (boundId, d) -> d.binding.boundNameTitle(template = d.template, boundName = classes.getValue(boundId).name) }
         return diagram.copy(
             elements = rewrite(elements = diagram.elements, titles = titles, hiddenIds = hiddenTemplates, hiddenBindings = hiddenBindings),
         )
@@ -80,7 +88,15 @@ public object UmlBoundNameView {
         elements.mapNotNull { element ->
             when {
                 element.id in hiddenIds || element.id in hiddenBindings -> null
-                element is UmlClass -> titles[element.id]?.let { element.copy(name = it) } ?: element
+                element is UmlClass ->
+                    titles[element.id]?.let {
+                        element.copy(
+                            name = it,
+                            metadata =
+                                element.metadata + (BOUND_TITLE_KEY to KumlMetaValue.Flag(true)),
+                        )
+                    }
+                        ?: element
                 element is UmlPackage ->
                     element.copy(
                         members =

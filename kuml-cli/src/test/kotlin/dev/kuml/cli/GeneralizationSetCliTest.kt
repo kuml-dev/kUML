@@ -63,4 +63,33 @@ class GeneralizationSetCliTest :
                 out.delete()
             }
         }
+
+        fun renderSvg(resource: String): String {
+            val script = File("src/test/resources/gset/$resource").absolutePath
+            val out = File.createTempFile("kuml-gset-", ".svg")
+            try {
+                val result = KumlCli().test(argv = listOf("render", script, "--format", "svg", "--output", out.absolutePath))
+                withClue(clue = result.output) { result.statusCode shouldBe 0 }
+                return out.readText()
+            } finally {
+                out.delete()
+            }
+        }
+
+        test(name = "UML-0036 a first-arrow set labels only the first arrow, through the interpreter") {
+            val svg = renderSvg(resource = "first-arrow.kuml.kts")
+            Regex(">\\s*kind\\s*<").findAll(svg).count() shouldBe 1
+            svg shouldContain "{complete, disjoint}"
+            svg shouldContain "conifer"
+            Regex("<polygon").findAll(svg).count() shouldBe 3
+        }
+
+        test(name = "UML-0037 and UML-0038 a bound name and untyped attributes render end to end") {
+            val svg = renderSvg(resource = "untyped-bound.kuml.kts").replace("&lt;", "<").replace("&gt;", ">")
+            svg shouldContain "DieselCar : Car<E -> Diesel>"
+            svg shouldContain "- n"
+            svg shouldContain "- m = 5"
+            svg shouldContain "- k [0..1]"
+            svg shouldNotContain "- n :"
+        }
     })

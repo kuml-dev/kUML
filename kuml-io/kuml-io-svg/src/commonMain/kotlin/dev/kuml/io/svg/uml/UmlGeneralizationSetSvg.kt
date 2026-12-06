@@ -46,7 +46,25 @@ internal object UmlGeneralizationSetSvg {
     private const val MAX_FORK_SEGMENTS = 256
     private const val SIDE_STEPS = 6
     private const val SIDE_STEP_PX = 24f
+    private const val LEG_GAP_PX = 6f
+    private const val LEG_STEP_PX = 8f
+    private const val LEG_STEPS = 5
     private val ANCHOR_FRACTIONS = listOf(0.5f, 0.35f, 0.65f)
+
+    /** Where the text of a label starts: at the left edge, in the middle, or at the right edge of its rectangle. */
+    private enum class TextAnchor(
+        val svg: String,
+    ) {
+        START("start"),
+        MIDDLE("middle"),
+        END("end"),
+    }
+
+    /** A label spot with the text anchor that keeps the text at the distance the spot was chosen for. */
+    private class Spot(
+        val rect: Rect,
+        val anchor: TextAnchor,
+    )
 
     /** One drawn piece of a set: the members of a set that have the same general classifier. */
     internal class Group(
@@ -58,6 +76,8 @@ internal object UmlGeneralizationSetSvg {
         val shared: Boolean,
         /** The set is drawn per arrow: no cross line, no shared head, the label at every member arrow. */
         val perArrow: Boolean = false,
+        /** The set is drawn at the first arrow (UML-0036): name and constraints only there, own labels everywhere. */
+        val firstOnly: Boolean = false,
         /** Own label per member (parallel to [paths]), `null` where the member has none. */
         val memberLabels: List<String?> = emptyList(),
         val nameLine: String? = null,
@@ -102,7 +122,8 @@ internal object UmlGeneralizationSetSvg {
             val lines = GeneralizationSets.labelLines(set = set, powertypeName = powertype)
             val nameLine = GeneralizationSets.nameLine(set = set, powertypeName = powertype)
             val constraintLine = GeneralizationSets.constraintLine(set = set)
-            val perArrow = GeneralizationSets.isPerArrow(set)
+            val perArrow = GeneralizationSets.drawsPerArrow(set)
+            val firstOnly = GeneralizationSets.isFirstArrow(set)
             val members =
                 set.generalizationIds
                     .distinct()
@@ -121,6 +142,7 @@ internal object UmlGeneralizationSetSvg {
                         memberIds = group.map { it.id },
                         shared = shared,
                         perArrow = perArrow,
+                        firstOnly = firstOnly,
                         memberLabels = group.map(GeneralizationSets::memberLabel),
                         nameLine = nameLine,
                         constraintLine = constraintLine,
@@ -192,20 +214,42 @@ internal object UmlGeneralizationSetSvg {
                         drawLabel(lines = group.labelLines, rect = rect, theme = theme, builder = this)
                     } else {
                         // Per arrow, or too few paths for a cross line: the label sits on the arrow itself.
+                        // A set with one member and one path (UML-0029): the label stands at its own leg.
+                        val exclusive = !group.perArrow && group.paths.size == 1 && groups.size == 1
                         for ((index, lines) in arrowLabels(group = group, constraintPlaced = constraintPlaced)) {
                             if (lines.isEmpty() || labels >= MAX_LABELS) continue
                             labels++
+                            val size = sizeOf(lines)
+                            val spots =
+                                if (exclusive) {
+                                    exclusiveLegSpots(
+                                        path = group.paths[index],
+                                        size = size,
+                                        foreign = foreignSegments(setId = setId, plan = plan),
+                                    )
+                                } else {
+                                    emptyList()
+                                }
                             val rect =
                                 choose(
-                                    candidates = pathCandidates(path = group.paths[index], size = sizeOf(lines)),
+                                    candidates =
+                                        if (spots.isEmpty()) {
+                                            pathCandidates(
+                                                path = group.paths[index],
+                                                size = size,
+                                            )
+                                        } else {
+                                            spots.map { it.rect }
+                                        },
                                     obstacles = obstacles,
                                     avoid = plan.edgeSegments,
                                     canvas = canvas,
-                                    belongs = belongs,
+                                    belongs = if (spots.isEmpty()) belongs else null,
                                     nodes = nodeRects,
                                 )
                             obstacles += rect
-                            drawLabel(lines = lines, rect = rect, theme = theme, builder = this)
+                            val anchor = spots.firstOrNull { it.rect == rect }?.anchor ?: spots.firstOrNull()?.anchor ?: TextAnchor.MIDDLE
+                            drawLabel(lines = lines, rect = rect, theme = theme, builder = this, anchor = anchor)
                         }
                     }
                 }
@@ -248,9 +292,81 @@ internal object UmlGeneralizationSetSvg {
     ): List<Pair<Int, List<String>>> {
         if (!group.perArrow) return if (group.paths.isEmpty()) emptyList() else listOf(0 to group.labelLines)
         return group.paths.indices.map { index ->
-            val first = group.memberLabels.getOrNull(index) ?: group.nameLine
-            val constraint = group.constraintLine?.takeIf { constraintPlaced.add(group.set.id) }
-            index to listOfNotNull(first, constraint)
+            val own = group.memberLabels.getOrNull(index)
+            if (group.firstOnly) {
+                // Name and constraints only at the first arrow of the set; own labels stay at their arrows.
+                val atFirst = constraintPlaced.add(group.set.id)
+                index to
+                    if (atFirst) {
+                        listOfNotNull(group.constraintLine, own ?: group.nameLine)
+                    } else {
+                        listOfNotNull(own)
+                    }
+            } else {
+                val first = own ?: group.nameLine
+                val constraint = group.constraintLine?.takeIf { constraintPlaced.add(group.set.id) }
+                index to listOfNotNull(constraint, first)
+            }
+        }
+    }
+
+    /** The drawn segments of all sets other than [setId]. */
+    private fun foreignSegments(
+        setId: String,
+        plan: SetRenderPlan,
+    ): List<Pair<Point, Point>> =
+        plan.segmentsBySet
+            .filterKeys { it != setId }
+            .values
+            .flatten()
+
+    /**
+     * Label spots at the own leg of a set with a single member (UML-0029): the first segment of the route, seen from
+     * the specialist. The label stands [LEG_GAP_PX] beside the leg, on the side away from the nearest foreign route
+     * (right or above on a tie), centred on the leg and then moved along it in [LEG_STEP_PX] steps (at most
+     * [LEG_STEPS] each way); the other side follows. A vertical leg has the text start (right) or end (left) at the
+     * gap, so that the distance does not depend on the estimated width. The first spot is the plain middle spot, which
+     * stays when nothing else is free. An empty list means: use the generic spots.
+     */
+    private fun exclusiveLegSpots(
+        path: List<Point>,
+        size: Size,
+        foreign: List<Pair<Point, Point>>,
+    ): List<Spot> {
+        if (path.size < 2) return emptyList()
+        val from = path[path.size - 1]
+        val to = path[path.size - 2]
+        val length = distance(a = from, b = to)
+        if (length <= 0f) return emptyList()
+        val vertical = abs(to.y - from.y) >= abs(to.x - from.x)
+        val middle = Point(x = (from.x + to.x) / 2f, y = (from.y + to.y) / 2f)
+        // Side 1 is right (vertical leg) or above (horizontal leg); a tie keeps it.
+        val probe = LEG_GAP_PX + (if (vertical) size.width else size.height)
+        val firstSide = if (vertical) Point(x = middle.x + probe, y = middle.y) else Point(x = middle.x, y = middle.y - probe)
+        val secondSide = if (vertical) Point(x = middle.x - probe, y = middle.y) else Point(x = middle.x, y = middle.y + probe)
+        val preferFirst = nearest(point = firstSide, segments = foreign) >= nearest(point = secondSide, segments = foreign)
+        val sides = if (preferFirst) listOf(true, false) else listOf(false, true)
+        val low = if (vertical) min(from.y, to.y) else min(from.x, to.x)
+        val high = if (vertical) maxOf(from.y, to.y) else maxOf(from.x, to.x)
+        val shifts = listOf(0f) + (1..LEG_STEPS).flatMap { listOf(it * LEG_STEP_PX, -it * LEG_STEP_PX) }
+        return sides.flatMap { first ->
+            shifts.mapNotNull { shift ->
+                val along = (if (vertical) middle.y else middle.x) + shift
+                if (along < low || along > high) return@mapNotNull null
+                if (vertical) {
+                    val x = if (first) middle.x + LEG_GAP_PX else middle.x - LEG_GAP_PX - size.width
+                    Spot(
+                        rect = Rect(origin = Point(x = x, y = along - size.height / 2f), size = size),
+                        anchor = if (first) TextAnchor.START else TextAnchor.END,
+                    )
+                } else {
+                    val y = if (first) middle.y - LEG_GAP_PX - size.height else middle.y + LEG_GAP_PX
+                    Spot(
+                        rect = Rect(origin = Point(x = along - size.width / 2f, y = y), size = size),
+                        anchor = TextAnchor.MIDDLE,
+                    )
+                }
+            }
         }
     }
 
@@ -555,7 +671,14 @@ internal object UmlGeneralizationSetSvg {
         rect: Rect,
         theme: KumlTheme,
         builder: SvgBuilder,
+        anchor: TextAnchor = TextAnchor.MIDDLE,
     ) {
+        val textX =
+            when (anchor) {
+                TextAnchor.START -> rect.origin.x
+                TextAnchor.MIDDLE -> rect.origin.x + rect.size.width / 2f
+                TextAnchor.END -> rect.origin.x + rect.size.width
+            }
         builder.tag(
             name = "rect",
             attrs =
@@ -574,9 +697,9 @@ internal object UmlGeneralizationSetSvg {
                 attrs =
                     mapOf(
                         "class" to "kuml-edge-label",
-                        "x" to fmt2(rect.origin.x + rect.size.width / 2f),
+                        "x" to fmt2(textX),
                         "y" to fmt2(rect.origin.y + BASELINE_PX + i * LINE_PX),
-                        "text-anchor" to "middle",
+                        "text-anchor" to anchor.svg,
                     ),
             ) { text(line) }
         }
