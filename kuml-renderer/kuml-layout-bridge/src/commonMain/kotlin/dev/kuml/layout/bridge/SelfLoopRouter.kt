@@ -85,6 +85,8 @@ public object SelfLoopRouter {
                 if (element.implementingId == element.interfaceId) element.implementingId else null
             is UmlDependency ->
                 if (element.clientId == element.supplierId) element.clientId else null
+            is dev.kuml.uml.UmlSubstitution ->
+                if (element.clientId == element.supplierId) element.clientId else null
             is dev.kuml.uml.UmlTemplateBinding ->
                 if (element.boundId == element.templateId) element.boundId else null
             is UmlConnector ->

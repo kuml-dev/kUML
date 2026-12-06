@@ -11,6 +11,7 @@ import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlPackage
+import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.constraint.UmlReferenceChecks
 
@@ -274,6 +275,20 @@ internal object StructuralValidator {
                                 location = element.id,
                             ),
                         )
+                    }
+                }
+                is UmlSubstitution -> {
+                    for ((label, endId) in listOf("client" to element.clientId, "supplier" to element.supplierId)) {
+                        if (endId !in knownIds) {
+                            violations.add(
+                                StructuralViolation(
+                                    id = "DANGLING_REFERENCE",
+                                    severity = "warning",
+                                    message = "Substitution '${element.id}' has unknown $label '$endId'.",
+                                    location = element.id,
+                                ),
+                            )
+                        }
                     }
                 }
                 is UmlTemplateBinding -> {

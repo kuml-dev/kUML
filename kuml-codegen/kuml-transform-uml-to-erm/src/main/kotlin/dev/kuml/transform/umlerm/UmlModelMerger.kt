@@ -11,6 +11,7 @@ import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlInterfaceRealization
+import dev.kuml.uml.UmlSubstitution
 import java.util.IdentityHashMap
 
 /**
@@ -294,6 +295,23 @@ public object UmlModelMerger {
                                     "real",
                                     idRemap[element.implementingId] ?: element.implementingId,
                                     idRemap[element.interfaceId] ?: element.interfaceId,
+                                ),
+                            origin = originOf[element].orEmpty(),
+                            seenRelationships = seenRelationships,
+                        )
+                    is UmlSubstitution ->
+                        dedupRelationship(
+                            relationship =
+                                element.copy(
+                                    clientId = idRemap[element.clientId] ?: element.clientId,
+                                    supplierId = idRemap[element.supplierId] ?: element.supplierId,
+                                ),
+                            key =
+                                listOf(
+                                    "subst",
+                                    idRemap[element.clientId] ?: element.clientId,
+                                    idRemap[element.supplierId] ?: element.supplierId,
+                                    element.appliedStereotypes.map { it.toString() }.sorted(),
                                 ),
                             origin = originOf[element].orEmpty(),
                             seenRelationships = seenRelationships,

@@ -21,6 +21,7 @@ import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlProperty
+import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
 import org.eclipse.emf.ecore.util.EcoreUtil
@@ -32,6 +33,7 @@ import org.eclipse.uml2.uml.Operation
 import org.eclipse.uml2.uml.Parameter
 import org.eclipse.uml2.uml.ParameterDirectionKind
 import org.eclipse.uml2.uml.Property
+import org.eclipse.uml2.uml.Substitution
 import org.eclipse.uml2.uml.Type
 import org.eclipse.uml2.uml.VisibilityKind
 import org.eclipse.uml2.uml.AggregationKind as EmfAggregationKind
@@ -84,11 +86,14 @@ public class EmfToUmlConverter {
             }
         }
 
+        // Substitution (UML-0017): owned by the substituting classifier.
+        allElements.filterIsInstance<Substitution>().mapNotNullTo(elements) { convertSubstitution(it) }
+
         // Dependency: owned by the model namespace
         allElements
             .filterIsInstance<Dependency>()
-            // Filter out InterfaceRealization which is a subtype of Realization which is a subtype of Dependency
-            .filter { it !is org.eclipse.uml2.uml.InterfaceRealization }
+            // InterfaceRealization and Substitution are subtypes of Dependency and are converted above
+            .filter { it !is org.eclipse.uml2.uml.InterfaceRealization && it !is Substitution }
             .mapTo(elements) { convertDependency(it) }
 
         val diagram =
@@ -232,6 +237,13 @@ public class EmfToUmlConverter {
             ends = ends,
             aggregation = aggregation,
         )
+    }
+
+    /** `null` if one of the two ends is missing or unnamed. */
+    private fun convertSubstitution(substitution: Substitution): UmlSubstitution? {
+        val client = substitution.substitutingClassifier?.name?.takeIf { it.isNotBlank() } ?: return null
+        val supplier = substitution.contract?.name?.takeIf { it.isNotBlank() } ?: return null
+        return UmlSubstitution(id = "$client-sub-$supplier", clientId = client, supplierId = supplier)
     }
 
     public fun convertDependency(emfDep: Dependency): UmlDependency {

@@ -186,6 +186,8 @@ public object UmlAssociationLabelPlan {
                 is UmlInclude -> lines = listOf("«include»")
                 is UmlExtend -> lines = listOf("«extend»")
                 is dev.kuml.uml.UmlTemplateBinding -> lines = el.labelLines()
+                is dev.kuml.uml.UmlSubstitution ->
+                    lines = listOfNotNull(StereotypeHelper.headerLabel(element = el, theme = theme.stereotypes), "«substitute»")
                 else -> continue
             }
             if (lines.isNotEmpty()) {

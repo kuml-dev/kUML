@@ -822,6 +822,7 @@ public object UmlLayoutBridge {
                 is UmlInclude -> listOf("«include»")
                 is UmlExtend -> listOf("«extend»")
                 is dev.kuml.uml.UmlTemplateBinding -> rel.labelLines()
+                is dev.kuml.uml.UmlSubstitution -> listOf("«substitute»")
                 else -> return null
             }.toMutableList()
         if (rel is dev.kuml.uml.Stereotypable && rel.appliedStereotypes.isNotEmpty()) lines += "«stereotype»"

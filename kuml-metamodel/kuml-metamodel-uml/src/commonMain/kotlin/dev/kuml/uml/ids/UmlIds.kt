@@ -153,6 +153,16 @@ object UmlIds {
     ): String = "bind$SEP$boundId-->$templateId"
 
     /**
+     * ID for a [dev.kuml.uml.UmlSubstitution].
+     *
+     * `"subst::A..>B"`
+     */
+    fun substitution(
+        clientId: String,
+        supplierId: String,
+    ): String = "subst$SEP$clientId..>$supplierId"
+
+    /**
      * ID for a [dev.kuml.uml.UmlInclude] relationship.
      *
      * `"include::Checkout..>ValidateCart"`

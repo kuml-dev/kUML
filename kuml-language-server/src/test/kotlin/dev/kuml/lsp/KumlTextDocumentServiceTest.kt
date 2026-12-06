@@ -214,7 +214,7 @@ class KumlTextDocumentServiceTest :
             }
         }
 
-        test("completion returns all 56 mapped items, complete") {
+        test("completion returns all 57 mapped items, complete") {
             val server = KumlLanguageServer()
             val client = RecordingClient()
             server.connect(client)
@@ -230,7 +230,7 @@ class KumlTextDocumentServiceTest :
                 val list = result.right
                 list.shouldNotBeNull()
                 list.isIncomplete shouldBe false
-                list.items shouldHaveSize 56
+                list.items shouldHaveSize 57
 
                 val umlModel = list.items.first { it.label == "umlModel" }
                 umlModel.insertTextFormat shouldBe InsertTextFormat.Snippet

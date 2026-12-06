@@ -45,6 +45,12 @@ class AttributeBuilder internal constructor(
     var defaultValue: String? = null
     var isStatic: Boolean = false
     var isReadOnly: Boolean = false
+
+    /** Derived attribute, shown as `/name`. */
+    var isDerived: Boolean = false
+
+    /** Name of the redefined inherited property, shown as `{redefines x}`; trimmed, must not be blank. */
+    var redefinedProperty: String? = null
     val stereotypes: MutableList<String> = mutableListOf()
 
     private val appliedStereotypes = mutableListOf<KumlStereotypeApplication>()
@@ -69,6 +75,8 @@ class AttributeBuilder internal constructor(
             defaultValue = defaultValue,
             isStatic = isStatic,
             isReadOnly = isReadOnly,
+            isDerived = isDerived,
+            redefinedProperty = normalizedRedefinition(redefinedProperty),
             stereotypes = stereotypes.toList(),
             appliedStereotypes = appliedStereotypes.toList<AppliedStereotype>(),
         )
@@ -215,6 +223,10 @@ class ClassBuilder internal constructor(
 
 // ── Feature extension functions (available inside classOf { }) ────────────────
 
+/** Trims a `redefinedProperty` value and rejects a blank one. */
+internal fun normalizedRedefinition(value: String?): String? =
+    value?.trim()?.also { require(it.isNotEmpty()) { "redefinedProperty must not be blank" } }
+
 /**
  * Adds a property (attribute) to the enclosing class or interface.
  *
@@ -237,6 +249,8 @@ fun UmlClassifierScope.attribute(
     defaultValue: String? = null,
     isStatic: Boolean = false,
     isReadOnly: Boolean = false,
+    isDerived: Boolean = false,
+    redefinedProperty: String? = null,
     id: String? = null,
 ): UmlProperty {
     val propId =
@@ -255,6 +269,8 @@ fun UmlClassifierScope.attribute(
             defaultValue = defaultValue,
             isStatic = isStatic,
             isReadOnly = isReadOnly,
+            isDerived = isDerived,
+            redefinedProperty = normalizedRedefinition(redefinedProperty),
         )
     addAttribute(prop)
     return prop
@@ -269,6 +285,8 @@ fun UmlClassifierScope.attribute(
     defaultValue: String? = null,
     isStatic: Boolean = false,
     isReadOnly: Boolean = false,
+    isDerived: Boolean = false,
+    redefinedProperty: String? = null,
     id: String? = null,
 ): UmlProperty =
     attribute(
@@ -279,6 +297,8 @@ fun UmlClassifierScope.attribute(
         defaultValue = defaultValue,
         isStatic = isStatic,
         isReadOnly = isReadOnly,
+        isDerived = isDerived,
+        redefinedProperty = redefinedProperty,
         id = id,
     )
 
@@ -291,6 +311,8 @@ fun UmlClassifierScope.attribute(
     defaultValue: String? = null,
     isStatic: Boolean = false,
     isReadOnly: Boolean = false,
+    isDerived: Boolean = false,
+    redefinedProperty: String? = null,
     id: String? = null,
 ): UmlProperty =
     attribute(
@@ -301,6 +323,8 @@ fun UmlClassifierScope.attribute(
         defaultValue = defaultValue,
         isStatic = isStatic,
         isReadOnly = isReadOnly,
+        isDerived = isDerived,
+        redefinedProperty = redefinedProperty,
         id = id,
     )
 

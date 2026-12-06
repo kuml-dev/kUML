@@ -76,8 +76,8 @@ class KumlCompletionItemsTest :
             }
         }
 
-        test("ALL list has expected count of 56 items") {
-            KumlCompletionItems.ALL shouldHaveSize 56
+        test("ALL list has expected count of 57 items") {
+            KumlCompletionItems.ALL shouldHaveSize 57
         }
 
         test("startingWith prefix 'sys' returns sysml2Model") {

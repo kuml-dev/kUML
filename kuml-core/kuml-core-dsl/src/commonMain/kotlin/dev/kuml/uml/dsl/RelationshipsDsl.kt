@@ -5,6 +5,7 @@ import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlInterfaceRealization
+import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateSubstitution
 import dev.kuml.uml.ids.UmlIds
@@ -169,3 +170,38 @@ fun UmlModelScope.templateBinding(
     vararg substitutions: Pair<String, String>,
     id: String? = null,
 ): UmlTemplateBinding = templateBinding(boundId = bound.id, templateId = template.id, substitutions = substitutions.toList(), id = id)
+
+/**
+ * Adds a substitution (UML-0017): [clientId] can be used wherever [supplierId] is expected. Drawn as a
+ * dashed line with an open arrowhead from client to supplier, labelled `«substitute»`.
+ *
+ * ```kotlin
+ * substitution(client = resizableWindow, supplier = window)
+ * ```
+ *
+ * @throws IllegalArgumentException if client and supplier are the same element.
+ */
+fun UmlModelScope.substitution(
+    clientId: String,
+    supplierId: String,
+    id: String? = null,
+): UmlSubstitution {
+    require(clientId != supplierId) { "substitution client and supplier must differ" }
+    val substitutionId =
+        id
+            ?: UmlIds.disambiguate(
+                candidate = UmlIds.substitution(clientId = clientId, supplierId = supplierId),
+                taken = takenIds,
+            )
+    takenIds += substitutionId
+    val substitution = UmlSubstitution(id = substitutionId, clientId = clientId, supplierId = supplierId)
+    addRelationship(substitution)
+    return substitution
+}
+
+/** Overload — classifiers via builder handles. */
+fun UmlModelScope.substitution(
+    client: UmlClassifier,
+    supplier: UmlClassifier,
+    id: String? = null,
+): UmlSubstitution = substitution(clientId = client.id, supplierId = supplier.id, id = id)

@@ -235,7 +235,8 @@ internal object UmlPatchOps {
         if (s.isNullOrBlank()) return Multiplicity()
         return when (s.trim()) {
             "1" -> Multiplicity(lower = 1, upper = 1)
-            "*", "0..*" -> Multiplicity(lower = 0, upper = null)
+            "0..*" -> Multiplicity(lower = 0, upper = null)
+            "*" -> Multiplicity(lower = 0, upper = null, starShorthand = true)
             "1..*" -> Multiplicity(lower = 1, upper = null)
             "0..1" -> Multiplicity(lower = 0, upper = 1)
             else -> {

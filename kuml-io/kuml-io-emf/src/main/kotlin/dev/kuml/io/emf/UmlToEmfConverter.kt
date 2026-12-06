@@ -16,6 +16,7 @@ import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPart
 import dev.kuml.uml.UmlProperty
+import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.Visibility
@@ -79,6 +80,10 @@ public class UmlToEmfConverter {
         }
         diagram.elements.filterIsInstance<UmlDependency>().forEach { dep ->
             convertDependency(dep = dep, emfModel = emfModel, index = elementIndex)
+        }
+
+        diagram.elements.filterIsInstance<UmlSubstitution>().forEach { substitution ->
+            convertSubstitution(substitution = substitution, index = elementIndex)
         }
 
         // Last: the primitive types an actual may name exist only after all features are converted.
@@ -218,6 +223,7 @@ public class UmlToEmfConverter {
         applyMultiplicity(elem = emfProp, mult = prop.multiplicity)
         emfProp.setIsStatic(prop.isStatic)
         emfProp.setIsReadOnly(prop.isReadOnly)
+        emfProp.setIsDerived(prop.isDerived)
         if (prop.defaultValue != null) {
             emfProp.default = prop.defaultValue
         }
@@ -368,6 +374,16 @@ public class UmlToEmfConverter {
         val implementing = index[real.implementingId] as? org.eclipse.uml2.uml.BehavioredClassifier ?: return
         val iface = index[real.interfaceId] as? EmfInterface ?: return
         implementing.createInterfaceRealization(null, iface)
+    }
+
+    /** UML-0017: owned by the substituting classifier; skipped unless both ends are exported classifiers. */
+    private fun convertSubstitution(
+        substitution: UmlSubstitution,
+        index: Map<String, NamedElement>,
+    ) {
+        val client = index[substitution.clientId] as? Classifier ?: return
+        val supplier = index[substitution.supplierId] as? Classifier ?: return
+        client.createSubstitution(null, supplier)
     }
 
     private fun convertDependency(

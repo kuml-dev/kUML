@@ -6,6 +6,23 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance: derived and redefined attributes (UML-0016), substitution (UML-0017), star multiplicity (UML-0018)
+
+- New: `isDerived` (drawn `/name`) and `redefinedProperty` (drawn `{redefines x}`) on `attribute(...)`.
+- New: `substitution(...)` draws a dashed `«substitute»` arrow from a classifier to the contract it substitutes. `kuml.describe`, `kuml.list_elements`, the compiler DSL printer, LaTeX and XMI export know it; a missing end is a `DANGLING_REFERENCE` warning.
+- Behaviour change: a multiplicity written `*` is now drawn and printed as `*` instead of `0..*`, and JSON contains `"starShorthand": true`. The meaning is unchanged, and `Multiplicity` equality ignores the flag.
+- API: `Multiplicity` and `UmlProperty` have new fields with defaults (source compatible, not binary compatible; in `UmlProperty` they come before `stereotypes`, which moves later positional arguments). `UmlSubstitution` is a new `UmlRelationship` subtype, so exhaustive `when`s over relationships need a branch.
+- Limits:
+  - Inherited members are not shown with `^`.
+  - A redefinition is not resolved or checked; there is no `subsets` or `union`.
+  - `redefinedProperty` is not part of XMI or code generation; XMI import reads substitutions, but not `isDerived`.
+  - Not every path keeps `*`: XMI import yields `0..*`, and the script interpreter ignores `multiplicity` on attributes.
+  - No AI patch operations for substitutions or the new fields.
+  - The script interpreter does not know `substitution`.
+  - `1..1` written on an attribute is not kept as `1`.
+  - Substitutions are meant for class and package diagrams.
+  - `kuml.describe` shows neither `/` nor redefinitions of attributes.
+
 ### UML conformance: ignored layout hints (UML-0021) and classifiers in object diagrams (UML-0022)
 
 - New warning `KUML-LAYOUT-W015` in `kuml render` and `kuml validate`: element layout hints (`col`/`row`, spans, `pinned`, relative placement) that have no effect, for example with the default `elk.layered` engine, in C4 diagrams, or in the combinations `kuml.grid` does not honour. Layouts, pictures and JSON are unchanged.

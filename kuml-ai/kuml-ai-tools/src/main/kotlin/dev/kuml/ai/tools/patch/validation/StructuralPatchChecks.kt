@@ -14,6 +14,7 @@ import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlPackage
+import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.constraint.UmlReferenceChecks
 
@@ -235,6 +236,14 @@ internal object StructuralPatchChecks {
                     }
                     if (rel.supplierId !in knownIds) {
                         warningMessages.add("Dependency '${rel.id}' has unknown supplier '${rel.supplierId}'.")
+                    }
+                }
+                is UmlSubstitution -> {
+                    if (rel.clientId !in knownIds) {
+                        warningMessages.add("Substitution '${rel.id}' has unknown client '${rel.clientId}'.")
+                    }
+                    if (rel.supplierId !in knownIds) {
+                        warningMessages.add("Substitution '${rel.id}' has unknown supplier '${rel.supplierId}'.")
                     }
                 }
                 is UmlTemplateBinding -> {

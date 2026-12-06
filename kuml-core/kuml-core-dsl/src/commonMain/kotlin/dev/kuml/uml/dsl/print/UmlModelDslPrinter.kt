@@ -30,10 +30,12 @@ import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlPart
 import dev.kuml.uml.UmlProperty
+import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
+import dev.kuml.uml.multiplicityLabel
 
 /**
  * Pretty-prints a [KumlModel] (rooted at a [KumlDiagram]) as a `*.kuml.kts`
@@ -179,6 +181,11 @@ public object UmlModelDslPrinter {
         }
         elements.filterIsInstance<UmlDependency>().forEach { d ->
             printDependency(sb = sb, d = d)
+        }
+        elements.filterIsInstance<UmlSubstitution>().forEach { s ->
+            sb.appendLine(
+                "    substitution(clientId = ${quote(s.clientId)}, supplierId = ${quote(s.supplierId)}, id = ${quote(s.id)})",
+            )
         }
         elements.filterIsInstance<UmlTemplateBinding>().forEach { b ->
             printTemplateBinding(sb = sb, binding = b)
@@ -338,6 +345,8 @@ public object UmlModelDslPrinter {
             p.defaultValue?.let { args += "defaultValue = ${quote(it)}" }
             if (p.isStatic) args += "isStatic = true"
             if (p.isReadOnly) args += "isReadOnly = true"
+            if (p.isDerived) args += "isDerived = true"
+            p.redefinedProperty?.let { args += "redefinedProperty = ${quote(it)}" }
             sb.appendLine("$indent attribute(${args.joinToString(", ")})")
         } else {
             // Block form — required because `stereotypes` is only settable inside
@@ -348,6 +357,8 @@ public object UmlModelDslPrinter {
             p.defaultValue?.let { sb.appendLine("$indent    defaultValue = ${quote(it)}") }
             if (p.isStatic) sb.appendLine("$indent    isStatic = true")
             if (p.isReadOnly) sb.appendLine("$indent    isReadOnly = true")
+            if (p.isDerived) sb.appendLine("$indent    isDerived = true")
+            p.redefinedProperty?.let { sb.appendLine("$indent    redefinedProperty = ${quote(it)}") }
             p.stereotypes.forEach { sb.appendLine("$indent    stereotypes += ${quote(it)}") }
             sb.appendLine("$indent }")
         }
@@ -639,10 +650,7 @@ public object UmlModelDslPrinter {
         indent: String,
     ): List<String> = s.map { "$indent stereotypes += ${quote(it)}" }
 
-    private fun multiplicityString(m: Multiplicity): String {
-        val upper = m.upper?.toString() ?: "*"
-        return if (m.lower == m.upper) m.lower.toString() else "${m.lower}..$upper"
-    }
+    private fun multiplicityString(m: Multiplicity): String = multiplicityLabel(multiplicity = m, explicit = true)!!
 
     /**
      * Renders a `type = …` argument value for the string-or-[UmlTypeRef]

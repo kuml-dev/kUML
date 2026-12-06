@@ -12,6 +12,7 @@ import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
+import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.labelLines
 import dev.kuml.uml.partLabel
@@ -108,6 +109,10 @@ public object DescribeTool : McpTool {
                     sb.appendLine("  Template bindings:")
                     bindings.forEach { sb.appendLine("    - ${bindingText(it)}") }
                 }
+            }
+            is UmlSubstitution -> {
+                sb.appendLine("Substitution: ${element.id}")
+                sb.appendLine("  client: ${element.clientId}  →  supplier: ${element.supplierId}")
             }
             is UmlTemplateBinding -> {
                 sb.appendLine("TemplateBinding: ${element.id}")

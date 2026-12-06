@@ -28,9 +28,11 @@ import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlProperty
+import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
+import dev.kuml.uml.multiplicityLabel
 
 /**
  * Pretty-prints a [KumlModel] (rooted at a [KumlDiagram]) as a `*.kuml.kts`
@@ -243,6 +245,8 @@ public object InterpreterUmlModelDslPrinter {
         elements.filterIsInstance<UmlInterfaceRealization>().forEach { r -> printRealization(sb = sb, r = r, identOf = identOf) }
         elements.filterIsInstance<UmlAssociation>().forEach { a -> printAssociation(sb = sb, a = a, identOf = identOf) }
         elements.filterIsInstance<UmlDependency>().forEach { d -> printDependency(sb = sb, d = d, identOf = identOf) }
+        val substitutions = elements.count { it is UmlSubstitution }
+        if (substitutions > 0) sb.appendLine("    // TODO: $substitutions substitution(s) not represented")
         val bindings = elements.count { it is UmlTemplateBinding }
         if (bindings > 0) sb.appendLine("    // TODO: $bindings template binding(s) not represented")
         printGeneralizationSets(sb = sb, sets = sets, elements = elements, identOf = identOf)
@@ -456,6 +460,8 @@ public object InterpreterUmlModelDslPrinter {
         p.defaultValue?.let { args += "defaultValue = ${quote(it)}" }
         if (p.isStatic) args += "isStatic = true"
         if (p.isReadOnly) args += "isReadOnly = true"
+        if (p.isDerived) args += "isDerived = true"
+        p.redefinedProperty?.let { args += "redefinedProperty = ${quote(it)}" }
         sb.appendLine("$indent attribute(${args.joinToString(", ")})")
     }
 
@@ -713,10 +719,7 @@ public object InterpreterUmlModelDslPrinter {
 
     // ── helpers ────────────────────────────────────────────────────────────
 
-    private fun multiplicityString(m: Multiplicity): String {
-        val upper = m.upper?.toString() ?: "*"
-        return if (m.lower == m.upper) m.lower.toString() else "${m.lower}..$upper"
-    }
+    private fun multiplicityString(m: Multiplicity): String = multiplicityLabel(multiplicity = m, explicit = true)!!
 
     /**
      * Resolves an attribute `type = …` argument. Uses the bound `val`

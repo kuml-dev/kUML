@@ -1,6 +1,8 @@
 package dev.kuml.uml
 
 import dev.kuml.core.model.KumlMetaValue
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /**
@@ -118,6 +120,25 @@ data class UmlDependency(
     val name: String? = null,
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+) : UmlRelationship,
+    Stereotypable
+
+// ── Substitution ──────────────────────────────────────────────────────────────
+
+/**
+ * A UML substitution (UML-0017, UML 2.5.1 chapter 9.2): instances of the substituting classifier
+ * [clientId] can be used where instances of the contract classifier [supplierId] are expected, without
+ * a generalization. Drawn as a dashed line with an open arrowhead from client to supplier, labelled
+ * `«substitute»`.
+ */
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+data class UmlSubstitution(
+    override val id: String,
+    val clientId: String,
+    val supplierId: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val metadata: Map<String, KumlMetaValue> = emptyMap(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
 ) : UmlRelationship,
     Stereotypable
 

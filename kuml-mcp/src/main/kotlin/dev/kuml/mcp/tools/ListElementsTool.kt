@@ -12,6 +12,7 @@ import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
+import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlUseCase
 import kotlinx.serialization.json.JsonObject
@@ -55,7 +56,9 @@ public object ListElementsTool : McpTool {
                 it is UmlClass || it is UmlInterface || it is UmlEnumeration || it is UmlComponent || it is UmlUseCase
             }
         val relationships =
-            diagram.elements.filter { it is UmlAssociation || it is UmlGeneralization || it is UmlTemplateBinding }
+            diagram.elements.filter {
+                it is UmlAssociation || it is UmlGeneralization || it is UmlTemplateBinding || it is UmlSubstitution
+            }
         val other = diagram.elements.filter { it !in classifiers && it !in relationships }
 
         if (classifiers.isNotEmpty()) {
@@ -80,7 +83,12 @@ public object ListElementsTool : McpTool {
             sb.appendLine("Relationships (${relationships.size}):")
             relationships.forEach { el ->
                 val type = el::class.simpleName ?: "Unknown"
-                val detail = if (el is UmlTemplateBinding) " ${el.boundId} -> ${el.templateId} «bind»" else ""
+                val detail =
+                    when (el) {
+                        is UmlTemplateBinding -> " ${el.boundId} -> ${el.templateId} «bind»"
+                        is UmlSubstitution -> " ${el.clientId} -> ${el.supplierId} «substitute»"
+                        else -> ""
+                    }
                 sb.appendLine("  [$type] id: ${el.id}$detail")
             }
             sb.appendLine()

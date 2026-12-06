@@ -19,6 +19,7 @@ import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInclude
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlRelationship
+import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.labelLines
 import dev.kuml.uml.multiplicityLabel
@@ -87,6 +88,12 @@ internal data class UmlEdgeLabels(
                 is UmlInterfaceRealization ->
                     build(
                         stereotypes = relationship.appliedStereotypes.map { it.stereotypeName },
+                        name = null,
+                        ends = emptyList(),
+                    )
+                is UmlSubstitution ->
+                    build(
+                        stereotypes = listOf("substitute") + relationship.appliedStereotypes.map { it.stereotypeName },
                         name = null,
                         ends = emptyList(),
                     )

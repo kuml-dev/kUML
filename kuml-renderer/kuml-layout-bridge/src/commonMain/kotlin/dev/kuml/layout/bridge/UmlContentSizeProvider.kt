@@ -35,10 +35,12 @@ import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlState
 import dev.kuml.uml.UmlStateMachine
 import dev.kuml.uml.UmlStereotype
+import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.UmlUseCase
 import dev.kuml.uml.displayLine
+import dev.kuml.uml.multiplicityLabel
 import dev.kuml.uml.partLabel
 
 /**
@@ -211,11 +213,7 @@ public class UmlContentSizeProvider
             }
         }
 
-        private fun labelOf(m: dev.kuml.uml.Multiplicity): String? {
-            val upper = if (m.upper == null) "*" else m.upper.toString()
-            val label = if (m.lower == m.upper) upper else "${m.lower}..$upper"
-            return if (label == "1") null else label
-        }
+        private fun labelOf(m: dev.kuml.uml.Multiplicity): String? = multiplicityLabel(multiplicity = m, explicit = false)
 
         private fun countConnections(
             elements: Iterable<*>,
@@ -246,6 +244,10 @@ public class UmlContentSizeProvider
                         bump(e.interfaceId)
                     }
                     is UmlDependency -> {
+                        bump(e.clientId)
+                        bump(e.supplierId)
+                    }
+                    is UmlSubstitution -> {
                         bump(e.clientId)
                         bump(e.supplierId)
                     }

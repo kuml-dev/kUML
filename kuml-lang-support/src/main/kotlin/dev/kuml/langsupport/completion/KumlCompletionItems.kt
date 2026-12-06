@@ -144,6 +144,13 @@ public object KumlCompletionItems {
                 group = Group.UML,
             ),
             Item(
+                name = "substitution",
+                insertText = "substitution(clientId = \"\", supplierId = \"\")",
+                tail = "(clientId, supplierId)",
+                description = "UML substitution",
+                group = Group.UML,
+            ),
+            Item(
                 name = "stateMachine",
                 insertText = "stateMachine(\"\") {\n    \n}",
                 tail = "(name: String) { … }",

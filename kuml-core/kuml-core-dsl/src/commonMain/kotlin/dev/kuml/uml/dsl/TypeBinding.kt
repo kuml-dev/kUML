@@ -59,7 +59,8 @@ fun typeRef(
  * - `"1"` → exactly one
  * - `"0..1"` → optional
  * - `"1..*"` → one or more
- * - `"0..*"` / `"*"` → zero or more
+ * - `"0..*"` → zero or more
+ * - `"*"` → zero or more, remembered as the shorthand `*` for notation
  * - `"m..n"` → explicit lower..upper
  *
  * @throws IllegalArgumentException if the format is not recognised.
@@ -68,7 +69,8 @@ fun parseMultiplicity(spec: String): Multiplicity =
     when (val s = spec.trim()) {
         "1" -> Multiplicity(lower = 1, upper = 1)
         "0..1" -> Multiplicity(lower = 0, upper = 1)
-        "0..*", "*" -> Multiplicity(lower = 0, upper = null)
+        "0..*" -> Multiplicity(lower = 0, upper = null)
+        "*" -> Multiplicity(lower = 0, upper = null, starShorthand = true)
         "1..*" -> Multiplicity(lower = 1, upper = null)
         else -> {
             if (s.contains("..")) {

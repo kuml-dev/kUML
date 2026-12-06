@@ -457,6 +457,8 @@ internal object DslInterpreter {
         val default = optStringArg(call = call, named = "defaultValue")
         val isStatic = optBoolArg(call = call, named = "isStatic") ?: false
         val isReadOnly = optBoolArg(call = call, named = "isReadOnly") ?: false
+        val isDerived = optBoolArg(call = call, named = "isDerived") ?: false
+        val redefinedProperty = optStringArg(call = call, named = "redefinedProperty")
 
         when (val v = typeArg.value) {
             is DslString ->
@@ -467,6 +469,8 @@ internal object DslInterpreter {
                     defaultValue = default,
                     isStatic = isStatic,
                     isReadOnly = isReadOnly,
+                    isDerived = isDerived,
+                    redefinedProperty = redefinedProperty,
                 )
             is DslIdentifier -> {
                 val handle = env.resolve(name = v.name, line = v.line)
@@ -484,6 +488,8 @@ internal object DslInterpreter {
                     defaultValue = default,
                     isStatic = isStatic,
                     isReadOnly = isReadOnly,
+                    isDerived = isDerived,
+                    redefinedProperty = redefinedProperty,
                 )
             }
             else ->

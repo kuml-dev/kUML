@@ -35,6 +35,7 @@ import dev.kuml.uml.UmlInclude
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlLink
 import dev.kuml.uml.UmlNavigability
+import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.labelLines
 import dev.kuml.uml.multiplicityLabel
@@ -512,6 +513,38 @@ internal fun renderUmlDependency(
     rel.name?.let { label ->
         renderEdgeLabel(label = label, route = route, theme = theme, builder = builder, overrideY = labelY)
     }
+}
+
+/**
+ * UML Substitution (UML-0017): dashed line with open arrowhead from the substituting classifier to the contract,
+ * labelled `«substitute»`; applied stereotypes are shown above it.
+ */
+internal fun renderUmlSubstitution(
+    rel: UmlSubstitution,
+    route: EdgeRoute,
+    theme: KumlTheme,
+    builder: SvgBuilder,
+    placed: Map<String, PlacedLabel>? = null,
+) {
+    val (tag, attrs) = EdgePathBuilder.build(route)
+    builder.tag(name = tag, attrs = attrs + mapOf("class" to "kuml-edge-dashed"))
+    val (arrowFrom, arrowTip) = route.arrowDirection()
+    renderInlineArrow(from = arrowFrom, tip = arrowTip, style = ArrowStyle.OPEN_MUTED, theme = theme, builder = builder)
+    if (renderPlacedCenter(
+            placed = placed,
+            stereotypable = rel,
+            fixedLabel = "«substitute»",
+            name = null,
+            theme = theme,
+            builder = builder,
+        )
+    ) {
+        return
+    }
+    val (mx, my) = routeLabelMid(route)
+    val hadStereo = StereotypeHelper.renderEdgeStereotype(element = rel, theme = theme, builder = builder, midX = mx, midY = my)
+    val labelY = if (hadStereo) my + (theme.stereotypes.headerFontSize + 3f) else null
+    renderEdgeLabel(label = "«substitute»", route = route, theme = theme, builder = builder, overrideY = labelY)
 }
 
 /**

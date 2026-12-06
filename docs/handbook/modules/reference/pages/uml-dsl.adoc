@@ -125,9 +125,12 @@ classDiagram(name = "Domain") {
 
 | `attribute(name, type)`
 | `type` can be a `String` or any classifier-producing val (returns a typed reference).
-  Optional: `multiplicity`, `visibility`, `isStatic`, `isReadOnly`, `defaultValue`. An attribute is drawn as
-  `[visibility ]name[: Type][ [multiplicity]][ = default][ {readOnly}]`: a blank type leaves out the colon, and the
-  multiplicity `1..1` is not written. The default value is drawn verbatim
+  Optional: `multiplicity`, `visibility`, `isStatic`, `isReadOnly`, `isDerived`, `redefinedProperty`, `defaultValue`.
+  An attribute is drawn as
+  `[visibility ][/]name[: Type][ [multiplicity]][ = default][ {readOnly, redefines x}]`: a blank type leaves out the
+  colon, and the multiplicity `1..1` is not written. `isDerived = true` puts `/` before the name;
+  `redefinedProperty = "x"` (free text, must not be blank) adds `{redefines x}`. A multiplicity written `*` is drawn
+  `*`, one written `0..*` is drawn `0..*`; both mean the same. The default value is drawn verbatim
   (`- limit: Int = -5`, no quotes added, never shortened); a static attribute or operation is underlined.
   *Visibility defaults:* attributes are `private` (`-`), operations `public` (`+`).
   An attribute or operation that does not set `visibility` is drawn with that default mark;
@@ -374,6 +377,40 @@ element through the AI tools does not delete its bindings. The Kuiver renderer d
 not widen the class for it. XMI exports no constraint and no default, drops substitutions it cannot resolve and
 does not import templates. Edges, labels or notes near the top right corner of a template class can run across or
 under the box. Routing around packages considers dependencies only, not bindings.
+
+=== Substitution
+
+`substitution(...)` states that one classifier can be used where another is expected, without a generalization. It is
+drawn as a dashed line with an open arrowhead from the substituting classifier (client) to the contract (supplier),
+labelled `«substitute»`.
+
+[source,kuml]
+----
+classDiagram(name = "Substitution") {
+    val a = classOf(name = "A") {
+        attribute(name = "total", type = "Int", isDerived = true)
+        attribute(name = "x", type = "Long", redefinedProperty = "x")
+    }
+    val b = classOf(name = "B")
+    substitution(client = a, supplier = b)
+    association(source = a, target = b) {
+        source { multiplicity("*") }
+        target { multiplicity("0..*") }
+    }
+}
+----
+
+Signatures:
+
+* `substitution(clientId: String, supplierId: String, id: String? = null): UmlSubstitution`
+* `substitution(client: UmlClassifier, supplier: UmlClassifier, id: String? = null): UmlSubstitution`
+
+Client and supplier must differ. A substitution to a missing element is a `DANGLING_REFERENCE` warning.
+
+*Limits:* substitutions belong in class and package diagrams. Inherited members are not shown with `^`. A
+redefinition is not resolved or checked, and there is no `subsets` or `union`. `redefinedProperty` is not part of XMI
+export or code generation; XMI import reads substitutions, but not `isDerived`. The AI patch tools have no
+operation for substitutions or the two attribute fields. The script interpreter does not know `substitution`.
 
 === Worked example — Order Domain
 

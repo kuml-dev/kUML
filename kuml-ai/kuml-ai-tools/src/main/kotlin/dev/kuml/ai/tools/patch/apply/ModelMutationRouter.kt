@@ -18,6 +18,7 @@ import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlRelationship
+import dev.kuml.uml.UmlSubstitution
 
 /**
  * Maps a [ModelPatch] to a mutation function `(AnyKumlModel) -> AnyKumlModel`.
@@ -113,6 +114,7 @@ internal object ModelMutationRouter {
                                 when (rel) {
                                     is UmlAssociation -> rel.ends.none { it.typeId == patch.elementId }
                                     is UmlGeneralization -> rel.specificId != patch.elementId && rel.generalId != patch.elementId
+                                    is UmlSubstitution -> rel.clientId != patch.elementId && rel.supplierId != patch.elementId
                                     else -> true
                                 }
                         }

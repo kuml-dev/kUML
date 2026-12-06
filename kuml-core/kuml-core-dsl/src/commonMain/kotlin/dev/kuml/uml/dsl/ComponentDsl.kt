@@ -284,6 +284,8 @@ fun UmlComponentScope.attribute(
     defaultValue: String? = null,
     isStatic: Boolean = false,
     isReadOnly: Boolean = false,
+    isDerived: Boolean = false,
+    redefinedProperty: String? = null,
     id: String? = null,
 ): UmlProperty {
     val builder =
@@ -305,6 +307,8 @@ fun UmlComponentScope.attribute(
             defaultValue = defaultValue,
             isStatic = isStatic,
             isReadOnly = isReadOnly,
+            isDerived = isDerived,
+            redefinedProperty = normalizedRedefinition(redefinedProperty),
         )
     builder.addAttribute(prop)
     return prop
@@ -319,6 +323,8 @@ fun UmlComponentScope.attribute(
     defaultValue: String? = null,
     isStatic: Boolean = false,
     isReadOnly: Boolean = false,
+    isDerived: Boolean = false,
+    redefinedProperty: String? = null,
     id: String? = null,
 ): UmlProperty =
     attribute(
@@ -329,6 +335,8 @@ fun UmlComponentScope.attribute(
         defaultValue = defaultValue,
         isStatic = isStatic,
         isReadOnly = isReadOnly,
+        isDerived = isDerived,
+        redefinedProperty = redefinedProperty,
         id = id,
     )
 

@@ -1,6 +1,8 @@
 package dev.kuml.uml
 
 import dev.kuml.core.model.KumlMetaValue
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 // ── Property (Attribute) ──────────────────────────────────────────────────────
@@ -15,8 +17,12 @@ import kotlinx.serialization.Serializable
  * @property defaultValue String representation of the default value expression, if any.
  * @property isStatic `true` if this is a class-scope (static) feature.
  * @property isReadOnly `true` if the property value may not be changed after initialisation.
+ * @property isDerived `true` if the value is derived from other information; shown as `/name`.
+ * @property redefinedProperty Name of the inherited property this one redefines; free text, not resolved.
+ *   Shown as `{redefines x}`.
  */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class UmlProperty(
     override val id: String,
     override val name: String,
@@ -26,6 +32,8 @@ data class UmlProperty(
     val defaultValue: String? = null,
     val isStatic: Boolean = false,
     val isReadOnly: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isDerived: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val redefinedProperty: String? = null,
     override val stereotypes: List<String> = emptyList(),
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
@@ -153,12 +161,14 @@ fun Visibility.displaySymbol(): String =
 
 /**
  * The single-line display form of a property:
- * `[vis ]name[: Type][ [mult]][ = default][ {readOnly}]`.
+ * `[vis ][/]name[: Type][ [mult]][ = default][ {readOnly, redefines x}]`.
  *
  * - the visibility symbol is omitted when [showVisibility] is `false`;
  * - `: Type` is omitted when the type name is blank;
  * - the multiplicity is omitted when it is exactly `1..1`;
- * - the default is rendered verbatim (no quoting, no truncation).
+ * - the default is rendered verbatim (no quoting, no truncation);
+ * - a derived property has `/` before its name;
+ * - `readOnly` and `redefines x` share one pair of braces.
  *
  * Static properties are shown underlined by the renderers via [UmlProperty.isStatic];
  * the text itself is unchanged.
@@ -169,11 +179,13 @@ fun Visibility.displaySymbol(): String =
 fun UmlProperty.displayLine(showVisibility: Boolean = true): String =
     buildString {
         if (showVisibility) append(visibility.displaySymbol()).append(' ')
+        if (isDerived) append('/')
         append(name)
         if (type.name.isNotBlank()) append(": ").append(type.name)
         multiplicityLabel(multiplicity = multiplicity, explicit = false)?.let { append(" [").append(it).append(']') }
         if (defaultValue != null) append(" = ").append(defaultValue)
-        if (isReadOnly) append(" {readOnly}")
+        val modifiers = listOfNotNull("readOnly".takeIf { isReadOnly }, redefinedProperty?.let { "redefines $it" })
+        if (modifiers.isNotEmpty()) modifiers.joinTo(this, separator = ", ", prefix = " {", postfix = "}")
     }
 
 /**
