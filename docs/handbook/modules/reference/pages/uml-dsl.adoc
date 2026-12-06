@@ -333,8 +333,30 @@ may belong to several sets.
 | `isCovering`, `isDisjoint` | Constraints. The line `{complete\|incomplete, disjoint\|overlapping}` is shown only if at least one is `true`.
 | `powertype` | Power type classifier, shown as `name : Powertype`. No `«powertype»` stereotype and no line to that class is added.
 | `sharedTarget` | `true`: one arrowhead for the members; `false`: one each, joined by a dashed line; unset: follows `mergeEdges`.
+| `style` | `GeneralizationSetStyle.CROSS_LINE` (the default look: separate arrowheads, a dashed line across them) or `GeneralizationSetStyle.PER_ARROW` (no line; the set name sits at every member arrow, the constraints once, under the first). Combined with `sharedTarget = true` it is an error, because both styles need separate arrowheads. `CROSS_LINE` fixes the arrowheads as separate, whatever `mergeEdges` says.
+| `constraints` | Free text for the second label line, for example `"incomplete"` (as in the specification's figure 9.19). It is put in braces if it has none, shortened to 120 characters, and replaces the `{complete, disjoint}` line. An empty text hides the line. The text is only drawn: `isCovering` and `isDisjoint` stay as given, and kUML does not compare them with the text.
+| `powertypeText` | Text after the colon of the first line instead of the power type's name, written without spaces: `powertypeText = "TreeSpecies"` gives `kind:TreeSpecies` (figure 9.24).
 | `id` | Explicit ID; derived from the general classifier and the name when unset.
 |===
+
+[source,kotlin]
+----
+// Figure 9.15 style: the set name at each arrow, the constraints once.
+generalizationSet(name = "kind", isCovering = true, style = GeneralizationSetStyle.PER_ARROW) {
+    generalization(specific = phone, general = device)
+    generalization(specific = tablet, general = device, label = "mobile")
+}
+// Figure 9.19 and 9.24 style texts.
+generalizationSet(name = "tree", constraints = "incomplete", powertypeText = "TreeSpecies") { /* ... */ }
+// Figure 9.2 style: a label on a generalization without any set.
+generalization(specific = phone, general = device, label = "is a")
+----
+
+`generalization(..., label = "...")` puts a text at the arrow, inside or outside a set. In a per-arrow set it replaces
+the set name at that arrow. Blank labels are ignored.
+
+A dashed line is drawn only across at least two member paths. A set with one member, or members under different
+general classifiers, shows its label at the arrow instead of a loose stroke. A label stays on a path of its own set.
 
 Several sets at one general classifier get separate stems. A generalization in several sets with a shared arrowhead is
 drawn with the first declared one (`KUML-UML-W007`).
@@ -342,7 +364,9 @@ drawn with the first declared one (`KUML-UML-W007`).
 *Limits:* sets are declared at diagram or model level, not inside `packageOf`. Generalization sets are not shown in
 LaTeX/TikZ, XMI and Kuiver output yet, and code generators ignore them. A set gets a shared arrowhead only where its
 member routes end in one point, otherwise the dashed line is shown. The grid engine (also used by the WASM playground)
-does not bundle per set, and its set labels can overlap boxes.
+does not bundle per set, and its set labels can overlap boxes. The free texts (`constraints`, `powertypeText`,
+`label`) are not checked against the flags and reserve no room in a vertical flow; labels on generalizations outside a
+set are placed beside the arrow without an extra gap between layers.
 
 === Template classes
 

@@ -73,4 +73,77 @@ class GeneralizationSetsTest :
             val inside = UmlGeneralization(id = "g2", specificId = "Tablet", generalId = "Device")
             GeneralizationSets.generalizationsById(listOf(inside)).keys shouldBe setOf("g2")
         }
+
+        fun withMeta(
+            vararg meta: Pair<String, String>,
+            name: String = "kind",
+            covering: Boolean = false,
+            disjoint: Boolean = false,
+        ) = UmlGeneralizationSet(
+            id = "m",
+            name = name,
+            isCovering = covering,
+            isDisjoint = disjoint,
+            generalizationIds = listOf("g1"),
+            metadata = meta.associate { it.first to KumlMetaValue.Text(it.second) },
+        )
+        val constraints = LayoutMetaKeys.GENERALIZATION_SET_CONSTRAINTS
+
+        test(name = "own constraint text is put in braces, kept when braced, and replaces the flags") {
+            fun line(
+                text: String?,
+                covering: Boolean = false,
+            ) = GeneralizationSets.labelLines(
+                set = if (text == null) withMeta(covering = covering) else withMeta(constraints to text, covering = covering),
+                powertypeName = null,
+            )
+            line(null) shouldBe listOf("kind")
+            line("incomplete") shouldBe listOf("kind", "{incomplete}")
+            line("disjoint, incomplete") shouldBe listOf("kind", "{disjoint, incomplete}")
+            line("{incomplete}") shouldBe listOf("kind", "{incomplete}")
+            line("{a} {b}") shouldBe listOf("kind", "{a} {b}")
+            line("  x\u0007y ") shouldBe listOf("kind", "{x y}")
+            line("", covering = true) shouldBe listOf("kind")
+            line("{}") shouldBe listOf("kind")
+            line("incomplete", covering = true) shouldBe listOf("kind", "{incomplete}")
+        }
+
+        test(name = "a long constraint text is shortened without losing the closing brace") {
+            val line = GeneralizationSets.constraintLine(set = withMeta(constraints to "x".repeat(200)))!!
+            line.length shouldBe GeneralizationSets.MAX_LABEL_NAME_CHARS
+            line.first() shouldBe '{'
+            line.last() shouldBe '}'
+        }
+
+        test(name = "power type text is joined without spaces and replaces the class name") {
+            val text = LayoutMetaKeys.GENERALIZATION_SET_POWERTYPE_TEXT
+            GeneralizationSets.labelLines(set = withMeta(text to "TreeSpecies"), powertypeName = "Other") shouldBe
+                listOf("kind:TreeSpecies")
+            GeneralizationSets.labelLines(set = withMeta(text to "TreeSpecies", name = ""), powertypeName = null) shouldBe
+                listOf(":TreeSpecies")
+            GeneralizationSets.labelLines(set = withMeta(text to "  "), powertypeName = "Cat") shouldBe listOf("kind : Cat")
+        }
+
+        test(name = "style perArrow never shares an arrowhead and member labels are cleaned") {
+            val style = LayoutMetaKeys.GENERALIZATION_SET_STYLE
+            val perArrow =
+                withMeta(style to "perArrow").copy(
+                    metadata =
+                        withMeta(style to "perArrow").metadata + (LayoutMetaKeys.SHARED_TARGET to KumlMetaValue.Flag(true)),
+                )
+            GeneralizationSets.isPerArrow(perArrow) shouldBe true
+            GeneralizationSets.effectiveSharedTarget(set = perArrow, diagramMergeEdges = true) shouldBe false
+            GeneralizationSets.isPerArrow(withMeta(style to "crossLine")) shouldBe false
+
+            fun labelled(text: String?) =
+                UmlGeneralization(
+                    id = "g",
+                    specificId = "a",
+                    generalId = "b",
+                    metadata = text?.let { mapOf(LayoutMetaKeys.GENERALIZATION_LABEL to KumlMetaValue.Text(it)) } ?: emptyMap(),
+                )
+            GeneralizationSets.memberLabel(labelled("x\ny")) shouldBe "x y"
+            GeneralizationSets.memberLabel(labelled("  ")) shouldBe null
+            GeneralizationSets.memberLabel(labelled(null)) shouldBe null
+        }
     })

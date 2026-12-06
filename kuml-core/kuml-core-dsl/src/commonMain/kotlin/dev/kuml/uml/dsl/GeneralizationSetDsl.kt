@@ -24,15 +24,17 @@ class GeneralizationSetBuilder internal constructor(
         specific: UmlClassifier,
         general: UmlClassifier,
         id: String? = null,
-    ): UmlGeneralization = generalization(specificId = specific.id, generalId = general.id, id = id)
+        label: String? = null,
+    ): UmlGeneralization = generalization(specificId = specific.id, generalId = general.id, id = id, label = label)
 
     /** Overload with classifier IDs. */
     fun generalization(
         specificId: String,
         generalId: String,
         id: String? = null,
+        label: String? = null,
     ): UmlGeneralization {
-        val created = host.generalization(specificId = specificId, generalId = generalId, id = id)
+        val created = host.generalization(specificId = specificId, generalId = generalId, id = id, label = label)
         include(generalization = created)
         return created
     }
@@ -47,6 +49,15 @@ class GeneralizationSetBuilder internal constructor(
     fun include(generalizationId: String) {
         memberIds += generalizationId
     }
+}
+
+/** How a generalization set is drawn (UML-0030). */
+enum class GeneralizationSetStyle {
+    /** One dashed line across the member arrows with the label at its end (the default). */
+    CROSS_LINE,
+
+    /** No cross line: the set name sits at every member arrow, the constraints at the first one. */
+    PER_ARROW,
 }
 
 /**
@@ -65,6 +76,13 @@ class GeneralizationSetBuilder internal constructor(
  * @param powertype Power type classifier, shown as `name : Powertype`.
  * @param sharedTarget `true`: the members share one arrowhead; `false`: each has its own; `null`: follow
  *   the diagram's `mergeEdges`.
+ * @param style [GeneralizationSetStyle.CROSS_LINE] (cross line, always separate arrowheads) or
+ *   [GeneralizationSetStyle.PER_ARROW] (label at every arrow); `null` keeps the default. Combining either
+ *   with `sharedTarget = true` is rejected.
+ * @param constraints Free constraint text for the second label line, e.g. `"incomplete"`; put in braces when it
+ *   has none. An empty text hides the line. It does not change [isCovering] or [isDisjoint].
+ * @param powertypeText Text after the colon of the first label line instead of the power type name
+ *   (`kind:TreeSpecies`).
  * @param id Explicit ID; derived from the general classifier and the name when `null`.
  */
 fun UmlGeneralizationSetHost.generalizationSet(
@@ -73,6 +91,9 @@ fun UmlGeneralizationSetHost.generalizationSet(
     isDisjoint: Boolean = false,
     powertype: UmlClassifier? = null,
     sharedTarget: Boolean? = null,
+    style: GeneralizationSetStyle? = null,
+    constraints: String? = null,
+    powertypeText: String? = null,
     id: String? = null,
     block: GeneralizationSetBuilder.() -> Unit = {},
 ): UmlGeneralizationSet =
@@ -83,6 +104,9 @@ fun UmlGeneralizationSetHost.generalizationSet(
         isDisjoint = isDisjoint,
         powertypeId = powertype?.id,
         sharedTarget = sharedTarget,
+        style = style,
+        constraints = constraints,
+        powertypeText = powertypeText,
         id = id,
         block = block,
     )
@@ -94,6 +118,9 @@ fun UmlGeneralizationSetHost.generalizationSet(
     isDisjoint: Boolean = false,
     powertypeId: String?,
     sharedTarget: Boolean? = null,
+    style: GeneralizationSetStyle? = null,
+    constraints: String? = null,
+    powertypeText: String? = null,
     id: String? = null,
     block: GeneralizationSetBuilder.() -> Unit = {},
 ): UmlGeneralizationSet =
@@ -104,6 +131,9 @@ fun UmlGeneralizationSetHost.generalizationSet(
         isDisjoint = isDisjoint,
         powertypeId = powertypeId,
         sharedTarget = sharedTarget,
+        style = style,
+        constraints = constraints,
+        powertypeText = powertypeText,
         id = id,
         block = block,
     )
@@ -115,9 +145,23 @@ private fun buildGeneralizationSet(
     isDisjoint: Boolean,
     powertypeId: String?,
     sharedTarget: Boolean?,
+    style: GeneralizationSetStyle?,
+    constraints: String?,
+    powertypeText: String?,
     id: String?,
     block: GeneralizationSetBuilder.() -> Unit,
 ): UmlGeneralizationSet {
+    require(style == null || sharedTarget != true) {
+        val reason =
+            if (style ==
+                GeneralizationSetStyle.PER_ARROW
+            ) {
+                "needs separate arrowheads"
+            } else {
+                "draws a cross line and needs separate arrowheads"
+            }
+        "generalizationSet '$name': style = $style $reason; remove sharedTarget = true"
+    }
     val body = GeneralizationSetBuilder(host = host).apply(block)
     val setId =
         id
@@ -138,8 +182,23 @@ private fun buildGeneralizationSet(
             powertypeId = powertypeId,
             generalizationIds = body.memberIds.toList(),
             metadata =
-                sharedTarget?.let { mapOf(LayoutMetaKeys.SHARED_TARGET to KumlMetaValue.Flag(it)) } ?: emptyMap(),
+                buildMap {
+                    // CROSS_LINE implies separate arrowheads, so it is spelled out instead of following mergeEdges.
+                    val shared = if (style == GeneralizationSetStyle.CROSS_LINE) false else sharedTarget
+                    if (shared != null && style != GeneralizationSetStyle.PER_ARROW) {
+                        put(LayoutMetaKeys.SHARED_TARGET, KumlMetaValue.Flag(shared))
+                    }
+                    style?.let { put(LayoutMetaKeys.GENERALIZATION_SET_STYLE, KumlMetaValue.Text(styleText(it))) }
+                    constraints?.let { put(LayoutMetaKeys.GENERALIZATION_SET_CONSTRAINTS, KumlMetaValue.Text(it)) }
+                    powertypeText?.let { put(LayoutMetaKeys.GENERALIZATION_SET_POWERTYPE_TEXT, KumlMetaValue.Text(it)) }
+                },
         )
     host.addGeneralizationSet(set = set)
     return set
 }
+
+private fun styleText(style: GeneralizationSetStyle): String =
+    when (style) {
+        GeneralizationSetStyle.CROSS_LINE -> "crossLine"
+        GeneralizationSetStyle.PER_ARROW -> "perArrow"
+    }

@@ -6,6 +6,7 @@ import dev.kuml.core.script.EvaluatedScript
 import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlGeneralizationSet
+import dev.kuml.uml.dsl.GeneralizationSetStyle
 import dev.kuml.uml.dsl.classOf
 import dev.kuml.uml.dsl.generalization
 import dev.kuml.uml.dsl.generalizationSet
@@ -94,5 +95,51 @@ class InterpreterGeneralizationSetTest :
                 val failure = eval(source = script(body = body)) as EvaluatedScript.Failure
                 failure.toString() shouldContain message
             }
+        }
+
+        test(name = "style, constraints, powertypeText and label match the compiled DSL and survive the printer") {
+            val expectedNew =
+                classDiagram(name = "Devices") {
+                    val device = classOf(name = "Device")
+                    val phone = classOf(name = "Phone")
+                    val tablet = classOf(name = "Tablet")
+                    generalization(specific = tablet, general = device, label = "free")
+                    generalizationSet(
+                        name = "kind",
+                        style = GeneralizationSetStyle.PER_ARROW,
+                        constraints = "incomplete",
+                        powertypeText = "TreeSpecies",
+                    ) {
+                        generalization(specific = phone, general = device, label = "x")
+                    }
+                }
+            val actual =
+                diagramOf(
+                    source =
+                        """
+                        classDiagram(name = "Devices") {
+                            val device = classOf(name = "Device")
+                            val phone = classOf(name = "Phone")
+                            val tablet = classOf(name = "Tablet")
+                            generalization(specific = tablet, general = device, label = "free")
+                            generalizationSet(name = "kind", style = GeneralizationSetStyle.PER_ARROW, constraints = "incomplete", powertypeText = "TreeSpecies") {
+                                generalization(specific = phone, general = device, label = "x")
+                            }
+                        }
+                        """.trimIndent(),
+                )
+            actual.elements shouldBe expectedNew.elements
+            diagramOf(source = InterpreterUmlModelDslPrinter.print(expectedNew)).elements shouldBe expectedNew.elements
+        }
+
+        test(name = "a style together with sharedTarget = true fails with the DSL message and the line") {
+            val result =
+                eval(
+                    source =
+                        script(
+                            body = "generalizationSet(name = \"k\", style = GeneralizationSetStyle.PER_ARROW, sharedTarget = true) {}",
+                        ),
+                )
+            result.toString() shouldContain "style = PER_ARROW needs separate arrowheads; remove sharedTarget = true"
         }
     })

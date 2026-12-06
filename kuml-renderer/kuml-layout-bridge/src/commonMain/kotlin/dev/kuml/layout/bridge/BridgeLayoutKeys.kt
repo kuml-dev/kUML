@@ -23,4 +23,5 @@ internal object BridgeLayoutKeys {
     const val ENGINE = LayoutMetaKeys.ENGINE
     const val MERGE_EDGES = LayoutMetaKeys.MERGE_EDGES
     const val SHARED_TARGET = LayoutMetaKeys.SHARED_TARGET
+    const val GENERALIZATION_LABEL = LayoutMetaKeys.GENERALIZATION_LABEL
 }

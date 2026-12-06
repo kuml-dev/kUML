@@ -527,6 +527,23 @@ public object InterpreterUmlModelDslPrinter {
 
     // ── relationships ──────────────────────────────────────────────────────
 
+    /** `style`, `constraints` and `powertypeText` of [set], only those that are set. */
+    private fun printSetTextArgs(
+        set: UmlGeneralizationSet,
+        args: MutableList<String>,
+    ) {
+        fun text(key: String) = (set.metadata[key] as? KumlMetaValue.Text)?.value
+        when (text(LayoutMetaKeys.GENERALIZATION_SET_STYLE)) {
+            "perArrow" -> args += "style = GeneralizationSetStyle.PER_ARROW"
+            "crossLine" -> args += "style = GeneralizationSetStyle.CROSS_LINE"
+        }
+        text(LayoutMetaKeys.GENERALIZATION_SET_CONSTRAINTS)?.let { args += "constraints = ${quote(it)}" }
+        text(LayoutMetaKeys.GENERALIZATION_SET_POWERTYPE_TEXT)?.let { args += "powertypeText = ${quote(it)}" }
+    }
+
+    private fun labelArg(g: UmlGeneralization): String =
+        (g.metadata[LayoutMetaKeys.GENERALIZATION_LABEL] as? KumlMetaValue.Text)?.value?.let { ", label = ${quote(it)}" }.orEmpty()
+
     private fun printGeneralizationSets(
         sb: StringBuilder,
         sets: List<UmlGeneralizationSet>,
@@ -545,6 +562,7 @@ public object InterpreterUmlModelDslPrinter {
                 args += if (ident != null) "powertype = $ident" else "powertypeId = ${quote(typeId)}"
             }
             (set.metadata[LayoutMetaKeys.SHARED_TARGET] as? KumlMetaValue.Flag)?.let { args += "sharedTarget = ${it.value}" }
+            printSetTextArgs(set = set, args = args)
             args += "id = ${quote(set.id)}"
             sb.appendLine("    generalizationSet(${args.joinToString(", ")}) {")
             set.generalizationIds.forEach { memberId ->
@@ -552,7 +570,7 @@ public object InterpreterUmlModelDslPrinter {
                 val specific = g?.let { identOf[it.specificId] }
                 val general = g?.let { identOf[it.generalId] }
                 if (g != null && specific != null && general != null && printed.add(memberId)) {
-                    sb.appendLine("        generalization(specific = $specific, general = $general, id = ${quote(g.id)})")
+                    sb.appendLine("        generalization(specific = $specific, general = $general, id = ${quote(g.id)}${labelArg(g)})")
                 } else {
                     sb.appendLine("        include(generalizationId = ${quote(memberId)})")
                 }
@@ -575,7 +593,7 @@ public object InterpreterUmlModelDslPrinter {
             )
             return
         }
-        sb.appendLine("    generalization(specific = $specific, general = $general)")
+        sb.appendLine("    generalization(specific = $specific, general = $general${labelArg(g)})")
     }
 
     private fun printRealization(

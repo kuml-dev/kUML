@@ -803,6 +803,25 @@ A generalization set chooses for itself with `sharedTarget`; unset, it follows `
 meet in one arrowhead of their own, even without `mergeEdges`; the members of a set with `sharedTarget = false` stay
 separate even with `mergeEdges`. See xref:uml-dsl.adoc#generalization-sets[Generalization sets].
 
+`style = GeneralizationSetStyle.PER_ARROW` always means separate arrowheads (the layout does not bundle the members)
+and draws no cross line. These metadata keys are written by the DSL and read by the layout and renderer; set them
+through the DSL, not by hand:
+
+[cols="2,3"]
+|===
+| Key | Meaning
+
+| `kuml.layout.generalizationSetStyle` | `crossLine` or `perArrow`.
+| `kuml.layout.generalizationSetConstraints` | Free constraint text of the second label line.
+| `kuml.layout.generalizationSetPowertypeText` | Text after the colon of the first label line.
+| `kuml.layout.generalizationLabel` | Label at one generalization arrow.
+|===
+
+Where a set label is placed: at the end of the dashed cross line (only if at least two member paths exist), beside
+the common stem of a shared arrowhead, or, for a per-arrow set and for a set piece with one path, beside the arrow at
+50 %, 35 % or 65 % of its length, on the right or below first. A label does not take a spot that is nearer to the
+paths of another set than to its own.
+
 === Same layout on every render path
 
 `kuml render`, `kuml markdown`, the AsciiDoc processor, the Gradle plugin, MCP, the web and desktop applications, the AI

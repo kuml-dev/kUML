@@ -441,8 +441,25 @@ public object UmlModelDslPrinter {
         sb: StringBuilder,
         g: UmlGeneralization,
     ) {
-        sb.appendLine("    generalization(specificId = ${quote(g.specificId)}, generalId = ${quote(g.generalId)})")
+        sb.appendLine("    generalization(specificId = ${quote(g.specificId)}, generalId = ${quote(g.generalId)}${labelArg(g)})")
     }
+
+    /** `style`, `constraints` and `powertypeText` of [set], only those that are set. */
+    private fun printSetTextArgs(
+        set: UmlGeneralizationSet,
+        args: MutableList<String>,
+    ) {
+        fun text(key: String) = (set.metadata[key] as? KumlMetaValue.Text)?.value
+        when (text(LayoutMetadataKeys.GENERALIZATION_SET_STYLE)) {
+            "perArrow" -> args += "style = GeneralizationSetStyle.PER_ARROW"
+            "crossLine" -> args += "style = GeneralizationSetStyle.CROSS_LINE"
+        }
+        text(LayoutMetadataKeys.GENERALIZATION_SET_CONSTRAINTS)?.let { args += "constraints = ${quote(it)}" }
+        text(LayoutMetadataKeys.GENERALIZATION_SET_POWERTYPE_TEXT)?.let { args += "powertypeText = ${quote(it)}" }
+    }
+
+    private fun labelArg(g: UmlGeneralization): String =
+        (g.metadata[LayoutMetadataKeys.GENERALIZATION_LABEL] as? KumlMetaValue.Text)?.value?.let { ", label = ${quote(it)}" }.orEmpty()
 
     private fun printGeneralizationSets(
         sb: StringBuilder,
@@ -458,6 +475,7 @@ public object UmlModelDslPrinter {
             if (set.isDisjoint) args += "isDisjoint = true"
             set.powertypeId?.let { args += "powertypeId = ${quote(it)}" }
             (set.metadata[LayoutMetadataKeys.SHARED_TARGET] as? KumlMetaValue.Flag)?.let { args += "sharedTarget = ${it.value}" }
+            printSetTextArgs(set = set, args = args)
             args += "id = ${quote(set.id)}"
             sb.appendLine("    generalizationSet(${args.joinToString(", ")}) {")
             set.generalizationIds.forEach { memberId ->
@@ -465,7 +483,7 @@ public object UmlModelDslPrinter {
                 if (g != null && printed.add(memberId)) {
                     sb.appendLine(
                         "        generalization(specificId = ${quote(g.specificId)}, generalId = ${quote(g.generalId)}, " +
-                            "id = ${quote(g.id)})",
+                            "id = ${quote(g.id)}${labelArg(g)})",
                     )
                 } else {
                     sb.appendLine("        include(generalizationId = ${quote(memberId)})")

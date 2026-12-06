@@ -19,4 +19,16 @@ public object LayoutMetaKeys {
 
     /** Per generalization set: the members share one arrowhead (a flag; unset = the diagram's [MERGE_EDGES]). */
     public const val SHARED_TARGET: String = "kuml.layout.sharedTarget"
+
+    /** Per generalization set: `crossLine` (dashed cross line, default) or `perArrow` (label at each arrow). Text. */
+    public const val GENERALIZATION_SET_STYLE: String = "kuml.layout.generalizationSetStyle"
+
+    /** Per generalization set: free constraint text for the second label line, e.g. `incomplete`. Text. */
+    public const val GENERALIZATION_SET_CONSTRAINTS: String = "kuml.layout.generalizationSetConstraints"
+
+    /** Per generalization set: text after the colon of the first label line instead of the power type name. Text. */
+    public const val GENERALIZATION_SET_POWERTYPE_TEXT: String = "kuml.layout.generalizationSetPowertypeText"
+
+    /** Per generalization: a label drawn at the arrow. Text. */
+    public const val GENERALIZATION_LABEL: String = "kuml.layout.generalizationLabel"
 }

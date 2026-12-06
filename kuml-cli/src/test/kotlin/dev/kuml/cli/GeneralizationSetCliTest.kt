@@ -45,4 +45,22 @@ class GeneralizationSetCliTest :
                 out.delete()
             }
         }
+
+        test(name = "a per-arrow set renders end to end with its constraint and power type text") {
+            val perArrow = File("src/test/resources/gset/per-arrow.kuml.kts").absolutePath
+            val out = File.createTempFile("kuml-gset-", ".svg")
+            try {
+                val result =
+                    KumlCli().test(argv = listOf("render", perArrow, "--format", "svg", "--output", out.absolutePath))
+                withClue(clue = result.output) { result.statusCode shouldBe 0 }
+                val svg = out.readText()
+                svg shouldContain "kind:TreeSpecies"
+                svg shouldContain "{incomplete}"
+                svg shouldContain "conifer"
+                Regex("<polyline[^>]*stroke-dasharray").findAll(svg).count() shouldBe 0
+                Regex("<polygon").findAll(svg).count() shouldBe 2
+            } finally {
+                out.delete()
+            }
+        }
     })

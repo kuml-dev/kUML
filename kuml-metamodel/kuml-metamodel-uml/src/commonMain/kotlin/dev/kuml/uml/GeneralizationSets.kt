@@ -29,11 +29,30 @@ object GeneralizationSets {
         return result
     }
 
-    /** `true` when the members of [set] share one arrowhead; without an own setting [diagramMergeEdges] applies. */
+    /** Style value of [LayoutMetaKeys.GENERALIZATION_SET_STYLE] that puts the label at every arrow. */
+    const val STYLE_PER_ARROW: String = "perArrow"
+
+    /** `true` when [set] shows its label at every member arrow instead of one cross line. */
+    fun isPerArrow(set: UmlGeneralizationSet): Boolean =
+        textOf(metadata = set.metadata, key = LayoutMetaKeys.GENERALIZATION_SET_STYLE) == STYLE_PER_ARROW
+
+    /**
+     * `true` when the members of [set] share one arrowhead; without an own setting [diagramMergeEdges] applies.
+     * A set drawn per arrow never shares an arrowhead, whatever else its metadata says.
+     */
     fun effectiveSharedTarget(
         set: UmlGeneralizationSet,
         diagramMergeEdges: Boolean,
-    ): Boolean = (set.metadata[LayoutMetaKeys.SHARED_TARGET] as? KumlMetaValue.Flag)?.value ?: diagramMergeEdges
+    ): Boolean =
+        !isPerArrow(set) &&
+            ((set.metadata[LayoutMetaKeys.SHARED_TARGET] as? KumlMetaValue.Flag)?.value ?: diagramMergeEdges)
+
+    /** The own label of [generalization] (cleaned, `null` when unset or blank). */
+    fun memberLabel(generalization: UmlGeneralization): String? =
+        textOf(
+            metadata = generalization.metadata,
+            key = LayoutMetaKeys.GENERALIZATION_LABEL,
+        )?.let { clean(text = it) }?.takeIf { it.isNotEmpty() }
 
     /**
      * For every member generalization the set that decides its arrowhead, with that set's effective shared
@@ -57,36 +76,69 @@ object GeneralizationSets {
     }
 
     /**
-     * The label of [set]: first line `name : Powertype`, `name` or `: Powertype`; second line the constraints
-     * `{complete|incomplete, disjoint|overlapping}`, only if one of the two flags is set. Empty without content.
+     * The label of [set]: first line ([nameLine]) and second line ([constraintLine]). Empty without content.
      */
     fun labelLines(
         set: UmlGeneralizationSet,
         powertypeName: String?,
-    ): List<String> {
-        val name = clean(set.name)
-        val type = powertypeName?.let(::clean).orEmpty()
-        val first =
-            when {
-                name.isNotEmpty() && type.isNotEmpty() -> "$name : $type"
-                name.isNotEmpty() -> name
-                type.isNotEmpty() -> ": $type"
-                else -> null
-            }
-        val second =
-            if (set.isCovering || set.isDisjoint) {
-                val covering = if (set.isCovering) "complete" else "incomplete"
-                val disjoint = if (set.isDisjoint) "disjoint" else "overlapping"
-                "{$covering, $disjoint}"
-            } else {
-                null
-            }
-        return listOfNotNull(first, second)
+    ): List<String> = listOfNotNull(nameLine(set = set, powertypeName = powertypeName), constraintLine(set = set))
+
+    /**
+     * First label line: `name : Powertype`, `name` or `: Powertype`. An own power type text
+     * ([LayoutMetaKeys.GENERALIZATION_SET_POWERTYPE_TEXT]) replaces the power type name and is joined without
+     * spaces (`kind:TreeSpecies`), as the specification draws it.
+     */
+    fun nameLine(
+        set: UmlGeneralizationSet,
+        powertypeName: String?,
+    ): String? {
+        val name = clean(text = set.name)
+        val ownText =
+            textOf(
+                metadata = set.metadata,
+                key = LayoutMetaKeys.GENERALIZATION_SET_POWERTYPE_TEXT,
+            )?.let { clean(text = it) }.orEmpty()
+        if (ownText.isNotEmpty()) return "$name:$ownText"
+        val type = powertypeName?.let { clean(text = it) }.orEmpty()
+        return when {
+            name.isNotEmpty() && type.isNotEmpty() -> "$name : $type"
+            name.isNotEmpty() -> name
+            type.isNotEmpty() -> ": $type"
+            else -> null
+        }
     }
 
-    private fun clean(text: String): String =
+    /**
+     * Second label line. Without own constraint text it is `{complete|incomplete, disjoint|overlapping}`, only if
+     * one of the two flags is set. An own text ([LayoutMetaKeys.GENERALIZATION_SET_CONSTRAINTS]) replaces it,
+     * is put in braces if it has none, and a blank text suppresses the line.
+     */
+    fun constraintLine(set: UmlGeneralizationSet): String? {
+        val own = textOf(metadata = set.metadata, key = LayoutMetaKeys.GENERALIZATION_SET_CONSTRAINTS)
+        if (own != null) {
+            val trimmed = own.trim()
+            val inner = if (trimmed.startsWith("{") && trimmed.endsWith("}")) trimmed.substring(1, trimmed.length - 1) else trimmed
+            // Shorten the inner text first, so that the closing brace can never be cut off.
+            val cleaned = clean(text = inner, limit = MAX_LABEL_NAME_CHARS - 2)
+            return if (cleaned.isEmpty()) null else "{$cleaned}"
+        }
+        if (!set.isCovering && !set.isDisjoint) return null
+        val covering = if (set.isCovering) "complete" else "incomplete"
+        val disjoint = if (set.isDisjoint) "disjoint" else "overlapping"
+        return "{$covering, $disjoint}"
+    }
+
+    private fun textOf(
+        metadata: Map<String, KumlMetaValue>,
+        key: String,
+    ): String? = (metadata[key] as? KumlMetaValue.Text)?.value
+
+    private fun clean(
+        text: String,
+        limit: Int = MAX_LABEL_NAME_CHARS,
+    ): String =
         text
-            .take(MAX_LABEL_NAME_CHARS)
+            .take(limit)
             .map { if (it.isISOControl()) ' ' else it }
             .joinToString("")
             .trim()

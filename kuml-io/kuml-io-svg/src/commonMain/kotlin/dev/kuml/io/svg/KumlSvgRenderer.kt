@@ -636,10 +636,18 @@ public object KumlSvgRenderer {
                 }
 
             // UML-0001/0002: generalization sets of class diagrams (empty for every other diagram).
-            val generalizationSetPlan: dev.kuml.io.svg.uml.UmlGeneralizationSetSvg.SetRenderPlan? =
+            val generalizationSets =
                 dev.kuml.uml.GeneralizationSets
                     .setsOf(diagram.elements)
-                    .takeIf { diagram.type == DiagramType.CLASS && it.isNotEmpty() }
+            val hasGeneralizationLabel =
+                flatElementIndex.values.any {
+                    it is dev.kuml.uml.UmlGeneralization &&
+                        dev.kuml.uml.GeneralizationSets
+                            .memberLabel(it) != null
+                }
+            val generalizationSetPlan: dev.kuml.io.svg.uml.UmlGeneralizationSetSvg.SetRenderPlan? =
+                generalizationSets
+                    .takeIf { diagram.type == DiagramType.CLASS && (it.isNotEmpty() || hasGeneralizationLabel) }
                     ?.let { sets ->
                         dev.kuml.io.svg.uml.UmlGeneralizationSetSvg.plan(
                             sets = sets,

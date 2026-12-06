@@ -19,6 +19,7 @@ import dev.kuml.uml.dsl.ClassBuilder
 import dev.kuml.uml.dsl.ClassDiagramBuilder
 import dev.kuml.uml.dsl.EnumerationBuilder
 import dev.kuml.uml.dsl.GeneralizationSetBuilder
+import dev.kuml.uml.dsl.GeneralizationSetStyle
 import dev.kuml.uml.dsl.InterfaceBuilder
 import dev.kuml.uml.dsl.OperationBuilder
 import dev.kuml.uml.dsl.association
@@ -236,7 +237,12 @@ internal object DslInterpreter {
             "generalization" -> {
                 val specific = requireClassifierArg(env = env, call = call, named = "specific", positionalIndex = 0)
                 val general = requireClassifierArg(env = env, call = call, named = "general", positionalIndex = 1)
-                builder.generalization(specific = specific, general = general, id = optStringArg(call = call, named = "id"))
+                builder.generalization(
+                    specific = specific,
+                    general = general,
+                    id = optStringArg(call = call, named = "id"),
+                    label = optStringArg(call = call, named = "label"),
+                )
             }
             "generalizationSet" -> buildGeneralizationSet(builder = builder, env = env, call = call)
             "realization" -> {
@@ -281,17 +287,49 @@ internal object DslInterpreter {
                 explicitPowertypeId
             }
         val sharedTarget = optBoolArg(call = call, named = "sharedTarget")
+        val style = optGeneralizationSetStyleArg(call = call, named = "style")
         val explicitId = optStringArg(call = call, named = "id")
-        return builder.generalizationSet(
-            name = name,
-            isCovering = isCovering,
-            isDisjoint = isDisjoint,
-            powertypeId = powertypeId,
-            sharedTarget = sharedTarget,
-            id = explicitId,
-        ) {
-            call.body?.forEach { stmt -> interpretGeneralizationSetStatement(set = this, env = env, stmt = stmt) }
+        return try {
+            builder.generalizationSet(
+                name = name,
+                isCovering = isCovering,
+                isDisjoint = isDisjoint,
+                powertypeId = powertypeId,
+                sharedTarget = sharedTarget,
+                style = style,
+                constraints = optStringArg(call = call, named = "constraints"),
+                powertypeText = optStringArg(call = call, named = "powertypeText"),
+                id = explicitId,
+            ) {
+                call.body?.forEach { stmt -> interpretGeneralizationSetStatement(set = this, env = env, stmt = stmt) }
+            }
+        } catch (e: IllegalArgumentException) {
+            // The DSL rejects style = ... together with sharedTarget = true; same message, with the line.
+            throw DslInterpretException(message = e.message ?: "Invalid generalization set", line = call.line)
         }
+    }
+
+    private fun optGeneralizationSetStyleArg(
+        call: DslCall,
+        named: String,
+    ): GeneralizationSetStyle? {
+        val a = call.args.firstOrNull { it.name == named } ?: return null
+        val ref =
+            a.value as? DslMemberRef
+                ?: throw DslInterpretException(message = "Expected a GeneralizationSetStyle.* value", line = call.line)
+        if (ref.qualifier != "GeneralizationSetStyle") {
+            throw DslInterpretException(
+                message = "Expected 'GeneralizationSetStyle.*', got '${ref.qualifier}.${ref.member}'",
+                line = call.line,
+            )
+        }
+        return GeneralizationSetStyle.entries.firstOrNull { it.name == ref.member }
+            ?: throw DslInterpretException(
+                message = "Unknown GeneralizationSetStyle '${ref.member}' — one of ${GeneralizationSetStyle.entries.joinToString {
+                    it.name
+                }}",
+                line = call.line,
+            )
     }
 
     private fun interpretGeneralizationSetStatement(
@@ -323,7 +361,12 @@ internal object DslInterpreter {
             "generalization" -> {
                 val specific = requireClassifierArg(env = env, call = call, named = "specific", positionalIndex = 0)
                 val general = requireClassifierArg(env = env, call = call, named = "general", positionalIndex = 1)
-                set.generalization(specific = specific, general = general, id = optStringArg(call = call, named = "id"))
+                set.generalization(
+                    specific = specific,
+                    general = general,
+                    id = optStringArg(call = call, named = "id"),
+                    label = optStringArg(call = call, named = "label"),
+                )
             }
             "include" -> {
                 val byId = optStringArg(call = call, named = "generalizationId")

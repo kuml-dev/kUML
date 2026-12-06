@@ -6,6 +6,21 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance: generalization set drawing (UML-0028 to UML-0031)
+
+- New: `generalizationSet(style = GeneralizationSetStyle.PER_ARROW)` draws no cross line and puts the set name at every member arrow, the constraints once at the first (UML-0030). `CROSS_LINE` is the existing look.
+- New: `generalization(..., label = "...")`, in and outside a set, draws a text at the arrow; in a per-arrow set it replaces the set name there.
+- New: `generalizationSet(constraints = "incomplete")` and `powertypeText = "TreeSpecies"` for the label texts of the specification figures (`{incomplete}`, `kind:TreeSpecies`); an empty `constraints` hides the line (UML-0031). Both work in the script interpreter, `GeneralizationSetStyle.*` too.
+- Behaviour change: a dashed cross line is only drawn across at least two member paths. A set with one member, or members under different general classifiers, no longer shows a loose stroke, but its label at the arrow (UML-0028).
+- Behaviour change: with several sets in one diagram a label stays on a path of its own set (UML-0029). Pictures of diagrams without such sets keep their layout.
+- Behaviour change: `PER_ARROW` or `CROSS_LINE` together with `sharedTarget = true` is an error. `CROSS_LINE` records separate arrowheads, independent of `mergeEdges`.
+- API: `generalizationSet` and `generalization` have new parameters with defaults (source compatible, not binary compatible; `style`, `constraints` and `powertypeText` come before `id`, `label` after it, so positional use of `id` and `block` must become named). New layout metadata keys `kuml.layout.generalizationSetStyle`, `...Constraints`, `...PowertypeText` and `kuml.layout.generalizationLabel`.
+- Limits:
+  - The free texts are not compared with `isCovering` / `isDisjoint`.
+  - LaTeX, XMI and Kuiver output still do not show generalization sets, so they show none of the new texts.
+  - Only one constraint line per set in the per-arrow style.
+  - Labels on generalizations outside a set are placed beside the arrow; they reserve no space between layers.
+
 ### UML conformance: derived and redefined attributes (UML-0016), substitution (UML-0017), star multiplicity (UML-0018)
 
 - New: `isDerived` (drawn `/name`) and `redefinedProperty` (drawn `{redefines x}`) on `attribute(...)`.

@@ -54,7 +54,8 @@ to the compiler path (proven by `InterpreterVsCompilerTest` on the unmodified
 |---|---|
 | top-level | `classDiagram(name = ...)` |
 | diagram body | `classOf`, `interfaceOf`, `enumOf`, `association`, `generalization`, `generalizationSet`, `realization`, `dependency`, `comment`; properties `showAttributes`, `showOperations`, `showVisibility`, `showPackageNames`, `mergeEdges` |
-| generalization set body | `generalization`, `include` (`generalization = <val>` or `generalizationId = "..."`) |
+| generalization set body | `generalization` (optional `label = "..."`), `include` (`generalization = <val>` or `generalizationId = "..."`) |
+| generalization set arguments | `name`, `isCovering`, `isDisjoint`, `powertype`/`powertypeId`, `sharedTarget`, `style = GeneralizationSetStyle.CROSS_LINE \| PER_ARROW`, `constraints = "..."`, `powertypeText = "..."`, `id`. `style` together with `sharedTarget = true` is an error with the line of the call |
 | class body | `attribute`, `operation`, `constraint`, `extends`, `implements`; properties `isAbstract`, `visibility` |
 | interface body | `attribute`, `operation`, `constraint` |
 | enum body | `literal` |

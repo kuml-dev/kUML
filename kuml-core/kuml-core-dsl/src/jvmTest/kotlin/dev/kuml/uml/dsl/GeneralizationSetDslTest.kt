@@ -4,9 +4,11 @@ import dev.kuml.core.dsl.classDiagram
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlMetaValue
 import dev.kuml.core.model.layout.LayoutMetaKeys
+import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlGeneralizationSet
 import dev.kuml.uml.dsl.print.UmlModelDslPrinter
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -92,5 +94,103 @@ class GeneralizationSetDslTest :
             printed shouldContain "include(generalizationId = \"gen::Phone-|>Device\")"
             printed shouldContain "include(generalizationId = \"unknown\")"
             printed.lines().count { "specificId = \"Phone\"" in it } shouldBe 1
+        }
+
+        fun gen(
+            device: String = "Device",
+            body: UmlGeneralizationSetHost.(general: UmlClassifier, phone: UmlClassifier, tablet: UmlClassifier) -> Unit,
+        ): KumlDiagram =
+            classDiagram(name = "Devices") {
+                val general = classOf(name = device)
+                val phone = classOf(name = "Phone")
+                val tablet = classOf(name = "Tablet")
+                body(general, phone, tablet)
+            }
+
+        test(name = "style, constraints and powertypeText are written only when set") {
+            val plain =
+                gen {
+                    general,
+                    phone,
+                    tablet,
+                    ->
+                    generalizationSet(name = "k") { generalization(specific = phone, general = general) }
+                }
+            plain.sets().single().metadata shouldBe emptyMap()
+            val full =
+                gen { general, phone, tablet ->
+                    generalizationSet(
+                        name = "k",
+                        style = GeneralizationSetStyle.PER_ARROW,
+                        constraints = "incomplete",
+                        powertypeText = "TreeSpecies",
+                    ) { generalization(specific = phone, general = general) }
+                }
+            val meta = full.sets().single().metadata
+            meta[LayoutMetaKeys.GENERALIZATION_SET_STYLE] shouldBe KumlMetaValue.Text("perArrow")
+            meta[LayoutMetaKeys.GENERALIZATION_SET_CONSTRAINTS] shouldBe KumlMetaValue.Text("incomplete")
+            meta[LayoutMetaKeys.GENERALIZATION_SET_POWERTYPE_TEXT] shouldBe KumlMetaValue.Text("TreeSpecies")
+            meta.containsKey(LayoutMetaKeys.SHARED_TARGET) shouldBe false
+        }
+
+        test(name = "CROSS_LINE spells out separate arrowheads") {
+            val meta =
+                gen { general, phone, tablet ->
+                    generalizationSet(name = "k", style = GeneralizationSetStyle.CROSS_LINE) {
+                        generalization(specific = phone, general = general)
+                    }
+                }.sets().single().metadata
+            meta[LayoutMetaKeys.GENERALIZATION_SET_STYLE] shouldBe KumlMetaValue.Text("crossLine")
+            meta[LayoutMetaKeys.SHARED_TARGET] shouldBe KumlMetaValue.Flag(false)
+        }
+
+        test(name = "a style together with sharedTarget = true is rejected") {
+            val perArrow =
+                shouldThrow<IllegalArgumentException> {
+                    gen { _, _, _ -> generalizationSet(name = "k", style = GeneralizationSetStyle.PER_ARROW, sharedTarget = true) }
+                }
+            perArrow.message shouldBe
+                "generalizationSet 'k': style = PER_ARROW needs separate arrowheads; remove sharedTarget = true"
+            val crossLine =
+                shouldThrow<IllegalArgumentException> {
+                    gen { _, _, _ -> generalizationSet(name = "k", style = GeneralizationSetStyle.CROSS_LINE, sharedTarget = true) }
+                }
+            crossLine.message shouldBe
+                "generalizationSet 'k': style = CROSS_LINE draws a cross line and needs separate arrowheads; remove sharedTarget = true"
+        }
+
+        test(name = "a generalization label is written with and without a set, blank is ignored") {
+            val diagram =
+                gen { general, phone, tablet ->
+                    val free = generalization(specific = phone, general = general, label = "is a")
+                    free.metadata[LayoutMetaKeys.GENERALIZATION_LABEL] shouldBe KumlMetaValue.Text("is a")
+                    generalizationSet(name = "k") {
+                        generalization(specific = tablet, general = general, label = "x")
+                        generalization(specific = phone, general = general, label = "  ", id = "blank")
+                    }
+                }
+            val gens = diagram.elements.filterIsInstance<UmlGeneralization>()
+            gens.map { it.metadata[LayoutMetaKeys.GENERALIZATION_LABEL] } shouldBe
+                listOf(KumlMetaValue.Text("is a"), KumlMetaValue.Text("x"), null)
+        }
+
+        test(name = "the compiler printer writes the new arguments and the label") {
+            val diagram =
+                gen { general, phone, tablet ->
+                    generalization(specific = phone, general = general, label = "free")
+                    generalizationSet(
+                        name = "k",
+                        style = GeneralizationSetStyle.PER_ARROW,
+                        constraints = "incomplete",
+                        powertypeText = "T",
+                    ) {
+                        generalization(specific = tablet, general = general, label = "x")
+                    }
+                }
+            val printed = UmlModelDslPrinter.print(diagram)
+            printed shouldContain "generalization(specificId = \"Phone\", generalId = \"Device\", label = \"free\")"
+            printed shouldContain
+                "style = GeneralizationSetStyle.PER_ARROW, constraints = \"incomplete\", powertypeText = \"T\", id = "
+            printed shouldContain "id = \"gen::Tablet-|>Device\", label = \"x\")"
         }
     })

@@ -9,6 +9,7 @@ import dev.kuml.layout.bridge.DiagramLayoutSetup
 import dev.kuml.layout.elk.ElkLayoutEngine
 import dev.kuml.renderer.theme.core.PlainTheme
 import dev.kuml.uml.dsl.ClassDiagramBuilder
+import dev.kuml.uml.dsl.GeneralizationSetStyle
 import dev.kuml.uml.dsl.association
 import dev.kuml.uml.dsl.classOf
 import dev.kuml.uml.dsl.generalization
@@ -74,6 +75,8 @@ class GeneralizationSetSvgTest :
                 check(labels.drop(i + 1).none { hit(a = label, b = it) }) { "labels overlap: $labels" }
             }
         }
+
+        fun crossLines(svg: String): Int = Regex("<polyline[^>]*stroke-dasharray").findAll(svg).count()
 
         fun triangles(svg: String): Int = Regex("<polygon").findAll(svg).count()
 
@@ -187,7 +190,7 @@ class GeneralizationSetSvgTest :
             assertLabelsClear(svg = svg)
         }
 
-        test(name = "V6 a separate set with one member gets a 24 px tick") {
+        test(name = "V6 a separate set with one member draws no loose dashed line but still shows its label (UML-0028)") {
             val diagram =
                 classDiagram(name = "V6") {
                     val device = classOf(name = "Device")
@@ -195,9 +198,9 @@ class GeneralizationSetSvgTest :
                     generalizationSet(name = "category", sharedTarget = false) { generalization(specific = phone, general = device) }
                 }
             val svg = render(diagram = diagram, sample = "v6-single")
-            val points = Regex("<polyline points=\"([^\"]+)\" class=\"kuml-edge\" stroke-dasharray").find(svg)!!.groupValues[1]
-            val xs = points.split(" ").map { it.substringBefore(",").toFloat() }
-            (xs.last() - xs.first()) shouldBe 24f
+            crossLines(svg = svg) shouldBe 0
+            svg shouldContain "category"
+            triangles(svg = svg) shouldBe 1
             assertLabelsClear(svg = svg)
         }
 
@@ -272,5 +275,171 @@ class GeneralizationSetSvgTest :
             svg shouldNotContain "<script>"
             svg shouldContain "&lt;script&gt;&amp;"
             svg shouldNotContain "&amp;amp;"
+        }
+
+        // ── UML-0028 … UML-0031 ──────────────────────────────────────────────────────
+
+        /** The member generalizations A→S, B→S (set "one") and C→S (set "two"), as in the finding. */
+        fun ClassDiagramBuilder.findingSets(
+            twoStyle: GeneralizationSetStyle? = null,
+            oneStyle: GeneralizationSetStyle? = null,
+        ) {
+            val s = classOf(name = "S")
+            val a = classOf(name = "A")
+            val b = classOf(name = "B")
+            val c = classOf(name = "C")
+            generalizationSet(name = "one", style = oneStyle) {
+                generalization(specific = a, general = s)
+                generalization(specific = b, general = s)
+            }
+            generalizationSet(name = "two", style = twoStyle) { generalization(specific = c, general = s) }
+        }
+
+        /** The drawn path of the edge whose ID starts with [idPrefix], as points. */
+        fun edgePath(
+            svg: String,
+            idPrefix: String,
+        ): List<Pair<Float, Float>> {
+            val group =
+                Regex("<g id=\"${Regex.escape(idPrefix)}[^\"]*\">(.*?)</g>", RegexOption.DOT_MATCHES_ALL).find(svg)!!.groupValues[1]
+            val path =
+                Regex(" d=\"([^\"]+)\"")
+                    .find(group)
+                    ?.groupValues
+                    ?.get(1)
+                    ?.replace(Regex("[ML]"), "")
+            val line = Regex("x1=\"([-\\d.]+)\" y1=\"([-\\d.]+)\" x2=\"([-\\d.]+)\" y2=\"([-\\d.]+)\"").find(group)
+            val numbers = (path ?: line!!.groupValues.drop(1).joinToString(" ")).trim().split(Regex("\\s+")).map { it.toFloat() }
+            return numbers.chunked(2).map { it[0] to it[1] }
+        }
+
+        /** How often [text] is drawn as a whole text element. */
+        fun count(
+            svg: String,
+            text: String,
+        ): Int = Regex(">\\s*${Regex.escape(text)}\\s*<").findAll(svg).count()
+
+        fun gapToPath(
+            box: Box,
+            path: List<Pair<Float, Float>>,
+        ): Float {
+            val cx = box.x + box.w / 2f
+            val cy = box.y + box.h / 2f
+            return path.zipWithNext().minOf { (p, q) ->
+                val dx = q.first - p.first
+                val dy = q.second - p.second
+                val len = dx * dx + dy * dy
+                val t = if (len == 0f) 0f else (((cx - p.first) * dx + (cy - p.second) * dy) / len).coerceIn(0f, 1f)
+                val ex = p.first + dx * t - cx
+                val ey = p.second + dy * t - cy
+                kotlin.math.sqrt(ex * ex + ey * ey)
+            }
+        }
+
+        fun perArrowDevices(
+            covering: Boolean,
+            disjoint: Boolean,
+            tabletLabel: String?,
+        ) = classDiagram(name = "PerArrow") {
+            val device = classOf(name = "Device")
+            val phone = classOf(name = "Phone")
+            val tablet = classOf(name = "Tablet")
+            generalizationSet(name = "kind", isCovering = covering, isDisjoint = disjoint, style = GeneralizationSetStyle.PER_ARROW) {
+                generalization(specific = phone, general = device)
+                generalization(specific = tablet, general = device, label = tabletLabel)
+            }
+        }
+
+        test(name = "UML-0028 members under different general classifiers get no line across and still a label") {
+            val diagram =
+                classDiagram(name = "Apart") {
+                    val s1 = classOf(name = "S1")
+                    val s2 = classOf(name = "S2")
+                    val a = classOf(name = "A")
+                    val b = classOf(name = "B")
+                    generalizationSet(name = "one", sharedTarget = false) {
+                        generalization(specific = a, general = s1)
+                        generalization(specific = b, general = s2)
+                    }
+                }
+            val svg = render(diagram = diagram, sample = "g28-apart")
+            crossLines(svg = svg) shouldBe 0
+            count(svg = svg, text = "one") shouldBe 2
+            assertLabelsClear(svg = svg)
+        }
+
+        test(name = "UML-0029 the label of a one-member set sits nearer to its own path than to the other set") {
+            val svg = render(diagram = classDiagram(name = "Own") { findingSets() }, sample = "g29-own")
+            val two =
+                Regex("<g id=\"gset::S::two\" class=\"kuml-generalization-set\">(.*?)</g>", RegexOption.DOT_MATCHES_ALL).find(svg)!!
+            val label = boxes(svg = two.groupValues[1], cssClass = "kuml-generalization-set-label").single()
+            val own = gapToPath(box = label, path = edgePath(svg = svg, idPrefix = "gen::C-|"))
+            val others = listOf("gen::A-|", "gen::B-|").map { gapToPath(box = label, path = edgePath(svg = svg, idPrefix = it)) }
+            check(own <= others.min()) { "label of 'two' is nearer to another path: own=$own others=$others" }
+            assertLabelsClear(svg = svg)
+        }
+
+        test(name = "UML-0030 style PER_ARROW draws every arrow, the own label replaces the name, no cross line") {
+            val svg = render(diagram = perArrowDevices(covering = true, disjoint = false, tabletLabel = "mobile"), sample = "g30-per-arrow")
+            crossLines(svg = svg) shouldBe 0
+            triangles(svg = svg) shouldBe 2
+            count(svg = svg, text = "kind") shouldBe 1
+            count(svg = svg, text = "mobile") shouldBe 1
+            count(svg = svg, text = "{complete, overlapping}") shouldBe 1
+            assertLabelsClear(svg = svg)
+        }
+
+        test(name = "UML-0030 PER_ARROW shows the constraints once and the set name at each arrow") {
+            val svg = render(diagram = perArrowDevices(covering = true, disjoint = true, tabletLabel = null), sample = "g30-per-arrow-2")
+            count(svg = svg, text = "kind") shouldBe 2
+            count(svg = svg, text = "{complete, disjoint}") shouldBe 1
+            triangles(svg = svg) shouldBe 2
+            assertLabelsClear(svg = svg)
+        }
+
+        test(name = "UML-0030 a generalization label outside any set is drawn at its arrow") {
+            val diagram =
+                classDiagram(name = "Free") {
+                    val device = classOf(name = "Device")
+                    val phone = classOf(name = "Phone")
+                    generalization(specific = phone, general = device, label = "is a kind of")
+                }
+            val svg = render(diagram = diagram, sample = "g30-free-label")
+            count(svg = svg, text = "is a kind of") shouldBe 1
+            triangles(svg = svg) shouldBe 1
+            assertLabelsClear(svg = svg)
+        }
+
+        test(name = "UML-0031 constraints text and power type text are shown as written, an empty text hides the line") {
+            val diagram =
+                classDiagram(name = "Text") {
+                    val tree = classOf(name = "Tree")
+                    val oak = classOf(name = "Oak")
+                    val pine = classOf(name = "Pine")
+                    generalizationSet(name = "tree", constraints = "incomplete", powertypeText = "TreeSpecies", sharedTarget = true) {
+                        generalization(specific = oak, general = tree)
+                        generalization(specific = pine, general = tree)
+                    }
+                }
+            val svg = render(diagram = diagram, sample = "g31-text")
+            count(svg = svg, text = "tree:TreeSpecies") shouldBe 1
+            count(svg = svg, text = "{incomplete}") shouldBe 1
+            val hidden =
+                classDiagram(name = "Hidden") {
+                    val tree = classOf(name = "Tree")
+                    val oak = classOf(name = "Oak")
+                    generalizationSet(name = "tree", isCovering = true, constraints = "") { generalization(specific = oak, general = tree) }
+                }
+            render(diagram = hidden, sample = "g31-hidden") shouldNotContain "{complete"
+        }
+
+        test(name = "hostile label text cannot break the drawing") {
+            val diagram =
+                classDiagram(name = "Hostile") {
+                    val device = classOf(name = "Device")
+                    val phone = classOf(name = "Phone")
+                    generalization(specific = phone, general = device, label = "<script>\u0000" + "x".repeat(500))
+                }
+            render(diagram = diagram, sample = "g30-hostile") shouldNotContain "<script>"
         }
     })

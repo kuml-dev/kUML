@@ -1,5 +1,7 @@
 package dev.kuml.uml.dsl
 
+import dev.kuml.core.model.KumlMetaValue
+import dev.kuml.core.model.layout.LayoutMetaKeys
 import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlGeneralization
@@ -23,11 +25,13 @@ import dev.kuml.uml.ids.UmlIds
  *
  * @param specificId Qualified ID of the more specific (child) classifier.
  * @param generalId Qualified ID of the more general (parent) classifier.
+ * @param label Optional text drawn at the arrow; blank text is ignored.
  */
 fun UmlModelScope.generalization(
     specificId: String,
     generalId: String,
     id: String? = null,
+    label: String? = null,
 ): UmlGeneralization {
     val relId =
         id
@@ -36,7 +40,18 @@ fun UmlModelScope.generalization(
                 taken = takenIds,
             )
     takenIds += relId
-    val gen = UmlGeneralization(id = relId, specificId = specificId, generalId = generalId)
+    val gen =
+        UmlGeneralization(
+            id = relId,
+            specificId = specificId,
+            generalId = generalId,
+            metadata =
+                if (label.isNullOrBlank()) {
+                    emptyMap()
+                } else {
+                    mapOf(LayoutMetaKeys.GENERALIZATION_LABEL to KumlMetaValue.Text(label))
+                },
+        )
     addRelationship(gen)
     return gen
 }
@@ -46,7 +61,8 @@ fun UmlModelScope.generalization(
     specific: UmlClassifier,
     general: UmlClassifier,
     id: String? = null,
-): UmlGeneralization = generalization(specificId = specific.id, generalId = general.id, id = id)
+    label: String? = null,
+): UmlGeneralization = generalization(specificId = specific.id, generalId = general.id, id = id, label = label)
 
 // ── Interface Realization ─────────────────────────────────────────────────────
 

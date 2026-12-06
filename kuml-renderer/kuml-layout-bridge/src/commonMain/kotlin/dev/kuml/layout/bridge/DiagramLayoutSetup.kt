@@ -140,11 +140,12 @@ public class DiagramLayoutSetup private constructor(
             val horizontal = direction == LayoutDirection.LeftToRight || direction == LayoutDirection.RightToLeft
             if (diagram.type != DiagramType.CLASS || !horizontal) return 0f
             val names = diagram.elements.filterIsInstance<UmlClassifier>().associate { it.id to it.name }
-            val longest =
+            val setLines =
                 GeneralizationSets
                     .setsOf(diagram.elements)
                     .flatMap { GeneralizationSets.labelLines(set = it, powertypeName = it.powertypeId?.let(names::get)) }
-                    .maxOfOrNull { it.length } ?: return 0f
+            val arrowLabels = GeneralizationSets.generalizationsById(diagram.elements).values.mapNotNull(GeneralizationSets::memberLabel)
+            val longest = (setLines + arrowLabels).maxOfOrNull { it.length } ?: return 0f
             return longest * SET_LABEL_CHAR_PX + SET_LABEL_STEM_PX
         }
 

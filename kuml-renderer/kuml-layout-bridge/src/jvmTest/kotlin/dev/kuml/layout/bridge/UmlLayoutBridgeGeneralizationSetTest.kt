@@ -65,4 +65,25 @@ class UmlLayoutBridgeGeneralizationSetTest :
             hints(d = diagram(first = null, second = null, merge = true)).getValue("inSet").bundleKey shouldBe "gset:A"
             hints(d = diagram(first = false, second = true)).getValue("inSet").bundleKey shouldBe "gset:B"
         }
+
+        test(name = "a per-arrow set never bundles its members, even with mergeEdges or a stray sharedTarget flag") {
+            val perArrow =
+                diagram(first = true, second = null, merge = true).let { d ->
+                    d.copy(
+                        elements =
+                            d.elements.map {
+                                if (it is UmlGeneralizationSet && it.id == "A") {
+                                    it.copy(
+                                        metadata =
+                                            it.metadata + (LayoutMetaKeys.GENERALIZATION_SET_STYLE to KumlMetaValue.Text("perArrow")),
+                                    )
+                                } else {
+                                    it
+                                }
+                            },
+                    )
+                }
+            // "A" no longer shares; "B" follows mergeEdges and now decides.
+            hints(d = perArrow).getValue("inSet").bundleKey shouldBe "gset:B"
+        }
     })
