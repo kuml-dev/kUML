@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance: symbolic multiplicity and unspecified visibility (UML-0026, UML-0032)
+
+- New: symbolic multiplicity bounds (UML-0026). `part(name = "items", type = "Item", multiplicity = "0..k")`, `attribute(..., multiplicity = "n+1")` and `parseMultiplicity("k..*")` draw `[0..k]`, `[n+1]`, `k..*`; `Multiplicity` gets `lowerSymbol` and `upperSymbol`, left out of JSON when unset, so existing models serialize as before. XMI exports a symbolic bound as an `OpaqueExpression` and imports it back. Symbols are not resolved against template parameters and are not validated against them; the AI patch tools stay numeric.
+- New: `Visibility.UNSPECIFIED` draws no visibility mark and no blank (UML-0032); the defaults (attribute and part private, operation public) are unchanged. Code generation emits no modifier for it, XMI leaves the visibility unset and does not read `UNSPECIFIED` back (it returns as public), and `VisibilityFilter` is not evaluated by any renderer.
+- Behaviour change: `parseMultiplicity` accepts any other bound text as a symbol (`"bad"` was an error before); structurally broken specs such as `"a..b..c"`, `"..k"` or symbols with `[ ] { }`, line breaks, control characters or more than 64 characters still throw.
+
 ### UML conformance: template notation (UML-0025, UML-0027, UML-0034)
 
 - New: `templateParameter(name, parameterType = "LiteralInteger", default = "10")` draws `k : LiteralInteger = 10` (UML-0025). `type` stays the constraining classifier (`E > Number`); both together read `k : Integer > Number = 10`.

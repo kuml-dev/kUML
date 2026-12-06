@@ -150,13 +150,14 @@ data class UmlConstraint(
 
 // ── Display formatting (shared by all renderers + size estimation) ────────────
 
-/** UML visibility symbol: `+` public, `-` private, `#` protected, `~` package. */
+/** UML visibility symbol: `+` public, `-` private, `#` protected, `~` package, empty for unspecified. */
 fun Visibility.displaySymbol(): String =
     when (this) {
         Visibility.PUBLIC -> "+"
         Visibility.PRIVATE -> "-"
         Visibility.PROTECTED -> "#"
         Visibility.PACKAGE -> "~"
+        Visibility.UNSPECIFIED -> ""
     }
 
 /**
@@ -178,7 +179,7 @@ fun Visibility.displaySymbol(): String =
  */
 fun UmlProperty.displayLine(showVisibility: Boolean = true): String =
     buildString {
-        if (showVisibility) append(visibility.displaySymbol()).append(' ')
+        if (showVisibility) visibility.displaySymbol().takeIf { it.isNotEmpty() }?.let { append(it).append(' ') }
         if (isDerived) append('/')
         append(name)
         if (type.name.isNotBlank()) append(": ").append(type.name)
@@ -199,7 +200,7 @@ fun UmlOperation.displayLine(
     formatParameter: (UmlParameter) -> String = UmlParameter::displayLine,
 ): String =
     buildString {
-        if (showVisibility) append(visibility.displaySymbol()).append(' ')
+        if (showVisibility) visibility.displaySymbol().takeIf { it.isNotEmpty() }?.let { append(it).append(' ') }
         append(name)
         parameters
             .filter { it.direction != ParameterDirection.RETURN }

@@ -144,8 +144,8 @@ class StructureModelTest :
 
         // ── Visibility ────────────────────────────────────────────────────────────
 
-        test(name = "Visibility has exactly PUBLIC, PRIVATE, PROTECTED, PACKAGE") {
+        test(name = "Visibility has exactly PUBLIC, PRIVATE, PROTECTED, PACKAGE, UNSPECIFIED") {
             Visibility.entries.map { it.name } shouldBe
-                listOf("PUBLIC", "PRIVATE", "PROTECTED", "PACKAGE")
+                listOf("PUBLIC", "PRIVATE", "PROTECTED", "PACKAGE", "UNSPECIFIED")
         }
     })

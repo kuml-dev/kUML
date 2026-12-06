@@ -103,7 +103,7 @@ public class UmlToEmfConverter {
         emfModel: EmfModel,
     ): EmfClass {
         val emfClass = emfModel.createOwnedClass(cls.name, cls.isAbstract)
-        emfClass.visibility = convertVisibility(cls.visibility)
+        applyVisibility(elem = emfClass, vis = cls.visibility)
         cls.attributes.forEach { prop -> convertProperty(prop = prop, owner = emfClass, emfModel = emfModel) }
         cls.operations.forEach { op -> convertOperation(op = op, owner = emfClass, emfModel = emfModel) }
         cls.parts.forEach { part -> convertPart(part = part, owner = emfClass, emfModel = emfModel) }
@@ -159,7 +159,7 @@ public class UmlToEmfConverter {
         emfModel: EmfModel,
     ): EmfInterface {
         val emfInterface = emfModel.createOwnedInterface(iface.name)
-        emfInterface.visibility = convertVisibility(iface.visibility)
+        applyVisibility(elem = emfInterface, vis = iface.visibility)
         iface.attributes.forEach { prop -> convertInterfaceProperty(prop = prop, owner = emfInterface, emfModel = emfModel) }
         iface.operations.forEach { op -> convertInterfaceOperation(op = op, owner = emfInterface, emfModel = emfModel) }
         return emfInterface
@@ -170,10 +170,10 @@ public class UmlToEmfConverter {
         emfModel: EmfModel,
     ): org.eclipse.uml2.uml.Enumeration {
         val emfEnum = emfModel.createOwnedEnumeration(enum.name)
-        emfEnum.visibility = convertVisibility(enum.visibility)
+        applyVisibility(elem = emfEnum, vis = enum.visibility)
         enum.literals.forEach { lit ->
             val emfLit = emfEnum.createOwnedLiteral(lit.name)
-            emfLit.visibility = convertVisibility(lit.visibility)
+            applyVisibility(elem = emfLit, vis = lit.visibility)
         }
         return emfEnum
     }
@@ -219,7 +219,7 @@ public class UmlToEmfConverter {
         emfProp: Property,
         prop: UmlProperty,
     ) {
-        emfProp.visibility = convertVisibility(prop.visibility)
+        applyVisibility(elem = emfProp, vis = prop.visibility)
         applyMultiplicity(elem = emfProp, mult = prop.multiplicity)
         emfProp.setIsStatic(prop.isStatic)
         emfProp.setIsReadOnly(prop.isReadOnly)
@@ -254,7 +254,7 @@ public class UmlToEmfConverter {
         op: UmlOperation,
         emfModel: EmfModel,
     ) {
-        emfOp.visibility = convertVisibility(op.visibility)
+        applyVisibility(elem = emfOp, vis = op.visibility)
         emfOp.setIsAbstract(op.isAbstract)
         emfOp.setIsStatic(op.isStatic)
 
@@ -418,17 +418,44 @@ public class UmlToEmfConverter {
         elem: org.eclipse.uml2.uml.MultiplicityElement,
         mult: Multiplicity,
     ) {
-        elem.setLower(mult.lower)
-        elem.setUpper(mult.upper ?: LiteralUnlimitedNatural.UNLIMITED)
+        // A symbolic bound (UML-0026) is exported as an OpaqueExpression with the symbol as its body; a numeric
+        // bound as before. The placeholders (0 / unbounded) are not exported for a symbolic bound.
+        val lowerSymbol = mult.lowerSymbol
+        if (lowerSymbol != null) {
+            elem.lowerValue = symbolExpression(lowerSymbol)
+        } else {
+            elem.setLower(mult.lower)
+        }
+        val upperSymbol = mult.upperSymbol
+        if (upperSymbol != null) {
+            elem.upperValue = symbolExpression(upperSymbol)
+        } else {
+            elem.setUpper(mult.upper ?: LiteralUnlimitedNatural.UNLIMITED)
+        }
     }
 
-    private fun convertVisibility(vis: Visibility): VisibilityKind =
+    private fun symbolExpression(symbol: String): org.eclipse.uml2.uml.OpaqueExpression {
+        val expression = factory.createOpaqueExpression()
+        expression.bodies.add(symbol)
+        return expression
+    }
+
+    /**
+     * Sets the EMF visibility. [Visibility.UNSPECIFIED] leaves it unset, so the XMI carries no
+     * `visibility` attribute; on re-import EMF reports its default (public), so there is no round trip.
+     */
+    private fun applyVisibility(
+        elem: org.eclipse.uml2.uml.NamedElement,
+        vis: Visibility,
+    ) {
         when (vis) {
-            Visibility.PRIVATE -> VisibilityKind.PRIVATE_LITERAL
-            Visibility.PROTECTED -> VisibilityKind.PROTECTED_LITERAL
-            Visibility.PACKAGE -> VisibilityKind.PACKAGE_LITERAL
-            Visibility.PUBLIC -> VisibilityKind.PUBLIC_LITERAL
+            Visibility.PRIVATE -> elem.visibility = VisibilityKind.PRIVATE_LITERAL
+            Visibility.PROTECTED -> elem.visibility = VisibilityKind.PROTECTED_LITERAL
+            Visibility.PACKAGE -> elem.visibility = VisibilityKind.PACKAGE_LITERAL
+            Visibility.PUBLIC -> elem.visibility = VisibilityKind.PUBLIC_LITERAL
+            Visibility.UNSPECIFIED -> elem.eUnset(org.eclipse.uml2.uml.UMLPackage.Literals.NAMED_ELEMENT__VISIBILITY)
         }
+    }
 
     private fun convertDirection(dir: ParameterDirection): ParameterDirectionKind =
         when (dir) {

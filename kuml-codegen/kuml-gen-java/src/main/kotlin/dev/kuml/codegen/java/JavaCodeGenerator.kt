@@ -193,7 +193,7 @@ public class JavaCodeGenerator : KumlCodeGenerator {
                             multiplicity = dev.kuml.uml.Multiplicity(lower = 1, upper = 1),
                         )} ${it.name}"
                     }
-            sb.appendLine("    $visibility $returnType ${op.name}($params) {")
+            sb.appendLine("    ${if (op.visibility == Visibility.UNSPECIFIED) "" else "$visibility "}$returnType ${op.name}($params) {")
             sb.appendLine("        throw new UnsupportedOperationException(\"Not implemented yet\");")
             sb.appendLine("    }").appendLine()
         }
@@ -264,6 +264,7 @@ public class JavaCodeGenerator : KumlCodeGenerator {
             Visibility.PROTECTED -> "protected"
             Visibility.PRIVATE -> "private"
             Visibility.PACKAGE -> "" // package-private: no modifier
+            Visibility.UNSPECIFIED -> "" // no modifier: effectively package-private in Java
         }
 }
 

@@ -148,7 +148,7 @@ public class EmfProfileConverter {
             Visibility.PRIVATE -> VisibilityKind.PRIVATE_LITERAL
             Visibility.PROTECTED -> VisibilityKind.PROTECTED_LITERAL
             Visibility.PACKAGE -> VisibilityKind.PACKAGE_LITERAL
-            Visibility.PUBLIC -> VisibilityKind.PUBLIC_LITERAL
+            Visibility.PUBLIC, Visibility.UNSPECIFIED -> VisibilityKind.PUBLIC_LITERAL
         }
 
     private fun convertVisibilityFromEmf(vis: VisibilityKind): Visibility =

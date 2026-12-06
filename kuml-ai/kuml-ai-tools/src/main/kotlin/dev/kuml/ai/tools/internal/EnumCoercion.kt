@@ -12,7 +12,7 @@ internal object EnumCoercion {
     /**
      * Parses a visibility string to UML Visibility.
      *
-     * Accepts: "PUBLIC", "PRIVATE", "PROTECTED", "PACKAGE" (case-insensitive).
+     * Accepts: "PUBLIC", "PRIVATE", "PROTECTED", "PACKAGE", "UNSPECIFIED" (case-insensitive).
      * Returns null for blank/null input (callers should use a default).
      * Throws IllegalArgumentException for non-blank invalid values.
      */
@@ -23,8 +23,9 @@ internal object EnumCoercion {
             "PRIVATE", "-" -> Visibility.PRIVATE
             "PROTECTED", "#" -> Visibility.PROTECTED
             "PACKAGE", "~" -> Visibility.PACKAGE
+            "UNSPECIFIED" -> Visibility.UNSPECIFIED
             else -> throw IllegalArgumentException(
-                "Unknown visibility '$s'. Valid values: PUBLIC, PRIVATE, PROTECTED, PACKAGE",
+                "Unknown visibility '$s'. Valid values: PUBLIC, PRIVATE, PROTECTED, PACKAGE, UNSPECIFIED",
             )
         }
     }

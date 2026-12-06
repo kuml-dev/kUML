@@ -352,6 +352,93 @@ fun UmlClassifierScope.attribute(
         id = id,
     )
 
+/**
+ * Overload with the multiplicity as a string (`"0..k"`, `"n+1"`, `"*"`, see [parseMultiplicity]),
+ * type as UmlTypeRef. The multiplicity has no default, so calls without one stay unambiguous.
+ */
+fun UmlClassifierScope.attribute(
+    name: String,
+    type: UmlTypeRef,
+    visibility: Visibility = Visibility.PRIVATE,
+    multiplicity: String,
+    defaultValue: String? = null,
+    isStatic: Boolean = false,
+    isReadOnly: Boolean = false,
+    isDerived: Boolean = false,
+    redefinedProperty: String? = null,
+    id: String? = null,
+): UmlProperty =
+    attribute(
+        name = name,
+        type = type,
+        visibility = visibility,
+        multiplicity = parseMultiplicity(multiplicity),
+        defaultValue = defaultValue,
+        isStatic = isStatic,
+        isReadOnly = isReadOnly,
+        isDerived = isDerived,
+        redefinedProperty = redefinedProperty,
+        id = id,
+    )
+
+/**
+ * Overload with the multiplicity as a string (`"0..k"`, `"n+1"`, `"*"`, see [parseMultiplicity]),
+ * type as String. The multiplicity has no default, so calls without one stay unambiguous.
+ */
+fun UmlClassifierScope.attribute(
+    name: String,
+    type: String,
+    visibility: Visibility = Visibility.PRIVATE,
+    multiplicity: String,
+    defaultValue: String? = null,
+    isStatic: Boolean = false,
+    isReadOnly: Boolean = false,
+    isDerived: Boolean = false,
+    redefinedProperty: String? = null,
+    id: String? = null,
+): UmlProperty =
+    attribute(
+        name = name,
+        type = typeRef(type),
+        visibility = visibility,
+        multiplicity = parseMultiplicity(multiplicity),
+        defaultValue = defaultValue,
+        isStatic = isStatic,
+        isReadOnly = isReadOnly,
+        isDerived = isDerived,
+        redefinedProperty = redefinedProperty,
+        id = id,
+    )
+
+/**
+ * Overload with the multiplicity as a string (`"0..k"`, `"n+1"`, `"*"`, see [parseMultiplicity]),
+ * type as UmlClassifier. The multiplicity has no default, so calls without one stay unambiguous.
+ */
+fun UmlClassifierScope.attribute(
+    name: String,
+    type: UmlClassifier,
+    visibility: Visibility = Visibility.PRIVATE,
+    multiplicity: String,
+    defaultValue: String? = null,
+    isStatic: Boolean = false,
+    isReadOnly: Boolean = false,
+    isDerived: Boolean = false,
+    redefinedProperty: String? = null,
+    id: String? = null,
+): UmlProperty =
+    attribute(
+        name = name,
+        type = typeRef(type),
+        visibility = visibility,
+        multiplicity = parseMultiplicity(multiplicity),
+        defaultValue = defaultValue,
+        isStatic = isStatic,
+        isReadOnly = isReadOnly,
+        isDerived = isDerived,
+        redefinedProperty = redefinedProperty,
+        id = id,
+    )
+
 // ── Block-based attribute() overloads (stereotype support, D1/D2) ─────────────
 
 /**
@@ -449,6 +536,30 @@ fun ClassBuilder.part(
     multiplicity: Multiplicity = Multiplicity(),
     id: String? = null,
 ): UmlPart = part(name = name, type = typeRef(type), multiplicity = multiplicity, id = id)
+
+/** Overload with the multiplicity as a string (`"0..k"`, see [parseMultiplicity]); no default, to stay unambiguous. */
+fun ClassBuilder.part(
+    name: String? = null,
+    type: UmlTypeRef,
+    multiplicity: String,
+    id: String? = null,
+): UmlPart = part(name = name, type = type, multiplicity = parseMultiplicity(multiplicity), id = id)
+
+/** Overload with the multiplicity as a string (`"0..k"`, see [parseMultiplicity]); no default, to stay unambiguous. */
+fun ClassBuilder.part(
+    name: String? = null,
+    type: String,
+    multiplicity: String,
+    id: String? = null,
+): UmlPart = part(name = name, type = typeRef(type), multiplicity = parseMultiplicity(multiplicity), id = id)
+
+/** Overload with the multiplicity as a string (`"0..k"`, see [parseMultiplicity]); no default, to stay unambiguous. */
+fun ClassBuilder.part(
+    name: String? = null,
+    type: UmlClassifier,
+    multiplicity: String,
+    id: String? = null,
+): UmlPart = part(name = name, type = typeRef(type), multiplicity = parseMultiplicity(multiplicity), id = id)
 
 /**
  * Declares that this class extends (inherits from) [generalId].

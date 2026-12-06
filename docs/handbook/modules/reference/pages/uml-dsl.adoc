@@ -490,6 +490,79 @@ redefinition is not resolved or checked, and there is no `subsets` or `union`. `
 export or code generation; XMI import reads substitutions, but not `isDerived`. The AI patch tools have no
 operation for substitutions or the two attribute fields. The script interpreter does not know `substitution`.
 
+=== Unspecified visibility
+
+An attribute or part is private and an operation is public when no `visibility` is given. When the model should say
+nothing at all, use `Visibility.UNSPECIFIED`: the member is drawn without a visibility mark, and without a blank
+where the mark would be, so the names stay aligned with the marked members.
+
+[source,kuml]
+----
+classDiagram(name = "Visibility") {
+    classOf(name = "Account") {
+        attribute(name = "a", type = "Int", visibility = Visibility.PUBLIC)
+        attribute(name = "b", type = "Int", visibility = Visibility.UNSPECIFIED)
+        operation(name = "close") { visibility = Visibility.UNSPECIFIED }
+    }
+}
+----
+
+This draws `+ a: Int`, `b: Int` and `close()`. Without the explicit `visibility` the attribute `b` would still be
+private (`- b: Int`); there is no class or diagram switch to change that default.
+
+*Limits:*
+
+* The default stays private for attributes and parts, public for operations.
+* `VisibilityFilter` in the diagram configuration is not evaluated by any renderer today, so it does not treat
+  `UNSPECIFIED` in any special way; when a filter is added, an unspecified member should be shown only for `ALL`.
+* Code generation emits no modifier: that is effectively public in Kotlin and package-private in Java.
+* XMI export leaves the visibility unset. XMI import never produces `UNSPECIFIED`: the member comes back with the EMF
+  default (public), so there is no round trip for this value.
+* The AI patch tools accept `UNSPECIFIED` as a visibility string; the script interpreter reads
+  `Visibility.UNSPECIFIED` like the other values.
+
+=== Symbolic multiplicity bounds
+
+A bound of a multiplicity can be a symbol instead of a number, for example the template parameter `k` of a
+template class. Write the multiplicity as a string with `parseMultiplicity` or, in `attribute(...)` and `part(...)`,
+directly as `multiplicity = "..."`.
+
+[source,kuml]
+----
+classDiagram(name = "Symbolic") {
+    val item = classOf(name = "Item")
+    val bag = classOf(name = "Bag") {
+        templateParameter(name = "k")
+        part(name = "items", type = "Item", multiplicity = "0..k")
+        attribute(name = "slots", type = "Int", multiplicity = "n+1")
+    }
+    association(source = bag, target = item) {
+        source { multiplicity("1") }
+        target { multiplicity("k..*") }
+    }
+}
+----
+
+The labels are `[0..k]`, `[n+1]` and `k..*`. `"0..k"` has the symbol `k` as upper bound, `"k..*"` as lower bound,
+`"k..m"` has two symbols, and a single symbol such as `"n+1"` is used for both bounds (drawn once). A symbol is
+trimmed, not empty, at most 64 characters, and contains neither `*`, `..`, brackets `[ ] { }` nor control characters;
+a plain number is always a number. The numeric placeholder of a symbolic bound is `0` (lower) or unbounded (upper),
+so code generation treats an upper symbol like `*`: a collection.
+
+Symbols are kept in JSON (`lowerSymbol`, `upperSymbol`, left out when unset, so models without symbols serialize as
+before) and exported to XMI as an `OpaqueExpression` whose body is the symbol; XMI import turns an
+`OpaqueExpression`, `LiteralString` or `Expression` bound into a symbol, and falls back to the numeric default for a
+bound that is not an acceptable symbol.
+
+*Limits:*
+
+* A symbol is not resolved against the template parameters, and an unknown name is not reported. Checking symbols
+  against the template parameters is left to a later wave.
+* The script interpreter supports symbolic bounds at association ends (`multiplicity("0..k")`); it has no `part` and
+  its `attribute` takes no multiplicity (existing limit).
+* The AI patch tools (`UmlPatchOps`) read multiplicities as numbers only.
+* LaTeX draws no parts, so a symbol at a part appears only in SVG.
+
 === Worked example — Order Domain
 
 A larger, fully working class diagram exercising enums, interfaces, abstract

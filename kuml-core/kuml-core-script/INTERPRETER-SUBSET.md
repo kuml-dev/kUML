@@ -62,7 +62,7 @@ to the compiler path (proven by `InterpreterVsCompilerTest` on the unmodified
 | operation body | `parameter`, `returns`; properties `visibility`, `isAbstract`, `isStatic` |
 | association body | `source`, `target`; properties `name`, `aggregation` |
 | association end | `multiplicity(spec = ...)`; properties `role`, `navigable` |
-| enums | `Visibility.{PUBLIC,PRIVATE,PROTECTED,PACKAGE}`, `AggregationKind.{NONE,SHARED,COMPOSITE}` |
+| enums | `Visibility.{PUBLIC,PRIVATE,PROTECTED,PACKAGE,UNSPECIFIED}`, `AggregationKind.{NONE,SHARED,COMPOSITE}` |
 
 ## Explicitly NOT supported (out of scope for this slice)
 

@@ -131,7 +131,7 @@ public class KotlinCodeGenerator : KumlCodeGenerator {
 
         // Class declaration
         if (isDataClass) {
-            sb.append("$visStr $classKeyword ${cls.name}(")
+            sb.append("${visStr.asPrefix()}$classKeyword ${cls.name}(")
             val ctorParams =
                 cls.attributes.joinToString(",\n    ") { prop ->
                     val type = KotlinTypeMapper.toKotlinType(typeRef = prop.type, multiplicity = prop.multiplicity)
@@ -144,7 +144,7 @@ public class KotlinCodeGenerator : KumlCodeGenerator {
                 sb.append("\n$ctorParams\n)")
             }
         } else {
-            sb.append("$visStr $classKeyword ${cls.name}")
+            sb.append("${visStr.asPrefix()}$classKeyword ${cls.name}")
             if (cls.attributes.isNotEmpty()) {
                 sb.append("(\n")
                 cls.attributes.forEach { prop ->
@@ -183,7 +183,7 @@ public class KotlinCodeGenerator : KumlCodeGenerator {
 
         val visStr = iface.visibility.toKotlin()
 
-        sb.append("$visStr interface ${iface.name}")
+        sb.append("${visStr.asPrefix()}interface ${iface.name}")
         if (parents.isNotEmpty()) sb.append(" : ${parents.joinToString(", ")}")
         sb.appendLine(" {")
 
@@ -227,7 +227,7 @@ public class KotlinCodeGenerator : KumlCodeGenerator {
             }
         val abstractMod = if (op.isAbstract) "abstract " else ""
 
-        sb.append("$indent$visStr ${abstractMod}fun ${op.name}($params): $returnType")
+        sb.append("$indent${visStr.asPrefix()}${abstractMod}fun ${op.name}($params): $returnType")
         if (op.isAbstract) {
             sb.appendLine()
         } else {
@@ -250,11 +250,15 @@ public class KotlinCodeGenerator : KumlCodeGenerator {
 
     private fun String.capitalizeFirst(): String = replaceFirstChar { it.uppercase() }
 
+    /** A modifier followed by a space, or nothing for an empty modifier ([Visibility.UNSPECIFIED]). */
+    private fun String.asPrefix(): String = if (isEmpty()) "" else "$this "
+
     private fun Visibility.toKotlin(): String =
         when (this) {
             Visibility.PUBLIC -> "public"
             Visibility.PROTECTED -> "protected"
             Visibility.PRIVATE -> "private"
             Visibility.PACKAGE -> "internal"
+            Visibility.UNSPECIFIED -> "" // no modifier: effectively public in Kotlin
         }
 }

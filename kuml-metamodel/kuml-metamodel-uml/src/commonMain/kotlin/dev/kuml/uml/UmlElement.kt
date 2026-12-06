@@ -36,8 +36,14 @@ sealed interface UmlNamedElement :
 
 // ── Enumerations ──────────────────────────────────────────────────────────────
 
-/** UML visibility modifiers. */
-enum class Visibility { PUBLIC, PRIVATE, PROTECTED, PACKAGE }
+/**
+ * UML visibility modifiers.
+ *
+ * [UNSPECIFIED] means no visibility is given in the model: it draws no visibility mark and the
+ * defaults (attribute and part private, operation public) are unchanged. It is appended last so the
+ * ordinals of the other values stay stable.
+ */
+enum class Visibility { PUBLIC, PRIVATE, PROTECTED, PACKAGE, UNSPECIFIED }
 
 /** UML aggregation kinds for association ends. */
 enum class AggregationKind { NONE, SHARED, COMPOSITE }

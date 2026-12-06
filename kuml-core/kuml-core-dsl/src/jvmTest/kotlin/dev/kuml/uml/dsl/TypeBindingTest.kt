@@ -103,7 +103,8 @@ class TypeBindingTest :
         }
 
         test(name = "parseMultiplicity of invalid format throws") {
-            shouldThrow<IllegalArgumentException> { parseMultiplicity(spec = "bad") }
+            // "bad" is a symbolic bound since UML-0026; a structurally broken spec still throws
+            shouldThrow<IllegalArgumentException> { parseMultiplicity(spec = "a..b..c") }
         }
     })
 

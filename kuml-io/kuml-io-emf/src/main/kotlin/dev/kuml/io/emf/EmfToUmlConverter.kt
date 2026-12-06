@@ -24,6 +24,7 @@ import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
+import dev.kuml.uml.isValidMultiplicitySymbol
 import org.eclipse.emf.ecore.util.EcoreUtil
 import org.eclipse.uml2.uml.Association
 import org.eclipse.uml2.uml.Dependency
@@ -270,10 +271,28 @@ public class EmfToUmlConverter {
     private fun convertTypeRef(type: Type?): UmlTypeRef = UmlTypeRef(name = type?.name ?: "")
 
     private fun convertMultiplicity(elem: org.eclipse.uml2.uml.MultiplicityElement): Multiplicity {
-        val lower = elem.lower
+        val lowerSymbol = symbolOf(elem.lowerValue)
+        val upperSymbol = symbolOf(elem.upperValue)
+        val lower = if (lowerSymbol != null) 0 else elem.lower
         val upperRaw = elem.upper
-        val upper = if (upperRaw == LiteralUnlimitedNatural.UNLIMITED) null else upperRaw
-        return Multiplicity(lower = lower, upper = upper)
+        val upper = if (upperSymbol != null || upperRaw == LiteralUnlimitedNatural.UNLIMITED) null else upperRaw
+        return Multiplicity(lower = lower, upper = upper, lowerSymbol = lowerSymbol, upperSymbol = upperSymbol)
+    }
+
+    /**
+     * The symbol of a non-integer bound (OpaqueExpression, LiteralString, Expression), or `null` for a numeric or
+     * missing bound. A symbol that is not an acceptable multiplicity symbol is dropped, so the bound falls back to
+     * its numeric default instead of failing the import.
+     */
+    private fun symbolOf(value: org.eclipse.uml2.uml.ValueSpecification?): String? {
+        val raw =
+            when (value) {
+                is org.eclipse.uml2.uml.OpaqueExpression -> value.bodies.firstOrNull()
+                is org.eclipse.uml2.uml.LiteralString -> value.value
+                is org.eclipse.uml2.uml.Expression -> value.symbol
+                else -> null
+            }
+        return raw?.trim()?.takeIf { isValidMultiplicitySymbol(it) }
     }
 
     private fun convertDirection(dir: ParameterDirectionKind): ParameterDirection =
