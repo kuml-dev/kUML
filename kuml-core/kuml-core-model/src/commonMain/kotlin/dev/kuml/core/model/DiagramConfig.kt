@@ -1,5 +1,7 @@
 package dev.kuml.core.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /** Type-safe display configuration attached to a [KumlDiagram]. */
@@ -102,12 +104,15 @@ data class SequenceDiagramConfig(
  * @property showSlotCompartment Include the slot/value compartment under the header.
  * @property showNullSlots Render slots whose value is [UmlInstanceValue.Null]. When
  *   `false`, those slots are silently omitted.
+ * @property showSlotTypes Render `name : Type = value` for slots whose type is known; `false` restores `name = value`.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class ObjectDiagramConfig(
     val showClassifierType: Boolean = true,
     val showSlotCompartment: Boolean = true,
     val showNullSlots: Boolean = true,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val showSlotTypes: Boolean = true,
 ) : DiagramConfig
 
 /** Display options for a UML package diagram (V1.1). */

@@ -23,6 +23,7 @@ internal fun renderUmlInstance(
     theme: KumlTheme,
     builder: SvgBuilder,
     instancesById: Map<String, UmlInstanceSpecification> = emptyMap(),
+    showSlotTypes: Boolean = true,
 ) {
     val x = layout.bounds.origin.x
     val y = layout.bounds.origin.y
@@ -83,7 +84,7 @@ internal fun renderUmlInstance(
                     name = "text",
                     attrs = mapOf("class" to "kuml-body", "x" to fmt(bo.thinPx + 4f), "y" to fmt(cy)),
                 ) {
-                    text(UmlInstanceValueFormat.slotText(slot = slot, instancesById = instancesById))
+                    text(UmlInstanceValueFormat.slotText(slot = slot, instancesById = instancesById, showType = showSlotTypes))
                 }
                 cy += 13f
             }

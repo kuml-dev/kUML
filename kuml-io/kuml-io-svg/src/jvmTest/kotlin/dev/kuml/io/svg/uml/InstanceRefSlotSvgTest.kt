@@ -2,6 +2,7 @@ package dev.kuml.io.svg.uml
 
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
+import dev.kuml.core.model.ObjectDiagramConfig
 import dev.kuml.io.svg.KumlSvgRenderer
 import dev.kuml.layout.LayoutEngineId
 import dev.kuml.layout.LayoutResult
@@ -17,6 +18,7 @@ import dev.kuml.uml.UmlInstanceValue
 import dev.kuml.uml.UmlSlot
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.floats.shouldBeGreaterThan
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 
@@ -72,6 +74,58 @@ class InstanceRefSlotSvgTest :
         test("markup characters in an instance name are escaped once") {
             val svg = render(diagram("a<&>b"))
             svg shouldContain "content = a&lt;&amp;&gt;b"
+        }
+
+        fun typedDiagram(
+            type: String,
+            showSlotTypes: Boolean = true,
+        ): KumlDiagram {
+            val holder =
+                UmlInstanceSpecification(
+                    id = "h@Holder",
+                    name = "h",
+                    classifierId = "Holder",
+                    classifierName = "Holder",
+                    slots =
+                        listOf(
+                            UmlSlot(
+                                definingFeatureId = "f",
+                                featureName = "n",
+                                value = UmlInstanceValue.Literal("1"),
+                                featureType = type,
+                            ),
+                        ),
+                )
+            return KumlDiagram(
+                name = "m",
+                type = DiagramType.OBJECT,
+                elements = listOf(holder),
+                config = ObjectDiagramConfig(showSlotTypes = showSlotTypes),
+            )
+        }
+
+        test("UML-0033: the slot type is drawn") {
+            render(typedDiagram("Integer")) shouldContain "n : Integer = 1"
+        }
+
+        test("UML-0033: showSlotTypes = false restores name = value") {
+            val svg = render(typedDiagram("Integer", showSlotTypes = false))
+            svg shouldContain "n = 1"
+            svg shouldNotContain ": Integer"
+        }
+
+        test("UML-0033: markup characters in the type are escaped once") {
+            val svg = render(typedDiagram("List<A&B>"))
+            svg shouldContain "n : List&lt;A&amp;B&gt; = 1"
+            svg shouldNotContain "&amp;lt;"
+            svg shouldNotContain "&amp;amp;"
+        }
+
+        test("UML-0033: the box with a type is wider, and equal without it") {
+            fun width(d: KumlDiagram): Float = UmlContentSizeProvider(diagram = d).sizeOf(elementId = "h@Holder", elementKind = "").width
+            val longType = "A".repeat(40)
+            width(typedDiagram(longType)) shouldBeGreaterThan width(typedDiagram(longType, showSlotTypes = false))
+            width(typedDiagram(longType, showSlotTypes = false)) shouldBe width(typedDiagram(""))
         }
 
         test("the box is measured with the shown name") {

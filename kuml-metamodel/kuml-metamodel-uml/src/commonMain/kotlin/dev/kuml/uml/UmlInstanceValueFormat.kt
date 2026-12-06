@@ -22,11 +22,16 @@ object UmlInstanceValueFormat {
         return out
     }
 
-    /** `feature = value` as drawn in the slot compartment. */
+    /** `feature [: Type] = value` as drawn in the slot compartment; the type is omitted when unknown or [showType] is false. */
     fun slotText(
         slot: UmlSlot,
         instancesById: Map<String, UmlInstanceSpecification>,
-    ): String = "${slot.featureName} = ${valueText(value = slot.value, instancesById = instancesById)}"
+        showType: Boolean = true,
+    ): String {
+        val value = valueText(value = slot.value, instancesById = instancesById)
+        val type = slot.featureType?.takeIf { showType && it.isNotBlank() }
+        return if (type != null) "${slot.featureName} : $type = $value" else "${slot.featureName} = $value"
+    }
 
     /**
      * Right-hand side only. A reference shows the name of the instance, `:Classifier` for an anonymous one,

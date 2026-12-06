@@ -969,6 +969,35 @@ A slot or an instance value can refer to another instance: `value = ref(count)`.
 instance (`size = count`), or `:Classifier` for an anonymous one. A reference to an instance that is not part of the
 diagram shows the raw ID and is reported as `KUML-UML-W001`.
 
+=== Slot types
+
+A slot is drawn as `name : Type = value` when the feature has a known type. The type is taken from the attribute of
+the same name that is declared in the `classifier(...)` block (or from the `UmlProperty` you pass to `slot`) and is
+copied as written, a qualified name such as `domain::Order` included. A slot without a matching attribute is drawn as
+`name = value`. To switch the types off for a diagram, set `showSlotTypes = false` inside `objectDiagram { }`.
+
+[source,kotlin]
+----
+objectDiagram(name = "Typed slots") {
+    val orderClass = classifier(name = "Order") { attribute(name = "total", type = "Decimal") }
+    instanceOf(classifier = orderClass, name = "order42") {
+        slot(feature = "total", value = literal("99.50"))   // total : Decimal = 99.50
+    }
+    // showSlotTypes = false                                   // total = 99.50
+}
+----
+
+Limits of slot types:
+
+* Only the attributes of the classifier itself are searched, inherited attributes are not resolved.
+* There is no explicit type parameter for an ad-hoc slot. Without a matching attribute the type stays out; writing it
+  into the feature name (`feature = "n: Integer"`) remains a workaround.
+* Multiplicity is not shown, the type name is taken verbatim.
+* LaTeX output draws no slots, so it shows no slot types.
+* The script interpreter does not handle instance values, so it does not handle slot types either.
+* JSON written before this option keeps the old drawing until the script is built again.
+* `showNullSlots` is not evaluated by the SVG renderer.
+
 Limits:
 
 * LaTeX/TikZ output shows only the instance name: no instance value and no arrowhead.

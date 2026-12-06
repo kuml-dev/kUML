@@ -259,4 +259,93 @@ class ObjectDiagramBuilderTest :
                 }
             }.message!! shouldContain "extends"
         }
+
+        // UML-0033: slot types derived from the defining attribute.
+        fun slotsOf(block: ObjectDiagramBuilder.() -> UmlClass): List<dev.kuml.uml.UmlSlot> {
+            val diagram = objectDiagram(name = "t") { block() }
+            return diagram.elements
+                .filterIsInstance<UmlInstanceSpecification>()
+                .single()
+                .slots
+        }
+
+        test("UML-0033: slot type comes from the matching attribute") {
+            val slots =
+                slotsOf {
+                    val c = classifier(name = "C") { attribute(name = "n", type = "Integer") }
+                    instanceOf(classifier = c, name = "o") { slot(feature = "n", value = literal(1)) }
+                    c
+                }
+            slots.single().featureType shouldBe "Integer"
+        }
+
+        test("UML-0033: no matching attribute gives no type") {
+            val slots =
+                slotsOf {
+                    val c = classifier(name = "C")
+                    instanceOf(classifier = c, name = "o") { slot(feature = "n", value = literal(1)) }
+                    c
+                }
+            slots.single().featureType shouldBe null
+        }
+
+        test("UML-0033: the name-with-type workaround is not typed twice") {
+            val slots =
+                slotsOf {
+                    val c = classifier(name = "C") { attribute(name = "n", type = "Integer") }
+                    instanceOf(classifier = c, name = "o") { slot(feature = "n: Integer", value = literal(1)) }
+                    c
+                }
+            slots.single().featureType shouldBe null
+        }
+
+        test("UML-0033: a blank type name gives no type") {
+            val slots =
+                slotsOf {
+                    val c = classifier(name = "C") { attribute(name = "n", type = " ") }
+                    instanceOf(classifier = c, name = "o") { slot(feature = "n", value = literal(1)) }
+                    c
+                }
+            slots.single().featureType shouldBe null
+        }
+
+        test("UML-0033: a qualified type name is kept verbatim") {
+            val slots =
+                slotsOf {
+                    val c = classifier(name = "C") { attribute(name = "n", type = "domain::Order") }
+                    instanceOf(classifier = c, name = "o") { slot(feature = "n", value = literal(1)) }
+                    c
+                }
+            slots.single().featureType shouldBe "domain::Order"
+        }
+
+        test("UML-0033: inherited attributes are not resolved") {
+            val slots =
+                slotsOf {
+                    val base = classifier(name = "Base") { attribute(name = "n", type = "Integer") }
+                    val c = classifier(name = "Sub")
+                    instanceOf(classifier = c, name = "o") { slot(feature = "n", value = literal(1)) }
+                    base
+                }
+            slots.single().featureType shouldBe null
+        }
+
+        test("UML-0033: the UmlProperty overload takes the type from the property") {
+            val diagram =
+                objectDiagram(name = "t") {
+                    val c = classifier(name = "C") { attribute(name = "n", type = "Integer") }
+                    instanceOf(classifier = c, name = "o") { slot(feature = c.attributes.single(), value = literal(1)) }
+                }
+            diagram.elements
+                .filterIsInstance<UmlInstanceSpecification>()
+                .single()
+                .slots
+                .single()
+                .featureType shouldBe "Integer"
+        }
+
+        test("UML-0033: showSlotTypes reaches the config") {
+            (objectDiagram(name = "t") { showSlotTypes = false }.config as ObjectDiagramConfig).showSlotTypes shouldBe false
+            (objectDiagram(name = "t") {}.config as ObjectDiagramConfig).showSlotTypes shouldBe true
+        }
     })

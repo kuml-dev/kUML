@@ -78,6 +78,9 @@ public class ObjectDiagramBuilder(
     public var showSlotCompartment: Boolean = true
     public var showNullSlots: Boolean = true
 
+    /** Draw `name : Type = value` for slots whose attribute type is known (default). `false` draws `name = value`. */
+    public var showSlotTypes: Boolean = true
+
     // ── UmlModelScope ─────────────────────────────────────────────────────────
 
     override fun addNamedElement(element: UmlNamedElement) {
@@ -276,6 +279,7 @@ public class ObjectDiagramBuilder(
                     showClassifierType = showClassifierType,
                     showSlotCompartment = showSlotCompartment,
                     showNullSlots = showNullSlots,
+                    showSlotTypes = showSlotTypes,
                 ),
         )
 }
@@ -305,6 +309,9 @@ public class UmlInstanceSpecificationBuilder internal constructor(
      * classifier's attributes — if no match is found, the slot is still
      * recorded with an empty `definingFeatureId` (the renderer falls back to
      * the supplied [feature] string for the label).
+     *
+     * The slot type is derived from the matched attribute (`name : Type = value`). Only the classifier's own attributes
+     * are searched, inherited ones are not resolved; without a match the slot has no type.
      */
     public fun slot(
         feature: String,
@@ -316,10 +323,11 @@ public class UmlInstanceSpecificationBuilder internal constructor(
                 definingFeatureId = definingFeature?.id ?: "",
                 featureName = feature,
                 value = value,
+                featureType = definingFeature?.type?.name?.takeIf { it.isNotBlank() },
             )
     }
 
-    /** Adds a slot for a feature given as a typed [UmlProperty]. */
+    /** Adds a slot for a feature given as a typed [UmlProperty]; the slot type is taken from its type. */
     public fun slot(
         feature: UmlProperty,
         value: UmlInstanceValue,
@@ -329,6 +337,7 @@ public class UmlInstanceSpecificationBuilder internal constructor(
                 definingFeatureId = feature.id,
                 featureName = feature.name,
                 value = value,
+                featureType = feature.type.name.takeIf { it.isNotBlank() },
             )
     }
 

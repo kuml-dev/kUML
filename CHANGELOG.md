@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance: slot types in object diagrams (UML-0033)
+
+- New: a slot is drawn as `name : Type = value` when the defining attribute has a type (UML-0033). The DSL derives the type from the attribute of the same name declared in `classifier(...)`, or from the `UmlProperty` passed to `slot`, and stores it in the new `UmlSlot.featureType`. Opt out per diagram with `showSlotTypes = false`.
+- Behaviour change: instances whose classifier declares a typed attribute of the same name now show `name : Type = value`, and their boxes get wider. Set `showSlotTypes = false` to restore the old drawing. JSON written before this change is unchanged (no `featureType`, so no type is drawn) until the script is built again.
+- API: `UmlSlot.featureType` and `ObjectDiagramConfig.showSlotTypes`, both with defaults and left out of JSON when default; `UmlInstanceValueFormat.slotText(..., showType = true)`.
+- Limits:
+  - Inherited attributes are not resolved; a slot without a matching own attribute has no type.
+  - No explicit type for an ad-hoc slot, no multiplicity; the type name is taken verbatim.
+  - LaTeX draws no slots, and the script interpreter does not handle instance values.
+  - `showNullSlots` is still not evaluated by the SVG renderer.
+
 ### UML conformance: symbolic multiplicity and unspecified visibility (UML-0026, UML-0032)
 
 - New: symbolic multiplicity bounds (UML-0026). `part(name = "items", type = "Item", multiplicity = "0..k")`, `attribute(..., multiplicity = "n+1")` and `parseMultiplicity("k..*")` draw `[0..k]`, `[n+1]`, `k..*`; `Multiplicity` gets `lowerSymbol` and `upperSymbol`, left out of JSON when unset, so existing models serialize as before. XMI exports a symbolic bound as an `OpaqueExpression` and imports it back. Symbols are not resolved against template parameters and are not validated against them; the AI patch tools stay numeric.

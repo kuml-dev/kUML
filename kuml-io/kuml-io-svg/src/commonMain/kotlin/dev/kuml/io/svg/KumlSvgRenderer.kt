@@ -30,6 +30,7 @@ import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
 import dev.kuml.core.model.KumlMetaValue
+import dev.kuml.core.model.ObjectDiagramConfig
 import dev.kuml.core.model.PackageDiagramConfig
 import dev.kuml.core.model.layout.LayoutMetaKeys
 import dev.kuml.erm.model.ErmDiagram
@@ -479,6 +480,8 @@ public object KumlSvgRenderer {
             // Nodes
             // UML-0010: only class diagrams carry the option; every other diagram type keeps the marks.
             val showVisibility = (diagram.config as? ClassDiagramConfig)?.showVisibility ?: true
+            // UML-0033: only object diagrams carry the option; slot types are shown by default.
+            val showSlotTypes = (diagram.config as? ObjectDiagramConfig)?.showSlotTypes ?: true
             // UML-0007: slot values that refer to another instance are drawn with its name.
             val instancesById =
                 dev.kuml.uml.UmlInstanceValueFormat
@@ -529,6 +532,7 @@ public object KumlSvgRenderer {
                             builder = nodesBuilder,
                             showVisibility = showVisibility,
                             instancesById = instancesById,
+                            showSlotTypes = showSlotTypes,
                         )
                     }
                 }

@@ -42,6 +42,49 @@ class UmlInstanceValueFormatTest :
             UmlInstanceValueFormat.slotText(slot = ref("missing"), instancesById = index) shouldBe "content = missing"
         }
 
+        fun typed(
+            value: UmlInstanceValue,
+            type: String?,
+        ) = UmlSlot(definingFeatureId = "f", featureName = "n", value = value, featureType = type)
+
+        test("UML-0033: a typed slot shows name : Type = value") {
+            UmlInstanceValueFormat.slotText(
+                slot = typed(UmlInstanceValue.Literal("1"), "Integer"),
+                instancesById = index,
+            ) shouldBe "n : Integer = 1"
+        }
+
+        test("UML-0033: a typed null slot") {
+            UmlInstanceValueFormat.slotText(
+                slot = typed(UmlInstanceValue.Null, "Integer"),
+                instancesById = index,
+            ) shouldBe "n : Integer = null"
+        }
+
+        test("UML-0033: a typed reference slot") {
+            val slot =
+                UmlSlot(
+                    definingFeatureId = "f",
+                    featureName = "content",
+                    value = UmlInstanceValue.InstanceRef("first@Item"),
+                    featureType = "Item",
+                )
+            UmlInstanceValueFormat.slotText(slot = slot, instancesById = index) shouldBe "content : Item = first"
+        }
+
+        test("UML-0033: showType = false omits the type") {
+            UmlInstanceValueFormat.slotText(
+                slot = typed(UmlInstanceValue.Literal("1"), "Integer"),
+                instancesById = index,
+                showType = false,
+            ) shouldBe "n = 1"
+        }
+
+        test("UML-0033: a blank or missing type is not drawn") {
+            UmlInstanceValueFormat.slotText(slot = typed(UmlInstanceValue.Literal("1"), "  "), instancesById = index) shouldBe "n = 1"
+            UmlInstanceValueFormat.slotText(slot = typed(UmlInstanceValue.Literal("1"), null), instancesById = index) shouldBe "n = 1"
+        }
+
         test("literal and null values are unchanged") {
             UmlInstanceValueFormat.valueText(value = UmlInstanceValue.Literal("42"), instancesById = index) shouldBe "42"
             UmlInstanceValueFormat.valueText(value = UmlInstanceValue.Null, instancesById = index) shouldBe "null"

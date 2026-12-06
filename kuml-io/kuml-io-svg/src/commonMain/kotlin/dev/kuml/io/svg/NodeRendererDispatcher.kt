@@ -117,6 +117,7 @@ internal object NodeRendererDispatcher {
         sysml2Context: dev.kuml.io.svg.sysml2.Sysml2NodeContext? = null,
         showVisibility: Boolean = true,
         instancesById: Map<String, UmlInstanceSpecification> = emptyMap(),
+        showSlotTypes: Boolean = true,
     ) {
         when (element) {
             is UmlClass ->
@@ -143,6 +144,7 @@ internal object NodeRendererDispatcher {
                     theme = theme,
                     builder = builder,
                     instancesById = instancesById,
+                    showSlotTypes = showSlotTypes,
                 )
             is UmlNode -> renderUmlNode(element = element, layout = layout, theme = theme, builder = builder)
             is UmlArtifact -> renderUmlArtifact(element = element, layout = layout, theme = theme, builder = builder)

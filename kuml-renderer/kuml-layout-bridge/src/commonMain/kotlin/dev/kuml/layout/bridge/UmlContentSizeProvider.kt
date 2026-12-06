@@ -2,6 +2,7 @@ package dev.kuml.layout.bridge
 
 import dev.kuml.core.model.ClassDiagramConfig
 import dev.kuml.core.model.KumlDiagram
+import dev.kuml.core.model.ObjectDiagramConfig
 import dev.kuml.layout.LayoutDirection
 import dev.kuml.layout.Size
 import dev.kuml.uml.AppliedStereotype
@@ -117,6 +118,9 @@ public class UmlContentSizeProvider
                 countLabelExtras(elements = view.elements, out = out)
                 out
             }
+
+        /** UML-0033: `showSlotTypes` of the object diagram. Declared before [byId], whose initializer already measures. */
+        private val showSlotTypes: Boolean = (view.config as? ObjectDiagramConfig)?.showSlotTypes ?: true
 
         /** UML-0007: slot references are measured with the instance name they show. Declared before [byId]. */
         private val instancesById: Map<String, UmlInstanceSpecification> by lazy {
@@ -499,7 +503,14 @@ public class UmlContentSizeProvider
                 } else {
                     "${i.name} : ${i.classifierName}"
                 }
-            val slotLines = i.slots.map { UmlInstanceValueFormat.slotText(slot = it, instancesById = instancesById) }
+            val slotLines =
+                i.slots.map {
+                    UmlInstanceValueFormat.slotText(
+                        slot = it,
+                        instancesById = instancesById,
+                        showType = showSlotTypes,
+                    )
+                }
             val specLine = i.specification?.let { UmlInstanceValueFormat.valueText(value = it, instancesById = instancesById) }
             // Instance hat keine Stereotype-Zeile — Header ist nur der unterstrichene
             // Klassifikator-Bezug. Der Instanzwert (falls vorhanden) steht als eigene Zeile darunter.

@@ -23,6 +23,7 @@ import dev.kuml.uml.UmlLink
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlProperty
+import dev.kuml.uml.UmlSlot
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
 import io.kotest.core.spec.style.StringSpec
@@ -453,5 +454,42 @@ class KumlLatexRendererTest :
 
             tex(navigable = true) shouldContain "first"
             tex(navigable = true) shouldBe tex(navigable = false)
+        }
+
+        // UML-0033: LaTeX draws no slots, so a slot type does not appear either.
+        "an object diagram with a typed slot draws no slot text in LaTeX" {
+            val a =
+                UmlInstanceSpecification(
+                    id = "a",
+                    name = "first",
+                    classifierId = "Item",
+                    classifierName = "Item",
+                    slots =
+                        listOf(
+                            UmlSlot(
+                                definingFeatureId = "f",
+                                featureName = "count",
+                                value = UmlInstanceValue.Literal("42"),
+                                featureType = "Integer",
+                            ),
+                        ),
+                )
+            val size = Size(width = 120f, height = 80f)
+            val layout =
+                LayoutResult(
+                    engineId = LayoutEngineId("test"),
+                    seed = 1L,
+                    canvas = Size(width = 200f, height = 100f),
+                    nodes = mapOf(NodeId("a") to NodeLayout(bounds = Rect(origin = Point(x = 0f, y = 0f), size = size))),
+                    edges = emptyMap(),
+                    groups = emptyMap(),
+                )
+            val tex =
+                KumlLatexRenderer.toLatex(
+                    diagram = KumlDiagram(name = "o", type = DiagramType.OBJECT, elements = listOf(a)),
+                    layoutResult = layout,
+                )
+            tex shouldContain "first"
+            tex shouldNotContain "Integer"
         }
     })

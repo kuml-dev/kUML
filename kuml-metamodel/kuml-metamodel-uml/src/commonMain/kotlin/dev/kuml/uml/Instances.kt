@@ -1,6 +1,8 @@
 package dev.kuml.uml
 
 import dev.kuml.core.model.KumlMetaValue
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -55,12 +57,17 @@ data class UmlInstanceSpecification(
  * @property featureName Human-readable feature name (denormalised so the
  *  renderer doesn't have to chase classifier references).
  * @property value The slot value (literal, instance reference, or null).
+ * @property featureType Type name of the defining attribute, determined when the DSL builds the slot. Denormalised like
+ *  [featureName], because `classifier(...)` is not serialised in an object diagram. `null` means no type is known and the
+ *  slot is drawn as `name = value`. Taken verbatim from `UmlTypeRef.name`, qualified names included.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class UmlSlot(
     val definingFeatureId: String,
     val featureName: String,
     val value: UmlInstanceValue,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val featureType: String? = null,
 )
 
 /**
