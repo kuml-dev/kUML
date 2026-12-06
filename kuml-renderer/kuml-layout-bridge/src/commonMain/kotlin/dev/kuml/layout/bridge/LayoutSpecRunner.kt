@@ -333,7 +333,8 @@ public object LayoutSpecRunner {
     }
 
     /**
-     * Nacharbeit 85: the copy of [graph] in which every UML generalisation (`gen::` id) runs general -> specific, so the engine
+     * Nacharbeit 85: the copy of [graph] in which every UML generalisation (`gen::` id) and, since UML-0034, every template
+     * binding (`bind::` id) runs general -> specific, so the engine
      * layers the general class above its specialisations. Other edges (and self-loops) keep their orientation.
      */
     internal fun reverseGeneralizations(graph: LayoutGraph): LayoutGraph {
@@ -367,7 +368,8 @@ public object LayoutSpecRunner {
     }
 
     private fun isGeneralization(edge: LayoutEdge): Boolean =
-        edge.id.value.startsWith(GENERALIZATION_PREFIX) && edge.source.nodeId != edge.target.nodeId
+        (edge.id.value.startsWith(GENERALIZATION_PREFIX) || edge.id.value.startsWith(BINDING_PREFIX)) &&
+            edge.source.nodeId != edge.target.nodeId
 
     private fun reverseRoute(route: EdgeRoute): EdgeRoute =
         when (route) {
@@ -417,6 +419,9 @@ public object LayoutSpecRunner {
     }
 
     private const val GENERALIZATION_PREFIX = "gen::"
+
+    /** UML-0034: a template binding (`bind::` id) is oriented like a generalisation, the template on top. */
+    private const val BINDING_PREFIX = "bind::"
     private const val AUTO_WRAP_THRESHOLD = 6
 
     private fun layoutInner(

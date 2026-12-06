@@ -14,6 +14,7 @@ import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.isBoundName
 import dev.kuml.uml.labelLines
 import dev.kuml.uml.partLabel
 import dev.kuml.uml.templateDisplayName
@@ -117,6 +118,7 @@ public object DescribeTool : McpTool {
             is UmlTemplateBinding -> {
                 sb.appendLine("TemplateBinding: ${element.id}")
                 sb.appendLine("  bound: ${element.boundId}  →  template: ${element.templateId}")
+                if (element.isBoundName()) sb.appendLine("  style: boundName")
                 element.substitutions.forEach { sb.appendLine("  substitution: ${it.formal} -> ${it.actual}") }
             }
             is UmlInterface -> {
@@ -157,7 +159,8 @@ public object DescribeTool : McpTool {
     }
 
     private fun bindingText(binding: UmlTemplateBinding): String =
-        "${binding.boundId} -> ${binding.templateId} ${binding.labelLines().joinToString(" ")} (id: ${binding.id})"
+        "${binding.boundId} -> ${binding.templateId} ${binding.labelLines().joinToString(" ")} (id: ${binding.id})" +
+            if (binding.isBoundName()) " (style: boundName)" else ""
 
     /** One line per classifier-owned association end; nothing when no end carries the flag. */
     private fun appendOwnership(

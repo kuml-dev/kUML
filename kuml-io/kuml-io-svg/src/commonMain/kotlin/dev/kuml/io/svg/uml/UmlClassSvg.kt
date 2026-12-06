@@ -15,6 +15,7 @@ import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPart
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlTemplateParameter
+import dev.kuml.uml.hasRowParts
 
 /**
  * Rendert eine klassen-förmige Box (drei-Sektions-Rechteck) für [UmlClass]
@@ -45,6 +46,7 @@ private fun renderClassBox(
     parts: List<UmlPart> = emptyList(),
     internalConnectors: List<UmlConnector> = emptyList(),
     templateParameters: List<UmlTemplateParameter> = emptyList(),
+    partsInRow: Boolean = false,
 ) {
     val x = layout.bounds.origin.x
     val y = layout.bounds.origin.y
@@ -169,9 +171,16 @@ private fun renderClassBox(
                 name = "line",
                 attrs = mapOf("x1" to "0", "y1" to fmt(cy), "x2" to fmt(w), "y2" to fmt(cy), "class" to "kuml-divider"),
             )
-            val rects = partRects(parts = parts, width = w, top = cy + PART_TOP_GAP)
-            drawParts(parts = parts, rects = rects)
-            drawPartConnectors(connectors = internalConnectors, rects = rects, classWidth = w)
+            if (partsInRow) {
+                // UML-0034
+                val rects = partRowRects(parts = parts, connectors = internalConnectors, width = w, top = cy + PART_TOP_GAP)
+                drawParts(parts = parts, rects = rects)
+                drawPartRowConnectors(parts = parts, connectors = internalConnectors, rects = rects)
+            } else {
+                val rects = partRects(parts = parts, width = w, top = cy + PART_TOP_GAP)
+                drawParts(parts = parts, rects = rects)
+                drawPartConnectors(connectors = internalConnectors, rects = rects, classWidth = w)
+            }
         }
 
         // Template parameter box (UML-0003), last so that it lies on top of the class box.
@@ -200,6 +209,7 @@ internal fun renderUmlClass(
     parts = element.parts,
     internalConnectors = internalConnectors,
     templateParameters = element.templateParameters,
+    partsInRow = element.hasRowParts(),
 )
 
 /**

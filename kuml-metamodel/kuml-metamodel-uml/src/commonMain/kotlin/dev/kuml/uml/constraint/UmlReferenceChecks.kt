@@ -11,6 +11,7 @@ import dev.kuml.uml.UmlInstanceValue
 import dev.kuml.uml.UmlInstanceValueFormat
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.isBoundName
 
 /** Diagnostic codes of the UML reference checks. */
 object UmlFindingCodes {
@@ -24,6 +25,8 @@ object UmlFindingCodes {
     const val DUPLICATE_TEMPLATE_PARAMETER: String = "DUPLICATE_TEMPLATE_PARAMETER"
     const val UNKNOWN_TEMPLATE_PARAMETER: String = "UNKNOWN_TEMPLATE_PARAMETER"
     const val DUPLICATE_TEMPLATE_SUBSTITUTION: String = "DUPLICATE_TEMPLATE_SUBSTITUTION"
+    const val BOUND_NAME_WITHOUT_SUBSTITUTION: String = "BOUND_NAME_WITHOUT_SUBSTITUTION"
+    const val BOUND_NAME_DUPLICATE: String = "BOUND_NAME_DUPLICATE"
 }
 
 /** One finding; [message] names IDs and feature names only, never values or note texts. */
@@ -194,6 +197,38 @@ object UmlReferenceChecks {
         return capped(findings = duplicateParameters, code = UmlFindingCodes.DUPLICATE_TEMPLATE_PARAMETER) +
             capped(findings = duplicateSubstitutions, code = UmlFindingCodes.DUPLICATE_TEMPLATE_SUBSTITUTION) +
             capped(findings = unknownParameters, code = UmlFindingCodes.UNKNOWN_TEMPLATE_PARAMETER)
+    }
+
+    /**
+     * UML-0027: a bound-name binding titles the bound class `Template<T -> Actual>`, so it needs at least one
+     * substitution, and a class can carry only one such title. Both are errors.
+     */
+    fun boundNameProblems(elements: List<KumlElement>): List<UmlReferenceFinding> {
+        val out = mutableListOf<UmlReferenceFinding>()
+        val seenBound = mutableSetOf<String>()
+        for (binding in elements.filterIsInstance<UmlTemplateBinding>().filter { it.isBoundName() }) {
+            if (binding.substitutions.isEmpty()) {
+                out +=
+                    UmlReferenceFinding(
+                        code = UmlFindingCodes.BOUND_NAME_WITHOUT_SUBSTITUTION,
+                        subjectId = binding.id,
+                        message =
+                            "Binding '${binding.id}' uses the bound-name style but has no substitution; " +
+                                "the title needs at least one, e.g. substitutions = listOf(\"T\" to \"Item\").",
+                    )
+            }
+            if (!seenBound.add(binding.boundId)) {
+                out +=
+                    UmlReferenceFinding(
+                        code = UmlFindingCodes.BOUND_NAME_DUPLICATE,
+                        subjectId = binding.id,
+                        message =
+                            "Class '${binding.boundId}' has more than one bound-name binding; " +
+                                "a class has one title, so give the others the arrow style.",
+                    )
+            }
+        }
+        return out
     }
 
     /** The names that occur more than once, each reported once. */

@@ -6,6 +6,20 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance: template notation (UML-0025, UML-0027, UML-0034)
+
+- New: `templateParameter(name, parameterType = "LiteralInteger", default = "10")` draws `k : LiteralInteger = 10` (UML-0025). `type` stays the constraining classifier (`E > Number`); both together read `k : Integer > Number = 10`.
+- New: `templateBinding(..., style = TemplateBindingStyle.BOUND_NAME)` draws no arrow and titles the bound class `Store<T -> Item>`; a template that only serves such bindings is not drawn (UML-0027). `kuml.describe` names the style. The binding stays in the model, JSON and XMI.
+- New: `partsLayout(PartsLayout.ROW)` draws the parts of a class side by side, left to right; neighbours are joined by straight lines with the name above, other connectors are brackets below the row (UML-0034).
+- Behaviour change: a template binding arrow now points upward like a generalization, the template one layer above the bound class (UML-0034), also with the default style. Diagrams with bindings can change their layout.
+- Errors: a bound-name binding without substitution, or a second one for the same class (`BOUND_NAME_WITHOUT_SUBSTITUTION`, `BOUND_NAME_DUPLICATE`); the DSL rejects them when the diagram is built.
+- API: `UmlTemplateParameter.parameterType` (between `name` and `constrainingType`, so construct it with named arguments), `TemplateBindingStyle`, `PartsLayout`, the metadata keys `kuml.layout.templateBindingStyle` and `kuml.layout.partsLayout`. All new parameters have defaults and old JSON loads unchanged.
+- Limits:
+  - The own name of a bound class is not drawn in the bound-name style.
+  - Bindings with their own `id` keep the direction of the model (only `bind::` IDs are turned).
+  - A row of parts does not wrap; LaTeX draws no parts; XMI does not export `parameterType`; the script interpreter supports none of the new options.
+  - Names of brackets sit under their line and can touch a nested bracket.
+
 ### UML conformance: generalization set drawing (UML-0028 to UML-0031)
 
 - New: `generalizationSet(style = GeneralizationSetStyle.PER_ARROW)` draws no cross line and puts the set name at every member arrow, the constraints once at the first (UML-0030). `CROSS_LINE` is the existing look.

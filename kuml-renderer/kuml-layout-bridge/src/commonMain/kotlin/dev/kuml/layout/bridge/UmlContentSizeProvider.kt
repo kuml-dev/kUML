@@ -40,6 +40,7 @@ import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.UmlUseCase
 import dev.kuml.uml.displayLine
+import dev.kuml.uml.hasRowParts
 import dev.kuml.uml.multiplicityLabel
 import dev.kuml.uml.partLabel
 
@@ -81,11 +82,14 @@ public class UmlContentSizeProvider
         diagram: KumlDiagram,
         private val layoutDirection: LayoutDirection = LayoutDirection.TopToBottom,
     ) : SizeProvider {
+        /** UML-0027: a bound-name binding titles the bound class `Template<T -> Actual>`; the width follows that title. */
+        private val view: KumlDiagram = UmlBoundNameView.apply(diagram)
+
         /**
          * UML-0010: `showVisibility` of the class diagram; every other diagram type keeps the marks.
          * MUST be declared before [byId], whose initializer already measures the feature lines.
          */
-        private val showVisibility: Boolean = (diagram.config as? ClassDiagramConfig)?.showVisibility ?: true
+        private val showVisibility: Boolean = (view.config as? ClassDiagramConfig)?.showVisibility ?: true
 
         /**
          * Anzahl ein-/ausgehender Relationship-Kanten pro Knoten-ID. Wird einmal
@@ -98,7 +102,7 @@ public class UmlContentSizeProvider
         private val connectionsById: Map<String, Int> =
             run {
                 val out = mutableMapOf<String, Int>()
-                countConnections(elements = diagram.elements, out = out)
+                countConnections(elements = view.elements, out = out)
                 out
             }
 
@@ -110,19 +114,19 @@ public class UmlContentSizeProvider
         private val labelExtraById: Map<String, Float> =
             run {
                 val out = mutableMapOf<String, Float>()
-                countLabelExtras(elements = diagram.elements, out = out)
+                countLabelExtras(elements = view.elements, out = out)
                 out
             }
 
         /** UML-0007: slot references are measured with the instance name they show. Declared before [byId]. */
         private val instancesById: Map<String, UmlInstanceSpecification> by lazy {
-            UmlInstanceValueFormat.instancesById(diagram.elements)
+            UmlInstanceValueFormat.instancesById(view.elements)
         }
 
         private val byId: Map<String, Size> =
             run {
                 val out = mutableMapOf<String, Size>()
-                collect(elements = diagram.elements, out = out)
+                collect(elements = view.elements, out = out)
                 out
             }
 
@@ -350,6 +354,7 @@ public class UmlContentSizeProvider
             operations: List<UmlOperation>,
             parts: List<UmlPart> = emptyList(),
             templateParameters: List<UmlTemplateParameter> = emptyList(),
+            partsInRow: Boolean = false,
         ): Size {
             // V2.x: stereoLabel() only covered appliedStereotypes (typed, via profiles).
             // Plain `stereotypes: List<String>` (e.g. "metaclass" set by ProfileDiagramBuilder)
@@ -379,9 +384,21 @@ public class UmlContentSizeProvider
             var w = boxWidth(nameLine = name, stereoLine = stereoLine, bodyLines = attrLines + opLines)
             var h = boxHeight(hasStereo = stereoLine.isNotEmpty(), attrs = attributes.size, ops = operations.size)
             if (parts.isNotEmpty()) {
-                w = maxOf(w, parts.maxOf { partWidth(it) } + 2 * PART_SIDE_PAD)
                 val content = boxContentHeight(hasStereo = stereoLine.isNotEmpty(), attrs = attributes.size, ops = operations.size)
-                val stack = parts.size * PART_H + (parts.size - 1) * PART_GAP
+                val stack: Float
+                if (partsInRow) {
+                    // UML-0034: side by side; mirrors `partRowRects` in kuml-io-svg through the shared UmlPartsRowGeometry.
+                    val row =
+                        UmlPartsRowGeometry.layout(
+                            widths = parts.map { partWidth(it) },
+                            spans = UmlPartsRowGeometry.spans(parts = parts, connectors = partConnectors(id = id, parts = parts)),
+                        )
+                    w = maxOf(w, row.contentWidth + 2 * PART_SIDE_PAD)
+                    stack = PART_H + row.bracketDepth
+                } else {
+                    w = maxOf(w, parts.maxOf { partWidth(it) } + 2 * PART_SIDE_PAD)
+                    stack = parts.size * PART_H + (parts.size - 1) * PART_GAP
+                }
                 h = maxOf(DEFAULT_H, content - BOX_BOTTOM_PAD + PART_HEADER_RESERVE + PART_TOP_GAP + stack + PART_BOTTOM_PAD)
             }
             if (templateParameters.isNotEmpty()) {
@@ -411,7 +428,17 @@ public class UmlContentSizeProvider
                 operations = c.operations,
                 parts = c.parts,
                 templateParameters = c.templateParameters,
+                partsInRow = c.hasRowParts(),
             )
+
+        /** The connectors of the diagram that join two parts of the class [id] (UML-0034 row layout). */
+        private fun partConnectors(
+            id: String,
+            parts: List<UmlPart>,
+        ): List<UmlConnector> {
+            val ids = parts.mapTo(mutableSetOf()) { it.id }
+            return view.elements.filterIsInstance<UmlConnector>().filter { it.end1Id in ids && it.end2Id in ids }
+        }
 
         /**
          * Association-class sizing — identical box shape to [classSize] (same

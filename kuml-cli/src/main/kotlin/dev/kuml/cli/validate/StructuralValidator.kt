@@ -65,7 +65,7 @@ internal object StructuralValidator {
         violations += checkDuplicateIds(diagram)
         violations += checkParts(all)
         violations +=
-            UmlReferenceChecks.templateProblems(all).map {
+            (UmlReferenceChecks.templateProblems(all) + UmlReferenceChecks.boundNameProblems(all)).map {
                 StructuralViolation(id = it.code, severity = "error", message = it.message, location = it.subjectId)
             }
         violations += checkCircularInheritance(diagram)

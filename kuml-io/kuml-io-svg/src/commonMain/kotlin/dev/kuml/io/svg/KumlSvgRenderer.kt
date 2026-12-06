@@ -79,6 +79,7 @@ import dev.kuml.layout.bridge.SelfLoopPlacement
 import dev.kuml.layout.bridge.SelfLoopRouter
 import dev.kuml.layout.bridge.SelfLoopSide
 import dev.kuml.layout.bridge.Sysml2LayoutBridge
+import dev.kuml.layout.bridge.UmlBoundNameView
 import dev.kuml.layout.bridge.UmlTemplateGeometry
 import dev.kuml.layout.bridge.erm.ErmChenLayoutBridge
 import dev.kuml.layout.bridge.erm.ErmIdef1xLayoutBridge
@@ -171,6 +172,9 @@ public object KumlSvgRenderer {
         theme: KumlTheme = PlainTheme(),
         options: SvgRenderOptions = SvgRenderOptions.DEFAULT,
     ): String {
+        // UML-0027: bound-name bindings are drawn as the title of the bound class, not as an arrow; same view as the layout.
+        @Suppress("NAME_SHADOWING")
+        val diagram = UmlBoundNameView.apply(diagram)
         // SEQ diagrams have their own renderer-direct path (no edge routing through ELK)
         if (diagram.type == DiagramType.SEQUENCE) {
             return renderUmlSequence(diagram = diagram, layoutResult = layoutResult, theme = theme, options = options)

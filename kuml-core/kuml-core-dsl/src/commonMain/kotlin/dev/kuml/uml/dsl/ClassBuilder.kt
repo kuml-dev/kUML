@@ -3,10 +3,13 @@ package dev.kuml.uml.dsl
 import dev.kuml.core.dsl.KumlDsl
 import dev.kuml.core.dsl.layout.LayoutHintsBuilder
 import dev.kuml.core.dsl.layout.LayoutHintsScope
+import dev.kuml.core.model.KumlMetaValue
+import dev.kuml.core.model.layout.LayoutMetaKeys
 import dev.kuml.profile.KumlStereotypeApplication
 import dev.kuml.profile.UmlMetaclass
 import dev.kuml.uml.AppliedStereotype
 import dev.kuml.uml.Multiplicity
+import dev.kuml.uml.PARTS_LAYOUT_ROW
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlConstraint
@@ -169,18 +172,33 @@ class ClassBuilder internal constructor(
      * ```
      *
      * @param name Parameter name.
-     * @param type Optional constraining type, shown as `name > type`.
+     * @param type Optional constraining classifier, drawn as `name > type`; for the parameter's own
+     *   type use [parameterType] (`name : type`).
      * @param default Optional default, shown as `name = default`.
+     * @param parameterType Optional type of the parameter itself, drawn as `name : parameterType` (UML-0025).
      */
     fun templateParameter(
         name: String,
         type: String? = null,
         default: String? = null,
+        parameterType: String? = null,
     ): UmlTemplateParameter {
-        val parameter = UmlTemplateParameter(name = name, constrainingType = type, default = default)
+        val parameter =
+            UmlTemplateParameter(name = name, parameterType = parameterType, constrainingType = type, default = default)
         templateParameters += parameter
         return parameter
     }
+
+    /**
+     * Chooses how the parts of this class are laid out inside the class box (UML-0034).
+     * [PartsLayout.COLUMN] (default) stacks them; [PartsLayout.ROW] draws them side by side, left to right in
+     * declaration order. Connectors between neighbours become straight lines, others brackets below the row.
+     */
+    fun partsLayout(layout: PartsLayout) {
+        partsLayout = layout
+    }
+
+    private var partsLayout: PartsLayout = PartsLayout.COLUMN
 
     internal fun buildClass(): UmlClass =
         UmlClass(
@@ -192,7 +210,13 @@ class ClassBuilder internal constructor(
             operations = operations.toList(),
             constraints = constraints.toList(),
             stereotypes = stereotypes.toList(),
-            metadata = layoutHintsBuilder.toMetadata(),
+            metadata =
+                layoutHintsBuilder.toMetadata() +
+                    if (partsLayout == PartsLayout.ROW) {
+                        mapOf(LayoutMetaKeys.PARTS_LAYOUT to KumlMetaValue.Text(PARTS_LAYOUT_ROW))
+                    } else {
+                        emptyMap()
+                    },
             appliedStereotypes = stereotypeApplications.toList<AppliedStereotype>(),
             parts = parts.toList(),
             templateParameters = templateParameters.toList(),
@@ -530,4 +554,13 @@ fun UmlModelScope.classOf(
     builder.buildPendingGeneralizations().forEach { addRelationship(it) }
     builder.buildPendingRealizations().forEach { addRelationship(it) }
     return cls
+}
+
+/** How the parts of a class are laid out in its box (UML-0034). */
+enum class PartsLayout {
+    /** Stacked top to bottom (the default). */
+    COLUMN,
+
+    /** Side by side, left to right in declaration order. */
+    ROW,
 }

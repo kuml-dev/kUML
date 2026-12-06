@@ -5,6 +5,7 @@ import dev.kuml.io.svg.fmt2
 import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
+import dev.kuml.layout.bridge.UmlPartsRowGeometry
 import dev.kuml.uml.UmlConnector
 import dev.kuml.uml.UmlPart
 import dev.kuml.uml.partLabel
@@ -46,6 +47,89 @@ internal fun partRects(
     }
     return out
 }
+
+/**
+ * UML-0034: part ID to its rectangle when the parts sit side by side (`partsLayout(PartsLayout.ROW)`): left to right in
+ * declaration order, the whole row centred in [width]. The gaps and the room for brackets come from the shared
+ * [UmlPartsRowGeometry], which the size provider uses too.
+ */
+internal fun partRowRects(
+    parts: List<UmlPart>,
+    connectors: List<UmlConnector>,
+    width: Float,
+    top: Float,
+): Map<String, Rect> {
+    val widths = parts.map { partWidth(it) }
+    val row = UmlPartsRowGeometry.layout(widths = widths, spans = UmlPartsRowGeometry.spans(parts = parts, connectors = connectors))
+    val left = maxOf((width - row.contentWidth) / 2f, 0f)
+    val out = LinkedHashMap<String, Rect>()
+    for ((i, part) in parts.withIndex()) {
+        out[part.id] = Rect(origin = Point(x = left + row.xs[i], y = top), size = Size(width = widths[i], height = PART_H))
+    }
+    return out
+}
+
+/**
+ * UML-0034: connectors of a row of parts. Neighbours get a straight horizontal line from the middle of the right edge to
+ * the middle of the left edge, the name centred above it; all others an orthogonal bracket below the row, the name under
+ * its horizontal line.
+ */
+internal fun SvgBuilder.drawPartRowConnectors(
+    parts: List<UmlPart>,
+    connectors: List<UmlConnector>,
+    rects: Map<String, Rect>,
+) {
+    if (rects.isEmpty()) return
+    val index = parts.withIndex().associate { (i, part) -> part.id to i }
+    var brackets = 0
+    for (connector in connectors.take(UmlPartsRowGeometry.MAX_CONNECTORS)) {
+        val first = index[connector.end1Id] ?: continue
+        val second = index[connector.end2Id] ?: continue
+        if (first == second) continue
+        val left = rects[parts[minOf(first, second)].id] ?: continue
+        val right = rects[parts[maxOf(first, second)].id] ?: continue
+        val points: List<Point>
+        val labelAt: Point
+        if (maxOf(first, second) - minOf(first, second) == 1) {
+            val y = left.origin.y + left.size.height / 2f
+            points = listOf(Point(x = left.origin.x + left.size.width, y = y), Point(x = right.origin.x, y = y))
+            labelAt = Point(x = (points[0].x + points[1].x) / 2f, y = y - UmlPartsRowGeometry.LABEL_PAD)
+        } else {
+            val bottom = left.origin.y + left.size.height
+            val lineY = bottom + UmlPartsRowGeometry.bracketOffset(brackets)
+            brackets++
+            val xa = left.origin.x + left.size.width / 2f
+            val xb = right.origin.x + right.size.width / 2f
+            points = listOf(Point(x = xa, y = bottom), Point(x = xa, y = lineY), Point(x = xb, y = lineY), Point(x = xb, y = bottom))
+            labelAt = Point(x = (xa + xb) / 2f, y = lineY + BRACKET_LABEL_BASELINE)
+        }
+        tag(
+            name = "polyline",
+            attrs =
+                mapOf(
+                    "points" to points.joinToString(" ") { "${fmt2(it.x)},${fmt2(it.y)}" },
+                    "class" to "kuml-connector",
+                    "fill" to "none",
+                ),
+        )
+        val name = connector.name
+        if (!name.isNullOrBlank()) {
+            tag(
+                name = "text",
+                attrs =
+                    mapOf(
+                        "class" to "kuml-connector-label",
+                        "x" to fmt2(labelAt.x),
+                        "y" to fmt2(labelAt.y),
+                        "text-anchor" to "middle",
+                    ),
+            ) { text(name) }
+        }
+    }
+}
+
+/** Baseline of a bracket name under its horizontal line. */
+private const val BRACKET_LABEL_BASELINE = 10f
 
 internal fun SvgBuilder.drawParts(
     parts: List<UmlPart>,

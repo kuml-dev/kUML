@@ -35,6 +35,8 @@ import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
+import dev.kuml.uml.hasRowParts
+import dev.kuml.uml.isBoundName
 import dev.kuml.uml.multiplicityLabel
 
 /**
@@ -238,6 +240,7 @@ public object UmlModelDslPrinter {
         c.attributes.forEach { printAttribute(sb = sb, p = it, indent = "        ") }
         c.operations.forEach { printOperation(sb = sb, o = it, indent = "        ") }
         c.parts.forEach { printPart(sb = sb, part = it, indent = "        ") }
+        if (c.hasRowParts()) sb.appendLine("        partsLayout(PartsLayout.ROW)")
         c.templateParameters.forEach { printTemplateParameter(sb = sb, parameter = it, indent = "        ") }
         c.constraints.forEach { printConstraint(sb = sb, c = it, indent = "        ") }
         printLayoutHints(sb = sb, element = c, indent = "        ")
@@ -517,6 +520,7 @@ public object UmlModelDslPrinter {
         val args = mutableListOf("name = ${quote(parameter.name)}")
         parameter.constrainingType?.let { args += "type = ${quote(it)}" }
         parameter.default?.let { args += "default = ${quote(it)}" }
+        parameter.parameterType?.let { args += "parameterType = ${quote(it)}" }
         sb.appendLine("${indent}templateParameter(${args.joinToString(", ")})")
     }
 
@@ -530,6 +534,7 @@ public object UmlModelDslPrinter {
             args += "substitutions = listOf($pairs)"
         }
         args += "id = ${quote(binding.id)}"
+        if (binding.isBoundName()) args += "style = TemplateBindingStyle.BOUND_NAME"
         sb.appendLine("    templateBinding(${args.joinToString(", ")})")
     }
 

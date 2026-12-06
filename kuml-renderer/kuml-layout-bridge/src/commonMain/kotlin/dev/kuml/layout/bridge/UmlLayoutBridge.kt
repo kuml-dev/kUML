@@ -220,6 +220,9 @@ public object UmlLayoutBridge {
         diagram: KumlDiagram,
         sizeProvider: SizeProvider = UmlContentSizeProvider(diagram = diagram),
     ): LayoutGraph {
+        // UML-0027: bound-name bindings are titles, not edges; a template that only served them is not a node.
+        @Suppress("NAME_SHADOWING")
+        val diagram = UmlBoundNameView.apply(diagram)
         val nodes = mutableListOf<LayoutNode>()
         val edges = mutableListOf<LayoutEdge>()
         val groups = mutableListOf<LayoutGroup>()

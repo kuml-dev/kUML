@@ -386,7 +386,7 @@ classDiagram(name = "Templates") {
 
 Signatures:
 
-* `templateParameter(name: String, type: String? = null, default: String? = null): UmlTemplateParameter`, inside
+* `templateParameter(name: String, type: String? = null, default: String? = null, parameterType: String? = null): UmlTemplateParameter`, inside
   `classOf { }`. A parameter is shown as `name`, `name > type`, `name = default` or `name > type = default`.
 * `templateBinding(boundId: String, templateId: String, substitutions: List<Pair<String, String>> = emptyList(), id: String? = null)`
 * `templateBinding(bound: UmlClassifier, template: UmlClassifier, vararg substitutions: Pair<String, String>, id: String? = null)`
@@ -401,6 +401,60 @@ element through the AI tools does not delete its bindings. The Kuiver renderer d
 not widen the class for it. XMI exports no constraint and no default, drops substitutions it cannot resolve and
 does not import templates. Edges, labels or notes near the top right corner of a template class can run across or
 under the box. Routing around packages considers dependencies only, not bindings.
+
+=== Typed parameters, bound-name style and parts in a row
+
+*Typed parameters (UML-0025).* `templateParameter(name, parameterType = "...")` draws `name : type`; `type` keeps its
+meaning, the constraining classifier drawn `name > type`. Both can be set: `k : Integer > Number = 10`.
+
+[source,kuml]
+----
+classDiagram(name = "Typed") {
+    classOf(name = "Box") {
+        templateParameter(name = "T")
+        templateParameter(name = "k", parameterType = "LiteralInteger", default = "10")
+        templateParameter(name = "E", type = "Number")
+    }
+}
+----
+
+*Bound-name style (UML-0027).* `templateBinding(..., style = TemplateBindingStyle.BOUND_NAME)` draws no arrow and
+titles the bound class `Template<T -> Actual>`; a template that serves only such bindings is not drawn. The own name
+of the bound class is not drawn in this style, so use `ARROW` (the default) when it matters. The model, JSON and XMI
+keep the binding and the real name. The style needs at least one substitution and allows one such binding per
+bound class; both are errors otherwise.
+
+[source,kuml]
+----
+classDiagram(name = "Stores") {
+    val store = classOf(name = "Store") { templateParameter(name = "T") }
+    val itemStore = classOf(name = "ItemStore") { attribute(name = "items", type = "List") }
+    templateBinding(bound = itemStore, template = store, "T" to "Item", style = TemplateBindingStyle.BOUND_NAME)
+}
+----
+
+*Layout (UML-0034).* A binding arrow now points upward like a generalization: the template is drawn one layer above
+the bound class. This applies to bindings with the default ID (`bind::...`); a binding with its own `id` keeps the
+direction of the model. `partsLayout(PartsLayout.ROW)` inside `classOf { }` draws the parts side by side, left to
+right in declaration order, instead of stacked. Connectors between neighbours are straight lines with the name above
+them; the gap grows with the name. Other connectors are brackets below the row.
+
+[source,kuml]
+----
+compositeStructureDiagram(name = "Greenhouse") {
+    lateinit var sensor: UmlPart
+    lateinit var ctrl: UmlPart
+    classOf(name = "Greenhouse") {
+        partsLayout(PartsLayout.ROW)
+        sensor = part(name = "sensor", type = "Hygrometer")
+        ctrl = part(name = "ctrl", type = "Controller")
+    }
+    connectByIds(end1Id = sensor.id, end2Id = ctrl.id, name = "reads")
+}
+----
+
+*Limits:* a row does not wrap, LaTeX draws no parts, XMI does not export `parameterType`, and the script interpreter
+supports none of these options.
 
 === Substitution
 

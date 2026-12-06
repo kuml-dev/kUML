@@ -29,6 +29,12 @@ public object LayoutMetaKeys {
     /** Per generalization set: text after the colon of the first label line instead of the power type name. Text. */
     public const val GENERALIZATION_SET_POWERTYPE_TEXT: String = "kuml.layout.generalizationSetPowertypeText"
 
+    /** Per template binding: `boundName` draws the binding as the bound class's title `Template<T -> Actual>` (UML-0027). Text. */
+    public const val TEMPLATE_BINDING_STYLE: String = "kuml.layout.templateBindingStyle"
+
+    /** Per class: `row` draws the parts side by side instead of stacked (UML-0034). Text. */
+    public const val PARTS_LAYOUT: String = "kuml.layout.partsLayout"
+
     /** Per generalization: a label drawn at the arrow. Text. */
     public const val GENERALIZATION_LABEL: String = "kuml.layout.generalizationLabel"
 }

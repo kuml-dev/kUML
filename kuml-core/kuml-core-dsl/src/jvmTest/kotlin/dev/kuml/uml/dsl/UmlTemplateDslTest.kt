@@ -7,8 +7,11 @@ import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.UmlTemplateSubstitution
+import dev.kuml.uml.displayText
 import dev.kuml.uml.dsl.print.InterpreterUmlModelDslPrinter
 import dev.kuml.uml.dsl.print.UmlModelDslPrinter
+import dev.kuml.uml.hasRowParts
+import dev.kuml.uml.isBoundName
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -66,5 +69,101 @@ class UmlTemplateDslTest :
             printed shouldContain "// TODO: 3 template binding(s) not represented"
             printed shouldNotContain "templateParameter("
             printed shouldNotContain "templateBinding("
+        }
+
+        test("UML-0025: parameterType and type are separate, the printer writes both named") {
+            val d =
+                classDiagram(name = "m") {
+                    classOf(name = "Box") {
+                        templateParameter(name = "k", parameterType = "LiteralInteger", default = "10")
+                        templateParameter(name = "E", type = "Number")
+                        templateParameter(name = "n", type = "Number", parameterType = "Integer", default = "1")
+                    }
+                }
+            val params =
+                d.elements
+                    .filterIsInstance<UmlClass>()
+                    .single()
+                    .templateParameters
+            params[0] shouldBe UmlTemplateParameter(name = "k", parameterType = "LiteralInteger", default = "10")
+            params[1] shouldBe UmlTemplateParameter(name = "E", constrainingType = "Number")
+            params[0].displayText() shouldBe "k : LiteralInteger = 10"
+            params[1].displayText() shouldBe "E > Number"
+            params[2].displayText() shouldBe "n : Integer > Number = 1"
+            val printed = UmlModelDslPrinter.print(d)
+            printed shouldContain "templateParameter(name = \"k\", default = \"10\", parameterType = \"LiteralInteger\")"
+            printed shouldContain "templateParameter(name = \"E\", type = \"Number\")"
+            // Printed text reads back to the same parameters.
+            val reread =
+                classDiagram(name = "m") {
+                    classOf(name = "Box") {
+                        templateParameter(name = "k", default = "10", parameterType = "LiteralInteger")
+                        templateParameter(name = "E", type = "Number")
+                        templateParameter(name = "n", type = "Number", default = "1", parameterType = "Integer")
+                    }
+                }
+            reread.elements
+                .filterIsInstance<UmlClass>()
+                .single()
+                .templateParameters shouldBe params
+        }
+
+        test("UML-0027: the style is metadata, the printer and the default") {
+            val d =
+                classDiagram(name = "m") {
+                    val t = classOf(name = "Store") { templateParameter(name = "T") }
+                    val b = classOf(name = "Item Store")
+                    val c = classOf(name = "Other")
+                    templateBinding(bound = b, template = t, "T" to "Item", style = TemplateBindingStyle.BOUND_NAME)
+                    templateBinding(bound = c, template = t, "T" to "Other")
+                }
+            val bindings = d.elements.filterIsInstance<UmlTemplateBinding>()
+            bindings[0].isBoundName() shouldBe true
+            bindings[0].metadata[dev.kuml.core.model.layout.LayoutMetaKeys.TEMPLATE_BINDING_STYLE] shouldBe
+                dev.kuml.core.model.KumlMetaValue
+                    .Text("boundName")
+            bindings[1].isBoundName() shouldBe false
+            bindings[1].metadata shouldBe emptyMap()
+            val printed = UmlModelDslPrinter.print(d)
+            printed shouldContain "id = \"bind::Item Store-->Store\", style = TemplateBindingStyle.BOUND_NAME)"
+            printed.lines().count { it.contains("TemplateBindingStyle") } shouldBe 1
+        }
+
+        test("UML-0027: a bound-name binding without substitution or a second one for a class is rejected") {
+            shouldThrow<IllegalArgumentException> {
+                classDiagram(name = "m") {
+                    val t = classOf(name = "Store") { templateParameter(name = "T") }
+                    val b = classOf(name = "B")
+                    templateBinding(bound = b, template = t, style = TemplateBindingStyle.BOUND_NAME)
+                }
+            }.message shouldContain "no substitution"
+            shouldThrow<IllegalArgumentException> {
+                classDiagram(name = "m") {
+                    val t = classOf(name = "Store") { templateParameter(name = "T") }
+                    val b = classOf(name = "B")
+                    templateBinding(bound = b, template = t, "T" to "X", style = TemplateBindingStyle.BOUND_NAME)
+                    templateBinding(bound = b, template = t, "T" to "Y", style = TemplateBindingStyle.BOUND_NAME)
+                }
+            }.message shouldContain "more than one bound-name binding"
+        }
+
+        test("UML-0034: partsLayout is metadata only for ROW, and the printer writes it") {
+            val d =
+                classDiagram(name = "m") {
+                    classOf(name = "Row") {
+                        partsLayout(PartsLayout.ROW)
+                        part(name = "a", type = "A")
+                    }
+                    classOf(name = "Col") {
+                        partsLayout(PartsLayout.COLUMN)
+                        part(name = "b", type = "B")
+                    }
+                }
+            val classes = d.elements.filterIsInstance<UmlClass>().associateBy { it.name }
+            classes.getValue("Row").hasRowParts() shouldBe true
+            classes.getValue("Col").hasRowParts() shouldBe false
+            classes.getValue("Col").metadata shouldBe emptyMap()
+            val printed = UmlModelDslPrinter.print(d)
+            printed.lines().count { it.contains("partsLayout(PartsLayout.ROW)") } shouldBe 1
         }
     })

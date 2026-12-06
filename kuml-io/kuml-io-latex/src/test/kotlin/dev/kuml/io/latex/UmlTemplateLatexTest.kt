@@ -63,4 +63,46 @@ class UmlTemplateLatexTest :
             tex shouldContain "\\textless{}E -\\textgreater{} Int\\textgreater{}"
             tex shouldNotContain "A&B}"
         }
+
+        test("UML-0025 and UML-0027: parameter type text and the bound-name title, with no bind arrow") {
+            fun bounds(x: Float) = NodeLayout(bounds = Rect(origin = Point(x = x, y = 10f), size = Size(width = 160f, height = 80f)))
+            val layout =
+                LayoutResult(
+                    engineId = LayoutEngineId("test"),
+                    seed = 1L,
+                    canvas = Size(width = 300f, height = 300f),
+                    nodes = mapOf(NodeId("IntBox") to bounds(10f)),
+                    edges = emptyMap(),
+                    groups = emptyMap(),
+                )
+            val diagram =
+                KumlDiagram(
+                    name = "d",
+                    elements =
+                        listOf(
+                            UmlClass(
+                                id = "Box",
+                                name = "Box",
+                                templateParameters = listOf(UmlTemplateParameter(name = "k", parameterType = "Integer", default = "1")),
+                            ),
+                            UmlClass(id = "IntBox", name = "IntBox"),
+                            UmlTemplateBinding(
+                                id = "b",
+                                boundId = "IntBox",
+                                templateId = "Box",
+                                substitutions = listOf(UmlTemplateSubstitution(formal = "k", actual = "5")),
+                                metadata =
+                                    mapOf(
+                                        dev.kuml.core.model.layout.LayoutMetaKeys.TEMPLATE_BINDING_STYLE to
+                                            dev.kuml.core.model.KumlMetaValue
+                                                .Text("boundName"),
+                                    ),
+                            ),
+                        ),
+                )
+            val tex = KumlLatexRenderer.toLatex(diagram = diagram, layoutResult = layout)
+            tex shouldContain "Box\\textless{}k -\\textgreater{} 5\\textgreater{}"
+            tex shouldNotContain "{IntBox}"
+            tex shouldNotContain "guillemotleft"
+        }
     })

@@ -43,6 +43,7 @@ class UmlTemplateTest :
             (json.decodeFromString(element, plain) as UmlClass).templateParameters.shouldBeEmpty()
             val parameters = json.encodeToString(element, box)
             parameters shouldNotContain "constrainingType"
+            parameters shouldNotContain "parameterType"
             parameters shouldNotContain "\"default\""
             json.decodeFromString(element, parameters) shouldBe box
             val bare = json.encodeToString(element, binding())
@@ -63,6 +64,76 @@ class UmlTemplateTest :
                 "Box<E, K>"
             binding().labelLines() shouldBe listOf("«bind»")
             binding("E", "K").labelLines() shouldBe listOf("«bind»", "<E -> Int, K -> Int>")
+        }
+
+        test("UML-0025: parameterType is drawn as name : type, before the constraint and the default") {
+            UmlTemplateParameter(name = "k", parameterType = "LiteralInteger", default = "10").displayText() shouldBe
+                "k : LiteralInteger = 10"
+            UmlTemplateParameter(name = "E", constrainingType = "Number").displayText() shouldBe "E > Number"
+            UmlTemplateParameter(name = "k", parameterType = "Integer", constrainingType = "Number", default = "10").displayText() shouldBe
+                "k : Integer > Number = 10"
+            UmlTemplateParameter(name = "k", parameterType = " ").displayText() shouldBe "k"
+            // The type sits between the name and the constraining type in the constructor, so named construction is required.
+            UmlTemplateParameter(name = "T").parameterType shouldBe null
+            val typed =
+                UmlClass(id = "B", name = "B", templateParameters = listOf(UmlTemplateParameter(name = "k", parameterType = "Integer")))
+            typed.templateDisplayName() shouldBe "B<k : Integer>"
+            val encoded = json.encodeToString(element, typed)
+            encoded shouldContain "\"parameterType\""
+            json.decodeFromString(element, encoded) shouldBe typed
+        }
+
+        test("UML-0027: bound-name helpers share the substitution text with the edge label") {
+            val plain = binding("E", "K")
+            plain.isBoundName() shouldBe false
+            val titled =
+                plain.copy(
+                    metadata =
+                        mapOf(
+                            dev.kuml.core.model.layout.LayoutMetaKeys.TEMPLATE_BINDING_STYLE to
+                                dev.kuml.core.model.KumlMetaValue
+                                    .Text(TEMPLATE_BINDING_STYLE_BOUND_NAME),
+                        ),
+                )
+            titled.isBoundName() shouldBe true
+            titled.expressionText() shouldBe "<E -> Int, K -> Int>"
+            titled.labelLines()[1] shouldBe titled.expressionText()
+            titled.boundNameTitle(box) shouldBe "Box<E -> Int, K -> Int>"
+        }
+
+        test("UML-0027: a bound-name binding needs a substitution and is unique per bound class") {
+            val style =
+                mapOf(
+                    dev.kuml.core.model.layout.LayoutMetaKeys.TEMPLATE_BINDING_STYLE to
+                        dev.kuml.core.model.KumlMetaValue
+                            .Text(TEMPLATE_BINDING_STYLE_BOUND_NAME),
+                )
+
+            fun titled(
+                id: String,
+                vararg formals: String,
+            ) = binding(*formals).copy(id = id, metadata = style)
+            UmlReferenceChecks.boundNameProblems(listOf(box, titled("a", "E"))).shouldBeEmpty()
+            UmlReferenceChecks.boundNameProblems(listOf(box, titled("a"))).map { it.code } shouldBe
+                listOf(UmlFindingCodes.BOUND_NAME_WITHOUT_SUBSTITUTION)
+            UmlReferenceChecks.boundNameProblems(listOf(box, titled("a", "E"), titled("b", "E"))).map { it.code } shouldBe
+                listOf(UmlFindingCodes.BOUND_NAME_DUPLICATE)
+            // An arrow binding is never a problem.
+            UmlReferenceChecks.boundNameProblems(listOf(box, binding(), binding())).shouldBeEmpty()
+        }
+
+        test("UML-0034: hasRowParts reads the metadata") {
+            UmlClass(id = "C", name = "C").hasRowParts() shouldBe false
+            UmlClass(
+                id = "C",
+                name = "C",
+                metadata =
+                    mapOf(
+                        dev.kuml.core.model.layout.LayoutMetaKeys.PARTS_LAYOUT to
+                            dev.kuml.core.model.KumlMetaValue
+                                .Text(PARTS_LAYOUT_ROW),
+                    ),
+            ).hasRowParts() shouldBe true
         }
 
         test("duplicate parameter is reported once per class and name") {

@@ -39,6 +39,7 @@ import dev.kuml.layout.EdgeRoute
 import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.NodeId
 import dev.kuml.layout.bridge.NoteLayout
+import dev.kuml.layout.bridge.UmlBoundNameView
 import dev.kuml.layout.bridge.note.C4NotePlacement
 import dev.kuml.layout.bridge.note.ErmNotePlacement
 import dev.kuml.layout.bridge.note.NotePlacementMissCollector
@@ -201,6 +202,9 @@ public object KumlLatexRenderer {
         layoutResult: LayoutResult,
         options: LatexRenderOptions = LatexRenderOptions.DEFAULT,
     ): String {
+        // UML-0027: bound-name bindings are drawn as the title of the bound class, not as an arrow; same view as the layout.
+        @Suppress("NAME_SHADOWING")
+        val diagram = UmlBoundNameView.apply(diagram)
         reportUnevaluatedSeqHints(diagram = diagram, layout = layoutResult)
         return renderKuml(
             diagram = diagram,

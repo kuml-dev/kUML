@@ -49,9 +49,10 @@ internal object StructuralPatchChecks {
                     checkDuplicateIds(knownIds = allElementIds, allIds = model.elements.map { it.id } + model.relationships.map { it.id })
                 errors += checkParts(model.elements)
                 errors +=
-                    UmlReferenceChecks
-                        .templateProblems(flattened(model.elements) + model.relationships)
-                        .map { ValidationError(code = it.code, message = it.message, locationHint = it.subjectId) }
+                    (
+                        UmlReferenceChecks.templateProblems(flattened(model.elements) + model.relationships) +
+                            UmlReferenceChecks.boundNameProblems(model.relationships)
+                    ).map { ValidationError(code = it.code, message = it.message, locationHint = it.subjectId) }
                 errors += checkCircularInheritance(model.relationships.filterIsInstance<UmlGeneralization>())
                 val (danglingErrors, danglingWarnings) =
                     checkDanglingReferences(

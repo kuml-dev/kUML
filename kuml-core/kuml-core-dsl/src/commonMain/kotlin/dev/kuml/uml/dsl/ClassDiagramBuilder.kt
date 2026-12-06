@@ -169,6 +169,12 @@ class ClassDiagramBuilder(
     override fun appliedProfiles(): List<KumlProfile> = appliedProfilesList.toList()
 
     fun build(): KumlDiagram {
+        // UML-0027: a bound-name binding without substitution, or a second one for the same class, cannot be drawn.
+        val boundNameProblem =
+            dev.kuml.uml.constraint.UmlReferenceChecks
+                .boundNameProblems(elements)
+                .firstOrNull()
+        require(boundNameProblem == null) { "[$name] ${boundNameProblem?.message}" }
         val allElements = if (attributeTypeEdges) elements + attributeTypeDependencies() else elements.toList()
         val meta: Map<String, KumlMetaValue> =
             buildMap {

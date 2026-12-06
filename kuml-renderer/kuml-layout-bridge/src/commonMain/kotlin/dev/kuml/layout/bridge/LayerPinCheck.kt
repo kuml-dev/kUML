@@ -31,7 +31,7 @@ public object LayerPinCheck {
         val outgoing = HashMap<String, Int>()
         for (edge in graph.edges) {
             // Nacharbeit 85: the engine sees a UML generalisation general -> specific (the general class is drawn first).
-            val flip = edge.id.value.startsWith("gen::")
+            val flip = edge.id.value.startsWith("gen::") || edge.id.value.startsWith("bind::")
             val s = (if (flip) edge.target else edge.source).nodeId.value
             val t = (if (flip) edge.source else edge.target).nodeId.value
             if (s == t || s !in nodeIds || t !in nodeIds) continue

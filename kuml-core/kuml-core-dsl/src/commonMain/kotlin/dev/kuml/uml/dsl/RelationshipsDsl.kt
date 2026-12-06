@@ -2,6 +2,7 @@ package dev.kuml.uml.dsl
 
 import dev.kuml.core.model.KumlMetaValue
 import dev.kuml.core.model.layout.LayoutMetaKeys
+import dev.kuml.uml.TEMPLATE_BINDING_STYLE_BOUND_NAME
 import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlGeneralization
@@ -154,12 +155,16 @@ fun UmlModelScope.dependency(
  * @param templateId Qualified ID of the template class.
  * @param substitutions Pairs of formal parameter name and actual type name.
  * @param id Optional explicit ID override.
+ * @param style [TemplateBindingStyle.ARROW] (default) draws a `«bind»` arrow; [TemplateBindingStyle.BOUND_NAME]
+ *   draws no arrow and titles the bound class `Template<T -> Actual>` instead (UML-0027). It needs substitutions
+ *   and at most one such binding per bound class; the model keeps the binding either way.
  */
 fun UmlModelScope.templateBinding(
     boundId: String,
     templateId: String,
     substitutions: List<Pair<String, String>> = emptyList(),
     id: String? = null,
+    style: TemplateBindingStyle = TemplateBindingStyle.ARROW,
 ): UmlTemplateBinding {
     val bindingId =
         id
@@ -174,6 +179,12 @@ fun UmlModelScope.templateBinding(
             boundId = boundId,
             templateId = templateId,
             substitutions = substitutions.map { UmlTemplateSubstitution(formal = it.first, actual = it.second) },
+            metadata =
+                if (style == TemplateBindingStyle.BOUND_NAME) {
+                    mapOf(LayoutMetaKeys.TEMPLATE_BINDING_STYLE to KumlMetaValue.Text(TEMPLATE_BINDING_STYLE_BOUND_NAME))
+                } else {
+                    emptyMap()
+                },
         )
     addRelationship(binding)
     return binding
@@ -185,7 +196,24 @@ fun UmlModelScope.templateBinding(
     template: UmlClassifier,
     vararg substitutions: Pair<String, String>,
     id: String? = null,
-): UmlTemplateBinding = templateBinding(boundId = bound.id, templateId = template.id, substitutions = substitutions.toList(), id = id)
+    style: TemplateBindingStyle = TemplateBindingStyle.ARROW,
+): UmlTemplateBinding =
+    templateBinding(
+        boundId = bound.id,
+        templateId = template.id,
+        substitutions = substitutions.toList(),
+        id = id,
+        style = style,
+    )
+
+/** How a template binding is drawn (UML-0027). */
+enum class TemplateBindingStyle {
+    /** A dashed `«bind»` arrow from the bound class to the template (the default). */
+    ARROW,
+
+    /** No arrow: the bound class is titled `Template<T -> Actual>`; its own name is not drawn. */
+    BOUND_NAME,
+}
 
 /**
  * Adds a substitution (UML-0017): [clientId] can be used wherever [supplierId] is expected. Drawn as a
