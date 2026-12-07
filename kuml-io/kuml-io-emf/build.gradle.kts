@@ -18,6 +18,9 @@ dependencies {
     // (reflektiv geladen, ausgeliefert in allen JVM-Distributionen, UML-0058) — niemals als
     // `implementation`/`compileOnly`; das experimentelle Native Image lässt es per
     // `-Pkuml.noJvmOnlyIo=true` weg.
+    implementation(libs.kotlin.logging)
+    // kotlin-logging 8.x delegates to SLF4J on the JVM; the facade is not transitive. No backend: library module.
+    implementation(libs.slf4j.api)
     implementation(libs.eclipse.emf.ecore)
     implementation(libs.eclipse.emf.ecore.xmi)
     implementation(libs.eclipse.uml2.uml)

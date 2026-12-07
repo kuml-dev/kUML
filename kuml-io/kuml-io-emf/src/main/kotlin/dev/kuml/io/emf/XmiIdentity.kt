@@ -1,0 +1,102 @@
+package dev.kuml.io.emf
+
+import org.eclipse.emf.ecore.EObject
+import org.eclipse.emf.ecore.xmi.XMLResource
+import org.eclipse.uml2.uml.Association
+import org.eclipse.uml2.uml.Enumeration
+import org.eclipse.uml2.uml.NamedElement
+import org.eclipse.uml2.uml.TemplateParameter
+import org.eclipse.uml2.uml.Type
+import java.util.IdentityHashMap
+import org.eclipse.uml2.uml.Class as EmfClass
+import org.eclipse.uml2.uml.Interface as EmfInterface
+import org.eclipse.uml2.uml.Model as EmfModel
+
+/**
+ * Assigns every imported classifier and association a unique kUML id.
+ *
+ * Preference: the element's `xmi:id`, then its name, then `Name#n` (smallest free counter). The assignment is made
+ * once, up front, in document order, so the result does not depend on the order of later lookups. Ids come from
+ * foreign input and are only ever used as strings.
+ */
+internal class ImportIds(
+    root: EmfModel,
+) {
+    private val ids = IdentityHashMap<EObject, String>()
+    private val used = HashSet<String>()
+    private val counters = HashMap<String, Int>()
+
+    init {
+        val candidates =
+            root
+                .allOwnedElements()
+                .filter { isIdentified(it) }
+        // Pass 1: explicit xmi:ids win over names.
+        for (element in candidates) {
+            val xmiId = xmiIdOf(element)
+            if (xmiId != null && used.add(xmiId)) ids[element] = xmiId
+        }
+        // Pass 2: names, then a counter.
+        for (element in candidates) {
+            if (ids.containsKey(element)) continue
+            val name = (element as? NamedElement)?.name?.takeIf { it.isNotBlank() }
+            ids[element] = if (name != null && used.add(name)) name else nextFree(name ?: "Unnamed")
+        }
+    }
+
+    private fun nextFree(base: String): String {
+        var n = counters.getOrDefault(base, 0)
+        var candidate: String
+        do {
+            n++
+            candidate = "$base#$n"
+        } while (!used.add(candidate))
+        counters[base] = n
+        return candidate
+    }
+
+    private fun xmiIdOf(element: EObject): String? =
+        (element.eResource() as? XMLResource)?.getID(element)?.takeIf { it.isNotBlank() }?.let { XmiIdCodec.decode(it) }
+
+    /** The id of an imported classifier or association; `null` for anything else. */
+    fun idOf(element: EObject?): String? = element?.let { ids[it] }
+
+    /** The id of an imported classifier, otherwise the name of the type (data type, primitive type, external); `null` if unnamed. */
+    fun typeRef(type: Type?): String? = type?.let { ids[it] ?: it.name?.takeIf { n -> n.isNotBlank() } }
+
+    companion object {
+        fun isIdentified(element: EObject): Boolean =
+            when (element) {
+                is EmfClass -> element.owner !is TemplateParameter
+                is EmfInterface, is Enumeration, is Association -> true
+                else -> false
+            }
+    }
+}
+
+/**
+ * Makes a kUML id safe to write as `xmi:id` (EMF neither escapes `<`/`&` there nor tolerates spaces in references).
+ * An id with unsafe characters is written as `kuml~` plus its percent-encoding and decoded again on import;
+ * ids made of `A-Z a-z 0-9 . _ : -` pass through unchanged.
+ */
+internal object XmiIdCodec {
+    private const val PREFIX = "kuml~"
+    private val safe = Regex("[A-Za-z0-9._:\\-#]+")
+
+    fun encode(id: String): String =
+        if (safe.matches(id) && !id.startsWith(PREFIX)) {
+            id
+        } else {
+            PREFIX +
+                java.net.URLEncoder
+                    .encode(id, Charsets.UTF_8)
+                    .replace("+", "%20")
+        }
+
+    fun decode(xmiId: String): String =
+        if (xmiId.startsWith(PREFIX)) {
+            runCatching { java.net.URLDecoder.decode(xmiId.removePrefix(PREFIX), Charsets.UTF_8) }.getOrDefault(xmiId)
+        } else {
+            xmiId
+        }
+}

@@ -23,7 +23,10 @@ kuml export model.kuml.kts --format xmi --output model.uml
 
 Writes a `uml:Model` root element in Eclipse UML2 XMI format. Supported elements:
 Class, Interface, Enumeration, Association, Generalization, InterfaceRealization,
-Dependency.
+Dependency, template signature and template binding.
+Classes, interfaces, enumerations and associations carry their kUML id as `xmi:id`; an id with
+characters outside `A-Z a-z 0-9 . _ : - #` is written as `kuml~` plus its percent-encoding.
+An association is named only if the model names it.
 
 === Import
 
@@ -33,6 +36,17 @@ kuml reverse --format xmi model.uml --output model.kuml.kts
 ----
 
 Reads a `uml:Model` XMI and emits a `classDiagram { ... }` script.
+
+The element id is the `xmi:id`, else the name, else `Name#n` for a repeated or missing name, so
+two classes with the same name stay distinct. Template signatures become `templateParameters`
+of the class and template bindings become bindings with their substitutions. Attributes keep
+`isDerived`. A relationship whose partner is missing in the file is skipped with a warning.
+
+=== Limits
+
+* Not imported or exported: `redefinedProperty`, generalization sets and powertypes, template
+  parameter constraint and default on export, constructor connectors and OMG-conformant XMI.
+* `Visibility.UNSPECIFIED` returns as public; the diagram name is not exported.
 
 === Library API
 

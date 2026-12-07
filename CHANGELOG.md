@@ -6,6 +6,19 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 18: XMI import fidelity (UML-0059, UML-0061, UML-0065, UML-0066)
+
+- Behaviour change: the XMI export now writes a kUML element's id as `xmi:id` for classes, interfaces, enumerations and associations. References are written as ids instead of name paths (`//Shape`). An id with characters outside `A-Z a-z 0-9 . _ : - #` is written as `kuml~` plus its percent-encoding and decoded again on import. The XMI file of an unchanged model therefore differs from earlier versions.
+- Fix: XMI import no longer uses the name as the element id (UML-0059). The id is the `xmi:id` if present, else the name, else `Name#n`, assigned once in document order. Two classes called `Shape` stay two classes and each generalization, realization, substitution, dependency and association end points to its own classifier. Unnamed classes no longer share the empty id. A relationship whose partner is missing or unresolved is skipped with a warning instead of getting an empty id.
+- Fix: associations are imported again (UML-0065). The export named an association with its kUML id (`p1-->s1`), and a name with `::` broke the `memberEnd` references on load, so the import found no association and said nothing. The export now writes only the real name (none for an anonymous association) and the id goes into `xmi:id`. For files written by older versions the import falls back to the owned ends and warns if an association has fewer than two ends.
+- Fix: XMI import reads template signatures and bindings (UML-0061). A template parameter is no longer imported as an extra class (`T`, `k`); it becomes a `templateParameters` entry of the class, with constraining classifier and default if the file has them. Template bindings become `UmlTemplateBinding` with their substitutions.
+- Fix: XMI import reads `isDerived` of attributes (UML-0066).
+- Limits:
+  - The diagram name is not exported; the UML model name in the XMI is the model name (often derived from the file name).
+  - `redefinedProperty` is not exported, and `Visibility.UNSPECIFIED` returns as public.
+  - Not part of this wave: UML-0060, 0062, 0063, 0064, 0067. XMI export writes no template-parameter constraint or default.
+  - Foreign XMI with `xmi:id` values (Enterprise Architect, Papyrus) now yields those values as element ids instead of names.
+
 ### UML conformance wave 17: XMI/profile-uml/ARXML in the shipped JVM distributions (UML-0058)
 
 - Fix: `kuml export --format xmi|profile-uml|arxml`, `kuml import --format xmi|arxml` and `kuml reverse --format arxml` failed with exit code 24 in every shipped distribution. `kuml-io-emf` and `kuml-io-arxml` were only on the test runtime classpath of `kuml-cli`. They are now `runtimeOnly` dependencies, so `installDist`/`distTar`, the `kuml-runtime` zip, the Docker image, the jpackage installers (`.deb`/`.rpm`/`.dmg`/`.msi`) and `kuml-cli-<version>-all.jar` contain them (Eclipse EMF/UML2 and JDOM2). The code still loads them reflectively; there is no compile-time dependency.
@@ -16,7 +29,7 @@ All notable changes to this project are documented here. Format follows
 - Limits:
   - The native image stays without XMI/profile-uml/ARXML (exit code 24). It is experimental and not shipped.
   - The distribution grows by the EMF/UML2/JDOM2 jars; EMF common/ecore are now resolved at 2.46.0/2.43.0 instead of 2.12.0 (conflict resolution against the ELK dependency).
-  - Content errors in the XMI output (UML-0059 to UML-0067) are not part of this wave.
+  - Content errors in the XMI output (UML-0059 to UML-0067) are not part of this wave; wave 18 fixes UML-0059, 0061, 0065 and 0066.
 
 ### UML conformance wave 16: shared-target set labels, untyped attribute modifiers (UML-0029, UML-0039)
 
@@ -102,7 +115,7 @@ All notable changes to this project are documented here. Format follows
 - Limits:
   - Inherited members are not shown with `^`.
   - A redefinition is not resolved or checked; there is no `subsets` or `union`.
-  - `redefinedProperty` is not part of XMI or code generation; XMI import reads substitutions, but not `isDerived`.
+  - `redefinedProperty` is not part of XMI or code generation; XMI import reads substitutions and, since wave 18, `isDerived`.
   - Not every path keeps `*`: XMI import yields `0..*`, and the script interpreter ignores `multiplicity` on attributes.
   - No AI patch operations for substitutions or the new fields.
   - The script interpreter does not know `substitution`.
@@ -140,7 +153,7 @@ All notable changes to this project are documented here. Format follows
   - No AI patch operations, and the AI delete operations do not cascade to bindings.
   - The Kuiver renderer draws no parameter box.
   - LaTeX does not widen the class for the box.
-  - XMI exports no constraint or default, does not import templates, and drops substitutions it cannot resolve.
+  - XMI exports no constraint or default and drops substitutions it cannot resolve; since wave 18 it imports template signatures and bindings.
   - Edges, labels or notes near the top right corner can run across or under the box (edges are painted above the nodes).
   - Routing around packages handles dependencies only.
   - Inside a package, the box can touch the package frame.

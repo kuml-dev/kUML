@@ -21,6 +21,7 @@ import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.Visibility
 import dev.kuml.uml.isUntyped
+import org.eclipse.emf.ecore.EObject
 import org.eclipse.uml2.uml.Classifier
 import org.eclipse.uml2.uml.LiteralUnlimitedNatural
 import org.eclipse.uml2.uml.NamedElement
@@ -31,6 +32,7 @@ import org.eclipse.uml2.uml.Type
 import org.eclipse.uml2.uml.UMLFactory
 import org.eclipse.uml2.uml.UMLPackage
 import org.eclipse.uml2.uml.VisibilityKind
+import java.util.IdentityHashMap
 import org.eclipse.uml2.uml.AggregationKind as EmfAggregationKind
 import org.eclipse.uml2.uml.Class as EmfClass
 import org.eclipse.uml2.uml.Interface as EmfInterface
@@ -46,8 +48,14 @@ import org.eclipse.uml2.uml.Model as EmfModel
 public class UmlToEmfConverter {
     private val factory = UMLFactory.eINSTANCE
 
+    /** The `xmi:id` to write for each exported classifier and association (its kUML id); filled by [convert]. */
+    public val xmiIds: Map<EObject, String> get() = exportedIds
+
+    private val exportedIds = IdentityHashMap<EObject, String>()
+
     public fun convert(model: KumlModel): EmfModel {
         EmfBootstrap.init()
+        exportedIds.clear()
         val emfModel =
             factory.createModel().also { m ->
                 m.name = model.name
@@ -60,13 +68,13 @@ public class UmlToEmfConverter {
 
         // ── Classifier — must come first ────────────────────────────────────────
         diagram.elements.filterIsInstance<UmlClass>().forEach { cls ->
-            elementIndex[cls.id] = convertClass(cls = cls, emfModel = emfModel)
+            elementIndex[cls.id] = convertClass(cls = cls, emfModel = emfModel).also { exportedIds[it] = cls.id }
         }
         diagram.elements.filterIsInstance<UmlInterface>().forEach { iface ->
-            elementIndex[iface.id] = convertInterface(iface = iface, emfModel = emfModel)
+            elementIndex[iface.id] = convertInterface(iface = iface, emfModel = emfModel).also { exportedIds[it] = iface.id }
         }
         diagram.elements.filterIsInstance<UmlEnumeration>().forEach { enum ->
-            elementIndex[enum.id] = convertEnumeration(enum = enum, emfModel = emfModel)
+            elementIndex[enum.id] = convertEnumeration(enum = enum, emfModel = emfModel).also { exportedIds[it] = enum.id }
         }
 
         // ── Relationships — after all classifiers are indexed ──────────────────
@@ -299,13 +307,11 @@ public class UmlToEmfConverter {
         // Use createOwnedAssociation on the package (Model extends Package)
         val emfAssoc =
             emfModel.createOwnedType(
-                assoc.id,
+                assoc.name?.takeIf { it.isNotBlank() },
                 org.eclipse.uml2.uml.UMLPackage.eINSTANCE.association,
             ) as org.eclipse.uml2.uml.Association
-
-        if (assoc.name != null) {
-            emfAssoc.name = assoc.name
-        }
+        // The kUML id travels as xmi:id, not as the name (a name like `a::b` broke the memberEnd references).
+        exportedIds[emfAssoc] = assoc.id
 
         // Create ends one after the other (0, then 1) so that memberEnds keeps the kUML end order.
         val emfEnd0 = createEnd(association = emfAssoc, end = end0, type = type0, opposite = type1)
