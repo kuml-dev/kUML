@@ -17,7 +17,7 @@ import dev.kuml.erm.model.ErmDataType
 internal object UmlErmTypeMapper {
     fun map(umlTypeName: String): ErmDataType =
         when (umlTypeName.trim().lowercase()) {
-            "string", "str", "varchar" -> ErmDataType.Varchar()
+            "", "string", "str", "varchar" -> ErmDataType.Varchar()
             "text", "clob" -> ErmDataType.Text
             "int", "integer" -> ErmDataType.Integer(32)
             "long", "bigint" -> ErmDataType.Integer(64)

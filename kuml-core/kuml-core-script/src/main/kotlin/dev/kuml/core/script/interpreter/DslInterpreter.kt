@@ -495,7 +495,8 @@ internal object DslInterpreter {
     ) {
         val nm = requireStringArg(call = call, named = "name", positionalIndex = 0)
         // `type` may be a String literal OR a reference to an enumOf handle.
-        val typeArg = arg(call = call, named = "type", positionalIndex = 1) ?: throw missingArg(call = call, named = "type")
+        // A missing `type` yields an untyped attribute (UML-0038, empty type reference).
+        val typeArg = arg(call = call, named = "type", positionalIndex = 1)
         val visibility = optVisibilityArg(call = call, named = "visibility") ?: Visibility.PRIVATE
         val default = optStringArg(call = call, named = "defaultValue")
         val isStatic = optBoolArg(call = call, named = "isStatic") ?: false
@@ -503,6 +504,19 @@ internal object DslInterpreter {
         val isDerived = optBoolArg(call = call, named = "isDerived") ?: false
         val redefinedProperty = optStringArg(call = call, named = "redefinedProperty")
 
+        if (typeArg == null) {
+            scope.attribute(
+                name = nm,
+                type = "",
+                visibility = visibility,
+                defaultValue = default,
+                isStatic = isStatic,
+                isReadOnly = isReadOnly,
+                isDerived = isDerived,
+                redefinedProperty = redefinedProperty,
+            )
+            return
+        }
         when (val v = typeArg.value) {
             is DslString ->
                 scope.attribute(

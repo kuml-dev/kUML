@@ -2,6 +2,7 @@ package dev.kuml.codegen.kotlin
 
 import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.UmlTypeRef
+import dev.kuml.uml.isUntyped
 
 internal object KotlinTypeMapper {
     /** Primitive / built-in type mappings from UML names to Kotlin. */
@@ -51,8 +52,12 @@ internal object KotlinTypeMapper {
         typeRef: UmlTypeRef,
         multiplicity: Multiplicity,
     ): String {
-        val base = PRIMITIVES[typeRef.name] ?: typeRef.name.sanitizeClassName()
         val upper = multiplicity.upper
+        if (typeRef.isUntyped) {
+            // Untyped attribute (UML-0038): any value, including null, is allowed.
+            return if (upper == null || upper > 1) "List<Any?>" else "Any?"
+        }
+        val base = PRIMITIVES[typeRef.name] ?: typeRef.name.sanitizeClassName()
         return when {
             upper == null || upper > 1 -> "List<$base>"
             multiplicity.lower == 0 && upper == 1 -> "$base?"
@@ -62,7 +67,11 @@ internal object KotlinTypeMapper {
 
     /** Maps a return type (no multiplicity context — just the name). */
     internal fun toKotlinReturnType(typeRef: UmlTypeRef?): String =
-        if (typeRef == null) "Unit" else (PRIMITIVES[typeRef.name] ?: typeRef.name.sanitizeClassName())
+        when {
+            typeRef == null -> "Unit"
+            typeRef.isUntyped -> "Any?"
+            else -> PRIMITIVES[typeRef.name] ?: typeRef.name.sanitizeClassName()
+        }
 
     private fun String.sanitizeClassName(): String =
         this

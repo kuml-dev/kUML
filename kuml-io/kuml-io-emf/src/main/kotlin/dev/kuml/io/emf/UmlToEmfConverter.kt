@@ -20,6 +20,7 @@ import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.Visibility
+import dev.kuml.uml.isUntyped
 import org.eclipse.uml2.uml.Classifier
 import org.eclipse.uml2.uml.LiteralUnlimitedNatural
 import org.eclipse.uml2.uml.NamedElement
@@ -185,7 +186,8 @@ public class UmlToEmfConverter {
         owner: EmfClass,
         emfModel: EmfModel,
     ): Property {
-        val type = resolveOrCreatePrimitiveType(typeName = prop.type.name, emfModel = emfModel)
+        // Untyped attribute (UML-0038): no PrimitiveType, the UML2 type stays unset.
+        val type = if (prop.type.isUntyped) null else resolveOrCreatePrimitiveType(typeName = prop.type.name, emfModel = emfModel)
         val emfProp = owner.createOwnedAttribute(prop.name, type)
         applyPropertyDetails(emfProp = emfProp, prop = prop)
         return emfProp
@@ -209,7 +211,8 @@ public class UmlToEmfConverter {
         owner: EmfInterface,
         emfModel: EmfModel,
     ): Property {
-        val type = resolveOrCreatePrimitiveType(typeName = prop.type.name, emfModel = emfModel)
+        // Untyped attribute (UML-0038): no PrimitiveType, the UML2 type stays unset.
+        val type = if (prop.type.isUntyped) null else resolveOrCreatePrimitiveType(typeName = prop.type.name, emfModel = emfModel)
         val emfProp = owner.createOwnedAttribute(prop.name, type)
         applyPropertyDetails(emfProp = emfProp, prop = prop)
         return emfProp

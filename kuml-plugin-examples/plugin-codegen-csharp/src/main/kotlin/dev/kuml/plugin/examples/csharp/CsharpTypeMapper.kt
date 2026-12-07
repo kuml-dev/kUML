@@ -18,6 +18,8 @@ public class CsharpTypeMapper(
      */
     public fun mapType(kumlType: String): String =
         when (kumlType.lowercase()) {
+            // Untyped attribute (UML-0038): any value.
+            "" -> "object"
             "string" -> "string"
             "int", "integer" -> "int"
             "long" -> "long"

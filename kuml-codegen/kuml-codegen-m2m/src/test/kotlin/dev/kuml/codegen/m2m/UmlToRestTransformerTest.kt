@@ -236,4 +236,12 @@ class UmlToRestTransformerTest :
             val content = (transformer.transform(source = diagram(c), ctx = ctx) as TransformResult.Success).output[0].content
             content shouldContain """openapi: "3.0.3""""
         }
+
+        test("untyped attribute (UML-0038) maps to type: string") {
+            val c = cls("x", "X", listOf(prop("p-n", "n", "")))
+            val content = (transformer.transform(source = diagram(c), ctx = ctx) as TransformResult.Success).output[0].content
+            content shouldContain "        n:"
+            content shouldContain "          type: string"
+            content shouldNotContain "          format:"
+        }
     })

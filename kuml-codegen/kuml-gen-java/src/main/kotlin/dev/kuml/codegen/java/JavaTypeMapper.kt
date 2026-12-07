@@ -2,6 +2,7 @@ package dev.kuml.codegen.java
 
 import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.UmlTypeRef
+import dev.kuml.uml.isUntyped
 
 /**
  * Mappt UML-Typen auf Java-Typen unter Berücksichtigung der Multiplizität.
@@ -60,6 +61,11 @@ internal object JavaTypeMapper {
         multiplicity: Multiplicity,
     ): String {
         val name = typeRef.name
+        if (typeRef.isUntyped) {
+            // Untyped attribute (UML-0038): java.lang.Object.
+            val u = multiplicity.upper
+            return if (u == null || u > 1) "java.util.List<Object>" else "Object"
+        }
         val primitiveBoxed = PRIMITIVES_BOXED[name]
         val reference = REFERENCE_TYPES[name]
         val upper = multiplicity.upper

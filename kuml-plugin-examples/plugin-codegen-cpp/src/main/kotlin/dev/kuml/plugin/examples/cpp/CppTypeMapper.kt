@@ -16,6 +16,8 @@ public class CppTypeMapper(
      */
     public fun mapType(kumlType: String): String =
         when (kumlType.lowercase()) {
+            // Untyped attribute (UML-0038): any value.
+            "" -> "std::any"
             "string" -> "std::string"
             "int", "integer" -> "int"
             "long" -> "long"
@@ -48,6 +50,7 @@ public class CppTypeMapper(
         val includes = mutableSetOf<String>()
         for (t in typeNames) {
             if (t.contains("std::string")) includes += "<string>"
+            if (t.contains("std::any")) includes += "<any>"
             if (t.contains("std::vector")) includes += "<vector>"
             if (t.contains("std::map")) {
                 includes += "<map>"

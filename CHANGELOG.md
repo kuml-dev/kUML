@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 15: untyped attributes in generators (UML-0038)
+
+- Fix: untyped attributes no longer produce invalid code. Kotlin maps them to `Any?` (`List<Any?>` for upper bound above 1), Java to `Object` (`java.util.List<Object>`), SQL (ERM) to `VARCHAR(255)`. JPA, REST and Exposed already fell back to String/varchar and are now covered by tests. The C++, C# and TypeScript plugin examples map to `std::any`, `object` and `unknown`.
+- Fix: EMF/XMI export no longer creates a primitive type with an empty name for an untyped attribute; the UML2 type stays unset and the import returns an untyped attribute again.
+- Fix: the script interpreter accepts `attribute(name = "n")` without `type`. `describe` output omits the colon for untyped attributes.
+
 ### UML conformance: generalization set labels, bound names, untyped attributes (UML-0029, UML-0035, UML-0036, UML-0037, UML-0038)
 
 - Fix: the label of a set with one member and one path stands 6 px beside its own leg (the first segment seen from the specialist), on the side away from the nearest foreign route, instead of the middle of the route where it could sit between two parallel lines (UML-0029). A vertical leg has the text start (right) or end (left) at the gap. Sets with several members keep their cross-line label.
@@ -16,8 +22,8 @@ All notable changes to this project are documented here. Format follows
 - API: `GeneralizationSets.STYLE_FIRST_ARROW`, `isFirstArrow`, `drawsPerArrow`; `boundNameTitle(template, boundName = "")`; `MAX_BOUND_NAME_CHARS`; `UmlBoundNameView.isBoundTitle`.
 - Limits:
   - The 0029 rule only covers sets with one member; no log message is written when every spot is blocked, the middle spot stays.
-  - Code generators (Kotlin, Java, SQL, JPA, ...) read the empty type name verbatim and emit invalid code (`val n: ,`) for untyped attributes; XMI and EMF export were not checked (the native CLI has no EMF). A nullable type in the metamodel is not part of this wave.
-  - The LaTeX renderer and the script interpreter were not adapted for the new bound-name title; the interpreter supports `FIRST_ARROW` through the shared enum, untyped `attribute(name)` is untested there.
+  - A nullable type in the metamodel is not part of this wave. See the next section for the generators.
+  - The LaTeX renderer and the script interpreter were not adapted for the new bound-name title; the interpreter supports `FIRST_ARROW` through the shared enum.
   - FIRST_ARROW with a member label on the first arrow: the label replaces the set name there.
 
 ### UML conformance: slot types in object diagrams (UML-0033)

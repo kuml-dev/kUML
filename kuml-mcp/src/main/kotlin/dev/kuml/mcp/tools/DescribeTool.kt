@@ -15,6 +15,7 @@ import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.isBoundName
+import dev.kuml.uml.isUntyped
 import dev.kuml.uml.labelLines
 import dev.kuml.uml.partLabel
 import dev.kuml.uml.templateDisplayName
@@ -84,7 +85,7 @@ public object DescribeTool : McpTool {
                     element.attributes.forEach { a ->
                         val staticMark = if (a.isStatic) " [static]" else ""
                         val readOnlyMark = if (a.isReadOnly) " [readOnly]" else ""
-                        sb.appendLine("    - ${a.name}: ${a.type.name}$staticMark$readOnlyMark")
+                        sb.appendLine("    - ${a.name}${if (a.type.isUntyped) "" else ": ${a.type.name}"}$staticMark$readOnlyMark")
                     }
                 }
                 if (element.operations.isNotEmpty()) {
@@ -125,7 +126,7 @@ public object DescribeTool : McpTool {
                 sb.appendLine("Interface: ${element.name} (id: ${element.id})")
                 if (element.attributes.isNotEmpty()) {
                     sb.appendLine("  Attributes:")
-                    element.attributes.forEach { a -> sb.appendLine("    - ${a.name}: ${a.type.name}") }
+                    element.attributes.forEach { a -> sb.appendLine("    - ${a.name}${if (a.type.isUntyped) "" else ": ${a.type.name}"}") }
                 }
                 if (element.operations.isNotEmpty()) {
                     sb.appendLine("  Operations:")

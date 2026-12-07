@@ -33,6 +33,7 @@ import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlProperty
+import dev.kuml.uml.isUntyped
 
 /**
  * Transforms a UML class diagram (PIM) into an [ErmModel] (PSM) — the real
@@ -400,6 +401,8 @@ public class UmlToErmTransformer : KumlTransformer<KumlDiagram, ErmModel> {
                             columnStereo?.stringTag(ErmProfileNames.TAG_ENUM_TYPE)?.takeIf { it.isNotBlank() }
                         ErmDataType.Enum(name = enumDef.name, values = literalNames, externalFqName = externalEnumType)
                     }
+                    // Untyped attribute (UML-0038): no type name, fall back to VARCHAR(255).
+                    attr.type.isUntyped -> ErmDataType.Varchar()
                     else -> UmlErmTypeMapper.map(attr.type.name)
                 }
 

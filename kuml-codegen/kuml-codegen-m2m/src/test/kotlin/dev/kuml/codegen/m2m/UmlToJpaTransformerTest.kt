@@ -303,4 +303,12 @@ class UmlToJpaTransformerTest :
                 postFile.content shouldContain "val comments: List<Comment>"
             }
         }
+
+        test("untyped attribute (UML-0038) falls back to String") {
+            val c = cls("x", "X", listOf(prop("p-n", "n", "")))
+            val content = (transformer.transform(source = diagram(c), ctx = ctx) as TransformResult.Success).output[0].content
+            content shouldContain "val n: String"
+            content shouldNotContain "val n: ,"
+            content shouldNotContain "val n: \n"
+        }
     })

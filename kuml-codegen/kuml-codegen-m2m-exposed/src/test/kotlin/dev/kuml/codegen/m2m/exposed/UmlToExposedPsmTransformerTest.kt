@@ -298,4 +298,13 @@ class UmlToExposedPsmTransformerTest :
             TransformerRegistry.loadFromClasspath()
             TransformerRegistry.get<KumlDiagram, KumlDiagram>("uml-to-exposed-psm") shouldNotBe null
         }
+
+        test("untyped attribute (UML-0038) gets varchar Column") {
+            val c = cls("x", "X", listOf(prop("p-id", "id", "Long"), prop("p-n", "n", "")))
+            val output = (transformer.transform(source = diagram(c), ctx = ctx) as TransformResult.Success).output
+            val cls0 = output.elements.filterIsInstance<UmlClass>().first()
+            val attr = cls0.attributes.first { it.name == "n" }
+            val tag = attr.appliedStereotypes.first().tags["columnType"]
+            tag?.stringOrNull() shouldBe "varchar"
+        }
     })

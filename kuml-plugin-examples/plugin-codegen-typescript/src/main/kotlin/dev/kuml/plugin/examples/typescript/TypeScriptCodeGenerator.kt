@@ -107,6 +107,8 @@ public class TypeScriptCodeGenerator : KumlCodeGenerator {
 
     internal fun mapType(kumlType: String): String =
         when (kumlType.lowercase()) {
+            // Untyped attribute (UML-0038): any value.
+            "" -> "unknown"
             "string", "uuid" -> "string"
             "int", "integer", "long", "short", "byte", "float", "double", "bigdecimal" -> "number"
             "boolean", "bool" -> "boolean"
