@@ -303,7 +303,8 @@ fun UmlClassifierScope.attribute(
 
 /**
  * Overload for an attribute without a type (UML-0038): the type reference is empty ([UNTYPED_TYPE_REF]) and the
- * notation shows `n`, `n = 5` or `n [0..1]` without a colon. Limits: code generators, XMI and EMF export see an
+ * notation shows `n`, `n = 5` or `n [0..1]` without a colon. [isDerived], [isReadOnly], [isStatic] and
+ * [redefinedProperty] work as on the typed overload (UML-0039). Limits: code generators, XMI and EMF export see an
  * empty type name.
  */
 fun UmlClassifierScope.attribute(
@@ -311,6 +312,10 @@ fun UmlClassifierScope.attribute(
     visibility: Visibility = Visibility.PRIVATE,
     multiplicity: Multiplicity = Multiplicity(),
     defaultValue: String? = null,
+    isStatic: Boolean = false,
+    isReadOnly: Boolean = false,
+    isDerived: Boolean = false,
+    redefinedProperty: String? = null,
     id: String? = null,
 ): UmlProperty =
     attribute(
@@ -319,6 +324,10 @@ fun UmlClassifierScope.attribute(
         visibility = visibility,
         multiplicity = multiplicity,
         defaultValue = defaultValue,
+        isStatic = isStatic,
+        isReadOnly = isReadOnly,
+        isDerived = isDerived,
+        redefinedProperty = redefinedProperty,
         id = id,
     )
 
@@ -328,6 +337,10 @@ fun UmlClassifierScope.attribute(
     visibility: Visibility = Visibility.PRIVATE,
     multiplicity: String,
     defaultValue: String? = null,
+    isStatic: Boolean = false,
+    isReadOnly: Boolean = false,
+    isDerived: Boolean = false,
+    redefinedProperty: String? = null,
     id: String? = null,
 ): UmlProperty =
     attribute(
@@ -336,6 +349,10 @@ fun UmlClassifierScope.attribute(
         visibility = visibility,
         multiplicity = parseMultiplicity(multiplicity),
         defaultValue = defaultValue,
+        isStatic = isStatic,
+        isReadOnly = isReadOnly,
+        isDerived = isDerived,
+        redefinedProperty = redefinedProperty,
         id = id,
     )
 

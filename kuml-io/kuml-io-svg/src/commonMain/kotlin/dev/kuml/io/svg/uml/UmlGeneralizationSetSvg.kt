@@ -49,6 +49,9 @@ internal object UmlGeneralizationSetSvg {
     private const val LEG_GAP_PX = 6f
     private const val LEG_STEP_PX = 8f
     private const val LEG_STEPS = 5
+    private const val BELONG_MARGIN_PX = 4f
+    private const val MAX_BELONG_SEGMENTS = 2000
+    private const val MIN_OVERLAP_PX = 1f
     private val ANCHOR_FRACTIONS = listOf(0.5f, 0.35f, 0.65f)
 
     /** Where the text of a label starts: at the left edge, in the middle, or at the right edge of its rectangle. */
@@ -96,6 +99,8 @@ internal object UmlGeneralizationSetSvg {
         val edgeSegments: List<Rect>,
         /** The drawn segments of the member paths of every set, by set ID; a label belongs to the nearest set. */
         val segmentsBySet: Map<String, List<Pair<Point, Point>>> = emptyMap(),
+        /** Like [segmentsBySet], without the pieces a set shares (collinear, overlapping) with another set: stem and bar. */
+        val exclusiveSegmentsBySet: Map<String, List<Pair<Point, Point>>> = emptyMap(),
         val standalone: List<StandaloneLabel> = emptyList(),
     )
 
@@ -157,6 +162,7 @@ internal object UmlGeneralizationSetSvg {
                         .mapNotNull { id -> routes[id]?.polylinePoints() }
                         .flatMap { points -> points.zipWithNext() }
             }
+        val exclusiveSegmentsBySet = exclusiveSegments(segmentsBySet)
         val labelledInPerArrowSets = groups.filter { it.perArrow }.flatMapTo(mutableSetOf()) { it.memberIds }
         val standalone =
             generalizations.values
@@ -172,7 +178,41 @@ internal object UmlGeneralizationSetSvg {
                     Rect(origin = Point(x = min(a.x, b.x), y = min(a.y, b.y)), size = Size(width = abs(a.x - b.x), height = abs(a.y - b.y)))
                 }
             }
-        return SetRenderPlan(groups = groups, edgeSegments = segments, segmentsBySet = segmentsBySet, standalone = standalone)
+        return SetRenderPlan(
+            groups = groups,
+            edgeSegments = segments,
+            segmentsBySet = segmentsBySet,
+            exclusiveSegmentsBySet = exclusiveSegmentsBySet,
+            standalone = standalone,
+        )
+    }
+
+    /** The segments of every set that no other set draws over (stem and bar shared by several sets are dropped). */
+    private fun exclusiveSegments(segmentsBySet: Map<String, List<Pair<Point, Point>>>): Map<String, List<Pair<Point, Point>>> {
+        if (segmentsBySet.size < 2 || segmentsBySet.values.sumOf { it.size } > MAX_BELONG_SEGMENTS) return segmentsBySet
+        return segmentsBySet.mapValues { (setId, own) ->
+            val others = segmentsBySet.filterKeys { it != setId }.values.flatten()
+            own.filter { segment -> others.none { collinearOverlap(a = segment, b = it) } }
+        }
+    }
+
+    /** `true` when [a] and [b] lie on one line (within [SAME_POINT_PX]) and share at least [MIN_OVERLAP_PX] of it. */
+    private fun collinearOverlap(
+        a: Pair<Point, Point>,
+        b: Pair<Point, Point>,
+    ): Boolean {
+        val length = distance(a = a.first, b = a.second)
+        if (length <= 0f) return false
+        val ux = (a.second.x - a.first.x) / length
+        val uy = (a.second.y - a.first.y) / length
+
+        fun along(p: Point): Float = (p.x - a.first.x) * ux + (p.y - a.first.y) * uy
+
+        fun across(p: Point): Float = abs((p.x - a.first.x) * uy - (p.y - a.first.y) * ux)
+        if (across(b.first) > SAME_POINT_PX || across(b.second) > SAME_POINT_PX) return false
+        val low = maxOf(0f, minOf(along(b.first), along(b.second)))
+        val high = minOf(length, maxOf(along(b.first), along(b.second)))
+        return high - low >= MIN_OVERLAP_PX
     }
 
     fun render(
@@ -189,10 +229,57 @@ internal object UmlGeneralizationSetSvg {
         for ((setId, groups) in plan.groups.groupBy { it.set.id }) {
             val belongs = belongsTo(setId = setId, plan = plan)
             builder.tag(name = "g", attrs = mapOf("id" to setId, "class" to "kuml-generalization-set")) {
+                val setBuilder = this
+
+                /** The label(s) at the arrows of [group]; a group with a single path has them at its own leg (UML-0029). */
+                fun placeArrowLabels(group: Group) {
+                    val leg = !group.perArrow && group.paths.size == 1
+                    for ((index, lines) in arrowLabels(group = group, constraintPlaced = constraintPlaced)) {
+                        if (lines.isEmpty() || labels >= MAX_LABELS) continue
+                        labels++
+                        val size = sizeOf(lines)
+                        val spots =
+                            if (leg) {
+                                exclusiveLegSpots(
+                                    path = group.paths[index],
+                                    size = size,
+                                    foreign = foreignSegments(setId = setId, plan = plan),
+                                )
+                            } else {
+                                emptyList()
+                            }
+                        val rect =
+                            choose(
+                                candidates =
+                                    if (spots.isEmpty()) {
+                                        pathCandidates(
+                                            path = group.paths[index],
+                                            size = size,
+                                        )
+                                    } else {
+                                        spots.map { it.rect }
+                                    },
+                                obstacles = obstacles,
+                                avoid = plan.edgeSegments,
+                                canvas = canvas,
+                                belongs = if (spots.isEmpty()) belongs else null,
+                                nodes = nodeRects,
+                                ownFallback = emptyList(),
+                            )
+                        obstacles += rect
+                        val anchor = spots.firstOrNull { it.rect == rect }?.anchor ?: spots.firstOrNull()?.anchor ?: TextAnchor.MIDDLE
+                        drawLabel(lines = lines, rect = rect, theme = theme, builder = setBuilder, anchor = anchor)
+                    }
+                }
                 for (group in groups) {
                     val stops = if (group.shared || group.perArrow) emptyList() else group.paths.map(::crossStop)
                     val crossLine = !group.shared && !group.perArrow && hasCrossLine(stops)
-                    if (group.shared || crossLine) {
+                    if (group.shared && group.paths.size == 1) {
+                        // A single member under a shared head: the head is drawn, the label stands at the own leg, not at
+                        // the head, where the stem is the stem of every set on this general classifier (UML-0029).
+                        drawSharedHead(group = group, theme = theme, builder = this)
+                        placeArrowLabels(group = group)
+                    } else if (group.shared || crossLine) {
                         val candidates =
                             if (group.shared) {
                                 drawSharedHead(group = group, theme = theme, builder = this)
@@ -201,56 +288,22 @@ internal object UmlGeneralizationSetSvg {
                             }
                         if (group.labelLines.isEmpty() || labels >= MAX_LABELS) continue
                         labels++
+                        val size = sizeOf(group.labelLines)
                         val rect =
                             choose(
-                                candidates = candidates(sizeOf(group.labelLines)),
+                                candidates = candidates(size),
                                 obstacles = obstacles,
                                 avoid = plan.edgeSegments,
                                 canvas = canvas,
                                 belongs = belongs,
                                 nodes = nodeRects,
+                                ownFallback = group.paths.flatMap { pathCandidates(path = it, size = size) },
                             )
                         obstacles += rect
                         drawLabel(lines = group.labelLines, rect = rect, theme = theme, builder = this)
                     } else {
                         // Per arrow, or too few paths for a cross line: the label sits on the arrow itself.
-                        // A set with one member and one path (UML-0029): the label stands at its own leg.
-                        val exclusive = !group.perArrow && group.paths.size == 1 && groups.size == 1
-                        for ((index, lines) in arrowLabels(group = group, constraintPlaced = constraintPlaced)) {
-                            if (lines.isEmpty() || labels >= MAX_LABELS) continue
-                            labels++
-                            val size = sizeOf(lines)
-                            val spots =
-                                if (exclusive) {
-                                    exclusiveLegSpots(
-                                        path = group.paths[index],
-                                        size = size,
-                                        foreign = foreignSegments(setId = setId, plan = plan),
-                                    )
-                                } else {
-                                    emptyList()
-                                }
-                            val rect =
-                                choose(
-                                    candidates =
-                                        if (spots.isEmpty()) {
-                                            pathCandidates(
-                                                path = group.paths[index],
-                                                size = size,
-                                            )
-                                        } else {
-                                            spots.map { it.rect }
-                                        },
-                                    obstacles = obstacles,
-                                    avoid = plan.edgeSegments,
-                                    canvas = canvas,
-                                    belongs = if (spots.isEmpty()) belongs else null,
-                                    nodes = nodeRects,
-                                )
-                            obstacles += rect
-                            val anchor = spots.firstOrNull { it.rect == rect }?.anchor ?: spots.firstOrNull()?.anchor ?: TextAnchor.MIDDLE
-                            drawLabel(lines = lines, rect = rect, theme = theme, builder = this, anchor = anchor)
-                        }
+                        placeArrowLabels(group = group)
                     }
                 }
             }
@@ -269,6 +322,7 @@ internal object UmlGeneralizationSetSvg {
                             canvas = canvas,
                             belongs = null,
                             nodes = nodeRects,
+                            ownFallback = emptyList(),
                         )
                     obstacles += rect
                     drawLabel(lines = lines, rect = rect, theme = theme, builder = this)
@@ -379,16 +433,12 @@ internal object UmlGeneralizationSetSvg {
         plan: SetRenderPlan,
     ): ((Rect) -> Boolean)? {
         if (plan.segmentsBySet.size < 2) return null
-        val own = plan.segmentsBySet[setId].orEmpty()
-        val others =
-            plan.segmentsBySet
-                .filterKeys { it != setId }
-                .values
-                .flatten()
+        val own = plan.exclusiveSegmentsBySet[setId].orEmpty().ifEmpty { plan.segmentsBySet[setId].orEmpty() }
+        val others = foreignSegments(setId = setId, plan = plan)
         if (own.isEmpty() || others.isEmpty()) return null
         return { rect ->
             val centre = Point(x = rect.origin.x + rect.size.width / 2f, y = rect.origin.y + rect.size.height / 2f)
-            nearest(point = centre, segments = own) <= nearest(point = centre, segments = others)
+            nearest(point = centre, segments = own) + BELONG_MARGIN_PX < nearest(point = centre, segments = others)
         }
     }
 
@@ -463,7 +513,7 @@ internal object UmlGeneralizationSetSvg {
         val fork = forkPoint(paths = group.paths)
         val length = distance(a = before, b = tip)
         val back = Point(x = (before.x - tip.x) / length, y = (before.y - tip.y) / length)
-        val base = Point(x = tip.x + back.x * PortEdgeClamp.ARROW_LEN_PX, y = tip.y + back.y * PortEdgeClamp.ARROW_LEN_PX)
+        val base = headBase(path = first) ?: tip
         val vertical = abs(back.y) >= abs(back.x)
         return { size ->
             val w = size.width
@@ -493,8 +543,21 @@ internal object UmlGeneralizationSetSvg {
         }
     }
 
+    /** The base of the arrowhead at the start (tip) of [path]; `null` for a path without length. */
+    private fun headBase(path: List<Point>): Point? {
+        val tip = path.firstOrNull() ?: return null
+        val before = path.firstOrNull { distance(a = it, b = tip) > SAME_POINT_PX } ?: return null
+        val length = distance(a = before, b = tip)
+        return Point(
+            x = tip.x + (before.x - tip.x) / length * PortEdgeClamp.ARROW_LEN_PX,
+            y = tip.y + (before.y - tip.y) / length * PortEdgeClamp.ARROW_LEN_PX,
+        )
+    }
+
     /** The last point all [paths] (tip first) have in common. */
     private fun forkPoint(paths: List<List<Point>>): Point {
+        // One path has no other path to part from: the fork is the base of the head, never the specialist's end.
+        if (paths.size < 2) return headBase(path = paths.first()) ?: paths.first().first()
         var current = paths.first().first()
         val index = IntArray(paths.size) { 1 }
         repeat(MAX_FORK_SEGMENTS) {
@@ -608,6 +671,7 @@ internal object UmlGeneralizationSetSvg {
         canvas: Rect,
         belongs: ((Rect) -> Boolean)?,
         nodes: List<Rect>,
+        ownFallback: List<Rect> = emptyList(),
     ): Rect {
         val free =
             candidates.filter { candidate ->
@@ -616,6 +680,12 @@ internal object UmlGeneralizationSetSvg {
         val own = if (belongs == null) free else free.filter(belongs)
         own.firstOrNull { candidate -> avoid.none { overlaps(a = candidate, b = it) } }?.let { return it }
         own.firstOrNull()?.let { return it }
+        if (belongs != null && ownFallback.isNotEmpty()) {
+            // No spot that is clearly the set's own: try the spots at its own paths before a spot that may stand for another set.
+            val spots = ownFallback.filter { inside(rect = it, canvas = canvas) && obstacles.none { o -> overlaps(a = it, b = o) } }
+            spots.firstOrNull { candidate -> avoid.none { overlaps(a = candidate, b = it) } }?.let { return it }
+            spots.firstOrNull()?.let { return it }
+        }
         if (belongs != null) {
             // No free spot of its own: stay on the own path, even if the spot touches other labels, but not a box.
             candidates

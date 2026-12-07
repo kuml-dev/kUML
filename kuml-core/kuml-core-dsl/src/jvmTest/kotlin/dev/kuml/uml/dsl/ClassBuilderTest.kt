@@ -1,12 +1,15 @@
 package dev.kuml.uml.dsl
 
+import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.UNTYPED_TYPE_REF
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
+import dev.kuml.uml.displayLine
 import dev.kuml.uml.isUntyped
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
@@ -275,6 +278,36 @@ class ClassBuilderTest :
             byName.getValue("k").type.isUntyped shouldBe true
             byName.getValue("t").type.isUntyped shouldBe false
             UNTYPED_TYPE_REF.isUntyped shouldBe true
+        }
+
+        test(name = "UML-0039 an untyped attribute can be derived, read-only, static and redefining") {
+            val cls =
+                umlModel(name = "M") {
+                    classOf(name = "Rect") {
+                        attribute(name = "width", isDerived = true)
+                        attribute(name = "id", redefinedProperty = "name")
+                        attribute(name = "key", isReadOnly = true, isStatic = true)
+                        attribute(name = "n", multiplicity = "0..1", isDerived = true)
+                        attribute(name = "m", multiplicity = Multiplicity(lower = 0, upper = 1), isReadOnly = true)
+                    }
+                }.elements.filterIsInstance<UmlClass>().first()
+            val byName = cls.attributes.associateBy { it.name }
+            byName.getValue("width").displayLine() shouldBe "- /width"
+            byName.getValue("id").displayLine() shouldBe "- id {redefines name}"
+            byName.getValue("key").displayLine() shouldBe "- key {readOnly}"
+            byName.getValue("key").isStatic shouldBe true
+            byName.getValue("n").displayLine() shouldBe "- /n [0..1]"
+            byName.getValue("m").displayLine() shouldBe "- m [0..1] {readOnly}"
+            byName.values.all { it.type.isUntyped } shouldBe true
+        }
+
+        test(name = "UML-0039 a blank redefinedProperty on an untyped attribute is rejected") {
+            shouldThrow<IllegalArgumentException> {
+                umlModel(name = "M") { classOf(name = "C") { attribute(name = "a", redefinedProperty = " ") } }
+            }
+            shouldThrow<IllegalArgumentException> {
+                umlModel(name = "M") { classOf(name = "C") { attribute(name = "a", multiplicity = "0..1", redefinedProperty = " ") } }
+            }
         }
 
         test(name = "UML-0038 an untyped attribute survives a JSON round trip") {

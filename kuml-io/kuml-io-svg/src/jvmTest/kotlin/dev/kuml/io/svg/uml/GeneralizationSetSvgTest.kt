@@ -11,6 +11,7 @@ import dev.kuml.renderer.theme.core.PlainTheme
 import dev.kuml.uml.dsl.ClassDiagramBuilder
 import dev.kuml.uml.dsl.GeneralizationSetStyle
 import dev.kuml.uml.dsl.association
+import dev.kuml.uml.dsl.attribute
 import dev.kuml.uml.dsl.classOf
 import dev.kuml.uml.dsl.generalization
 import dev.kuml.uml.dsl.generalizationSet
@@ -507,6 +508,152 @@ class GeneralizationSetSvgTest :
             val svg = render(diagram = classDiagram(name = "Cross") { findingSets() }, sample = "g29-cross")
             setBlock(svg = svg, id = "gset::S::one") shouldContain "stroke-dasharray"
             setBlock(svg = svg, id = "gset::S::one") shouldContain "text-anchor=\"middle\""
+        }
+
+        // ── UML-0029, shared arrowheads: two sets on one target ──────────────────────
+
+        /** Two sets on one general classifier, drawn with shared arrowheads: [firstMembers] members and one for the second. */
+        fun ClassDiagramBuilder.sharedPair(
+            firstMembers: List<String>,
+            secondMembers: List<String>,
+            constraints: Boolean = false,
+            general: String = "T",
+        ) {
+            val top = classOf(name = general)
+            val first = firstMembers.map { classOf(name = it) }
+            val second = secondMembers.map { classOf(name = it) }
+            generalizationSet(name = "one", constraints = if (constraints) "c-one" else null, sharedTarget = true) {
+                first.forEach { generalization(specific = it, general = top) }
+            }
+            generalizationSet(name = "two", constraints = if (constraints) "c-two" else null, sharedTarget = true) {
+                second.forEach { generalization(specific = it, general = top) }
+            }
+        }
+
+        /** Gaps from the label of [set] to its own member paths and to the member paths of the other set. */
+        fun gaps(
+            svg: String,
+            set: String,
+            own: List<String>,
+            foreign: List<String>,
+            general: String = "T",
+        ): Pair<Float, Float> {
+            val label = boxes(svg = setBlock(svg = svg, id = "gset::$general::$set"), cssClass = "kuml-generalization-set-label").first()
+            val ownGap = own.minOf { rectGap(box = label, path = edgePath(svg = svg, idPrefix = "gen::$it-|")) }
+            val foreignGap = foreign.minOf { rectGap(box = label, path = edgePath(svg = svg, idPrefix = "gen::$it-|")) }
+            return ownGap to foreignGap
+        }
+
+        fun assertLegLabel(
+            svg: String,
+            set: String,
+            member: String,
+            others: List<String>,
+            general: String = "T",
+        ) {
+            val (own, foreign) = gaps(svg = svg, set = set, own = listOf(member), foreign = others, general = general)
+            check(own <= 12f) { "label of $set: own gap $own" }
+            check(foreign > 12f && foreign >= own + 4f) { "label of $set: foreign gap $foreign, own $own" }
+            val block = setBlock(svg = svg, id = "gset::$general::$set")
+            val textX = Regex("<text[^>]* x=\"([-\\d.]+)\"").find(block)!!.groupValues[1].toFloat()
+            val leg = edgePath(svg = svg, idPrefix = "gen::$member-|").take(2)
+            if (leg[0].first == leg[1].first) {
+                val gap = kotlin.math.abs(textX - leg[0].first)
+                check(gap in 5f..7f) { "label of $set: gap to the leg $gap" }
+            }
+        }
+
+        test(name = "UML-0029 shared target, one set with two members and one with one: the one-member label stands at its leg") {
+            val svg =
+                render(
+                    diagram =
+                        classDiagram(
+                            name = "SharedTwoSets",
+                        ) { sharedPair(firstMembers = listOf("A", "B"), secondMembers = listOf("C")) },
+                    sample = "g29-shared-two-sets",
+                )
+            assertLegLabel(svg = svg, set = "two", member = "C", others = listOf("A", "B"))
+            val (own, foreign) = gaps(svg = svg, set = "one", own = listOf("A", "B"), foreign = listOf("C"))
+            check(own <= foreign) { "label of one: own gap $own, foreign $foreign" }
+            assertLabelsClear(svg = svg)
+        }
+
+        test(name = "UML-0029 shared target with constraint labels: the one-member label stands at its leg") {
+            val svg =
+                render(
+                    diagram =
+                        classDiagram(name = "SharedConstraints") {
+                            sharedPair(firstMembers = listOf("A", "B"), secondMembers = listOf("C"), constraints = true)
+                        },
+                    sample = "g29-shared-constraints",
+                )
+            svg shouldContain "c-two"
+            assertLegLabel(svg = svg, set = "two", member = "C", others = listOf("A", "B"))
+            assertLabelsClear(svg = svg)
+        }
+
+        test(name = "UML-0029 shared target, gender and employment status") {
+            val diagram =
+                classDiagram(name = "Variant2") {
+                    val person = classOf(name = "Person") { isAbstract = true }
+                    val woman = classOf(name = "Woman")
+                    val man = classOf(name = "Man")
+                    val employee = classOf(name = "Employee")
+                    generalizationSet(name = "gender", sharedTarget = true) {
+                        generalization(specific = woman, general = person)
+                        generalization(specific = man, general = person)
+                    }
+                    generalizationSet(name = "employment status", sharedTarget = true) {
+                        generalization(specific = employee, general = person)
+                    }
+                }
+            val svg = render(diagram = diagram, sample = "g29-shared-person")
+            assertLegLabel(svg = svg, set = "employment status", member = "Employee", others = listOf("Woman", "Man"), general = "Person")
+            assertLabelsClear(svg = svg)
+        }
+
+        test(name = "UML-0029 shared target, two sets with two members each stay readable") {
+            val svg =
+                render(
+                    diagram =
+                        classDiagram(
+                            name = "SharedFour",
+                        ) { sharedPair(firstMembers = listOf("A", "B"), secondMembers = listOf("C", "D")) },
+                    sample = "g29-shared-four",
+                )
+            for ((set, own, foreign) in listOf(
+                Triple("one", listOf("A", "B"), listOf("C", "D")),
+                Triple("two", listOf("C", "D"), listOf("A", "B")),
+            )) {
+                val (ownGap, foreignGap) = gaps(svg = svg, set = set, own = own, foreign = foreign)
+                check(ownGap <= foreignGap) { "label of $set: own gap $ownGap, foreign $foreignGap" }
+            }
+            assertLabelsClear(svg = svg)
+        }
+
+        test(name = "UML-0029 shared target, a set with a single member keeps its label at its own leg") {
+            val svg =
+                render(
+                    diagram =
+                        classDiagram(name = "SharedSingle") {
+                            val top = classOf(name = "T")
+                            val a = classOf(name = "A")
+                            generalizationSet(name = "only", sharedTarget = true) { generalization(specific = a, general = top) }
+                        },
+                    sample = "g29-shared-single",
+                )
+            val label = boxes(svg = setBlock(svg = svg, id = "gset::T::only"), cssClass = "kuml-generalization-set-label").single()
+            check(rectGap(box = label, path = edgePath(svg = svg, idPrefix = "gen::A-|")) <= 12f) { "label away from its leg" }
+            triangles(svg = svg) shouldBe 1
+        }
+
+        test(name = "UML-0039 an untyped derived attribute is drawn with a slash") {
+            val svg =
+                render(
+                    diagram = classDiagram(name = "Derived") { classOf(name = "Rect") { attribute(name = "width", isDerived = true) } },
+                    sample = "g39-derived",
+                )
+            svg shouldContain "/width"
         }
 
         test(name = "UML-0035 the constraint line stands above the name line") {

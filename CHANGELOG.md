@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 16: shared-target set labels, untyped attribute modifiers (UML-0029, UML-0039)
+
+- Fix: with shared arrowheads (`sharedTarget = true`) several sets on one general classifier no longer put the label of one set beside the stem or branch of another (UML-0029, Figures 9.16, 9.18, 9.22 variant 2). A set with one member now has its label at its own leg, also under a shared head; before, the single path was taken for a shared stem and the label landed under the bar of the other set. A set with several members has it at its own stem or bar. Spots on lines two sets draw over each other no longer count as belonging to either set, and a spot must be 4 px nearer to its own set than to any other.
+- New: `attribute(name = "n", ...)` without a type accepts `isStatic`, `isReadOnly`, `isDerived` and `redefinedProperty`, with `multiplicity` as a `Multiplicity` or a string (UML-0039). They behave as on the typed overload: `/width`, `id {redefines name}`, `{readOnly}`.
+- Limits:
+  - Two sets with several members each on one general classifier share their stem; both labels are at the head of their own stem or bar, which is readable but close together (tested for overlaps only).
+  - No log message is written when every spot is blocked.
+  - The script interpreter does not read `multiplicity` for an attribute without a type (not changed here).
+
 ### UML conformance wave 15: untyped attributes in generators (UML-0038)
 
 - Fix: untyped attributes no longer produce invalid code. Kotlin maps them to `Any?` (`List<Any?>` for upper bound above 1), Java to `Object` (`java.util.List<Object>`), SQL (ERM) to `VARCHAR(255)`. JPA, REST and Exposed already fell back to String/varchar and are now covered by tests. The C++, C# and TypeScript plugin examples map to `std::any`, `object` and `unknown`.
@@ -21,7 +30,7 @@ All notable changes to this project are documented here. Format follows
 - New: `attribute(name = "n")` (also with `defaultValue`, `multiplicity`, as a string too) declares an attribute without a type (UML-0038). It is stored as `UmlTypeRef(name = "")` (`UNTYPED_TYPE_REF`, `UmlTypeRef.isUntyped`), no schema change, and drawn `n`, `n = 5`, `n [0..1]` without a colon.
 - API: `GeneralizationSets.STYLE_FIRST_ARROW`, `isFirstArrow`, `drawsPerArrow`; `boundNameTitle(template, boundName = "")`; `MAX_BOUND_NAME_CHARS`; `UmlBoundNameView.isBoundTitle`.
 - Limits:
-  - The 0029 rule only covers sets with one member; no log message is written when every spot is blocked, the middle spot stays.
+  - Superseded by wave 16: every set now shows its label at its own arrow group (see above). No log message is written when every spot is blocked.
   - A nullable type in the metamodel is not part of this wave. See the next section for the generators.
   - The LaTeX renderer and the script interpreter were not adapted for the new bound-name title; the interpreter supports `FIRST_ARROW` through the shared enum.
   - FIRST_ARROW with a member label on the first arrow: the label replaces the set name there.

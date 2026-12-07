@@ -123,7 +123,7 @@ classDiagram(name = "Domain") {
 |===
 | Element | Notes
 
-| `attribute(name, type)`; `attribute(name)` without a type (UML-0038: drawn `n`, `n = 5`, `n [0..1]`; generators: Kotlin `Any?`, Java `Object`, SQL `VARCHAR(255)`, JPA/REST/Exposed string, EMF/XMI type left unset and read back as untyped)
+| `attribute(name, type)`; `attribute(name)` without a type, which also takes `multiplicity`, `defaultValue`, `isStatic`, `isReadOnly`, `isDerived` and `redefinedProperty` (UML-0038, UML-0039: drawn `n`, `n = 5`, `n [0..1]`; generators: Kotlin `Any?`, Java `Object`, SQL `VARCHAR(255)`, JPA/REST/Exposed string, EMF/XMI type left unset and read back as untyped)
 | `type` can be a `String` or any classifier-producing val (returns a typed reference).
   Optional: `multiplicity`, `visibility`, `isStatic`, `isReadOnly`, `isDerived`, `redefinedProperty`, `defaultValue`.
   An attribute is drawn as
@@ -358,8 +358,9 @@ generalization(specific = phone, general = device, label = "is a")
 ----
 
 Label lines (UML-0035): the constraint line comes first, the name or power type line second, as in the
-specification figures. A set with a single member and a single path (UML-0029) puts its label 6 px beside its own leg,
-on the side away from the nearest foreign route. Older kUML versions do not know `FIRST_ARROW` and draw the default
+specification figures. Every set shows its label at its own arrow group (UML-0029): a set with a single member and a single path puts
+its label 6 px beside its own leg, on the side away from the nearest foreign route, also under a shared arrowhead; a set
+with several members puts it at its own stem or bar. Older kUML versions do not know `FIRST_ARROW` and draw the default
 instead; LaTeX, XMI and the script interpreter's untested paths show no set labels.
 
 `generalization(..., label = "...")` puts a text at the arrow, inside or outside a set. In a per-arrow set it replaces
