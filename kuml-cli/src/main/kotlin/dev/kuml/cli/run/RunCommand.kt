@@ -169,12 +169,8 @@ internal class RunCommand : CliktCommand(name = "run") {
                         try {
                             Class.forName("dev.kuml.runtime.chain.evm.EvmChainAdapter")
                         } catch (_: ClassNotFoundException) {
-                            System.err.println(
-                                "chain-evm adapter requires the kUML Fat-JAR distribution.\n" +
-                                    "Native Image binary does not include web3j (JVM-only).\n" +
-                                    "Download the Fat-JAR from https://kuml.dev/releases",
-                            )
-                            throw ProgramResult(ExitCodes.FORMAT_NOT_AVAILABLE)
+                            dev.kuml.cli.JvmOnlyFormat
+                                .unavailable(format = "chain-evm adapter", module = "kuml-runtime-chain-evm")
                         }
                     ChainEvmAdapterRunner(
                         manager = manager,

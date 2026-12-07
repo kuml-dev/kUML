@@ -44,6 +44,11 @@ jobs:
       - name: Build shadow JAR
         run: ./gradlew :kuml-cli:shadowJar
 
+      # UML-0058 — the -all.jar must contain XMI/profile-uml/ARXML (EMF/UML2/JDOM2); runs the real jar
+      # in a child JVM with a clean classpath.
+      - name: Smoke-test shadow JAR (XMI / profile-uml / ARXML)
+        run: ./gradlew :kuml-cli:shadowSmokeTest
+
       - name: Make sure the packaging tools are present
         run: |
           if ! command -v rpmbuild >/dev/null 2>&1 || ! command -v fakeroot >/dev/null 2>&1; then

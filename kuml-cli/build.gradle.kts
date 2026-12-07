@@ -35,6 +35,15 @@ application {
 // project reference would be unresolvable. Check the property here and mirror it.
 val aiEnabled = (findProperty("kuml.noAi") ?: "false").toString() != "true"
 
+// UML-0058 — JVM-only IO formats (XMI / profile-uml via Eclipse EMF+UML2, ARXML via JDOM2).
+// They are shipped in every JVM distribution (installDist/distTar, runtimeZip, Docker, jpackage,
+// `-all.jar`) as `runtimeOnly` — the CLI code reaches them reflectively only, so there is never a
+// compile-time dependency. For the experimental, not shipped GraalVM native image path build with
+// `-Pkuml.noJvmOnlyIo=true` (e.g. `./gradlew -Pkuml.noJvmOnlyIo=true :kuml-cli:nativeCompile`)
+// to leave EMF/UML2/JDOM2 out; the CLI then reports exit code 24 for these formats.
+// Evaluated at configuration time (Configuration-Cache-safe plain Boolean).
+val jvmOnlyIoEnabled = (findProperty("kuml.noJvmOnlyIo") ?: "false").toString() != "true"
+
 dependencies {
     if (aiEnabled) {
         implementation(project(path = ":kuml-ai:kuml-ai-core")) // V3.1.15 — kuml ai provider commands
@@ -110,6 +119,13 @@ dependencies {
     // exactly the same rationale as reverse-java's JavaParser dependency above.
     runtimeOnly(project(path = ":kuml-codegen:kuml-codegen-reverse-sql"))
     implementation(libs.kotlinx.coroutines.core)
+    // UML-0058 — JVM-only IO formats, loaded reflectively by ExportCommand/ImportCommand/ReverseCommand.
+    // MUST stay runtimeOnly (never implementation/compileOnly): EMF/UML2/JDOM2 are not GraalVM Native Image
+    // safe, so the native path opts out via -Pkuml.noJvmOnlyIo=true instead of keeping them off all distributions.
+    if (jvmOnlyIoEnabled) {
+        runtimeOnly(project(path = ":kuml-io:kuml-io-emf")) // XMI + profile-uml (Eclipse EMF/UML2)
+        runtimeOnly(project(path = ":kuml-io:kuml-io-arxml")) // ARXML (JDOM2)
+    }
     // SLF4J backend — see gradle/libs.versions.toml. Configuration:
     // logback-kuml-cli.xml, selected in Main.kt. stdout is the CLI's DATA channel
     // (`kuml render --format svg > x.svg`, structured JSON errors) — the config
@@ -124,14 +140,9 @@ dependencies {
     // (JoranConfigurator, LoggerContext, ConsoleAppender) — needs compile-time
     // access, unlike production code which only ever touches the SLF4J facade.
     testImplementation(libs.logback.classic)
-    // V3.1.36 — ARXML CLI tests: ExportCommandArxmlCliTest + ReverseCommandArxmlCliTest.
-    // MUST remain testRuntimeOnly — kuml-io-arxml is JVM-only (JDOM2) and must NEVER become
-    // a compile-time or implementation dep of kuml-cli (that would break the GraalVM native image).
-    testRuntimeOnly(project(path = ":kuml-io:kuml-io-arxml"))
-    // V3.1.41 — profile-uml CLI tests: ExportCommandProfileUmlCliTest.
-    // MUST remain testRuntimeOnly — kuml-io-emf is JVM-only (Eclipse EMF) and must NEVER become
-    // a compile-time or implementation dep of kuml-cli (that would break the GraalVM native image).
-    testRuntimeOnly(project(path = ":kuml-io:kuml-io-emf"))
+    // ARXML / profile-uml CLI tests (ExportCommandArxmlCliTest, ExportCommandProfileUmlCliTest …) get
+    // kuml-io-arxml / kuml-io-emf from the `runtimeOnly` block above (runtimeOnly is part of the test runtime
+    // classpath), see jvmOnlyIoEnabled.
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -159,6 +170,55 @@ tasks.withType<Test>().configureEach {
     // Script compilation is memory-intensive
     jvmArgs("-Xmx512m")
 }
+
+// UML-0058 — distribution smoke tests. They launch the real packaged CLI in a child JVM with a clean
+// classpath (no test classpath), because the regular tests mask missing distribution jars through
+// testRuntimeOnly. Kept out of the normal `test` task: installDist/shadowJar are comparatively expensive.
+tasks.test {
+    exclude("dev/kuml/cli/dist/**")
+}
+
+// Plain String values only (Configuration Cache: no script-object capture in task actions).
+val installedLibDirPath: String =
+    layout.buildDirectory
+        .dir("install/kuml/lib")
+        .get()
+        .asFile.absolutePath
+val shadowJarPath: String =
+    tasks
+        .named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar")
+        .get()
+        .archiveFile
+        .get()
+        .asFile.absolutePath
+
+val distributionSmokeTest =
+    tasks.register<Test>("distributionSmokeTest") {
+        description = "Runs the installDist layout in a child JVM: xmi/profile-uml/arxml export+import must work."
+        group = "verification"
+        dependsOn("installDist")
+        testClassesDirs = sourceSets["test"].output.classesDirs
+        classpath = sourceSets["test"].runtimeClasspath
+        filter { includeTestsMatching("dev.kuml.cli.dist.*") }
+        systemProperty("kuml.dist.lib", installedLibDirPath)
+        systemProperty("kuml.dist.kind", "installDist")
+        // child JVMs are heavy and slow to start; one at a time
+        maxParallelForks = 1
+    }
+
+tasks.register<Test>("shadowSmokeTest") {
+    description = "Runs the `-all.jar` (shadowJar) in a child JVM: xmi/profile-uml/arxml export+import must work."
+    group = "verification"
+    dependsOn("shadowJar")
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    filter { includeTestsMatching("dev.kuml.cli.dist.*") }
+    systemProperty("kuml.dist.shadowJar", shadowJarPath)
+    systemProperty("kuml.dist.kind", "shadowJar")
+    maxParallelForks = 1
+}
+
+tasks.named("check") { dependsOn(distributionSmokeTest) }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Source-style validation worker (`kuml validate` positional-argument check).
@@ -352,8 +412,9 @@ tasks.named<ProcessResources>("processResources") {
 // which uses the embedded Kotlin compiler at runtime (incompatible with the
 // closed-world assumption of GraalVM Native Image). See ADR-0007.
 //
-// Attempting a build: `./gradlew :kuml-cli:nativeCompile` (requires GraalVM 21+
-// on PATH or via toolchain). Expected to fail in V1.0 — the configuration is
+// Attempting a build: `./gradlew -Pkuml.noJvmOnlyIo=true :kuml-cli:nativeCompile`
+// (requires GraalVM 21+ on PATH or via toolchain; the property drops the JVM-only
+// EMF/UML2/JDOM2 IO modules, see jvmOnlyIoEnabled above). Expected to fail in V1.0 — the configuration is
 // provided so the path-forward work for V1.1 has a starting point.
 //
 // NOTE (logging wave): logback-classic (see gradle/libs.versions.toml) is now a

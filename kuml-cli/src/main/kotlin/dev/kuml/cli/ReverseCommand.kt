@@ -229,7 +229,7 @@ internal class ReverseCommand : CliktCommand(name = "reverse") {
     /**
      * Reverses all `*.arxml` files found in [dir] into a merged kUML model and emits it as DSL.
      *
-     * Uses reflection to load [dev.kuml.io.arxml.ArxmlClassicImporter] (JVM-only / Fat-JAR).
+     * Uses reflection to load [dev.kuml.io.arxml.ArxmlClassicImporter] (JVM-only, present in all JVM distributions).
      * Multiple files with overlapping AR-PACKAGE trees are merged via [ArxmlModelMerge.merge]
      * which deduplicates packages by name recursively.
      */
@@ -249,18 +249,14 @@ internal class ReverseCommand : CliktCommand(name = "reverse") {
             throw ProgramResult(ExitCodes.REVERSE_NO_SOURCES)
         }
 
-        // Load ArxmlClassicImporter via reflection — JVM-only, must not link into native image.
+        // Load ArxmlClassicImporter via reflection — JVM-only (JDOM2), must not link into native image.
         val importerClass =
             try {
                 Class.forName("dev.kuml.io.arxml.ArxmlClassicImporter")
             } catch (_: ClassNotFoundException) {
-                echo(
-                    "ARXML reverse requires the kUML Fat-JAR distribution.\n" +
-                        "Native Image binary does not include kuml-io-arxml (JVM-only, JDOM2).\n" +
-                        "Download the Fat-JAR from https://kuml.dev/releases",
-                    err = true,
-                )
-                throw ProgramResult(ExitCodes.FORMAT_NOT_AVAILABLE)
+                JvmOnlyFormat.unavailable(format = "ARXML reverse", module = "kuml-io-arxml")
+            } catch (_: NoClassDefFoundError) {
+                JvmOnlyFormat.unavailable(format = "ARXML reverse", module = "kuml-io-arxml")
             }
 
         // Construct ArxmlClassicImporter with a single nullable ArxmlVersion? arg (null = auto-detect)

@@ -6,6 +6,18 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 17: XMI/profile-uml/ARXML in the shipped JVM distributions (UML-0058)
+
+- Fix: `kuml export --format xmi|profile-uml|arxml`, `kuml import --format xmi|arxml` and `kuml reverse --format arxml` failed with exit code 24 in every shipped distribution. `kuml-io-emf` and `kuml-io-arxml` were only on the test runtime classpath of `kuml-cli`. They are now `runtimeOnly` dependencies, so `installDist`/`distTar`, the `kuml-runtime` zip, the Docker image, the jpackage installers (`.deb`/`.rpm`/`.dmg`/`.msi`) and `kuml-cli-<version>-all.jar` contain them (Eclipse EMF/UML2 and JDOM2). The code still loads them reflectively; there is no compile-time dependency.
+- Fix: the exit-24 message no longer refers to a non-existent "Fat-JAR" download. It now names the native-image case or the missing module, goes to stderr, and a `NoClassDefFoundError` from a partial classpath gives the same message instead of a stack trace. The handbook (`cli.adoc`, `arxml.adoc`, `emf.adoc`) names the real `kuml-cli-<version>-all.jar`.
+- New: `./gradlew :kuml-cli:distributionSmokeTest` (part of `check`) starts the installed distribution in a child JVM with a clean classpath and runs XMI/profile-uml/ARXML export, import and reverse; `:kuml-cli:shadowSmokeTest` does the same for the `-all.jar` (not part of `check`). The ordinary CLI tests could not see this gap because they run on the test classpath. The new test fails without the dependency (checked with `-Pkuml.noJvmOnlyIo=true`).
+- New: `-Pkuml.noJvmOnlyIo=true` leaves EMF/UML2/JDOM2 out of `kuml-cli` for the experimental GraalVM native-image path (`./gradlew -Pkuml.noJvmOnlyIo=true :kuml-cli:nativeCompile`).
+- Fix: `NOTICE` lists Eclipse EMF, Eclipse UML2, JDOM2 and ELK.
+- Limits:
+  - The native image stays without XMI/profile-uml/ARXML (exit code 24). It is experimental and not shipped.
+  - The distribution grows by the EMF/UML2/JDOM2 jars; EMF common/ecore are now resolved at 2.46.0/2.43.0 instead of 2.12.0 (conflict resolution against the ELK dependency).
+  - Content errors in the XMI output (UML-0059 to UML-0067) are not part of this wave.
+
 ### UML conformance wave 16: shared-target set labels, untyped attribute modifiers (UML-0029, UML-0039)
 
 - Fix: with shared arrowheads (`sharedTarget = true`) several sets on one general classifier no longer put the label of one set beside the stem or branch of another (UML-0029, Figures 9.16, 9.18, 9.22 variant 2). A set with one member now has its label at its own leg, also under a shared head; before, the single path was taken for a shared stem and the label landed under the bar of the other set. A set with several members has it at its own stem or bar. Spots on lines two sets draw over each other no longer count as belonging to either set, and a spot must be 4 px nearer to its own set than to any other.

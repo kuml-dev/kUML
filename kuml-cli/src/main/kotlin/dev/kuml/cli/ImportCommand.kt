@@ -27,7 +27,7 @@ import java.io.IOException
  * - 0: success
  * - 1: unknown format (via Clikt choice validation)
  * - 4: I/O error reading or writing files (see [ExitCodes.IO_ERROR])
- * - 24: format requires Fat-JAR distribution (see [ExitCodes.FORMAT_NOT_AVAILABLE])
+ * - 24: format is not available (JVM-only module missing, e.g. native image) (see [ExitCodes.FORMAT_NOT_AVAILABLE])
  */
 internal class ImportCommand : CliktCommand(name = "import") {
     private val input by argument(help = "Path to the input file (e.g. workspace.dsl, model.xmi, model.arxml)")
@@ -87,25 +87,18 @@ internal class ImportCommand : CliktCommand(name = "import") {
         inputFile: File,
         outputFile: File,
     ) {
-        // Load XmiImporter via Reflection — kuml-io-emf is JVM-only and not bundled
-        // in the Native Image binary. The Fat-JAR includes it at runtime.
-        val importer =
-            try {
-                Class
-                    .forName("dev.kuml.io.emf.XmiImporter")
-                    .getDeclaredConstructor()
-                    .newInstance()
-            } catch (_: ClassNotFoundException) {
-                System.err.println(
-                    "XMI format requires the kUML Fat-JAR distribution.\n" +
-                        "Native Image binary does not include EMF (JVM-only).\n" +
-                        "Download the Fat-JAR from https://kuml.dev/releases",
-                )
-                throw ProgramResult(ExitCodes.FORMAT_NOT_AVAILABLE)
+        // Load XmiImporter via reflection — kuml-io-emf is JVM-only: shipped as runtimeOnly in every
+        // JVM distribution, absent from the (experimental) native image. See JvmOnlyFormat.
+        val kumlModel =
+            JvmOnlyFormat.guard(format = "XMI", module = "kuml-io-emf") {
+                val importer =
+                    Class
+                        .forName("dev.kuml.io.emf.XmiImporter")
+                        .getDeclaredConstructor()
+                        .newInstance()
+                val importMethod = importer.javaClass.getMethod("import", File::class.java)
+                importMethod.invoke(importer, inputFile) as KumlModel
             }
-
-        val importMethod = importer.javaClass.getMethod("import", File::class.java)
-        val kumlModel = importMethod.invoke(importer, inputFile) as KumlModel
 
         val script =
             try {
@@ -123,8 +116,8 @@ internal class ImportCommand : CliktCommand(name = "import") {
         inputFile: File,
         outputFile: File,
     ) {
-        // Load ArxmlClassicImporter via Reflection — kuml-io-arxml is JVM-only (JDOM2) and not
-        // bundled in the Native Image binary. The Fat-JAR includes it at runtime.
+        // Load ArxmlClassicImporter via reflection — kuml-io-arxml is JVM-only (JDOM2): shipped as
+        // runtimeOnly in every JVM distribution, absent from the (experimental) native image.
         val importer =
             try {
                 // ArxmlClassicImporter has a nullable ArxmlVersion? default parameter.
@@ -139,16 +132,14 @@ internal class ImportCommand : CliktCommand(name = "import") {
                     clazz.getDeclaredConstructor().newInstance()
                 }
             } catch (_: ClassNotFoundException) {
-                System.err.println(
-                    "ARXML format requires the kUML Fat-JAR distribution.\n" +
-                        "Native Image binary does not include JDOM2 (JVM-only).\n" +
-                        "Download the Fat-JAR from https://kuml.dev/releases",
-                )
-                throw ProgramResult(ExitCodes.FORMAT_NOT_AVAILABLE)
+                JvmOnlyFormat.unavailable(format = "ARXML", module = "kuml-io-arxml")
+            } catch (_: NoClassDefFoundError) {
+                JvmOnlyFormat.unavailable(format = "ARXML", module = "kuml-io-arxml")
             }
 
         val importMethod = importer.javaClass.getMethod("import", File::class.java)
-        val importResult = importMethod.invoke(importer, inputFile)
+        val importResult =
+            JvmOnlyFormat.guard(format = "ARXML", module = "kuml-io-arxml") { importMethod.invoke(importer, inputFile) }
         val modelField = importResult.javaClass.getMethod("getModel")
         val kumlModel = modelField.invoke(importResult) as KumlModel
 

@@ -107,8 +107,8 @@ internal object ExitCodes {
 
     /**
      * The requested format requires a distribution that is not available in this build.
-     * Example: `--format xmi` requires the Fat-JAR distribution (EMF is JVM-only and
-     * not included in the Native Image binary).
+     * Example: `--format xmi` needs the JVM-only `kuml-io-emf` module. It is part of every
+     * JVM distribution and only absent from the (experimental, not shipped) native image.
      */
     internal const val FORMAT_NOT_AVAILABLE: Int = 24
 

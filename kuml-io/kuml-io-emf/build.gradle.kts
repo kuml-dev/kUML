@@ -14,7 +14,10 @@ dependencies {
     // Profile API — pure Kotlin, no EMF dep; only the bridge (this module) touches EMF
     implementation(project(":kuml-profile:kuml-profile-api"))
 
-    // Eclipse EMF / UML2 — JVM-only, NIEMALS in kuml-cli oder kuml-packaging einlinken
+    // Eclipse EMF / UML2 — JVM-only. kuml-cli bindet dieses Modul nur als `runtimeOnly` ein
+    // (reflektiv geladen, ausgeliefert in allen JVM-Distributionen, UML-0058) — niemals als
+    // `implementation`/`compileOnly`; das experimentelle Native Image lässt es per
+    // `-Pkuml.noJvmOnlyIo=true` weg.
     implementation(libs.eclipse.emf.ecore)
     implementation(libs.eclipse.emf.ecore.xmi)
     implementation(libs.eclipse.uml2.uml)

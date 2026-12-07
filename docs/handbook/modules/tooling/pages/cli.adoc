@@ -315,8 +315,10 @@ Options:
   `arxml` (AUTOSAR ARXML) or `profile-uml` (a `KumlProfile` as an Eclipse UML2 `.profile.uml`)
 * `--output <path>` — output file (default: the input name with the format's extension)
 
-`xmi` needs the JVM distribution (EMF is not part of a native-image build); a build without it
-exits with code `24`. See xref:reference:emf.adoc[EMF / XMI I/O],
+`xmi`, `profile-uml` and `arxml` are included in every JVM distribution (`installDist`/`distTar`,
+the `kuml-runtime` zip, the Docker image, the `.deb`/`.rpm`/`.dmg`/`.msi` installers and the
+`kuml-cli-<version>-all.jar`). They are not part of the experimental native-image build (which is
+not shipped); a build without them exits with code `24`. See xref:reference:emf.adoc[EMF / XMI I/O],
 xref:reference:arxml.adoc[AUTOSAR / ARXML I/O] and xref:reference:export.adoc[Structurizr export].
 
 == `kuml import`
@@ -381,9 +383,10 @@ NOTE: `--include`/`--exclude` are currently applied by the Kotlin engine only. T
 compares globs with the file name only (path globs such as `+**/test/**+` have no effect there). With
 `--lang kotlin` an include of exactly `+**/*.java+` (the Java default) is ignored.
 
-The Kotlin engine is JVM-only (it bundles `kotlin-compiler-embeddable`), so the
-reverse subcommand is available in the Fat-JAR / `installDist` / `distTar` /
-`runtimeZip` distributions but excluded from the GraalVM Native Image build.
+The Kotlin engine is JVM-only (it bundles `kotlin-compiler-embeddable`), and so are the
+`--format arxml` reverse engine (JDOM2) and the XMI/ARXML import. The reverse subcommand is
+available in all JVM distributions (`installDist` / `distTar`, the `kuml-runtime` zip, Docker,
+the installers and `kuml-cli-<version>-all.jar`) but excluded from the GraalVM Native Image build.
 
 Diagnostic codes are grouped per engine:
 
@@ -818,7 +821,7 @@ verbosity.
 | `kuml run`: the requested port is busy / `--restore` was rejected by the migration policy.
 
 | 24
-| The requested import/export format is not available in this distribution (for example `xmi` in a native-image build).
+| The requested import/export format is not available in this distribution (for example `xmi`, `profile-uml` or `arxml` in the experimental native-image build, which is not shipped; all JVM distributions include them).
 
 | 26 / 27
 | `kuml simulate` of a BPMN process or activity: a token-flow limit was exceeded / the flow deadlocked.

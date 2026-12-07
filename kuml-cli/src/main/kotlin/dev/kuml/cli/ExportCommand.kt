@@ -28,10 +28,10 @@ import kotlin.script.experimental.api.ScriptDiagnostic
  *
  * Writes a kUML script in an external format.
  * - `--format structurizr` (V1.1): exports C4 models to Structurizr DSL.
- * - `--format xmi` (V3.0.17): exports UML models to XMI via EMF (Fat-JAR only).
- * - `--format arxml` (V3.1.36): exports UML/AUTOSAR models to ARXML (Fat-JAR only).
+ * - `--format xmi` (V3.0.17): exports UML models to XMI via EMF (JVM distributions only).
+ * - `--format arxml` (V3.1.36): exports UML/AUTOSAR models to ARXML (JVM distributions only).
  * - `--format profile-uml` (V3.1.41): exports a KumlProfile to Eclipse UML2 `.profile.uml`
- *   XMI format (Fat-JAR only). The script must return a [KumlProfile] as its last expression.
+ *   XMI format (JVM distributions only). The script must return a [KumlProfile] as its last expression.
  *
  * Usage:
  *   kuml export --format structurizr <script> [-o output.dsl]
@@ -43,7 +43,7 @@ import kotlin.script.experimental.api.ScriptDiagnostic
  *   0  success
  *   3  script error or incompatible model ([ExitCodes.SCRIPT_ERROR])
  *   4  I/O error reading or writing files ([ExitCodes.IO_ERROR])
- *   24 format requires Fat-JAR distribution ([ExitCodes.FORMAT_NOT_AVAILABLE])
+ *   24 format is not available (JVM-only module missing, e.g. native image) ([ExitCodes.FORMAT_NOT_AVAILABLE])
  */
 internal class ExportCommand : CliktCommand(name = "export") {
     private val input by argument(help = "Path to a *.kuml.kts script")
@@ -219,31 +219,24 @@ internal class ExportCommand : CliktCommand(name = "export") {
                 }
             }
 
-        // Load XmiExporter via Reflection — kuml-io-emf is JVM-only and not bundled
-        // in the Native Image binary. The Fat-JAR includes it at runtime.
-        val exporter =
-            try {
+        // Load XmiExporter via reflection — kuml-io-emf is JVM-only: shipped as runtimeOnly in every
+        // JVM distribution, absent from the (experimental) native image. See JvmOnlyFormat.
+        JvmOnlyFormat.guard(format = "XMI", module = "kuml-io-emf") {
+            val exporter =
                 Class
                     .forName("dev.kuml.io.emf.XmiExporter")
                     .getDeclaredConstructor()
                     .newInstance()
-            } catch (_: ClassNotFoundException) {
-                System.err.println(
-                    "XMI format requires the kUML Fat-JAR distribution.\n" +
-                        "Native Image binary does not include EMF (JVM-only).\n" +
-                        "Download the Fat-JAR from https://kuml.dev/releases",
-                )
-                throw ProgramResult(ExitCodes.FORMAT_NOT_AVAILABLE)
-            }
 
-        outputFile.parentFile?.mkdirs()
-        val exportMethod =
-            exporter.javaClass.getMethod(
-                "export",
-                KumlModel::class.java,
-                File::class.java,
-            )
-        exportMethod.invoke(exporter, kumlModel, outputFile)
+            outputFile.parentFile?.mkdirs()
+            val exportMethod =
+                exporter.javaClass.getMethod(
+                    "export",
+                    KumlModel::class.java,
+                    File::class.java,
+                )
+            exportMethod.invoke(exporter, kumlModel, outputFile)
+        }
         echo("Exported XMI: ${scriptFile.name} → ${outputFile.path}")
     }
 
@@ -360,9 +353,8 @@ internal class ExportCommand : CliktCommand(name = "export") {
                 }
             }
 
-        // Load ArxmlClassicExporter via Reflection — kuml-io-arxml is JVM-only (JDOM2)
-        // and must NOT be bundled in the GraalVM Native Image binary. The Fat-JAR includes
-        // it at runtime.
+        // Load ArxmlClassicExporter via reflection — kuml-io-arxml is JVM-only (JDOM2): shipped as
+        // runtimeOnly in every JVM distribution, absent from the (experimental) native image.
         val exporter =
             try {
                 val cls = Class.forName("dev.kuml.io.arxml.ArxmlClassicExporter")
@@ -382,12 +374,9 @@ internal class ExportCommand : CliktCommand(name = "export") {
                     cls.getDeclaredConstructor().newInstance()
                 }
             } catch (_: ClassNotFoundException) {
-                System.err.println(
-                    "ARXML format requires the kUML Fat-JAR distribution.\n" +
-                        "Native Image binary does not include kuml-io-arxml (JVM-only, JDOM2).\n" +
-                        "Download the Fat-JAR from https://kuml.dev/releases",
-                )
-                throw ProgramResult(ExitCodes.FORMAT_NOT_AVAILABLE)
+                JvmOnlyFormat.unavailable(format = "ARXML", module = "kuml-io-arxml")
+            } catch (_: NoClassDefFoundError) {
+                JvmOnlyFormat.unavailable(format = "ARXML", module = "kuml-io-arxml")
             }
 
         outputFile.parentFile?.mkdirs()
@@ -401,6 +390,9 @@ internal class ExportCommand : CliktCommand(name = "export") {
             exportMethod.invoke(exporter, kumlModel, outputFile)
         } catch (e: java.lang.reflect.InvocationTargetException) {
             val cause = e.cause
+            if (cause is NoClassDefFoundError || cause is ClassNotFoundException) {
+                JvmOnlyFormat.unavailable(format = "ARXML", module = "kuml-io-arxml")
+            }
             if (cause is IllegalArgumentException) {
                 System.err.println(
                     "kuml export --format arxml requires the model root to be a UmlPackage.\n" +
@@ -420,31 +412,24 @@ internal class ExportCommand : CliktCommand(name = "export") {
         scriptFile: File,
         outputFile: File,
     ) {
-        // Load ProfileXmiExporter via Reflection — kuml-io-emf is JVM-only and not bundled
-        // in the GraalVM Native Image binary. The Fat-JAR includes it at runtime.
-        val exporter =
-            try {
+        // Load ProfileXmiExporter via reflection — kuml-io-emf is JVM-only: shipped as runtimeOnly in every
+        // JVM distribution, absent from the (experimental) native image. See JvmOnlyFormat.
+        JvmOnlyFormat.guard(format = "profile-uml", module = "kuml-io-emf") {
+            val exporter =
                 Class
                     .forName("dev.kuml.io.emf.ProfileXmiExporter")
                     .getDeclaredConstructor()
                     .newInstance()
-            } catch (_: ClassNotFoundException) {
-                System.err.println(
-                    "profile-uml format requires the kUML Fat-JAR distribution.\n" +
-                        "Native Image binary does not include EMF (JVM-only).\n" +
-                        "Download the Fat-JAR from https://kuml.dev/releases",
-                )
-                throw ProgramResult(ExitCodes.FORMAT_NOT_AVAILABLE)
-            }
 
-        outputFile.parentFile?.mkdirs()
-        val exportMethod =
-            exporter.javaClass.getMethod(
-                "export",
-                KumlProfile::class.java,
-                File::class.java,
-            )
-        exportMethod.invoke(exporter, profile, outputFile)
+            outputFile.parentFile?.mkdirs()
+            val exportMethod =
+                exporter.javaClass.getMethod(
+                    "export",
+                    KumlProfile::class.java,
+                    File::class.java,
+                )
+            exportMethod.invoke(exporter, profile, outputFile)
+        }
         echo("Exported profile UML: ${scriptFile.name} → ${outputFile.path}")
     }
 }

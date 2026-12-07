@@ -7,9 +7,10 @@ AUTOSAR toolchain used in automotive embedded-software projects.
 
 [NOTE]
 ====
-ARXML I/O is a *JVM-only* module loaded via reflection. It is included in the Fat-JAR
-(`kuml-cli-fat.jar`) but not in the Native Image CLI. Degradation to exit code `24`
-(`FORMAT_NOT_AVAILABLE`) occurs on GraalVM Native Image.
+ARXML I/O is a *JVM-only* module loaded via reflection. It is included in all JVM
+distributions (`installDist`/`distTar`, the `kuml-runtime` zip, Docker, the installers and
+`kuml-cli-<version>-all.jar`) but not in the experimental, not shipped Native Image CLI.
+Degradation to exit code `24` (`FORMAT_NOT_AVAILABLE`) occurs on GraalVM Native Image.
 ====
 
 == CLI export

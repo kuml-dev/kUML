@@ -7,7 +7,9 @@ Framework (EMF) UML2 format. It covers two independent capabilities:
 . *Model XMI* — import/export of UML class models as `.uml` XMI files.
 . *Profile XMI* — import/export of kUML profiles as `.profile.uml` XMI files (v0.20.0).
 
-Both are JVM-only and loaded via reflection. They work with Enterprise Architect, Papyrus,
+Both are JVM-only and loaded via reflection. They are included in all JVM distributions
+(`installDist`/`distTar`, the `kuml-runtime` zip, Docker, the installers and
+`kuml-cli-<version>-all.jar`), not in the experimental native image (exit code `24`). They work with Enterprise Architect, Papyrus,
 and MagicDraw.
 
 == Model XMI (`.uml`)
