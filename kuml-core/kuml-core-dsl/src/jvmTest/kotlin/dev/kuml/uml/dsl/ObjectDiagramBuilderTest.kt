@@ -60,10 +60,10 @@ class ObjectDiagramBuilderTest :
                 }
             val alice = diagram.elements.filterIsInstance<UmlInstanceSpecification>().single()
             alice.name shouldBe "alice"
-            alice.classifierId shouldBe customer.id
+            alice.classifierIds shouldBe listOf(customer.id)
             alice.slots shouldHaveSize 2
             alice.slots[0].featureName shouldBe "id"
-            val v0 = alice.slots[0].value
+            val v0 = alice.slots[0].values.single()
             v0.shouldBeInstanceOf<UmlInstanceValue.Literal>()
             v0.text shouldBe "c0ffee"
         }
@@ -123,7 +123,7 @@ class ObjectDiagramBuilderTest :
                 diagram.elements
                     .filterIsInstance<UmlInstanceSpecification>()
                     .first { it.name == "order42" }
-            val refValue = ord.slots[0].value
+            val refValue = ord.slots[0].values.single()
             refValue.shouldBeInstanceOf<UmlInstanceValue.InstanceRef>()
             refValue.instanceId shouldBe
                 diagram.elements
@@ -347,5 +347,44 @@ class ObjectDiagramBuilderTest :
         test("UML-0033: showSlotTypes reaches the config") {
             (objectDiagram(name = "t") { showSlotTypes = false }.config as ObjectDiagramConfig).showSlotTypes shouldBe false
             (objectDiagram(name = "t") {}.config as ObjectDiagramConfig).showSlotTypes shouldBe true
+        }
+
+        test("UML-0054 an instance of two classifiers lists both and slots look up all classifiers") {
+            val (customer, order) = buildClasses()
+            val diagram =
+                objectDiagram(name = "multi") {
+                    instanceOf(classifiers = listOf(customer, order), name = "bob") {
+                        slot(feature = "name", value = literal("Bob"))
+                        slot(feature = "amount", value = literal("1"))
+                    }
+                }
+            val bob = diagram.elements.filterIsInstance<UmlInstanceSpecification>().single()
+            bob.classifierIds shouldBe listOf(customer.id, order.id)
+            bob.classifierNames shouldBe listOf("Customer", "Order")
+            bob.slots.map { it.featureType } shouldBe listOf("String", "BigDecimal")
+        }
+
+        test("UML-0054 repeated slot calls for one feature are merged into one slot in call order") {
+            val (customer, _) = buildClasses()
+            val diagram =
+                objectDiagram(name = "merge") {
+                    instanceOf(classifier = customer, name = "bob") {
+                        slot(feature = "name", value = literal("a"))
+                        slot(feature = "name", values = listOf(literal("b"), literal("c")))
+                    }
+                }
+            val slot =
+                diagram.elements
+                    .filterIsInstance<UmlInstanceSpecification>()
+                    .single()
+                    .slots
+                    .single()
+            slot.values shouldBe listOf(literal("a"), literal("b"), literal("c"))
+        }
+
+        test("UML-0054 an instance without classifier is allowed") {
+            val diagram = objectDiagram(name = "none") { instanceOf(classifiers = emptyList(), name = "x") }
+            val x = diagram.elements.filterIsInstance<UmlInstanceSpecification>().single()
+            x.classifierIds shouldBe emptyList()
         }
     })

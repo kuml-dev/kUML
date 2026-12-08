@@ -1103,7 +1103,7 @@ public object KumlLatexRenderer {
                     } else {
                         UmlEdgeLatexRenderer.Style.GENERALIZATION
                     }
-                is UmlInterfaceRealization -> UmlEdgeLatexRenderer.Style.REALIZATION
+                is UmlInterfaceRealization, is dev.kuml.uml.UmlRealization -> UmlEdgeLatexRenderer.Style.REALIZATION
                 is dev.kuml.uml.UmlSubstitution -> UmlEdgeLatexRenderer.Style.SUBSTITUTION
                 is UmlDependency,
                 is dev.kuml.uml.UmlTemplateBinding,

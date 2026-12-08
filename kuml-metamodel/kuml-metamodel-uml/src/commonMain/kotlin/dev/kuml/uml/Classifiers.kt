@@ -53,6 +53,8 @@ data class UmlClass(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val templateParameters: List<UmlTemplateParameter> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val isFinalSpecialization: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val isLeaf: Boolean = false,
+    /** IDs of the classifiers this one redefines (UML-0044, `redefinedClassifier`); checked by validation. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val redefinedClassifierIds: List<String> = emptyList(),
 ) : UmlClassifier,
     Stereotypable
 
@@ -79,6 +81,8 @@ data class UmlInterface(
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val isAbstract: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val isFinalSpecialization: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val isLeaf: Boolean = false,
+    /** IDs of the classifiers this one redefines (UML-0044, `redefinedClassifier`); checked by validation. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val redefinedClassifierIds: List<String> = emptyList(),
 ) : UmlClassifier,
     Stereotypable
 

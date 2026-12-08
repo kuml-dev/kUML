@@ -146,6 +146,7 @@ public object UmlNotePlacement {
                     is UmlCommunicationPath -> listOfNotNull(header(el), el.name)
                     is UmlGeneralization -> listOfNotNull(header(el))
                     is UmlInterfaceRealization -> listOfNotNull(header(el))
+                    is dev.kuml.uml.UmlRealization -> listOfNotNull(header(el))
                     is UmlInclude -> listOf("«include»")
                     is UmlExtend -> listOf("«extend»")
                     is dev.kuml.uml.UmlTemplateBinding -> el.labelLines()

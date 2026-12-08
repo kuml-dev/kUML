@@ -155,20 +155,40 @@ public class ObjectDiagramBuilder(
         name: String = "",
         id: String? = null,
         block: UmlInstanceSpecificationBuilder.() -> Unit = {},
+    ): UmlInstanceSpecification = instanceOf(classifiers = listOf(classifier), name = name, id = id, block = block)
+
+    /**
+     * Creates an instance of several [classifiers] (UML-0054); the header lists them as `name : A, B`. An empty list
+     * creates an instance without classifier, drawn as its bare name.
+     *
+     * @param classifiers The classifiers the instance realises, in header order.
+     * @param name Instance name. Empty for anonymous instances.
+     * @param id Optional explicit ID. Default: derived from name + first classifier.
+     * @param block Configuration block; slots are looked up in all classifiers, first match wins.
+     */
+    public fun instanceOf(
+        classifiers: List<UmlClassifier>,
+        name: String = "",
+        id: String? = null,
+        block: UmlInstanceSpecificationBuilder.() -> Unit = {},
     ): UmlInstanceSpecification {
         val instanceId =
             id ?: UmlIds.disambiguate(
-                candidate = UmlIds.child(parentId = containerId, name = "${name.ifEmpty { "anon" }}@${classifier.name}"),
+                candidate =
+                    UmlIds.child(
+                        parentId = containerId,
+                        name = "${name.ifEmpty { "anon" }}@${classifiers.joinToString("+") { it.name }}",
+                    ),
                 taken = takenIds,
             )
-        val builder = UmlInstanceSpecificationBuilder(classifier = classifier, instanceName = name)
+        val builder = UmlInstanceSpecificationBuilder(classifiers = classifiers, instanceName = name)
         builder.apply(block)
         val instance =
             UmlInstanceSpecification(
                 id = instanceId,
                 name = name,
-                classifierId = classifier.id,
-                classifierName = classifier.name,
+                classifierIds = classifiers.map { it.id },
+                classifierNames = classifiers.map { it.name },
                 slots = builder.buildSlots(),
                 specification = builder.buildSpecification(),
             )
@@ -251,6 +271,7 @@ public class ObjectDiagramBuilder(
                 is dev.kuml.uml.UmlDependency,
                 is dev.kuml.uml.UmlTemplateBinding,
                 is dev.kuml.uml.UmlSubstitution,
+                is dev.kuml.uml.UmlRealization,
                 -> "${rel::class.simpleName} (object diagrams hold UmlLink, not type-level relationships)"
                 else -> null
             }
@@ -289,7 +310,7 @@ public class ObjectDiagramBuilder(
  */
 @KumlDsl
 public class UmlInstanceSpecificationBuilder internal constructor(
-    private val classifier: UmlClassifier,
+    private val classifiers: List<UmlClassifier>,
     private val instanceName: String,
 ) {
     private val slots = mutableListOf<dev.kuml.uml.UmlSlot>()
@@ -316,36 +337,69 @@ public class UmlInstanceSpecificationBuilder internal constructor(
     public fun slot(
         feature: String,
         value: UmlInstanceValue,
+    ) = slot(feature = feature, values = listOf(value))
+
+    /**
+     * Adds a slot with several values (UML-0054), drawn as `phone = 1, 2`. Calling [slot] again for the same feature
+     * does not add a second slot: the values are appended to the first, in call order.
+     */
+    public fun slot(
+        feature: String,
+        values: List<UmlInstanceValue>,
     ) {
         val definingFeature: UmlProperty? = lookupFeature(feature)
-        slots +=
-            dev.kuml.uml.UmlSlot(
-                definingFeatureId = definingFeature?.id ?: "",
-                featureName = feature,
-                value = value,
-                featureType = definingFeature?.type?.name?.takeIf { it.isNotBlank() },
-            )
+        addSlot(
+            definingFeatureId = definingFeature?.id ?: "",
+            featureName = feature,
+            values = values,
+            featureType = definingFeature?.type?.name?.takeIf { it.isNotBlank() },
+        )
     }
 
     /** Adds a slot for a feature given as a typed [UmlProperty]; the slot type is taken from its type. */
     public fun slot(
         feature: UmlProperty,
         value: UmlInstanceValue,
+    ) = slot(feature = feature, values = listOf(value))
+
+    /** Several values for a typed feature; see [slot] with a name. */
+    public fun slot(
+        feature: UmlProperty,
+        values: List<UmlInstanceValue>,
+    ) = addSlot(
+        definingFeatureId = feature.id,
+        featureName = feature.name,
+        values = values,
+        featureType = feature.type.name.takeIf { it.isNotBlank() },
+    )
+
+    private fun addSlot(
+        definingFeatureId: String,
+        featureName: String,
+        values: List<UmlInstanceValue>,
+        featureType: String?,
     ) {
-        slots +=
-            dev.kuml.uml.UmlSlot(
-                definingFeatureId = feature.id,
-                featureName = feature.name,
-                value = value,
-                featureType = feature.type.name.takeIf { it.isNotBlank() },
-            )
+        val existing = slots.indexOfFirst { it.definingFeatureId == definingFeatureId && it.featureName == featureName }
+        if (existing >= 0) {
+            slots[existing] = slots[existing].copy(values = slots[existing].values + values)
+        } else {
+            slots +=
+                dev.kuml.uml.UmlSlot(
+                    definingFeatureId = definingFeatureId,
+                    featureName = featureName,
+                    values = values,
+                    featureType = featureType,
+                )
+        }
     }
 
     private fun lookupFeature(name: String): UmlProperty? =
-        when (val c = classifier) {
-            is dev.kuml.uml.UmlClass -> c.attributes.firstOrNull { it.name == name }
-            is dev.kuml.uml.UmlInterface -> c.attributes.firstOrNull { it.name == name }
-            else -> null
+        classifiers.firstNotNullOfOrNull { c ->
+            when (c) {
+                is dev.kuml.uml.UmlClass -> c.attributes.firstOrNull { it.name == name }
+                is dev.kuml.uml.UmlInterface -> c.attributes.firstOrNull { it.name == name }
+                else -> null
+            }
         }
 
     internal fun buildSlots(): List<dev.kuml.uml.UmlSlot> = slots.toList()

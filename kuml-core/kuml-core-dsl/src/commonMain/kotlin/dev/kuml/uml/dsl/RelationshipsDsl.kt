@@ -8,6 +8,7 @@ import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlInterfaceRealization
+import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateSubstitution
@@ -107,6 +108,39 @@ fun UmlModelScope.realization(
     iface: UmlInterface,
     id: String? = null,
 ): UmlInterfaceRealization = realization(implementingId = implementing.id, interfaceId = iface.id, id = id)
+
+/**
+ * Adds a general [dev.kuml.uml.UmlRealization] between any two elements (UML-0046), for example a component and the
+ * class that implements it. A class realizing an interface keeps using the more specific overload above.
+ *
+ * ```kotlin
+ * realization(client = orderClass, supplier = orderComponent)
+ * ```
+ */
+fun UmlModelScope.realization(
+    client: UmlNamedElement,
+    supplier: UmlNamedElement,
+    id: String? = null,
+): dev.kuml.uml.UmlRealization = realizationBetween(clientId = client.id, supplierId = supplier.id, id = id)
+
+/** The general realization of [realization] (client, supplier) with element IDs; used by the DSL printer. */
+fun UmlModelScope.realizationBetween(
+    clientId: String,
+    supplierId: String,
+    id: String? = null,
+): dev.kuml.uml.UmlRealization {
+    require(clientId != supplierId) { "realization client and supplier must differ" }
+    val relId =
+        id
+            ?: UmlIds.disambiguate(
+                candidate = UmlIds.generalRealization(clientId = clientId, supplierId = supplierId),
+                taken = takenIds,
+            )
+    takenIds += relId
+    val real = dev.kuml.uml.UmlRealization(id = relId, clientId = clientId, supplierId = supplierId)
+    addRelationship(real)
+    return real
+}
 
 // ── Dependency ────────────────────────────────────────────────────────────────
 

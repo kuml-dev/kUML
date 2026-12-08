@@ -153,6 +153,16 @@ object UmlIds {
     ): String = "bind$SEP$boundId-->$templateId"
 
     /**
+     * ID for a general [dev.kuml.uml.UmlRealization] (UML-0046); the prefix differs from [realization], so the two never collide.
+     *
+     * `"realize::A..|>B"`
+     */
+    fun generalRealization(
+        clientId: String,
+        supplierId: String,
+    ): String = "realize$SEP$clientId..|>$supplierId"
+
+    /**
      * ID for a [dev.kuml.uml.UmlSubstitution].
      *
      * `"subst::A..>B"`

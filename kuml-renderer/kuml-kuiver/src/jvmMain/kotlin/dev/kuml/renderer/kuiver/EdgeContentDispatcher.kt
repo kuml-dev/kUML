@@ -75,6 +75,18 @@ internal object EdgeContentDispatcher {
                     theme = theme,
                 )
             is UmlDependency -> DependencyEdge(relationship = relationship, source = source, target = target, theme = theme)
+            is dev.kuml.uml.UmlRealization ->
+                InterfaceRealizationEdge(
+                    relationship =
+                        UmlInterfaceRealization(
+                            id = relationship.id,
+                            implementingId = relationship.clientId,
+                            interfaceId = relationship.supplierId,
+                        ),
+                    source = source,
+                    target = target,
+                    theme = theme,
+                )
             is dev.kuml.uml.UmlSubstitution ->
                 DependencyEdge(
                     relationship =

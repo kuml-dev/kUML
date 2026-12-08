@@ -14,9 +14,9 @@ class UmlInstanceValueFormatTest :
             id: String,
             name: String,
             slots: List<UmlSlot> = emptyList(),
-        ) = UmlInstanceSpecification(id = id, name = name, classifierId = "Item", classifierName = "Item", slots = slots)
+        ) = UmlInstanceSpecification(id = id, name = name, classifierIds = listOf("Item"), classifierNames = listOf("Item"), slots = slots)
 
-        fun ref(id: String) = UmlSlot(definingFeatureId = "f", featureName = "content", value = UmlInstanceValue.InstanceRef(id))
+        fun ref(id: String) = UmlSlot(definingFeatureId = "f", featureName = "content", values = listOf(UmlInstanceValue.InstanceRef(id)))
 
         val named = instance(id = "first@Item", name = "first")
         val anonymous = instance(id = "anon@Item", name = "")
@@ -45,7 +45,7 @@ class UmlInstanceValueFormatTest :
         fun typed(
             value: UmlInstanceValue,
             type: String?,
-        ) = UmlSlot(definingFeatureId = "f", featureName = "n", value = value, featureType = type)
+        ) = UmlSlot(definingFeatureId = "f", featureName = "n", values = listOf(value), featureType = type)
 
         test("UML-0033: a typed slot shows name : Type = value") {
             UmlInstanceValueFormat.slotText(
@@ -66,7 +66,7 @@ class UmlInstanceValueFormatTest :
                 UmlSlot(
                     definingFeatureId = "f",
                     featureName = "content",
-                    value = UmlInstanceValue.InstanceRef("first@Item"),
+                    values = listOf(UmlInstanceValue.InstanceRef("first@Item")),
                     featureType = "Item",
                 )
             UmlInstanceValueFormat.slotText(slot = slot, instancesById = index) shouldBe "content : Item = first"

@@ -183,6 +183,9 @@ public object UmlAssociationLabelPlan {
                         listOfNotNull(StereotypeHelper.headerLabel(element = el, theme = theme.stereotypes), el.name)
                 is UmlGeneralization -> lines = listOfNotNull(StereotypeHelper.headerLabel(element = el, theme = theme.stereotypes))
                 is UmlInterfaceRealization -> lines = listOfNotNull(StereotypeHelper.headerLabel(element = el, theme = theme.stereotypes))
+                is dev.kuml.uml.UmlRealization ->
+                    lines =
+                        listOfNotNull(StereotypeHelper.headerLabel(element = el, theme = theme.stereotypes))
                 is UmlInclude -> lines = listOf("«include»")
                 is UmlExtend -> lines = listOf("«extend»")
                 is dev.kuml.uml.UmlTemplateBinding -> lines = el.labelLines()

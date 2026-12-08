@@ -268,14 +268,14 @@ class UmlWave21XmiTest :
                 feature: String,
                 value: UmlInstanceValue,
                 type: String?,
-            ) = UmlSlot(definingFeatureId = "Person.$feature", featureName = feature, value = value, featureType = type)
+            ) = UmlSlot(definingFeatureId = "Person.$feature", featureName = feature, values = listOf(value), featureType = type)
 
             val alice =
                 UmlInstanceSpecification(
                     id = "alice@Person",
                     name = "alice",
-                    classifierId = "Person",
-                    classifierName = "Person",
+                    classifierIds = listOf("Person"),
+                    classifierNames = listOf("Person"),
                     slots =
                         listOf(
                             slot("name", UmlInstanceValue.Literal("\"Alice\""), "String"),
@@ -285,7 +285,13 @@ class UmlWave21XmiTest :
                             slot("nick", UmlInstanceValue.Null, null),
                         ),
                 )
-            val bob = UmlInstanceSpecification(id = "bob@Person", name = "bob", classifierId = "Person", classifierName = "Person")
+            val bob =
+                UmlInstanceSpecification(
+                    id = "bob@Person",
+                    name = "bob",
+                    classifierIds = listOf("Person"),
+                    classifierNames = listOf("Person"),
+                )
             val link =
                 UmlLink(
                     id = "link::alice-->bob",
@@ -307,10 +313,10 @@ class UmlWave21XmiTest :
                 val instances = elements.filterIsInstance<UmlInstanceSpecification>()
                 instances.map { it.id } shouldContainExactly listOf("alice@Person", "bob@Person")
                 val importedAlice = instances.first { it.name == "alice" }
-                importedAlice.classifierId shouldBe "Person"
-                importedAlice.classifierName shouldBe "Person"
-                importedAlice.slots.map { it.featureName to it.value } shouldContainExactly
-                    alice.slots.map { it.featureName to it.value }
+                importedAlice.classifierIds shouldBe listOf("Person")
+                importedAlice.classifierNames shouldBe listOf("Person")
+                importedAlice.slots.map { it.featureName to it.values } shouldContainExactly
+                    alice.slots.map { it.featureName to it.values }
                 importedAlice.slots.map { it.featureType } shouldContainExactly listOf("String", "Integer", "Boolean", "Person", null)
                 importedAlice.slots.map { it.definingFeatureId } shouldContainExactly alice.slots.map { it.definingFeatureId }
                 val importedLink = elements.filterIsInstance<UmlLink>().single()
@@ -334,8 +340,8 @@ class UmlWave21XmiTest :
                     UmlInstanceSpecification(
                         id = "a@Person",
                         name = "a",
-                        classifierId = "Person",
-                        classifierName = "Person",
+                        classifierIds = listOf("Person"),
+                        classifierNames = listOf("Person"),
                         slots = listOf(slot("name", UmlInstanceValue.Literal("\"A\""), "String")),
                     )
                 val emf = UmlToEmfConverter().convert(modelOf(DiagramType.CLASS, person, inst))

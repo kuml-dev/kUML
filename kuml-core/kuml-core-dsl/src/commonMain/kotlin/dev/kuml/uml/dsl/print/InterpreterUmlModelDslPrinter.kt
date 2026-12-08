@@ -243,6 +243,15 @@ public object InterpreterUmlModelDslPrinter {
             printGeneralization(sb = sb, g = g, identOf = identOf)
         }
         elements.filterIsInstance<UmlInterfaceRealization>().forEach { r -> printRealization(sb = sb, r = r, identOf = identOf) }
+        elements.filterIsInstance<dev.kuml.uml.UmlRealization>().forEach { r ->
+            val client = identOf[r.clientId]
+            val supplier = identOf[r.supplierId]
+            if (client == null || supplier == null) {
+                sb.appendLine("    // TODO: realization ${quote(r.id)} references an element not declared in this diagram")
+            } else {
+                sb.appendLine("    realization(client = $client, supplier = $supplier)")
+            }
+        }
         elements.filterIsInstance<UmlAssociation>().forEach { a -> printAssociation(sb = sb, a = a, identOf = identOf) }
         elements.filterIsInstance<UmlDependency>().forEach { d -> printDependency(sb = sb, d = d, identOf = identOf) }
         val substitutions = elements.count { it is UmlSubstitution }
@@ -646,6 +655,13 @@ public object InterpreterUmlModelDslPrinter {
         identOf: Map<String, String>,
     ) {
         if (a.ends.size < 2) return
+        if (a.ends.size > 2) {
+            sb.appendLine(
+                "    // TODO: association ${quote(a.id)} has ${a.ends.size} ends — n-ary associations are not " +
+                    "representable by the interpreter dialect",
+            )
+            return
+        }
         val source = identOf[a.ends[0].typeId]
         val target = identOf[a.ends[1].typeId]
         if (source == null || target == null) {

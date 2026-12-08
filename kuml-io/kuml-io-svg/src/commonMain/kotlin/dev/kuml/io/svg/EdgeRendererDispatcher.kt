@@ -129,6 +129,14 @@ internal object EdgeRendererDispatcher {
                         builder = this,
                         placed = placedLabels,
                     )
+                is dev.kuml.uml.UmlRealization ->
+                    dev.kuml.io.svg.uml.renderUmlRealization(
+                        rel = relationship,
+                        route = route,
+                        theme = theme,
+                        builder = this,
+                        placed = placedLabels,
+                    )
                 is dev.kuml.uml.UmlSubstitution ->
                     dev.kuml.io.svg.uml.renderUmlSubstitution(
                         rel = relationship,

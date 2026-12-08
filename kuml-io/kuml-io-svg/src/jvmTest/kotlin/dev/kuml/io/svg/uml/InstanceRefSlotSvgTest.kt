@@ -27,16 +27,21 @@ class InstanceRefSlotSvgTest :
     FunSpec({
 
         fun diagram(targetName: String): KumlDiagram {
-            val target = UmlInstanceSpecification(id = "t@Item", name = targetName, classifierId = "Item", classifierName = "Item")
+            val target =
+                UmlInstanceSpecification(id = "t@Item", name = targetName, classifierIds = listOf("Item"), classifierNames = listOf("Item"))
             val holder =
                 UmlInstanceSpecification(
                     id = "h@Holder",
                     name = "h",
-                    classifierId = "Holder",
-                    classifierName = "Holder",
+                    classifierIds = listOf("Holder"),
+                    classifierNames = listOf("Holder"),
                     slots =
                         listOf(
-                            UmlSlot(definingFeatureId = "f", featureName = "content", value = UmlInstanceValue.InstanceRef(target.id)),
+                            UmlSlot(
+                                definingFeatureId = "f",
+                                featureName = "content",
+                                values = listOf(UmlInstanceValue.InstanceRef(target.id)),
+                            ),
                         ),
                 )
             return KumlDiagram(name = "m", type = DiagramType.OBJECT, elements = listOf(target, holder))
@@ -84,14 +89,14 @@ class InstanceRefSlotSvgTest :
                 UmlInstanceSpecification(
                     id = "h@Holder",
                     name = "h",
-                    classifierId = "Holder",
-                    classifierName = "Holder",
+                    classifierIds = listOf("Holder"),
+                    classifierNames = listOf("Holder"),
                     slots =
                         listOf(
                             UmlSlot(
                                 definingFeatureId = "f",
                                 featureName = "n",
-                                value = UmlInstanceValue.Literal("1"),
+                                values = listOf(UmlInstanceValue.Literal("1")),
                                 featureType = type,
                             ),
                         ),

@@ -299,6 +299,23 @@ public object UmlModelMerger {
                             origin = originOf[element].orEmpty(),
                             seenRelationships = seenRelationships,
                         )
+                    is dev.kuml.uml.UmlRealization ->
+                        dedupRelationship(
+                            relationship =
+                                element.copy(
+                                    clientId = idRemap[element.clientId] ?: element.clientId,
+                                    supplierId = idRemap[element.supplierId] ?: element.supplierId,
+                                ),
+                            key =
+                                listOf(
+                                    "realize",
+                                    idRemap[element.clientId] ?: element.clientId,
+                                    idRemap[element.supplierId] ?: element.supplierId,
+                                    element.appliedStereotypes.map { it.toString() }.sorted(),
+                                ),
+                            origin = originOf[element].orEmpty(),
+                            seenRelationships = seenRelationships,
+                        )
                     is UmlSubstitution ->
                         dedupRelationship(
                             relationship =

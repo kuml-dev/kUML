@@ -56,6 +56,9 @@ class AttributeBuilder internal constructor(
     /** Name of the redefined inherited property, shown as `{redefines x}`; trimmed, must not be blank. */
     var redefinedProperty: String? = null
 
+    /** The redefined property as a reference (UML-0044); its name is drawn unless [redefinedProperty] is set. */
+    var redefines: UmlProperty? = null
+
     /** Derived union (UML-0052); requires [isDerived] and [isReadOnly], checked by validation. Shown as `union`. */
     var isDerivedUnion: Boolean = false
 
@@ -98,7 +101,8 @@ class AttributeBuilder internal constructor(
             isStatic = isStatic,
             isReadOnly = isReadOnly,
             isDerived = isDerived,
-            redefinedProperty = normalizedRedefinition(redefinedProperty),
+            redefinedProperty = normalizedRedefinition(redefinedProperty) ?: redefines?.name,
+            redefinedPropertyId = redefines?.id,
             isDerivedUnion = isDerivedUnion,
             isID = isID,
             subsettedProperties = normalizedSubsets(subsets),
@@ -146,6 +150,9 @@ class ClassBuilder internal constructor(
 
     /** No classifier may specialize this one (UML-0043); not drawn, checked by validation. */
     var isFinalSpecialization: Boolean = false
+
+    /** Classifiers this class redefines (UML-0044); not drawn, checked by validation, exported to XMI. */
+    var redefinedClassifiers: List<UmlClassifier> = emptyList()
 
     /** The classifier may not be redefined (UML-0043); not drawn. */
     var isLeaf: Boolean = false
@@ -207,15 +214,47 @@ class ClassBuilder internal constructor(
      *   type use [parameterType] (`name : type`).
      * @param default Optional default, shown as `name = default`.
      * @param parameterType Optional type of the parameter itself, drawn as `name : parameterType` (UML-0025).
+     * @param constrainedBy Classifiers an actual must conform to (UML-0042). Their names are drawn as `name > A, B`
+     *   unless [type] gives a text of its own.
+     * @param allowSubstitutable `false` if an actual must be the constraining classifier itself (UML-0042).
      */
     fun templateParameter(
         name: String,
         type: String? = null,
         default: String? = null,
         parameterType: String? = null,
+        constrainedBy: List<UmlClassifier> = emptyList(),
+        allowSubstitutable: Boolean = true,
+    ): UmlTemplateParameter =
+        templateParameter(
+            name = name,
+            type = type,
+            default = default,
+            parameterType = parameterType,
+            constrainedByIds = constrainedBy.map { it.id },
+            constrainedByNames = constrainedBy.map { it.name },
+            allowSubstitutable = allowSubstitutable,
+        )
+
+    /** Overload with IDs, used by the DSL printer; [constrainedByNames] feeds the drawn text and may be empty. */
+    fun templateParameter(
+        name: String,
+        type: String? = null,
+        default: String? = null,
+        parameterType: String? = null,
+        constrainedByIds: List<String>,
+        constrainedByNames: List<String> = emptyList(),
+        allowSubstitutable: Boolean = true,
     ): UmlTemplateParameter {
         val parameter =
-            UmlTemplateParameter(name = name, parameterType = parameterType, constrainingType = type, default = default)
+            UmlTemplateParameter(
+                name = name,
+                parameterType = parameterType,
+                constrainingType = type ?: constrainedByNames.filter { it.isNotBlank() }.joinToString(", ").ifEmpty { null },
+                default = default,
+                allowSubstitutable = allowSubstitutable,
+                constrainingClassifierIds = constrainedByIds,
+            )
         templateParameters += parameter
         return parameter
     }
@@ -238,6 +277,7 @@ class ClassBuilder internal constructor(
             visibility = visibility,
             isFinalSpecialization = isFinalSpecialization,
             isLeaf = isLeaf,
+            redefinedClassifierIds = redefinedClassifiers.map { it.id },
             isAbstract = isAbstract,
             attributes = attributes.toList(),
             operations = operations.toList(),

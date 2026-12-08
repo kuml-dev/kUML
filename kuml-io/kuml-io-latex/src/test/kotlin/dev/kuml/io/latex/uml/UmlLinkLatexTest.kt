@@ -23,7 +23,7 @@ internal object UmlLinkLatexFixtures {
         id: String,
         name: String,
         classifier: String = "Person",
-    ) = UmlInstanceSpecification(id = id, name = name, classifierId = "Person", classifierName = classifier)
+    ) = UmlInstanceSpecification(id = id, name = name, classifierIds = listOf("Person"), classifierNames = listOf(classifier))
 
     fun render(
         a: UmlInstanceSpecification,

@@ -326,7 +326,10 @@ public object UmlLayoutBridge {
                                             nodes = nodes,
                                             edges = edges,
                                         )
-                                    } else if (subMember !is UmlPackage && subMember !is UmlRelationship) {
+                                    } else if (subMember !is UmlPackage &&
+                                        subMember !is UmlRelationship &&
+                                        subMember !is UmlGeneralizationSet
+                                    ) {
                                         nodes.add(
                                             LayoutNode(
                                                 id = NodeId(subMember.id),
@@ -341,6 +344,9 @@ public object UmlLayoutBridge {
                                         )
                                     }
                                 }
+                            }
+                            is UmlGeneralizationSet -> {
+                                // UML-0056: a set owned by a package is neither a node nor an edge.
                             }
                             is UmlAssociationClass -> {
                                 // Must come BEFORE the generic `is UmlRelationship` branch below —
@@ -861,7 +867,7 @@ public object UmlLayoutBridge {
     private fun bundleKeyOf(relationship: UmlRelationship?): String =
         when (relationship) {
             is UmlGeneralization -> EdgeHints.BUNDLE_GENERALIZATION
-            is UmlInterfaceRealization -> EdgeHints.BUNDLE_REALIZATION
+            is UmlInterfaceRealization, is dev.kuml.uml.UmlRealization -> EdgeHints.BUNDLE_REALIZATION
             else -> EdgeHints.BUNDLE_NONE
         }
 

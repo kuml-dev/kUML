@@ -22,24 +22,25 @@ import kotlinx.serialization.Serializable
  * Rendered as a rectangle with the header `name : ClassifierName` (both
  * underlined per UML convention) and a compartment listing the slot values.
  *
- * V1.1 simplifications vs. full UML:
- *  - Single classifier per instance ([classifierId]). UML 2.x allows multiple.
- *  - Anonymous instances (empty [name]) are supported via the colon-only header.
+ * An instance realises any number of classifiers (UML-0054): none, one or several. Anonymous instances (empty
+ * [name]) are supported via the colon-only header (`: User`); an instance without classifiers is drawn as its bare
+ * name.
  *
  * @property name Instance name. Empty string for anonymous instances (`: User`).
- * @property classifierId ID of the [UmlClassifier] this instance realises.
- * @property classifierName Human-readable classifier name (denormalised so the
- *  renderer can produce the `name : Type` header without a model-wide lookup).
+ * @property classifierIds IDs of the [UmlClassifier]s this instance realises, in header order.
+ * @property classifierNames Human-readable classifier names, parallel to [classifierIds] (denormalised so the
+ *  renderer can produce the `name : Type1, Type2` header without a model-wide lookup).
  * @property slots Slot values for the instance's attributes.
  * @property specification Value of the instance as a whole, drawn below the header. `null` means no value is given;
  *  [UmlInstanceValue.Null] is an explicit value shown as `null`.
  */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class UmlInstanceSpecification(
     override val id: String,
     override val name: String,
-    val classifierId: String,
-    val classifierName: String,
+    val classifierIds: List<String> = emptyList(),
+    val classifierNames: List<String> = emptyList(),
     override val visibility: Visibility = Visibility.PUBLIC,
     val slots: List<UmlSlot> = emptyList(),
     override val stereotypes: List<String> = emptyList(),
@@ -56,7 +57,8 @@ data class UmlInstanceSpecification(
  *  Use `""` for slots that just label an ad-hoc attribute name (rare).
  * @property featureName Human-readable feature name (denormalised so the
  *  renderer doesn't have to chase classifier references).
- * @property value The slot value (literal, instance reference, or null).
+ * @property values The slot values (literal, instance reference, or null), in order. A multi-valued feature has
+ *  several, drawn as `phone = 1, 2`.
  * @property featureType Type name of the defining attribute, determined when the DSL builds the slot. Denormalised like
  *  [featureName], because `classifier(...)` is not serialised in an object diagram. `null` means no type is known and the
  *  slot is drawn as `name = value`. Taken verbatim from `UmlTypeRef.name`, qualified names included.
@@ -66,7 +68,7 @@ data class UmlInstanceSpecification(
 data class UmlSlot(
     val definingFeatureId: String,
     val featureName: String,
-    val value: UmlInstanceValue,
+    val values: List<UmlInstanceValue>,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val featureType: String? = null,
 )
 
@@ -121,3 +123,14 @@ data class UmlLink(
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     val navigable: Boolean = false,
 ) : UmlRelationship
+
+/** Header text of an instance (UML-0054): `name : A, B`, `: A, B` when anonymous, the bare name without classifiers. */
+val UmlInstanceSpecification.headerText: String
+    get() {
+        val types = classifierNames.filter { it.isNotBlank() }
+        return when {
+            types.isEmpty() -> name
+            name.isEmpty() -> ": ${types.joinToString(", ")}"
+            else -> "$name : ${types.joinToString(", ")}"
+        }
+    }

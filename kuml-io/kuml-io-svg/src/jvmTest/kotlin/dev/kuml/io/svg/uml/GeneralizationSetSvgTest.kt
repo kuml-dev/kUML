@@ -16,6 +16,7 @@ import dev.kuml.uml.dsl.classOf
 import dev.kuml.uml.dsl.generalization
 import dev.kuml.uml.dsl.generalizationSet
 import dev.kuml.uml.dsl.layout
+import dev.kuml.uml.dsl.`package`
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -681,5 +682,33 @@ class GeneralizationSetSvgTest :
             crossLines(svg = svg) shouldBe 0
             triangles(svg = svg) shouldBe 3
             assertLabelsClear(svg = svg)
+        }
+
+        test(name = "UML-0056 a set that is a package member is never drawn as a box and still steers its arrows") {
+            fun build(setInPackage: Boolean): KumlDiagram =
+                classDiagram(name = "Devices") {
+                    `package`(name = "kinds") {
+                        val device = classOf(name = "Device")
+                        val phone = classOf(name = "Phone")
+                        val tablet = classOf(name = "Tablet")
+                        if (setInPackage) {
+                            generalizationSet(name = "category", isCovering = true, isDisjoint = true) {
+                                generalization(specific = phone, general = device)
+                                generalization(specific = tablet, general = device)
+                            }
+                        }
+                    }
+                    if (!setInPackage) {
+                        generalizationSet(name = "category", isCovering = true, isDisjoint = true) {
+                            generalization(specificId = "kinds::Phone", generalId = "kinds::Device")
+                            generalization(specificId = "kinds::Tablet", generalId = "kinds::Device")
+                        }
+                    }
+                }
+            val inPackage = render(diagram = build(setInPackage = true), sample = "set-in-package")
+            val atRoot = render(diagram = build(setInPackage = false), sample = "set-at-root")
+            // Three class boxes in both; the empty package group adds no node box for the set.
+            nodeBoxes(inPackage).size shouldBe nodeBoxes(atRoot).size
+            inPackage shouldContain "{complete, disjoint}"
         }
     })

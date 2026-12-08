@@ -40,6 +40,8 @@ data class UmlProperty(
     val isReadOnly: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val isDerived: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val redefinedProperty: String? = null,
+    /** ID of the redefined property (UML-0044); [redefinedProperty] stays the drawn text. Checked by validation. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val redefinedPropertyId: String? = null,
     override val stereotypes: List<String> = emptyList(),
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
@@ -87,6 +89,8 @@ data class UmlOperation(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val isQuery: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val raisedExceptions: List<UmlTypeRef> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val redefinedOperations: List<String> = emptyList(),
+    /** IDs of the redefined operations (UML-0044); [redefinedOperations] stays the drawn text. Checked by validation. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val redefinedOperationIds: List<String> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val concurrency: CallConcurrencyKind = CallConcurrencyKind.SEQUENTIAL,
 ) : UmlNamedElement,
     Stereotypable

@@ -201,13 +201,29 @@ class UmlConvergingAssociationLabelsSvgTest :
         }
 
         test("three links converging on one instance fan their role labels apart") {
-            val order = UmlInstanceSpecification(id = "order1", name = "order1", classifierId = "Order", classifierName = "Order")
+            val order =
+                UmlInstanceSpecification(id = "order1", name = "order1", classifierIds = listOf("Order"), classifierNames = listOf("Order"))
             val item1 =
-                UmlInstanceSpecification(id = "item1", name = "item1", classifierId = "OrderItem", classifierName = "OrderItem")
+                UmlInstanceSpecification(
+                    id = "item1",
+                    name = "item1",
+                    classifierIds = listOf("OrderItem"),
+                    classifierNames = listOf("OrderItem"),
+                )
             val item2 =
-                UmlInstanceSpecification(id = "item2", name = "item2", classifierId = "OrderItem", classifierName = "OrderItem")
+                UmlInstanceSpecification(
+                    id = "item2",
+                    name = "item2",
+                    classifierIds = listOf("OrderItem"),
+                    classifierNames = listOf("OrderItem"),
+                )
             val item3 =
-                UmlInstanceSpecification(id = "item3", name = "item3", classifierId = "OrderItem", classifierName = "OrderItem")
+                UmlInstanceSpecification(
+                    id = "item3",
+                    name = "item3",
+                    classifierIds = listOf("OrderItem"),
+                    classifierNames = listOf("OrderItem"),
+                )
 
             fun link(
                 id: String,

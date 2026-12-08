@@ -107,6 +107,25 @@ data class UmlInterfaceRealization(
 ) : UmlRelationship,
     Stereotypable
 
+/**
+ * A UML `Realization` between any two named elements (UML-0046): a specification is realized by an implementation,
+ * for example a class by another class or a component by a class. Drawn like [UmlInterfaceRealization]: dashed line,
+ * hollow triangle at the supplier. An [UmlInterfaceRealization] stays the dedicated form for class to interface.
+ *
+ * @property clientId [UmlElement.id] of the realizing element (the implementation).
+ * @property supplierId [UmlElement.id] of the realized element (the specification).
+ */
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+data class UmlRealization(
+    override val id: String,
+    val clientId: String,
+    val supplierId: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val metadata: Map<String, KumlMetaValue> = emptyMap(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+) : UmlRelationship,
+    Stereotypable
+
 // ── Dependency ────────────────────────────────────────────────────────────────
 
 /**

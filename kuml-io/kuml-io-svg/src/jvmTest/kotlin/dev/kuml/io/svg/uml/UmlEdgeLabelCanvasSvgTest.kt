@@ -191,7 +191,8 @@ class UmlEdgeLabelCanvasSvgTest :
                     targetRoleName = longName,
                 )
 
-            fun instance(id: String) = UmlInstanceSpecification(id = id, name = id, classifierId = "C", classifierName = "C")
+            fun instance(id: String) =
+                UmlInstanceSpecification(id = id, name = id, classifierIds = listOf("C"), classifierNames = listOf("C"))
             val objects =
                 KumlDiagram(
                     name = "Test",

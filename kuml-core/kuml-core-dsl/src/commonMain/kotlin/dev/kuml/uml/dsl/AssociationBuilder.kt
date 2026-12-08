@@ -180,3 +180,57 @@ fun UmlModelScope.association(
     id: String? = null,
     block: AssociationBuilder.() -> Unit = {},
 ): UmlAssociation = association(source = typeRef(source), target = typeRef(target), id = id, block = block)
+
+/**
+ * An association end for the list form of [association] (UML-0053), for example a ternary association.
+ *
+ * @param typeId ID of the classifier at this end.
+ */
+fun associationEnd(
+    typeId: String,
+    role: String? = null,
+    multiplicity: Multiplicity? = null,
+    navigable: Boolean = true,
+): UmlAssociationEnd =
+    UmlAssociationEnd(
+        typeId = typeId,
+        role = role,
+        multiplicity = multiplicity ?: Multiplicity(),
+        navigable = navigable,
+        multiplicityExplicit = multiplicity != null,
+    )
+
+/** Overload with the classifier given as handle. */
+fun associationEnd(
+    type: UmlClassifier,
+    role: String? = null,
+    multiplicity: Multiplicity? = null,
+    navigable: Boolean = true,
+): UmlAssociationEnd = associationEnd(typeId = type.id, role = role, multiplicity = multiplicity, navigable = navigable)
+
+/**
+ * Adds an association with any number of ends, at least two (UML-0053). With three or more ends it is an n-ary
+ * association: the model, validation and XMI keep it, the renderers do not draw it yet and `kuml validate` reports
+ * `KUML-UML-W009`. The two-end forms above stay the way to declare a binary association.
+ *
+ * ```kotlin
+ * association(ends = listOf(associationEnd(student), associationEnd(course), associationEnd(term)), name = "Enrolment")
+ * ```
+ */
+fun UmlModelScope.association(
+    ends: List<UmlAssociationEnd>,
+    name: String? = null,
+    id: String? = null,
+): UmlAssociation {
+    require(ends.size >= 2) { "association needs at least two ends, got ${ends.size}" }
+    val assocId =
+        id
+            ?: UmlIds.disambiguate(
+                candidate = UmlIds.association(sourceId = ends.first().typeId, targetId = ends.last().typeId, name = name),
+                taken = takenIds,
+            )
+    takenIds += assocId
+    val assoc = UmlAssociation(id = assocId, name = name, ends = ends)
+    addRelationship(assoc)
+    return assoc
+}

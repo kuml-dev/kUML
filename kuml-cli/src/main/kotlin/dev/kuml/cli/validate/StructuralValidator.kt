@@ -277,6 +277,30 @@ internal object StructuralValidator {
                         )
                     }
                 }
+                is dev.kuml.uml.UmlRealization -> {
+                    for ((label, endId) in listOf("client" to element.clientId, "supplier" to element.supplierId)) {
+                        if (endId !in knownIds) {
+                            violations.add(
+                                StructuralViolation(
+                                    id = "DANGLING_REFERENCE",
+                                    severity = "warning",
+                                    message = "Realization '${element.id}' has unknown $label '$endId'.",
+                                    location = element.id,
+                                ),
+                            )
+                        }
+                    }
+                    if (element.clientId == element.supplierId) {
+                        violations.add(
+                            StructuralViolation(
+                                id = "SELF_REALIZATION",
+                                severity = "error",
+                                message = "Realization '${element.id}' has the same element as client and supplier.",
+                                location = element.id,
+                            ),
+                        )
+                    }
+                }
                 is UmlSubstitution -> {
                     for ((label, endId) in listOf("client" to element.clientId, "supplier" to element.supplierId)) {
                         if (endId !in knownIds) {

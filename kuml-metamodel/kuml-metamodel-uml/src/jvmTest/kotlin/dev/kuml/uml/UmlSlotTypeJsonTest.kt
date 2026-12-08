@@ -24,19 +24,20 @@ class UmlSlotTypeJsonTest :
         val literal = UmlInstanceValue.Literal("1")
 
         test("a slot with a type round-trips") {
-            val slot = UmlSlot(definingFeatureId = "f", featureName = "n", value = literal, featureType = "Integer")
+            val slot = UmlSlot(definingFeatureId = "f", featureName = "n", values = listOf(literal), featureType = "Integer")
             val text = json.encodeToString(slot)
             text shouldContain "featureType"
             json.decodeFromString<UmlSlot>(text) shouldBe slot
         }
 
         test("a slot without a type is written without the field") {
-            val text = json.encodeToString(UmlSlot(definingFeatureId = "f", featureName = "n", value = literal))
+            val text = json.encodeToString(UmlSlot(definingFeatureId = "f", featureName = "n", values = listOf(literal)))
             text shouldNotContain "featureType"
         }
 
         test("old slot JSON without featureType loads with null") {
-            val old = """{"definingFeatureId":"f","featureName":"n","value":{"@type":"dev.kuml.uml.UmlInstanceValue.Literal","text":"1"}}"""
+            val old =
+                """{"definingFeatureId":"f","featureName":"n","values":[{"@type":"dev.kuml.uml.UmlInstanceValue.Literal","text":"1"}]}"""
             val decoded =
                 Json {
                     ignoreUnknownKeys = true

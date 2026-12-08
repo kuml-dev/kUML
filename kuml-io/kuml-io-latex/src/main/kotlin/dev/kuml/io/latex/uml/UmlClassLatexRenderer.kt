@@ -17,6 +17,7 @@ import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlPart
 import dev.kuml.uml.displayLine
 import dev.kuml.uml.displayText
+import dev.kuml.uml.headerText
 import dev.kuml.uml.partLabel
 
 /**
@@ -105,12 +106,7 @@ internal object UmlClassLatexRenderer {
         val (x, y) = topLeft(layout)
         val w = layout.bounds.size.width
         val h = layout.bounds.size.height
-        val header =
-            when {
-                instance.classifierName.isBlank() -> instance.name
-                instance.name.isEmpty() -> ": ${instance.classifierName}"
-                else -> "${instance.name} : ${instance.classifierName}"
-            }
+        val header = instance.headerText
         out.appendLine(
             "${options.indent}\\node[kuml-class, anchor=north west, " +
                 "minimum width=${fmtCoord(w)}pt, minimum height=${fmtCoord(h)}pt] " +

@@ -7,6 +7,7 @@ import dev.kuml.layout.NodeLayout
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.uml.UmlInstanceSpecification
 import dev.kuml.uml.UmlInstanceValueFormat
+import dev.kuml.uml.headerText
 
 /**
  * Renders an [UmlInstanceSpecification] as a rectangle:
@@ -38,12 +39,8 @@ internal fun renderUmlInstance(
         tag(name = "rect", attrs = mapOf("width" to fmt(w), "height" to fmt(h), "class" to "kuml-instance"))
 
         // Underlined header: `name : Classifier` (or `: Classifier` if anonymous).
-        val header =
-            if (element.name.isEmpty()) {
-                ": ${element.classifierName}"
-            } else {
-                "${element.name} : ${element.classifierName}"
-            }
+        // Several classifiers are listed after the colon (`bob : Person, Employee`); none draws the bare name.
+        val header = element.headerText
 
         tag(
             name = "text",

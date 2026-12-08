@@ -12,8 +12,22 @@ object GeneralizationSets {
     /** Longest name or power type name that appears in a label. */
     const val MAX_LABEL_NAME_CHARS: Int = 120
 
-    /** The sets among [elements] (top level only), in declaration order. */
-    fun setsOf(elements: List<KumlElement>): List<UmlGeneralizationSet> = elements.filterIsInstance<UmlGeneralizationSet>()
+    /** The sets among [elements], including those that are members of packages (UML-0056), in declaration order. */
+    fun setsOf(elements: List<KumlElement>): List<UmlGeneralizationSet> {
+        val result = mutableListOf<UmlGeneralizationSet>()
+
+        fun visit(list: List<KumlElement>) {
+            for (element in list) {
+                when (element) {
+                    is UmlGeneralizationSet -> result += element
+                    is UmlPackage -> visit(element.members)
+                    else -> Unit
+                }
+            }
+        }
+        visit(elements)
+        return result
+    }
 
     /** All generalizations of [elements] by ID, including those inside packages. */
     fun generalizationsById(elements: List<KumlElement>): Map<String, UmlGeneralization> {

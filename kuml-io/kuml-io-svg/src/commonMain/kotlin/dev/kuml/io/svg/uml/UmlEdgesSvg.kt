@@ -479,6 +479,23 @@ internal fun renderUmlInterfaceRealization(
     StereotypeHelper.renderEdgeStereotype(element = rel, theme = theme, builder = builder, midX = mx, midY = my)
 }
 
+/** UML-0046: a general realization looks exactly like an interface realization (dashed, hollow triangle, no label). */
+internal fun renderUmlRealization(
+    rel: dev.kuml.uml.UmlRealization,
+    route: EdgeRoute,
+    theme: KumlTheme,
+    builder: SvgBuilder,
+    placed: Map<String, PlacedLabel>? = null,
+) {
+    val (tag, attrs) = EdgePathBuilder.build(route)
+    builder.tag(name = tag, attrs = attrs + mapOf("class" to "kuml-edge-dashed"))
+    val (arrowFrom, arrowTip) = route.arrowDirection()
+    renderInlineArrow(from = arrowFrom, tip = arrowTip, style = ArrowStyle.TRIANGLE_MUTED, theme = theme, builder = builder)
+    if (renderPlacedCenter(placed = placed, stereotypable = rel, fixedLabel = null, name = null, theme = theme, builder = builder)) return
+    val (mx, my) = routeLabelMid(route)
+    StereotypeHelper.renderEdgeStereotype(element = rel, theme = theme, builder = builder, midX = mx, midY = my)
+}
+
 /**
  * UML Dependency — gestrichelte Linie mit offenem Pfeilkopf.
  *

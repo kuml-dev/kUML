@@ -246,9 +246,24 @@ internal object DslInterpreter {
             }
             "generalizationSet" -> buildGeneralizationSet(builder = builder, env = env, call = call)
             "realization" -> {
-                val impl = requireClassifierArg(env = env, call = call, named = "implementing", positionalIndex = 0)
-                val iface = requireInterfaceArg(env = env, call = call, named = "iface", positionalIndex = 1)
-                builder.realization(implementing = impl, iface = iface)
+                // client/supplier: the general Realization (UML-0046); implementing/iface or a positional
+                // interface as second argument: the interface realization.
+                val general =
+                    arg(call = call, named = "client", positionalIndex = -1) != null ||
+                        arg(call = call, named = "supplier", positionalIndex = -1) != null
+                val second = arg(call = call, named = "iface", positionalIndex = 1)?.value as? DslIdentifier
+                val secondIsInterface = second != null && env.resolve(name = second.name, line = second.line) is UmlInterface
+                if (general || (second != null && !secondIsInterface)) {
+                    val client =
+                        requireClassifierArg(env = env, call = call, named = if (general) "client" else "implementing", positionalIndex = 0)
+                    val supplier =
+                        requireClassifierArg(env = env, call = call, named = if (general) "supplier" else "iface", positionalIndex = 1)
+                    builder.realization(client = client, supplier = supplier)
+                } else {
+                    val impl = requireClassifierArg(env = env, call = call, named = "implementing", positionalIndex = 0)
+                    val iface = requireInterfaceArg(env = env, call = call, named = "iface", positionalIndex = 1)
+                    builder.realization(implementing = impl, iface = iface)
+                }
                 Unit
             }
             "dependency" -> {

@@ -28,7 +28,7 @@ object UmlInstanceValueFormat {
         instancesById: Map<String, UmlInstanceSpecification>,
         showType: Boolean = true,
     ): String {
-        val value = valueText(value = slot.value, instancesById = instancesById)
+        val value = slot.values.joinToString(", ") { valueText(value = it, instancesById = instancesById) }
         val type = slot.featureType?.takeIf { showType && it.isNotBlank() }
         return if (type != null) "${slot.featureName} : $type = $value" else "${slot.featureName} = $value"
     }
@@ -48,7 +48,7 @@ object UmlInstanceValueFormat {
                 val target = instancesById[value.instanceId]
                 when {
                     target == null -> value.instanceId
-                    target.name.isEmpty() -> ":${target.classifierName}"
+                    target.name.isEmpty() -> ":${target.classifierNames.joinToString(", ")}"
                     else -> target.name
                 }
             }

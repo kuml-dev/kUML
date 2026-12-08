@@ -42,6 +42,7 @@ import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.UmlUseCase
 import dev.kuml.uml.displayLine
 import dev.kuml.uml.hasRowParts
+import dev.kuml.uml.headerText
 import dev.kuml.uml.multiplicityLabel
 import dev.kuml.uml.partLabel
 
@@ -252,6 +253,10 @@ public class UmlContentSizeProvider
                         bump(e.interfaceId)
                     }
                     is UmlDependency -> {
+                        bump(e.clientId)
+                        bump(e.supplierId)
+                    }
+                    is dev.kuml.uml.UmlRealization -> {
                         bump(e.clientId)
                         bump(e.supplierId)
                     }
@@ -503,12 +508,7 @@ public class UmlContentSizeProvider
          *     Funktion, die der Renderer nutzt.
          */
         private fun instanceSize(i: UmlInstanceSpecification): Size {
-            val nameLine =
-                if (i.name.isEmpty()) {
-                    ": ${i.classifierName}"
-                } else {
-                    "${i.name} : ${i.classifierName}"
-                }
+            val nameLine = i.headerText
             val slotLines =
                 i.slots.map {
                     UmlInstanceValueFormat.slotText(

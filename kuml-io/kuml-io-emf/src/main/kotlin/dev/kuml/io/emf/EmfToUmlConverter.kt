@@ -217,11 +217,18 @@ public class EmfToUmlConverter {
         // Substitution (UML-0017): owned by the substituting classifier.
         allElements.filterIsInstance<Substitution>().mapNotNullTo(elements) { convertSubstitution(it) }
 
+        // Realization (UML-0046): a plain `uml:Realization` keeps its kind; before wave 23 it became a dependency.
+        val plainRealizations =
+            allElements.filterIsInstance<org.eclipse.uml2.uml.Realization>().filter {
+                it !is org.eclipse.uml2.uml.InterfaceRealization && it !is Substitution
+            }
+        plainRealizations.mapNotNullTo(elements) { convertRealization(realization = it, uniqueId = ::uniqueId) }
+
         // Dependency: owned by the model namespace
         allElements
             .filterIsInstance<Dependency>()
-            // InterfaceRealization and Substitution are subtypes of Dependency and are converted above
-            .filter { it !is org.eclipse.uml2.uml.InterfaceRealization && it !is Substitution }
+            // InterfaceRealization, Substitution and Realization are subtypes of Dependency and are converted above
+            .filter { it !is org.eclipse.uml2.uml.InterfaceRealization && it !is Substitution && it !is org.eclipse.uml2.uml.Realization }
             .mapTo(elements) { convertDependency(it) }
 
         val type =
@@ -258,6 +265,7 @@ public class EmfToUmlConverter {
             isAbstract = emfClass.isAbstract,
             isFinalSpecialization = emfClass.isFinalSpecialization,
             isLeaf = emfClass.isLeaf,
+            redefinedClassifierIds = emfClass.redefinedClassifiers.filterNot { it.eIsProxy() }.map { typeIdOf(it) },
             visibility = convertVisibility(emfClass.visibility),
             attributes =
                 emfClass.ownedAttributes
@@ -332,13 +340,13 @@ public class EmfToUmlConverter {
         }
         val result = mutableListOf<KumlElement>()
         plainSpecs.forEach { spec ->
-            val classifier = spec.classifiers.firstOrNull()
+            val classifiers = spec.classifiers
             result.add(
                 UmlInstanceSpecification(
                     id = byInstance.getValue(spec),
                     name = spec.name.orEmpty(),
-                    classifierId = typeIdOf(classifier),
-                    classifierName = classifier?.name.orEmpty(),
+                    classifierIds = classifiers.map { typeIdOf(it) },
+                    classifierNames = classifiers.map { it.name.orEmpty() },
                     slots = spec.slots.mapNotNull { convertSlot(slot = it, instances = byInstance) },
                     specification = spec.specification?.let { instanceValueOf(value = it, instances = byInstance) },
                 ),
@@ -377,12 +385,13 @@ public class EmfToUmlConverter {
         instances: Map<InstanceSpecification, String>,
     ): UmlSlot? {
         val feature = slot.definingFeature as? Property
-        val value = slot.values.firstOrNull()?.let { instanceValueOf(value = it, instances = instances) } ?: return null
+        val values = slot.values.mapNotNull { instanceValueOf(value = it, instances = instances) }
+        if (values.isEmpty()) return null
         val featureName = feature?.name.orEmpty()
         return UmlSlot(
             definingFeatureId = feature?.let { explicitXmiId(it) ?: "${ownerIdOf(it.owner)}.$featureName" }.orEmpty(),
             featureName = featureName,
-            value = value,
+            values = values,
             featureType = feature?.let { convertTypeRef(type = it.type, typed = it).name }?.takeIf { it.isNotEmpty() },
         )
     }
@@ -408,6 +417,7 @@ public class EmfToUmlConverter {
             isAbstract = emfInterface.isAbstract,
             isFinalSpecialization = emfInterface.isFinalSpecialization,
             isLeaf = emfInterface.isLeaf,
+            redefinedClassifierIds = emfInterface.redefinedClassifiers.filterNot { it.eIsProxy() }.map { typeIdOf(it) },
             attributes = emfInterface.ownedAttributes.filterNot { it.isFullyCoveredByAssociationEnd() }.map { convertProperty(it) },
             operations = emfInterface.ownedOperations.map { convertOperation(it) },
         )
@@ -456,7 +466,7 @@ public class EmfToUmlConverter {
 
     public fun convertProperty(emfProp: Property): UmlProperty =
         UmlProperty(
-            id = "${ownerIdOf(emfProp.owner)}.${emfProp.name ?: "?"}",
+            id = featureIdOf(emfProp),
             name = emfProp.name ?: "unnamed",
             visibility = convertVisibility(emfProp.visibility),
             type = convertTypeRef(type = emfProp.type, typed = emfProp),
@@ -470,6 +480,8 @@ public class EmfToUmlConverter {
             isOrdered = emfProp.isOrdered,
             isUnique = emfProp.isUnique,
             isLeaf = emfProp.isLeaf,
+            redefinedProperty = emfProp.redefinedProperties.firstOrNull { !it.eIsProxy() }?.name,
+            redefinedPropertyId = emfProp.redefinedProperties.firstOrNull { !it.eIsProxy() }?.let { featureIdOf(it) },
         )
 
     private fun ownerIdOf(owner: EObject?): String =
@@ -487,7 +499,7 @@ public class EmfToUmlConverter {
                 .map { convertParameter(it) }
         val returnType = returnParam?.let { convertTypeRef(type = it.type, typed = it) }
         return UmlOperation(
-            id = "${ownerIdOf(emfOp.owner)}.${emfOp.name ?: "?"}",
+            id = featureIdOf(emfOp),
             name = emfOp.name ?: "unnamed",
             visibility = convertVisibility(emfOp.visibility),
             parameters = inParams,
@@ -498,8 +510,12 @@ public class EmfToUmlConverter {
             isQuery = emfOp.isQuery,
             raisedExceptions = emfOp.raisedExceptions.map { UmlTypeRef(name = it.name.orEmpty()) },
             concurrency = convertConcurrency(emfOp.concurrency),
+            redefinedOperations = emfOp.redefinedOperations.filterNot { it.eIsProxy() }.map { it.name.orEmpty() },
+            redefinedOperationIds = emfOp.redefinedOperations.filterNot { it.eIsProxy() }.map { featureIdOf(it) },
         )
     }
+
+    private fun featureIdOf(feature: NamedElement): String = "${ownerIdOf(feature.owner)}.${feature.name ?: "?"}"
 
     private fun convertConcurrency(kind: org.eclipse.uml2.uml.CallConcurrencyKind?): CallConcurrencyKind =
         when (kind) {
@@ -542,8 +558,9 @@ public class EmfToUmlConverter {
         }
         val end0 = memberEnds.getOrNull(0)
         val end1 = memberEnds.getOrNull(1)
+        // UML-0053: every member end is kept, an n-ary association has more than two.
         val ends =
-            listOfNotNull(end0, end1).map { prop ->
+            memberEnds.map { prop ->
                 UmlAssociationEnd(
                     typeId = typeIdOf(prop.type),
                     role = prop.name?.takeIf { it.isNotBlank() },
@@ -562,6 +579,29 @@ public class EmfToUmlConverter {
             name = emfAssoc.name?.takeIf { it.isNotBlank() },
             ends = ends,
             aggregation = aggregation,
+        )
+    }
+
+    /** `null` if one of the two ends is missing or unnamed. */
+    private fun convertRealization(
+        realization: org.eclipse.uml2.uml.Realization,
+        uniqueId: (String) -> String,
+    ): dev.kuml.uml.UmlRealization? {
+        val client =
+            realization.clients
+                .firstOrNull()
+                ?.let { (it as? Type)?.let(::typeIdOf) ?: it.name }
+                ?.takeIf { it.isNotBlank() } ?: return null
+        val supplier =
+            realization.suppliers
+                .firstOrNull()
+                ?.let { (it as? Type)?.let(::typeIdOf) ?: it.name }
+                ?.takeIf { it.isNotBlank() }
+                ?: return null
+        return dev.kuml.uml.UmlRealization(
+            id = uniqueId(explicitXmiId(realization) ?: "$client-realize-$supplier"),
+            clientId = client,
+            supplierId = supplier,
         )
     }
 
@@ -587,14 +627,14 @@ public class EmfToUmlConverter {
 
     private fun convertTemplateParameters(emfClass: EmfClass): List<UmlTemplateParameter> =
         emfClass.ownedTemplateSignature?.ownedParameters.orEmpty().map { p ->
+            val classifierParameter = p as? org.eclipse.uml2.uml.ClassifierTemplateParameter
+            val constraining = classifierParameter?.constrainingClassifiers.orEmpty().filter { !it.eIsProxy() }
             UmlTemplateParameter(
                 name = (p.parameteredElement as? NamedElement)?.name.orEmpty(),
-                constrainingType =
-                    (p as? org.eclipse.uml2.uml.ClassifierTemplateParameter)
-                        ?.constrainingClassifiers
-                        ?.firstOrNull()
-                        ?.name,
+                constrainingType = constraining.mapNotNull { it.name }.joinToString(", ").ifEmpty { null },
                 default = (p.default as? NamedElement)?.name,
+                allowSubstitutable = classifierParameter?.isAllowSubstitutable ?: true,
+                constrainingClassifierIds = constraining.map { typeIdOf(it) },
             )
         }
 

@@ -5,8 +5,11 @@ import dev.kuml.profile.KumlProfile
 import dev.kuml.profile.KumlStereotypeApplication
 import dev.kuml.profile.UmlMetaclass
 import dev.kuml.uml.AppliedStereotype
+import dev.kuml.uml.UmlComment
+import dev.kuml.uml.UmlGeneralizationSet
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlPackage
+import dev.kuml.uml.UmlRelationship
 import dev.kuml.uml.Visibility
 import dev.kuml.uml.ids.UmlIds
 
@@ -15,6 +18,9 @@ import dev.kuml.uml.ids.UmlIds
  *
  * Do not instantiate directly — use the [packageOf] extension function on a
  * [UmlContainerScope] or [UmlModelScope].
+ *
+ * A [generalizationSet] declared in the body is stored as a member of the package; the generalizations
+ * it declares are added to the enclosing diagram or model.
  *
  * Note: [UmlPackage.members] only stores [UmlNamedElement] instances.
  * Relationships (associations, generalizations, …) must be declared at the
@@ -31,6 +37,7 @@ class PackageBuilder internal constructor(
     /** The enclosing container scope — used to look up applied profiles. */
     private val parentScope: UmlContainerScope? = null,
 ) : UmlContainerScope,
+    UmlGeneralizationSetHost,
     UmlElementScope {
     /** The computed or explicitly provided ID for this package. */
     override val containerId: String =
@@ -56,6 +63,25 @@ class PackageBuilder internal constructor(
 
     override fun addNamedElement(element: UmlNamedElement) {
         members += element
+    }
+
+    /** A generalization set is a member of this package (UML-0056); its generalizations stay on the diagram. */
+    override fun addGeneralizationSet(set: UmlGeneralizationSet) {
+        members += set
+    }
+
+    override val generalizationSetCount: Int
+        get() = members.count { it is UmlGeneralizationSet }
+
+    /** Relationships are never owned by a package: they go to the enclosing diagram or model root. */
+    override fun addRelationship(relationship: UmlRelationship) {
+        (parentScope as? UmlModelScope)?.addRelationship(relationship)
+            ?: error("A generalization inside a package needs an enclosing diagram or model scope.")
+    }
+
+    override fun addComment(comment: UmlComment) {
+        (parentScope as? UmlModelScope)?.addComment(comment)
+            ?: error("A comment inside a package needs an enclosing diagram or model scope.")
     }
 
     /**

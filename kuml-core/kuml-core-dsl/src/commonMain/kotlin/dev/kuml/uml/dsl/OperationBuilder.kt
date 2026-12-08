@@ -122,6 +122,9 @@ class OperationBuilder internal constructor(
     /** Names of the inherited operations this one redefines, shown as `redefines x`; free text, trimmed, none blank. */
     var redefines: List<String> = emptyList()
 
+    /** The redefined operations as references (UML-0044); their names are drawn unless [redefines] is set. */
+    var redefinesOperations: List<UmlOperation> = emptyList()
+
     /** Call concurrency; not drawn. */
     var concurrency: CallConcurrencyKind = CallConcurrencyKind.SEQUENTIAL
     val stereotypes: MutableList<String> = mutableListOf()
@@ -326,7 +329,10 @@ class OperationBuilder internal constructor(
                     )
                 },
             redefinedOperations =
-                redefines.map { it.trim().also { name -> require(name.isNotEmpty()) { "redefines must not contain a blank name" } } },
+                redefines
+                    .map { it.trim().also { name -> require(name.isNotEmpty()) { "redefines must not contain a blank name" } } }
+                    .ifEmpty { redefinesOperations.map { it.name } },
+            redefinedOperationIds = redefinesOperations.map { it.id },
             concurrency = concurrency,
         )
     }

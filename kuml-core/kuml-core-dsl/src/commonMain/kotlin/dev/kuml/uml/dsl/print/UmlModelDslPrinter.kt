@@ -180,6 +180,11 @@ public object UmlModelDslPrinter {
         elements.filterIsInstance<UmlInterfaceRealization>().forEach { r ->
             printRealization(sb = sb, r = r)
         }
+        elements.filterIsInstance<dev.kuml.uml.UmlRealization>().forEach { r ->
+            sb.appendLine(
+                "    realizationBetween(clientId = ${quote(r.clientId)}, supplierId = ${quote(r.supplierId)}, id = ${quote(r.id)})",
+            )
+        }
         elements.filterIsInstance<UmlAssociation>().forEach { a ->
             printAssociation(sb = sb, a = a)
         }
@@ -579,6 +584,10 @@ public object UmlModelDslPrinter {
         parameter.constrainingType?.let { args += "type = ${quote(it)}" }
         parameter.default?.let { args += "default = ${quote(it)}" }
         parameter.parameterType?.let { args += "parameterType = ${quote(it)}" }
+        if (parameter.constrainingClassifierIds.isNotEmpty()) {
+            args += "constrainedByIds = listOf(${parameter.constrainingClassifierIds.joinToString(", ") { quote(it) }})"
+        }
+        if (!parameter.allowSubstitutable) args += "allowSubstitutable = false"
         sb.appendLine("${indent}templateParameter(${args.joinToString(", ")})")
     }
 
@@ -601,6 +610,19 @@ public object UmlModelDslPrinter {
         a: UmlAssociation,
     ) {
         if (a.ends.size < 2) return
+        if (a.ends.size > 2) {
+            val ends =
+                a.ends.joinToString(", ") { end ->
+                    val args = mutableListOf("typeId = ${quote(end.typeId)}")
+                    end.role?.let { args += "role = ${quote(it)}" }
+                    if (end.multiplicityExplicit) args += "multiplicity = parseMultiplicity(${quote(multiplicityString(end.multiplicity))})"
+                    if (!end.navigable) args += "navigable = false"
+                    "associationEnd(${args.joinToString(", ")})"
+                }
+            val name = a.name?.let { ", name = ${quote(it)}" }.orEmpty()
+            sb.appendLine("    association(ends = listOf($ends)$name, id = ${quote(a.id)})")
+            return
+        }
         val srcId = a.ends[0].typeId
         val tgtId = a.ends[1].typeId
         val srcBody = endBody(a.ends[0])

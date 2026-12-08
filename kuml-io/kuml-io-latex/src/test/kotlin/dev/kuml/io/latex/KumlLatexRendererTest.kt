@@ -423,11 +423,11 @@ class KumlLatexRendererTest :
                 UmlInstanceSpecification(
                     id = "a",
                     name = "first",
-                    classifierId = "Item",
-                    classifierName = "Item",
+                    classifierIds = listOf("Item"),
+                    classifierNames = listOf("Item"),
                     specification = UmlInstanceValue.Literal("42"),
                 )
-            val b = UmlInstanceSpecification(id = "b", name = "second", classifierId = "Item", classifierName = "Item")
+            val b = UmlInstanceSpecification(id = "b", name = "second", classifierIds = listOf("Item"), classifierNames = listOf("Item"))
 
             fun tex(navigable: Boolean): String {
                 val link = UmlLink(id = "l", associationId = "", sourceInstanceId = "a", targetInstanceId = "b", navigable = navigable)
@@ -464,14 +464,14 @@ class KumlLatexRendererTest :
                 UmlInstanceSpecification(
                     id = "a",
                     name = "first",
-                    classifierId = "Item",
-                    classifierName = "Item",
+                    classifierIds = listOf("Item"),
+                    classifierNames = listOf("Item"),
                     slots =
                         listOf(
                             UmlSlot(
                                 definingFeatureId = "f",
                                 featureName = "count",
-                                value = UmlInstanceValue.Literal("42"),
+                                values = listOf(UmlInstanceValue.Literal("42")),
                                 featureType = "Integer",
                             ),
                         ),

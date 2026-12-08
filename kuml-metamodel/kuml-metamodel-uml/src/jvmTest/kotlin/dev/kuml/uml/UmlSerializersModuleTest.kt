@@ -49,7 +49,7 @@ class UmlSerializersModuleTest :
                 UmlLifeline(id = "ll", name = "ll"),
                 UmlMessage(id = "msg", label = "m", fromLifelineId = "a", toLifelineId = "b", sequence = 1),
                 UmlCombinedFragment(id = "cf", operator = InteractionOperator.ALT, operands = emptyList()),
-                UmlInstanceSpecification(id = "instSpec", name = "instSpec", classifierId = "c", classifierName = "c"),
+                UmlInstanceSpecification(id = "instSpec", name = "instSpec", classifierIds = listOf("c"), classifierNames = listOf("c")),
                 UmlLink(id = "link", associationId = "a", sourceInstanceId = "s", targetInstanceId = "t"),
                 UmlStateMachine(id = "sm", name = "sm"),
                 UmlState(id = "st", name = "st"),
@@ -105,14 +105,21 @@ class UmlSerializersModuleTest :
                 listOf(UmlInstanceValue.Literal("42"), UmlInstanceValue.InstanceRef("x"), UmlInstanceValue.Null)
             values.forEach { value ->
                 val element: KumlElement =
-                    UmlInstanceSpecification(id = "i", name = "i", classifierId = "c", classifierName = "c", specification = value)
+                    UmlInstanceSpecification(
+                        id = "i",
+                        name = "i",
+                        classifierIds = listOf("c"),
+                        classifierNames = listOf("c"),
+                        specification = value,
+                    )
                 json.decodeFromString<KumlElement>(json.encodeToString(element)) shouldBe element
             }
             val link: KumlElement =
                 UmlLink(id = "l", associationId = "", sourceInstanceId = "s", targetInstanceId = "t", navigable = true)
             json.decodeFromString<KumlElement>(json.encodeToString(link)) shouldBe link
 
-            val plainInstance: KumlElement = UmlInstanceSpecification(id = "i", name = "i", classifierId = "c", classifierName = "c")
+            val plainInstance: KumlElement =
+                UmlInstanceSpecification(id = "i", name = "i", classifierIds = listOf("c"), classifierNames = listOf("c"))
             val plainLink: KumlElement = UmlLink(id = "l", associationId = "", sourceInstanceId = "s", targetInstanceId = "t")
             json.encodeToString(plainInstance) shouldNotContain "specification"
             json.encodeToString(plainLink) shouldNotContain "navigable"

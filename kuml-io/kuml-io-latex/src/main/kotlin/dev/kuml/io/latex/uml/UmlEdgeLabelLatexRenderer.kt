@@ -91,6 +91,12 @@ internal data class UmlEdgeLabels(
                         name = null,
                         ends = emptyList(),
                     )
+                is dev.kuml.uml.UmlRealization ->
+                    build(
+                        stereotypes = relationship.appliedStereotypes.map { it.stereotypeName },
+                        name = null,
+                        ends = emptyList(),
+                    )
                 is UmlSubstitution ->
                     build(
                         stereotypes = listOf("substitute") + relationship.appliedStereotypes.map { it.stereotypeName },

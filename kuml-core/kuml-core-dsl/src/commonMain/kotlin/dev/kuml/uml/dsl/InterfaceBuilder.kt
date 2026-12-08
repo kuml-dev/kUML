@@ -6,6 +6,7 @@ import dev.kuml.core.dsl.layout.LayoutHintsScope
 import dev.kuml.profile.KumlStereotypeApplication
 import dev.kuml.profile.UmlMetaclass
 import dev.kuml.uml.AppliedStereotype
+import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlConstraint
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
@@ -52,6 +53,9 @@ class InterfaceBuilder internal constructor(
 
     /** No classifier may specialize this one (UML-0043); not drawn, checked by validation. */
     var isFinalSpecialization: Boolean = false
+
+    /** Classifiers this interface redefines (UML-0044); not drawn, checked by validation, exported to XMI. */
+    var redefinedClassifiers: List<UmlClassifier> = emptyList()
 
     /** The classifier may not be redefined (UML-0043); not drawn. */
     var isLeaf: Boolean = false
@@ -102,6 +106,7 @@ class InterfaceBuilder internal constructor(
             isAbstract = isAbstract,
             isFinalSpecialization = isFinalSpecialization,
             isLeaf = isLeaf,
+            redefinedClassifierIds = redefinedClassifiers.map { it.id },
             attributes = attributes.toList(),
             operations = operations.toList(),
             constraints = constraints.toList(),

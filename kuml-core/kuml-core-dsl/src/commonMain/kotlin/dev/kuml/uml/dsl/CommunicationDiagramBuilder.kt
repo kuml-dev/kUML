@@ -89,8 +89,8 @@ public class CommunicationDiagramBuilder(
             UmlInstanceSpecification(
                 id = id,
                 name = roleName,
-                classifierId = classifierName,
-                classifierName = classifierName,
+                classifierIds = listOf(classifierName),
+                classifierNames = listOf(classifierName),
             )
         addNamedElement(r)
         return r

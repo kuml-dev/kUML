@@ -220,4 +220,23 @@ class GeneralizationSetDslTest :
                 }
             UmlModelDslPrinter.print(diagram) shouldContain "style = GeneralizationSetStyle.FIRST_ARROW"
         }
+
+        test(name = "UML-0056 a generalization set declared in a package is a package member, its generalizations stay on the diagram") {
+            val diagram =
+                classDiagram(name = "Devices") {
+                    val device = classOf(name = "Device")
+                    val phone = classOf(name = "Phone")
+                    `package`(name = "kinds") {
+                        generalizationSet(name = "category", isCovering = true) {
+                            generalization(specific = phone, general = device)
+                        }
+                    }
+                }
+            val pkg = diagram.elements.filterIsInstance<dev.kuml.uml.UmlPackage>().single()
+            val set = pkg.members.filterIsInstance<UmlGeneralizationSet>().single()
+            set.name shouldBe "category"
+            set.generalizationIds shouldContainExactly listOf("gen::Phone-|>Device")
+            diagram.sets() shouldBe emptyList()
+            diagram.elements.filterIsInstance<UmlGeneralization>().size shouldBe 1
+        }
     })

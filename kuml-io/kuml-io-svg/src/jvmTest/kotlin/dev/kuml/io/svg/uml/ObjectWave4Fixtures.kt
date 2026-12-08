@@ -30,8 +30,8 @@ internal object ObjectWave4Fixtures {
         UmlInstanceSpecification(
             id = id,
             name = name,
-            classifierId = "Item",
-            classifierName = "Item",
+            classifierIds = listOf("Item"),
+            classifierNames = listOf("Item"),
             slots = slots,
             specification = specification,
         )
@@ -39,7 +39,7 @@ internal object ObjectWave4Fixtures {
     fun slot(
         feature: String,
         value: UmlInstanceValue,
-    ): UmlSlot = UmlSlot(definingFeatureId = "f_$feature", featureName = feature, value = value)
+    ): UmlSlot = UmlSlot(definingFeatureId = "f_$feature", featureName = feature, values = listOf(value))
 
     fun link(
         id: String = "l",

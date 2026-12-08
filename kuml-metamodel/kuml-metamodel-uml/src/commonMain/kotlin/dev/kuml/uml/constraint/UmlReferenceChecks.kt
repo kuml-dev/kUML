@@ -22,6 +22,7 @@ object UmlFindingCodes {
     const val GSET_UNKNOWN_POWERTYPE: String = "KUML-UML-W005"
     const val GSET_EMPTY: String = "KUML-UML-W006"
     const val GSET_SHARED_CONFLICT: String = "KUML-UML-W007"
+    const val SLOT_REPEATED: String = "KUML-UML-W008"
     const val CLASSIFIER_FINAL_PARENT: String = "KUML-UML-E001"
     const val PROPERTY_DERIVED_UNION_NOT_DERIVED: String = "KUML-UML-E002"
     const val PROPERTY_DERIVED_UNION_NOT_READONLY: String = "KUML-UML-E003"
@@ -69,11 +70,37 @@ object UmlReferenceChecks {
         val findings =
             instances.values.flatMap { instance ->
                 listOfNotNull(unresolved(instance = instance, value = instance.specification, subject = "specification")) +
-                    instance.slots.mapNotNull { slot ->
-                        unresolved(instance = instance, value = slot.value, subject = "slot '${slot.featureName}'")
+                    instance.slots.flatMap { slot ->
+                        slot.values.mapNotNull { value ->
+                            unresolved(instance = instance, value = value, subject = "slot '${slot.featureName}'")
+                        }
                     }
             }
         return capped(findings = findings, code = UmlFindingCodes.UNRESOLVED_INSTANCE_REF)
+    }
+
+    /**
+     * `KUML-UML-W008` (UML-0054): an instance holds two slots for the same feature. The DSL merges repeated
+     * `slot(...)` calls into one multi-valued slot, so this only appears in models from older files or other tools.
+     */
+    fun repeatedSlots(elements: List<KumlElement>): List<UmlReferenceFinding> {
+        val findings =
+            UmlInstanceValueFormat.instancesById(elements).values.flatMap { instance ->
+                instance.slots
+                    .groupBy { it.definingFeatureId.ifEmpty { it.featureName } }
+                    .filterValues { it.size > 1 }
+                    .values
+                    .map { slots ->
+                        UmlReferenceFinding(
+                            code = UmlFindingCodes.SLOT_REPEATED,
+                            subjectId = instance.id,
+                            message =
+                                "Slot '${slots.first().featureName}' of instance '${instance.id}' is set ${slots.size} times " +
+                                    "and is drawn as separate lines; use slot(feature, values = listOf(...)) for several values.",
+                        )
+                    }
+            }
+        return capped(findings = findings, code = UmlFindingCodes.SLOT_REPEATED)
     }
 
     /**

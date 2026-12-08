@@ -305,8 +305,8 @@ sides busy it stays on the right. The SVG canvas grows for a loop above or below
 its labels, but is not widened to the left for the loop's labels. `kuml validate` flags an end referencing
 an unknown classifier ID as a `DANGLING_REFERENCE` warning, same as a plain association.
 
-**Current scope**: `ends` always has exactly two entries — the DSL exposes no way to
-construct an n-ary association class. `UmlMetaclass.AssociationClass` does not exist yet
+**Current scope**: an association class has exactly two ends; `association(ends = listOf(...))` builds an n-ary
+association (model yes, drawing not yet, see <<nary-association>>) but no n-ary association class. `UmlMetaclass.AssociationClass` does not exist yet
 (profile/stereotype validation treats an association class as `UmlMetaclass.Class`);
 codegen (Java/Kotlin/TypeScript/C#/C++/Exposed, JPA-M2M, UML→ERM), the Kuiver
 (Compose) renderer, EMF/UML2 export, OCL navigation, MCP `list`/`describe` tools, and
@@ -1062,6 +1062,23 @@ Limits:
 * The runtime widget keeps fixed box sizes, so a long value can overflow its box.
 * A very long role name on a very short link can reach into the box at the other end.
 
+[#nary-association]
+=== N-ary associations, template constraints, redefinition (wave 23)
+
+* *N-ary association* (UML-0053): `association(ends = listOf(associationEnd(type = a, role = "x"), ...), name = "E")` takes
+two or more ends. The model, JSON, DSL printer and XMI keep all ends; *the renderers draw no edge for an n-ary
+association* (no diamond yet), and `kuml validate` reports `KUML-UML-W009`. `KUML-UML-E008` (fewer than two ends) and
+`KUML-UML-E009` (`ownedByClassifier` on an n-ary association) are errors. The script interpreter does not build n-ary associations.
+* *Template parameter constraints* (UML-0042): `templateParameter(name = "T", constrainedBy = listOf(a, b), allowSubstitutable = false)`.
+The IDs are stored; the names are drawn as `T > a, b` unless `type = ` gives a text. `KUML-UML-E010`: a constraining
+classifier that is not in the model.
+* *Redefinition as references* (UML-0044): `redefinedClassifiers = listOf(base)` on a class or interface, `redefines = baseProperty`
+on an attribute and `redefinesOperations = base.operations` on an operation. The drawn text (`{redefines x}`) is unchanged.
+`KUML-UML-E011` (target not in the model), `KUML-UML-E012` (classifier redefines itself), `KUML-UML-W010` (the owner of the
+target is not a general classifier of the redefining owner). Exported to and imported from XMI.
+* *InstanceSpecification* (UML-0054): `instanceOf(classifiers = listOf(a, b))` and `slot(feature, values = listOf(...))`.
+`KUML-UML-W008` for a model that carries the same slot twice.
+
 == Component diagrams
 
 Component diagrams describe software architecture: which components exist, what they
@@ -1185,6 +1202,9 @@ useCaseDiagram(name = "Customer goals") {
     refundOrder.extends(payOrder)
 }
 ----
+
+NOTE: A classifier does not own use cases (`ownedUseCase`, UML-0045) and a use case is not bound to a collaboration
+(`CollaborationUse`): not supported. Name the relation in a note.
 
 == Package diagrams
 

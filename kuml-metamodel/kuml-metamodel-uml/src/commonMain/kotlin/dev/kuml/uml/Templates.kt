@@ -14,6 +14,10 @@ import kotlinx.serialization.Serializable
  * @property constrainingType Constraining classifier an actual must conform to, drawn `name > type`;
  *   for the parameter's own type use [parameterType]. Free text.
  * @property default Name of the actual used when a binding gives none; free text.
+ * @property allowSubstitutable `false` if an actual must be the constraining classifier itself and not a specialization
+ *   of it (UML-0042, `ClassifierTemplateParameter.allowSubstitutable`); not drawn.
+ * @property constrainingClassifierIds IDs of the classifiers an actual must conform to (UML-0042). The DSL also writes
+ *   their names into [constrainingType], which is the text that is drawn; the IDs are the reference.
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
@@ -22,6 +26,8 @@ data class UmlTemplateParameter(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val parameterType: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val constrainingType: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val default: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val allowSubstitutable: Boolean = true,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val constrainingClassifierIds: List<String> = emptyList(),
 )
 
 /** Replaces the formal template parameter [formal] by [actual]. Both are names. */

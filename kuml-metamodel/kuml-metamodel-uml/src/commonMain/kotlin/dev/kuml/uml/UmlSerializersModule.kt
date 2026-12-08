@@ -74,7 +74,7 @@ public val UmlSerializersModule: SerializersModule =
             subclass(UmlCombinedFragment::class, UmlCombinedFragment.serializer())
 
             // Instances (object diagrams)
-            subclass(UmlInstanceSpecification::class, UmlInstanceSpecification.serializer())
+            subclass(UmlInstanceSpecification::class, UmlInstanceSpecificationSerializer)
             subclass(UmlLink::class, UmlLink.serializer())
 
             // State machines
@@ -92,6 +92,7 @@ public val UmlSerializersModule: SerializersModule =
             subclass(UmlDependency::class, UmlDependency.serializer())
             subclass(UmlTemplateBinding::class, UmlTemplateBinding.serializer())
             subclass(UmlSubstitution::class, UmlSubstitution.serializer())
+            subclass(UmlRealization::class, UmlRealization.serializer())
             subclass(UmlCommunicationPath::class, UmlCommunicationPath.serializer())
 
             // Comments (V0.23.1)
@@ -125,6 +126,7 @@ public val UmlSerializersModule: SerializersModule =
             subclass(UmlEnumeration::class, UmlEnumeration.serializer())
             subclass(UmlEnumerationLiteral::class, UmlEnumerationLiteral.serializer())
             subclass(UmlPackage::class, UmlPackage.serializer())
+            subclass(UmlGeneralizationSet::class, UmlGeneralizationSet.serializer())
             subclass(UmlCollaboration::class, UmlCollaboration.serializer())
             subclass(UmlCollaborationRole::class, UmlCollaborationRole.serializer())
             subclass(UmlComponent::class, UmlComponent.serializer())
@@ -135,7 +137,7 @@ public val UmlSerializersModule: SerializersModule =
             subclass(UmlConstraint::class, UmlConstraint.serializer())
             subclass(UmlInteraction::class, UmlInteraction.serializer())
             subclass(UmlLifeline::class, UmlLifeline.serializer())
-            subclass(UmlInstanceSpecification::class, UmlInstanceSpecification.serializer())
+            subclass(UmlInstanceSpecification::class, UmlInstanceSpecificationSerializer)
             subclass(UmlStateMachine::class, UmlStateMachine.serializer())
             subclass(UmlState::class, UmlState.serializer())
             subclass(UmlPseudostate::class, UmlPseudostate.serializer())
