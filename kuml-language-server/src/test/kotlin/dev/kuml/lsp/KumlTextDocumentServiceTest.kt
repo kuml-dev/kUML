@@ -230,7 +230,7 @@ class KumlTextDocumentServiceTest :
                 val list = result.right
                 list.shouldNotBeNull()
                 list.isIncomplete shouldBe false
-                list.items shouldHaveSize 57
+                list.items shouldHaveSize 58
 
                 val umlModel = list.items.first { it.label == "umlModel" }
                 umlModel.insertTextFormat shouldBe InsertTextFormat.Snippet

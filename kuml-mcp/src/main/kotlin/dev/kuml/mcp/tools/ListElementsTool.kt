@@ -9,6 +9,7 @@ import dev.kuml.mcp.McpToolDescriptor
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlComponent
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
@@ -54,7 +55,7 @@ public object ListElementsTool : McpTool {
 
         val classifiers =
             diagram.elements.filter {
-                it is UmlClass || it is UmlInterface || it is UmlEnumeration || it is UmlComponent || it is UmlUseCase
+                it is UmlClass || it is UmlInterface || it is UmlDataType || it is UmlEnumeration || it is UmlComponent || it is UmlUseCase
             }
         val relationships =
             diagram.elements.filter {
@@ -70,6 +71,7 @@ public object ListElementsTool : McpTool {
                     when (el) {
                         is UmlClass -> el.templateDisplayName()
                         is UmlInterface -> el.templateDisplayName()
+                        is UmlDataType -> el.templateDisplayName()
                         is UmlEnumeration -> el.templateDisplayName()
                         is UmlComponent -> el.templateDisplayName()
                         is UmlUseCase -> el.name

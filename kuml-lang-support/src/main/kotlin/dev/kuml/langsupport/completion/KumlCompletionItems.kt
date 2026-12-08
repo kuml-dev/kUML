@@ -102,6 +102,13 @@ public object KumlCompletionItems {
                 group = Group.UML,
             ),
             Item(
+                name = "dataType",
+                insertText = "dataType(name = \"\") {\n    \n}",
+                tail = "(name: String) { … }",
+                description = "UML data type",
+                group = Group.UML,
+            ),
+            Item(
                 name = "enumOf",
                 insertText = "enumOf(name = \"\") {\n    \n}",
                 tail = "(name: String) { … }",

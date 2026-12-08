@@ -6,6 +6,7 @@ import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlCollaboration
 import dev.kuml.uml.UmlComponent
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlEnumerationLiteral
 import dev.kuml.uml.UmlInterface
@@ -68,6 +69,7 @@ internal object UmlPropertyAccessor {
             when (self) {
                 is UmlClass -> self.attributes
                 is UmlInterface -> self.attributes
+                is UmlDataType -> self.attributes
                 else -> return NOT_FOUND
             }
         return attributes.firstOrNull { it.name == prop } ?: NOT_FOUND
@@ -101,6 +103,11 @@ internal object UmlPropertyAccessor {
             self is UmlInterface && prop == "operations" -> self.operations
             self is UmlInterface && prop == "constraints" -> self.constraints
             self is UmlInterface && prop == "stereotypes" -> self.stereotypes
+            self is UmlDataType && prop == "name" -> self.name
+            self is UmlDataType && prop == "attributes" -> self.attributes
+            self is UmlDataType && prop == "operations" -> self.operations
+            self is UmlDataType && prop == "constraints" -> self.constraints
+            self is UmlDataType && prop == "stereotypes" -> self.stereotypes
             self is UmlEnumeration && prop == "name" -> self.name
             self is UmlEnumeration && prop == "literals" -> self.literals
             self is UmlProperty && prop == "name" -> self.name

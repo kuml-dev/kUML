@@ -17,7 +17,7 @@ import dev.kuml.uml.UmlRelationship
  * Builder for a UML class diagram.
  *
  * All structural UML element builders available in [UmlModelScope] are available here:
- * [classOf], [interfaceOf], [enumOf], [packageOf], [association], [generalization],
+ * [classOf], [interfaceOf], [dataType], [enumOf], [packageOf], [association], [generalization],
  * [realization], [dependency].
  *
  * Behavioural elements ([stateMachine], [interaction]) are NOT accepted here
@@ -221,6 +221,7 @@ class ClassDiagramBuilder(
                 when (owner) {
                     is dev.kuml.uml.UmlClass -> owner.attributes
                     is dev.kuml.uml.UmlInterface -> owner.attributes
+                    is dev.kuml.uml.UmlDataType -> owner.attributes
                     else -> emptyList()
                 }
             val labelsByTarget = linkedMapOf<String, MutableList<String>>()
@@ -242,5 +243,8 @@ class ClassDiagramBuilder(
     }
 
     private fun dev.kuml.uml.UmlNamedElement.isClassifierBox(): Boolean =
-        this is dev.kuml.uml.UmlClass || this is dev.kuml.uml.UmlInterface || this is dev.kuml.uml.UmlEnumeration
+        this is dev.kuml.uml.UmlClass ||
+            this is dev.kuml.uml.UmlInterface ||
+            this is dev.kuml.uml.UmlDataType ||
+            this is dev.kuml.uml.UmlEnumeration
 }

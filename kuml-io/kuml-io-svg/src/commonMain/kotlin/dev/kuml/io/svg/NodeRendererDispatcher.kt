@@ -38,6 +38,7 @@ import dev.kuml.io.svg.uml.renderUmlClass
 import dev.kuml.io.svg.uml.renderUmlCollaboration
 import dev.kuml.io.svg.uml.renderUmlComment
 import dev.kuml.io.svg.uml.renderUmlComponent
+import dev.kuml.io.svg.uml.renderUmlDataType
 import dev.kuml.io.svg.uml.renderUmlEnum
 import dev.kuml.io.svg.uml.renderUmlFinalState
 import dev.kuml.io.svg.uml.renderUmlInstance
@@ -65,6 +66,7 @@ import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlCollaboration
 import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlComponent
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlFinalState
 import dev.kuml.uml.UmlInstanceSpecification
@@ -125,6 +127,8 @@ internal object NodeRendererDispatcher {
             is UmlAssociationClass ->
                 renderUmlClass(element = element, layout = layout, theme = theme, builder = builder, showVisibility = showVisibility)
             is UmlComment -> renderUmlComment(element = element, layout = layout, theme = theme, builder = builder)
+            is UmlDataType ->
+                renderUmlDataType(element = element, layout = layout, theme = theme, builder = builder, showVisibility = showVisibility)
             is UmlInterface ->
                 renderUmlInterface(element = element, layout = layout, theme = theme, builder = builder, showVisibility = showVisibility)
             is UmlEnumeration -> renderUmlEnum(element = element, layout = layout, theme = theme, builder = builder)

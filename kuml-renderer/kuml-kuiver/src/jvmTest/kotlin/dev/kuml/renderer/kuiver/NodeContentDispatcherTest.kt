@@ -8,6 +8,7 @@ import dev.kuml.core.model.KumlElement
 import dev.kuml.uml.UmlActor
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlComponent
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlState
@@ -22,6 +23,7 @@ class NodeContentDispatcherTest {
             listOf(
                 UmlClass(id = "c1", name = "A") to "UmlClass",
                 UmlInterface(id = "i1", name = "B") to "UmlInterface",
+                UmlDataType(id = "dt1", name = "B2") to "UmlDataType",
                 UmlEnumeration(id = "e1", name = "C") to "UmlEnumeration",
                 UmlComponent(id = "cp1", name = "D") to "UmlComponent",
                 UmlActor(id = "a1", name = "E") to "UmlActor",

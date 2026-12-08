@@ -15,6 +15,7 @@ import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlConnector
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlEnumerationLiteral
@@ -42,6 +43,7 @@ import org.eclipse.emf.ecore.EObject
 import org.eclipse.emf.ecore.util.EcoreUtil
 import org.eclipse.uml2.uml.Association
 import org.eclipse.uml2.uml.Classifier
+import org.eclipse.uml2.uml.DataType
 import org.eclipse.uml2.uml.Dependency
 import org.eclipse.uml2.uml.Element
 import org.eclipse.uml2.uml.Enumeration
@@ -52,6 +54,7 @@ import org.eclipse.uml2.uml.NamedElement
 import org.eclipse.uml2.uml.Operation
 import org.eclipse.uml2.uml.Parameter
 import org.eclipse.uml2.uml.ParameterDirectionKind
+import org.eclipse.uml2.uml.PrimitiveType
 import org.eclipse.uml2.uml.Property
 import org.eclipse.uml2.uml.Substitution
 import org.eclipse.uml2.uml.TemplateParameter
@@ -107,6 +110,8 @@ public class EmfToUmlConverter {
         val allElements = emfModel.allOwnedElements().toList()
         val elements = mutableListOf<KumlElement>()
         val classes = allElements.filterIsInstance<EmfClass>().filter { it.owner !is TemplateParameter }
+        // Enumeration and PrimitiveType are UML2 DataTypes: only a plain DataType becomes a UmlDataType.
+        val dataTypes = allElements.filterIsInstance<DataType>().filter { it.isPlainDataType() }
 
         partProperties.clear()
         allElements
@@ -138,6 +143,7 @@ public class EmfToUmlConverter {
         classes.filterNot { it in dropped }.mapTo(elements) { convertClass(it) }
         allElements.filterIsInstance<EmfInterface>().mapTo(elements) { convertInterface(it) }
         allElements.filterIsInstance<Enumeration>().mapTo(elements) { convertEnumeration(it) }
+        dataTypes.mapTo(elements) { convertDataType(it) }
 
         // ── Relationships ───────────────────────────────────────────────────────
         // Association: owned by the package/model namespace
@@ -189,8 +195,25 @@ public class EmfToUmlConverter {
             }
             convertConnectors(emfClass = emfClass, uniqueId = ::uniqueId)?.let { elements.addAll(it) }
         }
-        // Bindings of interfaces and enumerations (UML-0040).
-        (allElements.filterIsInstance<EmfInterface>() + allElements.filterIsInstance<Enumeration>()).forEach { classifier ->
+        // Generalizations of data types (UML 2.5.1 §10.2).
+        dataTypes.forEach { dataType ->
+            val specificId = idOf(dataType)
+            dataType.generalizations.forEach { gen ->
+                val general = gen.general
+                if (general == null || general.eIsProxy()) {
+                    logger.warn { "Skipping generalization of '${specificId.take(MAX_LOG_ID)}': general classifier missing or unresolved" }
+                    return@forEach
+                }
+                val generalId = typeIdOf(general)
+                val genId = uniqueId(explicitXmiId(gen) ?: "$specificId-gen-$generalId")
+                generalizationIds[gen] = genId
+                elements.add(
+                    UmlGeneralization(id = genId, specificId = specificId, generalId = generalId, isSubstitutable = gen.isSubstitutable),
+                )
+            }
+        }
+        // Bindings of interfaces, data types and enumerations (UML-0040).
+        (allElements.filterIsInstance<EmfInterface>() + dataTypes + allElements.filterIsInstance<Enumeration>()).forEach { classifier ->
             classifier.templateBindings.forEach { binding ->
                 convertTemplateBinding(binding = binding, bound = classifier, uniqueId = ::uniqueId)?.let { elements.add(it) }
             }
@@ -244,7 +267,7 @@ public class EmfToUmlConverter {
                 elements.any { it is UmlClass && it.parts.isNotEmpty() } -> DiagramType.COMPOSITE_STRUCTURE
                 instanceElements.isNotEmpty() &&
                     elements.none {
-                        it is UmlClass || it is UmlInterface || it is UmlEnumeration
+                        it is UmlClass || it is UmlInterface || it is UmlDataType || it is UmlEnumeration
                     } -> DiagramType.OBJECT
                 else -> DiagramType.CLASS
             }
@@ -431,6 +454,23 @@ public class EmfToUmlConverter {
             templateParameters = convertTemplateParameters(emfInterface),
         )
 
+    /** A plain `uml:DataType`: neither an enumeration nor a primitive type, which UML2 derives from DataType. */
+    private fun DataType.isPlainDataType(): Boolean = this !is Enumeration && this !is PrimitiveType
+
+    public fun convertDataType(emfDataType: DataType): UmlDataType =
+        UmlDataType(
+            id = idOf(emfDataType),
+            name = emfDataType.name ?: "Unnamed",
+            visibility = convertVisibility(emfDataType.visibility),
+            isAbstract = emfDataType.isAbstract,
+            isFinalSpecialization = emfDataType.isFinalSpecialization,
+            isLeaf = emfDataType.isLeaf,
+            redefinedClassifierIds = emfDataType.redefinedClassifiers.filterNot { it.eIsProxy() }.map { typeIdOf(it) },
+            attributes = emfDataType.ownedAttributes.filterNot { it.isFullyCoveredByAssociationEnd() }.map { convertProperty(it) },
+            operations = emfDataType.ownedOperations.map { convertOperation(it) },
+            templateParameters = convertTemplateParameters(emfDataType),
+        )
+
     public fun convertEnumeration(emfEnum: Enumeration): UmlEnumeration =
         UmlEnumeration(
             id = idOf(emfEnum),
@@ -463,7 +503,12 @@ public class EmfToUmlConverter {
         if (association?.memberEnds?.size != 2) return false
         val endType = type
         val typeIsImported =
-            (endType is EmfClass || endType is EmfInterface || endType is Enumeration) &&
+            (
+                endType is EmfClass ||
+                    endType is EmfInterface ||
+                    endType is Enumeration ||
+                    (endType is DataType && endType.isPlainDataType())
+            ) &&
                 EcoreUtil.getRootContainer(endType) === EcoreUtil.getRootContainer(this)
         return typeIsImported &&
             visibility == VisibilityKind.PUBLIC_LITERAL &&
@@ -497,7 +542,12 @@ public class EmfToUmlConverter {
     private fun ownerIdOf(owner: EObject?): String =
         when {
             owner == null -> "?"
-            owner is EmfClass && owner.owner !is TemplateParameter || owner is EmfInterface || owner is Enumeration -> idOf(owner)
+            owner is EmfClass &&
+                owner.owner !is TemplateParameter ||
+                owner is EmfInterface ||
+                owner is Enumeration ||
+                owner is DataType &&
+                owner.isPlainDataType() -> idOf(owner)
             else -> (owner as? NamedElement)?.name ?: "?"
         }
 

@@ -101,7 +101,7 @@ class ImportedAssociationEndTest :
             val model = emfModel()
             val order = model.createOwnedClass("Order", false)
             model.ownedEnd(order, "price", model.createOwnedPrimitiveType("Money"))
-            model.ownedEnd(order, "tax", model.createOwnedType("Tax", UMLPackage.eINSTANCE.dataType) as Type)
+            model.ownedEnd(order, "tax", model.createOwnedPrimitiveType("Tax"))
 
             val attributes = import(model).classNamed("Order").attributes
             attributes.map { it.name to it.type.name } shouldBe listOf("price" to "Money", "tax" to "Tax")

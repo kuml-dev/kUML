@@ -13,6 +13,7 @@ import dev.kuml.renderer.kuiver.c4.C4SoftwareSystemNode
 import dev.kuml.renderer.kuiver.uml.UmlActorNode
 import dev.kuml.renderer.kuiver.uml.UmlClassNode
 import dev.kuml.renderer.kuiver.uml.UmlComponentNode
+import dev.kuml.renderer.kuiver.uml.UmlDataTypeNode
 import dev.kuml.renderer.kuiver.uml.UmlEnumNode
 import dev.kuml.renderer.kuiver.uml.UmlInterfaceNode
 import dev.kuml.renderer.kuiver.uml.UmlStateNode
@@ -21,6 +22,7 @@ import dev.kuml.renderer.theme.KumlTheme
 import dev.kuml.uml.UmlActor
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlComponent
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlState
@@ -59,6 +61,7 @@ internal object NodeContentDispatcher {
     ) {
         when (element) {
             is UmlClass -> UmlClassNode(element = element, theme = theme, showVisibility = showVisibility)
+            is UmlDataType -> UmlDataTypeNode(element = element, theme = theme, showVisibility = showVisibility)
             is UmlInterface -> UmlInterfaceNode(element = element, theme = theme, showVisibility = showVisibility)
             is UmlEnumeration -> UmlEnumNode(element = element, theme = theme)
             is UmlComponent -> UmlComponentNode(element = element, theme = theme)

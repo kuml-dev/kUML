@@ -10,6 +10,7 @@ import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlConnector
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
@@ -46,6 +47,7 @@ import org.eclipse.uml2.uml.VisibilityKind
 import java.util.IdentityHashMap
 import org.eclipse.uml2.uml.AggregationKind as EmfAggregationKind
 import org.eclipse.uml2.uml.Class as EmfClass
+import org.eclipse.uml2.uml.DataType as EmfDataType
 import org.eclipse.uml2.uml.Interface as EmfInterface
 import org.eclipse.uml2.uml.Model as EmfModel
 
@@ -128,8 +130,18 @@ public class UmlToEmfConverter {
                 register(emfInterface)
                 iface to emfInterface
             }
+        val dataTypes = diagram.elements.filterIsInstance<UmlDataType>()
+        val dataTypeShells =
+            dataTypes.map { dataType ->
+                val emfDataType = createDataTypeShell(dataType = dataType, emfModel = emfModel)
+                elementIndex[dataType.id] = emfDataType
+                exportedIds[emfDataType] = dataType.id
+                register(emfDataType)
+                dataType to emfDataType
+            }
         val redefinitions =
-            classes.map { it.id to it.redefinedClassifierIds } + interfaces.map { it.id to it.redefinedClassifierIds }
+            classes.map { it.id to it.redefinedClassifierIds } + interfaces.map { it.id to it.redefinedClassifierIds } +
+                dataTypes.map { it.id to it.redefinedClassifierIds }
         redefinitions.forEach { (id, targets) ->
             val emf = elementIndex[id] as? Classifier ?: return@forEach
             targets.forEach { target ->
@@ -153,6 +165,9 @@ public class UmlToEmfConverter {
         // ── Classifier — phase 2: features ──────────────────────────────────────
         classShells.forEach { (cls, emfClass) -> fillClass(cls = cls, emfClass = emfClass, emfModel = emfModel) }
         interfaceShells.forEach { (iface, emfInterface) -> fillInterface(iface = iface, emfInterface = emfInterface, emfModel = emfModel) }
+        dataTypeShells.forEach { (dataType, emfDataType) ->
+            fillDataType(dataType = dataType, emfDataType = emfDataType, emfModel = emfModel)
+        }
         addSlotAttributes(instances = instances, instanceClassifiers = instanceClassifiers, emfModel = emfModel)
 
         // ── Relationships — after all classifiers are indexed ──────────────────
@@ -218,6 +233,7 @@ public class UmlToEmfConverter {
                 .filterNot {
                     it is UmlClass ||
                         it is UmlInterface ||
+                        it is UmlDataType ||
                         it is UmlEnumeration ||
                         it is UmlAssociation ||
                         it is UmlGeneralization ||
@@ -420,6 +436,45 @@ public class UmlToEmfConverter {
         try {
             iface.attributes.forEach { prop -> convertInterfaceProperty(prop = prop, owner = emfInterface, emfModel = emfModel) }
             iface.operations.forEach { op -> convertInterfaceOperation(op = op, owner = emfInterface, emfModel = emfModel) }
+        } finally {
+            templateTypes = emptyMap()
+        }
+    }
+
+    private fun createDataTypeShell(
+        dataType: UmlDataType,
+        emfModel: EmfModel,
+    ): EmfDataType {
+        val emfDataType = emfModel.createOwnedType(dataType.name, UMLPackage.Literals.DATA_TYPE) as EmfDataType
+        applyVisibility(elem = emfDataType, vis = dataType.visibility)
+        applyClassifierFlags(emf = emfDataType, classifier = dataType)
+        return emfDataType
+    }
+
+    private fun fillDataType(
+        dataType: UmlDataType,
+        emfDataType: EmfDataType,
+        emfModel: EmfModel,
+    ) {
+        templateTypes =
+            if (dataType.templateParameters.isNotEmpty()) {
+                convertTemplateSignature(parameters = dataType.templateParameters, owner = emfDataType)
+            } else {
+                emptyMap()
+            }
+        try {
+            dataType.attributes.forEach { prop ->
+                val type = if (prop.type.isUntyped) null else resolveType(typeName = prop.type.name, emfModel = emfModel)
+                val emfProp = emfDataType.createOwnedAttribute(prop.name, type)
+                if (!prop.type.isUntyped) noteUnresolvedType(element = emfProp, typeName = prop.type.name, type = type)
+                applyPropertyDetails(emfProp = emfProp, prop = prop)
+                linkPropertyRedefinition(emfProp = emfProp, prop = prop)
+            }
+            dataType.operations.forEach { op ->
+                val emfOp = emfDataType.createOwnedOperation(op.name, null, null)
+                withOperationTemplates(op = op, emfOp = emfOp) { applyOperationDetails(emfOp = emfOp, op = op, emfModel = emfModel) }
+                linkOperationRedefinition(emfOp = emfOp, op = op)
+            }
         } finally {
             templateTypes = emptyMap()
         }

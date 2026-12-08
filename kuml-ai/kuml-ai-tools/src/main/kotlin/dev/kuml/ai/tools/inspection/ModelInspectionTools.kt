@@ -15,6 +15,7 @@ import dev.kuml.c4.model.C4Relationship
 import dev.kuml.c4.model.C4SoftwareSystem
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
 
@@ -44,6 +45,7 @@ public class ModelInspectionTools(
                                 when (el) {
                                     is UmlClass -> "uml.class"
                                     is UmlInterface -> "uml.interface"
+                                    is UmlDataType -> "uml.dataType"
                                     else -> "uml.${el::class.simpleName?.lowercase() ?: "element"}"
                                 },
                         )
@@ -186,6 +188,32 @@ public class ModelInspectionTools(
                             id = element.id,
                             name = element.name,
                             kind = "uml.interface",
+                            attributes =
+                                element.attributes.map { attr ->
+                                    ElementDetails.AttributeView(
+                                        id = attr.id,
+                                        name = attr.name,
+                                        type = attr.type.name,
+                                        visibility = attr.visibility.name,
+                                    )
+                                },
+                            operations =
+                                element.operations.map { op ->
+                                    ElementDetails.OperationView(
+                                        id = op.id,
+                                        signature = buildSignature(op),
+                                        visibility = op.visibility.name,
+                                    )
+                                },
+                            stereotypes = element.stereotypes,
+                            incomingRelationshipIds = incomingRels,
+                            outgoingRelationshipIds = outgoingRels,
+                        )
+                    is UmlDataType ->
+                        ElementDetails(
+                            id = element.id,
+                            name = element.name,
+                            kind = "uml.dataType",
                             attributes =
                                 element.attributes.map { attr ->
                                     ElementDetails.AttributeView(

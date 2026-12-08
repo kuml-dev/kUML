@@ -6,6 +6,7 @@ import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlNamedElement
@@ -56,6 +57,12 @@ internal object UmlPatchOps {
         return model.copy(elements = model.elements + iface)
     }
 
+    internal fun addDataType(
+        model: AnyKumlModel.Uml,
+        id: String,
+        name: String,
+    ): AnyKumlModel.Uml = model.copy(elements = model.elements + UmlDataType(id = id, name = name))
+
     /**
      * Adds an attribute to the classifier identified by [classifierId].
      * Returns null if the classifier is not found.
@@ -83,6 +90,8 @@ internal object UmlPatchOps {
                     el.id == classifierId && el is UmlClass ->
                         el.copy(attributes = el.attributes + property)
                     el.id == classifierId && el is UmlInterface ->
+                        el.copy(attributes = el.attributes + property)
+                    el.id == classifierId && el is UmlDataType ->
                         el.copy(attributes = el.attributes + property)
                     else -> el
                 }
@@ -117,6 +126,8 @@ internal object UmlPatchOps {
                     el.id == classifierId && el is UmlClass ->
                         el.copy(operations = el.operations + operation)
                     el.id == classifierId && el is UmlInterface ->
+                        el.copy(operations = el.operations + operation)
+                    el.id == classifierId && el is UmlDataType ->
                         el.copy(operations = el.operations + operation)
                     else -> el
                 }
@@ -213,6 +224,7 @@ internal object UmlPatchOps {
                     when (el) {
                         is UmlClass -> el.copy(name = newName)
                         is UmlInterface -> el.copy(name = newName)
+                        is UmlDataType -> el.copy(name = newName)
                         else -> el
                     }
                 } else {

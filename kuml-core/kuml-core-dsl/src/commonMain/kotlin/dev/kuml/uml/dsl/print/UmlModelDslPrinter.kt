@@ -20,6 +20,7 @@ import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommentLink
 import dev.kuml.uml.UmlConstraint
 import dev.kuml.uml.UmlConstraintKind
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
@@ -163,6 +164,9 @@ public object UmlModelDslPrinter {
         elements.filterIsInstance<UmlInterface>().forEach { i ->
             printInterface(sb = sb, i = i)
         }
+        elements.filterIsInstance<UmlDataType>().forEach { d ->
+            printDataType(sb = sb, d = d)
+        }
         elements.filterIsInstance<UmlClass>().forEach { c ->
             printClass(sb = sb, c = c)
         }
@@ -249,6 +253,22 @@ public object UmlModelDslPrinter {
         i.templateParameters.forEach { printTemplateParameter(sb = sb, parameter = it, indent = "        ") }
         i.constraints.forEach { printConstraint(sb = sb, c = it, indent = "        ") }
         printLayoutHints(sb = sb, element = i, indent = "        ")
+        sb.appendLine("    }")
+    }
+
+    private fun printDataType(
+        sb: StringBuilder,
+        d: UmlDataType,
+    ) {
+        sb.appendLine("    dataType(name = ${quote(d.name)}, id = ${quote(d.id)}) {")
+        if (d.visibility != Visibility.PUBLIC) sb.appendLine("        visibility = Visibility.${d.visibility.name}")
+        printClassifierFlags(sb = sb, c = d, withAbstract = true)
+        stereotypesLines(s = d.stereotypes, indent = "        ").forEach(sb::appendLine)
+        d.attributes.forEach { printAttribute(sb = sb, p = it, indent = "        ") }
+        d.operations.forEach { printOperation(sb = sb, o = it, indent = "        ") }
+        d.templateParameters.forEach { printTemplateParameter(sb = sb, parameter = it, indent = "        ") }
+        d.constraints.forEach { printConstraint(sb = sb, c = it, indent = "        ") }
+        printLayoutHints(sb = sb, element = d, indent = "        ")
         sb.appendLine("    }")
     }
 
@@ -343,6 +363,9 @@ public object UmlModelDslPrinter {
                         member.attributes.size + member.operations.size + member.constraints.size + member.parts.size +
                             member.templateParameters.size + member.operations.sumOf { it.templateParameters.size }
                     is UmlInterface ->
+                        member.attributes.size + member.operations.size + member.constraints.size +
+                            member.templateParameters.size + member.operations.sumOf { it.templateParameters.size }
+                    is UmlDataType ->
                         member.attributes.size + member.operations.size + member.constraints.size +
                             member.templateParameters.size + member.operations.sumOf { it.templateParameters.size }
                     is UmlEnumeration -> member.literals.size + member.templateParameters.size

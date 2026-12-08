@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
  * A UML classifier — a type that can own features and participate in relationships.
  *
  * Sealed subtypes cover all V1-relevant structural classifiers:
- * [UmlClass], [UmlInterface], [UmlEnumeration], [UmlActor], [UmlUseCase], [UmlComponent].
+ * [UmlClass], [UmlInterface], [UmlDataType], [UmlEnumeration], [UmlActor], [UmlUseCase], [UmlComponent].
  */
 @Serializable
 sealed interface UmlClassifier : UmlNamedElement {
@@ -85,6 +85,35 @@ data class UmlInterface(
     /** IDs of the classifiers this one redefines (UML-0044, `redefinedClassifier`); checked by validation. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val redefinedClassifierIds: List<String> = emptyList(),
     /** Formal template parameters (UML-0040); an interface with parameters is a template. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val templateParameters: List<UmlTemplateParameter> = emptyList(),
+) : UmlClassifier,
+    UmlTemplateable,
+    Stereotypable
+
+// ── DataType ──────────────────────────────────────────────────────────────────
+
+/**
+ * A UML data type (UML 2.5.1 §10.2): a classifier whose instances are identified only by their value.
+ * It may own attributes and operations. A data type may only generalize another data type.
+ */
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+data class UmlDataType(
+    override val id: String,
+    override val name: String,
+    override val visibility: Visibility = Visibility.PUBLIC,
+    val attributes: List<UmlProperty> = emptyList(),
+    val operations: List<UmlOperation> = emptyList(),
+    val constraints: List<UmlConstraint> = emptyList(),
+    override val stereotypes: List<String> = emptyList(),
+    override val metadata: Map<String, KumlMetaValue> = emptyMap(),
+    override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isAbstract: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isFinalSpecialization: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isLeaf: Boolean = false,
+    /** IDs of the classifiers this one redefines (UML-0044, `redefinedClassifier`); checked by validation. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val redefinedClassifierIds: List<String> = emptyList(),
+    /** Formal template parameters (UML-0040); a data type with parameters is a template. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val templateParameters: List<UmlTemplateParameter> = emptyList(),
 ) : UmlClassifier,
     UmlTemplateable,

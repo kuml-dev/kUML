@@ -18,6 +18,7 @@ import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommentLink
 import dev.kuml.uml.UmlConstraint
 import dev.kuml.uml.UmlConstraintKind
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
@@ -198,6 +199,7 @@ public object InterpreterUmlModelDslPrinter {
 
         val enums = elements.filterIsInstance<UmlEnumeration>()
         val ifaces = elements.filterIsInstance<UmlInterface>()
+        val dataTypes = elements.filterIsInstance<UmlDataType>()
         val classes = elements.filterIsInstance<UmlClass>()
         val assocClasses = elements.filterIsInstance<UmlAssociationClass>()
 
@@ -208,7 +210,10 @@ public object InterpreterUmlModelDslPrinter {
         val used = mutableSetOf<String>()
         val nextSuffixForBase = mutableMapOf<String, Int>()
         val identOf = mutableMapOf<String, String>()
-        (enums.asSequence() + ifaces.asSequence() + classes.asSequence() + assocClasses.asSequence()).forEach { classifier ->
+        (
+            enums.asSequence() + ifaces.asSequence() + dataTypes.asSequence() +
+                classes.asSequence() + assocClasses.asSequence()
+        ).forEach { classifier ->
             identOf[classifier.id] = identifierFor(name = classifier.name, used = used, nextSuffixForBase = nextSuffixForBase)
         }
 
@@ -224,6 +229,10 @@ public object InterpreterUmlModelDslPrinter {
         ifaces.forEach { i ->
             printInterface(sb = sb, i = i, ident = identOf.getValue(i.id), identOf = identOf, declaredSoFar = declaredSoFar)
             declaredSoFar += i.id
+        }
+        dataTypes.forEach { d ->
+            printDataType(sb = sb, d = d, ident = identOf.getValue(d.id), identOf = identOf, declaredSoFar = declaredSoFar)
+            declaredSoFar += d.id
         }
         classes.forEach { c ->
             printClass(sb = sb, c = c, ident = identOf.getValue(c.id), identOf = identOf, declaredSoFar = declaredSoFar)
@@ -304,6 +313,22 @@ public object InterpreterUmlModelDslPrinter {
         i.attributes.forEach { printAttribute(sb = sb, p = it, indent = "        ", identOf = identOf, declaredSoFar = declaredSoFar) }
         i.operations.forEach { printOperation(sb = sb, o = it, indent = "        ") }
         i.constraints.forEach { printConstraint(sb = sb, c = it, indent = "        ") }
+        sb.appendLine("    }")
+    }
+
+    /** Like [printInterface]: the interpreter dialect has neither visibility, flags nor template parameters for a data type. */
+    private fun printDataType(
+        sb: StringBuilder,
+        d: UmlDataType,
+        ident: String,
+        identOf: Map<String, String>,
+        declaredSoFar: Set<String>,
+    ) {
+        templateTodo(sb = sb, count = d.templateParameters.size, indent = "    ")
+        sb.appendLine("    val $ident = dataType(name = ${quote(d.name)}, id = ${quote(d.id)}) {")
+        d.attributes.forEach { printAttribute(sb = sb, p = it, indent = "        ", identOf = identOf, declaredSoFar = declaredSoFar) }
+        d.operations.forEach { printOperation(sb = sb, o = it, indent = "        ") }
+        d.constraints.forEach { printConstraint(sb = sb, c = it, indent = "        ") }
         sb.appendLine("    }")
     }
 
@@ -432,6 +457,9 @@ public object InterpreterUmlModelDslPrinter {
                         count += member.attributes.size + member.operations.size + member.constraints.size + member.parts.size +
                             member.templateParameters.size
                     is UmlInterface ->
+                        count += member.attributes.size + member.operations.size + member.constraints.size +
+                            member.templateParameters.size
+                    is UmlDataType ->
                         count += member.attributes.size + member.operations.size + member.constraints.size +
                             member.templateParameters.size
                     is UmlEnumeration -> count += member.literals.size + member.templateParameters.size

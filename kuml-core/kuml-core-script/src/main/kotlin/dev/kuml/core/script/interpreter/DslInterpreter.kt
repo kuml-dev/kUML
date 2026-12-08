@@ -17,6 +17,7 @@ import dev.kuml.uml.dsl.AssociationClassBuilder
 import dev.kuml.uml.dsl.AssociationEndBuilder
 import dev.kuml.uml.dsl.ClassBuilder
 import dev.kuml.uml.dsl.ClassDiagramBuilder
+import dev.kuml.uml.dsl.DataTypeBuilder
 import dev.kuml.uml.dsl.EnumerationBuilder
 import dev.kuml.uml.dsl.GeneralizationSetBuilder
 import dev.kuml.uml.dsl.GeneralizationSetStyle
@@ -28,6 +29,7 @@ import dev.kuml.uml.dsl.attribute
 import dev.kuml.uml.dsl.classOf
 import dev.kuml.uml.dsl.comment
 import dev.kuml.uml.dsl.constraint
+import dev.kuml.uml.dsl.dataType
 import dev.kuml.uml.dsl.dependency
 import dev.kuml.uml.dsl.enumOf
 import dev.kuml.uml.dsl.extends
@@ -64,7 +66,7 @@ internal class DslInterpretException(
  * ## Scope of coverage (Welle 9 initial slice — honest limits)
  *
  * Covers **UML class diagrams** only:
- *   `classDiagram`, `classOf`, `interfaceOf`, `enumOf` (+ `literal`),
+ *   `classDiagram`, `classOf`, `interfaceOf`, `dataType`, `enumOf` (+ `literal`),
  *   `attribute`, `operation` (+ `parameter`, `returns`), `constraint`,
  *   `association` (+ `source`/`target`/`multiplicity`/`role`/`navigable`),
  *   `generalization`, `generalizationSet` (+ `include`), `realization`, `dependency`, `extends`, `implements`,
@@ -220,6 +222,13 @@ internal object DslInterpreter {
                 val explicitId = optStringArg(call = call, named = "id")
                 builder.interfaceOf(name = nm, id = explicitId) {
                     call.body?.forEach { s -> interpretInterfaceStatement(iface = this, env = env, stmt = s) }
+                }
+            }
+            "dataType" -> {
+                val nm = requireStringArg(call = call, named = "name", positionalIndex = 0)
+                val explicitId = optStringArg(call = call, named = "id")
+                builder.dataType(name = nm, id = explicitId) {
+                    call.body?.forEach { s -> interpretDataTypeStatement(dataType = this, env = env, stmt = s) }
                 }
             }
             "enumOf" -> {
@@ -482,6 +491,30 @@ internal object DslInterpreter {
                     "operation" -> addOperation(scope = iface, call = call)
                     "constraint" -> addConstraint(scope = iface, call = call)
                     else -> throw unknownBuilder(call = call, where = "an interface body")
+                }
+            }
+        }
+    }
+
+    // ── Data type body (subset of class body) ────────────────────────────────────
+
+    private fun interpretDataTypeStatement(
+        dataType: DataTypeBuilder,
+        env: Env,
+        stmt: DslStatement,
+    ) {
+        when (stmt) {
+            is DslValBinding ->
+                throw DslInterpretException(message = "'val' bindings are not supported inside a dataType body", line = stmt.line)
+            is DslPropertyAssignment ->
+                throw DslInterpretException(message = "Unknown dataType property '${stmt.property}'", line = stmt.line)
+            is DslCallStatement -> {
+                val call = stmt.call
+                when (call.name) {
+                    "attribute" -> addAttribute(scope = dataType, env = env, call = call)
+                    "operation" -> addOperation(scope = dataType, call = call)
+                    "constraint" -> addConstraint(scope = dataType, call = call)
+                    else -> throw unknownBuilder(call = call, where = "a dataType body")
                 }
             }
         }

@@ -244,6 +244,7 @@ public class ObjectDiagramBuilder(
                 is dev.kuml.uml.UmlClass ->
                     "UmlClass (object diagrams contain instances, not classifiers; declare it with classifier(name = …))"
                 is dev.kuml.uml.UmlInterface -> "UmlInterface (use classDiagram { })"
+                is dev.kuml.uml.UmlDataType -> "UmlDataType (use classDiagram { })"
                 is dev.kuml.uml.UmlEnumeration -> "UmlEnumeration (use classDiagram { })"
                 is dev.kuml.uml.UmlStateMachine -> "UmlStateMachine (use stateDiagram { })"
                 is dev.kuml.uml.UmlInteraction -> "UmlInteraction (use sequenceDiagram { })"
@@ -398,6 +399,7 @@ public class UmlInstanceSpecificationBuilder internal constructor(
             when (c) {
                 is dev.kuml.uml.UmlClass -> c.attributes.firstOrNull { it.name == name }
                 is dev.kuml.uml.UmlInterface -> c.attributes.firstOrNull { it.name == name }
+                is dev.kuml.uml.UmlDataType -> c.attributes.firstOrNull { it.name == name }
                 else -> null
             }
         }

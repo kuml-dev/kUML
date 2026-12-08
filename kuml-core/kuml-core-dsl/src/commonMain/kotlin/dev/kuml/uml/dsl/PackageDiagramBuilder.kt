@@ -32,7 +32,7 @@ import dev.kuml.uml.ids.UmlIds
  *  - [packageImport] — `«import»` dependency between two packages
  *  - [packageMerge] — `«merge»` dependency
  *  - inside `packageOf { … }`: [packageOf] (nested), [classOf],
- *    [interfaceOf], [enumOf]
+ *    [interfaceOf], [dataType], [enumOf]
  *
  * Do not instantiate directly — use the [packageDiagram] entry-point function.
  */
@@ -121,6 +121,7 @@ public class PackageDiagramBuilder(
                 is UmlPackage,
                 is UmlClass,
                 is UmlInterface,
+                is dev.kuml.uml.UmlDataType,
                 is UmlEnumeration,
                 -> null // ✓
                 is dev.kuml.uml.UmlActor -> "UmlActor (use useCaseDiagram { })"

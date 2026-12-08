@@ -7,6 +7,7 @@ import dev.kuml.profile.ProfileRegistry
 import dev.kuml.profile.UmlMetaclass
 import dev.kuml.uml.Stereotypable
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlInterface
 
@@ -179,6 +180,7 @@ public object StereotypeValidator {
         when (element) {
             is UmlClass -> Triple(element.id, element.name, UmlMetaclass.Class)
             is UmlInterface -> Triple(element.id, element.name, UmlMetaclass.Interface)
+            is UmlDataType -> Triple(element.id, element.name, UmlMetaclass.DataType)
             is UmlEnumeration -> Triple(element.id, element.name, UmlMetaclass.Enumeration)
             else -> null
         }

@@ -40,9 +40,8 @@ enum class UmlTemplateParameterKind { CLASSIFIER, OPERATION }
 
 /**
  * An element that can own formal template parameters (UML 2.5.1 chapter 9.3, `TemplateableElement`):
- * class, interface, enumeration, component, association class and operation.
+ * class, interface, data type, enumeration, component, association class and operation.
  *
- * A data type is a [UmlClass] with the stereotype «dataType»; kUML has no separate data type element.
  * Actor, use case and collaboration cannot be templates.
  */
 sealed interface UmlTemplateable : UmlNamedElement {

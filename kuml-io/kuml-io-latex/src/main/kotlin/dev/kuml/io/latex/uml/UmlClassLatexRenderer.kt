@@ -11,6 +11,7 @@ import dev.kuml.layout.bridge.UmlContentSizeProvider
 import dev.kuml.layout.bridge.UmlTemplateGeometry
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlClassifier
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlInstanceSpecification
 import dev.kuml.uml.UmlInterface
@@ -50,6 +51,15 @@ internal object UmlClassLatexRenderer {
             is UmlClass ->
                 renderClass(
                     cls = classifier,
+                    nodeId = nodeId,
+                    layout = layout,
+                    options = options,
+                    out = out,
+                    showVisibility = showVisibility,
+                )
+            is UmlDataType ->
+                renderDataType(
+                    dataType = classifier,
                     nodeId = nodeId,
                     layout = layout,
                     options = options,
@@ -163,6 +173,32 @@ internal object UmlClassLatexRenderer {
             "${options.indent}\\node[draw, dashed, fill=white, anchor=north east, align=left, inner sep=3pt, " +
                 "font=\\sffamily\\footnotesize] at ([xshift=${shift}pt,yshift=${shift}pt]${tikzId(nodeId)}.north east) {$lines};",
         )
+    }
+
+    private fun renderDataType(
+        dataType: UmlDataType,
+        nodeId: NodeId,
+        layout: NodeLayout,
+        options: LatexRenderOptions,
+        out: StringBuilder,
+        showVisibility: Boolean,
+    ) {
+        renderCompartmented(
+            nodeId = nodeId,
+            layout = layout,
+            options = options,
+            out = out,
+            stereotypes = listOf("dataType") + dataType.stereotypes,
+            headerName = dataType.name,
+            headerIsAbstract = dataType.isAbstract,
+            attributes = dataType.attributes.map { it.displayLine(showVisibility = showVisibility) },
+            operations = dataType.operations.map { it.displayLine(showVisibility = showVisibility) },
+            showAttributesCompartment = dataType.attributes.isNotEmpty(),
+            showOperationsCompartment = dataType.operations.isNotEmpty(),
+        )
+        if (dataType.templateParameters.isNotEmpty()) {
+            appendTemplateBox(params = dataType.templateParameters, nodeId = nodeId, options = options, out = out)
+        }
     }
 
     private fun renderInterface(

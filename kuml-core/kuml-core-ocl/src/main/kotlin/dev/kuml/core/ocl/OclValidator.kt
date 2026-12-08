@@ -7,6 +7,7 @@ import dev.kuml.sysml2.Sysml2Model
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlConstraint
 import dev.kuml.uml.UmlConstraintKind
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlInterface
 
 public object OclValidator {
@@ -36,6 +37,15 @@ public object OclValidator {
                             model = diagram.elements,
                         )
                 is UmlInterface ->
+                    violations +=
+                        validateClassifier(
+                            self = element,
+                            classifierId = element.id,
+                            classifierName = element.name,
+                            constraints = element.constraints,
+                            model = diagram.elements,
+                        )
+                is UmlDataType ->
                     violations +=
                         validateClassifier(
                             self = element,
@@ -151,6 +161,7 @@ public object OclValidator {
             when (self) {
                 is UmlClass -> self.operations
                 is UmlInterface -> self.operations
+                is UmlDataType -> self.operations
                 else -> emptyList()
             }
 

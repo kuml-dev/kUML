@@ -18,6 +18,7 @@ import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommunicationPath
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlConnector
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlExtend
@@ -150,6 +151,7 @@ public class UmlContentSizeProvider
                     is UmlClass -> out[e.id] = classSize(e)
                     is UmlAssociationClass -> out[e.id] = associationClassSize(e)
                     is UmlInterface -> out[e.id] = interfaceSize(e)
+                    is UmlDataType -> out[e.id] = dataTypeSize(e)
                     is UmlEnumeration -> out[e.id] = enumSize(e)
                     is UmlInstanceSpecification -> out[e.id] = instanceSize(e)
                     is UmlComment -> out[e.id] = UmlCommentLayout.sizeOf(e)
@@ -769,6 +771,42 @@ public class UmlContentSizeProvider
             return Size(width = w + wExtra, height = h + hExtra)
         }
 
+        /**
+         * Data-type size, mirrors `renderUmlDataType` in kuml-io-svg: an optional applied-stereotype line, always the
+         * «dataType» keyword line, then the name. Unlike [interfaceSize], BOTH header lines are measured when stereotypes exist.
+         */
+        private fun dataTypeSize(d: UmlDataType): Size {
+            val merged = (d.appliedStereotypes.map { it.stereotypeName } + d.stereotypes.filter { it.isNotBlank() }).distinct()
+            val stereoLabel = if (merged.isEmpty()) null else "«" + merged.joinToString(", ") + "»"
+            val keywordLine = "«dataType»"
+            val widestHeader = if ((stereoLabel?.length ?: 0) > keywordLine.length) stereoLabel!! else keywordLine
+
+            val attrLines = d.attributes.map { it.toFormattedLine() }
+            val opLines = d.operations.map { it.toFormattedLine() }
+            var w = boxWidth(nameLine = d.name, stereoLine = widestHeader, bodyLines = attrLines + opLines)
+            var h =
+                boxHeight(
+                    hasStereo = true,
+                    attrs = d.attributes.size,
+                    ops = d.operations.size,
+                    extra = if (stereoLabel != null) DATATYPE_STEREO_EXTRA_H else 0f,
+                )
+            if (d.templateParameters.isNotEmpty()) {
+                val adjusted =
+                    withTemplateBox(
+                        size = Size(width = w, height = h),
+                        name = d.name,
+                        stereoLine = widestHeader,
+                        params = d.templateParameters,
+                        naturalHeader = UmlTemplateGeometry.KEYWORD_HEADER_H + (if (stereoLabel != null) DATATYPE_STEREO_EXTRA_H else 0f),
+                    )
+                w = adjusted.width
+                h = adjusted.height
+            }
+            val (wExtra, hExtra) = connectionPuffer(d.id)
+            return Size(width = w + wExtra, height = h + hExtra)
+        }
+
         private fun componentSize(c: UmlComponent): Size {
             // V3.x — Composite-Structure: Wenn die Komponente verschachtelte
             // Parts (`nestedComponents`) hat, wächst die Box so weit, dass sie
@@ -997,6 +1035,9 @@ public class UmlContentSizeProvider
 
             // ── Vertical line metrics — match cy increments in the SVG renderers ─
             public const val STEREO_LINE_H: Float = 18f
+
+            /** Height of the applied-stereotype line above the «dataType» keyword (header font 10 + 4). */
+            public const val DATATYPE_STEREO_EXTRA_H: Float = 14f
             public const val NAME_LINE_H: Float = 20f
             public const val FEATURE_LINE_H: Float = 13f
             public const val DIVIDER_GAP: Float = 14f

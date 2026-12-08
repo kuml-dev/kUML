@@ -4,11 +4,8 @@ import dev.kuml.core.model.KumlElement
 import dev.kuml.uml.GeneralizationSets
 import dev.kuml.uml.ParameterDirection
 import dev.kuml.uml.ParameterEffectKind
-import dev.kuml.uml.UmlAssociationClass
-import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlClassifier
-import dev.kuml.uml.UmlComponent
-import dev.kuml.uml.UmlInterface
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlProperty
 
@@ -25,6 +22,10 @@ object ClassifierChecks {
             findings = finalParents(elements = elements, classifiers = classifiers),
             code = UmlFindingCodes.CLASSIFIER_FINAL_PARENT,
         ) +
+            UmlReferenceChecks.capped(
+                findings = dataTypeGeneralizations(elements = elements, classifiers = classifiers),
+                code = UmlFindingCodes.CLASSIFIER_DATATYPE_GENERALIZATION,
+            ) +
             propertyFindings(classifiers) +
             parameterFindings(classifiers)
     }
@@ -43,6 +44,28 @@ object ClassifierChecks {
                 message =
                     "Generalization '${safe(generalization.id)}' specializes '${safe(parent.name.ifBlank { parent.id })}', " +
                         "which is a final specialization.",
+            )
+        }
+    }
+
+    /** UML 2.5.1 §10.2: a data type may only generalize another data type, and no other classifier may generalize one. */
+    private fun dataTypeGeneralizations(
+        elements: List<KumlElement>,
+        classifiers: List<UmlClassifier>,
+    ): List<UmlReferenceFinding> {
+        val byId = classifiers.associateBy { it.id }
+        return GeneralizationSets.generalizationsById(elements).values.mapNotNull { generalization ->
+            val specific = byId[generalization.specificId] ?: return@mapNotNull null
+            val general = byId[generalization.generalId] ?: return@mapNotNull null
+            if ((specific is UmlDataType) == (general is UmlDataType)) return@mapNotNull null
+            error(
+                code = UmlFindingCodes.CLASSIFIER_DATATYPE_GENERALIZATION,
+                subjectId = generalization.id,
+                message =
+                    "Generalization '${safe(generalization.id)}' joins '${safe(specific.name.ifBlank { specific.id })}' and " +
+                        "'${safe(
+                            general.name.ifBlank { general.id },
+                        )}'. A DataType may only generalize another DataType (UML 2.5.1 §10.2).",
             )
         }
     }
@@ -123,23 +146,9 @@ object ClassifierChecks {
             UmlReferenceChecks.capped(findings = stream, code = UmlFindingCodes.PARAM_STREAM_AND_EXCEPTION)
     }
 
-    private fun attributesOf(classifier: UmlClassifier): List<UmlProperty> =
-        when (classifier) {
-            is UmlClass -> classifier.attributes
-            is UmlInterface -> classifier.attributes
-            is UmlComponent -> classifier.attributes
-            is UmlAssociationClass -> classifier.attributes
-            else -> emptyList()
-        }
+    private fun attributesOf(classifier: UmlClassifier): List<UmlProperty> = UmlModelWalk.attributesOf(classifier)
 
-    private fun operationsOf(classifier: UmlClassifier): List<UmlOperation> =
-        when (classifier) {
-            is UmlClass -> classifier.operations
-            is UmlInterface -> classifier.operations
-            is UmlComponent -> classifier.operations
-            is UmlAssociationClass -> classifier.operations
-            else -> emptyList()
-        }
+    private fun operationsOf(classifier: UmlClassifier): List<UmlOperation> = UmlModelWalk.operationsOf(classifier)
 
     private fun classifiersOf(elements: List<KumlElement>): List<UmlClassifier> = UmlModelWalk.classifiersOf(elements)
 

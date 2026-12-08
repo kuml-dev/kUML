@@ -32,6 +32,7 @@ class UmlSerializersModuleTest :
             listOf(
                 UmlClass(id = "c", name = "c"),
                 UmlInterface(id = "i", name = "i"),
+                UmlDataType(id = "dt", name = "dt"),
                 UmlEnumeration(id = "e", name = "e"),
                 UmlEnumerationLiteral(id = "el", name = "el"),
                 UmlPackage(id = "p", name = "p"),

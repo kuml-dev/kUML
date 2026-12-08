@@ -48,6 +48,7 @@ public val UmlSerializersModule: SerializersModule =
             // Classifiers
             subclass(UmlClass::class, UmlClass.serializer())
             subclass(UmlInterface::class, UmlInterface.serializer())
+            subclass(UmlDataType::class, UmlDataType.serializer())
             subclass(UmlEnumeration::class, UmlEnumeration.serializer())
             subclass(UmlEnumerationLiteral::class, UmlEnumerationLiteral.serializer())
             subclass(UmlPackage::class, UmlPackage.serializer())
@@ -123,6 +124,7 @@ public val UmlSerializersModule: SerializersModule =
             subclass(UmlClass::class, UmlClass.serializer())
             subclass(UmlAssociationClass::class, UmlAssociationClass.serializer())
             subclass(UmlInterface::class, UmlInterface.serializer())
+            subclass(UmlDataType::class, UmlDataType.serializer())
             subclass(UmlEnumeration::class, UmlEnumeration.serializer())
             subclass(UmlEnumerationLiteral::class, UmlEnumerationLiteral.serializer())
             subclass(UmlPackage::class, UmlPackage.serializer())

@@ -16,6 +16,9 @@ dependencies {
     implementation(project(":kuml-profile:kuml-profile-erm")) // ErmProfileNames constants
     implementation(project(":kuml-profile:kuml-profile-api")) // AppliedStereotype/TagValue reading
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlin.logging)
+    // kotlin-logging 8.x delegates to SLF4J on the JVM; the facade is not transitive. No backend: library module.
+    implementation(libs.slf4j.api)
 
     testImplementation(libs.kotest.runner.junit5)
     testImplementation(libs.kotest.assertions.core)

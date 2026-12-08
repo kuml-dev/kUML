@@ -3,6 +3,7 @@ package dev.kuml.codegen.java
 import dev.kuml.codegen.api.KumlCodeGenerator
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlOperation
@@ -53,6 +54,8 @@ public class JavaCodeGenerator : KumlCodeGenerator {
                             pkg = pkg,
                             style = style,
                         )
+                    // A data type is generated like a value class: a record, a POJO or a Lombok class by [style].
+                    is UmlDataType -> renderClass(cls = element.asClass(), packageDir = packageDir, pkg = pkg, style = style)
                     is UmlInterface -> renderInterface(iface = element, packageDir = packageDir, pkg = pkg)
                     is UmlEnumeration -> renderEnum(en = element, packageDir = packageDir, pkg = pkg)
                     else -> null
@@ -61,6 +64,19 @@ public class JavaCodeGenerator : KumlCodeGenerator {
         }
         return written
     }
+
+    private fun UmlDataType.asClass(): UmlClass =
+        UmlClass(
+            id = id,
+            name = name,
+            visibility = visibility,
+            isAbstract = isAbstract,
+            attributes = attributes,
+            operations = operations,
+            constraints = constraints,
+            stereotypes = stereotypes,
+            appliedStereotypes = appliedStereotypes,
+        )
 
     // ── Class ────────────────────────────────────────────────────────────────
 

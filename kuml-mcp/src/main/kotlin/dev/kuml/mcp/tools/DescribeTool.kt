@@ -9,6 +9,7 @@ import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
@@ -126,6 +127,19 @@ public object DescribeTool : McpTool {
             }
             is UmlInterface -> {
                 sb.appendLine("Interface: ${element.templateDisplayName()} (id: ${element.id})")
+                if (element.attributes.isNotEmpty()) {
+                    sb.appendLine("  Attributes:")
+                    element.attributes.forEach { a -> sb.appendLine("    - ${a.name}${if (a.type.isUntyped) "" else ": ${a.type.name}"}") }
+                }
+                if (element.operations.isNotEmpty()) {
+                    sb.appendLine("  Operations:")
+                    element.operations.forEach { op ->
+                        sb.appendLine("    - ${op.name}${op.templateSuffix()}(${op.parameters.joinToString { it.name }})")
+                    }
+                }
+            }
+            is UmlDataType -> {
+                sb.appendLine("DataType: ${element.templateDisplayName()} (id: ${element.id})")
                 if (element.attributes.isNotEmpty()) {
                     sb.appendLine("  Attributes:")
                     element.attributes.forEach { a -> sb.appendLine("    - ${a.name}${if (a.type.isUntyped) "" else ": ${a.type.name}"}") }

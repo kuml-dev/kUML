@@ -4,6 +4,7 @@ import dev.kuml.codegen.api.KumlCodeGenerator
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
@@ -58,6 +59,7 @@ public class KotlinCodeGenerator : KumlCodeGenerator {
             val parentName =
                 when (parentEl) {
                     is UmlClass -> parentEl.name + "()"
+                    is UmlDataType -> parentEl.name + "()"
                     is UmlInterface -> parentEl.name
                     else -> continue
                 }
@@ -81,6 +83,17 @@ public class KotlinCodeGenerator : KumlCodeGenerator {
                                 parents =
                                     classParents[element.id] ?: emptyList(),
                             )
+                    is UmlDataType -> {
+                        // A data class cannot be a parent or have one: with a parent a plain class is generated.
+                        val parents = classParents[element.id] ?: emptyList()
+                        element.name to
+                            generateClass(
+                                cls = element.asClass(),
+                                packageName = packageName,
+                                parents = parents,
+                                allowDataClass = parents.isEmpty(),
+                            )
+                    }
                     is UmlInterface ->
                         element.name to
                             generateInterface(iface = element, packageName = packageName, parents = classParents[element.id] ?: emptyList())
@@ -95,15 +108,29 @@ public class KotlinCodeGenerator : KumlCodeGenerator {
         return written
     }
 
+    private fun UmlDataType.asClass(): UmlClass =
+        UmlClass(
+            id = id,
+            name = name,
+            visibility = visibility,
+            isAbstract = isAbstract,
+            attributes = attributes,
+            operations = operations,
+            constraints = constraints,
+            stereotypes = stereotypes,
+            appliedStereotypes = appliedStereotypes,
+        )
+
     private fun generateClass(
         cls: UmlClass,
         packageName: String?,
         parents: List<String>,
+        allowDataClass: Boolean = true,
     ): String {
         val sb = StringBuilder()
         sb.append(fileHeader(packageName))
 
-        val isDataClass = !cls.isAbstract && cls.attributes.isNotEmpty() && cls.operations.isEmpty()
+        val isDataClass = allowDataClass && !cls.isAbstract && cls.attributes.isNotEmpty() && cls.operations.isEmpty()
         val classKeyword =
             when {
                 cls.isAbstract -> "abstract class"

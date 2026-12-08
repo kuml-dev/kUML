@@ -4,6 +4,7 @@ import dev.kuml.core.model.KumlElement
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlClassifier
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
 
@@ -30,7 +31,7 @@ object Wave23Checks {
      */
     fun redefinitionFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val all = UmlModelWalk.flatten(elements)
-        val owners = all.filter { it is UmlClass || it is UmlInterface }
+        val owners = all.filter { it is UmlClass || it is UmlInterface || it is UmlDataType }.map { it as UmlClassifier }
         val classifierIds = all.filterIsInstance<UmlClassifier>().mapTo(mutableSetOf()) { it.id }
         val parents = all.filterIsInstance<UmlGeneralization>().groupBy({ it.specificId }, { it.generalId })
 
@@ -46,9 +47,9 @@ object Wave23Checks {
         val propertyOwner = mutableMapOf<String, String>()
         val operationOwner = mutableMapOf<String, String>()
         for (owner in owners) {
-            val id = (owner as UmlClassifier).id
-            val attributes = (owner as? UmlClass)?.attributes ?: (owner as UmlInterface).attributes
-            val operations = (owner as? UmlClass)?.operations ?: (owner as UmlInterface).operations
+            val id = owner.id
+            val attributes = UmlModelWalk.attributesOf(owner)
+            val operations = UmlModelWalk.operationsOf(owner)
             attributes.forEach { propertyOwner[it.id] = id }
             operations.forEach { operationOwner[it.id] = id }
         }
@@ -74,8 +75,8 @@ object Wave23Checks {
             message = "'$subject' redefines '$target', but its owner does not inherit from the owner of '$target'.",
         )
         for (owner in owners) {
-            val ownerId = (owner as UmlClassifier).id
-            val redefined = (owner as? UmlClass)?.redefinedClassifierIds ?: (owner as UmlInterface).redefinedClassifierIds
+            val ownerId = owner.id
+            val redefined = UmlModelWalk.redefinedClassifierIdsOf(owner)
             for (target in redefined) {
                 when {
                     target == ownerId ->
@@ -89,8 +90,8 @@ object Wave23Checks {
                     target !in classifierIds -> out += unresolved(ownerId, "classifier", target)
                 }
             }
-            val attributes = (owner as? UmlClass)?.attributes ?: (owner as UmlInterface).attributes
-            val operations = (owner as? UmlClass)?.operations ?: (owner as UmlInterface).operations
+            val attributes = UmlModelWalk.attributesOf(owner)
+            val operations = UmlModelWalk.operationsOf(owner)
             for (property in attributes) {
                 val target = property.redefinedPropertyId ?: continue
                 val targetOwner = propertyOwner[target]

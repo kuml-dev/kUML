@@ -13,6 +13,7 @@ import dev.kuml.c4.model.C4Relationship
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
@@ -62,6 +63,8 @@ internal object ModelMutationRouter {
             when {
                 patch.elementKind.endsWith("interface") ->
                     UmlInterface(id = patch.elementId, name = patch.name)
+                patch.elementKind.lowercase().endsWith("datatype") ->
+                    UmlDataType(id = patch.elementId, name = patch.name)
                 else ->
                     // Default: create a plain UmlClass for any uml.* kind not explicitly matched
                     UmlClass(
@@ -159,6 +162,7 @@ internal object ModelMutationRouter {
                             when (el) {
                                 is UmlClass -> el.copy(name = patch.newName)
                                 is UmlInterface -> el.copy(name = patch.newName)
+                                is UmlDataType -> el.copy(name = patch.newName)
                                 else -> el
                             }
                         }

@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 25: DataType as its own element (UML-0047)
+
+- Feature (UML-0047): `UmlDataType` is a classifier of its own (attributes, operations, template parameters, stereotypes, generalization to another data type); before, a data type was a `UmlClass` with the stereotype `dataType`. DSL `dataType(name) { ... }` in class and package diagrams; interpreter, DSL printers, completion, SVG, LaTeX, Kuiver, XMI (`uml:DataType`), MCP and AI tools, OCL and code generation know it. Kotlin generates a data class, Java a class or record; TypeScript, C# and C++ write a note file; the ERM transformer logs a warning.
+- Validation: new error `KUML-UML-E014` (a data type generalizing or being generalized by something that is not a data type). A template binding between a data type and a class stays the warning `W012`.
+- Limits: no `PrimitiveType`; an XMI `uml:Enumeration` or `uml:PrimitiveType` is not imported as a data type; the XMI export handles no packages; no reverse engineering; `dataTypeSize` ignores tagged-value rows.
+
 ### UML conformance wave 24: templates on all classifiers and operations (UML-0040, UML-0049)
 
 - Feature (UML-0040): `templateParameters` on interface, enumeration, component and association class, as on a class (new `UmlTemplateable`; the DSL scope `UmlTemplateScope` gives `templateParameter(...)` to all of them). The SVG draws the same dashed parameter box (the component symbol moves left of it) and LaTeX draws it on an interface and an enumeration. `templateBinding` joins any two classifiers. XMI exports and imports the `RedefinableTemplateSignature` of a class, interface and enumeration, and bindings between them. A data type is a `UmlClass` with the stereotype `dataType`.

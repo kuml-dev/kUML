@@ -30,10 +30,16 @@ import dev.kuml.uml.AppliedStereotype
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.isUntyped
+import io.github.oshai.kotlinlogging.KotlinLogging
+
+private val logger = KotlinLogging.logger {}
+
+private const val MAX_LOGGED_NAME = 80
 
 /**
  * Transforms a UML class diagram (PIM) into an [ErmModel] (PSM) — the real
@@ -187,6 +193,10 @@ public class UmlToErmTransformer : KumlTransformer<KumlDiagram, ErmModel> {
 
         fun run(source: KumlDiagram): TransformResult<ErmModel> {
             val classes = source.elements.filterIsInstance<UmlClass>()
+            // A data type has no identity and no table: it is skipped, but the skip is reported.
+            source.elements.filterIsInstance<UmlDataType>().forEach {
+                logger.warn { "kUML: DataType '${it.name.take(MAX_LOGGED_NAME)}' is not transformed to an entity (value type, no table)" }
+            }
             val enums = source.elements.filterIsInstance<UmlEnumeration>()
             val associations = source.elements.filterIsInstance<UmlAssociation>()
             val generalizations = source.elements.filterIsInstance<UmlGeneralization>()

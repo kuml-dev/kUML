@@ -685,6 +685,7 @@ public object UmlLayoutBridge {
                                 HintsReader.read(element.metadata).let {
                                     if (element is dev.kuml.uml.UmlClass ||
                                         element is dev.kuml.uml.UmlInterface ||
+                                        element is dev.kuml.uml.UmlDataType ||
                                         element is dev.kuml.uml.UmlEnumeration
                                     ) {
                                         it.copy(bandable = true)

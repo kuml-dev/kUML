@@ -2,6 +2,7 @@ package dev.kuml.ai.tools.uml
 
 import dev.kuml.ai.tools.context.AnyKumlModel
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.multiplicityLabel
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldHaveSize
@@ -23,6 +24,38 @@ class UmlPatchOpsTest :
                 )
             result.elements shouldHaveSize 1
             result.elements[0].name shouldBe "OrderService"
+        }
+
+        test("a data type can be added, receives attributes and operations, and can be renamed") {
+            val withType = UmlPatchOps.addDataType(model = AnyKumlModel.emptyUml(), id = "money", name = "Money")
+            withType.elements[0] shouldBe UmlDataType(id = "money", name = "Money")
+            val withAttr =
+                UmlPatchOps.addAttribute(
+                    model = withType,
+                    classifierId = "money",
+                    attrId = "money_amount",
+                    attrName = "amount",
+                    typeName = "Int",
+                    visibility = dev.kuml.uml.Visibility.PRIVATE,
+                    defaultValue = null,
+                )
+            withAttr.shouldNotBeNull()
+            (withAttr.elements[0] as UmlDataType).attributes shouldHaveSize 1
+            val withOp =
+                UmlPatchOps.addOperation(
+                    model = withAttr,
+                    classifierId = "money",
+                    opId = "money_plus",
+                    opName = "plus",
+                    parameters = emptyList(),
+                    returnType = null,
+                    visibility = dev.kuml.uml.Visibility.PUBLIC,
+                )
+            withOp.shouldNotBeNull()
+            (withOp.elements[0] as UmlDataType).operations shouldHaveSize 1
+            val renamed = UmlPatchOps.renameElement(model = withOp, elementId = "money", newName = "Amount")
+            renamed.shouldNotBeNull()
+            (renamed.first.elements[0] as UmlDataType).name shouldBe "Amount"
         }
 
         test("pure addAttribute updates the classifier in place") {

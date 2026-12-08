@@ -420,9 +420,14 @@ Signatures:
 Validation reports the errors `DUPLICATE_TEMPLATE_PARAMETER`, `DUPLICATE_TEMPLATE_SUBSTITUTION` and
 `UNKNOWN_TEMPLATE_PARAMETER`; a binding to a missing element is a `DANGLING_REFERENCE` warning.
 
+*Data type (UML-0047).* `dataType(name) { attribute(...); operation(...); templateParameter(...) }` declares a
+`UmlDataType` in a class diagram or a package. It is drawn like a class with the keyword line `«dataType»`. A data type may
+generalize another data type (`generalization(...)` between two data types only; any other target is the error
+`KUML-UML-E014`) but cannot implement an interface. An enumeration and a primitive type are not data types here.
+
 *Other classifiers and operations (UML-0040, UML-0049).* `templateParameter(...)` also works inside `interfaceOf`,
-`enumOf`, `component` and `associationClass`; each is drawn with the same dashed box. A data type is a class with
-the stereotype `dataType`. On an operation the parameters are part of its line, `max<T > Comparable>(...)`:
+`enumOf`, `component` and `associationClass`; each is drawn with the same dashed box. A data type is its own
+element (`dataType`, see below). On an operation the parameters are part of its line, `max<T > Comparable>(...)`:
 
 [source,kuml]
 ----
