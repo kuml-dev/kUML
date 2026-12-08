@@ -1,6 +1,8 @@
 package dev.kuml.uml
 
 import dev.kuml.core.model.KumlMetaValue
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /**
@@ -62,19 +64,22 @@ import kotlinx.serialization.Serializable
  * @property constraints OCL or other constraints attached to this association class.
  */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class UmlAssociationClass(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
     val ends: List<UmlAssociationEnd>,
     val aggregation: AggregationKind = AggregationKind.NONE,
-    val isAbstract: Boolean = false,
+    override val isAbstract: Boolean = false,
     val attributes: List<UmlProperty> = emptyList(),
     val operations: List<UmlOperation> = emptyList(),
     val constraints: List<UmlConstraint> = emptyList(),
     override val stereotypes: List<String> = emptyList(),
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isFinalSpecialization: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isLeaf: Boolean = false,
 ) : UmlClassifier,
     UmlRelationship,
     Stereotypable

@@ -46,6 +46,9 @@ fun UmlContainerScope.actor(
             id = resolvedId,
             name = name,
             visibility = builder.visibility,
+            isAbstract = builder.isAbstract,
+            isFinalSpecialization = builder.isFinalSpecialization,
+            isLeaf = builder.isLeaf,
             stereotypes = builder.stereotypes.toList(),
             metadata = builder.layoutHintsBuilder.toMetadata(),
             appliedStereotypes = builder.stereotypeApplications.toList<AppliedStereotype>(),
@@ -86,6 +89,9 @@ fun UmlContainerScope.useCase(
             id = resolvedId,
             name = name,
             visibility = builder.visibility,
+            isAbstract = builder.isAbstract,
+            isFinalSpecialization = builder.isFinalSpecialization,
+            isLeaf = builder.isLeaf,
             stereotypes = builder.stereotypes.toList(),
             metadata = builder.layoutHintsBuilder.toMetadata(),
             appliedStereotypes = builder.stereotypeApplications.toList<AppliedStereotype>(),
@@ -256,6 +262,15 @@ class ActorBuilder internal constructor(
                 ?: error("ActorBuilder has no container reference — stereotype() cannot resolve applied profiles.")
 
     var visibility: Visibility = Visibility.PUBLIC
+
+    /** Abstract classifier (UML-0043), shown in italics. */
+    var isAbstract: Boolean = false
+
+    /** No classifier may specialize this one (UML-0043); not drawn, checked by validation. */
+    var isFinalSpecialization: Boolean = false
+
+    /** The classifier may not be redefined (UML-0043); not drawn. */
+    var isLeaf: Boolean = false
     val stereotypes: MutableList<String> = mutableListOf()
     internal val stereotypeApplications = mutableListOf<KumlStereotypeApplication>()
     override val layoutHintsBuilder: LayoutHintsBuilder = LayoutHintsBuilder()
@@ -288,6 +303,15 @@ class UseCaseBuilder internal constructor(
                 ?: error("UseCaseBuilder has no container reference — stereotype() cannot resolve applied profiles.")
 
     var visibility: Visibility = Visibility.PUBLIC
+
+    /** Abstract classifier (UML-0043), shown in italics. */
+    var isAbstract: Boolean = false
+
+    /** No classifier may specialize this one (UML-0043); not drawn, checked by validation. */
+    var isFinalSpecialization: Boolean = false
+
+    /** The classifier may not be redefined (UML-0043); not drawn. */
+    var isLeaf: Boolean = false
     val stereotypes: MutableList<String> = mutableListOf()
     internal val stereotypeApplications = mutableListOf<KumlStereotypeApplication>()
     override val layoutHintsBuilder: LayoutHintsBuilder = LayoutHintsBuilder()

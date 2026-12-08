@@ -1,6 +1,8 @@
 package dev.kuml.uml
 
 import dev.kuml.core.model.KumlMetaValue
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 // ── Actor ─────────────────────────────────────────────────────────────────────
@@ -12,6 +14,7 @@ import kotlinx.serialization.Serializable
  * Actor specialisation is modelled as [UmlGeneralization].
  */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class UmlActor(
     override val id: String,
     override val name: String,
@@ -19,6 +22,9 @@ data class UmlActor(
     override val stereotypes: List<String> = emptyList(),
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isAbstract: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isFinalSpecialization: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isLeaf: Boolean = false,
 ) : UmlClassifier,
     Stereotypable
 
@@ -30,6 +36,7 @@ data class UmlActor(
  * @property constraints OCL or other constraints (structural placeholder, Phase 2).
  */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class UmlUseCase(
     override val id: String,
     override val name: String,
@@ -38,6 +45,9 @@ data class UmlUseCase(
     override val stereotypes: List<String> = emptyList(),
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isAbstract: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isFinalSpecialization: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isLeaf: Boolean = false,
 ) : UmlClassifier,
     Stereotypable
 

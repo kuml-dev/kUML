@@ -125,11 +125,15 @@ classDiagram(name = "Domain") {
 
 | `attribute(name, type)`; `attribute(name)` without a type, which also takes `multiplicity`, `defaultValue`, `isStatic`, `isReadOnly`, `isDerived` and `redefinedProperty` (UML-0038, UML-0039: drawn `n`, `n = 5`, `n [0..1]`; generators: Kotlin `Any?`, Java `Object`, SQL `VARCHAR(255)`, JPA/REST/Exposed string, EMF/XMI type left unset and read back as untyped)
 | `type` can be a `String` or any classifier-producing val (returns a typed reference).
-  Optional: `multiplicity`, `visibility`, `isStatic`, `isReadOnly`, `isDerived`, `redefinedProperty`, `defaultValue`.
+  Optional: `multiplicity`, `visibility`, `isStatic`, `isReadOnly`, `isDerived`, `redefinedProperty`, `defaultValue`,
+  and (UML-0052) `isDerivedUnion`, `isID`, `subsets` (a `List<String>`, no single-string form), `isOrdered`,
+  `isUnique` (default `true`), `isLeaf`.
   An attribute is drawn as
-  `[visibility ][/]name[: Type][ [multiplicity]][ = default][ {readOnly, redefines x}]`: a blank type leaves out the
+  `[visibility ][/]name[: Type][ [multiplicity]][ = default][ {readOnly, union, subsets a, redefines x, ordered, nonunique, id}]`: a blank type leaves out the
   colon, and the multiplicity `1..1` is not written. `isDerived = true` puts `/` before the name;
-  `redefinedProperty = "x"` (free text, must not be blank) adds `{redefines x}`. A multiplicity written `*` is drawn
+  `redefinedProperty = "x"` (free text, must not be blank) adds `{redefines x}`. The modifiers share one pair of braces in
+  the order `readOnly`, `union`, one `subsets x` per name, `redefines x`, `ordered`, `nonunique` (only if `isUnique =
+  false`), `id`. `isLeaf` is not drawn. A multiplicity written `*` is drawn
   `*`, one written `0..*` is drawn `0..*`; both mean the same. The default value is drawn verbatim
   (`- limit: Int = -5`, no quotes added, never shortened); a static attribute or operation is underlined.
   *Visibility defaults:* attributes are `private` (`-`), operations `public` (`+`).
@@ -139,9 +143,17 @@ classDiagram(name = "Domain") {
 
 | `operation(name)`
 | Block-form: add `parameter(...)`, `returnType`, `visibility`, `stereotype(...)`.
+  UML-0048 (partly): `isQuery` (drawn `{query}`), `redefines = listOf("A::op")` (drawn `{redefines A::op}`, free text),
+  `isLeaf`, `concurrency` (`CallConcurrencyKind.SEQUENTIAL`, `GUARDED`, `CONCURRENT`) and `raisedExceptions =
+  listOf("Err")` are kept in the model and in XMI (except `redefines`) but not drawn. Not modelled: `Operation.method`
+  (the link to a behavior).
 
 | `parameter(name, type)`
-| Inside an `operation` block. Set `direction` (`In`, `Out`, `InOut`) if needed.
+| Inside an `operation` block. Set `direction` (`In`, `Out`, `InOut`) if needed. UML-0050 (partly): `multiplicity`
+  (drawn `[0..*]`, not when `1..1`), `defaultValue` (drawn `= 3`), `isOrdered`, `isUnique` (default `true`),
+  `isStream`, `isException` (drawn in braces after the type, in the order `ordered`, `nonunique`, `stream`,
+  `exception`) and `effect` (`ParameterEffectKind.CREATE`, `READ`, `UPDATE`, `DELETE`; not drawn). The flat form takes
+  the same names as arguments; the block form as properties.
 
 | `stereotype(name, vararg taggedValues)`
 | Applies an applied-stereotype to the surrounding element. Requires a matching profile
@@ -470,6 +482,35 @@ compositeStructureDiagram(name = "Greenhouse") {
 *Limits:* a row does not wrap, LaTeX draws no parts, XMI does not export `parameterType`, and the script interpreter
 supports none of these options.
 
+=== Classifier flags and rules (UML-0043, UML-0048, UML-0050, UML-0052, UML-0057)
+
+Every classifier (`classOf`, `interfaceOf`, `enumOf`, `actor`, `useCase`, component, association class,
+collaboration) takes `isAbstract`, `isFinalSpecialization` and `isLeaf` as properties of its block. An abstract
+classifier is set in italics (SVG; LaTeX for classes, interfaces and enumerations); `isFinalSpecialization` and `isLeaf` are not drawn. `generalization(...)`
+takes `isSubstitutable` (default `true`, not drawn). The XMI export writes the flags that differ from the default.
+
+These rules are errors (`kuml validate` exit code 1):
+
+[cols="1,3"]
+|===
+| Code | Rule
+
+| `KUML-UML-E001` | A generalization whose general classifier is a final specialization.
+| `KUML-UML-E002` | A derived union (`isDerivedUnion`) that is not derived.
+| `KUML-UML-E003` | A derived union that is not read-only. The DSL sets nothing automatically.
+| `KUML-UML-E004` | A parameter `effect` that does not fit the direction: `DELETE` only for `In` and `InOut`, `CREATE` only for `Out`, `InOut` and `Return`.
+| `KUML-UML-E005` | An exception parameter with direction `In` or `InOut`.
+| `KUML-UML-E006` | A parameter that is both a stream and an exception.
+| `KUML-UML-E007` | The power type of a generalization set is a member of the set's own hierarchy: a general or specific classifier of a member, or an ancestor of one.
+|===
+
+*Limits:* not modelled are `ParameterSet`, `Operation.method` and the redefinition check of `isLeaf`;
+`isOrdered`/`isUnique` are not a `Multiplicity` field and not available at association ends; `subsets` and
+`redefines` are names without resolution; `effect`, `isException` and `isStream` are not drawn at activity pins; the
+parameter direction is not drawn in the operation line. The script interpreter knows the attribute flags
+(`isDerivedUnion`, `isID`, `isOrdered`, `isUnique`, `isLeaf`) and the class properties `isFinalSpecialization` and
+`isLeaf`, but not `subsets` and not the operation and parameter options.
+
 === Substitution
 
 `substitution(...)` states that one classifier can be used where another is expected, without a generalization. It is
@@ -501,8 +542,9 @@ Signatures:
 Client and supplier must differ. A substitution to a missing element is a `DANGLING_REFERENCE` warning.
 
 *Limits:* substitutions belong in class and package diagrams. Inherited members are not shown with `^`. A
-redefinition is not resolved or checked, and there is no `subsets` or `union`. `redefinedProperty` is not part of XMI
-export or code generation; XMI import reads substitutions, but not `isDerived`. The AI patch tools have no
+redefinition is not resolved or checked. `redefinedProperty`, `subsets` (`subsettedProperty`) and the operation
+`redefines` (`redefinedOperation`) are free text: they are not part of XMI export or code generation and are not
+resolved against the inheritance hierarchy; XMI import reads substitutions, but not `isDerived`. The AI patch tools have no
 operation for substitutions or the two attribute fields. The script interpreter does not know `substitution`.
 
 === Unspecified visibility

@@ -55,3 +55,12 @@ internal fun staticUnderline(
     } else {
         escapedContent
     }
+
+/** CSS class of a classifier name; an abstract classifier is set in italics (UML-0043). */
+internal fun abstractTitleClass(
+    base: String,
+    isAbstract: Boolean,
+): String = if (isAbstract) "$base kuml-title-abstract" else base
+
+/** Extra SVG attributes of a classifier name text: italics for an abstract classifier. */
+internal fun abstractTitleStyle(isAbstract: Boolean): Map<String, String> = if (isAbstract) mapOf("font-style" to "italic") else emptyMap()

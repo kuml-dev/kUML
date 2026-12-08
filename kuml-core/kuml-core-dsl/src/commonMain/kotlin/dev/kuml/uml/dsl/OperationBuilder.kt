@@ -4,8 +4,10 @@ import dev.kuml.core.dsl.KumlDsl
 import dev.kuml.profile.KumlStereotypeApplication
 import dev.kuml.profile.UmlMetaclass
 import dev.kuml.uml.AppliedStereotype
+import dev.kuml.uml.CallConcurrencyKind
 import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.ParameterDirection
+import dev.kuml.uml.ParameterEffectKind
 import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlParameter
@@ -20,6 +22,12 @@ internal data class ParameterSpec(
     val direction: ParameterDirection,
     val defaultValue: String?,
     val appliedStereotypes: List<KumlStereotypeApplication> = emptyList(),
+    val multiplicity: Multiplicity = Multiplicity(),
+    val isOrdered: Boolean = false,
+    val isUnique: Boolean = true,
+    val effect: ParameterEffectKind? = null,
+    val isException: Boolean = false,
+    val isStream: Boolean = false,
 )
 
 // ── ParameterBuilder ──────────────────────────────────────────────────────────
@@ -41,6 +49,24 @@ class ParameterBuilder internal constructor(
     var direction: ParameterDirection = ParameterDirection.IN
     var defaultValue: String? = null
 
+    /** Multiplicity of the parameter; shown in brackets when not `1..1`. */
+    var multiplicity: Multiplicity = Multiplicity()
+
+    /** Ordered values, shown as `ordered`. */
+    var isOrdered: Boolean = false
+
+    /** `false` for repeatable values, shown as `nonunique`. */
+    var isUnique: Boolean = true
+
+    /** Effect on the parameter value (UML-0050); not drawn. */
+    var effect: ParameterEffectKind? = null
+
+    /** Parameter carries an exception, shown as `exception`; checked by validation. */
+    var isException: Boolean = false
+
+    /** Stream parameter, shown as `stream`. */
+    var isStream: Boolean = false
+
     private val appliedStereotypes = mutableListOf<KumlStereotypeApplication>()
 
     override fun addStereotype(app: KumlStereotypeApplication) {
@@ -54,6 +80,12 @@ class ParameterBuilder internal constructor(
             direction = direction,
             defaultValue = defaultValue,
             appliedStereotypes = appliedStereotypes.toList(),
+            multiplicity = multiplicity,
+            isOrdered = isOrdered,
+            isUnique = isUnique,
+            effect = effect,
+            isException = isException,
+            isStream = isStream,
         )
 }
 
@@ -77,6 +109,21 @@ class OperationBuilder internal constructor(
     var returnType: UmlTypeRef? = null
     var isAbstract: Boolean = false
     var isStatic: Boolean = false
+
+    /** The operation may not be redefined; not drawn. */
+    var isLeaf: Boolean = false
+
+    /** The operation does not change the state (UML-0048), shown as `query`. */
+    var isQuery: Boolean = false
+
+    /** Names of the exception types the operation may raise (UML-0048); not drawn. */
+    var raisedExceptions: List<String> = emptyList()
+
+    /** Names of the inherited operations this one redefines, shown as `redefines x`; free text, trimmed, none blank. */
+    var redefines: List<String> = emptyList()
+
+    /** Call concurrency; not drawn. */
+    var concurrency: CallConcurrencyKind = CallConcurrencyKind.SEQUENTIAL
     val stereotypes: MutableList<String> = mutableListOf()
 
     private val params = mutableListOf<ParameterSpec>()
@@ -113,8 +160,26 @@ class OperationBuilder internal constructor(
         type: UmlTypeRef,
         direction: ParameterDirection = ParameterDirection.IN,
         defaultValue: String? = null,
+        multiplicity: Multiplicity = Multiplicity(),
+        isOrdered: Boolean = false,
+        isUnique: Boolean = true,
+        effect: ParameterEffectKind? = null,
+        isException: Boolean = false,
+        isStream: Boolean = false,
     ) {
-        params += ParameterSpec(name = name, type = type, direction = direction, defaultValue = defaultValue)
+        params +=
+            ParameterSpec(
+                name = name,
+                type = type,
+                direction = direction,
+                defaultValue = defaultValue,
+                multiplicity = multiplicity,
+                isOrdered = isOrdered,
+                isUnique = isUnique,
+                effect = effect,
+                isException = isException,
+                isStream = isStream,
+            )
     }
 
     /** Convenience overload — type by name string. */
@@ -123,7 +188,24 @@ class OperationBuilder internal constructor(
         type: String,
         direction: ParameterDirection = ParameterDirection.IN,
         defaultValue: String? = null,
-    ) = parameter(name = name, type = typeRef(type), direction = direction, defaultValue = defaultValue)
+        multiplicity: Multiplicity = Multiplicity(),
+        isOrdered: Boolean = false,
+        isUnique: Boolean = true,
+        effect: ParameterEffectKind? = null,
+        isException: Boolean = false,
+        isStream: Boolean = false,
+    ) = parameter(
+        name = name,
+        type = typeRef(type),
+        direction = direction,
+        defaultValue = defaultValue,
+        multiplicity = multiplicity,
+        isOrdered = isOrdered,
+        isUnique = isUnique,
+        effect = effect,
+        isException = isException,
+        isStream = isStream,
+    )
 
     /** Convenience overload — type by classifier handle. */
     fun parameter(
@@ -131,7 +213,24 @@ class OperationBuilder internal constructor(
         type: UmlClassifier,
         direction: ParameterDirection = ParameterDirection.IN,
         defaultValue: String? = null,
-    ) = parameter(name = name, type = typeRef(type), direction = direction, defaultValue = defaultValue)
+        multiplicity: Multiplicity = Multiplicity(),
+        isOrdered: Boolean = false,
+        isUnique: Boolean = true,
+        effect: ParameterEffectKind? = null,
+        isException: Boolean = false,
+        isStream: Boolean = false,
+    ) = parameter(
+        name = name,
+        type = typeRef(type),
+        direction = direction,
+        defaultValue = defaultValue,
+        multiplicity = multiplicity,
+        isOrdered = isOrdered,
+        isUnique = isUnique,
+        effect = effect,
+        isException = isException,
+        isStream = isStream,
+    )
 
     // ── Parameters (block form with stereotype support) ────────────────────────
 
@@ -197,6 +296,12 @@ class OperationBuilder internal constructor(
                     direction = spec.direction,
                     defaultValue = spec.defaultValue,
                     appliedStereotypes = spec.appliedStereotypes.toList<AppliedStereotype>(),
+                    multiplicity = spec.multiplicity,
+                    isOrdered = spec.isOrdered,
+                    isUnique = spec.isUnique,
+                    effect = spec.effect,
+                    isException = spec.isException,
+                    isStream = spec.isStream,
                 )
             }
 
@@ -210,6 +315,19 @@ class OperationBuilder internal constructor(
             isStatic = isStatic,
             stereotypes = stereotypes.toList(),
             appliedStereotypes = appliedStereotypeList.toList<AppliedStereotype>(),
+            isLeaf = isLeaf,
+            isQuery = isQuery,
+            raisedExceptions =
+                raisedExceptions.map {
+                    typeRef(
+                        it.trim().also { name ->
+                            require(name.isNotEmpty()) { "raisedExceptions must not contain a blank name" }
+                        },
+                    )
+                },
+            redefinedOperations =
+                redefines.map { it.trim().also { name -> require(name.isNotEmpty()) { "redefines must not contain a blank name" } } },
+            concurrency = concurrency,
         )
     }
 }

@@ -8,12 +8,14 @@ import dev.kuml.core.model.KumlModel
 import dev.kuml.core.model.note.NoteKind
 import dev.kuml.core.model.note.toDsl
 import dev.kuml.uml.AggregationKind
+import dev.kuml.uml.CallConcurrencyKind
 import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.ParameterDirection
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommentLink
 import dev.kuml.uml.UmlConstraint
@@ -201,12 +203,24 @@ public object UmlModelDslPrinter {
 
     // ── classifiers ────────────────────────────────────────────────────────
 
+    /** `isAbstract` (when [withAbstract]), `isFinalSpecialization` and `isLeaf` lines of a classifier, only those that are set. */
+    private fun printClassifierFlags(
+        sb: StringBuilder,
+        c: UmlClassifier,
+        withAbstract: Boolean,
+    ) {
+        if (withAbstract && c.isAbstract) sb.appendLine("        isAbstract = true")
+        if (c.isFinalSpecialization) sb.appendLine("        isFinalSpecialization = true")
+        if (c.isLeaf) sb.appendLine("        isLeaf = true")
+    }
+
     private fun printEnum(
         sb: StringBuilder,
         e: UmlEnumeration,
     ) {
         sb.appendLine("    enumOf(name = ${quote(e.name)}, id = ${quote(e.id)}) {")
         if (e.visibility != Visibility.PUBLIC) sb.appendLine("        visibility = Visibility.${e.visibility.name}")
+        printClassifierFlags(sb = sb, c = e, withAbstract = true)
         stereotypesLines(s = e.stereotypes, indent = "        ").forEach(sb::appendLine)
         e.literals.forEach { lit ->
             sb.appendLine("        literal(${quote(lit.name)}, id = ${quote(lit.id)})")
@@ -221,6 +235,7 @@ public object UmlModelDslPrinter {
     ) {
         sb.appendLine("    interfaceOf(name = ${quote(i.name)}, id = ${quote(i.id)}) {")
         if (i.visibility != Visibility.PUBLIC) sb.appendLine("        visibility = Visibility.${i.visibility.name}")
+        printClassifierFlags(sb = sb, c = i, withAbstract = true)
         stereotypesLines(s = i.stereotypes, indent = "        ").forEach(sb::appendLine)
         i.attributes.forEach { printAttribute(sb = sb, p = it, indent = "        ") }
         i.operations.forEach { printOperation(sb = sb, o = it, indent = "        ") }
@@ -235,7 +250,7 @@ public object UmlModelDslPrinter {
     ) {
         sb.appendLine("    classOf(name = ${quote(c.name)}, id = ${quote(c.id)}) {")
         if (c.visibility != Visibility.PUBLIC) sb.appendLine("        visibility = Visibility.${c.visibility.name}")
-        if (c.isAbstract) sb.appendLine("        isAbstract = true")
+        printClassifierFlags(sb = sb, c = c, withAbstract = true)
         stereotypesLines(s = c.stereotypes, indent = "        ").forEach(sb::appendLine)
         c.attributes.forEach { printAttribute(sb = sb, p = it, indent = "        ") }
         c.operations.forEach { printOperation(sb = sb, o = it, indent = "        ") }
@@ -271,7 +286,7 @@ public object UmlModelDslPrinter {
                 "targetId = ${quote(tgtId)}, id = ${quote(ac.id)}) {",
         )
         if (ac.visibility != Visibility.PUBLIC) sb.appendLine("        visibility = Visibility.${ac.visibility.name}")
-        if (ac.isAbstract) sb.appendLine("        isAbstract = true")
+        printClassifierFlags(sb = sb, c = ac, withAbstract = true)
         if (ac.aggregation != AggregationKind.NONE) sb.appendLine("        aggregation = AggregationKind.${ac.aggregation.name}")
         stereotypesLines(s = ac.stereotypes, indent = "        ").forEach(sb::appendLine)
         ac.attributes.forEach { printAttribute(sb = sb, p = it, indent = "        ") }
@@ -350,6 +365,12 @@ public object UmlModelDslPrinter {
             if (p.isReadOnly) args += "isReadOnly = true"
             if (p.isDerived) args += "isDerived = true"
             p.redefinedProperty?.let { args += "redefinedProperty = ${quote(it)}" }
+            if (p.isDerivedUnion) args += "isDerivedUnion = true"
+            if (p.isID) args += "isID = true"
+            if (p.subsettedProperties.isNotEmpty()) args += "subsets = listOf(${p.subsettedProperties.joinToString(", ") { quote(it) }})"
+            if (p.isOrdered) args += "isOrdered = true"
+            if (!p.isUnique) args += "isUnique = false"
+            if (p.isLeaf) args += "isLeaf = true"
             sb.appendLine("$indent attribute(${args.joinToString(", ")})")
         } else {
             // Block form — required because `stereotypes` is only settable inside
@@ -362,6 +383,14 @@ public object UmlModelDslPrinter {
             if (p.isReadOnly) sb.appendLine("$indent    isReadOnly = true")
             if (p.isDerived) sb.appendLine("$indent    isDerived = true")
             p.redefinedProperty?.let { sb.appendLine("$indent    redefinedProperty = ${quote(it)}") }
+            if (p.isDerivedUnion) sb.appendLine("$indent    isDerivedUnion = true")
+            if (p.isID) sb.appendLine("$indent    isID = true")
+            if (p.subsettedProperties.isNotEmpty()) {
+                sb.appendLine("$indent    subsets = listOf(${p.subsettedProperties.joinToString(", ") { quote(it) }})")
+            }
+            if (p.isOrdered) sb.appendLine("$indent    isOrdered = true")
+            if (!p.isUnique) sb.appendLine("$indent    isUnique = false")
+            if (p.isLeaf) sb.appendLine("$indent    isLeaf = true")
             p.stereotypes.forEach { sb.appendLine("$indent    stereotypes += ${quote(it)}") }
             sb.appendLine("$indent }")
         }
@@ -377,6 +406,11 @@ public object UmlModelDslPrinter {
             o.returnType != null ||
                 o.isAbstract ||
                 o.isStatic ||
+                o.isLeaf ||
+                o.isQuery ||
+                o.raisedExceptions.isNotEmpty() ||
+                o.redefinedOperations.isNotEmpty() ||
+                o.concurrency != CallConcurrencyKind.SEQUENTIAL ||
                 visArg != null ||
                 o.parameters.isNotEmpty() ||
                 o.stereotypes.isNotEmpty()
@@ -387,6 +421,17 @@ public object UmlModelDslPrinter {
             visArg?.let { sb.appendLine("$indent    $it") }
             if (o.isStatic) sb.appendLine("$indent    isStatic = true")
             if (o.isAbstract) sb.appendLine("$indent    isAbstract = true")
+            if (o.isLeaf) sb.appendLine("$indent    isLeaf = true")
+            if (o.isQuery) sb.appendLine("$indent    isQuery = true")
+            if (o.raisedExceptions.isNotEmpty()) {
+                sb.appendLine("$indent    raisedExceptions = listOf(${o.raisedExceptions.joinToString(", ") { quote(it.name) }})")
+            }
+            if (o.redefinedOperations.isNotEmpty()) {
+                sb.appendLine("$indent    redefines = listOf(${o.redefinedOperations.joinToString(", ") { quote(it) }})")
+            }
+            if (o.concurrency != CallConcurrencyKind.SEQUENTIAL) {
+                sb.appendLine("$indent    concurrency = CallConcurrencyKind.${o.concurrency.name}")
+            }
             o.parameters.forEach { printParameter(sb = sb, p = it, indent = "$indent   ") }
             o.returnType?.let { sb.appendLine("$indent    returnType = ${typeRefExpr(it)}") }
             o.stereotypes.forEach { sb.appendLine("$indent    stereotypes += ${quote(it)}") }
@@ -417,6 +462,12 @@ public object UmlModelDslPrinter {
         val args = mutableListOf("name = ${quote(p.name)}", "type = ${typeArg(p.type)}")
         if (p.direction != ParameterDirection.IN) args += "direction = ParameterDirection.${p.direction.name}"
         p.defaultValue?.let { args += "defaultValue = ${quote(it)}" }
+        if (p.multiplicity != Multiplicity()) args += "multiplicity = parseMultiplicity(${quote(multiplicityString(p.multiplicity))})"
+        if (p.isOrdered) args += "isOrdered = true"
+        if (!p.isUnique) args += "isUnique = false"
+        p.effect?.let { args += "effect = ParameterEffectKind.${it.name}" }
+        if (p.isException) args += "isException = true"
+        if (p.isStream) args += "isStream = true"
         sb.appendLine("$indent parameter(${args.joinToString(", ")})")
     }
 
@@ -444,7 +495,11 @@ public object UmlModelDslPrinter {
         sb: StringBuilder,
         g: UmlGeneralization,
     ) {
-        sb.appendLine("    generalization(specificId = ${quote(g.specificId)}, generalId = ${quote(g.generalId)}${labelArg(g)})")
+        sb.appendLine(
+            "    generalization(specificId = ${quote(
+                g.specificId,
+            )}, generalId = ${quote(g.generalId)}${labelArg(g)}${substitutableArg(g)})",
+        )
     }
 
     /** `style`, `constraints` and `powertypeText` of [set], only those that are set. */
@@ -461,6 +516,8 @@ public object UmlModelDslPrinter {
         text(LayoutMetadataKeys.GENERALIZATION_SET_CONSTRAINTS)?.let { args += "constraints = ${quote(it)}" }
         text(LayoutMetadataKeys.GENERALIZATION_SET_POWERTYPE_TEXT)?.let { args += "powertypeText = ${quote(it)}" }
     }
+
+    private fun substitutableArg(g: UmlGeneralization): String = if (g.isSubstitutable) "" else ", isSubstitutable = false"
 
     private fun labelArg(g: UmlGeneralization): String =
         (g.metadata[LayoutMetadataKeys.GENERALIZATION_LABEL] as? KumlMetaValue.Text)?.value?.let { ", label = ${quote(it)}" }.orEmpty()
@@ -487,7 +544,7 @@ public object UmlModelDslPrinter {
                 if (g != null && printed.add(memberId)) {
                     sb.appendLine(
                         "        generalization(specificId = ${quote(g.specificId)}, generalId = ${quote(g.generalId)}, " +
-                            "id = ${quote(g.id)}${labelArg(g)})",
+                            "id = ${quote(g.id)}${labelArg(g)}${substitutableArg(g)})",
                     )
                 } else {
                     sb.appendLine("        include(generalizationId = ${quote(memberId)})")

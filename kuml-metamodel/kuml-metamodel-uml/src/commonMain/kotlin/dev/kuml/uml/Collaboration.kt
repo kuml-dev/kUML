@@ -1,6 +1,8 @@
 package dev.kuml.uml
 
 import dev.kuml.core.model.KumlMetaValue
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 // ── Collaboration ─────────────────────────────────────────────────────────────
@@ -20,6 +22,7 @@ import kotlinx.serialization.Serializable
  * @property roles The collaboration roles that define the participating parts.
  */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class UmlCollaboration(
     override val id: String,
     override val name: String,
@@ -28,6 +31,9 @@ data class UmlCollaboration(
     override val stereotypes: List<String> = emptyList(),
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isAbstract: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isFinalSpecialization: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isLeaf: Boolean = false,
 ) : UmlClassifier,
     Stereotypable
 

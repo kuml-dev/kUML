@@ -22,6 +22,13 @@ object UmlFindingCodes {
     const val GSET_UNKNOWN_POWERTYPE: String = "KUML-UML-W005"
     const val GSET_EMPTY: String = "KUML-UML-W006"
     const val GSET_SHARED_CONFLICT: String = "KUML-UML-W007"
+    const val CLASSIFIER_FINAL_PARENT: String = "KUML-UML-E001"
+    const val PROPERTY_DERIVED_UNION_NOT_DERIVED: String = "KUML-UML-E002"
+    const val PROPERTY_DERIVED_UNION_NOT_READONLY: String = "KUML-UML-E003"
+    const val PARAM_EFFECT_DIRECTION: String = "KUML-UML-E004"
+    const val PARAM_INPUT_EXCEPTION: String = "KUML-UML-E005"
+    const val PARAM_STREAM_AND_EXCEPTION: String = "KUML-UML-E006"
+    const val GSET_POWERTYPE_IN_HIERARCHY: String = "KUML-UML-E007"
     const val DUPLICATE_TEMPLATE_PARAMETER: String = "DUPLICATE_TEMPLATE_PARAMETER"
     const val UNKNOWN_TEMPLATE_PARAMETER: String = "UNKNOWN_TEMPLATE_PARAMETER"
     const val DUPLICATE_TEMPLATE_SUBSTITUTION: String = "DUPLICATE_TEMPLATE_SUBSTITUTION"
@@ -29,11 +36,12 @@ object UmlFindingCodes {
     const val BOUND_NAME_DUPLICATE: String = "BOUND_NAME_DUPLICATE"
 }
 
-/** One finding; [message] names IDs and feature names only, never values or note texts. */
+/** One finding; [message] names IDs and feature names only, never values or note texts. [isError] is `true` for rule violations (`KUML-UML-E...`). */
 data class UmlReferenceFinding(
     val code: String,
     val subjectId: String,
     val message: String,
+    val isError: Boolean = false,
 )
 
 /** Pure model checks for references that a renderer cannot draw as meant. */

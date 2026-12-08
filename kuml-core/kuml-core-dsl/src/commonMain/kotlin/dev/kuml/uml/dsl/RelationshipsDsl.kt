@@ -27,12 +27,14 @@ import dev.kuml.uml.ids.UmlIds
  * @param specificId Qualified ID of the more specific (child) classifier.
  * @param generalId Qualified ID of the more general (parent) classifier.
  * @param label Optional text drawn at the arrow; blank text is ignored.
+ * @param isSubstitutable `false` if the specific classifier is not substitutable for the general one; not drawn.
  */
 fun UmlModelScope.generalization(
     specificId: String,
     generalId: String,
     id: String? = null,
     label: String? = null,
+    isSubstitutable: Boolean = true,
 ): UmlGeneralization {
     val relId =
         id
@@ -46,6 +48,7 @@ fun UmlModelScope.generalization(
             id = relId,
             specificId = specificId,
             generalId = generalId,
+            isSubstitutable = isSubstitutable,
             metadata =
                 if (label.isNullOrBlank()) {
                     emptyMap()
@@ -63,7 +66,9 @@ fun UmlModelScope.generalization(
     general: UmlClassifier,
     id: String? = null,
     label: String? = null,
-): UmlGeneralization = generalization(specificId = specific.id, generalId = general.id, id = id, label = label)
+    isSubstitutable: Boolean = true,
+): UmlGeneralization =
+    generalization(specificId = specific.id, generalId = general.id, id = id, label = label, isSubstitutable = isSubstitutable)
 
 // ── Interface Realization ─────────────────────────────────────────────────────
 

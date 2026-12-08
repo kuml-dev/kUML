@@ -54,11 +54,11 @@ internal fun renderUmlEnum(
             name = "text",
             attrs =
                 mapOf(
-                    "class" to "kuml-title",
+                    "class" to abstractTitleClass(base = "kuml-title", isAbstract = element.isAbstract),
                     "x" to fmt(w / 2f),
                     "y" to fmt(cy),
                     "text-anchor" to "middle",
-                ),
+                ) + abstractTitleStyle(element.isAbstract),
         ) { text(element.name) }
         cy += 6f
 

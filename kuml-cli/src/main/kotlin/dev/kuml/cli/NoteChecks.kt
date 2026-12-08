@@ -19,6 +19,7 @@ import dev.kuml.layout.bridge.note.PlacementHintMiss
 import dev.kuml.layout.bridge.note.UndrawnNote
 import dev.kuml.sysml2.constraint.Sysml2NoteChecker
 import dev.kuml.uml.UmlComment
+import dev.kuml.uml.constraint.ClassifierChecks
 import dev.kuml.uml.constraint.GeneralizationSetChecks
 import dev.kuml.uml.constraint.UmlReferenceChecks
 
@@ -259,9 +260,10 @@ public object NoteChecks {
                 GeneralizationSetChecks.check(
                     elements = diagram.elements,
                     diagramMergeEdges = (diagram.metadata[LayoutMetaKeys.MERGE_EDGES] as? KumlMetaValue.Flag)?.value ?: false,
-                )
+                ) +
+                ClassifierChecks.check(diagram.elements)
         return findings.map {
-            Finding(code = it.code, isError = false, subjectId = it.subjectId, message = it.message, sourceLine = null)
+            Finding(code = it.code, isError = it.isError, subjectId = it.subjectId, message = it.message, sourceLine = null)
         }
     }
 

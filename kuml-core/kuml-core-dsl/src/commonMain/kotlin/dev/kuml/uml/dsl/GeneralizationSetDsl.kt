@@ -25,7 +25,9 @@ class GeneralizationSetBuilder internal constructor(
         general: UmlClassifier,
         id: String? = null,
         label: String? = null,
-    ): UmlGeneralization = generalization(specificId = specific.id, generalId = general.id, id = id, label = label)
+        isSubstitutable: Boolean = true,
+    ): UmlGeneralization =
+        generalization(specificId = specific.id, generalId = general.id, id = id, label = label, isSubstitutable = isSubstitutable)
 
     /** Overload with classifier IDs. */
     fun generalization(
@@ -33,8 +35,10 @@ class GeneralizationSetBuilder internal constructor(
         generalId: String,
         id: String? = null,
         label: String? = null,
+        isSubstitutable: Boolean = true,
     ): UmlGeneralization {
-        val created = host.generalization(specificId = specificId, generalId = generalId, id = id, label = label)
+        val created =
+            host.generalization(specificId = specificId, generalId = generalId, id = id, label = label, isSubstitutable = isSubstitutable)
         include(generalization = created)
         return created
     }

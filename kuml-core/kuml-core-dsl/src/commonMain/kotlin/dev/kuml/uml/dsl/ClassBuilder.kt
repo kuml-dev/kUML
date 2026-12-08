@@ -55,6 +55,24 @@ class AttributeBuilder internal constructor(
 
     /** Name of the redefined inherited property, shown as `{redefines x}`; trimmed, must not be blank. */
     var redefinedProperty: String? = null
+
+    /** Derived union (UML-0052); requires [isDerived] and [isReadOnly], checked by validation. Shown as `union`. */
+    var isDerivedUnion: Boolean = false
+
+    /** Part of the identity of the owner, shown as `id`. */
+    var isID: Boolean = false
+
+    /** Names of the subsetted properties, shown as `subsets x`; each trimmed, none blank. */
+    var subsets: List<String> = emptyList()
+
+    /** Ordered values, shown as `ordered`. */
+    var isOrdered: Boolean = false
+
+    /** `false` for repeatable values, shown as `nonunique`. */
+    var isUnique: Boolean = true
+
+    /** The property may not be redefined; not drawn. */
+    var isLeaf: Boolean = false
     val stereotypes: MutableList<String> = mutableListOf()
 
     private val appliedStereotypes = mutableListOf<KumlStereotypeApplication>()
@@ -81,6 +99,12 @@ class AttributeBuilder internal constructor(
             isReadOnly = isReadOnly,
             isDerived = isDerived,
             redefinedProperty = normalizedRedefinition(redefinedProperty),
+            isDerivedUnion = isDerivedUnion,
+            isID = isID,
+            subsettedProperties = normalizedSubsets(subsets),
+            isOrdered = isOrdered,
+            isUnique = isUnique,
+            isLeaf = isLeaf,
             stereotypes = stereotypes.toList(),
             appliedStereotypes = appliedStereotypes.toList<AppliedStereotype>(),
         )
@@ -119,6 +143,12 @@ class ClassBuilder internal constructor(
 
     var visibility: Visibility = Visibility.PUBLIC
     var isAbstract: Boolean = false
+
+    /** No classifier may specialize this one (UML-0043); not drawn, checked by validation. */
+    var isFinalSpecialization: Boolean = false
+
+    /** The classifier may not be redefined (UML-0043); not drawn. */
+    var isLeaf: Boolean = false
     val stereotypes: MutableList<String> = mutableListOf()
 
     private val attributes = mutableListOf<UmlProperty>()
@@ -206,6 +236,8 @@ class ClassBuilder internal constructor(
             id = id,
             name = name,
             visibility = visibility,
+            isFinalSpecialization = isFinalSpecialization,
+            isLeaf = isLeaf,
             isAbstract = isAbstract,
             attributes = attributes.toList(),
             operations = operations.toList(),
@@ -248,6 +280,10 @@ class ClassBuilder internal constructor(
 
 // ── Feature extension functions (available inside classOf { }) ────────────────
 
+/** Trims every `subsets` entry and rejects a blank one. */
+internal fun normalizedSubsets(values: List<String>): List<String> =
+    values.map { it.trim().also { name -> require(name.isNotEmpty()) { "subsets must not contain a blank name" } } }
+
 /** Trims a `redefinedProperty` value and rejects a blank one. */
 internal fun normalizedRedefinition(value: String?): String? =
     value?.trim()?.also { require(it.isNotEmpty()) { "redefinedProperty must not be blank" } }
@@ -276,6 +312,12 @@ fun UmlClassifierScope.attribute(
     isReadOnly: Boolean = false,
     isDerived: Boolean = false,
     redefinedProperty: String? = null,
+    isDerivedUnion: Boolean = false,
+    isID: Boolean = false,
+    subsets: List<String> = emptyList(),
+    isOrdered: Boolean = false,
+    isUnique: Boolean = true,
+    isLeaf: Boolean = false,
     id: String? = null,
 ): UmlProperty {
     val propId =
@@ -296,6 +338,12 @@ fun UmlClassifierScope.attribute(
             isReadOnly = isReadOnly,
             isDerived = isDerived,
             redefinedProperty = normalizedRedefinition(redefinedProperty),
+            isDerivedUnion = isDerivedUnion,
+            isID = isID,
+            subsettedProperties = normalizedSubsets(subsets),
+            isOrdered = isOrdered,
+            isUnique = isUnique,
+            isLeaf = isLeaf,
         )
     addAttribute(prop)
     return prop
@@ -316,6 +364,12 @@ fun UmlClassifierScope.attribute(
     isReadOnly: Boolean = false,
     isDerived: Boolean = false,
     redefinedProperty: String? = null,
+    isDerivedUnion: Boolean = false,
+    isID: Boolean = false,
+    subsets: List<String> = emptyList(),
+    isOrdered: Boolean = false,
+    isUnique: Boolean = true,
+    isLeaf: Boolean = false,
     id: String? = null,
 ): UmlProperty =
     attribute(
@@ -328,6 +382,12 @@ fun UmlClassifierScope.attribute(
         isReadOnly = isReadOnly,
         isDerived = isDerived,
         redefinedProperty = redefinedProperty,
+        isDerivedUnion = isDerivedUnion,
+        isID = isID,
+        subsets = subsets,
+        isOrdered = isOrdered,
+        isUnique = isUnique,
+        isLeaf = isLeaf,
         id = id,
     )
 
@@ -341,6 +401,12 @@ fun UmlClassifierScope.attribute(
     isReadOnly: Boolean = false,
     isDerived: Boolean = false,
     redefinedProperty: String? = null,
+    isDerivedUnion: Boolean = false,
+    isID: Boolean = false,
+    subsets: List<String> = emptyList(),
+    isOrdered: Boolean = false,
+    isUnique: Boolean = true,
+    isLeaf: Boolean = false,
     id: String? = null,
 ): UmlProperty =
     attribute(
@@ -353,6 +419,12 @@ fun UmlClassifierScope.attribute(
         isReadOnly = isReadOnly,
         isDerived = isDerived,
         redefinedProperty = redefinedProperty,
+        isDerivedUnion = isDerivedUnion,
+        isID = isID,
+        subsets = subsets,
+        isOrdered = isOrdered,
+        isUnique = isUnique,
+        isLeaf = isLeaf,
         id = id,
     )
 
@@ -367,6 +439,12 @@ fun UmlClassifierScope.attribute(
     isReadOnly: Boolean = false,
     isDerived: Boolean = false,
     redefinedProperty: String? = null,
+    isDerivedUnion: Boolean = false,
+    isID: Boolean = false,
+    subsets: List<String> = emptyList(),
+    isOrdered: Boolean = false,
+    isUnique: Boolean = true,
+    isLeaf: Boolean = false,
     id: String? = null,
 ): UmlProperty =
     attribute(
@@ -379,6 +457,12 @@ fun UmlClassifierScope.attribute(
         isReadOnly = isReadOnly,
         isDerived = isDerived,
         redefinedProperty = redefinedProperty,
+        isDerivedUnion = isDerivedUnion,
+        isID = isID,
+        subsets = subsets,
+        isOrdered = isOrdered,
+        isUnique = isUnique,
+        isLeaf = isLeaf,
         id = id,
     )
 
@@ -393,6 +477,12 @@ fun UmlClassifierScope.attribute(
     isReadOnly: Boolean = false,
     isDerived: Boolean = false,
     redefinedProperty: String? = null,
+    isDerivedUnion: Boolean = false,
+    isID: Boolean = false,
+    subsets: List<String> = emptyList(),
+    isOrdered: Boolean = false,
+    isUnique: Boolean = true,
+    isLeaf: Boolean = false,
     id: String? = null,
 ): UmlProperty =
     attribute(
@@ -405,6 +495,12 @@ fun UmlClassifierScope.attribute(
         isReadOnly = isReadOnly,
         isDerived = isDerived,
         redefinedProperty = redefinedProperty,
+        isDerivedUnion = isDerivedUnion,
+        isID = isID,
+        subsets = subsets,
+        isOrdered = isOrdered,
+        isUnique = isUnique,
+        isLeaf = isLeaf,
         id = id,
     )
 
@@ -422,6 +518,12 @@ fun UmlClassifierScope.attribute(
     isReadOnly: Boolean = false,
     isDerived: Boolean = false,
     redefinedProperty: String? = null,
+    isDerivedUnion: Boolean = false,
+    isID: Boolean = false,
+    subsets: List<String> = emptyList(),
+    isOrdered: Boolean = false,
+    isUnique: Boolean = true,
+    isLeaf: Boolean = false,
     id: String? = null,
 ): UmlProperty =
     attribute(
@@ -434,6 +536,12 @@ fun UmlClassifierScope.attribute(
         isReadOnly = isReadOnly,
         isDerived = isDerived,
         redefinedProperty = redefinedProperty,
+        isDerivedUnion = isDerivedUnion,
+        isID = isID,
+        subsets = subsets,
+        isOrdered = isOrdered,
+        isUnique = isUnique,
+        isLeaf = isLeaf,
         id = id,
     )
 
@@ -451,6 +559,12 @@ fun UmlClassifierScope.attribute(
     isReadOnly: Boolean = false,
     isDerived: Boolean = false,
     redefinedProperty: String? = null,
+    isDerivedUnion: Boolean = false,
+    isID: Boolean = false,
+    subsets: List<String> = emptyList(),
+    isOrdered: Boolean = false,
+    isUnique: Boolean = true,
+    isLeaf: Boolean = false,
     id: String? = null,
 ): UmlProperty =
     attribute(
@@ -463,6 +577,12 @@ fun UmlClassifierScope.attribute(
         isReadOnly = isReadOnly,
         isDerived = isDerived,
         redefinedProperty = redefinedProperty,
+        isDerivedUnion = isDerivedUnion,
+        isID = isID,
+        subsets = subsets,
+        isOrdered = isOrdered,
+        isUnique = isUnique,
+        isLeaf = isLeaf,
         id = id,
     )
 
@@ -480,6 +600,12 @@ fun UmlClassifierScope.attribute(
     isReadOnly: Boolean = false,
     isDerived: Boolean = false,
     redefinedProperty: String? = null,
+    isDerivedUnion: Boolean = false,
+    isID: Boolean = false,
+    subsets: List<String> = emptyList(),
+    isOrdered: Boolean = false,
+    isUnique: Boolean = true,
+    isLeaf: Boolean = false,
     id: String? = null,
 ): UmlProperty =
     attribute(
@@ -492,6 +618,12 @@ fun UmlClassifierScope.attribute(
         isReadOnly = isReadOnly,
         isDerived = isDerived,
         redefinedProperty = redefinedProperty,
+        isDerivedUnion = isDerivedUnion,
+        isID = isID,
+        subsets = subsets,
+        isOrdered = isOrdered,
+        isUnique = isUnique,
+        isLeaf = isLeaf,
         id = id,
     )
 

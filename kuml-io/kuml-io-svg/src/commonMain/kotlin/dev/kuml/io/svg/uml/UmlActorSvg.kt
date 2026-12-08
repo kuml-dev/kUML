@@ -51,11 +51,11 @@ internal fun renderUmlActor(
             name = "text",
             attrs =
                 mapOf(
-                    "class" to "kuml-body",
+                    "class" to abstractTitleClass(base = "kuml-body", isAbstract = element.isAbstract),
                     "x" to fmt(cx),
                     "y" to "65",
                     "text-anchor" to "middle",
-                ),
+                ) + abstractTitleStyle(element.isAbstract),
         ) { text(element.name) }
     }
 }

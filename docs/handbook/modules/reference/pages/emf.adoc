@@ -80,7 +80,7 @@ its own, because Eclipse UML2 cannot produce it. Other tools were not checked ag
 
 === Limits
 
-* Not imported or exported: `redefinedProperty`, the `sharedTarget` and label of a generalization set (a layout
+* Not imported or exported: `redefinedProperty`, `subsets` (`subsettedProperty`), the operation `redefines` (`redefinedOperation`), the `sharedTarget` and label of a generalization set (a layout
   matter, not part of the metamodel), the operation or property type of a template parameter, and OMG-conformant XMI.
 * A connector is exported only between parts of one class; ports, and connectors between ports, are left out (with a
   warning).

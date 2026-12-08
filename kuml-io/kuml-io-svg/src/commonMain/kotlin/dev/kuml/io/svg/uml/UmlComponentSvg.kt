@@ -140,11 +140,11 @@ private fun drawComponentBox(
             name = "text",
             attrs =
                 mapOf(
-                    "class" to "kuml-title",
+                    "class" to abstractTitleClass(base = "kuml-title", isAbstract = element.isAbstract),
                     "x" to fmt(cx),
                     "y" to fmt(cy),
                     "text-anchor" to "middle",
-                ),
+                ) + abstractTitleStyle(element.isAbstract),
         ) { text(element.name) }
 
         // V1.1.3 — feature compartments (attributes/operations) when present.

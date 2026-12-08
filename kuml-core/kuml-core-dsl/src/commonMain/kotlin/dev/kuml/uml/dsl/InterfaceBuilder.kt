@@ -46,6 +46,15 @@ class InterfaceBuilder internal constructor(
     override val metaclass: UmlMetaclass = UmlMetaclass.Interface
 
     var visibility: Visibility = Visibility.PUBLIC
+
+    /** Abstract classifier (UML-0043), shown in italics. */
+    var isAbstract: Boolean = false
+
+    /** No classifier may specialize this one (UML-0043); not drawn, checked by validation. */
+    var isFinalSpecialization: Boolean = false
+
+    /** The classifier may not be redefined (UML-0043); not drawn. */
+    var isLeaf: Boolean = false
     val stereotypes: MutableList<String> = mutableListOf()
 
     private val attributes = mutableListOf<UmlProperty>()
@@ -90,6 +99,9 @@ class InterfaceBuilder internal constructor(
             id = id,
             name = name,
             visibility = visibility,
+            isAbstract = isAbstract,
+            isFinalSpecialization = isFinalSpecialization,
+            isLeaf = isLeaf,
             attributes = attributes.toList(),
             operations = operations.toList(),
             constraints = constraints.toList(),

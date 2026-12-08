@@ -71,11 +71,11 @@ internal fun renderUmlCollaboration(
             name = "text",
             attrs =
                 mapOf(
-                    "class" to "kuml-title",
+                    "class" to abstractTitleClass(base = "kuml-title", isAbstract = element.isAbstract),
                     "x" to fmt(cx),
                     "y" to fmt(if (stereotypeOffset > 0f) nameY else cy + 4f),
                     "text-anchor" to "middle",
-                ),
+                ) + abstractTitleStyle(element.isAbstract),
         ) { text(element.name) }
     }
 }

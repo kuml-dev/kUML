@@ -12,7 +12,16 @@ import kotlinx.serialization.Serializable
  * [UmlClass], [UmlInterface], [UmlEnumeration], [UmlActor], [UmlUseCase], [UmlComponent].
  */
 @Serializable
-sealed interface UmlClassifier : UmlNamedElement
+sealed interface UmlClassifier : UmlNamedElement {
+    /** `true` for an abstract classifier (UML-0043); shown in italics. */
+    val isAbstract: Boolean
+
+    /** `true` if no classifier may specialize this one (UML-0043); not drawn, checked by validation. */
+    val isFinalSpecialization: Boolean
+
+    /** `true` if this classifier may not be redefined in a specialization (UML-0043); not drawn. */
+    val isLeaf: Boolean
+}
 
 // ── Class ─────────────────────────────────────────────────────────────────────
 
@@ -31,7 +40,7 @@ data class UmlClass(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
-    val isAbstract: Boolean = false,
+    override val isAbstract: Boolean = false,
     val attributes: List<UmlProperty> = emptyList(),
     val operations: List<UmlOperation> = emptyList(),
     val constraints: List<UmlConstraint> = emptyList(),
@@ -42,6 +51,8 @@ data class UmlClass(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val parts: List<UmlPart> = emptyList(),
     /** Formal template parameters (UML-0003); a class with parameters is a template. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val templateParameters: List<UmlTemplateParameter> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isFinalSpecialization: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isLeaf: Boolean = false,
 ) : UmlClassifier,
     Stereotypable
 
@@ -54,6 +65,7 @@ data class UmlClass(
  * @property operations Owned operation specifications.
  */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class UmlInterface(
     override val id: String,
     override val name: String,
@@ -64,6 +76,9 @@ data class UmlInterface(
     override val stereotypes: List<String> = emptyList(),
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isAbstract: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isFinalSpecialization: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isLeaf: Boolean = false,
 ) : UmlClassifier,
     Stereotypable
 
@@ -71,6 +86,7 @@ data class UmlInterface(
 
 /** A UML enumeration. */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class UmlEnumeration(
     override val id: String,
     override val name: String,
@@ -79,6 +95,9 @@ data class UmlEnumeration(
     override val stereotypes: List<String> = emptyList(),
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isAbstract: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isFinalSpecialization: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val isLeaf: Boolean = false,
 ) : UmlClassifier,
     Stereotypable
 

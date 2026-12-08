@@ -20,6 +20,12 @@ import kotlinx.serialization.Serializable
  * @property isDerived `true` if the value is derived from other information; shown as `/name`.
  * @property redefinedProperty Name of the inherited property this one redefines; free text, not resolved.
  *   Shown as `{redefines x}`.
+ * @property isDerivedUnion `true` for a derived union (UML-0052); requires [isDerived] and [isReadOnly]. Shown as `union`.
+ * @property isID `true` if the property is part of the identity of its owner. Shown as `id`.
+ * @property isOrdered `true` if the values are ordered. Shown as `ordered`.
+ * @property isUnique `false` if the values may repeat. Shown as `nonunique`.
+ * @property subsettedProperties Names of the properties this one subsets; free text, not resolved. Shown as `subsets x`.
+ * @property isLeaf `true` if the property may not be redefined; not drawn.
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
@@ -37,6 +43,12 @@ data class UmlProperty(
     override val stereotypes: List<String> = emptyList(),
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isDerivedUnion: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isID: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isOrdered: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isUnique: Boolean = true,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val subsettedProperties: List<String> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isLeaf: Boolean = false,
 ) : UmlNamedElement,
     Stereotypable
 
@@ -51,8 +63,15 @@ data class UmlProperty(
  *   Takes precedence over a [ParameterDirection.RETURN] parameter for display purposes.
  * @property isAbstract `true` if this operation has no implementation.
  * @property isStatic `true` if this is a class-scope (static) operation.
+ * @property isLeaf `true` if the operation may not be redefined; not drawn.
+ * @property isQuery `true` if the operation does not change the state (UML-0048). Shown as `query`.
+ * @property raisedExceptions Types of the exceptions the operation may raise.
+ * @property redefinedOperations Names of the inherited operations this one redefines; free text, not resolved.
+ *   Shown as `redefines x`.
+ * @property concurrency Call concurrency kind; not drawn.
  */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class UmlOperation(
     override val id: String,
     override val name: String,
@@ -64,6 +83,11 @@ data class UmlOperation(
     override val stereotypes: List<String> = emptyList(),
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isLeaf: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isQuery: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val raisedExceptions: List<UmlTypeRef> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val redefinedOperations: List<String> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val concurrency: CallConcurrencyKind = CallConcurrencyKind.SEQUENTIAL,
 ) : UmlNamedElement,
     Stereotypable
 
@@ -72,14 +96,27 @@ data class UmlOperation(
 /** Direction of a [UmlParameter]. */
 enum class ParameterDirection { IN, OUT, INOUT, RETURN }
 
+/** Call concurrency of a [UmlOperation] (UML-0048). */
+enum class CallConcurrencyKind { SEQUENTIAL, GUARDED, CONCURRENT }
+
+/** Effect of an operation on the value of a [UmlParameter] (UML-0050). */
+enum class ParameterEffectKind { CREATE, READ, UPDATE, DELETE }
+
 /**
  * A parameter of a [UmlOperation].
  *
  * @property type Type of this parameter.
  * @property direction In/out direction (default: [ParameterDirection.IN]).
  * @property defaultValue Default value expression as a string, if any.
+ * @property multiplicity Multiplicity of the parameter (default: exactly one); shown when not `1..1`.
+ * @property isOrdered `true` if the values are ordered. Shown as `ordered`.
+ * @property isUnique `false` if the values may repeat. Shown as `nonunique`.
+ * @property effect Effect on the parameter value (UML-0050); not drawn.
+ * @property isException `true` if the parameter carries an exception. Shown as `exception`.
+ * @property isStream `true` if the parameter is a stream. Shown as `stream`.
  */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class UmlParameter(
     override val id: String,
     override val name: String,
@@ -90,6 +127,12 @@ data class UmlParameter(
     override val stereotypes: List<String> = emptyList(),
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val multiplicity: Multiplicity = Multiplicity(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isOrdered: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isUnique: Boolean = true,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val effect: ParameterEffectKind? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isException: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isStream: Boolean = false,
 ) : UmlNamedElement,
     Stereotypable
 
@@ -162,14 +205,14 @@ fun Visibility.displaySymbol(): String =
 
 /**
  * The single-line display form of a property:
- * `[vis ][/]name[: Type][ [mult]][ = default][ {readOnly, redefines x}]`.
+ * `[vis ][/]name[: Type][ [mult]][ = default][ {readOnly, union, subsets a, redefines x, ordered, nonunique, id}]`.
  *
  * - the visibility symbol is omitted when [showVisibility] is `false`;
  * - `: Type` is omitted when the type name is blank;
  * - the multiplicity is omitted when it is exactly `1..1`;
  * - the default is rendered verbatim (no quoting, no truncation);
  * - a derived property has `/` before its name;
- * - `readOnly` and `redefines x` share one pair of braces.
+ * - the modifiers `readOnly`, `union`, `subsets a`, `redefines x`, `ordered`, `nonunique` and `id` share one pair of braces.
  *
  * Static properties are shown underlined by the renderers via [UmlProperty.isStatic];
  * the text itself is unchanged.
@@ -185,12 +228,20 @@ fun UmlProperty.displayLine(showVisibility: Boolean = true): String =
         if (type.name.isNotBlank()) append(": ").append(type.name)
         multiplicityLabel(multiplicity = multiplicity, explicit = false)?.let { append(" [").append(it).append(']') }
         if (defaultValue != null) append(" = ").append(defaultValue)
-        val modifiers = listOfNotNull("readOnly".takeIf { isReadOnly }, redefinedProperty?.let { "redefines $it" })
+        val modifiers =
+            listOfNotNull("readOnly".takeIf { isReadOnly }, "union".takeIf { isDerivedUnion }) +
+                subsettedProperties.map { "subsets $it" } +
+                listOfNotNull(
+                    redefinedProperty?.let { "redefines $it" },
+                    "ordered".takeIf { isOrdered },
+                    "nonunique".takeIf { !isUnique },
+                    "id".takeIf { isID },
+                )
         if (modifiers.isNotEmpty()) modifiers.joinTo(this, separator = ", ", prefix = " {", postfix = "}")
     }
 
 /**
- * The single-line display form of an operation: `[vis ]name(p1, p2)[: Return]`.
+ * The single-line display form of an operation: `[vis ]name(p1, p2)[: Return][ {query, redefines x}]`.
  * Parameters with direction [ParameterDirection.RETURN] are not listed; a blank
  * return type name is omitted. [formatParameter] lets a renderer decorate each
  * parameter (e.g. with stereotype prefixes).
@@ -206,7 +257,23 @@ fun UmlOperation.displayLine(
             .filter { it.direction != ParameterDirection.RETURN }
             .joinTo(this, separator = ", ", prefix = "(", postfix = ")") { formatParameter(it) }
         returnType?.name?.takeIf { it.isNotBlank() }?.let { append(": ").append(it) }
+        val modifiers = listOfNotNull("query".takeIf { isQuery }) + redefinedOperations.map { "redefines $it" }
+        if (modifiers.isNotEmpty()) modifiers.joinTo(this, separator = ", ", prefix = " {", postfix = "}")
     }
 
-/** The display form of a parameter: `name[: Type]`. */
-fun UmlParameter.displayLine(): String = if (type.name.isNotBlank()) "$name: ${type.name}" else name
+/** The display form of a parameter: `name[: Type][ [mult]][ = default][ {ordered, nonunique, stream, exception}]`. */
+fun UmlParameter.displayLine(): String =
+    buildString {
+        append(name)
+        if (type.name.isNotBlank()) append(": ").append(type.name)
+        multiplicityLabel(multiplicity = multiplicity, explicit = false)?.let { append(" [").append(it).append(']') }
+        if (defaultValue != null) append(" = ").append(defaultValue)
+        val modifiers =
+            listOfNotNull(
+                "ordered".takeIf { isOrdered },
+                "nonunique".takeIf { !isUnique },
+                "stream".takeIf { isStream },
+                "exception".takeIf { isException },
+            )
+        if (modifiers.isNotEmpty()) modifiers.joinTo(this, separator = ", ", prefix = " {", postfix = "}")
+    }

@@ -229,6 +229,7 @@ public class UmlToEmfConverter {
     ): EmfClass {
         val emfClass = emfModel.createOwnedClass(cls.name, cls.isAbstract)
         applyVisibility(elem = emfClass, vis = cls.visibility)
+        applyClassifierFlags(emf = emfClass, classifier = cls)
         return emfClass
     }
 
@@ -329,6 +330,7 @@ public class UmlToEmfConverter {
     ): EmfInterface {
         val emfInterface = emfModel.createOwnedInterface(iface.name)
         applyVisibility(elem = emfInterface, vis = iface.visibility)
+        applyClassifierFlags(emf = emfInterface, classifier = iface)
         return emfInterface
     }
 
@@ -347,6 +349,7 @@ public class UmlToEmfConverter {
     ): org.eclipse.uml2.uml.Enumeration {
         val emfEnum = emfModel.createOwnedEnumeration(enum.name)
         applyVisibility(elem = emfEnum, vis = enum.visibility)
+        applyClassifierFlags(emf = emfEnum, classifier = enum)
         enum.literals.forEach { lit ->
             val emfLit = emfEnum.createOwnedLiteral(lit.name)
             applyVisibility(elem = emfLit, vis = lit.visibility)
@@ -398,6 +401,16 @@ public class UmlToEmfConverter {
         return emfProp
     }
 
+    /** UML-0043: `isAbstract`, `isFinalSpecialization` and `isLeaf`; a default value leaves the XMI attribute out. */
+    private fun applyClassifierFlags(
+        emf: Classifier,
+        classifier: dev.kuml.uml.UmlClassifier,
+    ) {
+        emf.setIsAbstract(classifier.isAbstract)
+        emf.setIsFinalSpecialization(classifier.isFinalSpecialization)
+        emf.setIsLeaf(classifier.isLeaf)
+    }
+
     private fun applyPropertyDetails(
         emfProp: Property,
         prop: UmlProperty,
@@ -407,6 +420,12 @@ public class UmlToEmfConverter {
         emfProp.setIsStatic(prop.isStatic)
         emfProp.setIsReadOnly(prop.isReadOnly)
         emfProp.setIsDerived(prop.isDerived)
+        // UML-0052. `subsettedProperty` is not exported: kUML keeps the names as free text, not as references.
+        emfProp.setIsDerivedUnion(prop.isDerivedUnion)
+        emfProp.setIsID(prop.isID)
+        emfProp.setIsOrdered(prop.isOrdered)
+        emfProp.setIsUnique(prop.isUnique)
+        emfProp.setIsLeaf(prop.isLeaf)
         if (prop.defaultValue != null) {
             emfProp.default = prop.defaultValue
         }
@@ -432,6 +451,21 @@ public class UmlToEmfConverter {
         return emfOp
     }
 
+    private fun convertConcurrency(kind: dev.kuml.uml.CallConcurrencyKind): org.eclipse.uml2.uml.CallConcurrencyKind =
+        when (kind) {
+            dev.kuml.uml.CallConcurrencyKind.SEQUENTIAL -> org.eclipse.uml2.uml.CallConcurrencyKind.SEQUENTIAL_LITERAL
+            dev.kuml.uml.CallConcurrencyKind.GUARDED -> org.eclipse.uml2.uml.CallConcurrencyKind.GUARDED_LITERAL
+            dev.kuml.uml.CallConcurrencyKind.CONCURRENT -> org.eclipse.uml2.uml.CallConcurrencyKind.CONCURRENT_LITERAL
+        }
+
+    private fun convertEffect(kind: dev.kuml.uml.ParameterEffectKind): org.eclipse.uml2.uml.ParameterEffectKind =
+        when (kind) {
+            dev.kuml.uml.ParameterEffectKind.CREATE -> org.eclipse.uml2.uml.ParameterEffectKind.CREATE_LITERAL
+            dev.kuml.uml.ParameterEffectKind.READ -> org.eclipse.uml2.uml.ParameterEffectKind.READ_LITERAL
+            dev.kuml.uml.ParameterEffectKind.UPDATE -> org.eclipse.uml2.uml.ParameterEffectKind.UPDATE_LITERAL
+            dev.kuml.uml.ParameterEffectKind.DELETE -> org.eclipse.uml2.uml.ParameterEffectKind.DELETE_LITERAL
+        }
+
     private fun applyOperationDetails(
         emfOp: Operation,
         op: UmlOperation,
@@ -440,6 +474,15 @@ public class UmlToEmfConverter {
         applyVisibility(elem = emfOp, vis = op.visibility)
         emfOp.setIsAbstract(op.isAbstract)
         emfOp.setIsStatic(op.isStatic)
+        // UML-0048. `redefinedOperation` is not exported: kUML keeps the names as free text, not as references.
+        emfOp.setIsLeaf(op.isLeaf)
+        emfOp.setIsQuery(op.isQuery)
+        emfOp.setConcurrency(convertConcurrency(op.concurrency))
+        op.raisedExceptions.forEach { exception ->
+            val exceptionType = resolveType(typeName = exception.name, emfModel = emfModel)
+            noteUnresolvedType(element = emfOp, typeName = exception.name, type = exceptionType)
+            if (exceptionType != null) emfOp.raisedExceptions.add(exceptionType)
+        }
 
         // Return type via createReturnResult
         val returnTypeRef = op.returnType
@@ -458,6 +501,13 @@ public class UmlToEmfConverter {
             if (param.defaultValue != null) {
                 emfParam.default = param.defaultValue
             }
+            // UML-0050
+            if (param.multiplicity != Multiplicity()) applyMultiplicity(elem = emfParam, mult = param.multiplicity)
+            emfParam.setIsOrdered(param.isOrdered)
+            emfParam.setIsUnique(param.isUnique)
+            emfParam.setIsException(param.isException)
+            emfParam.setIsStream(param.isStream)
+            param.effect?.let { emfParam.setEffect(convertEffect(it)) }
         }
     }
 
@@ -549,7 +599,10 @@ public class UmlToEmfConverter {
     ): Generalization? {
         val specific = index[gen.specificId] as? Classifier ?: return null
         val general = index[gen.generalId] as? Classifier ?: return null
-        return specific.createGeneralization(general).also { exportedIds[it] = gen.id }
+        return specific.createGeneralization(general).also {
+            it.setIsSubstitutable(gen.isSubstitutable)
+            exportedIds[it] = gen.id
+        }
     }
 
     /** UML-0060: a set keeps covering, disjointness, power type and the members it can resolve. */

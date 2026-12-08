@@ -7,8 +7,10 @@ import dev.kuml.core.model.KumlModel
 import dev.kuml.core.model.ModelLevel
 import dev.kuml.core.model.ModelingLanguage
 import dev.kuml.uml.AggregationKind
+import dev.kuml.uml.CallConcurrencyKind
 import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.ParameterDirection
+import dev.kuml.uml.ParameterEffectKind
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
@@ -161,7 +163,9 @@ public class EmfToUmlConverter {
                 val generalId = typeIdOf(general)
                 val genId = uniqueId(explicitXmiId(gen) ?: "$specificId-gen-$generalId")
                 generalizationIds[gen] = genId
-                elements.add(UmlGeneralization(id = genId, specificId = specificId, generalId = generalId))
+                elements.add(
+                    UmlGeneralization(id = genId, specificId = specificId, generalId = generalId, isSubstitutable = gen.isSubstitutable),
+                )
             }
             emfClass.interfaceRealizations.forEach { real ->
                 val contract = real.contract
@@ -252,6 +256,8 @@ public class EmfToUmlConverter {
             name = emfClass.name ?: "Unnamed",
             templateParameters = convertTemplateParameters(emfClass),
             isAbstract = emfClass.isAbstract,
+            isFinalSpecialization = emfClass.isFinalSpecialization,
+            isLeaf = emfClass.isLeaf,
             visibility = convertVisibility(emfClass.visibility),
             attributes =
                 emfClass.ownedAttributes
@@ -399,6 +405,9 @@ public class EmfToUmlConverter {
             id = idOf(emfInterface),
             name = emfInterface.name ?: "Unnamed",
             visibility = convertVisibility(emfInterface.visibility),
+            isAbstract = emfInterface.isAbstract,
+            isFinalSpecialization = emfInterface.isFinalSpecialization,
+            isLeaf = emfInterface.isLeaf,
             attributes = emfInterface.ownedAttributes.filterNot { it.isFullyCoveredByAssociationEnd() }.map { convertProperty(it) },
             operations = emfInterface.ownedOperations.map { convertOperation(it) },
         )
@@ -408,6 +417,9 @@ public class EmfToUmlConverter {
             id = idOf(emfEnum),
             name = emfEnum.name ?: "Unnamed",
             visibility = convertVisibility(emfEnum.visibility),
+            isAbstract = emfEnum.isAbstract,
+            isFinalSpecialization = emfEnum.isFinalSpecialization,
+            isLeaf = emfEnum.isLeaf,
             literals =
                 emfEnum.ownedLiterals.map { lit ->
                     UmlEnumerationLiteral(
@@ -453,6 +465,11 @@ public class EmfToUmlConverter {
             isStatic = emfProp.isStatic,
             isReadOnly = emfProp.isReadOnly,
             isDerived = emfProp.isDerived,
+            isDerivedUnion = emfProp.isDerivedUnion,
+            isID = emfProp.isID,
+            isOrdered = emfProp.isOrdered,
+            isUnique = emfProp.isUnique,
+            isLeaf = emfProp.isLeaf,
         )
 
     private fun ownerIdOf(owner: EObject?): String =
@@ -477,8 +494,28 @@ public class EmfToUmlConverter {
             returnType = returnType,
             isAbstract = emfOp.isAbstract,
             isStatic = emfOp.isStatic,
+            isLeaf = emfOp.isLeaf,
+            isQuery = emfOp.isQuery,
+            raisedExceptions = emfOp.raisedExceptions.map { UmlTypeRef(name = it.name.orEmpty()) },
+            concurrency = convertConcurrency(emfOp.concurrency),
         )
     }
+
+    private fun convertConcurrency(kind: org.eclipse.uml2.uml.CallConcurrencyKind?): CallConcurrencyKind =
+        when (kind) {
+            org.eclipse.uml2.uml.CallConcurrencyKind.GUARDED_LITERAL -> CallConcurrencyKind.GUARDED
+            org.eclipse.uml2.uml.CallConcurrencyKind.CONCURRENT_LITERAL -> CallConcurrencyKind.CONCURRENT
+            else -> CallConcurrencyKind.SEQUENTIAL
+        }
+
+    private fun convertEffect(kind: org.eclipse.uml2.uml.ParameterEffectKind?): ParameterEffectKind? =
+        when (kind) {
+            org.eclipse.uml2.uml.ParameterEffectKind.CREATE_LITERAL -> ParameterEffectKind.CREATE
+            org.eclipse.uml2.uml.ParameterEffectKind.READ_LITERAL -> ParameterEffectKind.READ
+            org.eclipse.uml2.uml.ParameterEffectKind.UPDATE_LITERAL -> ParameterEffectKind.UPDATE
+            org.eclipse.uml2.uml.ParameterEffectKind.DELETE_LITERAL -> ParameterEffectKind.DELETE
+            else -> null
+        }
 
     private fun convertParameter(emfParam: Parameter): UmlParameter =
         UmlParameter(
@@ -487,6 +524,12 @@ public class EmfToUmlConverter {
             type = convertTypeRef(type = emfParam.type, typed = emfParam),
             direction = convertDirection(emfParam.direction),
             defaultValue = emfParam.default?.takeIf { it.isNotBlank() },
+            multiplicity = convertMultiplicity(emfParam),
+            isOrdered = emfParam.isOrdered,
+            isUnique = emfParam.isUnique,
+            effect = convertEffect(emfParam.effect),
+            isException = emfParam.isException,
+            isStream = emfParam.isStream,
         )
 
     // ── Relationship converters ────────────────────────────────────────────────

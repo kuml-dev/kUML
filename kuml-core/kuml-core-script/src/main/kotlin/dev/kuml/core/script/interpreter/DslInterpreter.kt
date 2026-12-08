@@ -418,10 +418,13 @@ internal object DslInterpreter {
     ) {
         when (stmt.property) {
             "isAbstract" -> cls.isAbstract = asBool(e = stmt.value, line = stmt.line)
+            "isFinalSpecialization" -> cls.isFinalSpecialization = asBool(e = stmt.value, line = stmt.line)
+            "isLeaf" -> cls.isLeaf = asBool(e = stmt.value, line = stmt.line)
             "visibility" -> cls.visibility = asVisibility(e = stmt.value, line = stmt.line)
             else ->
                 throw DslInterpretException(
-                    message = "Unknown class property '${stmt.property}' — supported: isAbstract, visibility",
+                    message =
+                        "Unknown class property '${stmt.property}' — supported: isAbstract, isFinalSpecialization, isLeaf, visibility",
                     line = stmt.line,
                 )
         }
@@ -503,6 +506,11 @@ internal object DslInterpreter {
         val isReadOnly = optBoolArg(call = call, named = "isReadOnly") ?: false
         val isDerived = optBoolArg(call = call, named = "isDerived") ?: false
         val redefinedProperty = optStringArg(call = call, named = "redefinedProperty")
+        val isDerivedUnion = optBoolArg(call = call, named = "isDerivedUnion") ?: false
+        val isID = optBoolArg(call = call, named = "isID") ?: false
+        val isOrdered = optBoolArg(call = call, named = "isOrdered") ?: false
+        val isUnique = optBoolArg(call = call, named = "isUnique") ?: true
+        val isLeaf = optBoolArg(call = call, named = "isLeaf") ?: false
 
         if (typeArg == null) {
             scope.attribute(
@@ -514,6 +522,11 @@ internal object DslInterpreter {
                 isReadOnly = isReadOnly,
                 isDerived = isDerived,
                 redefinedProperty = redefinedProperty,
+                isDerivedUnion = isDerivedUnion,
+                isID = isID,
+                isOrdered = isOrdered,
+                isUnique = isUnique,
+                isLeaf = isLeaf,
             )
             return
         }
@@ -528,6 +541,11 @@ internal object DslInterpreter {
                     isReadOnly = isReadOnly,
                     isDerived = isDerived,
                     redefinedProperty = redefinedProperty,
+                    isDerivedUnion = isDerivedUnion,
+                    isID = isID,
+                    isOrdered = isOrdered,
+                    isUnique = isUnique,
+                    isLeaf = isLeaf,
                 )
             is DslIdentifier -> {
                 val handle = env.resolve(name = v.name, line = v.line)
@@ -547,6 +565,11 @@ internal object DslInterpreter {
                     isReadOnly = isReadOnly,
                     isDerived = isDerived,
                     redefinedProperty = redefinedProperty,
+                    isDerivedUnion = isDerivedUnion,
+                    isID = isID,
+                    isOrdered = isOrdered,
+                    isUnique = isUnique,
+                    isLeaf = isLeaf,
                 )
             }
             else ->

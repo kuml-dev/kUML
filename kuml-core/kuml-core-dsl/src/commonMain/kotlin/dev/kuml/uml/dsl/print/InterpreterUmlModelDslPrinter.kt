@@ -312,6 +312,8 @@ public object InterpreterUmlModelDslPrinter {
         sb.appendLine("    val $ident = classOf(name = ${quote(c.name)}, id = ${quote(c.id)}) {")
         if (c.visibility != Visibility.PUBLIC) sb.appendLine("        visibility = Visibility.${c.visibility.name}")
         if (c.isAbstract) sb.appendLine("        isAbstract = true")
+        if (c.isFinalSpecialization) sb.appendLine("        isFinalSpecialization = true")
+        if (c.isLeaf) sb.appendLine("        isLeaf = true")
         c.attributes.forEach { printAttribute(sb = sb, p = it, indent = "        ", identOf = identOf, declaredSoFar = declaredSoFar) }
         c.operations.forEach { printOperation(sb = sb, o = it, indent = "        ") }
         c.constraints.forEach { printConstraint(sb = sb, c = it, indent = "        ") }
@@ -462,6 +464,11 @@ public object InterpreterUmlModelDslPrinter {
         if (p.isReadOnly) args += "isReadOnly = true"
         if (p.isDerived) args += "isDerived = true"
         p.redefinedProperty?.let { args += "redefinedProperty = ${quote(it)}" }
+        if (p.isDerivedUnion) args += "isDerivedUnion = true"
+        if (p.isID) args += "isID = true"
+        if (p.isOrdered) args += "isOrdered = true"
+        if (!p.isUnique) args += "isUnique = false"
+        if (p.isLeaf) args += "isLeaf = true"
         sb.appendLine("$indent attribute(${args.joinToString(", ")})")
     }
 

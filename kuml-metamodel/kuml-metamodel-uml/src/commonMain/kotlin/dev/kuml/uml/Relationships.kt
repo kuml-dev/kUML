@@ -74,14 +74,18 @@ data class UmlAssociationEnd(
  *
  * @property specificId [UmlElement.id] of the more specific (child) classifier.
  * @property generalId [UmlElement.id] of the more general (parent) classifier.
+ * @property isSubstitutable `false` if the specific classifier is not substitutable for the general one.
  */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class UmlGeneralization(
     override val id: String,
     val specificId: String,
     val generalId: String,
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+    /** `false` if the specific classifier is not substitutable for the general one (UML-0043); not drawn. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isSubstitutable: Boolean = true,
 ) : UmlRelationship,
     Stereotypable
 

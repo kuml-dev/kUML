@@ -42,11 +42,11 @@ internal fun renderUmlUseCase(
             name = "text",
             attrs =
                 mapOf(
-                    "class" to "kuml-body",
+                    "class" to abstractTitleClass(base = "kuml-body", isAbstract = element.isAbstract),
                     "x" to fmt(rx),
                     "y" to fmt(ry + 4f),
                     "text-anchor" to "middle",
-                ),
+                ) + abstractTitleStyle(element.isAbstract),
         ) { text(element.name) }
     }
 }

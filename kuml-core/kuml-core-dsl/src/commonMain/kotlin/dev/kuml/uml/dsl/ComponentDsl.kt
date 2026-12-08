@@ -286,6 +286,12 @@ fun UmlComponentScope.attribute(
     isReadOnly: Boolean = false,
     isDerived: Boolean = false,
     redefinedProperty: String? = null,
+    isDerivedUnion: Boolean = false,
+    isID: Boolean = false,
+    subsets: List<String> = emptyList(),
+    isOrdered: Boolean = false,
+    isUnique: Boolean = true,
+    isLeaf: Boolean = false,
     id: String? = null,
 ): UmlProperty {
     val builder =
@@ -309,6 +315,12 @@ fun UmlComponentScope.attribute(
             isReadOnly = isReadOnly,
             isDerived = isDerived,
             redefinedProperty = normalizedRedefinition(redefinedProperty),
+            isDerivedUnion = isDerivedUnion,
+            isID = isID,
+            subsettedProperties = normalizedSubsets(subsets),
+            isOrdered = isOrdered,
+            isUnique = isUnique,
+            isLeaf = isLeaf,
         )
     builder.addAttribute(prop)
     return prop
@@ -325,6 +337,12 @@ fun UmlComponentScope.attribute(
     isReadOnly: Boolean = false,
     isDerived: Boolean = false,
     redefinedProperty: String? = null,
+    isDerivedUnion: Boolean = false,
+    isID: Boolean = false,
+    subsets: List<String> = emptyList(),
+    isOrdered: Boolean = false,
+    isUnique: Boolean = true,
+    isLeaf: Boolean = false,
     id: String? = null,
 ): UmlProperty =
     attribute(
@@ -337,6 +355,12 @@ fun UmlComponentScope.attribute(
         isReadOnly = isReadOnly,
         isDerived = isDerived,
         redefinedProperty = redefinedProperty,
+        isDerivedUnion = isDerivedUnion,
+        isID = isID,
+        subsets = subsets,
+        isOrdered = isOrdered,
+        isUnique = isUnique,
+        isLeaf = isLeaf,
         id = id,
     )
 

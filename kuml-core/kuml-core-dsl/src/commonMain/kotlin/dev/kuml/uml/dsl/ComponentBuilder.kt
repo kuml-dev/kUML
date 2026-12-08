@@ -45,6 +45,12 @@ class ComponentBuilder internal constructor(
 
     var visibility: Visibility = Visibility.PUBLIC
     var isAbstract: Boolean = false
+
+    /** No classifier may specialize this one (UML-0043); not drawn, checked by validation. */
+    var isFinalSpecialization: Boolean = false
+
+    /** The classifier may not be redefined (UML-0043); not drawn. */
+    var isLeaf: Boolean = false
     val stereotypes: MutableList<String> = mutableListOf()
 
     private val ports = mutableListOf<UmlPort>()
@@ -90,6 +96,8 @@ class ComponentBuilder internal constructor(
             id = id,
             name = name,
             visibility = visibility,
+            isFinalSpecialization = isFinalSpecialization,
+            isLeaf = isLeaf,
             isAbstract = isAbstract,
             ports = ports.toList(),
             providedInterfaceIds = providedInterfaceIds.toList(),
