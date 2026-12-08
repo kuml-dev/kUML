@@ -114,4 +114,8 @@ kotlin.sourceSets.commonMain {
     kotlin.srcDir(generateKumlBuildInfo)
 }
 
-tasks.withType<Test>().configureEach { useJUnitPlatform() }
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+    // Wave 24 added many PNG-writing render tests; the default 512m test heap ran out on the CI runner.
+    maxHeapSize = "2g"
+}
