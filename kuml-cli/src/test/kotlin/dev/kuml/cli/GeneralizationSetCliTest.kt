@@ -31,7 +31,7 @@ class GeneralizationSetCliTest :
             }
         }
 
-        test(name = "LaTeX output has no fallback box for the set") {
+        test(name = "LaTeX output shows the set as a label and has no fallback box for it") {
             val out = File.createTempFile("kuml-gset-", ".tex")
             try {
                 val result =
@@ -39,7 +39,10 @@ class GeneralizationSetCliTest :
                 withClue(clue = result.output) { result.statusCode shouldBe 0 }
                 val tex = out.readText()
                 tex shouldContain "Phone"
-                tex shouldNotContain "broken"
+                // UML-0068: the set name is a label at the arrow, not a class box.
+                tex shouldContain "{broken}"
+                tex shouldNotContain "(n_broken)"
+                tex shouldNotContain "{nothing}"
                 tex shouldNotContain "gset"
             } finally {
                 out.delete()

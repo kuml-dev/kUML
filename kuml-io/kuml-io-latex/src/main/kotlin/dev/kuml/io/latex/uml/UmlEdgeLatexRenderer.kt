@@ -29,8 +29,14 @@ internal object UmlEdgeLatexRenderer {
     ) {
         ASSOCIATION("kuml-association"),
         GENERALIZATION("kuml-generalization"),
+
+        /** A generalization of a set whose shared triangle is drawn separately (UML-0068): a bare solid line. */
+        GENERALIZATION_NOTIP("kuml-generalization-notip"),
         REALIZATION("kuml-realization"),
         DEPENDENCY("kuml-dependency"),
+
+        /** Substitution (UML-0072): dashed with the open arrowhead, as in the SVG output. */
+        SUBSTITUTION("kuml-substitution"),
         PLAIN("kuml-edge-plain"),
         BIDIRECTIONAL("kuml-edge-bidi"),
 

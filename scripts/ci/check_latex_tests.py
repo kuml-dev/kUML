@@ -24,6 +24,7 @@ RESULT_GLOBS = [
 # class simple name -> predicate on the test name (None = every test of the class counts)
 CLASSES = {
     "NoteTikzPdfBuildTest": None,
+    "GeneralizationSetPdfBuildTest": None,
     "BpmnCollaborationPdfBuildTest": None,
     "BpmnTaskTypePdfBuildTest": None,
     "LatexKnowledgePdfBuildTest": None,
@@ -33,6 +34,7 @@ CLASSES = {
 }
 # class simple name -> minimum number of executed tests (a floor against silently dropped tests)
 MIN_EXECUTED = {
+    "GeneralizationSetPdfBuildTest": 2,
     "BpmnCollaborationPdfBuildTest": 2,
     "BpmnTaskTypePdfBuildTest": 1,
     "LatexStandaloneAllFamiliesTest": 24,

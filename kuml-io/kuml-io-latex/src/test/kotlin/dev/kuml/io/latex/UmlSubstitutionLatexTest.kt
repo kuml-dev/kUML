@@ -46,6 +46,10 @@ class UmlSubstitutionLatexTest :
             val tex = KumlLatexRenderer.toLatex(diagram = diagram, layoutResult = layout)
             tex shouldContain "\\guillemotleft{}substitute\\guillemotright{}"
             tex shouldContain "dashed"
+            val edge = tex.lines().single { it.contains("\\draw[kuml-substitution") }
+            edge shouldNotContain "Stealth"
+            tex shouldContain "kuml-substitution/.style={draw=black, line width=0.5pt, dashed, -{Straight Barb"
+            tex shouldContain "kuml-dependency/.style={draw=black, line width=0.5pt, dashed, -{Stealth"
             tex shouldContain "redefines a\\&\\}"
             tex shouldNotContain "redefines a&"
         }

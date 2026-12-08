@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 19: generalization sets and substitution in LaTeX (UML-0068, UML-0072)
+
+- Fix (UML-0068): the LaTeX/TikZ output of a class diagram now shows generalization sets: the dashed line across the members (`kuml-genset-crossline`), the shared triangle of a set with `sharedTarget` (members then use `kuml-generalization-notip`), and the labels (constraint, name, power type, own labels of generalizations, also outside a set). Per-arrow and first-arrow styles work as in SVG. Texts are LaTeX-escaped.
+- Change: the planning and placing of sets moved from the SVG renderer to `GeneralizationSetGeometry` in `kuml-layout-bridge`; SVG and LaTeX use the same code. The SVG output is unchanged byte for byte (checked against `kuml-io-svg` and `kuml-vault-examples-tests` sample output).
+- Fix (UML-0072): a substitution is drawn in LaTeX with the open arrowhead (`kuml-substitution`), as in SVG, not with the filled stealth head of a dependency.
+- Behaviour change: the `\tikzset` block of every class-family snippet and standalone document has three more styles (`kuml-generalization-notip`, `kuml-genset-crossline`, `kuml-substitution`). A diagram without sets draws the same as before apart from these style lines.
+- Limits:
+  - The label width is estimated as in SVG (5.4 px per character); the LaTeX sans-serif font is narrower, so a label can stand a few pt further from its line than in SVG. Labels of other edges are not avoided (the LaTeX renderer has no label plan).
+  - Not part of this wave: LaTeX still draws every plain dependency and template binding with a filled stealth head, SVG with an open one.
+  - XMI and Kuiver output still show no generalization sets.
+
 ### UML conformance wave 18: XMI import fidelity (UML-0059, UML-0061, UML-0065, UML-0066)
 
 - Behaviour change: the XMI export now writes a kUML element's id as `xmi:id` for classes, interfaces, enumerations and associations. References are written as ids instead of name paths (`//Shape`). An id with characters outside `A-Z a-z 0-9 . _ : - #` is written as `kuml~` plus its percent-encoding and decoded again on import. The XMI file of an unchanged model therefore differs from earlier versions.
@@ -102,7 +113,7 @@ All notable changes to this project are documented here. Format follows
 - API: `generalizationSet` and `generalization` have new parameters with defaults (source compatible, not binary compatible; `style`, `constraints` and `powertypeText` come before `id`, `label` after it, so positional use of `id` and `block` must become named). New layout metadata keys `kuml.layout.generalizationSetStyle`, `...Constraints`, `...PowertypeText` and `kuml.layout.generalizationLabel`.
 - Limits:
   - The free texts are not compared with `isCovering` / `isDisjoint`.
-  - LaTeX, XMI and Kuiver output still do not show generalization sets, so they show none of the new texts.
+  - XMI and Kuiver output still do not show generalization sets, so they show none of the new texts. LaTeX shows them since the LaTeX wave below.
   - Only one constraint line per set in the per-arrow style.
   - Labels on generalizations outside a set are placed beside the arrow; they reserve no space between layers.
 
@@ -210,7 +221,7 @@ Changes:
 - New (UML-0001): `generalizationSet(name, isCovering, isDisjoint, powertype, sharedTarget, id) { ... }` on class diagrams and UML models, with `generalization(...)` and `include(...)` inside the block. Shown as `name : Powertype` and `{complete|incomplete, disjoint|overlapping}`. `generalization(...)` now also accepts an `id`.
 - New (UML-0002): each set chooses its arrowhead with `sharedTarget`; unset, it follows the diagram's `mergeEdges`. A set with `sharedTarget = false` keeps separate arrowheads, joined by a dashed line, even with `mergeEdges`.
 - New: `validate` and `render` report `KUML-UML-W003` to `W007` for generalization sets.
-- Not covered yet: generalization sets are not shown in LaTeX/TikZ, XMI and Kuiver output; code generators ignore them; the grid engine does not bundle per set.
+- Not covered yet: generalization sets are not shown in XMI and Kuiver output (LaTeX/TikZ shows them since the LaTeX generalization-set wave); code generators ignore them; the grid engine does not bundle per set.
 
 ### UML conformance: package names, instance references, portless connectors, edge bundling, render-path parity
 

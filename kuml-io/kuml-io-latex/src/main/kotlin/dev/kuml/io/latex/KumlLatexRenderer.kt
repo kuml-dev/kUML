@@ -34,6 +34,7 @@ import dev.kuml.io.latex.uml.UmlClassLatexRenderer
 import dev.kuml.io.latex.uml.UmlEdgeLabelLatexRenderer
 import dev.kuml.io.latex.uml.UmlEdgeLabels
 import dev.kuml.io.latex.uml.UmlEdgeLatexRenderer
+import dev.kuml.io.latex.uml.UmlGeneralizationSetLatexRenderer
 import dev.kuml.layout.EdgeId
 import dev.kuml.layout.EdgeRoute
 import dev.kuml.layout.LayoutResult
@@ -313,13 +314,23 @@ public object KumlLatexRenderer {
             val relationshipsById: Map<String, UmlRelationship> =
                 diagram.elements.filterIsInstance<UmlRelationship>().associateBy { it.id }
 
+            // UML-0068: generalization sets (class diagrams only; null for everything else).
+            val generalizationSets = UmlGeneralizationSetLatexRenderer.prepare(diagram = diagram, layoutResult = layoutResult)
             for ((edgeId, route) in layoutResult.edges) {
                 if (edgeId.value in anchorIds) {
                     NoteTikz.renderAnchor(route = route, style = NoteTikzAnchor.DASHED, options = options, out = this)
                     continue
                 }
                 val rel = relationshipsById[edgeId.value]
-                renderEdge(relationship = rel, route = route, options = options)
+                renderEdge(
+                    relationship = rel,
+                    route = route,
+                    options = options,
+                    noTipEdges = generalizationSets?.suppressed ?: emptySet(),
+                )
+            }
+            generalizationSets?.let {
+                UmlGeneralizationSetLatexRenderer.emit(prepared = it, layoutResult = layoutResult, options = options, out = this)
             }
             // A comment link the layout carries no route for still gets a line between the two named nodes.
             for (link in relationshipsById.values.filterIsInstance<UmlCommentLink>()) {
@@ -1059,6 +1070,7 @@ public object KumlLatexRenderer {
         relationship: UmlRelationship?,
         route: EdgeRoute,
         options: LatexRenderOptions,
+        noTipEdges: Set<String> = emptySet(),
     ) {
         if (relationship is UmlCommentLink) {
             NoteTikz.renderAnchor(route = route, style = NoteTikzAnchor.DASHED, options = options, out = this)
@@ -1074,11 +1086,16 @@ public object KumlLatexRenderer {
         var targetOwned = false
         val style =
             when (relationship) {
-                is UmlGeneralization -> UmlEdgeLatexRenderer.Style.GENERALIZATION
+                is UmlGeneralization ->
+                    if (relationship.id in noTipEdges) {
+                        UmlEdgeLatexRenderer.Style.GENERALIZATION_NOTIP
+                    } else {
+                        UmlEdgeLatexRenderer.Style.GENERALIZATION
+                    }
                 is UmlInterfaceRealization -> UmlEdgeLatexRenderer.Style.REALIZATION
+                is dev.kuml.uml.UmlSubstitution -> UmlEdgeLatexRenderer.Style.SUBSTITUTION
                 is UmlDependency,
                 is dev.kuml.uml.UmlTemplateBinding,
-                is dev.kuml.uml.UmlSubstitution,
                 -> UmlEdgeLatexRenderer.Style.DEPENDENCY
                 is UmlAssociation -> {
                     sourceOwned = relationship.ends.getOrNull(0)?.ownedByClassifier == true
@@ -1251,8 +1268,11 @@ public object KumlLatexRenderer {
         appendLine("$indent  kuml-feature/.style={font=\\sffamily\\footnotesize},")
         appendLine("$indent  kuml-association/.style={draw=black, line width=0.6pt, -{Stealth[length=2.2mm]}},")
         appendLine("$indent  kuml-generalization/.style={draw=black, line width=0.6pt, -{Triangle[length=3mm, open]}},")
+        appendLine("$indent  kuml-generalization-notip/.style={draw=black, line width=0.6pt},")
+        appendLine("$indent  kuml-genset-crossline/.style={draw=black, line width=0.6pt, dash pattern=on 6pt off 4pt},")
         appendLine("$indent  kuml-realization/.style={draw=black, line width=0.6pt, dashed, -{Triangle[length=3mm, open]}},")
         appendLine("$indent  kuml-dependency/.style={draw=black, line width=0.5pt, dashed, -{Stealth[length=2mm]}},")
+        appendLine("$indent  kuml-substitution/.style={draw=black, line width=0.5pt, dashed, -{${UmlEdgeLatexRenderer.OPEN_HEAD}}},")
         appendLine("$indent  kuml-edge-plain/.style={draw=black, line width=0.6pt, -{Stealth[length=2.2mm]}},")
         appendLine("$indent  kuml-edge-bidi/.style={draw=black, line width=0.6pt, {Stealth[length=2.2mm]}-{Stealth[length=2.2mm]}},")
         // V2.0.13 — SysML 2 edge styles for UC / REQ / STM / ACT / PAR

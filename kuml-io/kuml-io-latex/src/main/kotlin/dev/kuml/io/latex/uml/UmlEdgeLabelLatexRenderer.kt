@@ -139,7 +139,7 @@ internal data class UmlEdgeLabels(
  */
 internal object UmlEdgeLabelLatexRenderer {
     /** Opaque white backdrop behind the centre label; kept out of the shared preamble so only labelled UML output changes. */
-    private const val EDGE_LABEL_BACKDROP = "fill=white, inner sep=1.5pt"
+    internal const val EDGE_LABEL_BACKDROP = "fill=white, inner sep=1.5pt"
     private const val CENTER_STYLE = "anchor=center, align=center, font=\\sffamily\\footnotesize, $EDGE_LABEL_BACKDROP"
     private const val END_STYLE_FONT = "font=\\sffamily\\footnotesize, inner sep=1.5pt"
 
@@ -294,5 +294,5 @@ internal object UmlEdgeLabelLatexRenderer {
     }
 
     /** Control characters become spaces, then exactly one LaTeX escape. */
-    private fun esc(text: String): String = escapeLatex(stripControl(text))
+    internal fun esc(text: String): String = escapeLatex(stripControl(text))
 }
