@@ -420,12 +420,33 @@ Signatures:
 Validation reports the errors `DUPLICATE_TEMPLATE_PARAMETER`, `DUPLICATE_TEMPLATE_SUBSTITUTION` and
 `UNKNOWN_TEMPLATE_PARAMETER`; a binding to a missing element is a `DANGLING_REFERENCE` warning.
 
-*Limits:* only classes can be templates (no interface or association class templates). Types, defaults and actuals
+*Other classifiers and operations (UML-0040, UML-0049).* `templateParameter(...)` also works inside `interfaceOf`,
+`enumOf`, `component` and `associationClass`; each is drawn with the same dashed box. A data type is a class with
+the stereotype `dataType`. On an operation the parameters are part of its line, `max<T > Comparable>(...)`:
+
+[source,kuml]
+----
+classDiagram(name = "Generic") {
+    interfaceOf(name = "Repository") { templateParameter(name = "T", type = "Entity") }
+    classOf(name = "Util") {
+        operation(name = "max") {
+            templateParameter(name = "T", type = "Comparable")
+            operationTemplateParameter(name = "f")
+        }
+    }
+}
+----
+
+`operationTemplateParameter(name, parameteredElementId = null, default = null, parameterType = null)` stands for an
+operation; it has no constraining classifier. Validation reports `KUML-UML-E013` for a misuse and the warnings
+`W011` to `W014` (hidden parameter, binding between different kinds, bound-name style between non-classes,
+parameters on a nested component).
+
+*Limits:* actor, use case and collaboration cannot be templates. Types, defaults and actuals
 are plain names. An anonymous bound class such as `Box<E -> Int>` is just a class name. Code generators, the
 UML-to-ERM transformation, the script interpreter and the AI patch tools do not support templates, and deleting an
 element through the AI tools does not delete its bindings. The Kuiver renderer draws no parameter box; LaTeX does
-not widen the class for it. XMI exports no constraint and no default, drops substitutions it cannot resolve and
-does not import templates. Edges, labels or notes near the top right corner of a template class can run across or
+not widen the class for it. XMI drops substitutions it cannot resolve and has no templates for a component or association class. Edges, labels or notes near the top right corner of a template class can run across or
 under the box. Routing around packages considers dependencies only, not bindings.
 
 === Typed parameters, bound-name style and parts in a row

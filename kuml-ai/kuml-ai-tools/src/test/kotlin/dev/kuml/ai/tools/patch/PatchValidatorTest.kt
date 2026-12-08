@@ -152,6 +152,33 @@ class PatchValidatorTest :
             dangling.warnings.single() shouldContain "unknown bound element 'nope'"
         }
 
+        test("wave 24: E013 is an error, W011 only a warning (UML-0049)") {
+            val shadow = dev.kuml.uml.UmlTemplateParameter(name = "T")
+            val bad =
+                dev.kuml.uml.UmlTemplateParameter(
+                    name = "f",
+                    kind = dev.kuml.uml.UmlTemplateParameterKind.OPERATION,
+                    parameteredElementId = "nowhere",
+                )
+
+            fun validate(vararg parameters: dev.kuml.uml.UmlTemplateParameter): PatchValidationResult {
+                val cls =
+                    UmlClass(
+                        id = "C",
+                        name = "C",
+                        templateParameters = listOf(shadow),
+                        operations = listOf(dev.kuml.uml.UmlOperation(id = "m", name = "m", templateParameters = parameters.toList())),
+                    )
+                val model = AnyKumlModel.Uml(name = "Test", elements = listOf(cls), relationships = emptyList())
+                val patch = addElementPatch(elementId = "cls1")
+                return validator.validate(baseModel = model, patch = patch, mutate = ModelMutationRouter.mutateFor(patch))
+            }
+            validate(shadow, bad).shouldBeInstanceOf<PatchValidationResult.Invalid>().errors.map { it.code } shouldBe
+                listOf("KUML-UML-E013")
+            val warned = validate(shadow).shouldBeInstanceOf<PatchValidationResult.Valid>()
+            warned.warnings.single() shouldContain "hides the parameter"
+        }
+
         test("add_generalization creating a cycle returns Invalid STRUCTURAL with CIRCULAR_INHERITANCE") {
             val model =
                 AnyKumlModel.Uml(

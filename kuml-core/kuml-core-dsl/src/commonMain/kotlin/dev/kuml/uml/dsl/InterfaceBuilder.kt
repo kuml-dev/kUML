@@ -13,6 +13,7 @@ import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlProperty
+import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.Visibility
 import dev.kuml.uml.ids.UmlIds
 
@@ -31,8 +32,15 @@ class InterfaceBuilder internal constructor(
     override val container: UmlContainerScope,
 ) : UmlClassifierScope,
     UmlElementScope,
+    UmlTemplateScope,
     LayoutHintsScope {
     override val layoutHintsBuilder: LayoutHintsBuilder = LayoutHintsBuilder()
+
+    private val templateParameters = mutableListOf<UmlTemplateParameter>()
+
+    override fun addTemplateParameter(parameter: UmlTemplateParameter) {
+        templateParameters += parameter
+    }
 
     /** The computed or explicitly provided ID for this interface. */
     val id: String =
@@ -113,6 +121,7 @@ class InterfaceBuilder internal constructor(
             stereotypes = stereotypes.toList(),
             metadata = layoutHintsBuilder.toMetadata(),
             appliedStereotypes = stereotypeApplications.toList<AppliedStereotype>(),
+            templateParameters = templateParameters.toList(),
         )
 
     internal fun buildPendingGeneralizations(): List<UmlGeneralization> =

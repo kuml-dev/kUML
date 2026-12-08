@@ -279,6 +279,7 @@ public object InterpreterUmlModelDslPrinter {
         e: UmlEnumeration,
         ident: String,
     ) {
+        templateTodo(sb = sb, count = e.templateParameters.size, indent = "    ")
         sb.appendLine("    val $ident = enumOf(name = ${quote(e.name)}, id = ${quote(e.id)}) {")
         e.literals.forEach { lit ->
             sb.appendLine("        literal(${quote(lit.name)}, id = ${quote(lit.id)})")
@@ -298,6 +299,7 @@ public object InterpreterUmlModelDslPrinter {
         identOf: Map<String, String>,
         declaredSoFar: Set<String>,
     ) {
+        templateTodo(sb = sb, count = i.templateParameters.size, indent = "    ")
         sb.appendLine("    val $ident = interfaceOf(name = ${quote(i.name)}, id = ${quote(i.id)}) {")
         i.attributes.forEach { printAttribute(sb = sb, p = it, indent = "        ", identOf = identOf, declaredSoFar = declaredSoFar) }
         i.operations.forEach { printOperation(sb = sb, o = it, indent = "        ") }
@@ -315,9 +317,7 @@ public object InterpreterUmlModelDslPrinter {
         // The interpreter dialect has no `part(...)` builder (UML-0009): record the loss instead of printing a call.
         if (c.parts.isNotEmpty()) sb.appendLine("    // TODO: ${c.parts.size} part(s) not represented")
         // Neither template parameters nor bindings (UML-0003) exist in the interpreter dialect.
-        if (c.templateParameters.isNotEmpty()) {
-            sb.appendLine("    // TODO: ${c.templateParameters.size} template parameter(s) not represented")
-        }
+        templateTodo(sb = sb, count = c.templateParameters.size, indent = "    ")
         sb.appendLine("    val $ident = classOf(name = ${quote(c.name)}, id = ${quote(c.id)}) {")
         if (c.visibility != Visibility.PUBLIC) sb.appendLine("        visibility = Visibility.${c.visibility.name}")
         if (c.isAbstract) sb.appendLine("        isAbstract = true")
@@ -369,6 +369,7 @@ public object InterpreterUmlModelDslPrinter {
             )
             return
         }
+        templateTodo(sb = sb, count = ac.templateParameters.size, indent = "    ")
         val srcIdent = identOf[ac.ends[0].typeId]?.takeIf { ac.ends[0].typeId in declaredSoFar }
         val tgtIdent = identOf[ac.ends[1].typeId]?.takeIf { ac.ends[1].typeId in declaredSoFar }
         if (srcIdent == null || tgtIdent == null) {
@@ -430,8 +431,10 @@ public object InterpreterUmlModelDslPrinter {
                     is UmlClass ->
                         count += member.attributes.size + member.operations.size + member.constraints.size + member.parts.size +
                             member.templateParameters.size
-                    is UmlInterface -> count += member.attributes.size + member.operations.size + member.constraints.size
-                    is UmlEnumeration -> count += member.literals.size
+                    is UmlInterface ->
+                        count += member.attributes.size + member.operations.size + member.constraints.size +
+                            member.templateParameters.size
+                    is UmlEnumeration -> count += member.literals.size + member.templateParameters.size
                     else -> Unit
                 }
             }
@@ -481,6 +484,15 @@ public object InterpreterUmlModelDslPrinter {
         sb.appendLine("$indent attribute(${args.joinToString(", ")})")
     }
 
+    /** The interpreter dialect has no template parameters (UML-0003, UML-0040, UML-0049): record the loss. */
+    private fun templateTodo(
+        sb: StringBuilder,
+        count: Int,
+        indent: String,
+    ) {
+        if (count > 0) sb.appendLine("$indent// TODO: $count template parameter(s) not represented")
+    }
+
     /**
      * Operations are emitted with `returns(typeName = "…")` — a call
      * statement — rather than a `returnType = …` property assignment, because
@@ -488,11 +500,13 @@ public object InterpreterUmlModelDslPrinter {
      * property case (only `visibility`/`isAbstract`/`isStatic`); the property
      * form would fail interpretation entirely.
      */
+
     private fun printOperation(
         sb: StringBuilder,
         o: UmlOperation,
         indent: String,
     ) {
+        templateTodo(sb = sb, count = o.templateParameters.size, indent = indent)
         val visArg = if (o.visibility != Visibility.PUBLIC) "visibility = Visibility.${o.visibility.name}" else null
         val hasBody =
             o.returnType != null ||

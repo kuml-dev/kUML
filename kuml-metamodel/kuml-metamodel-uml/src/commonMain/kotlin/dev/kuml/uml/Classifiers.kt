@@ -50,12 +50,13 @@ data class UmlClass(
     /** Parts of the internal structure (UML-0009), drawn as nested boxes. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val parts: List<UmlPart> = emptyList(),
     /** Formal template parameters (UML-0003); a class with parameters is a template. */
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val templateParameters: List<UmlTemplateParameter> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val templateParameters: List<UmlTemplateParameter> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val isFinalSpecialization: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val isLeaf: Boolean = false,
     /** IDs of the classifiers this one redefines (UML-0044, `redefinedClassifier`); checked by validation. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val redefinedClassifierIds: List<String> = emptyList(),
 ) : UmlClassifier,
+    UmlTemplateable,
     Stereotypable
 
 // ── Interface ─────────────────────────────────────────────────────────────────
@@ -83,7 +84,10 @@ data class UmlInterface(
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val isLeaf: Boolean = false,
     /** IDs of the classifiers this one redefines (UML-0044, `redefinedClassifier`); checked by validation. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val redefinedClassifierIds: List<String> = emptyList(),
+    /** Formal template parameters (UML-0040); an interface with parameters is a template. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val templateParameters: List<UmlTemplateParameter> = emptyList(),
 ) : UmlClassifier,
+    UmlTemplateable,
     Stereotypable
 
 // ── Enumeration ───────────────────────────────────────────────────────────────
@@ -102,7 +106,10 @@ data class UmlEnumeration(
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val isAbstract: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val isFinalSpecialization: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val isLeaf: Boolean = false,
+    /** Formal template parameters (UML-0040). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val templateParameters: List<UmlTemplateParameter> = emptyList(),
 ) : UmlClassifier,
+    UmlTemplateable,
     Stereotypable
 
 /** A single literal value of a [UmlEnumeration]. */

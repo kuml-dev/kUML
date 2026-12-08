@@ -6,6 +6,7 @@ import dev.kuml.io.svg.xmlEscapeAttr
 import dev.kuml.io.svg.xmlEscapeContent
 import dev.kuml.layout.NodeLayout
 import dev.kuml.layout.Rect
+import dev.kuml.layout.bridge.UmlTemplateGeometry
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.uml.ConnectorEnd
 import dev.kuml.uml.UmlComponent
@@ -92,8 +93,13 @@ private fun drawComponentBox(
     ) {
         tag(name = "rect", attrs = mapOf("width" to fmt(w), "height" to fmt(h), "class" to "kuml-component"))
 
+        // UML-0040: the parameter box sits on the top right corner of a top level component only; the component symbol
+        // then moves left so that its right edge keeps a gap to the box. Nested components never draw the box.
+        val templateParameters = if (depth == NESTED_MAX_DEPTH) element.templateParameters else emptyList()
+        val templateBoxWidth = templateParameters.takeIf { it.isNotEmpty() }?.let { UmlTemplateGeometry.boxSize(it).width }
+
         // Component glyph: two small rects protruding at top-right
-        val gx = w - 16f
+        val gx = UmlTemplateGeometry.componentSymbolLeft(width = w, boxWidth = templateBoxWidth) + 4f
         tag(
             name = "rect",
             attrs =
@@ -346,6 +352,9 @@ private fun drawComponentBox(
                 renderPortLabels(element = element, w = w, h = h)
             }
         }
+
+        // Template parameter box (UML-0040), last so that it lies on top of the component box.
+        if (templateParameters.isNotEmpty()) drawTemplateBox(params = templateParameters, classWidth = w)
     }
 }
 

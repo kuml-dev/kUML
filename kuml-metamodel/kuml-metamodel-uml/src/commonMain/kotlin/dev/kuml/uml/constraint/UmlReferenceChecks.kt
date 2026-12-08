@@ -2,7 +2,7 @@ package dev.kuml.uml.constraint
 
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlElement
-import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlConnector
 import dev.kuml.uml.UmlConnectorEnds
@@ -11,6 +11,7 @@ import dev.kuml.uml.UmlInstanceValue
 import dev.kuml.uml.UmlInstanceValueFormat
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.UmlTemplateable
 import dev.kuml.uml.isBoundName
 
 /** Diagnostic codes of the UML reference checks. */
@@ -191,20 +192,17 @@ object UmlReferenceChecks {
 
         fun namesOf(template: KumlElement): Set<String> =
             parameterNames.getOrPut(template.id) {
-                (template as? UmlClass)?.templateParameters?.mapTo(mutableSetOf()) { it.name }.orEmpty()
+                (template as? UmlTemplateable)?.templateParameters?.mapTo(mutableSetOf()) { it.name }.orEmpty()
             }
 
         for (element in elements) {
             when (element) {
-                is UmlClass ->
-                    repeated(element.templateParameters.map { it.name }).forEach { name ->
-                        duplicateParameters +=
-                            UmlReferenceFinding(
-                                code = UmlFindingCodes.DUPLICATE_TEMPLATE_PARAMETER,
-                                subjectId = element.id,
-                                message = "Class '${element.id}' declares the template parameter '$name' more than once.",
-                            )
+                is UmlTemplateable -> {
+                    duplicateParameterFindings(element = element, out = duplicateParameters)
+                    if (element is UmlClassifier) {
+                        UmlModelWalk.operationsOf(element).forEach { duplicateParameterFindings(element = it, out = duplicateParameters) }
                     }
+                }
                 is UmlTemplateBinding -> {
                     val formals = element.substitutions.map { it.formal }
                     repeated(formals).forEach { formal ->
@@ -232,6 +230,20 @@ object UmlReferenceChecks {
         return capped(findings = duplicateParameters, code = UmlFindingCodes.DUPLICATE_TEMPLATE_PARAMETER) +
             capped(findings = duplicateSubstitutions, code = UmlFindingCodes.DUPLICATE_TEMPLATE_SUBSTITUTION) +
             capped(findings = unknownParameters, code = UmlFindingCodes.UNKNOWN_TEMPLATE_PARAMETER)
+    }
+
+    private fun duplicateParameterFindings(
+        element: UmlTemplateable,
+        out: MutableList<UmlReferenceFinding>,
+    ) {
+        repeated(element.templateParameters.map { it.name }).forEach { name ->
+            out +=
+                UmlReferenceFinding(
+                    code = UmlFindingCodes.DUPLICATE_TEMPLATE_PARAMETER,
+                    subjectId = element.id,
+                    message = "'${element.id}' declares the template parameter '$name' more than once.",
+                )
+        }
     }
 
     /**

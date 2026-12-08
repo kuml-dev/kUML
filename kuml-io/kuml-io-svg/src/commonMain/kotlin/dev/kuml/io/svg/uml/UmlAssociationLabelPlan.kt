@@ -123,7 +123,7 @@ public object UmlAssociationLabelPlan {
         // UML-0003: labels keep clear of the template parameter boxes.
         val templateBoxes =
             drawnNodes.mapNotNull { (id, bounds) ->
-                val params = (elements[id] as? dev.kuml.uml.UmlClass)?.templateParameters.orEmpty()
+                val params = (elements[id] as? dev.kuml.uml.UmlTemplateable)?.templateParameters.orEmpty()
                 if (params.isEmpty()) return@mapNotNull null
                 val box =
                     dev.kuml.layout.bridge.UmlTemplateGeometry

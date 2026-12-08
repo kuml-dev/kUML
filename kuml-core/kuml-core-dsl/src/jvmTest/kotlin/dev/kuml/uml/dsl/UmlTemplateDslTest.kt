@@ -1,11 +1,17 @@
 package dev.kuml.uml.dsl
 
 import dev.kuml.core.dsl.classDiagram
+import dev.kuml.core.dsl.componentDiagram
 import dev.kuml.core.dsl.objectDiagram
 import dev.kuml.core.dsl.packageDiagram
+import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlComponent
+import dev.kuml.uml.UmlEnumeration
+import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateParameter
+import dev.kuml.uml.UmlTemplateParameterKind
 import dev.kuml.uml.UmlTemplateSubstitution
 import dev.kuml.uml.displayText
 import dev.kuml.uml.dsl.print.InterpreterUmlModelDslPrinter
@@ -165,5 +171,78 @@ class UmlTemplateDslTest :
             classes.getValue("Col").metadata shouldBe emptyMap()
             val printed = UmlModelDslPrinter.print(d)
             printed.lines().count { it.contains("partsLayout(PartsLayout.ROW)") } shouldBe 1
+        }
+
+        test("UML-0040 and UML-0049: template parameters on every kind and on an operation, printed and read back") {
+            fun build() =
+                classDiagram(name = "w24") {
+                    interfaceOf(name = "Repo") { templateParameter(name = "T", type = "Entity") }
+                    enumOf(name = "Level") { templateParameter(name = "N", parameterType = "Integer") }
+                    classOf(name = "Util") {
+                        operation(name = "max") {
+                            templateParameter(name = "T", type = "Comparable")
+                            operationTemplateParameter(name = "f", parameteredElementId = "Util.max", default = "g", parameterType = "Fn")
+                            operationTemplateParameter(name = "h")
+                        }
+                    }
+                }
+
+            val d = build()
+            d.elements
+                .filterIsInstance<UmlInterface>()
+                .single()
+                .templateParameters shouldBe
+                listOf(UmlTemplateParameter(name = "T", constrainingType = "Entity"))
+            d.elements
+                .filterIsInstance<UmlEnumeration>()
+                .single()
+                .templateParameters shouldBe
+                listOf(UmlTemplateParameter(name = "N", parameterType = "Integer"))
+            val op =
+                d.elements
+                    .filterIsInstance<UmlClass>()
+                    .single()
+                    .operations
+                    .single()
+            op.templateParameters[1] shouldBe
+                UmlTemplateParameter(
+                    name = "f",
+                    parameterType = "Fn",
+                    default = "g",
+                    kind = UmlTemplateParameterKind.OPERATION,
+                    parameteredElementId = "Util.max",
+                )
+            op.templateParameters[2].kind shouldBe UmlTemplateParameterKind.OPERATION
+            // The operation ID does not depend on the template parameters.
+            val plain =
+                classDiagram(name = "w24") { classOf(name = "Util") { operation(name = "max") } }
+                    .elements
+                    .filterIsInstance<UmlClass>()
+                    .single()
+                    .operations
+                    .single()
+            op.id shouldBe plain.id
+
+            val printed = UmlModelDslPrinter.print(d)
+            printed shouldContain "templateParameter(name = \"T\", type = \"Entity\")"
+            printed shouldContain "operationTemplateParameter(name = \"h\")"
+            printed shouldContain "operationTemplateParameter(name = \"f\", parameteredElementId = \"Util.max\""
+            InterpreterUmlModelDslPrinter.print(d) shouldContain "// TODO: 1 template parameter(s) not represented"
+        }
+
+        test("UML-0040: component and association class carry template parameters") {
+            val c =
+                componentDiagram(name = "c") { component(name = "Cache") { templateParameter(name = "K") } }
+                    .elements
+                    .filterIsInstance<UmlComponent>()
+                    .single()
+            c.templateParameters shouldBe listOf(UmlTemplateParameter(name = "K"))
+            val ac =
+                classDiagram(name = "a") {
+                    classOf(name = "A")
+                    classOf(name = "B")
+                    associationClass(name = "Link", sourceId = "A", targetId = "B") { templateParameter(name = "X") }
+                }.elements.filterIsInstance<UmlAssociationClass>().single()
+            ac.templateParameters shouldBe listOf(UmlTemplateParameter(name = "X"))
         }
     })

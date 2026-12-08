@@ -15,6 +15,7 @@ import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlInstanceSpecification
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlPart
+import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.displayLine
 import dev.kuml.uml.displayText
 import dev.kuml.uml.headerText
@@ -145,19 +146,19 @@ internal object UmlClassLatexRenderer {
             parts = cls.parts,
         )
         if (cls.templateParameters.isNotEmpty()) {
-            appendTemplateBox(cls = cls, nodeId = nodeId, options = options, out = out)
+            appendTemplateBox(params = cls.templateParameters, nodeId = nodeId, options = options, out = out)
         }
     }
 
-    /** UML-0003: the dashed parameter box on the top right corner of a template class. */
+    /** UML-0003, UML-0040: the dashed parameter box on the top right corner of a template class, interface or enumeration. */
     private fun appendTemplateBox(
-        cls: UmlClass,
+        params: List<UmlTemplateParameter>,
         nodeId: NodeId,
         options: LatexRenderOptions,
         out: StringBuilder,
     ) {
         val shift = fmtCoord(UmlTemplateGeometry.TEMPLATE_OUT)
-        val lines = cls.templateParameters.joinToString("\\\\") { escapeLatex(stripControl(it.displayText())) }
+        val lines = params.joinToString("\\\\") { escapeLatex(stripControl(it.displayText())) }
         out.appendLine(
             "${options.indent}\\node[draw, dashed, fill=white, anchor=north east, align=left, inner sep=3pt, " +
                 "font=\\sffamily\\footnotesize] at ([xshift=${shift}pt,yshift=${shift}pt]${tikzId(nodeId)}.north east) {$lines};",
@@ -186,6 +187,9 @@ internal object UmlClassLatexRenderer {
             showAttributesCompartment = iface.attributes.isNotEmpty(),
             showOperationsCompartment = ops.isNotEmpty(),
         )
+        if (iface.templateParameters.isNotEmpty()) {
+            appendTemplateBox(params = iface.templateParameters, nodeId = nodeId, options = options, out = out)
+        }
     }
 
     private fun renderEnum(
@@ -208,6 +212,9 @@ internal object UmlClassLatexRenderer {
             showAttributesCompartment = enum.literals.isNotEmpty(),
             showOperationsCompartment = false,
         )
+        if (enum.templateParameters.isNotEmpty()) {
+            appendTemplateBox(params = enum.templateParameters, nodeId = nodeId, options = options, out = out)
+        }
     }
 
     /**

@@ -92,7 +92,10 @@ data class UmlOperation(
     /** IDs of the redefined operations (UML-0044); [redefinedOperations] stays the drawn text. Checked by validation. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val redefinedOperationIds: List<String> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val concurrency: CallConcurrencyKind = CallConcurrencyKind.SEQUENTIAL,
+    /** Formal template parameters of the operation (UML-0049); drawn as `name<T > Comparable>(...)`. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val templateParameters: List<UmlTemplateParameter> = emptyList(),
 ) : UmlNamedElement,
+    UmlTemplateable,
     Stereotypable
 
 // ── Parameter ─────────────────────────────────────────────────────────────────
@@ -257,6 +260,7 @@ fun UmlOperation.displayLine(
     buildString {
         if (showVisibility) visibility.displaySymbol().takeIf { it.isNotEmpty() }?.let { append(it).append(' ') }
         append(name)
+        append(templateSuffix())
         parameters
             .filter { it.direction != ParameterDirection.RETURN }
             .joinTo(this, separator = ", ", prefix = "(", postfix = ")") { formatParameter(it) }

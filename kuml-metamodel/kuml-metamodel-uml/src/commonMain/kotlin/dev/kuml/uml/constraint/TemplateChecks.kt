@@ -1,0 +1,130 @@
+package dev.kuml.uml.constraint
+
+import dev.kuml.core.model.KumlElement
+import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlComponent
+import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.UmlTemplateParameterKind
+import dev.kuml.uml.isBoundName
+
+/**
+ * Checks added by UML conformance wave 24 (UML-0040, UML-0049): template parameters on all classifiers and operations.
+ * Codes: `KUML-UML-E013` (operation template parameter), `W011` (shadowed parameter), `W012` (binding between different
+ * kinds of element), `W013` (bound-name style between non-classes), `W014` (parameters on a nested component).
+ * Takes the ROOT elements of a diagram. Messages name IDs only.
+ */
+object TemplateChecks {
+    const val INVALID_OPERATION_TEMPLATE_PARAMETER: String = "KUML-UML-E013"
+    const val TEMPLATE_PARAMETER_SHADOWED: String = "KUML-UML-W011"
+    const val TEMPLATE_BINDING_KIND_MISMATCH: String = "KUML-UML-W012"
+    const val BOUND_NAME_NOT_BETWEEN_CLASSES: String = "KUML-UML-W013"
+    const val TEMPLATE_NOT_DRAWN_ON_NESTED_COMPONENT: String = "KUML-UML-W014"
+
+    fun check(elements: List<KumlElement>): List<UmlReferenceFinding> =
+        operationParameterFindings(elements) +
+            shadowedFindings(elements) +
+            bindingFindings(elements) +
+            nestedComponentFindings(elements)
+
+    /** E013: an operation template parameter has no constraint, is substitutable, and names an operation of the model. */
+    fun operationParameterFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
+        val operationIds = UmlModelWalk.operationsOf(elements).mapTo(mutableSetOf()) { it.second.id }
+        val out = mutableListOf<UmlReferenceFinding>()
+        for (owner in UmlModelWalk.templateablesOf(elements)) {
+            for (parameter in owner.templateParameters) {
+                val problem =
+                    when {
+                        parameter.kind == UmlTemplateParameterKind.OPERATION && parameter.constrainingClassifierIds.isNotEmpty() ->
+                            "an operation template parameter cannot be constrained by a classifier"
+                        parameter.kind == UmlTemplateParameterKind.OPERATION && !parameter.allowSubstitutable ->
+                            "an operation template parameter is always substitutable"
+                        parameter.kind == UmlTemplateParameterKind.OPERATION &&
+                            parameter.parameteredElementId != null &&
+                            parameter.parameteredElementId !in operationIds ->
+                            "'${parameter.parameteredElementId}' is no operation of the model"
+                        parameter.kind == UmlTemplateParameterKind.CLASSIFIER && parameter.parameteredElementId != null ->
+                            "only an operation template parameter names a parametered element"
+                        else -> null
+                    } ?: continue
+                out +=
+                    UmlReferenceFinding(
+                        code = INVALID_OPERATION_TEMPLATE_PARAMETER,
+                        subjectId = owner.id,
+                        message = "Template parameter '${parameter.name}' of '${owner.id}': $problem.",
+                        isError = true,
+                    )
+            }
+        }
+        return UmlReferenceChecks.capped(findings = out, code = INVALID_OPERATION_TEMPLATE_PARAMETER)
+    }
+
+    /** W011: a template parameter of an operation has the name of a parameter of its owner and hides it. */
+    fun shadowedFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
+        val out = mutableListOf<UmlReferenceFinding>()
+        for ((owner, operation) in UmlModelWalk.operationsOf(elements)) {
+            val ownerNames = (owner as? dev.kuml.uml.UmlTemplateable)?.templateParameters?.mapTo(mutableSetOf()) { it.name }.orEmpty()
+            if (ownerNames.isEmpty()) continue
+            for (parameter in operation.templateParameters.filter { it.name in ownerNames }) {
+                out +=
+                    UmlReferenceFinding(
+                        code = TEMPLATE_PARAMETER_SHADOWED,
+                        subjectId = operation.id,
+                        message =
+                            "Template parameter '${parameter.name}' of operation '${operation.id}' hides the parameter " +
+                                "of the same name of '${owner.id}'.",
+                    )
+            }
+        }
+        return UmlReferenceChecks.capped(findings = out, code = TEMPLATE_PARAMETER_SHADOWED)
+    }
+
+    /** W012: a binding joins elements of different kinds; W013: the bound-name style is drawn between two classes only. */
+    fun bindingFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
+        val all = UmlModelWalk.flatten(elements)
+        val byId = all.associateBy { it.id }
+        val mismatch = mutableListOf<UmlReferenceFinding>()
+        val style = mutableListOf<UmlReferenceFinding>()
+        for (binding in all.filterIsInstance<UmlTemplateBinding>()) {
+            val bound = byId[binding.boundId] ?: continue
+            val template = byId[binding.templateId] ?: continue
+            if (bound::class != template::class) {
+                mismatch +=
+                    UmlReferenceFinding(
+                        code = TEMPLATE_BINDING_KIND_MISMATCH,
+                        subjectId = binding.id,
+                        message = "Binding '${binding.id}' joins '${bound.id}' and '${template.id}', which are different kinds of element.",
+                    )
+            }
+            if (binding.isBoundName() && !(bound is UmlClass && template is UmlClass)) {
+                style +=
+                    UmlReferenceFinding(
+                        code = BOUND_NAME_NOT_BETWEEN_CLASSES,
+                        subjectId = binding.id,
+                        message =
+                            "Binding '${binding.id}' uses the bound-name style, which is drawn between two classes only; " +
+                                "it is drawn as a «bind» arrow.",
+                    )
+            }
+        }
+        return UmlReferenceChecks.capped(findings = mismatch, code = TEMPLATE_BINDING_KIND_MISMATCH) +
+            UmlReferenceChecks.capped(findings = style, code = BOUND_NAME_NOT_BETWEEN_CLASSES)
+    }
+
+    /** W014: template parameters of a component nested in another component are kept but not drawn. */
+    fun nestedComponentFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
+        val components = UmlModelWalk.flatten(elements).filterIsInstance<UmlComponent>()
+        val nestedIds = mutableSetOf<String>()
+        for (component in components) component.nestedComponents.mapTo(nestedIds) { it.id }
+        val out =
+            components
+                .filter { it.id in nestedIds && it.templateParameters.isNotEmpty() }
+                .map {
+                    UmlReferenceFinding(
+                        code = TEMPLATE_NOT_DRAWN_ON_NESTED_COMPONENT,
+                        subjectId = it.id,
+                        message = "Component '${it.id}' is nested; its template parameters are not drawn.",
+                    )
+                }
+        return UmlReferenceChecks.capped(findings = out, code = TEMPLATE_NOT_DRAWN_ON_NESTED_COMPONENT)
+    }
+}

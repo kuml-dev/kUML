@@ -393,6 +393,21 @@ class PrinterRoundTripTest :
             reparse(UmlModelDslPrinter.print(diagram)).elements shouldBe diagram.elements
         }
 
+        "template parameters on an interface, an enumeration and an operation survive the round trip (UML-0040, UML-0049)" {
+            val diagram =
+                classDiagram(name = "Templates") {
+                    enumOf(name = "Level") { templateParameter(name = "N", parameterType = "Integer", default = "3") }
+                    interfaceOf(name = "Repo") { templateParameter(name = "T", type = "Entity") }
+                    classOf(name = "Util") {
+                        operation(name = "max") {
+                            templateParameter(name = "T", type = "Comparable")
+                            operationTemplateParameter(name = "f", parameteredElementId = "Util.max", default = "g")
+                        }
+                    }
+                }
+            reparse(UmlModelDslPrinter.print(diagram)).elements shouldBe diagram.elements
+        }
+
         "a packaged class with only template parameters is counted as lost (UML-0003)" {
             val diagram =
                 classDiagram(name = "Templates") {

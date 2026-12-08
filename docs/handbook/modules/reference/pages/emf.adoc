@@ -31,6 +31,10 @@ connectors and instances carry their kUML id as `xmi:id`; an id with characters 
 `A-Z a-z 0-9 . _ -` is written as `kuml~` plus its percent-encoding (a `:` or `#` must be encoded:
 EMF does not resolve such an id in a reference). An association is named only if the model names it.
 
+A class, interface or enumeration with template parameters owns a `RedefinableTemplateSignature` (UML-0040);
+an operation owns a plain `TemplateSignature` whose parameters are classifier or operation template parameters
+(UML-0049). A component and an association class are not exported.
+
 A type name is resolved to a template parameter of the class, an exported classifier or a built-in
 primitive (`String`, `Integer`, `Boolean`, ...). A name that is none of these is not turned into a
 stub `PrimitiveType`: the type stays unset and the name is kept in an owned comment `kuml:type=<name>`,

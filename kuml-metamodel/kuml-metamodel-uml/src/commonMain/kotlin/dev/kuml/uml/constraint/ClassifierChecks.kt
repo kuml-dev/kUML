@@ -10,7 +10,6 @@ import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlOperation
-import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlProperty
 
 /**
@@ -142,22 +141,7 @@ object ClassifierChecks {
             else -> emptyList()
         }
 
-    private fun classifiersOf(elements: List<KumlElement>): List<UmlClassifier> {
-        val result = mutableListOf<UmlClassifier>()
-        val pending = ArrayDeque(elements)
-        while (pending.isNotEmpty()) {
-            when (val element = pending.removeFirst()) {
-                is UmlComponent -> {
-                    result += element
-                    pending.addAll(element.nestedComponents)
-                }
-                is UmlClassifier -> result += element
-                is UmlPackage -> pending.addAll(element.members)
-                else -> Unit
-            }
-        }
-        return result
-    }
+    private fun classifiersOf(elements: List<KumlElement>): List<UmlClassifier> = UmlModelWalk.classifiersOf(elements)
 
     private fun error(
         code: String,

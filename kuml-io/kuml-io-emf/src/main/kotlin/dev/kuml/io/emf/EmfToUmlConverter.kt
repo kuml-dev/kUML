@@ -41,6 +41,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import org.eclipse.emf.ecore.EObject
 import org.eclipse.emf.ecore.util.EcoreUtil
 import org.eclipse.uml2.uml.Association
+import org.eclipse.uml2.uml.Classifier
 import org.eclipse.uml2.uml.Dependency
 import org.eclipse.uml2.uml.Element
 import org.eclipse.uml2.uml.Enumeration
@@ -54,6 +55,7 @@ import org.eclipse.uml2.uml.ParameterDirectionKind
 import org.eclipse.uml2.uml.Property
 import org.eclipse.uml2.uml.Substitution
 import org.eclipse.uml2.uml.TemplateParameter
+import org.eclipse.uml2.uml.TemplateableElement
 import org.eclipse.uml2.uml.Type
 import org.eclipse.uml2.uml.VisibilityKind
 import java.util.Collections
@@ -186,6 +188,12 @@ public class EmfToUmlConverter {
                 convertTemplateBinding(binding = binding, bound = emfClass, uniqueId = ::uniqueId)?.let { elements.add(it) }
             }
             convertConnectors(emfClass = emfClass, uniqueId = ::uniqueId)?.let { elements.addAll(it) }
+        }
+        // Bindings of interfaces and enumerations (UML-0040).
+        (allElements.filterIsInstance<EmfInterface>() + allElements.filterIsInstance<Enumeration>()).forEach { classifier ->
+            classifier.templateBindings.forEach { binding ->
+                convertTemplateBinding(binding = binding, bound = classifier, uniqueId = ::uniqueId)?.let { elements.add(it) }
+            }
         }
 
         // Generalization sets (UML-0060): after the generalizations, whose ids they name.
@@ -420,6 +428,7 @@ public class EmfToUmlConverter {
             redefinedClassifierIds = emfInterface.redefinedClassifiers.filterNot { it.eIsProxy() }.map { typeIdOf(it) },
             attributes = emfInterface.ownedAttributes.filterNot { it.isFullyCoveredByAssociationEnd() }.map { convertProperty(it) },
             operations = emfInterface.ownedOperations.map { convertOperation(it) },
+            templateParameters = convertTemplateParameters(emfInterface),
         )
 
     public fun convertEnumeration(emfEnum: Enumeration): UmlEnumeration =
@@ -430,6 +439,7 @@ public class EmfToUmlConverter {
             isAbstract = emfEnum.isAbstract,
             isFinalSpecialization = emfEnum.isFinalSpecialization,
             isLeaf = emfEnum.isLeaf,
+            templateParameters = convertTemplateParameters(emfEnum),
             literals =
                 emfEnum.ownedLiterals.map { lit ->
                     UmlEnumerationLiteral(
@@ -512,6 +522,7 @@ public class EmfToUmlConverter {
             concurrency = convertConcurrency(emfOp.concurrency),
             redefinedOperations = emfOp.redefinedOperations.filterNot { it.eIsProxy() }.map { it.name.orEmpty() },
             redefinedOperationIds = emfOp.redefinedOperations.filterNot { it.eIsProxy() }.map { featureIdOf(it) },
+            templateParameters = convertTemplateParameters(emfOp),
         )
     }
 
@@ -625,8 +636,19 @@ public class EmfToUmlConverter {
 
     // ── Templates ──────────────────────────────────────────────────────────────
 
-    private fun convertTemplateParameters(emfClass: EmfClass): List<UmlTemplateParameter> =
-        emfClass.ownedTemplateSignature?.ownedParameters.orEmpty().map { p ->
+    private fun convertTemplateParameters(owner: TemplateableElement): List<UmlTemplateParameter> =
+        owner.ownedTemplateSignature?.ownedParameters.orEmpty().map { p ->
+            if (p is org.eclipse.uml2.uml.OperationTemplateParameter) {
+                val element = p.parameteredElement as? Operation
+                // Only an operation that is not owned by the parameter itself is a reference to an operation of the model.
+                val referenced = element?.takeIf { p.ownedParameteredElement == null && !it.eIsProxy() }
+                return@map UmlTemplateParameter(
+                    name = element?.name.orEmpty(),
+                    default = (p.default as? NamedElement)?.name,
+                    kind = dev.kuml.uml.UmlTemplateParameterKind.OPERATION,
+                    parameteredElementId = referenced?.let { featureIdOf(it) },
+                )
+            }
             val classifierParameter = p as? org.eclipse.uml2.uml.ClassifierTemplateParameter
             val constraining = classifierParameter?.constrainingClassifiers.orEmpty().filter { !it.eIsProxy() }
             UmlTemplateParameter(
@@ -640,7 +662,7 @@ public class EmfToUmlConverter {
 
     private fun convertTemplateBinding(
         binding: org.eclipse.uml2.uml.TemplateBinding,
-        bound: EmfClass,
+        bound: Classifier,
         uniqueId: (String) -> String,
     ): UmlTemplateBinding? {
         val template = binding.signature?.template

@@ -11,10 +11,14 @@ import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlEnumeration
+import dev.kuml.uml.UmlInterface
+import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.UmlTemplateSubstitution
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 
@@ -104,5 +108,42 @@ class UmlTemplateLatexTest :
             tex shouldContain "Box\\textless{}k -\\textgreater{} 5\\textgreater{}"
             tex shouldNotContain "{IntBox}"
             tex shouldNotContain "guillemotleft"
+        }
+
+        test("UML-0040 and UML-0049: parameter box on an interface and an enumeration, <T> in an operation line") {
+            val layout =
+                LayoutResult(
+                    engineId = LayoutEngineId("test"),
+                    seed = 1L,
+                    canvas = Size(width = 300f, height = 300f),
+                    nodes = mapOf(NodeId("Repo") to bounds(10f), NodeId("Level") to bounds(120f)),
+                    edges = emptyMap(),
+                    groups = emptyMap(),
+                )
+            val diagram =
+                KumlDiagram(
+                    name = "d",
+                    elements =
+                        listOf(
+                            UmlInterface(
+                                id = "Repo",
+                                name = "Repo",
+                                templateParameters = listOf(UmlTemplateParameter(name = "T", constrainingType = "A&B")),
+                                operations =
+                                    listOf(
+                                        UmlOperation(
+                                            id = "Repo.max",
+                                            name = "max",
+                                            templateParameters = listOf(UmlTemplateParameter(name = "U", constrainingType = "Comparable")),
+                                        ),
+                                    ),
+                            ),
+                            UmlEnumeration(id = "Level", name = "Level", templateParameters = listOf(UmlTemplateParameter(name = "N"))),
+                        ),
+                )
+            val tex = KumlLatexRenderer.toLatex(diagram = diagram, layoutResult = layout)
+            Regex("dashed, fill=white, anchor=north east").findAll(tex).count() shouldBe 2
+            tex shouldContain "T \\textgreater{} A\\&B"
+            tex shouldContain "max\\textless{}U \\textgreater{} Comparable\\textgreater{}()"
         }
     })

@@ -8,6 +8,7 @@ import dev.kuml.profile.UmlMetaclass
 import dev.kuml.uml.AppliedStereotype
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlEnumerationLiteral
+import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.Visibility
 import dev.kuml.uml.ids.UmlIds
 
@@ -26,8 +27,15 @@ class EnumerationBuilder internal constructor(
     override val container: UmlContainerScope,
 ) : UmlClassifierScope,
     UmlElementScope,
+    UmlTemplateScope,
     LayoutHintsScope {
     override val layoutHintsBuilder: LayoutHintsBuilder = LayoutHintsBuilder()
+
+    private val templateParameters = mutableListOf<UmlTemplateParameter>()
+
+    override fun addTemplateParameter(parameter: UmlTemplateParameter) {
+        templateParameters += parameter
+    }
 
     /** The computed or explicitly provided ID for this enumeration. */
     val id: String =
@@ -105,6 +113,7 @@ class EnumerationBuilder internal constructor(
             stereotypes = stereotypes.toList(),
             metadata = layoutHintsBuilder.toMetadata(),
             appliedStereotypes = stereotypeApplications.toList<AppliedStereotype>(),
+            templateParameters = templateParameters.toList(),
         )
 }
 

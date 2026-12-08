@@ -24,6 +24,13 @@ public object UmlTemplateGeometry {
     /** Height of a class header without a stereotype line: name baseline 18 plus 6. */
     public const val NATURAL_HEADER_H: Float = 24f
 
+    /** Height of an interface or enumeration header without an applied stereotype: [NATURAL_HEADER_H] plus the keyword line. */
+    public const val KEYWORD_HEADER_H: Float = 38f
+
+    /** Width of the component symbol and the gap to the parameter box (UML-0040). */
+    public const val COMPONENT_SYMBOL_W: Float = 12f
+    public const val COMPONENT_SYMBOL_GAP: Float = 6f
+
     /** Clearance between the lower edge of the box and the first divider. */
     private const val BOX_DIVIDER_GAP: Float = 4f
 
@@ -38,4 +45,18 @@ public object UmlTemplateGeometry {
 
     /** Smallest class header height that keeps a box of height [boxH] above the first divider. */
     public fun requiredHeaderHeight(boxH: Float): Float = boxH - TEMPLATE_OUT + BOX_DIVIDER_GAP
+
+    /**
+     * X of the left square of the component symbol (UML-0040): `w - 20` without a parameter box; with one, the right
+     * edge of the symbol keeps [COMPONENT_SYMBOL_GAP] from the left edge of the box. Shared by SVG and size provider.
+     */
+    public fun componentSymbolLeft(
+        width: Float,
+        boxWidth: Float?,
+    ): Float {
+        val plain = width - 20f
+        if (boxWidth == null) return plain
+        val boxLeft = width + TEMPLATE_OUT - boxWidth
+        return minOf(plain, boxLeft - COMPONENT_SYMBOL_GAP - COMPONENT_SYMBOL_W)
+    }
 }

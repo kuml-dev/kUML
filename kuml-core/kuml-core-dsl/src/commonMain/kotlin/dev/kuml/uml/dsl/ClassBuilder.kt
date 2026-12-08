@@ -130,6 +130,7 @@ class ClassBuilder internal constructor(
     override val container: UmlContainerScope,
 ) : UmlClassifierScope,
     UmlElementScope,
+    UmlTemplateScope,
     LayoutHintsScope {
     override val layoutHintsBuilder: LayoutHintsBuilder = LayoutHintsBuilder()
 
@@ -201,62 +202,8 @@ class ClassBuilder internal constructor(
         parts += part
     }
 
-    /**
-     * Declares a formal template parameter (UML-0003); the class is then drawn with a dashed parameter box.
-     * Duplicate names are reported by validation.
-     *
-     * ```kotlin
-     * classOf(name = "Box") { templateParameter(name = "E", type = "Comparable") }
-     * ```
-     *
-     * @param name Parameter name.
-     * @param type Optional constraining classifier, drawn as `name > type`; for the parameter's own
-     *   type use [parameterType] (`name : type`).
-     * @param default Optional default, shown as `name = default`.
-     * @param parameterType Optional type of the parameter itself, drawn as `name : parameterType` (UML-0025).
-     * @param constrainedBy Classifiers an actual must conform to (UML-0042). Their names are drawn as `name > A, B`
-     *   unless [type] gives a text of its own.
-     * @param allowSubstitutable `false` if an actual must be the constraining classifier itself (UML-0042).
-     */
-    fun templateParameter(
-        name: String,
-        type: String? = null,
-        default: String? = null,
-        parameterType: String? = null,
-        constrainedBy: List<UmlClassifier> = emptyList(),
-        allowSubstitutable: Boolean = true,
-    ): UmlTemplateParameter =
-        templateParameter(
-            name = name,
-            type = type,
-            default = default,
-            parameterType = parameterType,
-            constrainedByIds = constrainedBy.map { it.id },
-            constrainedByNames = constrainedBy.map { it.name },
-            allowSubstitutable = allowSubstitutable,
-        )
-
-    /** Overload with IDs, used by the DSL printer; [constrainedByNames] feeds the drawn text and may be empty. */
-    fun templateParameter(
-        name: String,
-        type: String? = null,
-        default: String? = null,
-        parameterType: String? = null,
-        constrainedByIds: List<String>,
-        constrainedByNames: List<String> = emptyList(),
-        allowSubstitutable: Boolean = true,
-    ): UmlTemplateParameter {
-        val parameter =
-            UmlTemplateParameter(
-                name = name,
-                parameterType = parameterType,
-                constrainingType = type ?: constrainedByNames.filter { it.isNotBlank() }.joinToString(", ").ifEmpty { null },
-                default = default,
-                allowSubstitutable = allowSubstitutable,
-                constrainingClassifierIds = constrainedByIds,
-            )
+    override fun addTemplateParameter(parameter: UmlTemplateParameter) {
         templateParameters += parameter
-        return parameter
     }
 
     /**

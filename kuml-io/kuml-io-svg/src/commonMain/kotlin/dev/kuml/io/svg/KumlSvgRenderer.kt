@@ -224,7 +224,10 @@ public object KumlSvgRenderer {
         // UML-0003: template parameter boxes reach past the top and right edges of their class. The extra padding is
         // fixed before the labels are planned, so that planned and drawn coordinates agree.
         val templateNodeIds: List<NodeId> =
-            layoutResult.nodes.keys.filter { (elementIndex[it.value] as? UmlClass)?.templateParameters?.isNotEmpty() == true }
+            layoutResult.nodes.keys.filter {
+                (elementIndex[it.value] as? dev.kuml.uml.UmlTemplateable)?.templateParameters?.isNotEmpty() ==
+                    true
+            }
         val templatePadding =
             if (templateNodeIds.isEmpty()) options.paddingPx else options.paddingPx + UmlTemplateGeometry.TEMPLATE_OUT
         val fittedLayoutResult: LayoutResult =

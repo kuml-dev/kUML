@@ -10,6 +10,7 @@ import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPort
 import dev.kuml.uml.UmlProperty
+import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.Visibility
 import dev.kuml.uml.ids.UmlIds
 
@@ -28,8 +29,15 @@ class ComponentBuilder internal constructor(
     override val container: UmlContainerScope,
 ) : UmlComponentScope,
     UmlElementScope,
+    UmlTemplateScope,
     LayoutHintsScope {
     override val layoutHintsBuilder: LayoutHintsBuilder = LayoutHintsBuilder()
+
+    private val templateParameters = mutableListOf<UmlTemplateParameter>()
+
+    override fun addTemplateParameter(parameter: UmlTemplateParameter) {
+        templateParameters += parameter
+    }
 
     /** The computed or explicitly provided ID for this component. */
     val id: String =
@@ -108,5 +116,6 @@ class ComponentBuilder internal constructor(
             stereotypes = stereotypes.toList(),
             metadata = layoutHintsBuilder.toMetadata(),
             appliedStereotypes = stereotypeApplications.toList<AppliedStereotype>(),
+            templateParameters = templateParameters.toList(),
         )
 }

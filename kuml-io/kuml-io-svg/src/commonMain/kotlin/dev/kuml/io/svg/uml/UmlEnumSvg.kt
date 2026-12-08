@@ -4,6 +4,7 @@ import dev.kuml.io.svg.SvgBuilder
 import dev.kuml.io.svg.fmt2
 import dev.kuml.io.svg.xmlEscapeAttr
 import dev.kuml.layout.NodeLayout
+import dev.kuml.layout.bridge.UmlTemplateGeometry
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.uml.UmlEnumeration
 
@@ -33,6 +34,21 @@ internal fun renderUmlEnum(
 
         var cy = 18f
 
+        // UML-0040: a template enumeration gets a taller header so that the parameter box stays above the first divider.
+        var templateExtra = 0f
+        if (element.templateParameters.isNotEmpty()) {
+            val stereoAdvance =
+                if (StereotypeHelper.headerLabel(element = element, theme = theme.stereotypes) == null) {
+                    0f
+                } else {
+                    theme.stereotypes.headerFontSize + 4f
+                }
+            val naturalHeader = cy + stereoAdvance + 14f + 6f
+            val boxHeight = UmlTemplateGeometry.boxSize(element.templateParameters).height
+            templateExtra = maxOf(0f, UmlTemplateGeometry.requiredHeaderHeight(boxHeight) - naturalHeader)
+            cy += templateExtra / 2f
+        }
+
         // Applied stereotypes header (V1.1) — prepended before «enumeration»
         val stereoAdv = StereotypeHelper.renderHeader(element = element, theme = theme, builder = this, cx = w / 2f, cy = cy)
         cy += stereoAdv
@@ -60,7 +76,7 @@ internal fun renderUmlEnum(
                     "text-anchor" to "middle",
                 ) + abstractTitleStyle(element.isAbstract),
         ) { text(element.name) }
-        cy += 6f
+        cy += 6f + templateExtra / 2f
 
         if (element.literals.isNotEmpty()) {
             tag(
@@ -77,6 +93,9 @@ internal fun renderUmlEnum(
             ) { text(lit.name) }
             cy += 13f
         }
+
+        // Template parameter box (UML-0040), last so that it lies on top of the enumeration box.
+        if (element.templateParameters.isNotEmpty()) drawTemplateBox(params = element.templateParameters, classWidth = w)
     }
 }
 

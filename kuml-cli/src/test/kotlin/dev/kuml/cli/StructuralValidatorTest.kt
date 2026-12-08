@@ -428,4 +428,30 @@ class StructuralValidatorTest :
             validate(listOf(parameter), "X") shouldBe listOf("UNKNOWN_TEMPLATE_PARAMETER" to "error")
             validate(listOf(parameter), boundId = "nope") shouldBe listOf("DANGLING_REFERENCE" to "warning")
         }
+
+        test("wave 24: operation template errors are errors, shadowing a warning, once even for a template in a package (UML-0049)") {
+            val shadow = dev.kuml.uml.UmlTemplateParameter(name = "T")
+            val bad =
+                dev.kuml.uml.UmlTemplateParameter(
+                    name = "f",
+                    kind = dev.kuml.uml.UmlTemplateParameterKind.OPERATION,
+                    parameteredElementId = "nowhere",
+                )
+            val cls =
+                UmlClass(
+                    id = "C",
+                    name = "C",
+                    templateParameters = listOf(shadow),
+                    operations = listOf(dev.kuml.uml.UmlOperation(id = "m", name = "m", templateParameters = listOf(shadow, bad))),
+                )
+            val flat = listOf<dev.kuml.core.model.KumlElement>(cls)
+            val wrapped = listOf<dev.kuml.core.model.KumlElement>(UmlPackage(id = "p", name = "p", members = listOf(cls)))
+            for (elements in listOf(flat, wrapped)) {
+                StructuralValidator
+                    .validate(KumlDiagram(name = "Test", type = DiagramType.CLASS, elements = elements))
+                    .map { it.id to it.severity }
+                    .sortedBy { it.first } shouldBe
+                    listOf("KUML-UML-E013" to "error", "KUML-UML-W011" to "warning")
+            }
+        }
     })

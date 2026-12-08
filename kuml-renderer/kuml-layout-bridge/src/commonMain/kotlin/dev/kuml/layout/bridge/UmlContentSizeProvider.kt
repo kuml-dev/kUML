@@ -416,16 +416,40 @@ public class UmlContentSizeProvider
                 h = boxContentHeight(hasStereo = stereoLine.isNotEmpty(), attrs = 0, ops = 0)
             }
             if (templateParameters.isNotEmpty()) {
-                // UML-0003: the centred title stays clear of the parameter box on both sides.
-                val box = UmlTemplateGeometry.boxSize(templateParameters)
-                val inner = box.width - UmlTemplateGeometry.TEMPLATE_OUT
-                val titleW = estimateLabelWidth(text = name, charPx = TITLE_CHAR_PX)
-                val stereoW = if (stereoLine.isEmpty()) 0 else estimateLabelWidth(text = stereoLine, charPx = STEREO_CHAR_PX)
-                w = maxOf(w, maxOf(titleW, stereoW) + 2 * (inner + UmlTemplateGeometry.TEMPLATE_TITLE_GAP) + BOX_H_PADDING)
-                h += maxOf(0f, UmlTemplateGeometry.requiredHeaderHeight(box.height) - UmlTemplateGeometry.NATURAL_HEADER_H)
+                val adjusted =
+                    withTemplateBox(
+                        size = Size(width = w, height = h),
+                        name = name,
+                        stereoLine = stereoLine,
+                        params = templateParameters,
+                        naturalHeader = UmlTemplateGeometry.NATURAL_HEADER_H,
+                    )
+                w = adjusted.width
+                h = adjusted.height
             }
             val (wExtra, hExtra) = connectionPuffer(id)
             return Size(width = w + wExtra, height = h + hExtra)
+        }
+
+        /**
+         * UML-0003, UML-0040: room for the dashed template parameter box on the top right corner. The centred title
+         * stays clear of the box on both sides and the header grows until the box ends above the first divider.
+         * [naturalHeader] is the header height without a box: 24 for a class, 38 for an interface or enumeration.
+         */
+        private fun withTemplateBox(
+            size: Size,
+            name: String,
+            stereoLine: String,
+            params: List<UmlTemplateParameter>,
+            naturalHeader: Float,
+        ): Size {
+            val box = UmlTemplateGeometry.boxSize(params)
+            val inner = box.width - UmlTemplateGeometry.TEMPLATE_OUT
+            val titleW = estimateLabelWidth(text = name, charPx = TITLE_CHAR_PX)
+            val stereoW = if (stereoLine.isEmpty()) 0 else estimateLabelWidth(text = stereoLine, charPx = STEREO_CHAR_PX)
+            val w = maxOf(size.width, maxOf(titleW, stereoW) + 2 * (inner + UmlTemplateGeometry.TEMPLATE_TITLE_GAP) + BOX_H_PADDING)
+            val h = size.height + maxOf(0f, UmlTemplateGeometry.requiredHeaderHeight(box.height) - naturalHeader)
+            return Size(width = w, height = h)
         }
 
         /** Width of one part box (UML-0009); mirrors `partWidth` in `UmlClassPartsSvg`. */
@@ -471,6 +495,7 @@ public class UmlContentSizeProvider
                 appliedStereotypes = ac.appliedStereotypes,
                 attributes = ac.attributes,
                 operations = ac.operations,
+                templateParameters = ac.templateParameters,
             )
 
         /**
@@ -489,10 +514,22 @@ public class UmlContentSizeProvider
             val nameLine = e.name
             val stereoLine = stereoLabel(e.appliedStereotypes) ?: "«enumeration»"
             val literalLines = e.literals.map { it.name }
-            val w = boxWidth(nameLine = nameLine, stereoLine = stereoLine, bodyLines = literalLines)
+            var w = boxWidth(nameLine = nameLine, stereoLine = stereoLine, bodyLines = literalLines)
             // Enum has «enumeration» keyword always → hasStereo = true.
             // Literals slot into the "attributes" compartment shape.
-            val h = boxHeight(hasStereo = true, attrs = e.literals.size, ops = 0)
+            var h = boxHeight(hasStereo = true, attrs = e.literals.size, ops = 0)
+            if (e.templateParameters.isNotEmpty()) {
+                val adjusted =
+                    withTemplateBox(
+                        size = Size(width = w, height = h),
+                        name = nameLine,
+                        stereoLine = stereoLine,
+                        params = e.templateParameters,
+                        naturalHeader = UmlTemplateGeometry.KEYWORD_HEADER_H,
+                    )
+                w = adjusted.width
+                h = adjusted.height
+            }
             val (wExtra, hExtra) = connectionPuffer(e.id)
             return Size(width = w + wExtra, height = h + hExtra)
         }
@@ -714,8 +751,20 @@ public class UmlContentSizeProvider
             val opLines = i.operations.map { it.toFormattedLine() }
             val attrLines = i.attributes.map { it.toFormattedLine() }
 
-            val w = boxWidth(nameLine = nameLine, stereoLine = stereoLine, bodyLines = attrLines + opLines)
-            val h = boxHeight(hasStereo = true, attrs = i.attributes.size, ops = i.operations.size)
+            var w = boxWidth(nameLine = nameLine, stereoLine = stereoLine, bodyLines = attrLines + opLines)
+            var h = boxHeight(hasStereo = true, attrs = i.attributes.size, ops = i.operations.size)
+            if (i.templateParameters.isNotEmpty()) {
+                val adjusted =
+                    withTemplateBox(
+                        size = Size(width = w, height = h),
+                        name = nameLine,
+                        stereoLine = stereoLine,
+                        params = i.templateParameters,
+                        naturalHeader = UmlTemplateGeometry.KEYWORD_HEADER_H,
+                    )
+                w = adjusted.width
+                h = adjusted.height
+            }
             val (wExtra, hExtra) = connectionPuffer(i.id)
             return Size(width = w + wExtra, height = h + hExtra)
         }
@@ -730,11 +779,14 @@ public class UmlContentSizeProvider
             // weil kuml-io-svg bewusst NICHT an kuml-layout-bridge hängt.
             if (c.nestedComponents.isNotEmpty()) {
                 val (wExtra, hExtra) = connectionPuffer(c.id)
-                return Size(width = compositeWidth(c = c) + wExtra, height = maxOf(compositeHeight(c = c), DEFAULT_H) + hExtra)
+                return Size(
+                    width = componentTemplateWidth(c = c, width = compositeWidth(c = c)) + wExtra,
+                    height = maxOf(compositeHeight(c = c), DEFAULT_H) + hExtra,
+                )
             }
 
             // ── Klassischer (flacher) Component ohne Innenleben — unverändert ──
-            var w = chromeWidth(c)
+            val w = componentTemplateWidth(c = c, width = chromeWidth(c))
             val hasFeatures = c.attributes.isNotEmpty() || c.operations.isNotEmpty()
             // Component always has «component» line + optional applied stereo line.
             val stereoLine = stereoLabel(c.appliedStereotypes) ?: ""
@@ -746,6 +798,23 @@ public class UmlContentSizeProvider
                     BOX_BOTTOM_PAD
             val (wExtra, hExtra) = connectionPuffer(c.id)
             return Size(width = w + wExtra, height = maxOf(h, DEFAULT_H) + hExtra)
+        }
+
+        /**
+         * UML-0040: a component with template parameters is wide enough for the title (centred at `(w - 20) / 2`), the
+         * component symbol and the parameter box side by side; mirrors `drawComponentBox` through [UmlTemplateGeometry].
+         */
+        private fun componentTemplateWidth(
+            c: UmlComponent,
+            width: Float,
+        ): Float {
+            if (c.templateParameters.isEmpty()) return width
+            val box = UmlTemplateGeometry.boxSize(c.templateParameters)
+            val titleW = estimateLabelWidth(text = c.name, charPx = TITLE_CHAR_PX)
+            val stereoW = estimateLabelWidth(text = stereoLabel(c.appliedStereotypes) ?: "«component»", charPx = STEREO_CHAR_PX)
+            // title right edge (w - 20) / 2 + titleW / 2 + gap  <=  symbol left edge w - box.width - 8 - gap
+            val gap = UmlTemplateGeometry.TEMPLATE_TITLE_GAP
+            return maxOf(width, maxOf(titleW, stereoW) + 2 * (box.width + gap) - 4f)
         }
 
         /**

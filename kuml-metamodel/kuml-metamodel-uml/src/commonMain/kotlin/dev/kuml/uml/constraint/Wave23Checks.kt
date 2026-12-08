@@ -29,9 +29,10 @@ object Wave23Checks {
      * a redefined property or operation belongs to a classifier the redefining one inherits from (W010).
      */
     fun redefinitionFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
-        val owners = elements.filter { it is UmlClass || it is UmlInterface }
-        val classifierIds = elements.filterIsInstance<UmlClassifier>().mapTo(mutableSetOf()) { it.id }
-        val parents = elements.filterIsInstance<UmlGeneralization>().groupBy({ it.specificId }, { it.generalId })
+        val all = UmlModelWalk.flatten(elements)
+        val owners = all.filter { it is UmlClass || it is UmlInterface }
+        val classifierIds = all.filterIsInstance<UmlClassifier>().mapTo(mutableSetOf()) { it.id }
+        val parents = all.filterIsInstance<UmlGeneralization>().groupBy({ it.specificId }, { it.generalId })
 
         fun ancestors(id: String): Set<String> {
             val seen = linkedSetOf<String>()
@@ -115,9 +116,9 @@ object Wave23Checks {
 
     /** UML-0042: every constraining classifier of a template parameter must exist and be a classifier (E010). */
     fun templateConstraintFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
-        val classifierIds = elements.filterIsInstance<UmlClassifier>().mapTo(mutableSetOf()) { it.id }
+        val classifierIds = UmlModelWalk.classifiersOf(elements).mapTo(mutableSetOf()) { it.id }
         val out = mutableListOf<UmlReferenceFinding>()
-        for (classifier in elements.filterIsInstance<UmlClass>()) {
+        for (classifier in UmlModelWalk.templateablesOf(elements)) {
             for (parameter in classifier.templateParameters) {
                 for (id in parameter.constrainingClassifierIds.filter { it !in classifierIds }) {
                     out +=
@@ -141,7 +142,7 @@ object Wave23Checks {
      */
     fun associationFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val out = mutableListOf<UmlReferenceFinding>()
-        for (association in elements.filterIsInstance<UmlAssociation>()) {
+        for (association in UmlModelWalk.flatten(elements).filterIsInstance<UmlAssociation>()) {
             val size = association.ends.size
             if (size < 2) {
                 out +=

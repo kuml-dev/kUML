@@ -35,6 +35,7 @@ import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateParameter
+import dev.kuml.uml.UmlTemplateParameterKind
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
 import dev.kuml.uml.hasRowParts
@@ -230,6 +231,7 @@ public object UmlModelDslPrinter {
         e.literals.forEach { lit ->
             sb.appendLine("        literal(${quote(lit.name)}, id = ${quote(lit.id)})")
         }
+        e.templateParameters.forEach { printTemplateParameter(sb = sb, parameter = it, indent = "        ") }
         printLayoutHints(sb = sb, element = e, indent = "        ")
         sb.appendLine("    }")
     }
@@ -244,6 +246,7 @@ public object UmlModelDslPrinter {
         stereotypesLines(s = i.stereotypes, indent = "        ").forEach(sb::appendLine)
         i.attributes.forEach { printAttribute(sb = sb, p = it, indent = "        ") }
         i.operations.forEach { printOperation(sb = sb, o = it, indent = "        ") }
+        i.templateParameters.forEach { printTemplateParameter(sb = sb, parameter = it, indent = "        ") }
         i.constraints.forEach { printConstraint(sb = sb, c = it, indent = "        ") }
         printLayoutHints(sb = sb, element = i, indent = "        ")
         sb.appendLine("    }")
@@ -296,6 +299,7 @@ public object UmlModelDslPrinter {
         stereotypesLines(s = ac.stereotypes, indent = "        ").forEach(sb::appendLine)
         ac.attributes.forEach { printAttribute(sb = sb, p = it, indent = "        ") }
         ac.operations.forEach { printOperation(sb = sb, o = it, indent = "        ") }
+        ac.templateParameters.forEach { printTemplateParameter(sb = sb, parameter = it, indent = "        ") }
         ac.constraints.forEach { printConstraint(sb = sb, c = it, indent = "        ") }
         endBody(ac.ends[0])?.let { sb.appendLine("        source { $it }") }
         endBody(ac.ends[1])?.let { sb.appendLine("        target { $it }") }
@@ -337,9 +341,11 @@ public object UmlModelDslPrinter {
                     is UmlPackage -> countNestedMembers(member)
                     is UmlClass ->
                         member.attributes.size + member.operations.size + member.constraints.size + member.parts.size +
-                            member.templateParameters.size
-                    is UmlInterface -> member.attributes.size + member.operations.size + member.constraints.size
-                    is UmlEnumeration -> member.literals.size
+                            member.templateParameters.size + member.operations.sumOf { it.templateParameters.size }
+                    is UmlInterface ->
+                        member.attributes.size + member.operations.size + member.constraints.size +
+                            member.templateParameters.size + member.operations.sumOf { it.templateParameters.size }
+                    is UmlEnumeration -> member.literals.size + member.templateParameters.size
                     else -> 0
                 }
         }
@@ -418,6 +424,7 @@ public object UmlModelDslPrinter {
                 o.concurrency != CallConcurrencyKind.SEQUENTIAL ||
                 visArg != null ||
                 o.parameters.isNotEmpty() ||
+                o.templateParameters.isNotEmpty() ||
                 o.stereotypes.isNotEmpty()
         if (!hasBody) {
             sb.appendLine("$indent operation(name = ${quote(o.name)})")
@@ -437,6 +444,7 @@ public object UmlModelDslPrinter {
             if (o.concurrency != CallConcurrencyKind.SEQUENTIAL) {
                 sb.appendLine("$indent    concurrency = CallConcurrencyKind.${o.concurrency.name}")
             }
+            o.templateParameters.forEach { printTemplateParameter(sb = sb, parameter = it, indent = "$indent    ") }
             o.parameters.forEach { printParameter(sb = sb, p = it, indent = "$indent   ") }
             o.returnType?.let { sb.appendLine("$indent    returnType = ${typeRefExpr(it)}") }
             o.stereotypes.forEach { sb.appendLine("$indent    stereotypes += ${quote(it)}") }
@@ -581,6 +589,13 @@ public object UmlModelDslPrinter {
         indent: String,
     ) {
         val args = mutableListOf("name = ${quote(parameter.name)}")
+        if (parameter.kind == UmlTemplateParameterKind.OPERATION) {
+            parameter.parameteredElementId?.let { args += "parameteredElementId = ${quote(it)}" }
+            parameter.default?.let { args += "default = ${quote(it)}" }
+            parameter.parameterType?.let { args += "parameterType = ${quote(it)}" }
+            sb.appendLine("${indent}operationTemplateParameter(${args.joinToString(", ")})")
+            return
+        }
         parameter.constrainingType?.let { args += "type = ${quote(it)}" }
         parameter.default?.let { args += "default = ${quote(it)}" }
         parameter.parameterType?.let { args += "parameterType = ${quote(it)}" }

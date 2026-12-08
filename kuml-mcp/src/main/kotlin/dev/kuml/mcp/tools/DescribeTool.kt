@@ -14,11 +14,13 @@ import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.UmlTemplateable
 import dev.kuml.uml.isBoundName
 import dev.kuml.uml.isUntyped
 import dev.kuml.uml.labelLines
 import dev.kuml.uml.partLabel
 import dev.kuml.uml.templateDisplayName
+import dev.kuml.uml.templateSuffix
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -92,7 +94,7 @@ public object DescribeTool : McpTool {
                     sb.appendLine("  Operations:")
                     element.operations.forEach { op ->
                         val params = op.parameters.joinToString(", ") { "${it.name}: ${it.type.name}" }
-                        sb.appendLine("    - ${op.name}($params): ${op.returnType?.name ?: "void"}")
+                        sb.appendLine("    - ${op.name}${op.templateSuffix()}($params): ${op.returnType?.name ?: "void"}")
                     }
                 }
                 if (element.parts.isNotEmpty()) {
@@ -123,18 +125,20 @@ public object DescribeTool : McpTool {
                 element.substitutions.forEach { sb.appendLine("  substitution: ${it.formal} -> ${it.actual}") }
             }
             is UmlInterface -> {
-                sb.appendLine("Interface: ${element.name} (id: ${element.id})")
+                sb.appendLine("Interface: ${element.templateDisplayName()} (id: ${element.id})")
                 if (element.attributes.isNotEmpty()) {
                     sb.appendLine("  Attributes:")
                     element.attributes.forEach { a -> sb.appendLine("    - ${a.name}${if (a.type.isUntyped) "" else ": ${a.type.name}"}") }
                 }
                 if (element.operations.isNotEmpty()) {
                     sb.appendLine("  Operations:")
-                    element.operations.forEach { op -> sb.appendLine("    - ${op.name}(${op.parameters.joinToString { it.name }})") }
+                    element.operations.forEach { op ->
+                        sb.appendLine("    - ${op.name}${op.templateSuffix()}(${op.parameters.joinToString { it.name }})")
+                    }
                 }
             }
             is UmlEnumeration -> {
-                sb.appendLine("Enumeration: ${element.name} (id: ${element.id})")
+                sb.appendLine("Enumeration: ${element.templateDisplayName()} (id: ${element.id})")
                 sb.appendLine("  Literals: ${element.literals.joinToString { it.name }}")
             }
             is UmlAssociation -> {
@@ -152,6 +156,9 @@ public object DescribeTool : McpTool {
             else -> {
                 sb.appendLine("${element::class.simpleName}: id=${element.id}")
                 sb.appendLine("  (no detailed description available for this element type)")
+                if (element is UmlTemplateable && element.templateParameters.isNotEmpty()) {
+                    sb.appendLine("  template: ${element.templateDisplayName()}")
+                }
                 if (element is UmlAssociationClass) appendOwnership(sb = sb, ends = element.ends)
             }
         }

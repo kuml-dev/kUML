@@ -5,6 +5,7 @@ import dev.kuml.io.svg.fmt2
 import dev.kuml.io.svg.xmlEscapeAttr
 import dev.kuml.io.svg.xmlEscapeContent
 import dev.kuml.layout.NodeLayout
+import dev.kuml.layout.bridge.UmlTemplateGeometry
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.uml.UmlInterface
 
@@ -35,6 +36,21 @@ internal fun renderUmlInterface(
 
         var cy = 18f
 
+        // UML-0040: a template interface gets a taller header so that the parameter box stays above the first divider.
+        var templateExtra = 0f
+        if (element.templateParameters.isNotEmpty()) {
+            val stereoAdvance =
+                if (StereotypeHelper.headerLabel(element = element, theme = theme.stereotypes) == null) {
+                    0f
+                } else {
+                    theme.stereotypes.headerFontSize + 4f
+                }
+            val naturalHeader = cy + stereoAdvance + 14f + 6f
+            val boxHeight = UmlTemplateGeometry.boxSize(element.templateParameters).height
+            templateExtra = maxOf(0f, UmlTemplateGeometry.requiredHeaderHeight(boxHeight) - naturalHeader)
+            cy += templateExtra / 2f
+        }
+
         // Applied stereotypes header (V1.1) — prepended before «interface»
         val stereoAdv = StereotypeHelper.renderHeader(element = element, theme = theme, builder = this, cx = w / 2f, cy = cy)
         cy += stereoAdv
@@ -62,7 +78,7 @@ internal fun renderUmlInterface(
                     "text-anchor" to "middle",
                 ) + abstractTitleStyle(element.isAbstract),
         ) { text(element.name) }
-        cy += 6f
+        cy += 6f + templateExtra / 2f
 
         // Tagged-value compartment (V1.1, opt-in)
         val tvAdv = StereotypeHelper.renderTaggedValues(element = element, theme = theme, builder = this, w = w, cy = cy)
@@ -114,6 +130,9 @@ internal fun renderUmlInterface(
             }
             cy += 13f
         }
+
+        // Template parameter box (UML-0040), last so that it lies on top of the interface box.
+        if (element.templateParameters.isNotEmpty()) drawTemplateBox(params = element.templateParameters, classWidth = w)
     }
 }
 

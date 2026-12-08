@@ -42,4 +42,36 @@ class DescribeToolTemplateTest :
                     .orEmpty()
             text shouldContain "[UmlTemplateBinding] id: b IntBox -> Box «bind»"
         }
+
+        test("UML-0040 and UML-0049: interface, enumeration, component and operation templates are described") {
+            val wave24 =
+                """
+                classDiagram(name = "d") {
+                    interfaceOf(name = "Repo", id = "Repo") {
+                        templateParameter(name = "T")
+                        operation(name = "max") { templateParameter(name = "U", type = "Comparable") }
+                    }
+                    enumOf(name = "Level", id = "Level") { templateParameter(name = "N") }
+                }
+                """.trimIndent()
+
+            fun text(id: String) =
+                DescribeTool
+                    .call(
+                        buildJsonObject {
+                            put("script", wave24)
+                            put("elementId", id)
+                        },
+                    ).single()
+                    .text
+                    .orEmpty()
+            text("Repo") shouldContain "Interface: Repo<T> (id: Repo)"
+            text("Repo") shouldContain "max<U > Comparable>()"
+            text("Level") shouldContain "Enumeration: Level<N>"
+            ListElementsTool
+                .call(buildJsonObject { put("script", wave24) })
+                .single()
+                .text
+                .orEmpty() shouldContain "[UmlInterface] Repo<T> (id: Repo)"
+        }
     })

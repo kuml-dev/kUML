@@ -11,6 +11,7 @@ import dev.kuml.uml.ParameterEffectKind
 import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlParameter
+import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
 import dev.kuml.uml.ids.UmlIds
@@ -102,8 +103,15 @@ class OperationBuilder internal constructor(
     private val takenIds: MutableSet<String>,
     private val explicitId: String?,
     override val container: UmlContainerScope,
-) : UmlElementScope {
+) : UmlElementScope,
+    UmlTemplateScope {
     override val metaclass: UmlMetaclass = UmlMetaclass.Operation
+
+    private val templateParameters = mutableListOf<UmlTemplateParameter>()
+
+    override fun addTemplateParameter(parameter: UmlTemplateParameter) {
+        templateParameters += parameter
+    }
 
     var visibility: Visibility = Visibility.PUBLIC
     var returnType: UmlTypeRef? = null
@@ -320,6 +328,7 @@ class OperationBuilder internal constructor(
             appliedStereotypes = appliedStereotypeList.toList<AppliedStereotype>(),
             isLeaf = isLeaf,
             isQuery = isQuery,
+            templateParameters = templateParameters.toList(),
             raisedExceptions =
                 raisedExceptions.map {
                     typeRef(

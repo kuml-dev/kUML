@@ -38,6 +38,7 @@ import org.eclipse.uml2.uml.NamedElement
 import org.eclipse.uml2.uml.Operation
 import org.eclipse.uml2.uml.ParameterDirectionKind
 import org.eclipse.uml2.uml.Property
+import org.eclipse.uml2.uml.TemplateableElement
 import org.eclipse.uml2.uml.Type
 import org.eclipse.uml2.uml.UMLFactory
 import org.eclipse.uml2.uml.UMLPackage
@@ -289,11 +290,19 @@ public class UmlToEmfConverter {
      */
     private fun convertTemplateSignature(
         parameters: List<UmlTemplateParameter>,
-        owner: EmfClass,
+        owner: TemplateableElement,
     ): Map<String, Type> {
-        val signature = owner.createOwnedTemplateSignature(UMLPackage.Literals.REDEFINABLE_TEMPLATE_SIGNATURE)
+        // A classifier owns a RedefinableTemplateSignature (its `classifier` is mandatory); an operation owns a plain one.
+        val signature =
+            owner.createOwnedTemplateSignature(
+                if (owner is Classifier) UMLPackage.Literals.REDEFINABLE_TEMPLATE_SIGNATURE else UMLPackage.Literals.TEMPLATE_SIGNATURE,
+            )
         val types = LinkedHashMap<String, Type>()
         parameters.forEach { parameter ->
+            if (parameter.kind == dev.kuml.uml.UmlTemplateParameterKind.OPERATION) {
+                convertOperationTemplateParameter(parameter = parameter, signature = signature)
+                return@forEach
+            }
             val emfParameter = signature.createOwnedParameter(UMLPackage.Literals.CLASSIFIER_TEMPLATE_PARAMETER)
             val element = emfParameter.createOwnedParameteredElement(UMLPackage.Literals.CLASS) as EmfClass
             element.name = parameter.name
@@ -321,6 +330,30 @@ public class UmlToEmfConverter {
             }
         }
         return types
+    }
+
+    /**
+     * UML-0049: an operation template parameter either owns a parametered operation of its name, or refers to an
+     * operation of the model, found after all operations are converted.
+     */
+    private fun convertOperationTemplateParameter(
+        parameter: UmlTemplateParameter,
+        signature: org.eclipse.uml2.uml.TemplateSignature,
+    ) {
+        val emfParameter = signature.createOwnedParameter(UMLPackage.Literals.OPERATION_TEMPLATE_PARAMETER)
+        val target = parameter.parameteredElementId
+        if (target == null) {
+            val element = emfParameter.createOwnedParameteredElement(UMLPackage.Literals.OPERATION) as Operation
+            element.name = parameter.name
+        } else {
+            redefinitionLinks += {
+                (featureById[target] as? Operation)?.let { emfParameter.parameteredElement = it }
+                    ?: warn("Template parameter '${parameter.name}': operation '$target' is no exported operation and was left out")
+            }
+        }
+        parameter.default?.let { name ->
+            nameIndex[name]?.let { emfParameter.default = it }
+        }
     }
 
     /**
@@ -378,8 +411,18 @@ public class UmlToEmfConverter {
         emfInterface: EmfInterface,
         emfModel: EmfModel,
     ) {
-        iface.attributes.forEach { prop -> convertInterfaceProperty(prop = prop, owner = emfInterface, emfModel = emfModel) }
-        iface.operations.forEach { op -> convertInterfaceOperation(op = op, owner = emfInterface, emfModel = emfModel) }
+        templateTypes =
+            if (iface.templateParameters.isNotEmpty()) {
+                convertTemplateSignature(parameters = iface.templateParameters, owner = emfInterface)
+            } else {
+                emptyMap()
+            }
+        try {
+            iface.attributes.forEach { prop -> convertInterfaceProperty(prop = prop, owner = emfInterface, emfModel = emfModel) }
+            iface.operations.forEach { op -> convertInterfaceOperation(op = op, owner = emfInterface, emfModel = emfModel) }
+        } finally {
+            templateTypes = emptyMap()
+        }
     }
 
     public fun convertEnumeration(
@@ -393,6 +436,7 @@ public class UmlToEmfConverter {
             val emfLit = emfEnum.createOwnedLiteral(lit.name)
             applyVisibility(elem = emfLit, vis = lit.visibility)
         }
+        if (enum.templateParameters.isNotEmpty()) convertTemplateSignature(parameters = enum.templateParameters, owner = emfEnum)
         return emfEnum
     }
 
@@ -490,9 +534,28 @@ public class UmlToEmfConverter {
         emfModel: EmfModel,
     ): Operation {
         val emfOp = owner.createOwnedOperation(op.name, null, null)
-        applyOperationDetails(emfOp = emfOp, op = op, emfModel = emfModel)
+        withOperationTemplates(op = op, emfOp = emfOp) { applyOperationDetails(emfOp = emfOp, op = op, emfModel = emfModel) }
         linkOperationRedefinition(emfOp = emfOp, op = op)
         return emfOp
+    }
+
+    /**
+     * UML-0049: the signature of an operation is created first, so a type named like one of its parameters resolves to
+     * that parameter, the innermost scope winning over a parameter of the owner.
+     */
+    private fun withOperationTemplates(
+        op: UmlOperation,
+        emfOp: Operation,
+        body: () -> Unit,
+    ) {
+        if (op.templateParameters.isEmpty()) return body()
+        val saved = templateTypes
+        templateTypes = saved + convertTemplateSignature(parameters = op.templateParameters, owner = emfOp)
+        try {
+            body()
+        } finally {
+            templateTypes = saved
+        }
     }
 
     private fun linkOperationRedefinition(
@@ -514,7 +577,7 @@ public class UmlToEmfConverter {
         emfModel: EmfModel,
     ): Operation {
         val emfOp = owner.createOwnedOperation(op.name, null, null)
-        applyOperationDetails(emfOp = emfOp, op = op, emfModel = emfModel)
+        withOperationTemplates(op = op, emfOp = emfOp) { applyOperationDetails(emfOp = emfOp, op = op, emfModel = emfModel) }
         linkOperationRedefinition(emfOp = emfOp, op = op)
         return emfOp
     }

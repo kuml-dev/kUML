@@ -80,6 +80,9 @@ data class UmlAssociationClass(
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val isFinalSpecialization: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val isLeaf: Boolean = false,
+    /** Formal template parameters (UML-0040). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val templateParameters: List<UmlTemplateParameter> = emptyList(),
 ) : UmlClassifier,
     UmlRelationship,
+    UmlTemplateable,
     Stereotypable

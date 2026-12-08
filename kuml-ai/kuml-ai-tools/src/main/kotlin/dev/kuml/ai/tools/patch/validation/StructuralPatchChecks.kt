@@ -16,6 +16,7 @@ import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.constraint.TemplateChecks
 import dev.kuml.uml.constraint.UmlReferenceChecks
 
 /**
@@ -53,6 +54,12 @@ internal object StructuralPatchChecks {
                         UmlReferenceChecks.templateProblems(flattened(model.elements) + model.relationships) +
                             UmlReferenceChecks.boundNameProblems(model.relationships)
                     ).map { ValidationError(code = it.code, message = it.message, locationHint = it.subjectId) }
+                val templateFindings = TemplateChecks.check(model.elements + model.relationships)
+                errors +=
+                    templateFindings
+                        .filter { it.isError }
+                        .map { ValidationError(code = it.code, message = it.message, locationHint = it.subjectId) }
+                warnings.addAll(templateFindings.filterNot { it.isError }.map { it.message })
                 errors += checkCircularInheritance(model.relationships.filterIsInstance<UmlGeneralization>())
                 val (danglingErrors, danglingWarnings) =
                     checkDanglingReferences(

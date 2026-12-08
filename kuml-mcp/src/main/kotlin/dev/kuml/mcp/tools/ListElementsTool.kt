@@ -15,6 +15,7 @@ import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlUseCase
+import dev.kuml.uml.templateDisplayName
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -67,10 +68,10 @@ public object ListElementsTool : McpTool {
                 val type = el::class.simpleName ?: "Unknown"
                 val name =
                     when (el) {
-                        is UmlClass -> el.name
-                        is UmlInterface -> el.name
-                        is UmlEnumeration -> el.name
-                        is UmlComponent -> el.name
+                        is UmlClass -> el.templateDisplayName()
+                        is UmlInterface -> el.templateDisplayName()
+                        is UmlEnumeration -> el.templateDisplayName()
+                        is UmlComponent -> el.templateDisplayName()
                         is UmlUseCase -> el.name
                         else -> el.id
                     }

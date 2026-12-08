@@ -235,6 +235,7 @@ internal fun renderUmlClass(
     theme = theme,
     builder = builder,
     showVisibility = showVisibility,
+    templateParameters = element.templateParameters,
 )
 
 private fun fmt(v: Float): String = fmt2(v)

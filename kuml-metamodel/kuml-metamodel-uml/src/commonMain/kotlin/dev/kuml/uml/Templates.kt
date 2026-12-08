@@ -28,7 +28,27 @@ data class UmlTemplateParameter(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val default: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val allowSubstitutable: Boolean = true,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val constrainingClassifierIds: List<String> = emptyList(),
+    /** [UmlTemplateParameterKind.CLASSIFIER] (default) or [UmlTemplateParameterKind.OPERATION] (UML-0049). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val kind: UmlTemplateParameterKind = UmlTemplateParameterKind.CLASSIFIER,
+    /** ID of the operation this parameter stands for ([UmlTemplateParameterKind.OPERATION] only); checked by validation. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val parameteredElementId: String? = null,
 )
+
+/** The kind of element a [UmlTemplateParameter] stands for (UML-0040, UML-0049). */
+@Serializable
+enum class UmlTemplateParameterKind { CLASSIFIER, OPERATION }
+
+/**
+ * An element that can own formal template parameters (UML 2.5.1 chapter 9.3, `TemplateableElement`):
+ * class, interface, enumeration, component, association class and operation.
+ *
+ * A data type is a [UmlClass] with the stereotype «dataType»; kUML has no separate data type element.
+ * Actor, use case and collaboration cannot be templates.
+ */
+sealed interface UmlTemplateable : UmlNamedElement {
+    /** The formal template parameters; an element with parameters is a template. */
+    val templateParameters: List<UmlTemplateParameter>
+}
 
 /** Replaces the formal template parameter [formal] by [actual]. Both are names. */
 @Serializable
@@ -56,19 +76,25 @@ data class UmlTemplateBinding(
  * The only text function for a template parameter, shared by size provider and renderers.
  */
 fun UmlTemplateParameter.displayText(): String {
-    val own = parameterType?.takeIf { it.isNotBlank() }?.let { " : $it" }.orEmpty()
+    val own =
+        parameterType?.takeIf { it.isNotBlank() }?.let { " : $it" }
+            ?: if (kind == UmlTemplateParameterKind.OPERATION) " : Operation" else ""
     val constraint = constrainingType?.takeIf { it.isNotBlank() }?.let { " > $it" }.orEmpty()
     val fallback = default?.takeIf { it.isNotBlank() }?.let { " = $it" }.orEmpty()
     return "$name$own$constraint$fallback"
 }
 
-/** The class name, followed by `<…>` with the template parameters if there are any. */
-fun UmlClass.templateDisplayName(): String =
+/** The element name, followed by `<…>` with the template parameters if there are any. */
+fun UmlTemplateable.templateDisplayName(): String =
     if (templateParameters.isEmpty()) {
         name
     } else {
         "$name<${templateParameters.joinToString(", ") { it.displayText() }}>"
     }
+
+/** `<T > Comparable, U>` after the name of an operation with template parameters, else empty (UML-0049). */
+fun UmlOperation.templateSuffix(): String =
+    if (templateParameters.isEmpty()) "" else templateParameters.joinToString(", ", prefix = "<", postfix = ">") { it.displayText() }
 
 /** The substitutions as `<E -> Int, K -> String>`; shared by the edge label and the bound-name title. */
 fun UmlTemplateBinding.expressionText(): String =
