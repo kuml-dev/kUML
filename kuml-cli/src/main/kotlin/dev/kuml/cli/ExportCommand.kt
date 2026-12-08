@@ -236,6 +236,10 @@ internal class ExportCommand : CliktCommand(name = "export") {
                     File::class.java,
                 )
             exportMethod.invoke(exporter, kumlModel, outputFile)
+            // The exporter reports what XMI cannot hold, so a thin or empty file is never a silent surprise.
+            @Suppress("UNCHECKED_CAST")
+            val warnings = exporter.javaClass.getMethod("getWarnings").invoke(exporter) as List<String>
+            warnings.forEach { System.err.println("warning: $it") }
         }
         echo("Exported XMI: ${scriptFile.name} → ${outputFile.path}")
     }

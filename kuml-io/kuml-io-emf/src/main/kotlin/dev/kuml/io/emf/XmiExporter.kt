@@ -17,6 +17,9 @@ public class XmiExporter {
     private val converter = UmlToEmfConverter()
     private val writer = XmiWriter()
 
+    /** What the last [export] could not write (elements without an XMI counterpart, unresolvable references). */
+    public val warnings: List<String> get() = converter.warnings
+
     public fun export(
         model: KumlModel,
         outputFile: File,

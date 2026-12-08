@@ -65,7 +65,7 @@ class UmlToEmfConverterTest :
             emfClasses.first().visibility shouldBe VisibilityKind.PRIVATE_LITERAL
         }
 
-        test("a generalization set does not disturb the XMI round trip of its generalizations") {
+        test("a generalization set survives the XMI round trip with its generalizations") {
             val diagram =
                 KumlDiagram(
                     id = "gset",
@@ -85,6 +85,9 @@ class UmlToEmfConverterTest :
             val elements = (EmfToUmlConverter().convert(emfModel = converter.convert(model)).root as KumlDiagram).elements
 
             elements.filterIsInstance<UmlGeneralization>() shouldHaveSize 1
-            elements.filterIsInstance<UmlGeneralizationSet>().shouldBeEmpty()
+            // In memory there is no xmi:id: the generalization falls back to its derived id and the set to its name.
+            val generalization = elements.filterIsInstance<UmlGeneralization>().single()
+            elements.filterIsInstance<UmlGeneralizationSet>().map { it.name to it.generalizationIds } shouldBe
+                listOf("category" to listOf(generalization.id))
         }
     })

@@ -55,8 +55,7 @@ internal class ImportIds(
         return candidate
     }
 
-    private fun xmiIdOf(element: EObject): String? =
-        (element.eResource() as? XMLResource)?.getID(element)?.takeIf { it.isNotBlank() }?.let { XmiIdCodec.decode(it) }
+    private fun xmiIdOf(element: EObject): String? = explicitXmiId(element)
 
     /** The id of an imported classifier or association; `null` for anything else. */
     fun idOf(element: EObject?): String? = element?.let { ids[it] }
@@ -74,14 +73,19 @@ internal class ImportIds(
     }
 }
 
+/** The decoded `xmi:id` of [element], or `null` if the file gave it none. Foreign input: only ever used as a string. */
+internal fun explicitXmiId(element: EObject): String? =
+    (element.eResource() as? XMLResource)?.getID(element)?.takeIf { it.isNotBlank() }?.let { XmiIdCodec.decode(it) }
+
 /**
  * Makes a kUML id safe to write as `xmi:id` (EMF neither escapes `<`/`&` there nor tolerates spaces in references).
  * An id with unsafe characters is written as `kuml~` plus its percent-encoding and decoded again on import;
- * ids made of `A-Z a-z 0-9 . _ : -` pass through unchanged.
+ * ids made of `A-Z a-z 0-9 . _ -` pass through unchanged. (`:` and `#` are encoded too: EMF does not resolve an IDREF
+ * such as `Car::engine` for a connector end role and reads `Person#1` as a fragment reference.)
  */
 internal object XmiIdCodec {
     private const val PREFIX = "kuml~"
-    private val safe = Regex("[A-Za-z0-9._:\\-#]+")
+    private val safe = Regex("[A-Za-z0-9._\\-]+")
 
     fun encode(id: String): String =
         if (safe.matches(id) && !id.startsWith(PREFIX)) {

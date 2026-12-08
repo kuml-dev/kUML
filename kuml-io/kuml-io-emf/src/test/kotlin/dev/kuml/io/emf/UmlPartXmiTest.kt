@@ -33,7 +33,11 @@ class UmlPartXmiTest :
                             id = "d",
                             name = "d",
                             type = DiagramType.COMPOSITE_STRUCTURE,
-                            elements = listOf(UmlClass(id = "G", name = "G", parts = listOf(part))),
+                            elements =
+                                listOf(
+                                    UmlClass(id = "G", name = "G", parts = listOf(part)),
+                                    UmlClass(id = "Sensor", name = "Sensor"),
+                                ),
                         ),
                     language = ModelingLanguage.UML,
                     level = ModelLevel.PIM,
@@ -44,7 +48,7 @@ class UmlPartXmiTest :
                     .convert(model)
                     .ownedTypes
                     .filterIsInstance<EmfClass>()
-                    .single()
+                    .first { it.name == "G" }
                     .ownedAttributes
                     .single()
             attribute.name shouldBe "s"

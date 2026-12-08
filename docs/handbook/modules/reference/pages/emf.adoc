@@ -23,10 +23,28 @@ kuml export model.kuml.kts --format xmi --output model.uml
 
 Writes a `uml:Model` root element in Eclipse UML2 XMI format. Supported elements:
 Class, Interface, Enumeration, Association, Generalization, InterfaceRealization,
-Dependency, template signature and template binding.
-Classes, interfaces, enumerations and associations carry their kUML id as `xmi:id`; an id with
-characters outside `A-Z a-z 0-9 . _ : - #` is written as `kuml~` plus its percent-encoding.
-An association is named only if the model names it.
+Dependency, template signature and template binding, generalization sets (with covering,
+disjointness and power type), the parts of a class with the connectors between them, and the
+instances, slots and links of an object diagram.
+Classes, interfaces, enumerations, associations, generalizations, generalization sets, parts,
+connectors and instances carry their kUML id as `xmi:id`; an id with characters outside
+`A-Z a-z 0-9 . _ -` is written as `kuml~` plus its percent-encoding (a `:` or `#` must be encoded:
+EMF does not resolve such an id in a reference). An association is named only if the model names it.
+
+A type name is resolved to a template parameter of the class, an exported classifier or a built-in
+primitive (`String`, `Integer`, `Boolean`, ...). A name that is none of these is not turned into a
+stub `PrimitiveType`: the type stays unset and the name is kept in an owned comment `kuml:type=<name>`,
+which the import reads back.
+
+An object diagram is written as `uml:InstanceSpecification` elements with one slot per value
+(`LiteralString`, `LiteralInteger`, `LiteralBoolean`, `LiteralNull` or `InstanceValue`). The classes the
+instances name are implied: one class per classifier name, its attributes taken from the slots. A link is an
+instance of an association (reused if the link names one, else implied from the two classes) with two slots
+whose values are the linked instances.
+
+Whatever the export cannot represent (for example comments or elements of sequence, state or use case
+diagrams) is counted and reported on standard error as `warning: ...`; the export no longer ends silently with an
+empty model. Library users read `XmiExporter.warnings`.
 
 === Import
 
@@ -41,11 +59,38 @@ The element id is the `xmi:id`, else the name, else `Name#n` for a repeated or m
 two classes with the same name stay distinct. Template signatures become `templateParameters`
 of the class and template bindings become bindings with their substitutions. Attributes keep
 `isDerived`. A relationship whose partner is missing in the file is skipped with a warning.
+Generalizations take their `xmi:id` as id, and generalization sets come back with their members.
+A composite attribute that is the role of a connector end becomes a part, the connector a `UmlConnector`,
+and the diagram a composite structure diagram; any other composite attribute stays an attribute. Instance
+specifications become instances (with their slots) and links; classes that only name the type of instances
+(no operations, generalizations or templates, every attribute filled by a slot) are not imported as classes,
+and the diagram becomes an object diagram. This is a lossy heuristic: a genuine data class of a foreign file
+that has only attributes, all filled by slots, and no association is dropped as well; the instances keep its name
+as `classifierName`.
+
+=== XMI dialect
+
+The file is the serialisation of Eclipse UML2 (`UMLPackage.eNS_URI`, namespace
+`http://www.eclipse.org/uml2/5.0.0/UML`): XMI 2.0 (`xmlns:xmi="http://www.omg.org/XMI"`), ASCII encoding, `xsi:type`
+for the element kind, `xmi:id` only on classifiers, associations, generalizations, generalization sets, parts,
+connectors and instance specifications, and path references (for example `//Box/ownedTemplateSignature/...`) to elements
+without an id, such as the parameter of a template. Papyrus and other Eclipse UML2 tools read it. The OMG
+namespace (`http://www.omg.org/spec/UML/20161101`, XMI 2.5.1, `xmi:idref`) is *not* written: that needs a serializer of
+its own, because Eclipse UML2 cannot produce it. Other tools were not checked against this file.
 
 === Limits
 
-* Not imported or exported: `redefinedProperty`, generalization sets and powertypes, template
-  parameter constraint and default on export, constructor connectors and OMG-conformant XMI.
+* Not imported or exported: `redefinedProperty`, the `sharedTarget` and label of a generalization set (a layout
+  matter, not part of the metamodel), the operation or property type of a template parameter, and OMG-conformant XMI.
+* A connector is exported only between parts of one class; ports, and connectors between ports, are left out (with a
+  warning).
+* An instance diagram imports its classes only through the instances; a classifier that has operations, generalizations
+  or an attribute no slot fills is imported as a class beside them. A literal is a `LiteralInteger` or `LiteralBoolean`
+  only if its type is an integer or Boolean type and its text is canonical, else a `LiteralString` with the text as is.
+* A kUML id that two exported elements share (for example an instance and its class) is made unique with a `#n` suffix,
+  so the import returns the changed id for one of them.
+* The script printer behind `kuml import --format xmi` writes class diagrams only: parts, connectors, instances, slots and
+  links are returned by `XmiImporter` (library), but not printed into the generated script.
 * `Visibility.UNSPECIFIED` returns as public; the diagram name is not exported.
 
 === Library API

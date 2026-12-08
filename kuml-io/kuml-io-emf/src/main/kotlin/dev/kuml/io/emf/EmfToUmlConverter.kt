@@ -12,15 +12,22 @@ import dev.kuml.uml.ParameterDirection
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlConnector
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlEnumerationLiteral
 import dev.kuml.uml.UmlGeneralization
+import dev.kuml.uml.UmlGeneralizationSet
+import dev.kuml.uml.UmlInstanceSpecification
+import dev.kuml.uml.UmlInstanceValue
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlInterfaceRealization
+import dev.kuml.uml.UmlLink
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlParameter
+import dev.kuml.uml.UmlPart
 import dev.kuml.uml.UmlProperty
+import dev.kuml.uml.UmlSlot
 import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateParameter
@@ -33,7 +40,10 @@ import org.eclipse.emf.ecore.EObject
 import org.eclipse.emf.ecore.util.EcoreUtil
 import org.eclipse.uml2.uml.Association
 import org.eclipse.uml2.uml.Dependency
+import org.eclipse.uml2.uml.Element
 import org.eclipse.uml2.uml.Enumeration
+import org.eclipse.uml2.uml.Generalization
+import org.eclipse.uml2.uml.InstanceSpecification
 import org.eclipse.uml2.uml.LiteralUnlimitedNatural
 import org.eclipse.uml2.uml.NamedElement
 import org.eclipse.uml2.uml.Operation
@@ -44,6 +54,8 @@ import org.eclipse.uml2.uml.Substitution
 import org.eclipse.uml2.uml.TemplateParameter
 import org.eclipse.uml2.uml.Type
 import org.eclipse.uml2.uml.VisibilityKind
+import java.util.Collections
+import java.util.IdentityHashMap
 import org.eclipse.uml2.uml.AggregationKind as EmfAggregationKind
 import org.eclipse.uml2.uml.Class as EmfClass
 import org.eclipse.uml2.uml.Interface as EmfInterface
@@ -58,6 +70,9 @@ import org.eclipse.uml2.uml.Model as EmfModel
  */
 public class EmfToUmlConverter {
     private var ids: ImportIds? = null
+
+    /** Composite attributes that are the role of a connector end: they are imported as parts, not as attributes (UML-0063). */
+    private var partProperties: MutableSet<Property> = Collections.newSetFromMap(IdentityHashMap())
 
     /** Unique id of an imported classifier or association (xmi:id, then name, then `Name#n`). */
     private fun idOf(element: EObject?): String {
@@ -80,6 +95,7 @@ public class EmfToUmlConverter {
             return convertModel(emfModel)
         } finally {
             ids = null
+            partProperties = Collections.newSetFromMap(IdentityHashMap())
         }
     }
 
@@ -88,14 +104,40 @@ public class EmfToUmlConverter {
         val elements = mutableListOf<KumlElement>()
         val classes = allElements.filterIsInstance<EmfClass>().filter { it.owner !is TemplateParameter }
 
+        partProperties.clear()
+        allElements
+            .filterIsInstance<org.eclipse.uml2.uml.Connector>()
+            .flatMap { it.ends }
+            .mapNotNull { it.role as? Property }
+            .filterTo(partProperties) { it.aggregation == EmfAggregationKind.COMPOSITE_LITERAL }
+
+        // Instances (UML-0064): the classifiers and associations only an instance needs are not diagram elements.
+        // An enumeration literal is an instance specification in UML2 and is imported with its enumeration.
+        val instanceSpecifications =
+            allElements.filterIsInstance<InstanceSpecification>().filterNot {
+                it is org.eclipse.uml2.uml.EnumerationLiteral
+            }
+        val slotFeatures = Collections.newSetFromMap(IdentityHashMap<EObject, Boolean>())
+        instanceSpecifications.forEach { spec -> spec.slots.forEach { slot -> slot.definingFeature?.let { slotFeatures.add(it) } } }
+        val instanceOnlyClasses =
+            instanceSpecifications
+                .flatMap { it.classifiers }
+                .filterIsInstance<EmfClass>()
+                .filter { isInstanceOnly(emfClass = it, slotFeatures = slotFeatures) }
+        val dropped = Collections.newSetFromMap(IdentityHashMap<EObject, Boolean>()).also { it.addAll(instanceOnlyClasses) }
+        allElements
+            .filterIsInstance<Association>()
+            .filter { explicitXmiId(it)?.startsWith(LINK_ASSOCIATION_PREFIX) == true }
+            .forEach { dropped.add(it) }
+
         // ── Classifier ──────────────────────────────────────────────────────────
-        classes.mapTo(elements) { convertClass(it) }
+        classes.filterNot { it in dropped }.mapTo(elements) { convertClass(it) }
         allElements.filterIsInstance<EmfInterface>().mapTo(elements) { convertInterface(it) }
         allElements.filterIsInstance<Enumeration>().mapTo(elements) { convertEnumeration(it) }
 
         // ── Relationships ───────────────────────────────────────────────────────
         // Association: owned by the package/model namespace
-        allElements.filterIsInstance<Association>().mapTo(elements) { convertAssociation(it) }
+        allElements.filterIsInstance<Association>().filterNot { it in dropped }.mapTo(elements) { convertAssociation(it) }
 
         // Generalization & InterfaceRealization: owned by the specific class,
         // not by the model namespace — traverse all Classes to extract them.
@@ -107,7 +149,8 @@ public class EmfToUmlConverter {
             while (!relationshipIds.add("$base#$n")) n++
             return "$base#$n"
         }
-        classes.forEach { emfClass ->
+        val generalizationIds = IdentityHashMap<Generalization, String>()
+        classes.filterNot { it in dropped }.forEach { emfClass ->
             val specificId = idOf(emfClass)
             emfClass.generalizations.forEach { gen ->
                 val general = gen.general
@@ -116,7 +159,9 @@ public class EmfToUmlConverter {
                     return@forEach
                 }
                 val generalId = typeIdOf(general)
-                elements.add(UmlGeneralization(id = uniqueId("$specificId-gen-$generalId"), specificId = specificId, generalId = generalId))
+                val genId = uniqueId(explicitXmiId(gen) ?: "$specificId-gen-$generalId")
+                generalizationIds[gen] = genId
+                elements.add(UmlGeneralization(id = genId, specificId = specificId, generalId = generalId))
             }
             emfClass.interfaceRealizations.forEach { real ->
                 val contract = real.contract
@@ -136,7 +181,34 @@ public class EmfToUmlConverter {
             emfClass.templateBindings.forEach { binding ->
                 convertTemplateBinding(binding = binding, bound = emfClass, uniqueId = ::uniqueId)?.let { elements.add(it) }
             }
+            convertConnectors(emfClass = emfClass, uniqueId = ::uniqueId)?.let { elements.addAll(it) }
         }
+
+        // Generalization sets (UML-0060): after the generalizations, whose ids they name.
+        allElements.filterIsInstance<org.eclipse.uml2.uml.GeneralizationSet>().forEachIndexed { number, set ->
+            elements.add(
+                UmlGeneralizationSet(
+                    id = uniqueId(explicitXmiId(set) ?: set.name?.takeIf { it.isNotBlank() } ?: "genset-${number + 1}"),
+                    name = set.name.orEmpty(),
+                    isCovering = set.isCovering,
+                    isDisjoint = set.isDisjoint,
+                    powertypeId = set.powertype?.takeIf { !it.eIsProxy() }?.let { typeIdOf(it) },
+                    generalizationIds =
+                        set.generalizations.mapNotNull { member ->
+                            generalizationIds[member].also {
+                                if (it ==
+                                    null
+                                ) {
+                                    logger.warn { "Generalization set '${set.name.orEmpty().take(MAX_LOG_ID)}': member not imported" }
+                                }
+                            }
+                        },
+                ),
+            )
+        }
+
+        val instanceElements = convertInstances(specifications = instanceSpecifications, uniqueId = ::uniqueId)
+        elements.addAll(instanceElements)
 
         // Substitution (UML-0017): owned by the substituting classifier.
         allElements.filterIsInstance<Substitution>().mapNotNullTo(elements) { convertSubstitution(it) }
@@ -148,11 +220,20 @@ public class EmfToUmlConverter {
             .filter { it !is org.eclipse.uml2.uml.InterfaceRealization && it !is Substitution }
             .mapTo(elements) { convertDependency(it) }
 
+        val type =
+            when {
+                elements.any { it is UmlClass && it.parts.isNotEmpty() } -> DiagramType.COMPOSITE_STRUCTURE
+                instanceElements.isNotEmpty() &&
+                    elements.none {
+                        it is UmlClass || it is UmlInterface || it is UmlEnumeration
+                    } -> DiagramType.OBJECT
+                else -> DiagramType.CLASS
+            }
         val diagram =
             KumlDiagram(
                 id = emfModel.name ?: "emf-import",
                 name = emfModel.name ?: "EMF Import",
-                type = DiagramType.CLASS,
+                type = type,
                 elements = elements,
             )
         return KumlModel(
@@ -172,9 +253,146 @@ public class EmfToUmlConverter {
             templateParameters = convertTemplateParameters(emfClass),
             isAbstract = emfClass.isAbstract,
             visibility = convertVisibility(emfClass.visibility),
-            attributes = emfClass.ownedAttributes.filterNot { it.isFullyCoveredByAssociationEnd() }.map { convertProperty(it) },
+            attributes =
+                emfClass.ownedAttributes
+                    .filterNot { it in partProperties || it.isFullyCoveredByAssociationEnd() }
+                    .map { convertProperty(it) },
             operations = emfClass.ownedOperations.map { convertOperation(it) },
+            parts = emfClass.ownedAttributes.filter { it in partProperties }.map { convertPart(property = it, owner = emfClass) },
         )
+
+    private fun partIdOf(property: Property): String = explicitXmiId(property) ?: "${idOf(property.owner)}::${property.name.orEmpty()}"
+
+    private fun convertPart(
+        property: Property,
+        owner: EmfClass,
+    ): UmlPart =
+        UmlPart(
+            id = partIdOf(property),
+            name = property.name.orEmpty(),
+            type = convertTypeRef(type = property.type, typed = property),
+            multiplicity = convertMultiplicity(property),
+        )
+
+    /** UML-0063: a connector of the class whose two ends are parts; any other is skipped with a warning. */
+    private fun convertConnectors(
+        emfClass: EmfClass,
+        uniqueId: (String) -> String,
+    ): List<UmlConnector>? {
+        if (emfClass.ownedConnectors.isEmpty()) return null
+        val classId = idOf(emfClass)
+        return emfClass.ownedConnectors.mapNotNull { connector ->
+            val roles = connector.ends.map { it.role as? Property }
+            if (roles.size != 2 || roles.any { it == null || it !in partProperties }) {
+                logger.warn { "Skipping connector of '${classId.take(MAX_LOG_ID)}': its ends are not both parts" }
+                return@mapNotNull null
+            }
+            UmlConnector(
+                id = uniqueId(explicitXmiId(connector) ?: "$classId-conn"),
+                end1Id = partIdOf(roles[0]!!),
+                end2Id = partIdOf(roles[1]!!),
+                name = connector.name?.takeIf { it.isNotBlank() },
+            )
+        }
+    }
+
+    /**
+     * `true` for a class an instance diagram needs only to name the type of its instances: no operations, generalization or
+     * template, and every attribute is the defining feature of a slot (what the export of an object diagram writes).
+     */
+    private fun isInstanceOnly(
+        emfClass: EmfClass,
+        slotFeatures: Set<EObject>,
+    ): Boolean =
+        emfClass.ownedOperations.isEmpty() &&
+            emfClass.generalizations.isEmpty() &&
+            emfClass.interfaceRealizations.isEmpty() &&
+            emfClass.ownedTemplateSignature == null &&
+            emfClass.templateBindings.isEmpty() &&
+            emfClass.ownedConnectors.isEmpty() &&
+            emfClass.ownedAttributes.all { it in slotFeatures && it.association == null }
+
+    // ── Instances (UML-0064) ───────────────────────────────────────────────────
+
+    private fun convertInstances(
+        specifications: List<InstanceSpecification>,
+        uniqueId: (String) -> String,
+    ): List<KumlElement> {
+        if (specifications.isEmpty()) return emptyList()
+        val byInstance = IdentityHashMap<InstanceSpecification, String>()
+        val (linkSpecs, plainSpecs) = specifications.partition { spec -> spec.classifiers.any { it is Association } }
+        plainSpecs.forEachIndexed { number, spec ->
+            byInstance[spec] = uniqueId(explicitXmiId(spec) ?: spec.name?.takeIf { it.isNotBlank() } ?: "instance-${number + 1}")
+        }
+        val result = mutableListOf<KumlElement>()
+        plainSpecs.forEach { spec ->
+            val classifier = spec.classifiers.firstOrNull()
+            result.add(
+                UmlInstanceSpecification(
+                    id = byInstance.getValue(spec),
+                    name = spec.name.orEmpty(),
+                    classifierId = typeIdOf(classifier),
+                    classifierName = classifier?.name.orEmpty(),
+                    slots = spec.slots.mapNotNull { convertSlot(slot = it, instances = byInstance) },
+                    specification = spec.specification?.let { instanceValueOf(value = it, instances = byInstance) },
+                ),
+            )
+        }
+        linkSpecs.forEachIndexed { number, spec ->
+            val ends =
+                spec.slots.mapNotNull { slot ->
+                    val target = (slot.values.firstOrNull() as? org.eclipse.uml2.uml.InstanceValue)?.instance
+                    val instanceId = target?.let { byInstance[it] } ?: return@mapNotNull null
+                    Triple(slot.definingFeature, instanceId, slot)
+                }
+            if (ends.size != 2) {
+                logger.warn { "Skipping link ${number + 1}: it has ${ends.size} end(s) that name an instance of this model" }
+                return@forEachIndexed
+            }
+            val association = spec.classifiers.filterIsInstance<Association>().first()
+            val associationId = explicitXmiId(association)?.takeIf { !it.startsWith(LINK_ASSOCIATION_PREFIX) } ?: ""
+            result.add(
+                UmlLink(
+                    id = uniqueId(explicitXmiId(spec) ?: "link-${number + 1}"),
+                    associationId = associationId,
+                    sourceInstanceId = ends[0].second,
+                    targetInstanceId = ends[1].second,
+                    sourceRoleName = ends[0].first?.name?.takeIf { it.isNotBlank() },
+                    targetRoleName = ends[1].first?.name?.takeIf { it.isNotBlank() },
+                    navigable = ends[1].first?.let { association.navigableOwnedEnds.contains(it) } ?: false,
+                ),
+            )
+        }
+        return result
+    }
+
+    private fun convertSlot(
+        slot: org.eclipse.uml2.uml.Slot,
+        instances: Map<InstanceSpecification, String>,
+    ): UmlSlot? {
+        val feature = slot.definingFeature as? Property
+        val value = slot.values.firstOrNull()?.let { instanceValueOf(value = it, instances = instances) } ?: return null
+        val featureName = feature?.name.orEmpty()
+        return UmlSlot(
+            definingFeatureId = feature?.let { explicitXmiId(it) ?: "${ownerIdOf(it.owner)}.$featureName" }.orEmpty(),
+            featureName = featureName,
+            value = value,
+            featureType = feature?.let { convertTypeRef(type = it.type, typed = it).name }?.takeIf { it.isNotEmpty() },
+        )
+    }
+
+    private fun instanceValueOf(
+        value: org.eclipse.uml2.uml.ValueSpecification,
+        instances: Map<InstanceSpecification, String>,
+    ): UmlInstanceValue? =
+        when (value) {
+            is org.eclipse.uml2.uml.LiteralNull -> UmlInstanceValue.Null
+            is org.eclipse.uml2.uml.LiteralInteger -> UmlInstanceValue.Literal(value.value.toString())
+            is org.eclipse.uml2.uml.LiteralBoolean -> UmlInstanceValue.Literal(value.isValue.toString())
+            is org.eclipse.uml2.uml.LiteralString -> UmlInstanceValue.Literal(value.value.orEmpty())
+            is org.eclipse.uml2.uml.InstanceValue -> value.instance?.let { instances[it] }?.let { UmlInstanceValue.InstanceRef(it) }
+            else -> value.stringValue()?.let { UmlInstanceValue.Literal(it) }
+        }
 
     public fun convertInterface(emfInterface: EmfInterface): UmlInterface =
         UmlInterface(
@@ -229,7 +447,7 @@ public class EmfToUmlConverter {
             id = "${ownerIdOf(emfProp.owner)}.${emfProp.name ?: "?"}",
             name = emfProp.name ?: "unnamed",
             visibility = convertVisibility(emfProp.visibility),
-            type = convertTypeRef(emfProp.type),
+            type = convertTypeRef(type = emfProp.type, typed = emfProp),
             multiplicity = convertMultiplicity(emfProp),
             defaultValue = emfProp.default?.takeIf { it.isNotBlank() },
             isStatic = emfProp.isStatic,
@@ -250,7 +468,7 @@ public class EmfToUmlConverter {
             emfOp.ownedParameters
                 .filter { it.direction != ParameterDirectionKind.RETURN_LITERAL }
                 .map { convertParameter(it) }
-        val returnType = returnParam?.let { convertTypeRef(it.type) }
+        val returnType = returnParam?.let { convertTypeRef(type = it.type, typed = it) }
         return UmlOperation(
             id = "${ownerIdOf(emfOp.owner)}.${emfOp.name ?: "?"}",
             name = emfOp.name ?: "unnamed",
@@ -266,7 +484,7 @@ public class EmfToUmlConverter {
         UmlParameter(
             id = "${emfParam.operation?.name ?: "?"}.${emfParam.name ?: "?"}",
             name = emfParam.name ?: "unnamed",
-            type = convertTypeRef(emfParam.type),
+            type = convertTypeRef(type = emfParam.type, typed = emfParam),
             direction = convertDirection(emfParam.direction),
             defaultValue = emfParam.default?.takeIf { it.isNotBlank() },
         )
@@ -372,7 +590,21 @@ public class EmfToUmlConverter {
             else -> Visibility.PUBLIC
         }
 
-    private fun convertTypeRef(type: Type?): UmlTypeRef = UmlTypeRef(name = type?.name ?: "")
+    /** The type's name; for an unset type the name the export kept as a comment (UML-0062), else empty. */
+    private fun convertTypeRef(
+        type: Type?,
+        typed: Element? = null,
+    ): UmlTypeRef {
+        if (type != null) return UmlTypeRef(name = type.name ?: "")
+        val kept =
+            typed
+                ?.ownedComments
+                ?.firstNotNullOfOrNull { comment -> comment.body?.takeIf { it.startsWith(TYPE_COMMENT_PREFIX) } }
+                ?.removePrefix(TYPE_COMMENT_PREFIX)
+                ?.trim()
+                ?.take(MAX_TYPE_NAME)
+        return UmlTypeRef(name = kept.orEmpty())
+    }
 
     private fun convertMultiplicity(elem: org.eclipse.uml2.uml.MultiplicityElement): Multiplicity {
         val lowerSymbol = symbolOf(elem.lowerValue)
@@ -417,3 +649,4 @@ public class EmfToUmlConverter {
 
 private val logger = KotlinLogging.logger {}
 private const val MAX_LOG_ID = 80
+private const val MAX_TYPE_NAME = 200
