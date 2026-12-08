@@ -52,6 +52,11 @@ Options:
   SysML 2 (not the package diagram), BPMN process and collaboration diagrams, Blueprint and ERM in Martin notation. Earlier versions
   honoured it for UML and Blueprint only. ERM in Bachman, Chen or IDEF1X notation (including via `--notation`), BPMN choreography and
   conversation diagrams have no LaTeX output.
+* `--latex-frame` — draw the diagram frame with its name tab (`class: Name`, `object: Name`) around the TikZ picture, as
+  the SVG output does (only with `--format latex`). It applies to UML class and object diagrams and is off by default so that
+  snippets stay embeddable; other diagram types ignore it. The LaTeX output also draws the parts of a class, links of object
+  diagrams as bare lines with their role names, and instances with the underlined header `name : Classifier`. Known limits:
+  a part label wider than its box overflows it, parts in a row are stacked, slots are not drawn.
 * `--notation martin|bachman|chen|idef1x` — ERM notation override (ERM diagrams only).
 * `--watermark` — opt-in visible "Powered by kUML" label in the bottom-right corner; the
   canvas grows downward so it structurally cannot overlap diagram content (added in v0.38.0).

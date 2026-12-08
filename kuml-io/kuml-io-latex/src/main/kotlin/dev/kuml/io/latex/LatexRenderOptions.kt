@@ -31,12 +31,15 @@ package dev.kuml.io.latex
  * @property sharedPreamble If true, the snippet is meant for a document that `\input`s
  *   [KumlLatexRenderer.sharedPreamble]: the `kuml-*` `\tikzset` block is left out. Mutually exclusive with
  *   [standalone].
+ * @property frame If true, UML class and object diagrams get the diagram frame with its name tab (`class: Name`), as
+ *   in the SVG output (UML-0070). Off by default so that snippets stay embeddable; other diagram types ignore it.
  */
 public data class LatexRenderOptions(
     val standalone: Boolean = false,
     val scale: Double = 1.0,
     val indent: String = "  ",
     val sharedPreamble: Boolean = false,
+    val frame: Boolean = false,
 ) {
     init {
         require(!(standalone && sharedPreamble)) { "standalone and sharedPreamble are mutually exclusive" }

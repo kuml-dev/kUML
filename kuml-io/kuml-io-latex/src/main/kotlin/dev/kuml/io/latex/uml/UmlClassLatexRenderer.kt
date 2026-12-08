@@ -7,13 +7,17 @@ import dev.kuml.io.latex.stripControl
 import dev.kuml.io.latex.tikzId
 import dev.kuml.layout.NodeId
 import dev.kuml.layout.NodeLayout
+import dev.kuml.layout.bridge.UmlContentSizeProvider
 import dev.kuml.layout.bridge.UmlTemplateGeometry
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlEnumeration
+import dev.kuml.uml.UmlInstanceSpecification
 import dev.kuml.uml.UmlInterface
+import dev.kuml.uml.UmlPart
 import dev.kuml.uml.displayLine
 import dev.kuml.uml.displayText
+import dev.kuml.uml.partLabel
 
 /**
  * Emits the TikZ source for a single UML classifier — the three-compartment
@@ -87,6 +91,37 @@ internal object UmlClassLatexRenderer {
         }
     }
 
+    /**
+     * UML-0073: an instance specification is a box with the underlined header `name : Classifier`, `: Classifier` when
+     * anonymous and `name` alone without a classifier name. Slots are not drawn (known limit).
+     */
+    fun renderInstance(
+        instance: UmlInstanceSpecification,
+        nodeId: NodeId,
+        layout: NodeLayout,
+        options: LatexRenderOptions,
+        out: StringBuilder,
+    ) {
+        val (x, y) = topLeft(layout)
+        val w = layout.bounds.size.width
+        val h = layout.bounds.size.height
+        val header =
+            when {
+                instance.classifierName.isBlank() -> instance.name
+                instance.name.isEmpty() -> ": ${instance.classifierName}"
+                else -> "${instance.name} : ${instance.classifierName}"
+            }
+        out.appendLine(
+            "${options.indent}\\node[kuml-class, anchor=north west, " +
+                "minimum width=${fmtCoord(w)}pt, minimum height=${fmtCoord(h)}pt] " +
+                "(${tikzId(nodeId)}) at (${fmtCoord(x)}pt, ${fmtCoord(-y)}pt) {};",
+        )
+        out.appendLine(
+            "${options.indent}\\node[kuml-classname] at (${tikzId(nodeId)}.center) " +
+                "{\\underline{${escapeLatex(stripControl(header))}}};",
+        )
+    }
+
     private fun renderClass(
         cls: UmlClass,
         nodeId: NodeId,
@@ -111,6 +146,7 @@ internal object UmlClassLatexRenderer {
             operations = ops.map { it.displayLine(showVisibility = showVisibility) },
             showAttributesCompartment = hasAttrs,
             showOperationsCompartment = hasOps,
+            parts = cls.parts,
         )
         if (cls.templateParameters.isNotEmpty()) {
             appendTemplateBox(cls = cls, nodeId = nodeId, options = options, out = out)
@@ -196,6 +232,7 @@ internal object UmlClassLatexRenderer {
         operations: List<String>,
         showAttributesCompartment: Boolean,
         showOperationsCompartment: Boolean,
+        parts: List<UmlPart> = emptyList(),
     ) {
         val (x, y) = topLeft(layout)
         val w = layout.bounds.size.width
@@ -218,7 +255,11 @@ internal object UmlClassLatexRenderer {
         if (showAttributesCompartment) compartments += ATTR_RATIO
         if (showOperationsCompartment) compartments += OP_RATIO
         val total = compartments.sum()
-        val heights = compartments.map { h * (it / total) }
+        // UML-0069: the parts compartment sits at the bottom of the box with the measures the layout reserved for it
+        // (the size provider's PART_* constants); the other compartments share what is left. The box is never grown.
+        val partsH = if (parts.isEmpty()) 0f else partsCompartmentHeight(parts.size)
+        val bodyH = if (parts.isEmpty()) h else maxOf(h - partsH, MIN_BODY_H_WITH_PARTS)
+        val heights = compartments.map { bodyH * (it / total) }
 
         // Track running top-y in TikZ coords (y points DOWN in layout, so we
         // subtract going down the box).
@@ -250,6 +291,42 @@ internal object UmlClassLatexRenderer {
             appendDivider(out = out, options = options, x = x, y = cursorY, w = w)
             val ch = heights[heightIdx]
             appendCompartmentText(out = out, options = options, x = x, yTop = cursorY, w = w, h = ch, lines = operations)
+        }
+        if (parts.isNotEmpty()) {
+            appendParts(out = out, options = options, x = x, yDivider = y + h - partsH, w = w, parts = parts)
+        }
+    }
+
+    /** Height of the parts compartment for [count] parts, as reserved by the layout's size provider. */
+    internal fun partsCompartmentHeight(count: Int): Float =
+        UmlContentSizeProvider.PART_TOP_GAP + count * UmlContentSizeProvider.PART_H +
+            (count - 1) * UmlContentSizeProvider.PART_GAP + UmlContentSizeProvider.PART_BOTTOM_PAD
+
+    /**
+     * UML-0069: the divider and one box per part, stacked. Each box is as wide as the class minus the side padding and
+     * carries `name : Type [multiplicity]` (the label shared with the SVG renderer). Known limits: a label wider than
+     * the box overflows it, row layouts and the connectors between parts are not drawn.
+     */
+    private fun appendParts(
+        out: StringBuilder,
+        options: LatexRenderOptions,
+        x: Float,
+        yDivider: Float,
+        w: Float,
+        parts: List<UmlPart>,
+    ) {
+        appendDivider(out = out, options = options, x = x, y = yDivider, w = w)
+        val boxW = maxOf(w - 2 * UmlContentSizeProvider.PART_SIDE_PAD, 0f)
+        var top = yDivider + UmlContentSizeProvider.PART_TOP_GAP
+        for (part in parts) {
+            out.appendLine(
+                "${options.indent}\\node[draw, line width=0.6pt, anchor=north west, inner sep=0pt, " +
+                    "minimum width=${fmtCoord(boxW)}pt, minimum height=${fmtCoord(UmlContentSizeProvider.PART_H)}pt, " +
+                    "font=\\sffamily\\footnotesize] " +
+                    "at (${fmtCoord(x + UmlContentSizeProvider.PART_SIDE_PAD)}pt, ${fmtCoord(-top)}pt) " +
+                    "{${escapeLatex(stripControl(partLabel(part)))}};",
+            )
+            top += UmlContentSizeProvider.PART_H + UmlContentSizeProvider.PART_GAP
         }
     }
 
@@ -337,6 +414,7 @@ internal object UmlClassLatexRenderer {
         return layout.bounds.origin.x to layout.bounds.origin.y
     }
 
+    private const val MIN_BODY_H_WITH_PARTS: Float = 30f
     private const val INNER_PAD: Float = 6f
     private const val HEADER_RATIO: Float = 1.0f
     private const val ATTR_RATIO: Float = 1.0f

@@ -83,6 +83,14 @@ internal class RenderCommand : CliktCommand(name = "render") {
                 "instead of a bare tikzpicture snippet. Only valid with --format=latex.",
     ).flag()
 
+    private val latexFrame by option(
+        "--latex-frame",
+        help =
+            "Draw the diagram frame with its name tab (\"class: Name\") around the TikZ picture, as the SVG output " +
+                "does. Only valid with --format=latex; applies to UML class and object diagrams, other diagrams are " +
+                "left unchanged.",
+    ).flag()
+
     private val notation by option(
         "--notation",
         help =
@@ -155,6 +163,9 @@ internal class RenderCommand : CliktCommand(name = "render") {
             if (latexStandalone && resolvedFormat != "latex" && resolvedFormat != "tex") {
                 throw UsageError("--latex-standalone is only valid with --format=latex (current format: $resolvedFormat)")
             }
+            if (latexFrame && resolvedFormat != "latex" && resolvedFormat != "tex") {
+                throw UsageError("--latex-frame is only valid with --format=latex (current format: $resolvedFormat)")
+            }
             val resolvedOutput = output ?: FormatResolver.defaultOutput(input = input, format = resolvedFormat)
             val config: KumlConfig = ConfigLoader.load(configFile)
             val layoutOverride = layoutEngine.takeUnless { it == "auto" }
@@ -167,6 +178,7 @@ internal class RenderCommand : CliktCommand(name = "render") {
                 config = config,
                 layoutEngineOverride = layoutOverride,
                 latexStandalone = latexStandalone,
+                latexFrame = latexFrame,
                 animated = animated,
                 traceFile = traceFile,
                 speed = speed,

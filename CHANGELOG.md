@@ -6,6 +6,19 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 20: remaining LaTeX findings (UML-0069, UML-0070, UML-0071, UML-0073)
+
+- Fix (UML-0069): the LaTeX/TikZ output of a class draws its parts: a divider at the bottom compartment and one box per part, stacked, labelled `name : Type [multiplicity]` (the label of the SVG output; the default multiplicity and an empty name are left out). The measures are those the layout already reserves (`UmlContentSizeProvider.PART_*`), so a class with parts fits as in SVG. A class without parts produces the same TikZ as before.
+- Feature (UML-0070): new option `--latex-frame` (`LatexRenderOptions.frame`, default off, so snippets stay embeddable) draws the diagram frame around a UML class or object diagram: a sharp-cornered rectangle with a 16 pt margin around nodes, groups and all points of every edge, and the name tab (a pentagon with the lower right corner cut) at the top left corner inside the frame. The heading is the one of the SVG output (`class: Name`, `object: Name`). The text is LaTeX-escaped.
+- Fix (UML-0071, partly): polylines of edges are cleaned before drawing (`normalizePolyline`): points closer than 0.5 pt to their predecessor and collinear inner points are dropped. A route that is straight afterwards is drawn as a plain `--` without `rounded corners`; otherwise the corner radius is limited to half the shortest segment and to the room left behind the tip on the first and last segment, so `rounded corners` can no longer bend the line or distort the arrowhead. The golden files of the no-notes tests changed for that reason (a collinear middle point of an edge disappeared).
+- Not reproducible (UML-0071): the finding's picture, an S-bend and swirled head in a plain two-class association with an owned end, did not occur with the current renderer: a straight route is drawn as a straight line with the open head and the dot, and role and multiplicity already stand on opposite sides of the line, past the tip (`end length + 3 pt` from the end point, different anchors). The bend needs a polyline with a duplicated or collinear point, which the layouts used here did not produce; the normalisation above removes that cause. Placement of the end labels was therefore left as it is. Unlike the SVG output, LaTeX puts the role above and the multiplicity below a horizontal line.
+- Fix (UML-0073): a link of an object diagram is drawn with the new style `kuml-edge-link`, a bare solid line (a navigable link gets the open head at its target, as in SVG), and shows its role names `sourceRoleName` and `targetRoleName` near the ends, placed like those of an association. An instance is drawn with the underlined header `name : Classifier` (`: Classifier` for an anonymous instance, `name` alone without a classifier name). All texts are LaTeX-escaped.
+- Behaviour change: the `\tikzset` block of every snippet and standalone document has one more style (`kuml-edge-link`). A navigable object link now has an arrowhead in LaTeX.
+- Limits:
+  - The frame is drawn for UML class and object diagrams only; other diagram types ignore `--latex-frame`.
+  - The layout is not changed: a part label wider than the box overflows it, and the box of a class is never grown. Parts in a row (`partsLayout(ROW)`) are stacked and the connectors between parts are not drawn.
+  - Slots of an instance are still not drawn in LaTeX; the tab width is estimated (6.6 pt per character).
+
 ### UML conformance wave 19: generalization sets and substitution in LaTeX (UML-0068, UML-0072)
 
 - Fix (UML-0068): the LaTeX/TikZ output of a class diagram now shows generalization sets: the dashed line across the members (`kuml-genset-crossline`), the shared triangle of a set with `sharedTarget` (members then use `kuml-generalization-notip`), and the labels (constraint, name, power type, own labels of generalizations, also outside a set). Per-arrow and first-arrow styles work as in SVG. Texts are LaTeX-escaped.
@@ -99,7 +112,7 @@ All notable changes to this project are documented here. Format follows
 - Limits:
   - ~~The own name of a bound class is not drawn in the bound-name style.~~ Fixed by UML-0037 below.
   - Bindings with their own `id` keep the direction of the model (only `bind::` IDs are turned).
-  - A row of parts does not wrap; LaTeX draws no parts; XMI does not export `parameterType`; the script interpreter supports none of the new options.
+  - A row of parts does not wrap; ~~LaTeX draws no parts;~~ (fixed by UML-0069 in wave 20) XMI does not export `parameterType`; the script interpreter supports none of the new options.
   - Names of brackets sit under their line and can touch a nested bracket.
 
 ### UML conformance: generalization set drawing (UML-0028 to UML-0031)
@@ -209,7 +222,7 @@ All notable changes to this project are documented here. Format follows
 - `KUML-UML-W001` now also reports an instance value that refers to no instance of the diagram.
 - Diagrams that use neither look the same as before; JSON without the new fields loads unchanged.
 - API: `UmlInstanceSpecification`, `UmlLink` and `ObjectDiagramBuilder.link` have a new last parameter with a default (source compatible, not binary compatible).
-- Not covered: LaTeX/TikZ shows only the instance name (no value, no arrowhead); XMI, code generators and the script interpreter ignore the new fields; the runtime widget keeps fixed box sizes, so a long value can overflow; a very long role name on a very short link can reach into the box at the other end.
+- Not covered: LaTeX/TikZ shows only the instance name (no value) ~~and no arrowhead~~ (instance header and link fixed by UML-0073 in wave 20); XMI, code generators and the script interpreter ignore the new fields; the runtime widget keeps fixed box sizes, so a long value can overflow; a very long role name on a very short link can reach into the box at the other end.
 - Docs: the handbook example for object diagrams used calls that do not exist; it is replaced by examples that render.
 
 ### UML conformance: generalization sets and per-set arrowheads (UML-0001, UML-0002)

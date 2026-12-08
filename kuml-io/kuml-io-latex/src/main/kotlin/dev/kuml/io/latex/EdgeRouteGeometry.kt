@@ -46,3 +46,50 @@ internal fun midOfPolyline(
     val b = allPoints[mid]
     return (a.x + b.x) / 2f to (a.y + b.y) / 2f
 }
+
+/**
+ * Cleans a polyline for TikZ (UML-0071): drops points that lie closer than [dupTolPt] to their predecessor and inner
+ * points that are collinear with their neighbours (their distance to the line through the neighbours is below
+ * [collinearTolPt]). The first and the last point always stay. With `rounded corners` TikZ would otherwise bend the
+ * path at every such needless corner and distort the arrow tip.
+ */
+internal fun normalizePolyline(
+    pts: List<Point>,
+    dupTolPt: Float = 0.5f,
+    collinearTolPt: Float = 0.5f,
+): List<Point> {
+    if (pts.size < 3) return pts
+    val last = pts.last()
+    val noDup = ArrayList<Point>(pts.size)
+    noDup += pts.first()
+    for (i in 1 until pts.size - 1) {
+        if (distanceBetween(a = noDup.last(), b = pts[i]) >= dupTolPt) noDup += pts[i]
+    }
+    // The end point stays; an inner point that sits on top of it is the one to go.
+    while (noDup.size > 1 && distanceBetween(a = noDup.last(), b = last) < dupTolPt) noDup.removeAt(noDup.size - 1)
+    noDup += last
+    val out = ArrayList<Point>(noDup.size)
+    for (p in noDup) {
+        while (out.size >= 2 && distanceToLine(p = out.last(), a = out[out.size - 2], b = p) < collinearTolPt) {
+            out.removeAt(out.size - 1)
+        }
+        out += p
+    }
+    return out
+}
+
+private fun distanceBetween(
+    a: Point,
+    b: Point,
+): Float = kotlin.math.hypot(b.x - a.x, b.y - a.y)
+
+/** Distance of [p] from the line through [a] and [b]; the distance to [a] when both coincide. */
+private fun distanceToLine(
+    p: Point,
+    a: Point,
+    b: Point,
+): Float {
+    val len = distanceBetween(a = a, b = b)
+    if (len < 1e-6f) return distanceBetween(a = p, b = a)
+    return kotlin.math.abs((b.x - a.x) * (a.y - p.y) - (a.x - p.x) * (b.y - a.y)) / len
+}

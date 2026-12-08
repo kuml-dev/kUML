@@ -97,6 +97,12 @@ internal data class UmlEdgeLabels(
                         name = null,
                         ends = emptyList(),
                     )
+                // UML-0073: a link of an object diagram carries only its two role names.
+                is dev.kuml.uml.UmlLink ->
+                    UmlEdgeLabels(
+                        sourceRole = relationship.sourceRoleName?.takeIf { it.isNotBlank() },
+                        targetRole = relationship.targetRoleName?.takeIf { it.isNotBlank() },
+                    )
                 is UmlInclude -> UmlEdgeLabels(stereotypes = listOf("include"))
                 is UmlExtend -> UmlEdgeLabels(stereotypes = listOf("extend"))
                 is UmlTemplateBinding -> UmlEdgeLabels(stereotypes = listOf("bind"), name = relationship.labelLines().getOrNull(1))

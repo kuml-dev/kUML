@@ -31,6 +31,7 @@ import dev.kuml.io.latex.note.NoteTikzSpec
 import dev.kuml.io.latex.sysml2.Sysml2DefLatexRenderer
 import dev.kuml.io.latex.sysml2.edge.Sysml2EdgeLatexRenderer
 import dev.kuml.io.latex.uml.UmlClassLatexRenderer
+import dev.kuml.io.latex.uml.UmlDiagramFrameLatex
 import dev.kuml.io.latex.uml.UmlEdgeLabelLatexRenderer
 import dev.kuml.io.latex.uml.UmlEdgeLabels
 import dev.kuml.io.latex.uml.UmlEdgeLatexRenderer
@@ -284,6 +285,8 @@ public object KumlLatexRenderer {
 
             appendPictureOpen(options.scale)
             appendPictureStyles(options)
+            // UML-0070: first, so that the frame lies under all content.
+            UmlDiagramFrameLatex.append(diagram = diagram, layoutResult = layoutResult, options = options, out = this)
 
             val umlNotes = diagram.elements.filterIsInstance<UmlComment>().filter { NodeId(it.id) in layoutResult.nodes }
             if (umlNotes.isNotEmpty() || extraNotes.isNotEmpty()) {
@@ -555,6 +558,14 @@ public object KumlLatexRenderer {
                     options = options,
                     out = this,
                     showVisibility = showVisibility,
+                )
+            is dev.kuml.uml.UmlInstanceSpecification ->
+                UmlClassLatexRenderer.renderInstance(
+                    instance = element,
+                    nodeId = nodeId,
+                    layout = nodeLayout,
+                    options = options,
+                    out = this,
                 )
             is UmlNamedElement ->
                 UmlClassLatexRenderer.renderFallback(
@@ -1119,13 +1130,29 @@ public object KumlLatexRenderer {
                     arrowOverride = "-{${UmlEdgeLatexRenderer.OPEN_HEAD}}"
                     UmlEdgeLatexRenderer.Style.DEPENDENCY
                 }
+                is dev.kuml.uml.UmlLink -> {
+                    // UML-0073: no tip unless the link is navigable (then the open head at the target, as in the SVG).
+                    if (relationship.navigable) {
+                        arrowOverride = "-{${UmlEdgeLatexRenderer.OPEN_HEAD}}"
+                        targetEnd = UmlEdgeLatexRenderer.UmlLineEnd.OPEN_HEAD
+                    }
+                    UmlEdgeLatexRenderer.Style.LINK
+                }
                 is UmlConnector, is UmlCommunicationPath -> {
                     arrowOverride = "-"
                     UmlEdgeLatexRenderer.Style.PLAIN
                 }
                 else -> UmlEdgeLatexRenderer.Style.PLAIN
             }
-        UmlEdgeLatexRenderer.render(route = route, style = style, options = options, out = this, arrowOverride = arrowOverride)
+        UmlEdgeLatexRenderer.render(
+            route = route,
+            style = style,
+            options = options,
+            out = this,
+            arrowOverride = arrowOverride,
+            startMarkLenPt = UmlEdgeLatexRenderer.endLength(end = sourceEnd, owned = sourceOwned),
+            endMarkLenPt = UmlEdgeLatexRenderer.endLength(end = targetEnd, owned = targetOwned),
+        )
         UmlEdgeLabelLatexRenderer.render(
             labels = UmlEdgeLabels.of(relationship),
             route = route,
@@ -1273,6 +1300,7 @@ public object KumlLatexRenderer {
         appendLine("$indent  kuml-realization/.style={draw=black, line width=0.6pt, dashed, -{Triangle[length=3mm, open]}},")
         appendLine("$indent  kuml-dependency/.style={draw=black, line width=0.5pt, dashed, -{Stealth[length=2mm]}},")
         appendLine("$indent  kuml-substitution/.style={draw=black, line width=0.5pt, dashed, -{${UmlEdgeLatexRenderer.OPEN_HEAD}}},")
+        appendLine("$indent  kuml-edge-link/.style={draw=black, line width=0.6pt},")
         appendLine("$indent  kuml-edge-plain/.style={draw=black, line width=0.6pt, -{Stealth[length=2.2mm]}},")
         appendLine("$indent  kuml-edge-bidi/.style={draw=black, line width=0.6pt, {Stealth[length=2.2mm]}-{Stealth[length=2.2mm]}},")
         // V2.0.13 — SysML 2 edge styles for UC / REQ / STM / ACT / PAR

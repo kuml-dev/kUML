@@ -332,7 +332,7 @@ class KumlLatexRendererTest :
                 )
 
             val tex = KumlLatexRenderer.toLatex(diagram = diagram, layoutResult = layout)
-            tex shouldContain "\\draw[kuml-generalization, rounded corners=4.000pt]"
+            tex shouldContain "\\draw[kuml-generalization]"
             // Hollow triangle (open Triangle) comes from the picture-level style block.
             tex shouldContain "Triangle[length=3mm, open]"
 
@@ -453,7 +453,9 @@ class KumlLatexRendererTest :
             }
 
             tex(navigable = true) shouldContain "first"
-            tex(navigable = true) shouldBe tex(navigable = false)
+            // UML-0073: a navigable link has the open head at its target, a plain link none.
+            tex(navigable = true) shouldContain "\\draw[kuml-edge-link, -{Straight Barb"
+            tex(navigable = false) shouldContain "\\draw[kuml-edge-link]"
         }
 
         // UML-0033: LaTeX draws no slots, so a slot type does not appear either.

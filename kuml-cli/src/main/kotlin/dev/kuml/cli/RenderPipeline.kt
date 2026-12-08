@@ -221,6 +221,8 @@ internal object RenderPipeline {
      * @param latexSharedPreamble When `true` and format is `"latex"`, emit a snippet that relies on a shared
      *   preamble file (see [KumlLatexRenderer.sharedPreamble]) instead of embedding the `kuml-*` styles.
      *   Mutually exclusive with [latexStandalone].
+     * @param latexFrame When `true` and format is `"latex"`, draw the diagram frame with its name tab around UML class
+     *   and object diagrams (UML-0070). Off by default.
      * @param animated When `true` and format is `"svg"`, inject SMIL animations (V3.1.31).
      * @param traceFile Optional path to a `kuml.trace.v1` JSON file for trace-driven animation.
      *   When `null` and [animated] is `true`, a demo animation sequence is synthesised.
@@ -248,8 +250,9 @@ internal object RenderPipeline {
         extractedSink: ((ExtractedDiagram) -> Unit)? = null,
         latexSharedPreamble: Boolean = false,
         notePrefixKinds: dev.kuml.core.model.note.NotePrefixKinds = dev.kuml.core.model.note.NotePrefixKinds.EMPTY,
+        latexFrame: Boolean = false,
     ): RenderOutcome {
-        val latex = LatexRenderOptions(standalone = latexStandalone, sharedPreamble = latexSharedPreamble)
+        val latex = LatexRenderOptions(standalone = latexStandalone, sharedPreamble = latexSharedPreamble, frame = latexFrame)
         // 1. Evaluate script
         val evalResult = KumlScriptHost.eval(file = input)
 

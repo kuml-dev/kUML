@@ -2,6 +2,7 @@ package dev.kuml.io.latex.uml
 
 import dev.kuml.io.latex.LatexRenderOptions
 import dev.kuml.io.latex.fmtCoord
+import dev.kuml.io.latex.normalizePolyline
 import dev.kuml.layout.EdgeRoute
 import dev.kuml.layout.Point
 import dev.kuml.uml.AggregationKind
@@ -38,6 +39,9 @@ internal object UmlEdgeLatexRenderer {
         /** Substitution (UML-0072): dashed with the open arrowhead, as in the SVG output. */
         SUBSTITUTION("kuml-substitution"),
         PLAIN("kuml-edge-plain"),
+
+        /** A link of an object diagram (UML-0073): a bare solid line, as in the SVG output. */
+        LINK("kuml-edge-link"),
         BIDIRECTIONAL("kuml-edge-bidi"),
 
         /** Anchor line of a note; the style is defined in the note `\tikzset` block only. */
@@ -170,6 +174,8 @@ internal object UmlEdgeLatexRenderer {
         options: LatexRenderOptions,
         out: StringBuilder,
         arrowOverride: String? = null,
+        startMarkLenPt: Float = 0f,
+        endMarkLenPt: Float = 0f,
     ) {
         val styleAttr = if (arrowOverride == null) style.tikzStyle else "${style.tikzStyle}, $arrowOverride"
         when (route) {
@@ -180,6 +186,8 @@ internal object UmlEdgeLatexRenderer {
                     target = route.target,
                     waypoints = route.waypoints,
                     cornerRadiusPx = route.cornerRadiusPx,
+                    startMarkLenPt = startMarkLenPt,
+                    endMarkLenPt = endMarkLenPt,
                     styleAttr = styleAttr,
                     options = options,
                     out = out,
@@ -190,6 +198,8 @@ internal object UmlEdgeLatexRenderer {
                     target = route.target,
                     waypoints = route.waypoints,
                     cornerRadiusPx = route.cornerRadiusPx,
+                    startMarkLenPt = startMarkLenPt,
+                    endMarkLenPt = endMarkLenPt,
                     styleAttr = styleAttr,
                     options = options,
                     out = out,
@@ -214,22 +224,46 @@ internal object UmlEdgeLatexRenderer {
         target: Point,
         waypoints: List<Point>,
         cornerRadiusPx: Float,
+        startMarkLenPt: Float,
+        endMarkLenPt: Float,
         styleAttr: String,
         options: LatexRenderOptions,
         out: StringBuilder,
     ) {
-        val cornerOpt = if (cornerRadiusPx > 0f) ", rounded corners=${fmtCoord(cornerRadiusPx)}pt" else ""
-        val segments =
-            buildString {
-                append(pt(source))
-                for (w in waypoints) {
-                    append(" -- ")
-                    append(pt(w))
-                }
-                append(" -- ")
-                append(pt(target))
-            }
+        // UML-0071: duplicate and collinear points are removed; without them `rounded corners` bends the line and the tip.
+        val pts = normalizePolyline(pts = listOf(source) + waypoints + target)
+        if (pts.size <= 2) {
+            renderDirect(
+                route = EdgeRoute.Direct(source = pts.first(), target = pts.last()),
+                styleAttr = styleAttr,
+                options = options,
+                out = out,
+            )
+            return
+        }
+        val radius =
+            effectiveCornerRadius(pts = pts, requested = cornerRadiusPx, startMarkLenPt = startMarkLenPt, endMarkLenPt = endMarkLenPt)
+        val cornerOpt = if (radius > 0f) ", rounded corners=${fmtCoord(radius)}pt" else ""
+        val segments = pts.joinToString(separator = " -- ") { pt(it) }
         out.appendLine("${options.indent}\\draw[$styleAttr$cornerOpt] $segments;")
+    }
+
+    /**
+     * The corner radius, limited so that the rounding never eats into a tip: at most half the shortest segment, and on
+     * the first and last segment at most what is left behind the tip (minus 1 pt). Zero or less means no rounding.
+     */
+    internal fun effectiveCornerRadius(
+        pts: List<Point>,
+        requested: Float,
+        startMarkLenPt: Float,
+        endMarkLenPt: Float,
+    ): Float {
+        if (requested <= 0f || pts.size < 3) return 0f
+        val lengths = pts.zipWithNext { a, b -> kotlin.math.hypot(b.x - a.x, b.y - a.y) }
+        var r = minOf(requested, 0.5f * lengths.min())
+        r = minOf(r, lengths.first() - startMarkLenPt - 1f)
+        r = minOf(r, lengths.last() - endMarkLenPt - 1f)
+        return maxOf(r, 0f)
     }
 
     private fun renderBezier(

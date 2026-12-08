@@ -23,6 +23,7 @@
     kuml-realization/.style={draw=black, line width=0.6pt, dashed, -{Triangle[length=3mm, open]}},
     kuml-dependency/.style={draw=black, line width=0.5pt, dashed, -{Stealth[length=2mm]}},
     kuml-substitution/.style={draw=black, line width=0.5pt, dashed, -{Straight Barb[length=12pt, width=10pt]}},
+    kuml-edge-link/.style={draw=black, line width=0.6pt},
     kuml-edge-plain/.style={draw=black, line width=0.6pt, -{Stealth[length=2.2mm]}},
     kuml-edge-bidi/.style={draw=black, line width=0.6pt, {Stealth[length=2.2mm]}-{Stealth[length=2.2mm]}},
     kuml-sysml2-edge-solid/.style={draw=black, line width=0.6pt, -{Stealth[length=2.2mm]}},
@@ -87,7 +88,7 @@
   \draw[kuml-association, {Diamond[open, length=16pt, width=10pt]}-] (90.000pt, -80.000pt) -- (90.000pt, -200.000pt);
   \node[anchor=south west, font=\sffamily\footnotesize, inner sep=1.5pt] at (90.000pt, -190.000pt) {home};
   \node[anchor=south east, font=\sffamily\footnotesize, inner sep=1.5pt] at (90.000pt, -190.000pt) {0..1};
-  \draw[kuml-dependency, rounded corners=4.000pt] (330.000pt, -80.000pt) -- (330.000pt, -140.000pt) -- (330.000pt, -200.000pt);
+  \draw[kuml-dependency] (330.000pt, -80.000pt) -- (330.000pt, -200.000pt);
   \node[anchor=center, align=center, font=\sffamily\footnotesize, fill=white, inner sep=1.5pt] at (330.000pt, -110.000pt) {\textless{}\textless{}use\textgreater{}\textgreater{}};
 \end{tikzpicture}
 \end{document}
