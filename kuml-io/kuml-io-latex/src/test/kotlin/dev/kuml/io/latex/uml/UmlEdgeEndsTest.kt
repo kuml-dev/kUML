@@ -127,6 +127,20 @@ class UmlEdgeEndsTest :
             UmlEdgeLatexRenderer.OPEN_HEAD_LENGTH_PT shouldBe 12
         }
 
+        "half width of the tip across the line" {
+            val none = UmlEdgeLatexRenderer.UmlLineEnd.NONE
+            UmlEdgeLatexRenderer.endHalfWidth(end = none, owned = false) shouldBe 0f
+            UmlEdgeLatexRenderer.endHalfWidth(end = none, owned = true) shouldBe 3f
+            for (end in listOf(
+                UmlEdgeLatexRenderer.UmlLineEnd.OPEN_HEAD,
+                UmlEdgeLatexRenderer.UmlLineEnd.DIAMOND,
+                UmlEdgeLatexRenderer.UmlLineEnd.DIAMOND_AND_OPEN_HEAD,
+            )) {
+                UmlEdgeLatexRenderer.endHalfWidth(end = end, owned = false) shouldBe 5f
+                UmlEdgeLatexRenderer.endHalfWidth(end = end, owned = true) shouldBe 5f
+            }
+        }
+
         // ── ownership dot ───────────────────────────────────────────────────
         val dot = "Circle[length=6pt, width=6pt]"
         val dotSep = "Circle[length=6pt, width=6pt, sep=2pt]"

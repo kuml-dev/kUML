@@ -110,7 +110,8 @@ class UmlEdgePolylineNormalizationTest :
             lines.size shouldBe 2
             val anchors = lines.map { Regex("anchor=([a-z ]+),").find(it)!!.groupValues[1] }
             (anchors[0] == anchors[1]) shouldBe false
-            // owned head: 12 + 6 + 2 = 20 pt, plus the 3 pt gap
-            lines.all { it.contains("at (0.000pt, -77.000pt)") } shouldBe true
+            // UML-0071: half the head width (5 pt) + 3 pt gap - 1.5 pt inner sep = 6.5 pt beside the line, 4 pt along it
+            lines[0] shouldContain "at (6.500pt, -96.000pt)"
+            lines[1] shouldContain "at (-6.500pt, -96.000pt)"
         }
     })

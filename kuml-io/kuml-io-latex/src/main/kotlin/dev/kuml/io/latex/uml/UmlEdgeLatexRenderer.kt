@@ -48,6 +48,9 @@ internal object UmlEdgeLatexRenderer {
         NOTE_ANCHOR("kuml-note-anchor"),
     }
 
+    /** Width in pt of the open arrowhead and of the diamonds. */
+    internal const val TIP_WIDTH_PT = 10
+
     /** Length in pt of the diamond tips. */
     internal const val DIAMOND_LENGTH_PT = 16
 
@@ -55,13 +58,13 @@ internal object UmlEdgeLatexRenderer {
     internal const val OPEN_HEAD_LENGTH_PT = 12
 
     /** Open (hollow) diamond for shared aggregation, drawn at the source end. */
-    internal const val DIAMOND_OPEN = "Diamond[open, length=${DIAMOND_LENGTH_PT}pt, width=10pt]"
+    internal const val DIAMOND_OPEN = "Diamond[open, length=${DIAMOND_LENGTH_PT}pt, width=${TIP_WIDTH_PT}pt]"
 
     /** Filled diamond for composition, drawn at the source end. */
-    internal const val DIAMOND_FILLED = "Diamond[length=${DIAMOND_LENGTH_PT}pt, width=10pt]"
+    internal const val DIAMOND_FILLED = "Diamond[length=${DIAMOND_LENGTH_PT}pt, width=${TIP_WIDTH_PT}pt]"
 
     /** Open arrowhead (chevron) marking the single navigable end. */
-    internal const val OPEN_HEAD = "Straight Barb[length=${OPEN_HEAD_LENGTH_PT}pt, width=10pt]"
+    internal const val OPEN_HEAD = "Straight Barb[length=${OPEN_HEAD_LENGTH_PT}pt, width=${TIP_WIDTH_PT}pt]"
 
     /** Diameter in pt of the association-end ownership dot. */
     internal const val OWNED_DOT_LENGTH_PT = 6
@@ -71,6 +74,19 @@ internal object UmlEdgeLatexRenderer {
 
     /** Filled ownership dot (UML 2.5.1), drawn at the end owned by the opposite classifier. */
     internal const val OWNED_DOT = "Circle[length=${OWNED_DOT_LENGTH_PT}pt, width=${OWNED_DOT_LENGTH_PT}pt]"
+
+    /**
+     * Half the width of what is drawn at [end] across the line: the open head and the diamonds are
+     * [TIP_WIDTH_PT] wide, the ownership dot [OWNED_DOT_LENGTH_PT]; a bare end with the dot is only the dot.
+     */
+    internal fun endHalfWidth(
+        end: UmlLineEnd,
+        owned: Boolean,
+    ): Float =
+        when (end) {
+            UmlLineEnd.NONE -> if (owned) OWNED_DOT_LENGTH_PT / 2f else 0f
+            UmlLineEnd.OPEN_HEAD, UmlLineEnd.DIAMOND, UmlLineEnd.DIAMOND_AND_OPEN_HEAD -> TIP_WIDTH_PT / 2f
+        }
 
     /** Length along the line of [end], including the ownership dot and its gap when [owned]. */
     fun endLength(

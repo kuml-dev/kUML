@@ -28,7 +28,7 @@ import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 
-private fun build(
+internal fun buildPdf(
     name: String,
     tex: String,
 ): String {
@@ -105,7 +105,7 @@ class Wave20PdfBuildTest :
                     options = options,
                 )
             doc shouldNotContain "\\input{q}"
-            build(name = "w20-parts", tex = doc) shouldNotContain "Undefined control sequence"
+            buildPdf(name = "w20-parts", tex = doc) shouldNotContain "Undefined control sequence"
         }
 
         "a polyline association with a duplicated waypoint and an owned end compiles (skipped when TeX is not installed)".config(
@@ -148,7 +148,7 @@ class Wave20PdfBuildTest :
                         ),
                     options = options,
                 )
-            build(name = "w20-polyline", tex = doc) shouldNotContain "Undefined control sequence"
+            buildPdf(name = "w20-polyline", tex = doc) shouldNotContain "Undefined control sequence"
         }
 
         "an object diagram link with roles and underlined instances compiles (skipped when TeX is not installed)".config(enabled = tex) {
@@ -164,7 +164,7 @@ class Wave20PdfBuildTest :
                     targetRoleName = "son & 50%",
                 )
             val doc = UmlLinkLatexFixtures.render(a = don, b = josh, link = link, options = LatexRenderOptions(standalone = true))
-            build(name = "w20-link", tex = doc) shouldNotContain "Undefined control sequence"
+            buildPdf(name = "w20-link", tex = doc) shouldNotContain "Undefined control sequence"
         }
 
         "the frame option alone compiles around an empty-ish class diagram (skipped when TeX is not installed)".config(enabled = tex) {
@@ -174,6 +174,6 @@ class Wave20PdfBuildTest :
                     layoutResult = layout(nodes = mapOf(NodeId("A") to node(x = 40f, y = 40f))),
                     options = options,
                 )
-            build(name = "w20-frame", tex = doc) shouldNotContain "Undefined control sequence"
+            buildPdf(name = "w20-frame", tex = doc) shouldNotContain "Undefined control sequence"
         }
     })

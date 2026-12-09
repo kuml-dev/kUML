@@ -6,6 +6,13 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 33: association end labels and ownership dot in LaTeX (UML-0071)
+
+- LaTeX/TikZ: role and multiplicity of an association end now sit beside the line, the multiplicity above and the role below it (left and right on a vertical line), as in the SVG output. Before, both labels shared one anchor point on the tip of a short segment and overlapped the arrowhead and each other.
+- The sideways distance from the line is half the width of the tip drawn at that end (open head and diamonds 5 pt, ownership dot alone 3 pt) plus 3 pt, the distance along the line is a fixed 4 pt (on slanted segments the labels sit beyond the tip). The old 40-percent cap and the 10 pt minimum offset are gone, so the offsets no longer depend on the segment length. The internal `endLabelOffset` is removed; `endLabelPerp` and `UmlEdgeLatexRenderer.endHalfWidth` replace it.
+- Checked at 400 dpi: the `Straight Barb` head with the ownership dot is drawn undistorted on a straight route (horizontal and vertical, as produced by the grid layout); no code was changed for it. The S-bend of the report could not be reproduced from kUML routes: the grid layout leaves at least 37.5 pt for the last segment, which is more than the longest tip needs for the usual ends, so no short-segment fallback was added (it would only arise from hand-written TikZ).
+- SVG output and layout are unchanged. The goldens `uml-class-edge-labels.tex` and `uml-class-edge-ends.tex` were regenerated (only end label positions differ).
+
 ### UML conformance wave 32: n-ary associations are drawn (UML-0053)
 
 - Feature (UML-0053): an association with three or more ends is drawn as a hollow diamond (32 px, growing by 8 px per end above four, at most 48 px) with one plain line per end, the name above the right corner, role and multiplicity at the classifier end. No arrowheads, crosses, ownership dots or qualifiers. SVG: `<g id class="uml-nary-association">` with `uml-nary-diamond`, `uml-nary-end` (`data-end-index`, `data-end-type`), `uml-nary-name`/`-role`/`-multiplicity`.

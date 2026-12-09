@@ -18,10 +18,10 @@ import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInclude
 import dev.kuml.uml.UmlInterfaceRealization
 import io.kotest.core.spec.style.StringSpec
-import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import kotlin.math.sqrt
 
 private fun stereo(name: String): AppliedStereotype =
     object : AppliedStereotype {
@@ -40,6 +40,8 @@ private fun draw(
     route: EdgeRoute,
     sourceEnd: UmlLineEnd = UmlLineEnd.NONE,
     targetEnd: UmlLineEnd = UmlLineEnd.NONE,
+    sourceOwned: Boolean = false,
+    targetOwned: Boolean = false,
 ): String {
     val out = StringBuilder()
     UmlEdgeLabelLatexRenderer.render(
@@ -49,6 +51,8 @@ private fun draw(
         out = out,
         sourceEnd = sourceEnd,
         targetEnd = targetEnd,
+        sourceOwned = sourceOwned,
+        targetOwned = targetOwned,
     )
     return out.toString()
 }
@@ -60,15 +64,16 @@ private fun direct(
     ty: Float,
 ) = EdgeRoute.Direct(source = Point(x = sx, y = sy), target = Point(x = tx, y = ty))
 
+private fun EdgeRoute.Direct.reversed() = EdgeRoute.Direct(source = target, target = source)
+
+private fun fmt(v: Float): String =
+    dev.kuml.io.latex
+        .fmtCoord(v)
+
 private fun lines(s: String) = s.lines().filter { it.isNotBlank() }
 
 private val ROLE_AND_MULT = UmlEdgeLabels(sourceRole = "r", sourceMultiplicity = "m")
 private val TARGET_ROLE_AND_MULT = UmlEdgeLabels(targetRole = "r", targetMultiplicity = "m")
-
-private fun offset(
-    end: UmlLineEnd,
-    length: Float,
-): Float = UmlEdgeLabelLatexRenderer.endLabelOffset(end = end, segmentLength = length)
 
 class UmlEdgeLabelLatexRendererTest :
     StringSpec({
@@ -213,42 +218,118 @@ class UmlEdgeLabelLatexRendererTest :
             l.drop(1).forEach { it shouldNotContain "fill=" }
         }
 
-        "horizontal segment: source end to the right, target end to the left" {
+        "horizontal segment: multiplicity above, role below, 4 pt along the line" {
             val labels = UmlEdgeLabels(sourceRole = "r", sourceMultiplicity = "m", targetRole = "R", targetMultiplicity = "M")
             val l = lines(draw(labels = labels, route = direct(sx = 0f, sy = 0f, tx = 200f, ty = 0f)))
-            l[0] shouldContain "anchor=south west"
-            l[0] shouldContain "at (10.000pt, -0.000pt)"
-            l[1] shouldContain "anchor=north west"
-            l[2] shouldContain "anchor=south east"
-            l[2] shouldContain "at (190.000pt, -0.000pt)"
-            l[3] shouldContain "anchor=north east"
+            l[0] shouldContain "anchor=north west"
+            l[0] shouldContain "at (4.000pt, -1.500pt)"
+            l[1] shouldContain "anchor=south west"
+            l[1] shouldContain "at (4.000pt, 1.500pt)"
+            l[2] shouldContain "anchor=north east"
+            l[2] shouldContain "at (196.000pt, -1.500pt)"
+            l[3] shouldContain "anchor=south east"
+            l[3] shouldContain "at (196.000pt, 1.500pt)"
         }
 
-        "leftward and vertical segments" {
-            val left = lines(draw(labels = ROLE_AND_MULT, route = direct(sx = 200f, sy = 0f, tx = 0f, ty = 0f)))
-            left[0] shouldContain "anchor=south east"
-            left[1] shouldContain "anchor=north east"
+        "open head with ownership dot: labels 6.5 pt beside the line, never on one coordinate" {
+            val route = direct(sx = 0f, sy = 50f, tx = 200f, ty = 50f)
+            val l = lines(draw(labels = TARGET_ROLE_AND_MULT, route = route, targetEnd = UmlLineEnd.OPEN_HEAD, targetOwned = true))
+            l[0] shouldContain "anchor=north east"
+            l[0] shouldContain "at (196.000pt, -56.500pt)"
+            l[1] shouldContain "anchor=south east"
+            l[1] shouldContain "at (196.000pt, -43.500pt)"
+            val mirrored =
+                lines(draw(labels = ROLE_AND_MULT, route = route.reversed(), sourceEnd = UmlLineEnd.OPEN_HEAD, sourceOwned = true))
+            mirrored[0] shouldContain "at (196.000pt, -56.500pt)"
+            mirrored[1] shouldContain "at (196.000pt, -43.500pt)"
+        }
+
+        "vertical segment: multiplicity left, role right of the line" {
             val down = lines(draw(labels = ROLE_AND_MULT, route = direct(sx = 0f, sy = 0f, tx = 0f, ty = 200f)))
             down[0] shouldContain "anchor=north west"
-            down[0] shouldContain "at (0.000pt, -10.000pt)"
+            down[0] shouldContain "at (1.500pt, -4.000pt)"
             down[1] shouldContain "anchor=north east"
+            down[1] shouldContain "at (-1.500pt, -4.000pt)"
             val up = lines(draw(labels = ROLE_AND_MULT, route = direct(sx = 0f, sy = 200f, tx = 0f, ty = 0f)))
             up[0] shouldContain "anchor=south west"
+            up[0] shouldContain "at (1.500pt, -196.000pt)"
             up[1] shouldContain "anchor=south east"
-            val target = UmlEdgeLabels(targetRole = "r", targetMultiplicity = "m")
-            val downTarget = lines(draw(labels = target, route = direct(sx = 0f, sy = 0f, tx = 0f, ty = 200f)))
-            downTarget[0] shouldContain "anchor=south west"
-            downTarget[1] shouldContain "anchor=south east"
+            val ownedDown =
+                lines(
+                    draw(
+                        labels = TARGET_ROLE_AND_MULT,
+                        route = direct(sx = 0f, sy = 0f, tx = 0f, ty = 200f),
+                        targetEnd = UmlLineEnd.DIAMOND,
+                    ),
+                )
+            ownedDown[0] shouldContain "anchor=south west"
+            ownedDown[0] shouldContain "at (6.500pt, -196.000pt)"
+            ownedDown[1] shouldContain "anchor=south east"
+            ownedDown[1] shouldContain "at (-6.500pt, -196.000pt)"
         }
 
-        "diagonal counts as horizontal" {
-            draw(labels = UmlEdgeLabels(sourceRole = "r"), route = direct(sx = 0f, sy = 0f, tx = 100f, ty = 100f)) shouldContain
-                "anchor=south west"
+        "offsets do not depend on the segment length" {
+            fun spots(len: Float) =
+                lines(draw(labels = ROLE_AND_MULT, route = direct(sx = 0f, sy = 0f, tx = len, ty = 0f), sourceEnd = UmlLineEnd.OPEN_HEAD))
+                    .map { it.substringAfter(" at ").substringBefore(")") }
+            spots(len = 12f) shouldBe spots(len = 200f)
+            spots(len = 12f) shouldBe listOf("(4.000pt, -6.500pt", "(4.000pt, 6.500pt")
         }
 
-        "short segment shrinks the offset to 40 percent" {
-            draw(labels = UmlEdgeLabels(sourceRole = "r"), route = direct(sx = 0f, sy = 0f, tx = 15f, ty = 0f)) shouldContain
-                "at (6.000pt, -0.000pt)"
+        "slanted segment: anchor point beyond the tip, labels on both sides, multiplicity on the upper side" {
+            val l =
+                lines(
+                    draw(
+                        labels = TARGET_ROLE_AND_MULT,
+                        route = direct(sx = 0f, sy = 0f, tx = 100f, ty = 100f),
+                        targetEnd = UmlLineEnd.OPEN_HEAD,
+                    ),
+                )
+            // end at (100,100), inward direction (-1,-1)/sqrt2; base = 15 pt along it; normal "up" = (-1,1)/sqrt2 mirrored
+            val s = sqrt(0.5f)
+            val bx = 100f - s * 15f
+            val by = 100f - s * 15f
+            val perp = 6.5f
+            // role below-left of the line? the upper normal of a down-right line points to the upper right: (s, -s)
+            l[0] shouldContain "anchor=north east"
+            l[0] shouldContain "at (${fmt(bx - s * perp)}pt, ${fmt(-(by + s * perp))}pt)"
+            l[1] shouldContain "anchor=south west"
+            l[1] shouldContain "at (${fmt(bx + s * perp)}pt, ${fmt(-(by - s * perp))}pt)"
+        }
+
+        "opposite anchors for all eight directions" {
+            val s = sqrt(0.5f)
+            UmlEdgeLabelLatexRenderer.oppositeAnchor(nx = 0f, ny = -1f) shouldBe "south"
+            UmlEdgeLabelLatexRenderer.oppositeAnchor(nx = 0f, ny = 1f) shouldBe "north"
+            UmlEdgeLabelLatexRenderer.oppositeAnchor(nx = 1f, ny = 0f) shouldBe "west"
+            UmlEdgeLabelLatexRenderer.oppositeAnchor(nx = -1f, ny = 0f) shouldBe "east"
+            UmlEdgeLabelLatexRenderer.oppositeAnchor(nx = s, ny = -s) shouldBe "south west"
+            UmlEdgeLabelLatexRenderer.oppositeAnchor(nx = -s, ny = -s) shouldBe "south east"
+            UmlEdgeLabelLatexRenderer.oppositeAnchor(nx = s, ny = s) shouldBe "north west"
+            UmlEdgeLabelLatexRenderer.oppositeAnchor(nx = -s, ny = s) shouldBe "north east"
+        }
+
+        "perpendicular offset follows the tip width" {
+            UmlEdgeLabelLatexRenderer.endLabelPerp(end = UmlLineEnd.NONE, owned = false) shouldBe 1.5f
+            UmlEdgeLabelLatexRenderer.endLabelPerp(end = UmlLineEnd.NONE, owned = true) shouldBe 4.5f
+            for (end in listOf(UmlLineEnd.OPEN_HEAD, UmlLineEnd.DIAMOND, UmlLineEnd.DIAMOND_AND_OPEN_HEAD)) {
+                UmlEdgeLabelLatexRenderer.endLabelPerp(end = end, owned = false) shouldBe 6.5f
+                UmlEdgeLabelLatexRenderer.endLabelPerp(end = end, owned = true) shouldBe 6.5f
+            }
+        }
+
+        "only a role, only a multiplicity, and special characters at the end" {
+            val route = direct(sx = 0f, sy = 0f, tx = 200f, ty = 0f)
+            lines(draw(labels = UmlEdgeLabels(sourceRole = "r"), route = route)).size shouldBe 1
+            lines(draw(labels = UmlEdgeLabels(targetMultiplicity = "m"), route = route)).size shouldBe 1
+            val tex = draw(labels = UmlEdgeLabels(sourceRole = "a_b&c", sourceMultiplicity = "5%#"), route = route)
+            tex shouldContain "{a\\_b\\&c};"
+            tex shouldContain "{5\\%\\#};"
+            tex shouldNotContain "\\\\_"
+        }
+
+        "zero-length segment draws no end labels" {
+            draw(labels = ROLE_AND_MULT, route = direct(sx = 3f, sy = 3f, tx = 3f, ty = 3f)) shouldBe ""
         }
 
         "polyline end labels sit on the first and last segment, not on the chord" {
@@ -260,22 +341,22 @@ class UmlEdgeLabelLatexRendererTest :
                     cornerRadiusPx = 4f,
                 )
             val l = lines(draw(labels = UmlEdgeLabels(sourceMultiplicity = "s", targetMultiplicity = "t"), route = route))
-            l[0] shouldContain "at (0.000pt, -10.000pt)"
-            l[1] shouldContain "at (90.000pt, -100.000pt)"
+            l[0] shouldContain "at (-1.500pt, -4.000pt)"
+            l[1] shouldContain "at (96.000pt, -98.500pt)"
             val tree =
                 EdgeRoute.TreeRounded(source = route.source, target = route.target, waypoints = route.waypoints, cornerRadiusPx = 4f)
-            lines(draw(labels = UmlEdgeLabels(sourceMultiplicity = "s"), route = tree))[0] shouldContain "at (0.000pt, -10.000pt)"
+            lines(draw(labels = UmlEdgeLabels(sourceMultiplicity = "s"), route = tree))[0] shouldContain "at (-1.500pt, -4.000pt)"
         }
 
         "bezier uses the control points and tolerates zero or one of them" {
             val src = Point(x = 0f, y = 0f)
             val tgt = Point(x = 100f, y = 0f)
             val b2 = EdgeRoute.Bezier(source = src, target = tgt, controlPoints = listOf(Point(x = 0f, y = 50f), Point(x = 100f, y = 50f)))
-            draw(labels = UmlEdgeLabels(sourceRole = "r"), route = b2) shouldContain "at (0.000pt, -10.000pt)"
+            draw(labels = UmlEdgeLabels(sourceRole = "r"), route = b2) shouldContain "at (1.500pt, -4.000pt)"
             val b1 = EdgeRoute.Bezier(source = src, target = tgt, controlPoints = listOf(Point(x = 50f, y = 0f)))
-            draw(labels = UmlEdgeLabels(targetRole = "r"), route = b1) shouldContain "at (90.000pt, -0.000pt)"
+            draw(labels = UmlEdgeLabels(targetRole = "r"), route = b1) shouldContain "at (96.000pt, -1.500pt)"
             val b0 = EdgeRoute.Bezier(source = src, target = tgt, controlPoints = emptyList())
-            draw(labels = UmlEdgeLabels(sourceRole = "r"), route = b0) shouldContain "at (10.000pt, -0.000pt)"
+            draw(labels = UmlEdgeLabels(sourceRole = "r"), route = b0) shouldContain "at (4.000pt, -1.500pt)"
         }
 
         "waypoint equal to the endpoint falls back to the next segment" {
@@ -286,7 +367,7 @@ class UmlEdgeLabelLatexRendererTest :
                     waypoints = listOf(Point(x = 0f, y = 0f)),
                     cornerRadiusPx = 4f,
                 )
-            draw(labels = UmlEdgeLabels(sourceRole = "r"), route = route) shouldContain "at (10.000pt, -0.000pt)"
+            draw(labels = UmlEdgeLabels(sourceRole = "r"), route = route) shouldContain "at (4.000pt, -1.500pt)"
         }
 
         "source equal to target draws no end labels but keeps the centre label" {
@@ -333,36 +414,17 @@ class UmlEdgeLabelLatexRendererTest :
         }
 
         // ── clearance of diamonds and open heads ────────────────────────────
-        "end label offset follows the line end" {
-            val e = UmlLineEnd.values().associateWith { offset(end = it, length = 200f) }
-            e.getValue(UmlLineEnd.DIAMOND) shouldBe 19f
-            e.getValue(UmlLineEnd.OPEN_HEAD) shouldBe 15f
-            e.getValue(UmlLineEnd.NONE) shouldBe 10f
-            e.getValue(UmlLineEnd.DIAMOND_AND_OPEN_HEAD) shouldBe 31f
-        }
-        "end label anchor point sits the offset away from the endpoint" {
-            val route = direct(sx = 0f, sy = 0f, tx = 200f, ty = 0f)
-            draw(labels = ROLE_AND_MULT, route = route, sourceEnd = UmlLineEnd.DIAMOND) shouldContain "at (19.000pt, -0.000pt)"
-            draw(labels = ROLE_AND_MULT, route = route) shouldContain "at (10.000pt, -0.000pt)"
-            draw(labels = TARGET_ROLE_AND_MULT, route = route, targetEnd = UmlLineEnd.OPEN_HEAD) shouldContain "at (185.000pt, -0.000pt)"
-        }
-        "short end segments cap the offset at 40 percent" {
-            offset(end = UmlLineEnd.DIAMOND, length = 30f) shouldBe (12f plusOrMinus 0.001f)
-            offset(end = UmlLineEnd.DIAMOND, length = 47.5f) shouldBe (19f plusOrMinus 0.001f)
-            (offset(end = UmlLineEnd.DIAMOND, length = 47f) < 19f) shouldBe true
-        }
-        "role and multiplicity share the cleared anchor point at a diamond, on both axes and ends" {
+        "role and multiplicity clear a diamond on both axes and ends" {
             val diamond = UmlLineEnd.DIAMOND
-            val h = draw(labels = ROLE_AND_MULT, route = direct(sx = 0f, sy = 0f, tx = 200f, ty = 0f), sourceEnd = diamond)
-            h shouldContain "anchor=south west"
-            h shouldContain "anchor=north west"
-            lines(h).count { it.contains("at (19.000pt, -0.000pt)") } shouldBe 2
-            val v = draw(labels = ROLE_AND_MULT, route = direct(sx = 0f, sy = 0f, tx = 0f, ty = 200f), sourceEnd = diamond)
-            v shouldContain "anchor=north west"
-            v shouldContain "anchor=north east"
-            lines(v).count { it.contains("at (0.000pt, -19.000pt)") } shouldBe 2
-            val t = draw(labels = TARGET_ROLE_AND_MULT, route = direct(sx = 0f, sy = 0f, tx = 200f, ty = 0f), targetEnd = diamond)
-            lines(t).count { it.contains("at (181.000pt, -0.000pt)") } shouldBe 2
+            val h = lines(draw(labels = ROLE_AND_MULT, route = direct(sx = 0f, sy = 0f, tx = 200f, ty = 0f), sourceEnd = diamond))
+            h[0] shouldContain "at (4.000pt, -6.500pt)"
+            h[1] shouldContain "at (4.000pt, 6.500pt)"
+            val v = lines(draw(labels = ROLE_AND_MULT, route = direct(sx = 0f, sy = 0f, tx = 0f, ty = 200f), sourceEnd = diamond))
+            v[0] shouldContain "at (6.500pt, -4.000pt)"
+            v[1] shouldContain "at (-6.500pt, -4.000pt)"
+            val t = lines(draw(labels = TARGET_ROLE_AND_MULT, route = direct(sx = 0f, sy = 0f, tx = 200f, ty = 0f), targetEnd = diamond))
+            t[0] shouldContain "at (196.000pt, -6.500pt)"
+            t[1] shouldContain "at (196.000pt, 6.500pt)"
         }
         "special characters at a diamond end are escaped exactly once" {
             val tex =
