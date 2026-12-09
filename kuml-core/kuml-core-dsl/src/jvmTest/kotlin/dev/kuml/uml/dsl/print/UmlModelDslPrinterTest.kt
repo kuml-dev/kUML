@@ -360,6 +360,31 @@ class UmlModelDslPrinterTest :
             out shouldContain "target { multiplicity(\"0..*\"); role = \"orders\" }"
         }
 
+        test("qualifiers are printed as qualifier calls with string and referenced types, and force the end block") {
+            val a = UmlClass(id = "kt:Bank", name = "Bank")
+            val b = UmlClass(id = "kt:Person", name = "Person")
+            val assoc =
+                UmlAssociation(
+                    id = "assoc:q",
+                    ends =
+                        listOf(
+                            UmlAssociationEnd(typeId = "kt:Bank"),
+                            UmlAssociationEnd(
+                                typeId = "kt:Person",
+                                qualifiers =
+                                    listOf(
+                                        UmlProperty(id = "q1", name = "accountNumber", type = UmlTypeRef(name = "Int")),
+                                        UmlProperty(id = "q2", name = "bank", type = UmlTypeRef(name = "Bank", referencedId = "kt:Bank")),
+                                    ),
+                            ),
+                        ),
+                )
+            val out = UmlModelDslPrinter.print(makeModel(listOf(a, b, assoc)))
+            out shouldContain
+                "target { qualifier(\"accountNumber\", \"Int\"); " +
+                "qualifier(\"bank\", typeRef(\"Bank\", referencedId = \"kt:Bank\")) }"
+        }
+
         test("association stereotypes are emitted as stereotypes += and force block form") {
             val a = UmlClass(id = "kt:Customer", name = "Customer")
             val b = UmlClass(id = "kt:Order", name = "Order")

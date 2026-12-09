@@ -700,6 +700,7 @@ public object UmlModelDslPrinter {
         if (!end.navigable) parts += "navigable = false"
         if (end.ownedByClassifier) parts += "ownedByClassifier = true"
         end.role?.let { parts += "role = ${quote(it)}" }
+        end.qualifiers.forEach { parts += "qualifier(${quote(it.name)}, ${typeArg(it.type)})" }
         return if (parts.isEmpty()) null else parts.joinToString("; ")
     }
 

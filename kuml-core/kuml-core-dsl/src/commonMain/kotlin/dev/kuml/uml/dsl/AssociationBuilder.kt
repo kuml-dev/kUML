@@ -6,6 +6,7 @@ import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClassifier
+import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.ids.UmlIds
 
@@ -48,7 +49,42 @@ class AssociationEndBuilder internal constructor(
         multiplicity = parseMultiplicity(spec)
     }
 
-    internal fun build(): UmlAssociationEnd =
+    private val qualifiers = mutableListOf<Pair<String, UmlTypeRef>>()
+
+    /**
+     * Adds a qualifier to the property of this end (UML 2.5.1, 9.5.3), for example the account number of a bank.
+     * Call it once per qualifier; the order is kept. The qualifier box appears at the **opposite** (qualified)
+     * classifier, not at this end's own classifier: `target { qualifier("accountNumber", "Int") }` puts the box at
+     * the source classifier. Only binary associations carry qualifiers.
+     */
+    fun qualifier(
+        name: String,
+        type: String,
+    ) {
+        qualifiers += name to UmlTypeRef(name = type)
+    }
+
+    /** Like [qualifier], with the type given as type reference (keeps a referenced ID, for example from a printer). */
+    fun qualifier(
+        name: String,
+        type: UmlTypeRef,
+    ) {
+        qualifiers += name to type
+    }
+
+    /** Like [qualifier], with the type given as classifier handle. */
+    fun qualifier(
+        name: String,
+        type: UmlClassifier,
+    ) {
+        qualifiers += name to UmlTypeRef(name = type.name, referencedId = type.id)
+    }
+
+    internal fun build(
+        assocId: String,
+        index: Int,
+        takenIds: MutableSet<String>,
+    ): UmlAssociationEnd =
         UmlAssociationEnd(
             typeId = typeId,
             role = role,
@@ -56,6 +92,12 @@ class AssociationEndBuilder internal constructor(
             navigable = navigable,
             multiplicityExplicit = multiplicityExplicit,
             ownedByClassifier = ownedByClassifier,
+            qualifiers =
+                qualifiers.map { (qualifierName, qualifierType) ->
+                    val id = UmlIds.disambiguate(candidate = "$assocId-e$index-q-$qualifierName", taken = takenIds)
+                    takenIds += id
+                    UmlProperty(id = id, name = qualifierName, type = qualifierType)
+                },
         )
 }
 
@@ -118,7 +160,11 @@ class AssociationBuilder internal constructor(
             name = name,
             aggregation = aggregation,
             stereotypes = stereotypes.toList(),
-            ends = listOf(sourceEnd.build(), targetEnd.build()),
+            ends =
+                listOf(
+                    sourceEnd.build(assocId = assocId, index = 0, takenIds = takenIds),
+                    targetEnd.build(assocId = assocId, index = 1, takenIds = takenIds),
+                ),
         )
     }
 }

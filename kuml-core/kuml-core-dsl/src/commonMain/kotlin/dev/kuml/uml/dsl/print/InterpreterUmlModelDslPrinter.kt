@@ -415,8 +415,8 @@ public object InterpreterUmlModelDslPrinter {
         ac.attributes.forEach { printAttribute(sb = sb, p = it, indent = "        ", identOf = identOf, declaredSoFar = declaredSoFar) }
         ac.operations.forEach { printOperation(sb = sb, o = it, indent = "        ") }
         ac.constraints.forEach { printConstraint(sb = sb, c = it, indent = "        ") }
-        endBody(ac.ends[0])?.let { sb.appendLine("        source { $it }") }
-        endBody(ac.ends[1])?.let { sb.appendLine("        target { $it }") }
+        endBody(end = ac.ends[0], identOf = identOf, declaredSoFar = declaredSoFar)?.let { sb.appendLine("        source { $it }") }
+        endBody(end = ac.ends[1], identOf = identOf, declaredSoFar = declaredSoFar)?.let { sb.appendLine("        target { $it }") }
         sb.appendLine("    }")
     }
 
@@ -713,8 +713,8 @@ public object InterpreterUmlModelDslPrinter {
             )
             return
         }
-        val srcBody = endBody(a.ends[0])
-        val tgtBody = endBody(a.ends[1])
+        val srcBody = endBody(end = a.ends[0], identOf = identOf, declaredSoFar = identOf.keys)
+        val tgtBody = endBody(end = a.ends[1], identOf = identOf, declaredSoFar = identOf.keys)
         val hasName = a.name != null
         val hasAggregation = a.aggregation != AggregationKind.NONE
         // Association stereotypes are dropped entirely — no `+=` operator in
@@ -732,7 +732,11 @@ public object InterpreterUmlModelDslPrinter {
     }
 
     /** Identical shape to [UmlModelDslPrinter]'s `endBody` — role/navigable/multiplicity are all interpreter-safe. */
-    private fun endBody(end: UmlAssociationEnd): String? {
+    private fun endBody(
+        end: UmlAssociationEnd,
+        identOf: Map<String, String>,
+        declaredSoFar: Set<String>,
+    ): String? {
         val parts = mutableListOf<String>()
         if (end.multiplicity != Multiplicity() ||
             end.multiplicityExplicit
@@ -742,6 +746,9 @@ public object InterpreterUmlModelDslPrinter {
         if (!end.navigable) parts += "navigable = false"
         if (end.ownedByClassifier) parts += "ownedByClassifier = true"
         end.role?.let { parts += "role = ${quote(it)}" }
+        end.qualifiers.forEach {
+            parts += "qualifier(${quote(it.name)}, ${attributeTypeArg(t = it.type, identOf = identOf, declaredSoFar = declaredSoFar)})"
+        }
         return if (parts.isEmpty()) null else parts.joinToString("; ")
     }
 

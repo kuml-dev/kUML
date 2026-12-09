@@ -727,11 +727,33 @@ public class UmlToEmfConverter {
         val emfEnd0 = createEnd(association = emfAssoc, end = end0, type = type0, opposite = type1)
         emfEnd0.aggregation = if (assoc.aggregation != AggregationKind.NONE) emfAggregation else EmfAggregationKind.NONE_LITERAL
         applyMultiplicity(elem = emfEnd0, mult = end0.multiplicity)
+        addQualifiers(property = emfEnd0, end = end0, emfModel = emfModel, index = index)
 
         val emfEnd1 = createEnd(association = emfAssoc, end = end1, type = type1, opposite = type0)
         emfEnd1.aggregation = EmfAggregationKind.NONE_LITERAL
         applyMultiplicity(elem = emfEnd1, mult = end1.multiplicity)
+        addQualifiers(property = emfEnd1, end = end1, emfModel = emfModel, index = index)
         return emfAssoc
+    }
+
+    /** UML-0051: the qualifiers of [end] become `ownedQualifier` of its property, in list order. */
+    private fun addQualifiers(
+        property: Property,
+        end: UmlAssociationEnd,
+        emfModel: EmfModel,
+        index: Map<String, NamedElement>,
+    ) {
+        for (qualifier in end.qualifiers) {
+            val type =
+                if (qualifier.type.isUntyped) {
+                    null
+                } else {
+                    (qualifier.type.referencedId?.let { index[it] } as? Type)
+                        ?: resolveType(typeName = qualifier.type.name, emfModel = emfModel)
+                }
+            val emfQualifier = property.createQualifier(qualifier.name, type)
+            exportedIds[emfQualifier] = qualifier.id
+        }
     }
 
     /**

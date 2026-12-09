@@ -231,6 +231,28 @@ classDiagram(name = "Album") {
 NOTE: In UML a classifier-owned end is navigable. kUML does not derive `navigable` from `ownedByClassifier`, and no
 validation rule enforces the combination.
 
+==== Qualifiers (UML-0051)
+
+`target { qualifier("accountNumber", "Int") }` adds a qualifier to the property of that end; with a classifier handle,
+`qualifier("bank", bank)` keeps the reference. Call it once per qualifier, the order is kept. The box appears at the
+opposite (qualified) classifier: a qualifier of the `Person` end is drawn at `Bank`.
+
+[source,kotlin]
+----
+classDiagram(name = "Accounts") {
+    val bank = classOf("Bank")
+    val person = classOf("Person")
+    association(source = bank, target = person) {
+        source { multiplicity("1") }
+        target { multiplicity("0..1"); qualifier("accountNumber", "Int") }
+    }
+}
+----
+
+Only binary associations carry qualifiers (`KUML-UML-E017`); a name must be set and unique within the end
+(`E015`), and a typed reference must resolve (`E016`). The Kuiver renderer draws no box and shows the qualifiers as
+text `[accountNumber : Int]` in front of the association label. XMI writes them as qualifiers of the end property.
+
 Limits:
 
 * LaTeX/TikZ draws the dot on associations, not on the line of an association class.

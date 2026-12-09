@@ -454,4 +454,32 @@ class StructuralValidatorTest :
                     listOf("KUML-UML-E013" to "error", "KUML-UML-W011" to "warning")
             }
         }
+
+        test("wave 26: qualifier errors reach kuml validate (UML-0051)") {
+            fun q(
+                name: String,
+                ref: String? = null,
+            ) = dev.kuml.uml.UmlProperty(id = "q-$name", name = name, type = dev.kuml.uml.UmlTypeRef(name = "T", referencedId = ref))
+            val a = UmlClass(id = "A", name = "A")
+            val b = UmlClass(id = "B", name = "B")
+
+            fun assoc(vararg qualifiers: dev.kuml.uml.UmlProperty) =
+                dev.kuml.uml.UmlAssociation(
+                    id = "e",
+                    ends =
+                        listOf(
+                            dev.kuml.uml.UmlAssociationEnd(typeId = "A"),
+                            dev.kuml.uml.UmlAssociationEnd(typeId = "B", qualifiers = qualifiers.toList()),
+                        ),
+                )
+
+            fun codes(vararg qualifiers: dev.kuml.uml.UmlProperty) =
+                StructuralValidator
+                    .validate(KumlDiagram(name = "Test", type = DiagramType.CLASS, elements = listOf(a, b, assoc(*qualifiers))))
+                    .map { it.id }
+                    .filter { it.startsWith("KUML-UML-E01") }
+                    .sorted()
+            codes(q("k")) shouldBe emptyList()
+            codes(q("k"), q("k"), q("m", ref = "nowhere")) shouldBe listOf("KUML-UML-E015", "KUML-UML-E016")
+        }
     })

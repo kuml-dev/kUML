@@ -13,6 +13,7 @@ import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.constraint.QualifierChecks
 import dev.kuml.uml.constraint.TemplateChecks
 import dev.kuml.uml.constraint.UmlReferenceChecks
 
@@ -71,6 +72,15 @@ internal object StructuralValidator {
             }
         violations +=
             TemplateChecks.check(diagram.elements).map {
+                StructuralViolation(
+                    id = it.code,
+                    severity = if (it.isError) "error" else "warning",
+                    message = it.message,
+                    location = it.subjectId,
+                )
+            }
+        violations +=
+            QualifierChecks.check(diagram.elements).map {
                 StructuralViolation(
                     id = it.code,
                     severity = if (it.isError) "error" else "warning",

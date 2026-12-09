@@ -266,6 +266,8 @@ public object NoteChecks {
                 dev.kuml.uml.constraint.Wave23Checks
                     .check(diagram.elements) +
                 dev.kuml.uml.constraint.TemplateChecks
+                    .check(diagram.elements) +
+                dev.kuml.uml.constraint.QualifierChecks
                     .check(diagram.elements)
         return findings.map {
             Finding(code = it.code, isError = it.isError, subjectId = it.subjectId, message = it.message, sourceLine = null)

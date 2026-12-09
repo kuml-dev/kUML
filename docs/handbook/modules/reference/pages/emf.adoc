@@ -31,6 +31,9 @@ connectors and instances carry their kUML id as `xmi:id`; an id with characters 
 `A-Z a-z 0-9 . _ -` is written as `kuml~` plus its percent-encoding (a `:` or `#` must be encoded:
 EMF does not resolve such an id in a reference). An association is named only if the model names it.
 
+Qualifiers of an association end (UML-0051) are exported as `ownedQualifier` (XMI element `qualifier`) of the end
+property, in order, typed by the referenced classifier or a built-in primitive; the import reads them back with the end.
+
 A class, interface or enumeration with template parameters owns a `RedefinableTemplateSignature` (UML-0040);
 an operation owns a plain `TemplateSignature` whose parameters are classifier or operation template parameters
 (UML-0049). A component and an association class are not exported.

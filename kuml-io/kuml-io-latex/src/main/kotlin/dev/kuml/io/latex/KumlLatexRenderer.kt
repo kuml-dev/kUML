@@ -1083,6 +1083,30 @@ public object KumlLatexRenderer {
         options: LatexRenderOptions,
         noTipEdges: Set<String> = emptySet(),
     ) {
+        // UML-0051: the route of an association with qualifiers is shortened by the boxes (shared with the SVG renderer).
+        val qualified =
+            (relationship as? UmlAssociation)?.let {
+                dev.kuml.layout.bridge.UmlQualifierGeometry
+                    .apply(route = route, ends = it.ends)
+            }
+        renderEdgeLine(relationship = relationship, route = qualified?.route ?: route, options = options, noTipEdges = noTipEdges)
+        qualified?.boxes?.forEach { box ->
+            val r = box.rect
+            val text = box.lines.joinToString("\\\\") { escapeLatex(stripControl(it)) }
+            appendLine(
+                "${options.indent}\\node[draw, line width=0.6pt, fill=white, anchor=north west, inner sep=0pt, " +
+                    "minimum width=${fmtCoord(r.size.width)}pt, minimum height=${fmtCoord(r.size.height)}pt, align=center, " +
+                    "font=\\sffamily\\scriptsize] at (${fmtCoord(r.origin.x)}pt, ${fmtCoord(-r.origin.y)}pt) {$text};",
+            )
+        }
+    }
+
+    private fun StringBuilder.renderEdgeLine(
+        relationship: UmlRelationship?,
+        route: EdgeRoute,
+        options: LatexRenderOptions,
+        noTipEdges: Set<String>,
+    ) {
         if (relationship is UmlCommentLink) {
             NoteTikz.renderAnchor(route = route, style = NoteTikzAnchor.DASHED, options = options, out = this)
             return

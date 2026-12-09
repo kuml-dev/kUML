@@ -189,6 +189,13 @@ public object DescribeTool : McpTool {
         sb: StringBuilder,
         ends: List<UmlAssociationEnd>,
     ) {
+        ends.forEachIndexed { i, end ->
+            if (end.qualifiers.isNotEmpty()) {
+                val side = if (i == 0) "source" else "target"
+                val list = end.qualifiers.joinToString { if (it.type.name.isBlank()) it.name else "${it.name} : ${it.type.name}" }
+                sb.appendLine("  $side end (typed ${end.typeId}): qualifiers $list (box at ${ends.getOrNull(1 - i)?.typeId ?: "?"})")
+            }
+        }
         if (ends.size != 2) return
         ends.forEachIndexed { i, end ->
             if (end.ownedByClassifier) {

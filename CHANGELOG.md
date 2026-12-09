@@ -6,6 +6,13 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 26: association-end qualifiers (UML-0051)
+
+- Feature (UML-0051): `UmlAssociationEnd.qualifiers` (list of `UmlProperty`, UML 2.5.1 9.5.3). DSL: `target { qualifier("accountNumber", "Int") }` or with a classifier handle `qualifier("bank", bank)` inside `source { }` / `target { }` of an association and of an association class; repeat the call for several qualifiers, the order is kept. The box is drawn at the classifier of the **opposite** end (`target { qualifier(...) }` puts it at the source classifier), flush on its border, one `name : Type` line per qualifier; the line is shortened by the box, so arrowheads, diamonds and ownership dots sit outside it. The label plan keeps role and multiplicity labels off the box. Qualifier ids are `<associationId>-e<endIndex>-q-<name>`.
+- Interpreter, both DSL printers, SVG (and PNG), LaTeX (TikZ box, real `pdflatex` build in the tests), XMI (`ownedQualifier` of the end property, in order, with type; import reads them with the end and never as attributes) and the MCP `describe` tool know qualifiers. The Kuiver renderer shows them as text `[name : Type, ...]` in front of the association label. The JSON field is not written when empty, so older documents load unchanged.
+- Validation: `KUML-UML-E015` (qualifier name empty or repeated in one end), `E016` (qualifier type refers to no element of the model), `E017` (qualifiers on an association that is not binary). They run in `kuml validate` and in the render checks.
+- Limits: the property syntax `qualifier = "k : Int"` is not supported (only `qualifier(name, type)`); curved (Bezier) routes are shortened at the end point only; LaTeX draws the box on associations, not on association classes; OCL has no qualified navigation (`self.role[k]`); code generators ignore qualifiers; n-ary associations carry none (E017).
+
 ### UML conformance wave 25: DataType as its own element (UML-0047)
 
 - Feature (UML-0047): `UmlDataType` is a classifier of its own (attributes, operations, template parameters, stereotypes, generalization to another data type); before, a data type was a `UmlClass` with the stereotype `dataType`. DSL `dataType(name) { ... }` in class and package diagrams; interpreter, DSL printers, completion, SVG, LaTeX, Kuiver, XMI (`uml:DataType`), MCP and AI tools, OCL and code generation know it. Kotlin generates a data class, Java a class or record; TypeScript, C# and C++ write a note file; the ERM transformer logs a warning.

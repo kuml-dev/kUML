@@ -628,6 +628,7 @@ public class EmfToUmlConverter {
                     multiplicity = convertMultiplicity(prop),
                     navigable = emfAssoc.navigableOwnedEnds.contains(prop) || prop.owner !is Association,
                     ownedByClassifier = prop.owner != null && prop.owner !is Association,
+                    qualifiers = convertQualifiers(prop = prop, associationId = idOf(emfAssoc), position = memberEnds.indexOf(prop)),
                 )
             }
         // Determine aggregation from the ends: first COMPOSITE or SHARED end wins
@@ -642,6 +643,24 @@ public class EmfToUmlConverter {
             aggregation = aggregation,
         )
     }
+
+    /**
+     * UML-0051: the `ownedQualifier` of an end property, in file order. They are imported with the end and never as
+     * attributes; a classifier-owned property that [isFullyCoveredByAssociationEnd] drops as attribute keeps them here.
+     */
+    private fun convertQualifiers(
+        prop: Property,
+        associationId: String,
+        position: Int,
+    ): List<UmlProperty> =
+        prop.qualifiers.map { q ->
+            val name = q.name ?: "unnamed"
+            UmlProperty(
+                id = explicitXmiId(q) ?: "$associationId-e$position-q-$name",
+                name = name,
+                type = convertTypeRef(type = q.type, typed = q),
+            )
+        }
 
     /** `null` if one of the two ends is missing or unnamed. */
     private fun convertRealization(

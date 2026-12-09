@@ -18,6 +18,7 @@ import dev.kuml.layout.EdgeRoute
 import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
+import dev.kuml.layout.bridge.UmlQualifierGeometry
 import dev.kuml.layout.bridge.label.PlacedLabel
 import dev.kuml.layout.bridge.port.PortEdgeClamp
 import dev.kuml.renderer.theme.core.KumlTheme
@@ -118,15 +119,19 @@ private fun renderAssociationLine(
     name: String?,
     navigability: UmlNavigability,
     stereotypable: Stereotypable,
-    route: EdgeRoute,
+    fullRoute: EdgeRoute,
     theme: KumlTheme,
     builder: SvgBuilder,
     sourceStackIndex: Int = 0,
     targetStackIndex: Int = 0,
     placed: Map<String, PlacedLabel>? = null,
 ) {
+    // UML-0051: the route is shortened by the qualifier boxes, exactly as the label plan assumes.
+    val qualified = UmlQualifierGeometry.apply(route = fullRoute, ends = ends)
+    val route = qualified.route
     val (tag, attrs) = EdgePathBuilder.build(route)
     builder.tag(name = tag, attrs = attrs + mapOf("class" to "kuml-edge"))
+    qualified.boxes.forEach { renderQualifierBox(box = it, theme = theme, builder = builder) }
 
     // Open arrowhead: only drawn at a navigable-only end (fix/uml-association-
     // navigable-arrows). Standard associations (both ends navigable, the DSL
@@ -336,7 +341,7 @@ internal fun renderUmlAssociation(
     name = rel.name,
     navigability = rel.navigability(),
     stereotypable = rel,
-    route = route,
+    fullRoute = route,
     theme = theme,
     builder = builder,
     sourceStackIndex = sourceStackIndex,
@@ -367,7 +372,7 @@ internal fun renderUmlAssociation(
     name = rel.name,
     navigability = rel.navigability(),
     stereotypable = rel,
-    route = route,
+    fullRoute = route,
     theme = theme,
     builder = builder,
     sourceStackIndex = sourceStackIndex,
@@ -412,6 +417,41 @@ internal fun renderUmlAssociationClassTether(
     )
 }
 
+/** Draws one qualifier box (UML-0051): a rectangle flush on the classifier, one `name : Type` line per qualifier. */
+private fun renderQualifierBox(
+    box: UmlQualifierGeometry.Box,
+    theme: KumlTheme,
+    builder: SvgBuilder,
+) {
+    val r = box.rect
+    builder.tag(
+        name = "rect",
+        attrs =
+            mapOf(
+                "class" to "kuml-qualifier",
+                "x" to fmt(r.origin.x),
+                "y" to fmt(r.origin.y),
+                "width" to fmt(r.size.width),
+                "height" to fmt(r.size.height),
+                "style" to
+                    "fill:${(theme.colors.nodeFill ?: theme.colors.background).toHex()};stroke:${theme.colors.border.toHex()};stroke-width:1;",
+            ),
+    )
+    box.lines.forEachIndexed { i, line ->
+        val y = r.origin.y + UmlQualifierGeometry.PAD_Y + UmlQualifierGeometry.LINE_H * (i + 1) - 3f
+        builder.tag(
+            name = "text",
+            attrs =
+                mapOf(
+                    "class" to "kuml-small kuml-qualifier-text",
+                    "x" to fmt(r.origin.x + r.size.width / 2f),
+                    "y" to fmt(y),
+                    "text-anchor" to "middle",
+                ),
+        ) { text(line) }
+    }
+}
+
 /**
  * Renders a small endpoint label (multiplicity or role) centred at [x], [y].
  *
@@ -421,6 +461,7 @@ internal fun renderUmlAssociationClassTether(
  * "1..*") readable when the association/link polyline passes directly through
  * or near the label position.
  */
+
 private fun endpointLabel(
     builder: SvgBuilder,
     x: Float,

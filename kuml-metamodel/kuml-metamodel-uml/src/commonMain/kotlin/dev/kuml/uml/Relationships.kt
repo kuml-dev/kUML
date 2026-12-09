@@ -56,8 +56,14 @@ data class UmlAssociation(
  *   owned by the classifier at the **opposite** end (the UML 2.5.1 ownership dot). The dot is drawn at this
  *   end. `false` means the end is owned by the association. In UML a classifier-owned end is navigable;
  *   kUML does not derive [navigable] from this flag. Omitted from JSON when `false`.
+ * @property qualifiers Qualifiers of the property of this end (UML 2.5.1, 9.5.3), in declaration order. A qualifier
+ *   narrows the lookup across the association: for a `Bank` with `accountNumber : Int` as qualifier at the `Person`
+ *   end, a `Bank` and an account number identify at most one `Person`. The qualifier box is drawn at the classifier of
+ *   the **opposite** end (the `Bank`). Only binary associations carry qualifiers (`KUML-UML-E017`). Omitted from JSON
+ *   when empty, so older documents still load.
  */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 data class UmlAssociationEnd(
     val typeId: String,
     val role: String? = null,
@@ -65,6 +71,7 @@ data class UmlAssociationEnd(
     val navigable: Boolean = true,
     val multiplicityExplicit: Boolean = false,
     val ownedByClassifier: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val qualifiers: List<UmlProperty> = emptyList(),
 )
 
 // ── Generalization ────────────────────────────────────────────────────────────

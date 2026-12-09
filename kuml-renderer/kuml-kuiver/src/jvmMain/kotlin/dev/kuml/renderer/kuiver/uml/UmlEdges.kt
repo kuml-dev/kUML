@@ -29,7 +29,8 @@ import kotlin.math.sin
  * UML Association — solid line with an open arrowhead.
  *
  * Optional [UmlAssociation.name] is rendered as a label near the midpoint.
- * The association-end ownership dot (`ownedByClassifier`) is not drawn by this renderer.
+ * The association-end ownership dot (`ownedByClassifier`) is not drawn by this renderer. Qualifier boxes (UML-0051)
+ * are not drawn either; the qualifiers are shown as a text line `[name : Type, ...]` in front of the label.
  */
 @Composable
 internal fun AssociationEdge(
@@ -44,9 +45,19 @@ internal fun AssociationEdge(
             drawOpenArrow(source = s, target = t, color = theme.colors.edge, strokeWidth = theme.borders.regular.value)
         }
     }
-    relationship.name?.let { label ->
-        Text(text = label, style = theme.typography.small, color = theme.colors.muted)
+    val label = listOfNotNull(qualifierText(relationship), relationship.name).joinToString(" ").ifEmpty { null }
+    label?.let {
+        Text(text = it, style = theme.typography.small, color = theme.colors.muted)
     }
+}
+
+/** Text fallback for the qualifiers of both ends, `[name : Type, ...]`; `null` without qualifiers. */
+internal fun qualifierText(relationship: UmlAssociation): String? {
+    val parts =
+        relationship.ends.flatMap { end ->
+            end.qualifiers.map { if (it.type.name.isBlank()) it.name else "${it.name} : ${it.type.name}" }
+        }
+    return if (parts.isEmpty()) null else parts.joinToString(prefix = "[", postfix = "]", separator = ", ")
 }
 
 /**

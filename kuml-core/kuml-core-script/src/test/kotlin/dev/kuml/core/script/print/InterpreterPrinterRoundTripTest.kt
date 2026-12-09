@@ -487,6 +487,57 @@ class InterpreterPrinterRoundTripTest :
             reparse(printed) shouldBe original
         }
 
+        "qualifiers round-trip with string and handle types on an association" {
+            val original =
+                classDiagram(name = "D") {
+                    val bank = classOf(name = "Bank")
+                    val person = classOf(name = "Person")
+                    association(source = bank, target = person) {
+                        target {
+                            qualifier(name = "accountNumber", type = "Int")
+                            qualifier(name = "bank", type = bank)
+                        }
+                    }
+                }
+
+            val printed = InterpreterUmlModelDslPrinter.print(original)
+            printed shouldContain "qualifier(\"accountNumber\", \"Int\")"
+            printed shouldContain "qualifier(\"bank\", "
+            reparse(printed) shouldBe original
+        }
+
+        "association class qualifiers round-trip" {
+            val original =
+                classDiagram(name = "D") {
+                    val bank = classOf(name = "Bank")
+                    val person = classOf(name = "Person")
+                    associationClass(name = "Link", source = bank, target = person) {
+                        source { qualifier(name = "k", type = "String") }
+                    }
+                }
+            reparse(InterpreterUmlModelDslPrinter.print(original)) shouldBe original
+        }
+
+        "an unknown call or a wrong qualifier argument in an end is a clear interpreter error" {
+            fun fails(body: String): String {
+                val src =
+                    """
+                    classDiagram(name = "D") {
+                        val a = classOf(name = "A")
+                        val b = classOf(name = "B")
+                        association(source = a, target = b) { target { $body } }
+                    }
+                    """.trimIndent()
+                val result = InterpreterScriptEvaluator.evaluate(source = src, fileName = "q.kuml.kts")
+                result.shouldBeInstanceOfFailure()
+                return result.toString()
+            }
+            fails("""qualifier("k")""") shouldContain "qualifier"
+            fails("qualifier(\"k\", 5)") shouldContain "Qualifier type"
+            fails("""qualifier("k", missing)""") shouldContain "missing"
+            fails("""bogus("k", "Int")""") shouldContain "bogus"
+        }
+
         "association class end ownership round-trips" {
             val original =
                 classDiagram(name = "D") {

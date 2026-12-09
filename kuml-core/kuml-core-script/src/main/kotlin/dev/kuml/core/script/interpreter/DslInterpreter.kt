@@ -690,12 +690,13 @@ internal object DslInterpreter {
         val source = requireClassifierArg(env = env, call = call, named = "source", positionalIndex = 0)
         val target = requireClassifierArg(env = env, call = call, named = "target", positionalIndex = 1)
         builder.association(source = source, target = target) {
-            call.body?.forEach { s -> interpretAssociationStatement(assoc = this, stmt = s) }
+            call.body?.forEach { s -> interpretAssociationStatement(assoc = this, env = env, stmt = s) }
         }
     }
 
     private fun interpretAssociationStatement(
         assoc: AssociationBuilder,
+        env: Env,
         stmt: DslStatement,
     ) {
         when (stmt) {
@@ -709,8 +710,8 @@ internal object DslInterpreter {
             is DslCallStatement -> {
                 val call = stmt.call
                 when (call.name) {
-                    "source" -> assoc.source { applyEnd(end = this, call = call) }
-                    "target" -> assoc.target { applyEnd(end = this, call = call) }
+                    "source" -> assoc.source { applyEnd(end = this, env = env, call = call) }
+                    "target" -> assoc.target { applyEnd(end = this, env = env, call = call) }
                     else -> throw unknownBuilder(call = call, where = "an association body (only 'source'/'target' allowed)")
                 }
             }
@@ -721,6 +722,7 @@ internal object DslInterpreter {
 
     private fun applyEnd(
         end: AssociationEndBuilder,
+        env: Env,
         call: DslCall,
     ) {
         call.body?.forEach { s ->
@@ -734,13 +736,41 @@ internal object DslInterpreter {
                     }
                 is DslCallStatement -> {
                     val c = s.call
-                    if (c.name != "multiplicity") throw unknownBuilder(call = c, where = "an association end")
-                    val spec = requireStringArg(call = c, named = "spec", positionalIndex = 0)
-                    end.multiplicity(spec = spec)
+                    when (c.name) {
+                        "multiplicity" -> end.multiplicity(spec = requireStringArg(call = c, named = "spec", positionalIndex = 0))
+                        "qualifier" -> applyQualifier(end = end, env = env, call = c)
+                        else -> throw unknownBuilder(call = c, where = "an association end")
+                    }
                 }
                 is DslValBinding ->
                     throw DslInterpretException(message = "'val' bindings are not supported inside an association end", line = s.line)
             }
+        }
+    }
+
+    private fun applyQualifier(
+        end: AssociationEndBuilder,
+        env: Env,
+        call: DslCall,
+    ) {
+        val qualifierName = requireStringArg(call = call, named = "name", positionalIndex = 0)
+        val typeArg =
+            arg(call = call, named = "type", positionalIndex = 1)
+                ?: throw DslInterpretException(message = "qualifier needs a name and a type: qualifier(\"k\", \"Int\")", line = call.line)
+        when (val v = typeArg.value) {
+            is DslString -> end.qualifier(name = qualifierName, type = v.value)
+            is DslIdentifier -> {
+                val handle = env.resolve(name = v.name, line = v.line)
+                val classifier =
+                    handle as? UmlClassifier
+                        ?: throw DslInterpretException(message = "Qualifier type '${v.name}' is not a classifier handle", line = v.line)
+                end.qualifier(name = qualifierName, type = classifier)
+            }
+            else ->
+                throw DslInterpretException(
+                    message = "Qualifier type must be a string literal or a classifier handle reference",
+                    line = call.line,
+                )
         }
     }
 
@@ -807,8 +837,8 @@ internal object DslInterpreter {
                     "constraint" -> addConstraint(scope = ac, call = call)
                     "extends" -> ac.extends(requireClassifierArg(env = env, call = call, named = "general", positionalIndex = 0))
                     "implements" -> ac.implements(requireInterfaceArg(env = env, call = call, named = "iface", positionalIndex = 0))
-                    "source" -> ac.source { applyEnd(end = this, call = call) }
-                    "target" -> ac.target { applyEnd(end = this, call = call) }
+                    "source" -> ac.source { applyEnd(end = this, env = env, call = call) }
+                    "target" -> ac.target { applyEnd(end = this, env = env, call = call) }
                     else -> throw unknownBuilder(call = call, where = "an associationClass body")
                 }
             }

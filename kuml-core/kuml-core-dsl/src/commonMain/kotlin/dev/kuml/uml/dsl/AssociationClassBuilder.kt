@@ -133,7 +133,11 @@ class AssociationClassBuilder internal constructor(
             visibility = visibility,
             isFinalSpecialization = isFinalSpecialization,
             isLeaf = isLeaf,
-            ends = listOf(sourceEnd.build(), targetEnd.build()),
+            ends =
+                listOf(
+                    sourceEnd.build(assocId = id, index = 0, takenIds = takenIds),
+                    targetEnd.build(assocId = id, index = 1, takenIds = takenIds),
+                ),
             aggregation = aggregation,
             isAbstract = isAbstract,
             attributes = attributes.toList(),

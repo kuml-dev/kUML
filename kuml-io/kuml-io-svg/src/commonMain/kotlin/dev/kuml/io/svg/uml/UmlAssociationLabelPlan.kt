@@ -155,7 +155,24 @@ public object UmlAssociationLabelPlan {
         fixedObstacles: List<Rect> = emptyList(),
         verticalLoops: Set<String> = emptySet(),
     ): Map<String, Map<String, PlacedLabel>> {
+        // UML-0051: the labels are placed on the route as the renderer draws it, shortened by the qualifier boxes
+        // (same helper as the renderer), and keep clear of those boxes.
+        val qualifierBoxes = mutableListOf<Pair<String, Rect>>()
+        val routes =
+            routes.mapValues { (edgeId, route) ->
+                val ends = qualifierEndsOf(elements[edgeId])
+                if (ends.none { it.qualifiers.isNotEmpty() }) {
+                    route
+                } else {
+                    val applied =
+                        dev.kuml.layout.bridge.UmlQualifierGeometry
+                            .apply(route = route, ends = ends)
+                    applied.boxes.forEachIndexed { i, box -> qualifierBoxes += "qualifier#$edgeId#$i" to box.rect }
+                    applied.route
+                }
+            }
         val index = ObstacleIndex()
+        for ((owner, rect) in qualifierBoxes) index.addRect(kind = ObstacleKind.ROLE, r = rect, ownerId = owner)
         for ((id, r) in nodes.entries.sortedBy { it.key }) index.addRect(kind = ObstacleKind.NODE, r = r, ownerId = id)
         for ((i, rect) in fixedObstacles.withIndex()) index.addRect(kind = ObstacleKind.ROLE, r = rect, ownerId = "fixed#$i")
         val polylines = routes.entries.sortedBy { it.key }.associate { it.key to polylineOf(it.value) }
@@ -225,6 +242,14 @@ public object UmlAssociationLabelPlan {
         }
         return byEdge
     }
+
+    /** The ends of a binary association or association class whose element may carry qualifiers; empty otherwise. */
+    private fun qualifierEndsOf(element: KumlElement?): List<UmlAssociationEnd> =
+        when (element) {
+            is UmlAssociation -> element.ends
+            is UmlAssociationClass -> element.ends
+            else -> emptyList()
+        }
 
     /**
      * Keeps labels off the ownership dots. Positions come from the same [ownedDotCenter] the renderer uses,
