@@ -66,6 +66,7 @@ public val UmlSerializersModule: SerializersModule =
             subclass(UmlProperty::class, UmlProperty.serializer())
             subclass(UmlOperation::class, UmlOperation.serializer())
             subclass(UmlParameter::class, UmlParameter.serializer())
+            subclass(UmlParameterSet::class, UmlParameterSet.serializer())
             subclass(UmlConstraint::class, UmlConstraint.serializer())
 
             // Interaction (sequence diagrams)
@@ -136,6 +137,7 @@ public val UmlSerializersModule: SerializersModule =
             subclass(UmlProperty::class, UmlProperty.serializer())
             subclass(UmlOperation::class, UmlOperation.serializer())
             subclass(UmlParameter::class, UmlParameter.serializer())
+            subclass(UmlParameterSet::class, UmlParameterSet.serializer())
             subclass(UmlConstraint::class, UmlConstraint.serializer())
             subclass(UmlInteraction::class, UmlInteraction.serializer())
             subclass(UmlLifeline::class, UmlLifeline.serializer())

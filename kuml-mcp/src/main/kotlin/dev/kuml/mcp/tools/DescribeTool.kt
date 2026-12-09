@@ -105,6 +105,7 @@ public object DescribeTool : McpTool {
                     element.operations.forEach { op ->
                         val params = op.parameters.joinToString(", ") { "${it.name}: ${it.type.name}" }
                         sb.appendLine("    - ${op.name}${op.templateSuffix()}($params): ${op.returnType?.name ?: "void"}")
+                        appendOperationExtras(sb = sb, op = op)
                     }
                 }
                 if (element.parts.isNotEmpty()) {
@@ -144,6 +145,7 @@ public object DescribeTool : McpTool {
                     sb.appendLine("  Operations:")
                     element.operations.forEach { op ->
                         sb.appendLine("    - ${op.name}${op.templateSuffix()}(${op.parameters.joinToString { it.name }})")
+                        appendOperationExtras(sb = sb, op = op)
                     }
                 }
             }
@@ -157,6 +159,7 @@ public object DescribeTool : McpTool {
                     sb.appendLine("  Operations:")
                     element.operations.forEach { op ->
                         sb.appendLine("    - ${op.name}${op.templateSuffix()}(${op.parameters.joinToString { it.name }})")
+                        appendOperationExtras(sb = sb, op = op)
                     }
                 }
             }
@@ -230,4 +233,18 @@ public object DescribeTool : McpTool {
             }
         }
     }
+}
+
+/** Parameter sets and methods of an operation (UML-0050, UML-0048), one indented line each. */
+private fun appendOperationExtras(
+    sb: StringBuilder,
+    op: dev.kuml.uml.UmlOperation,
+) {
+    val names = op.parameters.associate { it.id to it.name }
+    op.parameterSets.forEach { set ->
+        val members = set.parameterIds.joinToString(", ") { names[it] ?: it }
+        val conditions = if (set.conditions.isEmpty()) "" else " [conditions ${set.conditions.size}]"
+        sb.appendLine("        parameter set ${set.name}: $members$conditions")
+    }
+    if (op.methodIds.isNotEmpty()) sb.appendLine("        method: ${op.methodIds.joinToString(", ")}")
 }

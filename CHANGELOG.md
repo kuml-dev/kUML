@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 31: parameter sets and methods (UML-0050, UML-0048)
+
+- Feature (UML-0050): an operation has `parameterSets` (name, parameters, conditions as free text); DSL `parameterSet("name", "p1", "p2", conditions = ...)` inside `operation { }`. Written to XMI as `ownedParameterSet` and read back; the DSL printer writes them. Not drawn.
+- Feature (UML-0048): an operation has `methodIds` (state machines or interactions that implement it); DSL `methodIds = listOf(...)` or `method = listOf(handle)`. Not drawn; not exported to XMI (the export writes no behaviors, it reports a warning), the import returns none.
+- Validation: `KUML-UML-E025` (set names an unknown parameter), `E026` (parameter twice in a set), `E027` (method names no element), `E028` (method is no state machine or interaction), `E029` (two sets of one name), `W020` (empty set), `W021` (blank condition). They run in `kuml validate`, the note checks and the AI patch validator. `kuml_describe` lists sets and methods.
+- JSON models stay compatible: both fields are written only when set. No database migration is needed.
+- Limits: parameter sets are not drawn (UML draws them only at activity frames), pin notation for direction, effect, exception and stream is still missing (no activity container or pins in the metamodel), the script interpreter ignores `parameterSet`/`methodIds`, behaviors own no parameter sets. UML-0048 and UML-0052 are now closed; UML-0050 stays partly open because of the pin notation.
+
 ### UML conformance wave 30: XMI round-trip gaps (UML-0066)
 
 - Feature (UML-0066): XMI export resolves `redefinedProperty`, `redefinedOperations` and `subsettedProperties` given as names against the generalization hierarchy and writes real `redefinedProperty`, `redefinedOperation` and `subsettedProperty`; the import reads the subsets back. An id still wins over a name.
@@ -79,8 +87,8 @@ All notable changes to this project are documented here. Format follows
 
 - Feature (UML-0043): every classifier has `isAbstract`, `isFinalSpecialization` and `isLeaf` (interface, enumeration, actor, use case, component, association class and collaboration gain `isAbstract`; before only class, component and association class had it). An abstract interface, enumeration, component, actor or use case is set in italics in SVG (and in LaTeX for interface and enumeration), as an abstract class already was. A property and an operation have `isLeaf`; a generalization has `isSubstitutable` (default `true`). The DSL takes them as block properties and `generalization(..., isSubstitutable = false)`, the DSL printers write them, and the XMI export/import carries them (a default is not written). New error `KUML-UML-E001`: a generalization whose general classifier is a final specialization.
 - Feature (UML-0052, partly): a property has `isDerivedUnion`, `isID`, `isOrdered`, `isUnique` (default `true`) and `subsets` (a list of names). They are drawn in the modifier braces in the order `readOnly, union, subsets a, redefines x, ordered, nonunique, id`. New errors `KUML-UML-E002` (derived union that is not derived) and `KUML-UML-E003` (derived union that is not read-only); the DSL sets neither automatically. XMI carries `isDerivedUnion`, `isID`, `isOrdered`, `isUnique`; `subsets` is free text and not exported.
-- Feature (UML-0048, partly): an operation has `isQuery` (drawn `{query}`), `redefines` (free text, drawn `{redefines x}`), `raisedExceptions`, `concurrency` and `isLeaf`. XMI carries all but `redefines`. Not modelled: `Operation.method`.
-- Feature (UML-0050, partly): a parameter has a `multiplicity`, `isOrdered`, `isUnique`, `isStream`, `isException` and `effect`. New errors `KUML-UML-E004` (effect does not fit the direction), `KUML-UML-E005` (exception parameter that is an input) and `KUML-UML-E006` (stream and exception). Not modelled: `ParameterSet`.
+- Feature (UML-0048, partly): an operation has `isQuery` (drawn `{query}`), `redefines` (free text, drawn `{redefines x}`), `raisedExceptions`, `concurrency` and `isLeaf`. XMI carries all but `redefines`. `Operation.method` followed in wave 31.
+- Feature (UML-0050, partly): a parameter has a `multiplicity`, `isOrdered`, `isUnique`, `isStream`, `isException` and `effect`. New errors `KUML-UML-E004` (effect does not fit the direction), `KUML-UML-E005` (exception parameter that is an input) and `KUML-UML-E006` (stream and exception). `ParameterSet` followed in wave 31.
 - Fix (UML-0057): `KUML-UML-E007`: the power type of a generalization set that lies in its own hierarchy (a member's general or specific classifier, or an ancestor) is an error.
 - Behaviour change: the display line of a parameter now shows its multiplicity and default value (`n: Int [0..*] = 3`) and its flags; a parameter without them is drawn as before. An operation line ends with `{query, redefines x}` when set.
 - Behaviour change: `UmlReferenceFinding` has `isError`; the new rules report errors, the former `KUML-UML-W...` codes stay warnings.

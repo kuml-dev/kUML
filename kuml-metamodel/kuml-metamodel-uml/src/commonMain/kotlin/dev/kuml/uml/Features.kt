@@ -71,6 +71,9 @@ data class UmlProperty(
  * @property redefinedOperations Names of the inherited operations this one redefines; free text, not resolved.
  *   Shown as `redefines x`.
  * @property concurrency Call concurrency kind; not drawn.
+ * @property parameterSets Groups of parameters that are used together (UML-0050); not drawn.
+ * @property methodIds IDs of the behaviors (state machines or interactions) that implement the operation
+ *   (UML-0048); not drawn. Checked by validation.
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
@@ -94,8 +97,30 @@ data class UmlOperation(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val concurrency: CallConcurrencyKind = CallConcurrencyKind.SEQUENTIAL,
     /** Formal template parameters of the operation (UML-0049); drawn as `name<T > Comparable>(...)`. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val templateParameters: List<UmlTemplateParameter> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val parameterSets: List<UmlParameterSet> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val methodIds: List<String> = emptyList(),
 ) : UmlNamedElement,
     UmlTemplateable,
+    Stereotypable
+
+/**
+ * A set of parameters of one [UmlOperation] that are used together (UML-0050). Not drawn.
+ *
+ * @property parameterIds IDs of the parameters of the owning operation that belong to the set.
+ * @property conditions Conditions on the set as free text (OCL or natural language); never evaluated.
+ */
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+data class UmlParameterSet(
+    override val id: String,
+    override val name: String,
+    override val visibility: Visibility = Visibility.PUBLIC,
+    val parameterIds: List<String> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val conditions: List<String> = emptyList(),
+    override val stereotypes: List<String> = emptyList(),
+    override val metadata: Map<String, KumlMetaValue> = emptyMap(),
+    override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+) : UmlNamedElement,
     Stereotypable
 
 // ── Parameter ─────────────────────────────────────────────────────────────────

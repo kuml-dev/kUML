@@ -890,6 +890,7 @@ public class UmlToEmfConverter {
         }
 
         // IN/OUT/INOUT parameters
+        val emfParameters = mutableMapOf<String, org.eclipse.uml2.uml.Parameter>()
         op.parameters.forEach { param ->
             val paramType = resolveType(typeName = param.type.name, emfModel = emfModel)
             val emfParam = emfOp.createOwnedParameter(param.name, paramType)
@@ -905,6 +906,38 @@ public class UmlToEmfConverter {
             emfParam.setIsException(param.isException)
             emfParam.setIsStream(param.isStream)
             param.effect?.let { emfParam.setEffect(convertEffect(it)) }
+            emfParameters[param.id] = emfParam
+        }
+        convertParameterSets(op = op, emfOp = emfOp, emfParameters = emfParameters)
+        if (op.methodIds.isNotEmpty()) {
+            warn("Operation '${op.id.take(MAX_WARN_ID)}' has method(s); behaviors are not exported, method left out")
+        }
+    }
+
+    /** UML-0050: each parameter set becomes a `uml:ParameterSet` that refers to the exported parameters. */
+    private fun convertParameterSets(
+        op: UmlOperation,
+        emfOp: Operation,
+        emfParameters: Map<String, org.eclipse.uml2.uml.Parameter>,
+    ) {
+        op.parameterSets.forEach { set ->
+            val emfSet = emfOp.createOwnedParameterSet(set.name)
+            applyVisibility(elem = emfSet, vis = set.visibility)
+            set.parameterIds.forEach { parameterId ->
+                emfParameters[parameterId]?.let { emfSet.parameters.add(it) }
+                    ?: warn(
+                        "Parameter set '${set.id.take(MAX_WARN_ID)}' names '${parameterId.take(MAX_WARN_ID)}', " +
+                            "which is no parameter of the operation; it was left out",
+                    )
+            }
+            set.conditions.forEach { text ->
+                val condition = emfSet.createCondition(null)
+                val body =
+                    org.eclipse.uml2.uml.UMLFactory.eINSTANCE
+                        .createOpaqueExpression()
+                body.bodies.add(text)
+                condition.specification = body
+            }
         }
     }
 

@@ -145,8 +145,11 @@ classDiagram(name = "Domain") {
 | Block-form: add `parameter(...)`, `returnType`, `visibility`, `stereotype(...)`.
   UML-0048 (partly): `isQuery` (drawn `{query}`), `redefines = listOf("A::op")` (drawn `{redefines A::op}`, free text),
   `isLeaf`, `concurrency` (`CallConcurrencyKind.SEQUENTIAL`, `GUARDED`, `CONCURRENT`) and `raisedExceptions =
-  listOf("Err")` are kept in the model and in XMI (except `redefines`) but not drawn. Not modelled: `Operation.method`
-  (the link to a behavior).
+  listOf("Err")` are kept in the model and in XMI (except `redefines`) but not drawn. UML-0050/0048 (wave 31):
+  `parameterSet("name", "p1", "p2", conditions = listOf("p1 > 0"))` groups parameters of the operation by name (a name
+  no parameter carries is kept and reported by `E025`); `methodIds = listOf("sm")` or `method = listOf(handle)` links
+  the operation to the state machines or interactions that implement it. Neither is drawn. Parameter sets are written
+  to XMI (`ownedParameterSet`), methods are not (see the XMI page).
 
 | `parameter(name, type)`
 | Inside an `operation` block. Set `direction` (`In`, `Out`, `InOut`) if needed. UML-0050 (partly): `multiplicity`
@@ -575,12 +578,14 @@ These rules are errors (`kuml validate` exit code 1):
 | `KUML-UML-E007` | The power type of a generalization set is a member of the set's own hierarchy: a general or specific classifier of a member, or an ancestor of one.
 |===
 
-*Limits:* not modelled are `ParameterSet`, `Operation.method` and the redefinition check of `isLeaf`;
+*Limits:* not modelled are the redefinition check of `isLeaf`, parameter sets of behaviors (only operations own them)
+and methods other than state machines and interactions (there is no activity container);
 `isOrdered`/`isUnique` are not a `Multiplicity` field and not available at association ends; `subsets` and
 `redefines` are names without resolution; `effect`, `isException` and `isStream` are not drawn at activity pins; the
-parameter direction is not drawn in the operation line. The script interpreter knows the attribute flags
+parameter direction is not drawn in the operation line; parameter sets and methods are not drawn either. The script
+interpreter knows the attribute flags
 (`isDerivedUnion`, `isID`, `isOrdered`, `isUnique`, `isLeaf`) and the class properties `isFinalSpecialization` and
-`isLeaf`, but not `subsets` and not the operation and parameter options.
+`isLeaf`, but not `subsets` and not the operation and parameter options (this includes `parameterSet` and `methodIds`).
 
 === Substitution
 
@@ -1381,6 +1386,11 @@ Validation: `KUML-UML-E023` (a `«deploy»` with an instance end must run from a
 execution environment instance), `E024` (a nested instance is no node or artifact instance, or an artifact instance holds
 instances), `W019` (a node or artifact instance without name and type, or with type IDs and names of different number).
 They run in `kuml validate`, the note checks and the AI patch validator.
+
+Parameter sets and methods of operations (UML-0050, UML-0048): `KUML-UML-E025` (a set names a parameter the operation does
+not own), `E026` (a parameter twice in one set), `E027` (a method ID names no element), `E028` (a method is neither a state
+machine nor an interaction), `E029` (two sets of one operation share a name), `W020` (a set without parameters), `W021` (a
+blank condition). Conditions are free text and are never evaluated. They run in the same three places.
 
 Printing (`UmlModelDslPrinter`) writes deployment diagrams as `deploymentDiagram { }` at both levels; the script
 interpreter dialect has no deployment diagrams. Known limits: LaTeX and Kuiver draw such an instance as an ordinary

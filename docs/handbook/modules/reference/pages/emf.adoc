@@ -143,6 +143,9 @@ diagram name is kept in a `kuml:diagramName=<name>` comment on the model (not wr
 * Foreign files without a `kuml:visibility` comment are read as public (the UML default). The diagram name lives in a comment, so
   another tool shows it only as an ordinary comment; the diagram id stays the model name. A property imports only its first
   redefinition (kUML has one `redefinedProperty`); further ones are dropped.
+* A parameter set becomes an `ownedParameterSet` of the operation with its parameters and its conditions (as
+  `OpaqueExpression` bodies) and comes back with the same parameters. `Operation.method` is not exported, because the export
+  writes no state machines, interactions or activities: the export reports a warning and the import returns no method.
 
 === Library API
 

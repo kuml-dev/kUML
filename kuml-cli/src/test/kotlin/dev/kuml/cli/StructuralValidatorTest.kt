@@ -205,6 +205,27 @@ class StructuralValidatorTest :
                 listOf(Triple("KUML-UML-E023", "error", "d"), Triple("KUML-UML-W019", "warning", "b"))
         }
 
+        test("Parameter sets and methods report unknown parameters (E025) and unresolved methods (E027)") {
+            val operation =
+                dev.kuml.uml.UmlOperation(
+                    id = "op",
+                    name = "op",
+                    parameterSets = listOf(dev.kuml.uml.UmlParameterSet(id = "s", name = "s", parameterIds = listOf("ghost"))),
+                    methodIds = listOf("missing"),
+                )
+            val found =
+                StructuralValidator
+                    .validate(
+                        KumlDiagram(
+                            name = "Test",
+                            type = DiagramType.CLASS,
+                            elements = listOf(UmlClass(id = "C", name = "C", operations = listOf(operation))),
+                        ),
+                    ).filter { it.id == "KUML-UML-E025" || it.id == "KUML-UML-E027" }
+            found.map { Triple(it.id, it.severity, it.location) } shouldBe
+                listOf(Triple("KUML-UML-E025", "error", "s"), Triple("KUML-UML-E027", "error", "op"))
+        }
+
         // ── 5. Dangling association target → warning ──────────────────────────
 
         test("Association referencing unknown type ID produces a dangling-reference warning") {

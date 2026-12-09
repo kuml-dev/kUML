@@ -15,6 +15,7 @@ import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.constraint.CollaborationUseChecks
 import dev.kuml.uml.constraint.InstanceDeploymentChecks
+import dev.kuml.uml.constraint.ParameterSetChecks
 import dev.kuml.uml.constraint.QualifierChecks
 import dev.kuml.uml.constraint.TemplateChecks
 import dev.kuml.uml.constraint.UmlReferenceChecks
@@ -101,6 +102,15 @@ internal object StructuralValidator {
             }
         violations +=
             InstanceDeploymentChecks.check(diagram.elements).map {
+                StructuralViolation(
+                    id = it.code,
+                    severity = if (it.isError) "error" else "warning",
+                    message = it.message,
+                    location = it.subjectId,
+                )
+            }
+        violations +=
+            ParameterSetChecks.check(diagram.elements).map {
                 StructuralViolation(
                     id = it.code,
                     severity = if (it.isError) "error" else "warning",

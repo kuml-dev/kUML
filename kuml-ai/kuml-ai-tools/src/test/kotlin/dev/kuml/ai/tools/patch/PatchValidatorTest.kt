@@ -240,6 +240,28 @@ class PatchValidatorTest :
             ).shouldBeInstanceOf<PatchValidationResult.Valid>().warnings.single() shouldContain "no name and no type"
         }
 
+        test("wave 31: a parameter set naming an unknown parameter is an error, an empty set a warning (UML-0050)") {
+            fun validate(set: dev.kuml.uml.UmlParameterSet): PatchValidationResult {
+                val operation = dev.kuml.uml.UmlOperation(id = "op", name = "op", parameterSets = listOf(set))
+                val model =
+                    AnyKumlModel.Uml(
+                        name = "Test",
+                        elements = listOf(UmlClass(id = "C", name = "C", operations = listOf(operation))),
+                        relationships = emptyList(),
+                    )
+                val patch = addElementPatch(elementId = "cls1")
+                return validator.validate(baseModel = model, patch = patch, mutate = ModelMutationRouter.mutateFor(patch))
+            }
+            validate(dev.kuml.uml.UmlParameterSet(id = "s", name = "s", parameterIds = listOf("ghost")))
+                .shouldBeInstanceOf<PatchValidationResult.Invalid>()
+                .errors
+                .map { it.code } shouldBe listOf("KUML-UML-E025")
+            validate(dev.kuml.uml.UmlParameterSet(id = "s", name = "s"))
+                .shouldBeInstanceOf<PatchValidationResult.Valid>()
+                .warnings
+                .single() shouldContain "no parameters"
+        }
+
         test("add_generalization creating a cycle returns Invalid STRUCTURAL with CIRCULAR_INHERITANCE") {
             val model =
                 AnyKumlModel.Uml(

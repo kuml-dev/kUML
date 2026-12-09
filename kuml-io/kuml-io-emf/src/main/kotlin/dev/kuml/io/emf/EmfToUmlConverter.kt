@@ -759,8 +759,24 @@ public class EmfToUmlConverter {
             redefinedOperations = emfOp.redefinedOperations.filterNot { it.eIsProxy() }.map { it.name.orEmpty() },
             redefinedOperationIds = emfOp.redefinedOperations.filterNot { it.eIsProxy() }.map { featureIdOf(it) },
             templateParameters = convertTemplateParameters(emfOp),
+            parameterSets = emfOp.ownedParameterSets.map { convertParameterSet(emfOp = emfOp, emfSet = it) },
         )
     }
+
+    private fun convertParameterSet(
+        emfOp: Operation,
+        emfSet: org.eclipse.uml2.uml.ParameterSet,
+    ): dev.kuml.uml.UmlParameterSet =
+        dev.kuml.uml.UmlParameterSet(
+            id = "${emfOp.name ?: "?"}.set-${emfSet.name ?: "?"}",
+            name = emfSet.name ?: "unnamed",
+            parameterIds = emfSet.parameters.filterNot { it.eIsProxy() }.map { "${emfOp.name ?: "?"}.${it.name ?: "?"}" },
+            conditions =
+                emfSet.conditions.mapNotNull { condition ->
+                    (condition.specification as? org.eclipse.uml2.uml.OpaqueExpression)?.bodies?.firstOrNull()
+                        ?: condition.specification?.stringValue()
+                },
+        )
 
     private fun featureIdOf(feature: NamedElement): String = "${ownerIdOf(feature.owner)}.${feature.name ?: "?"}"
 

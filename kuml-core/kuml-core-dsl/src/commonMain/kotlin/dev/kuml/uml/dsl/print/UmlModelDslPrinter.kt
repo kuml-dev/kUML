@@ -458,6 +458,8 @@ public object UmlModelDslPrinter {
                 o.raisedExceptions.isNotEmpty() ||
                 o.redefinedOperations.isNotEmpty() ||
                 o.concurrency != CallConcurrencyKind.SEQUENTIAL ||
+                o.parameterSets.isNotEmpty() ||
+                o.methodIds.isNotEmpty() ||
                 visArg != null ||
                 o.parameters.isNotEmpty() ||
                 o.templateParameters.isNotEmpty() ||
@@ -480,12 +482,29 @@ public object UmlModelDslPrinter {
             if (o.concurrency != CallConcurrencyKind.SEQUENTIAL) {
                 sb.appendLine("$indent    concurrency = CallConcurrencyKind.${o.concurrency.name}")
             }
+            if (o.methodIds.isNotEmpty()) {
+                sb.appendLine("$indent    methodIds = listOf(${o.methodIds.joinToString(", ") { quote(it) }})")
+            }
             o.templateParameters.forEach { printTemplateParameter(sb = sb, parameter = it, indent = "$indent    ") }
             o.parameters.forEach { printParameter(sb = sb, p = it, indent = "$indent   ") }
+            o.parameterSets.forEach { printParameterSet(sb = sb, operation = o, set = it, indent = "$indent    ") }
             o.returnType?.let { sb.appendLine("$indent    returnType = ${typeRefExpr(it)}") }
             o.stereotypes.forEach { sb.appendLine("$indent    stereotypes += ${quote(it)}") }
             sb.appendLine("$indent }")
         }
+    }
+
+    private fun printParameterSet(
+        sb: StringBuilder,
+        operation: UmlOperation,
+        set: dev.kuml.uml.UmlParameterSet,
+        indent: String,
+    ) {
+        val nameOf = operation.parameters.associate { it.id to it.name }
+        val args = mutableListOf(quote(set.name))
+        set.parameterIds.forEach { args += quote(nameOf[it] ?: it) }
+        if (set.conditions.isNotEmpty()) args += "conditions = listOf(${set.conditions.joinToString(", ") { quote(it) }})"
+        sb.appendLine("$indent parameterSet(${args.joinToString(", ")})")
     }
 
     /**
