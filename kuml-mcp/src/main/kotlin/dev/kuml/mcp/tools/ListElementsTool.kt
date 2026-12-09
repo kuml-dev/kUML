@@ -15,7 +15,9 @@ import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.UmlTemplateable
 import dev.kuml.uml.UmlUseCase
+import dev.kuml.uml.inheritedTemplateParameters
 import dev.kuml.uml.templateDisplayName
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -77,7 +79,15 @@ public object ListElementsTool : McpTool {
                         is UmlUseCase -> el.name
                         else -> el.id
                     }
-                sb.appendLine("  [$type] $name (id: ${el.id})")
+                val inherited =
+                    if (el is UmlTemplateable) {
+                        inheritedTemplateParameters(classifierId = el.id, elements = diagram.elements).inherited
+                    } else {
+                        emptyList()
+                    }
+                val inheritedText =
+                    if (inherited.isEmpty()) "" else " inheritedParameters=[${inherited.joinToString(", ") { it.parameter.name }}]"
+                sb.appendLine("  [$type] $name (id: ${el.id})$inheritedText")
             }
             sb.appendLine()
         }

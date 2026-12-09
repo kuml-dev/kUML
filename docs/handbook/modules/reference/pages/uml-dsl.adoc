@@ -469,6 +469,29 @@ operation; it has no constraining classifier. Validation reports `KUML-UML-E013`
 `W011` to `W014` (hidden parameter, binding between different kinds, bound-name style between non-classes,
 parameters on a nested component).
 
+*Template specialization (UML-0041).* A template that specializes another template inherits its parameters
+(UML 2.5.1 9.3.3.2, `RedefinableTemplateSignature.extendedSignature`). Nothing new is written in the DSL: the
+inheritance follows the `generalization(...)`, so a binding to the specialization may substitute an inherited
+parameter, and the two cannot contradict each other.
+
+[source,kuml]
+----
+classDiagram(name = "Specialization") {
+    val base = classOf(name = "Base") { templateParameter(name = "T") }
+    val sub = classOf(name = "Sub") { templateParameter(name = "U") }
+    generalization(specific = sub, general = base)
+}
+----
+
+`Sub` has the own parameter `U` and inherits `T`. The template box shows the *own* parameters only (`Sub` draws
+`<U>`); the inherited ones are read from the box of `Base` through the generalization arrow. An own parameter with the
+name of an inherited one redefines it (the inherited one is then not inherited). A parent that is no template passes on
+what its own parents inherit. Validation: `KUML-UML-W015` (own parameter redefines an inherited one), `W016` (the same
+name inherited from different classifiers and not redefined; a diamond with one source is no conflict), and `W011` also
+checks an operation parameter against inherited names. A generalization cycle is reported by the existing
+`CIRCULAR_INHERITANCE` check; the derivation stops at a cycle. The MCP tools `describe` and `list_elements` show the
+inherited parameters.
+
 *Limits:* actor, use case and collaboration cannot be templates. Types, defaults and actuals
 are plain names. An anonymous bound class such as `Box<E -> Int>` is just a class name. Code generators, the
 UML-to-ERM transformation, the script interpreter and the AI patch tools do not support templates, and deleting an

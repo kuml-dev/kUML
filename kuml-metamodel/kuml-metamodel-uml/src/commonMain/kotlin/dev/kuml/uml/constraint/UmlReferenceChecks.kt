@@ -190,10 +190,13 @@ object UmlReferenceChecks {
         val duplicateSubstitutions = mutableListOf<UmlReferenceFinding>()
         val unknownParameters = mutableListOf<UmlReferenceFinding>()
         val parameterNames = mutableMapOf<String, Set<String>>()
+        val inheritance by lazy { dev.kuml.uml.UmlTemplateInheritance(elements) }
 
+        // Own parameters plus the ones inherited through generalizations (UML-0041).
         fun namesOf(template: KumlElement): Set<String> =
             parameterNames.getOrPut(template.id) {
-                (template as? UmlTemplateable)?.templateParameters?.mapTo(mutableSetOf()) { it.name }.orEmpty()
+                val own = (template as? UmlTemplateable)?.templateParameters?.mapTo(mutableSetOf()) { it.name }.orEmpty()
+                if (template is UmlTemplateable) own + inheritance.of(template.id).inherited.map { it.parameter.name } else own
             }
 
         for (element in elements) {

@@ -124,6 +124,33 @@ class StructuralValidatorTest :
                 .shouldBeEmpty()
         }
 
+        // ── 4b. UML-0041: template specialization warnings ───────────────────
+
+        test("Template specialization reports a redefinition (W015) and an inheritance conflict (W016) as warnings") {
+            fun template(
+                id: String,
+                vararg names: String,
+            ) = UmlClass(id = id, name = id, templateParameters = names.map { dev.kuml.uml.UmlTemplateParameter(name = it) })
+            val diagram =
+                KumlDiagram(
+                    name = "Test",
+                    type = DiagramType.CLASS,
+                    elements =
+                        listOf(
+                            template("A", "T"),
+                            template("B", "T"),
+                            template("C", "T"),
+                            template("D"),
+                            UmlGeneralization(id = "g1", specificId = "B", generalId = "A"),
+                            UmlGeneralization(id = "g2", specificId = "D", generalId = "A"),
+                            UmlGeneralization(id = "g3", specificId = "D", generalId = "C"),
+                        ),
+                )
+            val found = StructuralValidator.validate(diagram).filter { it.id.startsWith("KUML-UML-W01") }
+            found.map { it.id to it.location } shouldBe listOf("KUML-UML-W015" to "B", "KUML-UML-W016" to "D")
+            found.all { it.severity == "warning" } shouldBe true
+        }
+
         // ── 5. Dangling association target → warning ──────────────────────────
 
         test("Association referencing unknown type ID produces a dangling-reference warning") {

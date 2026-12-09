@@ -3,14 +3,19 @@ package dev.kuml.uml.constraint
 import dev.kuml.core.model.KumlElement
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlComponent
+import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.UmlTemplateInheritance
 import dev.kuml.uml.UmlTemplateParameterKind
+import dev.kuml.uml.UmlTemplateable
 import dev.kuml.uml.isBoundName
 
 /**
- * Checks added by UML conformance wave 24 (UML-0040, UML-0049): template parameters on all classifiers and operations.
+ * Checks added by UML conformance waves 24 and 27 (UML-0040, UML-0049, UML-0041): template parameters on all classifiers and operations.
  * Codes: `KUML-UML-E013` (operation template parameter), `W011` (shadowed parameter), `W012` (binding between different
- * kinds of element), `W013` (bound-name style between non-classes), `W014` (parameters on a nested component).
+ * kinds of element), `W013` (bound-name style between non-classes), `W014` (parameters on a nested component),
+ * `W015` (own parameter redefines an inherited one), `W016` (same parameter name inherited from different classifiers).
+ * A generalization cycle is already reported by the structural check for circular inheritance, so wave 27 adds no code of its own.
  * Takes the ROOT elements of a diagram. Messages name IDs only.
  */
 object TemplateChecks {
@@ -20,9 +25,13 @@ object TemplateChecks {
     const val BOUND_NAME_NOT_BETWEEN_CLASSES: String = "KUML-UML-W013"
     const val TEMPLATE_NOT_DRAWN_ON_NESTED_COMPONENT: String = "KUML-UML-W014"
 
+    const val TEMPLATE_PARAMETER_REDEFINES_INHERITED: String = "KUML-UML-W015"
+    const val INHERITED_TEMPLATE_PARAMETER_CONFLICT: String = "KUML-UML-W016"
+
     fun check(elements: List<KumlElement>): List<UmlReferenceFinding> =
         operationParameterFindings(elements) +
             shadowedFindings(elements) +
+            specializationFindings(elements) +
             bindingFindings(elements) +
             nestedComponentFindings(elements)
 
@@ -61,8 +70,12 @@ object TemplateChecks {
     /** W011: a template parameter of an operation has the name of a parameter of its owner and hides it. */
     fun shadowedFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val out = mutableListOf<UmlReferenceFinding>()
+        val inheritance by lazy { UmlTemplateInheritance(UmlModelWalk.flatten(elements)) }
         for ((owner, operation) in UmlModelWalk.operationsOf(elements)) {
-            val ownerNames = (owner as? dev.kuml.uml.UmlTemplateable)?.templateParameters?.mapTo(mutableSetOf()) { it.name }.orEmpty()
+            val template = owner as? UmlTemplateable
+            val ownerNames =
+                template?.templateParameters?.mapTo(mutableSetOf()) { it.name }.orEmpty() +
+                    template?.let { inheritance.of(it.id).inherited.map { p -> p.parameter.name } }.orEmpty()
             if (ownerNames.isEmpty()) continue
             for (parameter in operation.templateParameters.filter { it.name in ownerNames }) {
                 out +=
@@ -76,6 +89,45 @@ object TemplateChecks {
             }
         }
         return UmlReferenceChecks.capped(findings = out, code = TEMPLATE_PARAMETER_SHADOWED)
+    }
+
+    /**
+     * W015: an own parameter has the name of an inherited one and redefines it; W016: two different classifiers pass on a
+     * parameter of the same name and nothing redefines it (UML-0041). Takes ROOT elements; messages name IDs only.
+     */
+    fun specializationFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
+        val flat = UmlModelWalk.flatten(elements)
+        val inheritance = UmlTemplateInheritance(flat)
+        val redefines = mutableListOf<UmlReferenceFinding>()
+        val conflicts = mutableListOf<UmlReferenceFinding>()
+        for (template in flat.filterIsInstance<UmlTemplateable>().filterNot { it is UmlOperation }) {
+            val result = inheritance.of(template.id)
+            for (name in result.redefined) {
+                redefines +=
+                    UmlReferenceFinding(
+                        code = TEMPLATE_PARAMETER_REDEFINES_INHERITED,
+                        subjectId = template.id,
+                        message = "Template parameter '$name' of '${template.id}' redefines the inherited parameter of the same name.",
+                    )
+            }
+            for (name in result.conflicts) {
+                val sources =
+                    result.inherited
+                        .filter { it.parameter.name == name }
+                        .map { it.declaredById }
+                        .distinct()
+                conflicts +=
+                    UmlReferenceFinding(
+                        code = INHERITED_TEMPLATE_PARAMETER_CONFLICT,
+                        subjectId = template.id,
+                        message =
+                            "'${template.id}' inherits the template parameter '$name' from different classifiers " +
+                                "(${sources.joinToString(", ") { "'$it'" }}); redefine it to resolve the conflict.",
+                    )
+            }
+        }
+        return UmlReferenceChecks.capped(findings = redefines, code = TEMPLATE_PARAMETER_REDEFINES_INHERITED) +
+            UmlReferenceChecks.capped(findings = conflicts, code = INHERITED_TEMPLATE_PARAMETER_CONFLICT)
     }
 
     /** W012: a binding joins elements of different kinds; W013: the bound-name style is drawn between two classes only. */

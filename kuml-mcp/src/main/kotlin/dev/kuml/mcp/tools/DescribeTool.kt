@@ -16,6 +16,8 @@ import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateable
+import dev.kuml.uml.displayText
+import dev.kuml.uml.inheritedTemplateParameters
 import dev.kuml.uml.isBoundName
 import dev.kuml.uml.isUntyped
 import dev.kuml.uml.labelLines
@@ -78,6 +80,12 @@ public object DescribeTool : McpTool {
                 )
 
         val sb = StringBuilder()
+        val inherited =
+            if (element is UmlTemplateable) {
+                inheritedTemplateParameters(classifierId = element.id, elements = diagram.elements).inherited
+            } else {
+                emptyList()
+            }
         when (element) {
             is UmlClass -> {
                 sb.appendLine("Class: ${element.templateDisplayName()} (id: ${element.id})")
@@ -175,6 +183,13 @@ public object DescribeTool : McpTool {
                 }
                 if (element is UmlAssociationClass) appendOwnership(sb = sb, ends = element.ends)
             }
+        }
+
+        if (inherited.isNotEmpty()) {
+            sb.appendLine(
+                "  inherited template parameters: " +
+                    inherited.joinToString(", ") { "${it.parameter.displayText()} (from ${it.declaredById})" },
+            )
         }
 
         return listOf(McpContent(type = "text", text = sb.toString().trimEnd()))

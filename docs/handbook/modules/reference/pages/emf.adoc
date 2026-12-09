@@ -38,6 +38,13 @@ A class, interface or enumeration with template parameters owns a `RedefinableTe
 an operation owns a plain `TemplateSignature` whose parameters are classifier or operation template parameters
 (UML-0049). A component and an association class are not exported.
 
+A generalization between templates is written as `RedefinableTemplateSignature.extendedSignature` (UML-0041): the
+specializing classifier points to the signature of its parent. A classifier that specializes a template but has no own
+parameters gets an empty signature, so the chain stays whole; inherited parameters are not written again, UML derives
+them. A specialization of a class without a signature changes nothing in the XMI, and a generalization cycle writes no
+`extendedSignature` (a warning). On import the generalization carries the inheritance; an `extendedSignature` that no
+generalization joins (written by another tool) is not kept and is logged as a warning.
+
 A type name is resolved to a template parameter of the class, an exported classifier or a built-in
 primitive (`String`, `Integer`, `Boolean`, ...). A name that is none of these is not turned into a
 stub `PrimitiveType`: the type stays unset and the name is kept in an owned comment `kuml:type=<name>`,

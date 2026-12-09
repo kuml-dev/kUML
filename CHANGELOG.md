@@ -6,6 +6,13 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 27: template specialization (UML-0041)
+
+- Feature (UML-0041): a template that specializes another template inherits its parameters (UML 2.5.1 9.3.3.2, `extendedSignature` / derived `inheritedParameter`). The inheritance is derived from `UmlGeneralization`, so there is no new DSL syntax and no new JSON field (old and new JSON are identical). API: `inheritedTemplateParameters(id, elements)` / `UmlTemplateInheritance` in `kuml-metamodel-uml` (iterative, memoized, cycle- and depth-safe), `UmlTemplateable.allTemplateParameters(elements)`. An own parameter of the same name redefines the inherited one; a parent that is no template passes on what its parents inherit.
+- XMI export writes `RedefinableTemplateSignature.extendedSignature` along the generalization (a classifier with only inherited parameters gets an empty signature); import derives the inheritance from the generalization again. MCP `describe` shows `inherited template parameters: ...`, `list_elements` adds `inheritedParameters=[...]`. A binding may now substitute an inherited parameter (no `UNKNOWN_TEMPLATE_PARAMETER`).
+- Validation: `KUML-UML-W015` (own parameter redefines an inherited one), `W016` (same name inherited from different classifiers, not redefined); `W011` also covers inherited names. No new error code: a generalization cycle is already `CIRCULAR_INHERITANCE`.
+- Limits: the template box shows own parameters only (inherited ones are read through the generalization arrow); an XMI `extendedSignature` without a generalization is not imported (logged); no explicit JSON field; the XMI export handles no packages.
+
 ### UML conformance wave 26: association-end qualifiers (UML-0051)
 
 - Feature (UML-0051): `UmlAssociationEnd.qualifiers` (list of `UmlProperty`, UML 2.5.1 9.5.3). DSL: `target { qualifier("accountNumber", "Int") }` or with a classifier handle `qualifier("bank", bank)` inside `source { }` / `target { }` of an association and of an association class; repeat the call for several qualifiers, the order is kept. The box is drawn at the classifier of the **opposite** end (`target { qualifier(...) }` puts it at the source classifier), flush on its border, one `name : Type` line per qualifier; the line is shortened by the box, so arrowheads, diamonds and ownership dots sit outside it. The label plan keeps role and multiplicity labels off the box. Qualifier ids are `<associationId>-e<endIndex>-q-<name>`.

@@ -1,6 +1,7 @@
 package dev.kuml.io.emf
 
 import dev.kuml.core.model.KumlDiagram
+import dev.kuml.core.model.KumlElement
 import dev.kuml.core.model.KumlModel
 import dev.kuml.uml.AggregationKind
 import dev.kuml.uml.GeneralizationSets
@@ -25,6 +26,7 @@ import dev.kuml.uml.UmlPart
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.UmlTemplateInheritance
 import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.Visibility
 import dev.kuml.uml.isUntyped
@@ -39,6 +41,7 @@ import org.eclipse.uml2.uml.NamedElement
 import org.eclipse.uml2.uml.Operation
 import org.eclipse.uml2.uml.ParameterDirectionKind
 import org.eclipse.uml2.uml.Property
+import org.eclipse.uml2.uml.RedefinableTemplateSignature
 import org.eclipse.uml2.uml.TemplateableElement
 import org.eclipse.uml2.uml.Type
 import org.eclipse.uml2.uml.UMLFactory
@@ -179,6 +182,7 @@ public class UmlToEmfConverter {
         diagram.elements.filterIsInstance<UmlGeneralization>().forEach { gen ->
             convertGeneralization(gen = gen, index = elementIndex)?.let { generalizations[gen.id] = it }
         }
+        convertExtendedSignatures(elements = diagram.elements, index = elementIndex)
         convertGeneralizationSets(
             sets = GeneralizationSets.setsOf(diagram.elements),
             emfModel = emfModel,
@@ -840,6 +844,49 @@ public class UmlToEmfConverter {
         return specific.createGeneralization(general).also {
             it.setIsSubstitutable(gen.isSubstitutable)
             exportedIds[it] = gen.id
+        }
+    }
+
+    /**
+     * UML-0041: `RedefinableTemplateSignature.extendedSignature` follows the generalization. A specializing classifier
+     * gets a (possibly empty) signature where a parent has one, so the chain is complete; inherited parameters are not
+     * written again, because UML derives them. A generalization cycle writes no `extendedSignature`.
+     */
+    private fun convertExtendedSignatures(
+        elements: List<KumlElement>,
+        index: Map<String, NamedElement>,
+    ) {
+        val generalizations = elements.filterIsInstance<UmlGeneralization>()
+        if (generalizations.isEmpty()) return
+        val inheritance = UmlTemplateInheritance(elements)
+        val usable =
+            generalizations.filter { gen ->
+                val specific = index[gen.specificId] as? Classifier
+                val general = index[gen.generalId] as? Classifier
+                specific != null && general != null && !inheritance.of(gen.specificId).cyclic
+            }
+        generalizations.filter { gen -> gen !in usable && inheritance.of(gen.specificId).cyclic }.forEach {
+            warn("Generalization '${it.id}' lies on or below a generalization cycle; no extended template signature was written")
+        }
+        // A parent's signature may itself be created in this loop, so repeat until nothing changes (bounded).
+        var changed = true
+        var rounds = 0
+        while (changed && rounds++ <= usable.size) {
+            changed = false
+            for (gen in usable) {
+                val specific = index.getValue(gen.specificId) as Classifier
+                val general = index.getValue(gen.generalId) as Classifier
+                if (general.ownedTemplateSignature != null && specific.ownedTemplateSignature == null) {
+                    specific.createOwnedTemplateSignature(UMLPackage.Literals.REDEFINABLE_TEMPLATE_SIGNATURE)
+                    changed = true
+                }
+            }
+        }
+        for (gen in usable) {
+            val specific =
+                (index.getValue(gen.specificId) as Classifier).ownedTemplateSignature as? RedefinableTemplateSignature ?: continue
+            val general = (index.getValue(gen.generalId) as Classifier).ownedTemplateSignature as? RedefinableTemplateSignature ?: continue
+            if (general !in specific.extendedSignatures) specific.extendedSignatures.add(general)
         }
     }
 

@@ -175,6 +175,7 @@ public class EmfToUmlConverter {
                     UmlGeneralization(id = genId, specificId = specificId, generalId = generalId, isSubstitutable = gen.isSubstitutable),
                 )
             }
+            warnExtendedSignatureWithoutGeneralization(emfClass)
             emfClass.interfaceRealizations.forEach { real ->
                 val contract = real.contract
                 if (contract == null || contract.eIsProxy()) {
@@ -211,6 +212,7 @@ public class EmfToUmlConverter {
                     UmlGeneralization(id = genId, specificId = specificId, generalId = generalId, isSubstitutable = gen.isSubstitutable),
                 )
             }
+            warnExtendedSignatureWithoutGeneralization(dataType)
         }
         // Bindings of interfaces, data types and enumerations (UML-0040).
         (allElements.filterIsInstance<EmfInterface>() + dataTypes + allElements.filterIsInstance<Enumeration>()).forEach { classifier ->
@@ -704,6 +706,25 @@ public class EmfToUmlConverter {
     }
 
     // ── Templates ──────────────────────────────────────────────────────────────
+
+    /**
+     * UML-0041: kUML derives inherited template parameters from the generalization, so an `extendedSignature` between
+     * classifiers that no generalization joins cannot be kept; it is reported, not stored.
+     */
+    private fun warnExtendedSignatureWithoutGeneralization(classifier: org.eclipse.uml2.uml.Classifier) {
+        val signature = classifier.ownedTemplateSignature as? org.eclipse.uml2.uml.RedefinableTemplateSignature ?: return
+        val generals = classifier.generalizations.mapNotNull { it.general }
+        for (extended in signature.extendedSignatures) {
+            val parent = extended.classifier
+            if (parent == null || parent.eIsProxy() || parent !in generals) {
+                logger.warn {
+                    "Extended template signature of '${idOf(
+                        classifier,
+                    ).take(MAX_LOG_ID)}' has no generalization to its classifier and was not kept"
+                }
+            }
+        }
+    }
 
     private fun convertTemplateParameters(owner: TemplateableElement): List<UmlTemplateParameter> =
         owner.ownedTemplateSignature?.ownedParameters.orEmpty().map { p ->

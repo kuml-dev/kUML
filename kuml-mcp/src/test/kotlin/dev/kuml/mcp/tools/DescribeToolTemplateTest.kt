@@ -74,4 +74,36 @@ class DescribeToolTemplateTest :
                 .text
                 .orEmpty() shouldContain "[UmlInterface] Repo<T> (id: Repo)"
         }
+
+        test("UML-0041: inherited template parameters are described and listed") {
+            val chain =
+                """
+                classDiagram(name = "d") {
+                    val a = classOf(name = "A", id = "A") { templateParameter(name = "T") }
+                    val b = classOf(name = "B", id = "B") { templateParameter(name = "U") }
+                    val c = classOf(name = "C", id = "C")
+                    generalization(specific = b, general = a)
+                    generalization(specific = c, general = b)
+                }
+                """.trimIndent()
+            val described =
+                DescribeTool
+                    .call(
+                        buildJsonObject {
+                            put("script", chain)
+                            put("elementId", "C")
+                        },
+                    ).single()
+                    .text
+                    .orEmpty()
+            described shouldContain "inherited template parameters: T (from A), U (from B)"
+            val listed =
+                ListElementsTool
+                    .call(buildJsonObject { put("script", chain) })
+                    .single()
+                    .text
+                    .orEmpty()
+            listed shouldContain "[UmlClass] C (id: C) inheritedParameters=[T, U]"
+            listed shouldContain "[UmlClass] A<T> (id: A)\n"
+        }
     })
