@@ -7,6 +7,7 @@ import dev.kuml.io.svg.xmlEscapeContent
 import dev.kuml.layout.NodeLayout
 import dev.kuml.layout.bridge.UmlTemplateGeometry
 import dev.kuml.renderer.theme.core.KumlTheme
+import dev.kuml.uml.UmlCollaboration
 import dev.kuml.uml.UmlInterface
 
 /**
@@ -22,6 +23,7 @@ internal fun renderUmlInterface(
     theme: KumlTheme,
     builder: SvgBuilder,
     showVisibility: Boolean = true,
+    collaborations: Map<String, UmlCollaboration> = emptyMap(),
 ) {
     val x = layout.bounds.origin.x
     val y = layout.bounds.origin.y
@@ -130,6 +132,9 @@ internal fun renderUmlInterface(
             }
             cy += 13f
         }
+
+        // Collaboration uses (UML-0045): a band at the bottom edge.
+        renderCollaborationUseBand(items = collaborationUseItems(owner = element, collaborations = collaborations), w = w, h = h)
 
         // Template parameter box (UML-0040), last so that it lies on top of the interface box.
         if (element.templateParameters.isNotEmpty()) drawTemplateBox(params = element.templateParameters, classWidth = w)

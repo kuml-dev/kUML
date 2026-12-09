@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 28: CollaborationUse and representation (UML-0045)
+
+- Feature (UML-0045): a class, interface, component or collaboration can use a collaboration (`UmlCollaborationUse`: name, type, role bindings) and mark one use as its `representation` (UML 2.5.1 11.7). DSL: `collaborationUse("login", auth) { bind("client", "user") }` and `representation("login")` inside the classifier; bindings are resolved when the owner is built, so a feature declared later works. `UmlCollaborationUse` is a plain value (like `UmlPart`), not a `UmlElement`.
+- JSON is additive: the new fields (`collaborationUses`, `representationId`) are not written at their defaults, so JSON written before this wave loads and writes unchanged.
+- Rendering: a band of dashed ellipses `name : Collaboration` at the bottom of the box, `«represents»` above the representation, bindings as text lines `role -> target`; one real dashed line from the last part of a column layout to the first use. Size provider and SVG renderer share `UmlCollaborationUseGeometry`.
+- XMI: collaborations (with roles), `collaborationUse`, `roleBinding` and `representation` are exported and imported for top level classes, interfaces and collaborations.
+- Validation: `KUML-UML-E018` (type is no collaboration), `E019` (role unknown), `E020` (target is no feature of the owner), `E021` (use name repeated), `E022` (representation is no use of the owner); warnings `W017` (role bound twice), `W018` (role and target types differ). They run in `kuml validate`, the note checks and the AI patch validator.
+- MCP `describe` and `list_elements` name the uses and the representation; OCL reaches `collaborationUse`, `representation`, and `name`, `type`, `roleBinding` of a use.
+- Limits: not on data type, enumeration, association class, actor or use case; a collaboration drawn as an ellipse and nested components draw no band; no occurrence arrow; LaTeX and Kuiver do not draw uses; code generation ignores them; XMI covers no component, package or nested owner; the script interpreter dialect has no collaboration, so its printer writes `// TODO` markers; an attribute binding target returns from XMI with the import's attribute id.
+
 ### UML conformance wave 27: template specialization (UML-0041)
 
 - Feature (UML-0041): a template that specializes another template inherits its parameters (UML 2.5.1 9.3.3.2, `extendedSignature` / derived `inheritedParameter`). The inheritance is derived from `UmlGeneralization`, so there is no new DSL syntax and no new JSON field (old and new JSON are identical). API: `inheritedTemplateParameters(id, elements)` / `UmlTemplateInheritance` in `kuml-metamodel-uml` (iterative, memoized, cycle- and depth-safe), `UmlTemplateable.allTemplateParameters(elements)`. An own parameter of the same name redefines the inherited one; a parent that is no template passes on what its parents inherit.

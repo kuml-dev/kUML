@@ -151,6 +151,44 @@ class StructuralValidatorTest :
             found.all { it.severity == "warning" } shouldBe true
         }
 
+        // ── 4c. UML-0045: collaboration uses ───────────────────────────────────
+
+        test("Collaboration uses report an unresolved type (E018) as an error and a rebound role (W017) as a warning") {
+            val auth =
+                dev.kuml.uml.UmlCollaboration(
+                    id = "Auth",
+                    name = "Auth",
+                    roles =
+                        listOf(
+                            dev.kuml.uml.UmlCollaborationRole(id = "Auth::r", name = "r", type = dev.kuml.uml.UmlTypeRef(name = "T")),
+                        ),
+                )
+            val twice =
+                dev.kuml.uml.UmlCollaborationUse(
+                    id = "S::a",
+                    name = "a",
+                    typeId = "Auth",
+                    roleBindings = List(2) { dev.kuml.uml.UmlRoleBinding(roleId = "Auth::r", targetId = "S::p") },
+                )
+            val missing = dev.kuml.uml.UmlCollaborationUse(id = "S::b", name = "b", typeId = "Nope")
+            val owner =
+                UmlClass(
+                    id = "S",
+                    name = "S",
+                    parts = listOf(dev.kuml.uml.UmlPart(id = "S::p", name = "p", type = dev.kuml.uml.UmlTypeRef(name = "T"))),
+                    collaborationUses = listOf(twice, missing),
+                )
+            val found =
+                StructuralValidator
+                    .validate(KumlDiagram(name = "Test", type = DiagramType.CLASS, elements = listOf(auth, owner)))
+                    .filter { it.id.startsWith("KUML-UML-E018") || it.id.startsWith("KUML-UML-W017") }
+            found.map { Triple(it.id, it.severity, it.location) } shouldBe
+                listOf(
+                    Triple("KUML-UML-E018", "error", "S::b"),
+                    Triple("KUML-UML-W017", "warning", "S::a"),
+                )
+        }
+
         // ── 5. Dangling association target → warning ──────────────────────────
 
         test("Association referencing unknown type ID produces a dangling-reference warning") {

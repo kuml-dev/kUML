@@ -9,6 +9,7 @@ import dev.kuml.layout.Rect
 import dev.kuml.layout.bridge.UmlTemplateGeometry
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.uml.ConnectorEnd
+import dev.kuml.uml.UmlCollaboration
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlConnector
 import dev.kuml.uml.UmlConnectorEnds
@@ -34,6 +35,7 @@ internal fun renderUmlComponent(
     builder: SvgBuilder,
     internalConnectors: List<UmlConnector> = emptyList(),
     showVisibility: Boolean = true,
+    collaborations: Map<String, UmlCollaboration> = emptyMap(),
 ) {
     drawComponentBox(
         element = element,
@@ -45,6 +47,7 @@ internal fun renderUmlComponent(
         builder = builder,
         internalConnectors = internalConnectors,
         showVisibility = showVisibility,
+        collaborations = collaborations,
     )
 }
 
@@ -78,6 +81,7 @@ private fun drawComponentBox(
     internalConnectors: List<UmlConnector> = emptyList(),
     depth: Int = NESTED_MAX_DEPTH,
     showVisibility: Boolean = true,
+    collaborations: Map<String, UmlCollaboration> = emptyMap(),
 ) {
     if (depth <= 0) {
         throw IllegalStateException(
@@ -221,6 +225,11 @@ private fun drawComponentBox(
                 }
                 cy += 13f
             }
+        }
+
+        // Collaboration uses (UML-0045): a band at the bottom edge of a top level component; nested ones draw none.
+        if (depth == NESTED_MAX_DEPTH) {
+            renderCollaborationUseBand(items = collaborationUseItems(owner = element, collaborations = collaborations), w = w, h = h)
         }
 
         // V2.0.44 — Ports on left/right borders. Each port is a 12×12 black-filled

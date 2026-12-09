@@ -33,7 +33,10 @@ class CollaborationBuilder internal constructor(
     val takenIds: MutableSet<String>,
     explicitId: String?,
     override val container: UmlContainerScope,
-) : UmlElementScope {
+) : UmlElementScope,
+    UmlCollaborationUseScope {
+    override val collaborationUseCollector: CollaborationUseCollector = CollaborationUseCollector()
+
     /** The computed or explicitly provided ID for this collaboration. */
     val id: String =
         run {
@@ -101,8 +104,10 @@ class CollaborationBuilder internal constructor(
         block: CollaborationRoleBuilder.() -> Unit = {},
     ): UmlCollaborationRole = role(name = name, type = UmlTypeRef(name = type), multiplicity = multiplicity, block = block)
 
-    internal fun build(): UmlCollaboration =
-        UmlCollaboration(
+    internal fun build(): UmlCollaboration {
+        val (uses, representation) =
+            collaborationUseCollector.build(ownerId = id, takenIds = takenIds, features = roles.map { it.name to it.id })
+        return UmlCollaboration(
             id = id,
             name = name,
             visibility = visibility,
@@ -111,7 +116,10 @@ class CollaborationBuilder internal constructor(
             isLeaf = isLeaf,
             roles = roles.toList(),
             appliedStereotypes = stereotypeApplications.toList<AppliedStereotype>(),
+            collaborationUses = uses,
+            representationId = representation,
         )
+    }
 }
 
 // ── CollaborationRoleBuilder ──────────────────────────────────────────────────

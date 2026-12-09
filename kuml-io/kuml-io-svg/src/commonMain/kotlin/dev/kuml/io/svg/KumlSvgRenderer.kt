@@ -129,6 +129,7 @@ import dev.kuml.sysml2.visibleStateIds
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlCollaboration
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlConnector
 import dev.kuml.uml.UmlDependency
@@ -342,6 +343,9 @@ public object KumlSvgRenderer {
                 emptyMap()
             }
 
+        // UML-0045: the collaborations by id, to name the uses that a class, interface or component box draws.
+        val collaborationsById: Map<String, UmlCollaboration> = collectCollaborationsById(diagram.elements)
+
         val needsContractPadding =
             diagram.type == DiagramType.COMPONENT &&
                 elementIndex.values.any {
@@ -515,6 +519,7 @@ public object KumlSvgRenderer {
                                 builder = nodesBuilder,
                                 internalConnectors = connectors,
                                 showVisibility = showVisibility,
+                                collaborations = collaborationsById,
                             )
                     } else if (connectors != null && element is UmlClass) {
                         // UML-0009: connectors between the parts of a class are drawn inside its box.
@@ -526,6 +531,7 @@ public object KumlSvgRenderer {
                                 builder = nodesBuilder,
                                 showVisibility = showVisibility,
                                 internalConnectors = connectors,
+                                collaborations = collaborationsById,
                             )
                     } else {
                         NodeRendererDispatcher.dispatch(
@@ -536,6 +542,7 @@ public object KumlSvgRenderer {
                             showVisibility = showVisibility,
                             instancesById = instancesById,
                             showSlotTypes = showSlotTypes,
+                            collaborations = collaborationsById,
                         )
                     }
                 }
@@ -8402,3 +8409,18 @@ public data class ActFinalCanvas(
     val height: Float,
     val hasNotes: Boolean,
 )
+
+/** Every [UmlCollaboration] of [roots], also inside packages and components, by id (UML-0045). Iterative. */
+private fun collectCollaborationsById(roots: List<dev.kuml.core.model.KumlElement>): Map<String, UmlCollaboration> {
+    val out = mutableMapOf<String, UmlCollaboration>()
+    val pending = ArrayDeque(roots)
+    while (pending.isNotEmpty()) {
+        when (val element = pending.removeFirst()) {
+            is UmlCollaboration -> out[element.id] = element
+            is dev.kuml.uml.UmlPackage -> pending.addAll(element.members)
+            is UmlComponent -> pending.addAll(element.nestedComponents)
+            else -> Unit
+        }
+    }
+    return out
+}

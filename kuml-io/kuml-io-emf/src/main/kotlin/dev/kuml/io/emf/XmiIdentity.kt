@@ -67,7 +67,7 @@ internal class ImportIds(
         fun isIdentified(element: EObject): Boolean =
             when (element) {
                 is EmfClass -> element.owner !is TemplateParameter
-                is EmfInterface, is Enumeration, is Association -> true
+                is EmfInterface, is Enumeration, is Association, is org.eclipse.uml2.uml.Collaboration -> true
                 // An Enumeration and a PrimitiveType are UML2 DataTypes too: only a plain data type is a kUML data type.
                 is org.eclipse.uml2.uml.PrimitiveType -> false
                 is org.eclipse.uml2.uml.DataType -> true

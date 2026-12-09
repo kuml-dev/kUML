@@ -120,20 +120,42 @@ internal object NodeRendererDispatcher {
         showVisibility: Boolean = true,
         instancesById: Map<String, UmlInstanceSpecification> = emptyMap(),
         showSlotTypes: Boolean = true,
+        collaborations: Map<String, UmlCollaboration> = emptyMap(),
     ) {
         when (element) {
             is UmlClass ->
-                renderUmlClass(element = element, layout = layout, theme = theme, builder = builder, showVisibility = showVisibility)
+                renderUmlClass(
+                    element = element,
+                    layout = layout,
+                    theme = theme,
+                    builder = builder,
+                    showVisibility = showVisibility,
+                    collaborations = collaborations,
+                )
             is UmlAssociationClass ->
                 renderUmlClass(element = element, layout = layout, theme = theme, builder = builder, showVisibility = showVisibility)
             is UmlComment -> renderUmlComment(element = element, layout = layout, theme = theme, builder = builder)
             is UmlDataType ->
                 renderUmlDataType(element = element, layout = layout, theme = theme, builder = builder, showVisibility = showVisibility)
             is UmlInterface ->
-                renderUmlInterface(element = element, layout = layout, theme = theme, builder = builder, showVisibility = showVisibility)
+                renderUmlInterface(
+                    element = element,
+                    layout = layout,
+                    theme = theme,
+                    builder = builder,
+                    showVisibility = showVisibility,
+                    collaborations = collaborations,
+                )
             is UmlEnumeration -> renderUmlEnum(element = element, layout = layout, theme = theme, builder = builder)
             is UmlComponent ->
-                renderUmlComponent(element = element, layout = layout, theme = theme, builder = builder, showVisibility = showVisibility)
+                renderUmlComponent(
+                    element = element,
+                    layout = layout,
+                    theme = theme,
+                    builder = builder,
+                    showVisibility = showVisibility,
+                    collaborations = collaborations,
+                )
             is UmlActor -> renderUmlActor(element = element, layout = layout, theme = theme, builder = builder)
             is UmlUseCase -> renderUmlUseCase(element = element, layout = layout, theme = theme, builder = builder)
             is UmlCollaboration -> renderUmlCollaboration(element = element, layout = layout, theme = theme, builder = builder)

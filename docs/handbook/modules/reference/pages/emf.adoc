@@ -92,6 +92,16 @@ without an id, such as the parameter of a template. Papyrus and other Eclipse UM
 namespace (`http://www.omg.org/spec/UML/20161101`, XMI 2.5.1, `xmi:idref`) is *not* written: that needs a serializer of
 its own, because Eclipse UML2 cannot produce it. Other tools were not checked against this file.
 
+=== Collaboration uses and representation (UML-0045)
+
+A collaboration is exported with its roles (owned attributes that are also its `collaborationRole`s, with their types),
+a class, interface or collaboration with its `collaborationUse` elements (typed by the collaboration), one `roleBinding`
+dependency per binding (client the owner's part, attribute or role, supplier the collaboration role) and the
+`representation`. The import reads them back; the `roleBinding` dependencies are not read as dependencies of their own.
+A reference that is not exported is named in a warning and left out. Attribute targets come back with the id the import gives every
+attribute (`Owner.name`), not the id they had before. The limits: only top level classes, interfaces and collaborations; the
+uses of a component are left out with the component, and so is everything inside a package.
+
 === Limits
 
 * Not imported or exported: `redefinedProperty`, `subsets` (`subsettedProperty`), the operation `redefines` (`redefinedOperation`), the `sharedTarget` and label of a generalization set (a layout

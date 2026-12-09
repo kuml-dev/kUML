@@ -179,6 +179,43 @@ class PatchValidatorTest :
             warned.warnings.single() shouldContain "hides the parameter"
         }
 
+        test("wave 28: E018 is an error, W017 only a warning (UML-0045)") {
+            val auth =
+                dev.kuml.uml.UmlCollaboration(
+                    id = "Auth",
+                    name = "Auth",
+                    roles =
+                        listOf(
+                            dev.kuml.uml.UmlCollaborationRole(id = "Auth::r", name = "r", type = dev.kuml.uml.UmlTypeRef(name = "T")),
+                        ),
+                )
+
+            fun validate(use: dev.kuml.uml.UmlCollaborationUse): PatchValidationResult {
+                val cls =
+                    UmlClass(
+                        id = "S",
+                        name = "S",
+                        attributes = listOf(dev.kuml.uml.UmlProperty(id = "S::p", name = "p", type = dev.kuml.uml.UmlTypeRef(name = "T"))),
+                        collaborationUses = listOf(use),
+                    )
+                val model = AnyKumlModel.Uml(name = "Test", elements = listOf(auth, cls), relationships = emptyList())
+                val patch = addElementPatch(elementId = "cls1")
+                return validator.validate(baseModel = model, patch = patch, mutate = ModelMutationRouter.mutateFor(patch))
+            }
+            validate(dev.kuml.uml.UmlCollaborationUse(id = "S::u", name = "u", typeId = "Nope"))
+                .shouldBeInstanceOf<PatchValidationResult.Invalid>()
+                .errors
+                .map { it.code } shouldBe listOf("KUML-UML-E018")
+            val twice =
+                dev.kuml.uml.UmlCollaborationUse(
+                    id = "S::u",
+                    name = "u",
+                    typeId = "Auth",
+                    roleBindings = List(2) { dev.kuml.uml.UmlRoleBinding(roleId = "Auth::r", targetId = "S::p") },
+                )
+            validate(twice).shouldBeInstanceOf<PatchValidationResult.Valid>().warnings.single() shouldContain "bound more than once"
+        }
+
         test("add_generalization creating a cycle returns Invalid STRUCTURAL with CIRCULAR_INHERITANCE") {
             val model =
                 AnyKumlModel.Uml(

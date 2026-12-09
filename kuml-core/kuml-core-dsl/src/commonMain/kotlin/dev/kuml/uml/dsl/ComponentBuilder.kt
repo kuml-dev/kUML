@@ -30,8 +30,10 @@ class ComponentBuilder internal constructor(
 ) : UmlComponentScope,
     UmlElementScope,
     UmlTemplateScope,
+    UmlCollaborationUseScope,
     LayoutHintsScope {
     override val layoutHintsBuilder: LayoutHintsBuilder = LayoutHintsBuilder()
+    override val collaborationUseCollector: CollaborationUseCollector = CollaborationUseCollector()
 
     private val templateParameters = mutableListOf<UmlTemplateParameter>()
 
@@ -99,8 +101,14 @@ class ComponentBuilder internal constructor(
         operations += op
     }
 
-    internal fun buildComponent(): UmlComponent =
-        UmlComponent(
+    internal fun buildComponent(): UmlComponent {
+        val (uses, representation) =
+            collaborationUseCollector.build(
+                ownerId = id,
+                takenIds = takenIds,
+                features = ports.map { it.name to it.id } + attributes.map { it.name to it.id },
+            )
+        return UmlComponent(
             id = id,
             name = name,
             visibility = visibility,
@@ -117,5 +125,8 @@ class ComponentBuilder internal constructor(
             metadata = layoutHintsBuilder.toMetadata(),
             appliedStereotypes = stereotypeApplications.toList<AppliedStereotype>(),
             templateParameters = templateParameters.toList(),
+            collaborationUses = uses,
+            representationId = representation,
         )
+    }
 }

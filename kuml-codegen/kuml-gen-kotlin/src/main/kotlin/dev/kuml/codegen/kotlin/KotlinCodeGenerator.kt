@@ -72,6 +72,7 @@ public class KotlinCodeGenerator : KumlCodeGenerator {
 
         val written = mutableListOf<File>()
 
+        // Collaboration uses and representation (UML-0045) are modelling-level notation and are deliberately not generated.
         for (element in diagram.elements) {
             val (name, code) =
                 when (element) {

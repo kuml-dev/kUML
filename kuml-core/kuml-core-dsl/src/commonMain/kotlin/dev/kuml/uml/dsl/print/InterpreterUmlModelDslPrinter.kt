@@ -14,6 +14,7 @@ import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlCollaborationUseOwner
 import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommentLink
 import dev.kuml.uml.UmlConstraint
@@ -309,6 +310,7 @@ public object InterpreterUmlModelDslPrinter {
         declaredSoFar: Set<String>,
     ) {
         templateTodo(sb = sb, count = i.templateParameters.size, indent = "    ")
+        collaborationUseTodo(sb = sb, owner = i, indent = "    ")
         sb.appendLine("    val $ident = interfaceOf(name = ${quote(i.name)}, id = ${quote(i.id)}) {")
         i.attributes.forEach { printAttribute(sb = sb, p = it, indent = "        ", identOf = identOf, declaredSoFar = declaredSoFar) }
         i.operations.forEach { printOperation(sb = sb, o = it, indent = "        ") }
@@ -343,6 +345,7 @@ public object InterpreterUmlModelDslPrinter {
         if (c.parts.isNotEmpty()) sb.appendLine("    // TODO: ${c.parts.size} part(s) not represented")
         // Neither template parameters nor bindings (UML-0003) exist in the interpreter dialect.
         templateTodo(sb = sb, count = c.templateParameters.size, indent = "    ")
+        collaborationUseTodo(sb = sb, owner = c, indent = "    ")
         sb.appendLine("    val $ident = classOf(name = ${quote(c.name)}, id = ${quote(c.id)}) {")
         if (c.visibility != Visibility.PUBLIC) sb.appendLine("        visibility = Visibility.${c.visibility.name}")
         if (c.isAbstract) sb.appendLine("        isAbstract = true")
@@ -458,7 +461,7 @@ public object InterpreterUmlModelDslPrinter {
                             member.templateParameters.size
                     is UmlInterface ->
                         count += member.attributes.size + member.operations.size + member.constraints.size +
-                            member.templateParameters.size
+                            member.templateParameters.size + member.collaborationUses.size
                     is UmlDataType ->
                         count += member.attributes.size + member.operations.size + member.constraints.size +
                             member.templateParameters.size
@@ -510,6 +513,20 @@ public object InterpreterUmlModelDslPrinter {
         if (!p.isUnique) args += "isUnique = false"
         if (p.isLeaf) args += "isLeaf = true"
         sb.appendLine("$indent attribute(${args.joinToString(", ")})")
+    }
+
+    /** The interpreter dialect declares no collaboration, so a use or a representation (UML-0045) cannot be written: record the loss. */
+    private fun collaborationUseTodo(
+        sb: StringBuilder,
+        owner: UmlCollaborationUseOwner,
+        indent: String,
+    ) {
+        if (owner.collaborationUses.isNotEmpty()) {
+            sb.appendLine(
+                "$indent// TODO: ${owner.collaborationUses.size} collaboration use(s) not represented",
+            )
+        }
+        if (owner.representationId != null) sb.appendLine("$indent// TODO: representation not represented")
     }
 
     /** The interpreter dialect has no template parameters (UML-0003, UML-0040, UML-0049): record the loss. */

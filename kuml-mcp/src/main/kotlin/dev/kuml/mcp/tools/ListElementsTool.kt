@@ -8,6 +8,8 @@ import dev.kuml.mcp.McpScriptEvaluator
 import dev.kuml.mcp.McpToolDescriptor
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlCollaboration
+import dev.kuml.uml.UmlCollaborationUseOwner
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
@@ -57,7 +59,13 @@ public object ListElementsTool : McpTool {
 
         val classifiers =
             diagram.elements.filter {
-                it is UmlClass || it is UmlInterface || it is UmlDataType || it is UmlEnumeration || it is UmlComponent || it is UmlUseCase
+                it is UmlClass ||
+                    it is UmlInterface ||
+                    it is UmlDataType ||
+                    it is UmlEnumeration ||
+                    it is UmlComponent ||
+                    it is UmlUseCase ||
+                    it is UmlCollaboration
             }
         val relationships =
             diagram.elements.filter {
@@ -77,6 +85,7 @@ public object ListElementsTool : McpTool {
                         is UmlEnumeration -> el.templateDisplayName()
                         is UmlComponent -> el.templateDisplayName()
                         is UmlUseCase -> el.name
+                        is UmlCollaboration -> el.name
                         else -> el.id
                     }
                 val inherited =
@@ -87,7 +96,13 @@ public object ListElementsTool : McpTool {
                     }
                 val inheritedText =
                     if (inherited.isEmpty()) "" else " inheritedParameters=[${inherited.joinToString(", ") { it.parameter.name }}]"
-                sb.appendLine("  [$type] $name (id: ${el.id})$inheritedText")
+                val uses =
+                    if (el is UmlCollaborationUseOwner && el.collaborationUses.isNotEmpty()) {
+                        " collaborationUses=[${collaborationUseSummaries(owner = el, elements = diagram.elements).joinToString("; ")}]"
+                    } else {
+                        ""
+                    }
+                sb.appendLine("  [$type] $name (id: ${el.id})$inheritedText$uses")
             }
             sb.appendLine()
         }

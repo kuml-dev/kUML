@@ -16,6 +16,7 @@ import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlClassifier
+import dev.kuml.uml.UmlCollaborationUseOwner
 import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommentLink
 import dev.kuml.uml.UmlConstraint
@@ -250,6 +251,7 @@ public object UmlModelDslPrinter {
         stereotypesLines(s = i.stereotypes, indent = "        ").forEach(sb::appendLine)
         i.attributes.forEach { printAttribute(sb = sb, p = it, indent = "        ") }
         i.operations.forEach { printOperation(sb = sb, o = it, indent = "        ") }
+        printCollaborationUses(sb = sb, owner = i, features = i.attributes.map { it.name to it.id }, indent = "        ")
         i.templateParameters.forEach { printTemplateParameter(sb = sb, parameter = it, indent = "        ") }
         i.constraints.forEach { printConstraint(sb = sb, c = it, indent = "        ") }
         printLayoutHints(sb = sb, element = i, indent = "        ")
@@ -284,6 +286,12 @@ public object UmlModelDslPrinter {
         c.operations.forEach { printOperation(sb = sb, o = it, indent = "        ") }
         c.parts.forEach { printPart(sb = sb, part = it, indent = "        ") }
         if (c.hasRowParts()) sb.appendLine("        partsLayout(PartsLayout.ROW)")
+        printCollaborationUses(
+            sb = sb,
+            owner = c,
+            features = c.parts.map { it.name to it.id } + c.attributes.map { it.name to it.id },
+            indent = "        ",
+        )
         c.templateParameters.forEach { printTemplateParameter(sb = sb, parameter = it, indent = "        ") }
         c.constraints.forEach { printConstraint(sb = sb, c = it, indent = "        ") }
         printLayoutHints(sb = sb, element = c, indent = "        ")
@@ -361,7 +369,8 @@ public object UmlModelDslPrinter {
                     is UmlPackage -> countNestedMembers(member)
                     is UmlClass ->
                         member.attributes.size + member.operations.size + member.constraints.size + member.parts.size +
-                            member.templateParameters.size + member.operations.sumOf { it.templateParameters.size }
+                            member.templateParameters.size + member.operations.sumOf { it.templateParameters.size } +
+                            member.collaborationUses.size
                     is UmlInterface ->
                         member.attributes.size + member.operations.size + member.constraints.size +
                             member.templateParameters.size + member.operations.sumOf { it.templateParameters.size }
@@ -472,6 +481,42 @@ public object UmlModelDslPrinter {
             o.returnType?.let { sb.appendLine("$indent    returnType = ${typeRefExpr(it)}") }
             o.stereotypes.forEach { sb.appendLine("$indent    stereotypes += ${quote(it)}") }
             sb.appendLine("$indent }")
+        }
+    }
+
+    /**
+     * Emits `collaborationUse(...)` blocks and `representation(...)` (UML-0045). The collaboration is named by its id
+     * (a classDiagram declares none), roles by id, targets by name when the name resolves back to the same feature.
+     */
+    private fun printCollaborationUses(
+        sb: StringBuilder,
+        owner: UmlCollaborationUseOwner,
+        features: List<Pair<String, String>>,
+        indent: String,
+    ) {
+        fun target(id: String): String {
+            val name = features.firstOrNull { it.second == id }?.first.orEmpty()
+            val resolvesBack = name.isNotEmpty() && features.firstOrNull { it.first == name }?.second == id
+            return quote(if (resolvesBack) name else id)
+        }
+        owner.collaborationUses.forEach { use ->
+            val visibility = if (use.visibility != Visibility.PUBLIC) "visibility = Visibility.${use.visibility.name}" else ""
+            if (use.roleBindings.isEmpty() && visibility.isEmpty()) {
+                sb.appendLine("${indent}collaborationUse(${quote(use.name)}, ${quote(use.typeId)})")
+            } else {
+                sb.appendLine("${indent}collaborationUse(${quote(use.name)}, ${quote(use.typeId)}) {")
+                if (visibility.isNotEmpty()) sb.appendLine("$indent    $visibility")
+                use.roleBindings.forEach { sb.appendLine("$indent    bind(${quote(it.roleId)}, ${target(it.targetId)})") }
+                sb.appendLine("$indent}")
+            }
+        }
+        owner.representationId?.let { rep ->
+            val use = owner.collaborationUses.firstOrNull { it.id == rep }
+            if (use != null) {
+                sb.appendLine("${indent}representation(${quote(use.name)})")
+            } else {
+                sb.appendLine("$indent// TODO: representation ${quote(rep)} is not one of the collaboration uses — not represented")
+            }
         }
     }
 

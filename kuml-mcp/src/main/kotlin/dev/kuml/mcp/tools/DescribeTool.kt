@@ -9,6 +9,7 @@ import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlCollaborationUseOwner
 import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
@@ -184,6 +185,13 @@ public object DescribeTool : McpTool {
                 if (element is UmlAssociationClass) appendOwnership(sb = sb, ends = element.ends)
             }
         }
+
+        if (element is UmlCollaborationUseOwner && element.collaborationUses.isNotEmpty()) {
+            sb.appendLine(
+                "  collaboration uses: ${collaborationUseSummaries(owner = element, elements = diagram.elements).joinToString("; ")}",
+            )
+        }
+        if (element is UmlCollaborationUseOwner) representationName(element)?.let { sb.appendLine("  representation: $it") }
 
         if (inherited.isNotEmpty()) {
             sb.appendLine(

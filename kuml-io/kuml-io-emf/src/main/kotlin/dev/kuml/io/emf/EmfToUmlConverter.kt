@@ -14,6 +14,9 @@ import dev.kuml.uml.ParameterEffectKind
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlCollaboration
+import dev.kuml.uml.UmlCollaborationRole
+import dev.kuml.uml.UmlCollaborationUse
 import dev.kuml.uml.UmlConnector
 import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlDependency
@@ -30,6 +33,7 @@ import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlPart
 import dev.kuml.uml.UmlProperty
+import dev.kuml.uml.UmlRoleBinding
 import dev.kuml.uml.UmlSlot
 import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
@@ -143,6 +147,7 @@ public class EmfToUmlConverter {
         classes.filterNot { it in dropped }.mapTo(elements) { convertClass(it) }
         allElements.filterIsInstance<EmfInterface>().mapTo(elements) { convertInterface(it) }
         allElements.filterIsInstance<Enumeration>().mapTo(elements) { convertEnumeration(it) }
+        allElements.filterIsInstance<org.eclipse.uml2.uml.Collaboration>().mapTo(elements) { convertCollaboration(it) }
         dataTypes.mapTo(elements) { convertDataType(it) }
 
         // ── Relationships ───────────────────────────────────────────────────────
@@ -262,6 +267,8 @@ public class EmfToUmlConverter {
             .filterIsInstance<Dependency>()
             // InterfaceRealization, Substitution and Realization are subtypes of Dependency and are converted above
             .filter { it !is org.eclipse.uml2.uml.InterfaceRealization && it !is Substitution && it !is org.eclipse.uml2.uml.Realization }
+            // A role binding (UML-0045) is read with its collaboration use, not as a dependency of its own.
+            .filter { it.eContainer() !is org.eclipse.uml2.uml.CollaborationUse }
             .mapTo(elements) { convertDependency(it) }
 
         val type =
@@ -306,6 +313,70 @@ public class EmfToUmlConverter {
                     .map { convertProperty(it) },
             operations = emfClass.ownedOperations.map { convertOperation(it) },
             parts = emfClass.ownedAttributes.filter { it in partProperties }.map { convertPart(property = it, owner = emfClass) },
+            collaborationUses = convertCollaborationUses(emfClass),
+            representationId = representationIdOf(emfClass),
+        )
+
+    private fun useIdOf(use: org.eclipse.uml2.uml.CollaborationUse): String =
+        explicitXmiId(use) ?: "${idOf(use.owner)}::${use.name.orEmpty()}"
+
+    private fun roleIdOf(property: Property): String = explicitXmiId(property) ?: "${idOf(property.owner)}::${property.name.orEmpty()}"
+
+    /** The kUML id of the element a role binding names: a part, a collaboration role or an attribute. */
+    private fun bindingTargetIdOf(property: Property): String =
+        when {
+            property in partProperties -> partIdOf(property)
+            property.owner is org.eclipse.uml2.uml.Collaboration -> roleIdOf(property)
+            else -> featureIdOf(property)
+        }
+
+    private fun representationIdOf(classifier: org.eclipse.uml2.uml.Classifier): String? =
+        classifier.representation?.takeIf { !it.eIsProxy() }?.let { useIdOf(it) }
+
+    /** UML-0045: the collaboration uses of a classifier; a binding whose role or target is missing is skipped with a warning. */
+    private fun convertCollaborationUses(classifier: org.eclipse.uml2.uml.Classifier): List<UmlCollaborationUse> =
+        classifier.collaborationUses.take(MAX_COLLABORATION_USES).map { use ->
+            val bindings =
+                use.roleBindings.take(MAX_COLLABORATION_USES).mapNotNull { dependency ->
+                    val role = dependency.suppliers.firstOrNull() as? Property
+                    val target = dependency.clients.firstOrNull() as? Property
+                    if (role == null || target == null || role.eIsProxy() || target.eIsProxy()) {
+                        logger.warn { "Skipping a role binding of '${useIdOf(use).take(MAX_LOG_ID)}': role or target unresolved" }
+                        null
+                    } else {
+                        UmlRoleBinding(roleId = roleIdOf(role), targetId = bindingTargetIdOf(target))
+                    }
+                }
+            UmlCollaborationUse(
+                id = useIdOf(use),
+                name = use.name.orEmpty(),
+                visibility = convertVisibility(use.visibility),
+                typeId =
+                    use.type
+                        ?.takeIf { !it.eIsProxy() }
+                        ?.let { typeIdOf(it) }
+                        .orEmpty(),
+                roleBindings = bindings,
+            )
+        }
+
+    public fun convertCollaboration(emf: org.eclipse.uml2.uml.Collaboration): UmlCollaboration =
+        UmlCollaboration(
+            id = idOf(emf),
+            name = emf.name ?: "Unnamed",
+            visibility = convertVisibility(emf.visibility),
+            isAbstract = emf.isAbstract,
+            roles =
+                emf.collaborationRoles.filterIsInstance<Property>().take(MAX_COLLABORATION_USES).map { role ->
+                    UmlCollaborationRole(
+                        id = roleIdOf(role),
+                        name = role.name.orEmpty(),
+                        type = convertTypeRef(type = role.type, typed = role),
+                        multiplicity = convertMultiplicity(role),
+                    )
+                },
+            collaborationUses = convertCollaborationUses(emf),
+            representationId = representationIdOf(emf),
         )
 
     private fun partIdOf(property: Property): String = explicitXmiId(property) ?: "${idOf(property.owner)}::${property.name.orEmpty()}"
@@ -454,6 +525,8 @@ public class EmfToUmlConverter {
             attributes = emfInterface.ownedAttributes.filterNot { it.isFullyCoveredByAssociationEnd() }.map { convertProperty(it) },
             operations = emfInterface.ownedOperations.map { convertOperation(it) },
             templateParameters = convertTemplateParameters(emfInterface),
+            collaborationUses = convertCollaborationUses(emfInterface),
+            representationId = representationIdOf(emfInterface),
         )
 
     /** A plain `uml:DataType`: neither an enumeration nor a primitive type, which UML2 derives from DataType. */
@@ -845,3 +918,6 @@ public class EmfToUmlConverter {
 private val logger = KotlinLogging.logger {}
 private const val MAX_LOG_ID = 80
 private const val MAX_TYPE_NAME = 200
+
+/** Cap on the uses, bindings and roles read from one foreign element (UML-0045). */
+private const val MAX_COLLABORATION_USES = 1000

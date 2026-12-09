@@ -33,8 +33,10 @@ class InterfaceBuilder internal constructor(
 ) : UmlClassifierScope,
     UmlElementScope,
     UmlTemplateScope,
+    UmlCollaborationUseScope,
     LayoutHintsScope {
     override val layoutHintsBuilder: LayoutHintsBuilder = LayoutHintsBuilder()
+    override val collaborationUseCollector: CollaborationUseCollector = CollaborationUseCollector()
 
     private val templateParameters = mutableListOf<UmlTemplateParameter>()
 
@@ -106,8 +108,10 @@ class InterfaceBuilder internal constructor(
         stereotypeApplications += app
     }
 
-    internal fun buildInterface(): UmlInterface =
-        UmlInterface(
+    internal fun buildInterface(): UmlInterface {
+        val (uses, representation) =
+            collaborationUseCollector.build(ownerId = id, takenIds = takenIds, features = attributes.map { it.name to it.id })
+        return UmlInterface(
             id = id,
             name = name,
             visibility = visibility,
@@ -122,7 +126,10 @@ class InterfaceBuilder internal constructor(
             metadata = layoutHintsBuilder.toMetadata(),
             appliedStereotypes = stereotypeApplications.toList<AppliedStereotype>(),
             templateParameters = templateParameters.toList(),
+            collaborationUses = uses,
+            representationId = representation,
         )
+    }
 
     internal fun buildPendingGeneralizations(): List<UmlGeneralization> =
         pendingGeneralizations.map { (specId, genId) ->

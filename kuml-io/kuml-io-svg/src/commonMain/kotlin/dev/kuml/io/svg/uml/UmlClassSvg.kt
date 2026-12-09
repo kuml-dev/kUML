@@ -5,11 +5,14 @@ import dev.kuml.io.svg.fmt2
 import dev.kuml.io.svg.xmlEscapeAttr
 import dev.kuml.io.svg.xmlEscapeContent
 import dev.kuml.layout.NodeLayout
+import dev.kuml.layout.Rect
+import dev.kuml.layout.bridge.UmlCollaborationUseGeometry
 import dev.kuml.layout.bridge.UmlTemplateGeometry
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.uml.Stereotypable
 import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlCollaboration
 import dev.kuml.uml.UmlConnector
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPart
@@ -47,6 +50,7 @@ private fun renderClassBox(
     internalConnectors: List<UmlConnector> = emptyList(),
     templateParameters: List<UmlTemplateParameter> = emptyList(),
     partsInRow: Boolean = false,
+    collaborationUseBand: List<UmlCollaborationUseGeometry.Item> = emptyList(),
 ) {
     val x = layout.bounds.origin.x
     val y = layout.bounds.origin.y
@@ -61,6 +65,7 @@ private fun renderClassBox(
         tag(name = "rect", attrs = mapOf("width" to fmt(w), "height" to fmt(h), "class" to "kuml-class"))
 
         var cy = 18f
+        var columnPartRects: Map<String, Rect> = emptyMap()
 
         // UML-0003: a template class gets a taller header so that the parameter box stays above the first divider.
         var templateExtra = 0f
@@ -178,10 +183,14 @@ private fun renderClassBox(
                 drawPartRowConnectors(parts = parts, connectors = internalConnectors, rects = rects)
             } else {
                 val rects = partRects(parts = parts, width = w, top = cy + PART_TOP_GAP)
+                columnPartRects = rects
                 drawParts(parts = parts, rects = rects)
                 drawPartConnectors(connectors = internalConnectors, rects = rects, classWidth = w)
             }
         }
+
+        // Collaboration uses (UML-0045): a band at the bottom edge, below the parts.
+        renderCollaborationUseBand(items = collaborationUseBand, w = w, h = h, partRects = columnPartRects)
 
         // Template parameter box (UML-0003), last so that it lies on top of the class box.
         if (templateParameters.isNotEmpty()) drawTemplateBox(params = templateParameters, classWidth = w)
@@ -195,6 +204,7 @@ internal fun renderUmlClass(
     builder: SvgBuilder,
     showVisibility: Boolean = true,
     internalConnectors: List<UmlConnector> = emptyList(),
+    collaborations: Map<String, UmlCollaboration> = emptyMap(),
 ) = renderClassBox(
     id = element.id,
     name = element.name,
@@ -210,6 +220,7 @@ internal fun renderUmlClass(
     internalConnectors = internalConnectors,
     templateParameters = element.templateParameters,
     partsInRow = element.hasRowParts(),
+    collaborationUseBand = collaborationUseItems(owner = element, collaborations = collaborations),
 )
 
 /**

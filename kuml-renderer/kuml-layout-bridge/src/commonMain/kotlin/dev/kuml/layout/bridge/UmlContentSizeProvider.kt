@@ -2,6 +2,7 @@ package dev.kuml.layout.bridge
 
 import dev.kuml.core.model.ClassDiagramConfig
 import dev.kuml.core.model.KumlDiagram
+import dev.kuml.core.model.KumlElement
 import dev.kuml.core.model.ObjectDiagramConfig
 import dev.kuml.layout.LayoutDirection
 import dev.kuml.layout.Size
@@ -14,6 +15,7 @@ import dev.kuml.uml.UmlArtifact
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlCollaboration
 import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommunicationPath
 import dev.kuml.uml.UmlComponent
@@ -128,6 +130,10 @@ public class UmlContentSizeProvider
         private val instancesById: Map<String, UmlInstanceSpecification> by lazy {
             UmlInstanceValueFormat.instancesById(view.elements)
         }
+
+        /** UML-0045: the collaborations of the diagram by id, to name the uses a band draws. Declared before [byId]. */
+        private val collaborationsById: Map<String, UmlCollaboration> =
+            collectCollaborations(view.elements)
 
         private val byId: Map<String, Size> =
             run {
@@ -367,6 +373,7 @@ public class UmlContentSizeProvider
             templateParameters: List<UmlTemplateParameter> = emptyList(),
             partsInRow: Boolean = false,
             titleOnly: Boolean = false,
+            band: List<UmlCollaborationUseGeometry.Item> = emptyList(),
         ): Size {
             // V2.x: stereoLabel() only covered appliedStereotypes (typed, via profiles).
             // Plain `stereotypes: List<String>` (e.g. "metaclass" set by ProfileDiagramBuilder)
@@ -430,7 +437,35 @@ public class UmlContentSizeProvider
                 h = adjusted.height
             }
             val (wExtra, hExtra) = connectionPuffer(id)
-            return Size(width = w + wExtra, height = h + hExtra)
+            return withBand(size = Size(width = w + wExtra, height = h + hExtra), band = band)
+        }
+
+        /** UML-0045: the box grows by the collaboration use band, which is drawn at its bottom edge. */
+        private fun withBand(
+            size: Size,
+            band: List<UmlCollaborationUseGeometry.Item>,
+        ): Size =
+            if (band.isEmpty()) {
+                size
+            } else {
+                Size(
+                    width = maxOf(size.width, UmlCollaborationUseGeometry.bandWidth(band)),
+                    height = size.height + UmlCollaborationUseGeometry.bandHeight(band),
+                )
+            }
+
+        private fun collectCollaborations(elements: List<KumlElement>): Map<String, UmlCollaboration> {
+            val out = mutableMapOf<String, UmlCollaboration>()
+            val pending = ArrayDeque(elements)
+            while (pending.isNotEmpty()) {
+                when (val e = pending.removeFirst()) {
+                    is UmlCollaboration -> out[e.id] = e
+                    is UmlPackage -> pending.addAll(e.members)
+                    is UmlComponent -> pending.addAll(e.nestedComponents)
+                    else -> Unit
+                }
+            }
+            return out
         }
 
         /**
@@ -470,6 +505,7 @@ public class UmlContentSizeProvider
                 templateParameters = c.templateParameters,
                 partsInRow = c.hasRowParts(),
                 titleOnly = UmlBoundNameView.isBoundTitle(c),
+                band = UmlCollaborationUseGeometry.items(owner = c, collaborations = collaborationsById),
             )
 
         /** The connectors of the diagram that join two parts of the class [id] (UML-0034 row layout). */
@@ -768,7 +804,10 @@ public class UmlContentSizeProvider
                 h = adjusted.height
             }
             val (wExtra, hExtra) = connectionPuffer(i.id)
-            return Size(width = w + wExtra, height = h + hExtra)
+            return withBand(
+                size = Size(width = w + wExtra, height = h + hExtra),
+                band = UmlCollaborationUseGeometry.items(owner = i, collaborations = collaborationsById),
+            )
         }
 
         /**
@@ -817,9 +856,13 @@ public class UmlContentSizeProvider
             // weil kuml-io-svg bewusst NICHT an kuml-layout-bridge hängt.
             if (c.nestedComponents.isNotEmpty()) {
                 val (wExtra, hExtra) = connectionPuffer(c.id)
-                return Size(
-                    width = componentTemplateWidth(c = c, width = compositeWidth(c = c)) + wExtra,
-                    height = maxOf(compositeHeight(c = c), DEFAULT_H) + hExtra,
+                return withBand(
+                    size =
+                        Size(
+                            width = componentTemplateWidth(c = c, width = compositeWidth(c = c)) + wExtra,
+                            height = maxOf(compositeHeight(c = c), DEFAULT_H) + hExtra,
+                        ),
+                    band = UmlCollaborationUseGeometry.items(owner = c, collaborations = collaborationsById),
                 )
             }
 
@@ -835,7 +878,10 @@ public class UmlContentSizeProvider
                     (if (hasFeatures) DIVIDER_GAP + (c.attributes.size + c.operations.size) * FEATURE_LINE_H + DIVIDER_GAP else 0f) +
                     BOX_BOTTOM_PAD
             val (wExtra, hExtra) = connectionPuffer(c.id)
-            return Size(width = w + wExtra, height = maxOf(h, DEFAULT_H) + hExtra)
+            return withBand(
+                size = Size(width = w + wExtra, height = maxOf(h, DEFAULT_H) + hExtra),
+                band = UmlCollaborationUseGeometry.items(owner = c, collaborations = collaborationsById),
+            )
         }
 
         /**

@@ -55,8 +55,11 @@ data class UmlClass(
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val isLeaf: Boolean = false,
     /** IDs of the classifiers this one redefines (UML-0044, `redefinedClassifier`); checked by validation. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val redefinedClassifierIds: List<String> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val collaborationUses: List<UmlCollaborationUse> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val representationId: String? = null,
 ) : UmlClassifier,
     UmlTemplateable,
+    UmlCollaborationUseOwner,
     Stereotypable
 
 // ── Interface ─────────────────────────────────────────────────────────────────
@@ -86,8 +89,11 @@ data class UmlInterface(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val redefinedClassifierIds: List<String> = emptyList(),
     /** Formal template parameters (UML-0040); an interface with parameters is a template. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val templateParameters: List<UmlTemplateParameter> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val collaborationUses: List<UmlCollaborationUse> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val representationId: String? = null,
 ) : UmlClassifier,
     UmlTemplateable,
+    UmlCollaborationUseOwner,
     Stereotypable
 
 // ── DataType ──────────────────────────────────────────────────────────────────

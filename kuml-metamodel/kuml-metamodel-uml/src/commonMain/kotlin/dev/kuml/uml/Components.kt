@@ -38,8 +38,11 @@ data class UmlComponent(
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val isLeaf: Boolean = false,
     /** Formal template parameters (UML-0040). */
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val templateParameters: List<UmlTemplateParameter> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val collaborationUses: List<UmlCollaborationUse> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val representationId: String? = null,
 ) : UmlClassifier,
     UmlTemplateable,
+    UmlCollaborationUseOwner,
     Stereotypable
 
 // ── Port ──────────────────────────────────────────────────────────────────────

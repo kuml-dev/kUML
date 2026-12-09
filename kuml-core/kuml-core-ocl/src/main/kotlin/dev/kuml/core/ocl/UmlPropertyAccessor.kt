@@ -5,6 +5,8 @@ import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlCollaboration
+import dev.kuml.uml.UmlCollaborationUse
+import dev.kuml.uml.UmlCollaborationUseOwner
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
@@ -42,6 +44,36 @@ internal object UmlPropertyAccessor {
         self: Any,
         prop: String,
         model: List<Any> = emptyList(),
+    ): Any? {
+        val use = collaborationUseProperty(self = self, prop = prop, model = model)
+        if (use !== NOT_FOUND) return use
+        return getKnownOrNavigate(self = self, prop = prop, model = model)
+    }
+
+    /**
+     * UML-0045: `collaborationUse` (the uses) and `representation` (the representing use or null) of a classifier that
+     * owns uses; `name`, `type` (the used collaboration if it is in the model, else null) and `roleBinding` of a use.
+     */
+    private fun collaborationUseProperty(
+        self: Any,
+        prop: String,
+        model: List<Any>,
+    ): Any? =
+        when {
+            self is UmlCollaborationUseOwner && prop == "collaborationUse" -> self.collaborationUses
+            self is UmlCollaborationUseOwner && prop == "representation" ->
+                self.collaborationUses.firstOrNull { it.id == self.representationId }
+            self is UmlCollaborationUse && prop == "name" -> self.name
+            self is UmlCollaborationUse && prop == "type" ->
+                model.filterIsInstance<UmlCollaboration>().firstOrNull { it.id == self.typeId }
+            self is UmlCollaborationUse && prop == "roleBinding" -> self.roleBindings
+            else -> NOT_FOUND
+        }
+
+    private fun getKnownOrNavigate(
+        self: Any,
+        prop: String,
+        model: List<Any>,
     ): Any? =
         try {
             getKnown(self = self, prop = prop)

@@ -4,6 +4,7 @@ import dev.kuml.core.model.KumlElement
 import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlClassifier
+import dev.kuml.uml.UmlCollaborationUseOwner
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlInterface
@@ -79,4 +80,8 @@ internal object UmlModelWalk {
         classifiersOf(roots).flatMap { owner ->
             listOfNotNull(owner as? UmlTemplateable) + operationsOf(owner)
         }
+
+    /** Every classifier that can own collaboration uses (UML-0045), in declaration order. */
+    fun collaborationUseOwnersOf(roots: List<KumlElement>): List<UmlCollaborationUseOwner> =
+        flatten(roots).filterIsInstance<UmlCollaborationUseOwner>()
 }

@@ -131,8 +131,10 @@ class ClassBuilder internal constructor(
 ) : UmlClassifierScope,
     UmlElementScope,
     UmlTemplateScope,
+    UmlCollaborationUseScope,
     LayoutHintsScope {
     override val layoutHintsBuilder: LayoutHintsBuilder = LayoutHintsBuilder()
+    override val collaborationUseCollector: CollaborationUseCollector = CollaborationUseCollector()
 
     /** The computed or explicitly provided ID for this class. */
     val id: String =
@@ -217,8 +219,11 @@ class ClassBuilder internal constructor(
 
     private var partsLayout: PartsLayout = PartsLayout.COLUMN
 
-    internal fun buildClass(): UmlClass =
-        UmlClass(
+    internal fun buildClass(): UmlClass {
+        val features =
+            parts.map { it.name to it.id } + attributes.map { it.name to it.id }
+        val (uses, representation) = collaborationUseCollector.build(ownerId = id, takenIds = takenIds, features = features)
+        return UmlClass(
             id = id,
             name = name,
             visibility = visibility,
@@ -240,7 +245,10 @@ class ClassBuilder internal constructor(
             appliedStereotypes = stereotypeApplications.toList<AppliedStereotype>(),
             parts = parts.toList(),
             templateParameters = templateParameters.toList(),
+            collaborationUses = uses,
+            representationId = representation,
         )
+    }
 
     internal fun buildPendingGeneralizations(): List<UmlGeneralization> =
         pendingGeneralizations.map { (specId, genId) ->

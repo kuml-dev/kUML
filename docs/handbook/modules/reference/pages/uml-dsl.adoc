@@ -1274,8 +1274,10 @@ useCaseDiagram(name = "Customer goals") {
 }
 ----
 
-NOTE: A classifier does not own use cases (`ownedUseCase`, UML-0045) and a use case is not bound to a collaboration
-(`CollaborationUse`): not supported. Name the relation in a note.
+NOTE: There is no `ownedUseCase` field on a classifier: the use cases of a subject are listed by
+`UmlUseCaseSubject.useCaseIds`, which is how kUML maps `useCase` / `ownedUseCase` (UML-0045). A classifier can use a
+collaboration (see <<collaboration-uses>>); binding a _use case_ to a collaboration is not supported, name that relation
+in a note.
 
 == Package diagrams
 
@@ -1551,6 +1553,78 @@ Limits:
 - In narrow boxes, brackets can fall together earlier (only 14 px margin).
 - Connector names reserve no space.
 - The optional tagged-value compartment is not measured (unchanged behaviour); with parts, the content can then overflow.
+
+[[collaboration-uses]]
+=== Collaboration uses and representation
+
+A class, interface, component or collaboration can use a collaboration (UML `CollaborationUse`, UML-0045) and bind
+the roles of that collaboration to its own features. One use can be marked as the classifier's representation.
+
+[source,kuml]
+----
+compositeStructureDiagram(name = "Uses") {
+    val auth = collaboration(name = "Authentication") {
+        role(name = "client", type = "User")
+        role(name = "server", type = "Host")
+    }
+    classOf(name = "System") {
+        attribute(name = "user", type = "User")
+        part(name = "first", type = "Host")
+        part(name = "host", type = "Host")
+        collaborationUse(name = "login", type = auth) {
+            bind(role = "server", to = "host")
+            bind(role = "client", to = "user")
+        }
+        representation(name = "login")
+    }
+}
+----
+
+`collaborationUse(name, type: UmlCollaboration | String, block)`: with a handle the roles are resolved by name; with a
+string the type is the collaboration id and `bind` takes role ids. `bind(role, to)` resolves `to` when the owner is built,
+so a feature declared after the use works; a name that resolves to nothing stays as written and validation reports it.
+`representation(name)` marks a use of the same classifier; the last call wins. A use has the ID `Owner::name`.
+
+[cols="1,3"]
+|===
+| Owner | `to` may name
+
+| class | a part or an attribute
+| component | a port or an attribute
+| interface | an attribute
+| collaboration | one of its own roles
+|===
+
+Validation (errors `E018` to `E022`, warnings `W017` and `W018`; an unbound role is allowed):
+
+[cols="1,3"]
+|===
+| Code | Meaning
+
+| `KUML-UML-E018` | the use's type is not a collaboration of the model
+| `KUML-UML-E019` | a bound role is no role of that collaboration
+| `KUML-UML-E020` | a bound target is no feature the owner owns
+| `KUML-UML-E021` | two uses of one owner have the same name
+| `KUML-UML-E022` | the representation is none of the owner's uses
+| `KUML-UML-W017` | a role is bound more than once in one use
+| `KUML-UML-W018` | role and target have different types (skipped when a type is missing)
+|===
+
+Drawing: each use is a dashed ellipse `name : Collaboration` at the bottom of the box, the representation has a
+`«represents»` line above it, and every binding is a text line `role -> target` below the ellipse. The first use of a
+class that stacks its parts in a column draws one real dashed line, from the last part to the ellipse, for the first
+binding that targets that part; a binding to any other part, to an attribute or port, and every binding of a class with
+`partsLayout(PartsLayout.ROW)`, stays a text line (a line would cross other parts). The size provider and the renderer
+share one geometry (`UmlCollaborationUseGeometry`).
+
+Limits:
+
+- Only class, interface, component and collaboration own uses; not data type, enumeration, association class, actor or use case.
+- A collaboration drawn as an ellipse draws no band for its own uses; nested components draw none either.
+- No occurrence or `represents` arrow between the classifier and the collaboration, no role binding drawn to a feature other than the one real line.
+- LaTeX and Kuiver do not draw uses (they do not fail); code generation ignores them.
+- The script interpreter has no collaboration, so its printer writes `// TODO` markers; the compiler printer writes `collaborationUse(...)` with the collaboration id.
+- XMI: see xref:emf.adoc[Model XMI] (top level classes, interfaces and collaborations only).
 
 == Composing diagrams
 

@@ -33,6 +33,23 @@ class NoteChecksCliTest :
             result.output shouldNotContain "SECRET-NOTE-BODY"
         }
 
+        test("validate reports a collaboration use of an unknown collaboration as KUML-UML-E018 (UML-0045)") {
+            val script = File.createTempFile("kuml-collab-use-", ".kuml.kts")
+            try {
+                script.writeText(
+                    """
+                    classDiagram(name = "d") {
+                        classOf(name = "S") { collaborationUse(name = "u", type = "Nowhere") }
+                    }
+                    """.trimIndent(),
+                )
+                val result = KumlCli().test(listOf("validate", script.absolutePath))
+                result.output shouldContain "KUML-UML-E018"
+            } finally {
+                script.delete()
+            }
+        }
+
         test("render still produces an SVG for an unknown anchor and prints the warning") {
             val out = File.createTempFile("kuml-notes-", ".svg")
             try {

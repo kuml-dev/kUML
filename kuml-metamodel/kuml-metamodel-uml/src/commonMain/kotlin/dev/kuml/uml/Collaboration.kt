@@ -34,7 +34,10 @@ data class UmlCollaboration(
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val isAbstract: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val isFinalSpecialization: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER) override val isLeaf: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val collaborationUses: List<UmlCollaborationUse> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val representationId: String? = null,
 ) : UmlClassifier,
+    UmlCollaborationUseOwner,
     Stereotypable
 
 // ── CollaborationRole ─────────────────────────────────────────────────────────
@@ -58,3 +61,54 @@ data class UmlCollaborationRole(
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
 ) : UmlNamedElement,
     Stereotypable
+
+// ── CollaborationUse (UML-0045) ───────────────────────────────────────────────
+
+/** Binds one role of a collaboration ([roleId]) to a feature of the owning classifier ([targetId]). */
+@Serializable
+data class UmlRoleBinding(
+    val roleId: String,
+    val targetId: String,
+)
+
+/**
+ * The use of a [UmlCollaboration] by a classifier (UML `CollaborationUse`). Like [UmlPart] it is a plain value, not a
+ * [UmlElement]; this keeps every exhaustive `when` over the element hierarchy untouched.
+ *
+ * @property id `<OwnerId>::<name>`.
+ * @property typeId Id of the [UmlCollaboration] that is used.
+ * @property roleBindings Role to feature bindings; an unbound role is allowed.
+ */
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+data class UmlCollaborationUse(
+    val id: String,
+    val name: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val visibility: Visibility = Visibility.PUBLIC,
+    val typeId: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val roleBindings: List<UmlRoleBinding> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val metadata: Map<String, KumlMetaValue> = emptyMap(),
+)
+
+/** A classifier that may own collaboration uses and mark one of them as its representation (UML-0045). */
+sealed interface UmlCollaborationUseOwner : UmlNamedElement {
+    val collaborationUses: List<UmlCollaborationUse>
+
+    /** Id of the own [UmlCollaborationUse] that represents this classifier, or null. */
+    val representationId: String?
+}
+
+/** `name : CollaborationName`; [collaborationName] falls back to the raw type id when unresolved. */
+fun collaborationUseLabel(
+    use: UmlCollaborationUse,
+    collaborationName: String?,
+): String = "${use.name} : ${collaborationName ?: use.typeId}"
+
+/** Ids a role binding of [owner] may target: parts, attributes, ports or roles, depending on the owner type. */
+fun collaborationUseTargetIds(owner: UmlCollaborationUseOwner): Set<String> =
+    when (owner) {
+        is UmlClass -> owner.parts.map { it.id } + owner.attributes.map { it.id }
+        is UmlComponent -> owner.ports.map { it.id } + owner.attributes.map { it.id }
+        is UmlInterface -> owner.attributes.map { it.id }
+        is UmlCollaboration -> owner.roles.map { it.id }
+    }.toSet()

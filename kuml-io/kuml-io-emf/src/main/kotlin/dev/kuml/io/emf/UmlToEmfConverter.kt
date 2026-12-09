@@ -10,6 +10,8 @@ import dev.kuml.uml.ParameterDirection
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlCollaboration
+import dev.kuml.uml.UmlCollaborationUseOwner
 import dev.kuml.uml.UmlConnector
 import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlDependency
@@ -50,6 +52,7 @@ import org.eclipse.uml2.uml.VisibilityKind
 import java.util.IdentityHashMap
 import org.eclipse.uml2.uml.AggregationKind as EmfAggregationKind
 import org.eclipse.uml2.uml.Class as EmfClass
+import org.eclipse.uml2.uml.Collaboration as EmfCollaboration
 import org.eclipse.uml2.uml.DataType as EmfDataType
 import org.eclipse.uml2.uml.Interface as EmfInterface
 import org.eclipse.uml2.uml.Model as EmfModel
@@ -90,6 +93,9 @@ public class UmlToEmfConverter {
     private val partProperties = HashMap<String, Property>()
     private val partOwners = HashMap<String, EmfClass>()
 
+    /** Exported collaboration roles by kUML id (UML-0045). */
+    private val roleProperties = HashMap<String, Property>()
+
     private fun warn(message: String) {
         logger.warn { message.take(MAX_LOG_MESSAGE) }
         warningList += message
@@ -102,6 +108,7 @@ public class UmlToEmfConverter {
         nameIndex.clear()
         partProperties.clear()
         partOwners.clear()
+        roleProperties.clear()
         templateTypes = emptyMap()
         val emfModel =
             factory.createModel().also { m ->
@@ -132,6 +139,21 @@ public class UmlToEmfConverter {
                 exportedIds[emfInterface] = iface.id
                 register(emfInterface)
                 iface to emfInterface
+            }
+        val collaborations = diagram.elements.filterIsInstance<UmlCollaboration>()
+        val collaborationShells =
+            collaborations.map { collaboration ->
+                val emfCollaboration =
+                    emfModel.createPackagedElement(
+                        collaboration.name,
+                        UMLPackage.Literals.COLLABORATION,
+                    ) as EmfCollaboration
+                emfCollaboration.setIsAbstract(collaboration.isAbstract)
+                applyVisibility(elem = emfCollaboration, vis = collaboration.visibility)
+                elementIndex[collaboration.id] = emfCollaboration
+                exportedIds[emfCollaboration] = collaboration.id
+                register(emfCollaboration)
+                collaboration to emfCollaboration
             }
         val dataTypes = diagram.elements.filterIsInstance<UmlDataType>()
         val dataTypeShells =
@@ -171,7 +193,13 @@ public class UmlToEmfConverter {
         dataTypeShells.forEach { (dataType, emfDataType) ->
             fillDataType(dataType = dataType, emfDataType = emfDataType, emfModel = emfModel)
         }
+        collaborationShells.forEach { (collaboration, emf) ->
+            fillCollaboration(collaboration = collaboration, emf = emf, emfModel = emfModel)
+        }
         addSlotAttributes(instances = instances, instanceClassifiers = instanceClassifiers, emfModel = emfModel)
+        // UML-0045: uses and role bindings, once every part, attribute and role exists.
+        val useOwners: List<UmlCollaborationUseOwner> = classes + interfaces + collaborations
+        useOwners.forEach { owner -> convertCollaborationUses(owner = owner, index = elementIndex) }
 
         // ── Relationships — after all classifiers are indexed ──────────────────
         val associations = mutableMapOf<String, org.eclipse.uml2.uml.Association>()
@@ -236,6 +264,7 @@ public class UmlToEmfConverter {
             diagram.elements
                 .filterNot {
                     it is UmlClass ||
+                        it is UmlCollaboration ||
                         it is UmlInterface ||
                         it is UmlDataType ||
                         it is UmlEnumeration ||
@@ -497,6 +526,67 @@ public class UmlToEmfConverter {
         }
         if (enum.templateParameters.isNotEmpty()) convertTemplateSignature(parameters = enum.templateParameters, owner = emfEnum)
         return emfEnum
+    }
+
+    /** UML-0045: a collaboration's roles are owned attributes that are also its `collaborationRole`s; the role id is the `xmi:id`. */
+    private fun fillCollaboration(
+        collaboration: UmlCollaboration,
+        emf: EmfCollaboration,
+        emfModel: EmfModel,
+    ) {
+        collaboration.roles.forEach { role ->
+            val type = resolveType(typeName = role.type.name, emfModel = emfModel)
+            val property = emf.createOwnedAttribute(role.name, type)
+            if (!role.type.isUntyped) noteUnresolvedType(element = property, typeName = role.type.name, type = type)
+            applyMultiplicity(elem = property, mult = role.multiplicity)
+            emf.collaborationRoles.add(property)
+            exportedIds[property] = role.id
+            roleProperties[role.id] = property
+        }
+    }
+
+    /**
+     * UML-0045: one `collaborationUse` per use, typed by its collaboration, with a `roleBinding` dependency per binding
+     * (client = the owner's feature, supplier = the role) and the owner's `representation`. A reference that is not
+     * exported is named in a warning and left out.
+     */
+    private fun convertCollaborationUses(
+        owner: UmlCollaborationUseOwner,
+        index: Map<String, NamedElement>,
+    ) {
+        val emfOwner = index[owner.id] as? Classifier ?: return
+        val uses = HashMap<String, org.eclipse.uml2.uml.CollaborationUse>()
+        owner.collaborationUses.forEach { use ->
+            val emfUse = factory.createCollaborationUse()
+            emfUse.name = use.name
+            applyVisibility(elem = emfUse, vis = use.visibility)
+            emfOwner.collaborationUses.add(emfUse)
+            exportedIds[emfUse] = use.id
+            uses[use.id] = emfUse
+            val collaboration = index[use.typeId] as? EmfCollaboration
+            if (collaboration != null) {
+                emfUse.type = collaboration
+            } else {
+                warn("Collaboration use '${use.id}' names '${use.typeId}', which is no exported collaboration; its type was left out")
+            }
+            use.roleBindings.forEach { binding ->
+                val role = roleProperties[binding.roleId]
+                val target =
+                    featureById[binding.targetId] as? Property ?: partProperties[binding.targetId] ?: roleProperties[binding.targetId]
+                if (role == null || target == null) {
+                    warn("Role binding '${binding.roleId}' to '${binding.targetId}' of '${use.id}' was left out: an end is not exported")
+                    return@forEach
+                }
+                val dependency = factory.createDependency()
+                dependency.clients.add(target)
+                dependency.suppliers.add(role)
+                emfUse.roleBindings.add(dependency)
+            }
+        }
+        owner.representationId?.let { id ->
+            uses[id]?.let { emfOwner.representation = it }
+                ?: warn("Classifier '${owner.id}' names representation '$id', which is none of its uses; it was left out")
+        }
     }
 
     // ── Feature converters ─────────────────────────────────────────────────────
