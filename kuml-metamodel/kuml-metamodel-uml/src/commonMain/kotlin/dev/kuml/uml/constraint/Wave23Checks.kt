@@ -9,12 +9,15 @@ import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
 
 /**
- * Checks added by UML conformance wave 23. Codes: `KUML-UML-E008` and `E009` (associations), `W009` (n-ary
- * association not drawn). Messages name IDs only.
+ * Checks added by UML conformance wave 23. Codes: `KUML-UML-E008` and `E009` (associations). `KUML-UML-W009`
+ * ("n-ary association not drawn") is retired since UML-0053 draws n-ary associations. Messages name IDs only.
  */
 object Wave23Checks {
     const val ASSOCIATION_TOO_FEW_ENDS: String = "KUML-UML-E008"
     const val ASSOCIATION_NARY_OWNED_END: String = "KUML-UML-E009"
+
+    /** Retired: n-ary associations are drawn since UML-0053 (wave 32). The code stays reserved, never emitted. */
+    @Deprecated("reserved, do not reuse", level = DeprecationLevel.WARNING)
     const val ASSOCIATION_NARY_NOT_DRAWN: String = "KUML-UML-W009"
 
     const val TEMPLATE_CONSTRAINT_UNRESOLVED: String = "KUML-UML-E010"
@@ -139,7 +142,7 @@ object Wave23Checks {
 
     /**
      * UML-0053: an association needs at least two ends (E008); an n-ary association cannot own an end by a
-     * classifier (E009) and is not drawn by the renderers (W009).
+     * classifier (E009). An n-ary association is drawn as a diamond since wave 32.
      */
     fun associationFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val out = mutableListOf<UmlReferenceFinding>()
@@ -165,14 +168,8 @@ object Wave23Checks {
                             isError = true,
                         )
                 }
-                out +=
-                    UmlReferenceFinding(
-                        code = ASSOCIATION_NARY_NOT_DRAWN,
-                        subjectId = association.id,
-                        message = "Association '${association.id}' has $size ends; n-ary associations are not drawn yet.",
-                    )
             }
         }
-        return UmlReferenceChecks.capped(findings = out, code = ASSOCIATION_NARY_NOT_DRAWN)
+        return UmlReferenceChecks.capped(findings = out, code = ASSOCIATION_TOO_FEW_ENDS)
     }
 }

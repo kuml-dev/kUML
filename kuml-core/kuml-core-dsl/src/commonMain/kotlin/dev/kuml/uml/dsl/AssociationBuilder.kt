@@ -256,8 +256,8 @@ fun associationEnd(
 
 /**
  * Adds an association with any number of ends, at least two (UML-0053). With three or more ends it is an n-ary
- * association: the model, validation and XMI keep it, the renderers do not draw it yet and `kuml validate` reports
- * `KUML-UML-W009`. The two-end forms above stay the way to declare a binary association.
+ * association, drawn as a diamond; prefer [naryAssociation] for that. The two-end forms above stay the way to
+ * declare a binary association.
  *
  * ```kotlin
  * association(ends = listOf(associationEnd(student), associationEnd(course), associationEnd(term)), name = "Enrolment")
@@ -280,3 +280,84 @@ fun UmlModelScope.association(
     addRelationship(assoc)
     return assoc
 }
+
+// ── n-ary association (UML-0053) ──────────────────────────────────────────────
+
+/**
+ * Collects the ends of a [naryAssociation]. Only [end] is available.
+ */
+@KumlDsl
+class NaryAssociationBuilder internal constructor() {
+    internal val ends = mutableListOf<UmlAssociationEnd>()
+
+    /**
+     * Adds one end typed by the classifier with ID [typeId]. The order of the calls is the order of the ends.
+     * Navigability is stored but not drawn on an n-ary association.
+     */
+    fun end(
+        typeId: String,
+        role: String? = null,
+        multiplicity: Multiplicity? = null,
+        navigable: Boolean = true,
+    ) {
+        ends += associationEnd(typeId = typeId, role = role, multiplicity = multiplicity, navigable = navigable)
+    }
+
+    /** Overload with the classifier given as handle. */
+    fun end(
+        type: UmlClassifier,
+        role: String? = null,
+        multiplicity: Multiplicity? = null,
+        navigable: Boolean = true,
+    ) {
+        end(typeId = type.id, role = role, multiplicity = multiplicity, navigable = navigable)
+    }
+
+    /** Multiplicity as compact string such as `"0..*"`, classifier given as handle. */
+    fun end(
+        type: UmlClassifier,
+        multiplicity: String,
+        role: String? = null,
+        navigable: Boolean = true,
+    ) {
+        end(typeId = type.id, role = role, multiplicity = parseMultiplicity(multiplicity), navigable = navigable)
+    }
+
+    /** Multiplicity as compact string such as `"0..*"`, classifier given by ID. */
+    fun end(
+        typeId: String,
+        multiplicity: String,
+        role: String? = null,
+        navigable: Boolean = true,
+    ) {
+        end(typeId = typeId, role = role, multiplicity = parseMultiplicity(multiplicity), navigable = navigable)
+    }
+}
+
+/**
+ * Adds an n-ary association: three or more ends, drawn as a diamond with one line per end (UML-0053).
+ * Use [association] for a binary association.
+ *
+ * ```kotlin
+ * naryAssociation(name = "Enrolment") {
+ *     end(type = student, role = "student", multiplicity = "0..*")
+ *     end(type = course)
+ *     end(type = term)
+ * }
+ * ```
+ *
+ * @throws IllegalArgumentException when fewer than three ends are declared.
+ */
+fun UmlModelScope.naryAssociation(
+    name: String? = null,
+    id: String? = null,
+    block: NaryAssociationBuilder.() -> Unit,
+): UmlAssociation {
+    val ends = NaryAssociationBuilder().apply(block).ends.toList()
+    require(ends.size >= 3) { naryTooFewEndsMessage(name = name) }
+    return association(ends = ends, name = name, id = id)
+}
+
+/** Error text shared by the DSL builder and the script interpreter. */
+fun naryTooFewEndsMessage(name: String?): String =
+    "naryAssociation '${name ?: "<unnamed>"}' needs at least 3 ends; use association(...) for a binary association."

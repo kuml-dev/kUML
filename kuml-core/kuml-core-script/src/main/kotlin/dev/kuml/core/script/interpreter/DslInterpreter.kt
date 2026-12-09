@@ -37,7 +37,10 @@ import dev.kuml.uml.dsl.generalization
 import dev.kuml.uml.dsl.generalizationSet
 import dev.kuml.uml.dsl.implements
 import dev.kuml.uml.dsl.interfaceOf
+import dev.kuml.uml.dsl.naryAssociation
+import dev.kuml.uml.dsl.naryTooFewEndsMessage
 import dev.kuml.uml.dsl.operation
+import dev.kuml.uml.dsl.parseMultiplicity
 import dev.kuml.uml.dsl.realization
 
 /**
@@ -240,6 +243,10 @@ internal object DslInterpreter {
             }
             "association" -> {
                 buildAssociation(builder = builder, env = env, call = call)
+                Unit
+            }
+            "naryAssociation" -> {
+                buildNaryAssociation(builder = builder, env = env, call = call)
                 Unit
             }
             "associationClass" -> buildAssociationClass(builder = builder, env = env, call = call)
@@ -691,6 +698,51 @@ internal object DslInterpreter {
         val target = requireClassifierArg(env = env, call = call, named = "target", positionalIndex = 1)
         builder.association(source = source, target = target) {
             call.body?.forEach { s -> interpretAssociationStatement(assoc = this, env = env, stmt = s) }
+        }
+    }
+
+    /**
+     * Interprets `naryAssociation(name = "...", id = "...") { end(type, role = ..., multiplicity = "...",
+     * navigable = ...) ... }` (UML-0053). Only `end(...)` calls are allowed in the body.
+     */
+    private fun buildNaryAssociation(
+        builder: ClassDiagramBuilder,
+        env: Env,
+        call: DslCall,
+    ) {
+        val name =
+            arg(call = call, named = "name", positionalIndex = 0)?.let { asString(e = it.value, line = call.line) }
+        val id = optStringArg(call = call, named = "id")
+        val ends = mutableListOf<DslCall>()
+        call.body?.forEach { s ->
+            when (s) {
+                is DslCallStatement ->
+                    if (s.call.name == "end") {
+                        ends += s.call
+                    } else {
+                        throw unknownBuilder(call = s.call, where = "a naryAssociation body (only 'end' allowed)")
+                    }
+                is DslPropertyAssignment ->
+                    throw DslInterpretException(message = "Unknown naryAssociation property '${s.property}'", line = s.line)
+                is DslValBinding ->
+                    throw DslInterpretException(message = "'val' bindings are not supported inside a naryAssociation body", line = s.line)
+            }
+        }
+        if (ends.size < 3) {
+            throw DslInterpretException(message = naryTooFewEndsMessage(name = name), line = call.line)
+        }
+        builder.naryAssociation(name = name, id = id) {
+            ends.forEach { endCall ->
+                val type = requireClassifierArg(env = env, call = endCall, named = "type", positionalIndex = 0)
+                val multiplicity =
+                    optStringArg(call = endCall, named = "multiplicity")?.let { parseMultiplicity(spec = it) }
+                end(
+                    type = type,
+                    role = optStringArg(call = endCall, named = "role"),
+                    multiplicity = multiplicity,
+                    navigable = optBoolArg(call = endCall, named = "navigable") ?: true,
+                )
+            }
         }
     }
 

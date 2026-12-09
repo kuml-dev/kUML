@@ -108,16 +108,16 @@ class UmlWave23Test :
             UmlReferenceChecks.repeatedSlots(listOf(instance)).single().code shouldBe "KUML-UML-W008"
         }
 
-        test(name = "UML-0053: association checks - too few ends E008, owned end on n-ary E009, n-ary not drawn W009") {
+        test(name = "UML-0053: association checks - too few ends E008, owned end on n-ary E009, n-ary is clean (W009 retired)") {
             val a = UmlAssociationEnd(typeId = "A")
             val b = UmlAssociationEnd(typeId = "B")
             val c = UmlAssociationEnd(typeId = "C")
             Wave23Checks.check(listOf(UmlAssociation(id = "x", ends = listOf(a)))).map { it.code } shouldBe listOf("KUML-UML-E008")
             Wave23Checks.check(listOf(UmlAssociation(id = "x", ends = listOf(a, b)))) shouldBe emptyList()
-            Wave23Checks.check(listOf(UmlAssociation(id = "x", ends = listOf(a, b, c)))).map { it.code } shouldBe listOf("KUML-UML-W009")
+            Wave23Checks.check(listOf(UmlAssociation(id = "x", ends = listOf(a, b, c)))) shouldBe emptyList()
             Wave23Checks
                 .check(listOf(UmlAssociation(id = "x", ends = listOf(a.copy(ownedByClassifier = true), b, c))))
-                .map { it.code } shouldBe listOf("KUML-UML-E009", "KUML-UML-W009")
+                .map { it.code } shouldBe listOf("KUML-UML-E009")
         }
 
         test(name = "UML-0042: template parameter constraints - E010 for a missing classifier, JSON stays byte-identical by default") {

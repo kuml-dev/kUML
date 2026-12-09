@@ -116,4 +116,20 @@ class KuiverGraphAdapterTest {
         positioned.nodes["P2"]!!
             .position.y.value shouldBe 75f
     }
+
+    @Test
+    fun `an n-ary association diamond and its end edges are left out without a crash`() {
+        val result =
+            layoutResult(
+                nodes =
+                    mapOf(
+                        NodeId("A") to nodeLayout(x = 0f, y = 0f, w = 100f, h = 40f),
+                        NodeId("T#nary") to nodeLayout(x = 200f, y = 100f, w = 32f, h = 32f),
+                    ),
+                edges = mapOf(EdgeId("T#end0") to EdgeRoute.Direct(source = Point(x = 0f, y = 0f), target = Point(x = 200f, y = 100f))),
+            )
+        val kuiver = KuiverGraphAdapter.toKuiver(result)
+        kuiver.nodes.keys shouldBe setOf("A")
+        kuiver.edges.size shouldBe 0
+    }
 }

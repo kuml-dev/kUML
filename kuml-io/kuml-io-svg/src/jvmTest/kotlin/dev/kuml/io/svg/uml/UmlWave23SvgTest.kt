@@ -118,7 +118,7 @@ class UmlWave23SvgTest :
             svg shouldNotContain "«realize»"
         }
 
-        test("UML-0053 a ternary association draws no line and no wrong binary edge") {
+        test("UML-0053 a ternary association (list form) is drawn as a diamond with three end edges, no binary edge") {
             val diagram =
                 dev.kuml.core.dsl.classDiagram(name = "N") {
                     val a = classOf(name = "A")
@@ -137,8 +137,10 @@ class UmlWave23SvgTest :
                             dev.kuml.layout.elk
                                 .ElkLayoutEngine(),
                     ).result
-            layout.edges.size shouldBe 0
+            layout.edges.size shouldBe 3
+            layout.edges.keys.all { it.value.contains("#end") } shouldBe true
             val svg = KumlSvgRenderer.toSvg(diagram = diagram, layoutResult = layout, theme = PlainTheme())
             svg shouldNotContain "<polyline"
+            svg shouldContain "uml-nary-association"
         }
     })

@@ -717,16 +717,16 @@ public object UmlModelDslPrinter {
     ) {
         if (a.ends.size < 2) return
         if (a.ends.size > 2) {
-            val ends =
-                a.ends.joinToString(", ") { end ->
-                    val args = mutableListOf("typeId = ${quote(end.typeId)}")
-                    end.role?.let { args += "role = ${quote(it)}" }
-                    if (end.multiplicityExplicit) args += "multiplicity = parseMultiplicity(${quote(multiplicityString(end.multiplicity))})"
-                    if (!end.navigable) args += "navigable = false"
-                    "associationEnd(${args.joinToString(", ")})"
-                }
-            val name = a.name?.let { ", name = ${quote(it)}" }.orEmpty()
-            sb.appendLine("    association(ends = listOf($ends)$name, id = ${quote(a.id)})")
+            val name = a.name?.let { "name = ${quote(it)}, " }.orEmpty()
+            sb.appendLine("    naryAssociation(${name}id = ${quote(a.id)}) {")
+            a.ends.forEach { end ->
+                val args = mutableListOf("typeId = ${quote(end.typeId)}")
+                end.role?.let { args += "role = ${quote(it)}" }
+                if (end.multiplicityExplicit) args += "multiplicity = ${quote(multiplicityString(end.multiplicity))}"
+                if (!end.navigable) args += "navigable = false"
+                sb.appendLine("        end(${args.joinToString(", ")})")
+            }
+            sb.appendLine("    }")
             return
         }
         val srcId = a.ends[0].typeId

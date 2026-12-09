@@ -226,6 +226,8 @@ public object UmlLayoutBridge {
         val nodes = mutableListOf<LayoutNode>()
         val edges = mutableListOf<LayoutEdge>()
         val groups = mutableListOf<LayoutGroup>()
+        // UML-0053: n-ary associations are registered after all nodes, once the visible end classifiers are known.
+        val naryAssociations = mutableListOf<UmlAssociation>()
 
         // Pre-pass: collect port names per component for connector-endpoint
         // splitting (componentId::portName → nodeId+portId). Walks packages,
@@ -422,7 +424,9 @@ public object UmlLayoutBridge {
                     // "OrderService") has at least one top-level node id, so it
                     // only qualifies as internal if BOTH resolved nodeIds are in
                     // the nested-part set.
-                    if (element is UmlConnector) {
+                    if (element is UmlAssociation && element.ends.size >= 3) {
+                        naryAssociations += element
+                    } else if (element is UmlConnector) {
                         val endpoints = EndpointResolver.resolveWithPorts(relationship = element, componentPorts = componentPorts)
                         if (UmlConnectorEnds.partIdOf(endId = element.end1Id, partOwners = partOwners) != null ||
                             UmlConnectorEnds.partIdOf(endId = element.end2Id, partOwners = partOwners) != null
@@ -745,7 +749,47 @@ public object UmlLayoutBridge {
             }
         }
 
+        addNaryAssociations(associations = naryAssociations, nodes = nodes, edges = edges)
         return LayoutGraph(nodes = nodes, edges = edges, groups = groups)
+    }
+
+    /**
+     * UML-0053: an n-ary association becomes one diamond node ([NARY_NODE_SUFFIX]) and one edge per visible end
+     * ([NARY_END_EDGE_INFIX] + the end's index in the model). An end whose classifier is no layout node is
+     * dropped; fewer than two visible ends register nothing. Binary associations are not touched.
+     */
+    private fun addNaryAssociations(
+        associations: List<UmlAssociation>,
+        nodes: MutableList<LayoutNode>,
+        edges: MutableList<LayoutEdge>,
+    ) {
+        if (associations.isEmpty()) return
+        val groupOf: Map<String, GroupId?> = nodes.associate { it.id.value to it.groupId }
+        for (association in associations) {
+            val visible =
+                association.ends
+                    .withIndex()
+                    .filter { it.index < NARY_MAX_ENDS && it.value.typeId in groupOf }
+            if (visible.size < 2) continue
+            val diamond = naryDiamondSize(visible.size)
+            val groups = visible.map { groupOf[it.value.typeId] }.distinct()
+            val nodeId = association.id + NARY_NODE_SUFFIX
+            nodes.add(
+                LayoutNode(
+                    id = NodeId(nodeId),
+                    intrinsicSize = Size(width = diamond, height = diamond),
+                    groupId = groups.singleOrNull(),
+                ),
+            )
+            for ((index, end) in visible) {
+                edges.add(
+                    toEdge(
+                        edgeId = association.id + NARY_END_EDGE_INFIX + index,
+                        endpoints = ResolvedEndpoints(sourceNodeId = end.typeId, targetNodeId = nodeId),
+                    ),
+                )
+            }
+        }
     }
 
     /**
@@ -925,6 +969,29 @@ public object UmlLayoutBridge {
         if (lines.isEmpty()) return null
         return Size(width = lines.maxOf { it.length } * LABEL_CHAR_PX + LABEL_PAD_PX, height = lines.size * LABEL_LINE_PX)
     }
+
+    /** Side of the n-ary diamond for [visibleEnds] ends (UML-0053): 32 up to four ends, 8 more per end, at most 48. */
+    public fun naryDiamondSize(visibleEnds: Int): Float =
+        if (visibleEnds <=
+            4
+        ) {
+            NARY_DIAMOND_BASE_PX
+        } else {
+            minOf(NARY_DIAMOND_MAX_PX, NARY_DIAMOND_BASE_PX + NARY_DIAMOND_STEP_PX * (visibleEnds - 4))
+        }
+
+    /** Layout node ID suffix of the diamond of an n-ary association. */
+    public const val NARY_NODE_SUFFIX: String = "#nary"
+
+    /** Layout edge ID infix of an end of an n-ary association: `{id}#end{modelIndex}`. */
+    public const val NARY_END_EDGE_INFIX: String = "#end"
+
+    /** Ends beyond this count are neither laid out nor drawn (denial-of-service guard for untrusted models). */
+    public const val NARY_MAX_ENDS: Int = 32
+
+    private const val NARY_DIAMOND_BASE_PX: Float = 32f
+    private const val NARY_DIAMOND_STEP_PX: Float = 8f
+    private const val NARY_DIAMOND_MAX_PX: Float = 48f
 
     private const val LABEL_CHAR_PX: Float = 6.6f
     private const val LABEL_LINE_PX: Float = 15f

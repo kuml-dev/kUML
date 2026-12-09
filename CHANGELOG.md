@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 32: n-ary associations are drawn (UML-0053)
+
+- Feature (UML-0053): an association with three or more ends is drawn as a hollow diamond (32 px, growing by 8 px per end above four, at most 48 px) with one plain line per end, the name above the right corner, role and multiplicity at the classifier end. No arrowheads, crosses, ownership dots or qualifiers. SVG: `<g id class="uml-nary-association">` with `uml-nary-diamond`, `uml-nary-end` (`data-end-index`, `data-end-type`), `uml-nary-name`/`-role`/`-multiplicity`.
+- DSL: `naryAssociation(name = ..., id = ...) { end(type = ..., role = ..., multiplicity = ..., navigable = ...) }` (also `typeId`, multiplicity as string); fewer than three ends fail with a message pointing to `association(...)`. The script interpreter and both DSL printers handle it; `association(ends = listOf(...))` stays valid input.
+- Validation: `KUML-UML-W009` ("n-ary association not drawn") is removed and no longer reported. `E008` and `E009` stay.
+- Layout: the diamond is the layout node `{id}#nary`, each end the edge `{id}#end{i}`; binary associations lay out byte-identically. At most 32 ends are laid out and drawn.
+- Limits: `navigable = false` is stored but not drawn on an n-ary end; no n-ary association class; the Kuiver renderer and LaTeX output draw no n-ary association; an end whose classifier is not in the diagram is not drawn (fewer than two drawn ends draw nothing); the diamond is placed by the layout engine and can sit far from the classifiers.
+- JSON and XMI are unchanged (the metamodel already carried the ends).
+
 ### UML conformance wave 31: parameter sets and methods (UML-0050, UML-0048)
 
 - Feature (UML-0050): an operation has `parameterSets` (name, parameters, conditions as free text); DSL `parameterSet("name", "p1", "p2", conditions = ...)` inside `operation { }`. Written to XMI as `ownedParameterSet` and read back; the DSL printer writes them. Not drawn.

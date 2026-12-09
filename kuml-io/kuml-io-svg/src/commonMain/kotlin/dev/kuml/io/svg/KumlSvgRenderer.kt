@@ -257,9 +257,23 @@ public object KumlSvgRenderer {
                 val bounds = fittedLayoutResult.nodes.getValue(id).bounds
                 bounds.origin.x + bounds.size.width + UmlTemplateGeometry.TEMPLATE_OUT
             }
+        // UML-0053: the name of an n-ary association starts at the right corner of its diamond and may reach past the canvas.
+        val naryNameRight: Float? =
+            fittedLayoutResult.nodes.entries
+                .mapNotNull { (id, layout) ->
+                    val rel =
+                        elementIndex[id.value.removeSuffix(dev.kuml.layout.bridge.UmlLayoutBridge.NARY_NODE_SUFFIX)] as? UmlAssociation
+                    if (rel == null || !id.value.endsWith(dev.kuml.layout.bridge.UmlLayoutBridge.NARY_NODE_SUFFIX)) {
+                        null
+                    } else {
+                        dev.kuml.io.svg.uml.UmlNaryAssociationSvg
+                            .nameRight(rel = rel, diamond = layout.bounds)
+                    }
+                }.maxOrNull()
+        val canvasRight = listOfNotNull(templateRight, naryNameRight).maxOrNull()
         val effectiveLayoutResult: LayoutResult =
-            if (templateRight != null && templateRight > fittedLayoutResult.canvas.width) {
-                fittedLayoutResult.copy(canvas = fittedLayoutResult.canvas.copy(width = templateRight))
+            if (canvasRight != null && canvasRight > fittedLayoutResult.canvas.width) {
+                fittedLayoutResult.copy(canvas = fittedLayoutResult.canvas.copy(width = canvasRight))
             } else {
                 fittedLayoutResult
             }
@@ -803,6 +817,17 @@ public object KumlSvgRenderer {
                 val anchor = shiftedBounds.borderIntersectionTowards(from = mid)
                 renderUmlAssociationClassTether(from = mid, to = anchor, builder = edgesBuilder)
             }
+
+            // UML-0053: n-ary associations (diamond + one line per end), after all edges so the filled diamond
+            // covers foreign lines running underneath it. Sorted by id for a stable output order.
+            drawNaryAssociations(
+                layout = effectiveLayoutResult,
+                elements = flatElementIndex,
+                padding = padding,
+                stackIndices = umlEndpointStackIndex,
+                theme = theme,
+                builder = edgesBuilder,
+            )
 
             if (generalizationSetPlan != null) {
                 dev.kuml.io.svg.uml.UmlGeneralizationSetSvg.render(
@@ -5926,6 +5951,43 @@ public object KumlSvgRenderer {
         )
     }
 
+    /** UML-0053: draws every n-ary association whose diamond node and at least two end edges are in [layout]. */
+    private fun drawNaryAssociations(
+        layout: LayoutResult,
+        elements: Map<String, KumlElement>,
+        padding: Float,
+        stackIndices: Map<Pair<String, UmlEndpointSide>, Int>,
+        theme: KumlTheme,
+        builder: SvgBuilder,
+    ) {
+        for (rel in elements.values
+            .filterIsInstance<UmlAssociation>()
+            .filter { it.ends.size >= 3 }
+            .sortedBy { it.id }) {
+            val node = layout.nodes[NodeId(rel.id + dev.kuml.layout.bridge.UmlLayoutBridge.NARY_NODE_SUFFIX)] ?: continue
+            val diamond =
+                node.bounds.copy(
+                    origin = node.bounds.origin.copy(x = node.bounds.origin.x + padding, y = node.bounds.origin.y + padding),
+                )
+            val routes =
+                rel.ends.indices.mapNotNull { index ->
+                    val edgeId = rel.id + dev.kuml.layout.bridge.UmlLayoutBridge.NARY_END_EDGE_INFIX + index
+                    layout.edges[EdgeId(edgeId)]?.let { index to shiftRoute(route = it, dx = padding) }
+                }
+            dev.kuml.io.svg.uml.UmlNaryAssociationSvg.render(
+                rel = rel,
+                diamond = diamond,
+                endRoutes = routes,
+                stackIndexOf = { index ->
+                    stackIndices[(rel.id + dev.kuml.layout.bridge.UmlLayoutBridge.NARY_END_EDGE_INFIX + index) to UmlEndpointSide.SOURCE]
+                        ?: 0
+                },
+                theme = theme,
+                builder = builder,
+            )
+        }
+    }
+
     /**
      * Fan-out index per label-bearing association / link end: ends docking on the same face of the same node get consecutive
      * 0-based indices. Read by the edge loop and by [umlFitEdgeLabels], so both see the same label positions.
@@ -5936,6 +5998,18 @@ public object KumlSvgRenderer {
     ): Map<Pair<String, UmlEndpointSide>, Int> {
         val buckets = mutableMapOf<Pair<String, String>, MutableList<Pair<String, UmlEndpointSide>>>()
         for ((edgeId, route) in edges) {
+            // UML-0053: an end of an n-ary association fans out like the source end of a binary association.
+            dev.kuml.io.svg.uml.UmlNaryAssociationSvg
+                .endOf(edgeId = edgeId.value, elements = elements)
+                ?.let { (association, index) ->
+                    val end = association.ends[index]
+                    if (end.role != null || end.multiplicityLabel() != null) {
+                        val face = umlEndpointFaceBucket(EdgeLabelGeometry.sourceSegmentTangent(route))
+                        buckets
+                            .getOrPut(end.typeId to face) { mutableListOf() }
+                            .add(edgeId.value to UmlEndpointSide.SOURCE)
+                    }
+                }
             when (val el = elements[edgeId.value]) {
                 is UmlAssociation -> {
                     if (el.ends.size >= 2) {

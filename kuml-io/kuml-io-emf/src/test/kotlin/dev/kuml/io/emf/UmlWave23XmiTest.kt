@@ -126,12 +126,26 @@ class UmlWave23XmiTest :
                         UmlAssociation(
                             id = "enrol",
                             name = "Enrolment",
-                            ends = listOf("Student", "Course", "Term").map { UmlAssociationEnd(typeId = it) },
+                            ends =
+                                listOf(
+                                    UmlAssociationEnd(
+                                        typeId = "Student",
+                                        role = "learner",
+                                        multiplicity = dev.kuml.uml.Multiplicity(lower = 0, upper = null),
+                                        multiplicityExplicit = true,
+                                    ),
+                                    UmlAssociationEnd(typeId = "Course", navigable = false),
+                                    UmlAssociationEnd(typeId = "Term"),
+                                ),
                         ),
                     ),
                 )
             val association = elements.filterIsInstance<UmlAssociation>().single()
+            association.id shouldBe "enrol"
             association.ends.map { it.typeId } shouldContainExactly listOf("Student", "Course", "Term")
+            association.ends[0].role shouldBe "learner"
+            association.ends[0].multiplicity shouldBe dev.kuml.uml.Multiplicity(lower = 0, upper = null)
+            association.ends[1].navigable shouldBe false
         }
 
         test(name = "UML-0042 constraining classifiers by ID and allowSubstitutable survive XMI") {

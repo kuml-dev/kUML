@@ -1,6 +1,7 @@
 package dev.kuml.uml.dsl
 
 import dev.kuml.core.dsl.classDiagram
+import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlRealization
 import io.kotest.assertions.throwables.shouldThrow
@@ -60,6 +61,78 @@ class UmlWave23DslTest :
                     association(ends = listOf(associationEnd(type = a)))
                 }
             }
+        }
+
+        test("UML-0053 naryAssociation builds three and four ends in call order") {
+            val diagram =
+                classDiagram(name = "N") {
+                    val student = classOf(name = "Student")
+                    val course = classOf(name = "Course")
+                    val term = classOf(name = "Term")
+                    val room = classOf(name = "Room")
+                    naryAssociation(name = "Enrolment") {
+                        end(type = student, role = "learner", multiplicity = Multiplicity(lower = 0, upper = null))
+                        end(type = course)
+                        end(typeId = term.id, navigable = false)
+                    }
+                    naryAssociation(name = "Booking", id = "booking") {
+                        end(type = student)
+                        end(type = course)
+                        end(type = term)
+                        end(type = room)
+                    }
+                }
+            val associations = diagram.elements.filterIsInstance<dev.kuml.uml.UmlAssociation>()
+            associations.map { it.ends.size } shouldBe listOf(3, 4)
+            associations[1].id shouldBe "booking"
+            val ends = associations[0].ends
+            ends.map { it.typeId } shouldBe listOf("Student", "Course", "Term")
+            ends[0].role shouldBe "learner"
+            ends[0].multiplicityExplicit shouldBe true
+            ends[1].multiplicityExplicit shouldBe false
+            ends[2].navigable shouldBe false
+        }
+
+        test("UML-0053 naryAssociation takes the multiplicity as compact string") {
+            val diagram =
+                classDiagram(name = "N") {
+                    val a = classOf(name = "A")
+                    val b = classOf(name = "B")
+                    naryAssociation(id = "x") {
+                        end(type = a, multiplicity = "0..*")
+                        end(typeId = b.id, multiplicity = "1")
+                        end(typeId = "Z", role = "z")
+                    }
+                }
+            val ends =
+                diagram.elements
+                    .filterIsInstance<dev.kuml.uml.UmlAssociation>()
+                    .single()
+                    .ends
+            ends[0].multiplicity shouldBe parseMultiplicity("0..*")
+            ends[1].multiplicityExplicit shouldBe true
+            ends[2].multiplicityExplicit shouldBe false
+        }
+
+        test("UML-0053 naryAssociation with fewer than three ends names the binary form") {
+            val ex =
+                shouldThrow<IllegalArgumentException> {
+                    classDiagram(name = "N") {
+                        val a = classOf(name = "A")
+                        val b = classOf(name = "B")
+                        naryAssociation(name = "Pair") {
+                            end(type = a)
+                            end(type = b)
+                        }
+                    }
+                }
+            ex.message shouldBe "naryAssociation 'Pair' needs at least 3 ends; use association(...) for a binary association."
+            val unnamed =
+                shouldThrow<IllegalArgumentException> {
+                    classDiagram(name = "N") { naryAssociation { } }
+                }
+            unnamed.message shouldBe
+                "naryAssociation '<unnamed>' needs at least 3 ends; use association(...) for a binary association."
         }
 
         test("UML-0042 templateParameter(constrainedBy) stores IDs, draws the names and keeps allowSubstitutable") {

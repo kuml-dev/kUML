@@ -715,10 +715,24 @@ public object InterpreterUmlModelDslPrinter {
     ) {
         if (a.ends.size < 2) return
         if (a.ends.size > 2) {
-            sb.appendLine(
-                "    // TODO: association ${quote(a.id)} has ${a.ends.size} ends — n-ary associations are not " +
-                    "representable by the interpreter dialect",
-            )
+            val idents = a.ends.map { identOf[it.typeId] }
+            if (idents.any { it == null }) {
+                sb.appendLine(
+                    "    // TODO: association ${quote(a.id)} references a classifier not declared in this diagram — " +
+                        "not representable by the interpreter dialect",
+                )
+                return
+            }
+            val name = a.name?.let { "name = ${quote(it)}, " }.orEmpty()
+            sb.appendLine("    naryAssociation(${name}id = ${quote(a.id)}) {")
+            a.ends.forEachIndexed { i, end ->
+                val args = mutableListOf("type = ${idents[i]!!}")
+                end.role?.let { args += "role = ${quote(it)}" }
+                if (end.multiplicityExplicit) args += "multiplicity = ${quote(multiplicityString(end.multiplicity))}"
+                if (!end.navigable) args += "navigable = false"
+                sb.appendLine("        end(${args.joinToString(", ")})")
+            }
+            sb.appendLine("    }")
             return
         }
         val source = identOf[a.ends[0].typeId]

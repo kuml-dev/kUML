@@ -40,6 +40,8 @@ import dev.kuml.layout.LayoutResult
  *   otherwise.
  */
 internal object KuiverGraphAdapter {
+    private const val NARY_NODE_SUFFIX: String = "#nary"
+
     /**
      * Converts a [LayoutResult] into a [Kuiver] graph with absolute positions
      * and dimensions taken from the layout result.
@@ -50,6 +52,8 @@ internal object KuiverGraphAdapter {
     internal fun toKuiver(layoutResult: LayoutResult): Kuiver =
         buildKuiver {
             layoutResult.nodes.forEach { (nodeId, nodeLayout) ->
+                // UML-0053: the diamond of an n-ary association is not drawn by this renderer (documented limit).
+                if (nodeId.value.endsWith(NARY_NODE_SUFFIX)) return@forEach
                 addNode(
                     KuiverNode(
                         id = nodeId.value,

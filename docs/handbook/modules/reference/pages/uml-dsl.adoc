@@ -1141,10 +1141,10 @@ Limits:
 [#nary-association]
 === N-ary associations, template constraints, redefinition (wave 23)
 
-* *N-ary association* (UML-0053): `association(ends = listOf(associationEnd(type = a, role = "x"), ...), name = "E")` takes
-two or more ends. The model, JSON, DSL printer and XMI keep all ends; *the renderers draw no edge for an n-ary
-association* (no diamond yet), and `kuml validate` reports `KUML-UML-W009`. `KUML-UML-E008` (fewer than two ends) and
-`KUML-UML-E009` (`ownedByClassifier` on an n-ary association) are errors. The script interpreter does not build n-ary associations.
+* *N-ary association* (UML-0053): three or more ends are declared with `naryAssociation` and drawn as a hollow diamond with
+one plain line per end (see <<nary-drawing>> below). `association(ends = listOf(associationEnd(...), ...))` stays valid input and
+builds the same model. `KUML-UML-E008` (fewer than two ends) and `KUML-UML-E009` (`ownedByClassifier` on an n-ary association)
+are errors. `KUML-UML-W009` ("n-ary association not drawn") is retired and never reported.
 * *Template parameter constraints* (UML-0042): `templateParameter(name = "T", constrainedBy = listOf(a, b), allowSubstitutable = false)`.
 The IDs are stored; the names are drawn as `T > a, b` unless `type = ` gives a text. `KUML-UML-E010`: a constraining
 classifier that is not in the model.
@@ -1154,6 +1154,44 @@ on an attribute and `redefinesOperations = base.operations` on an operation. The
 target is not a general classifier of the redefining owner). Exported to and imported from XMI.
 * *InstanceSpecification* (UML-0054): `instanceOf(classifiers = listOf(a, b))` and `slot(feature, values = listOf(...))`.
 `KUML-UML-W008` for a model that carries the same slot twice.
+
+[#nary-drawing]
+==== Drawing an n-ary association
+
+[source,kotlin]
+----
+classDiagram(name = "Enrolment") {
+    val student = classOf(name = "Student")
+    val course = classOf(name = "Course")
+    val term = classOf(name = "Term")
+    naryAssociation(name = "Enrolment") {
+        end(type = student, role = "learner", multiplicity = "0..*")
+        end(type = course)
+        end(type = term)
+    }
+}
+----
+
+`end(...)` takes the same parameters as `associationEnd(...)`: the classifier (`type` as handle or `typeId` as ID), `role`,
+`multiplicity` (a `Multiplicity` or a string such as `"0..*"`) and `navigable`. Fewer than three ends fail with
+`naryAssociation '<name>' needs at least 3 ends; use association(...) for a binary association.` (`<unnamed>` without a name).
+The script interpreter accepts the same call, plus an optional `id`.
+
+* The diamond is hollow (filled with the theme background), 32 px wide with three or four ends, 8 px more per further end, at most
+48 px. The association name sits above its right corner (a stereotype above the name). Role and multiplicity stand at the
+classifier end of each line, like at a binary association.
+* The same classifier at two ends gives two lines. An end whose classifier is not in the diagram is not drawn; fewer than
+two drawn ends draw nothing. At most 32 ends are laid out and drawn.
+* In the SVG the association is one `<g id="..." class="uml-nary-association">` with the polygon `uml-nary-diamond`, one path
+`uml-nary-end` per end (`data-end-index` is the position in the model, `data-end-type` the classifier ID) and the texts
+`uml-nary-name`, `uml-nary-role`, `uml-nary-multiplicity`.
+
+Limits:
+
+* No arrowhead, cross, ownership dot or qualifier at an n-ary end. `navigable = false` is stored in the model and XMI but not drawn.
+* No n-ary association class: a `UmlAssociationClass` with more than two ends is handled defensively and draws only its box.
+* The Kuiver (Compose) renderer and the LaTeX/TikZ output draw no n-ary association; the LaTeX class renderer draws no association lines at all.
+* The diamond is placed by the layout engine like a small node; with many ends it can sit far from the classifiers.
 
 == Component diagrams
 
