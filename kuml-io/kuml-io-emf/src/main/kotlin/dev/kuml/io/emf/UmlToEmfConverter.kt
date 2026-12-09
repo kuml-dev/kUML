@@ -96,6 +96,10 @@ public class UmlToEmfConverter {
     /** Exported collaboration roles by kUML id (UML-0045). */
     private val roleProperties = HashMap<String, Property>()
 
+    private val parentOfInstance = HashMap<String, String>()
+    private val instanceIndex = LinkedHashMap<String, InstanceSpecification>()
+    private var deferredDependencies: List<UmlDependency> = emptyList()
+
     private fun warn(message: String) {
         logger.warn { message.take(MAX_LOG_MESSAGE) }
         warningList += message
@@ -109,6 +113,8 @@ public class UmlToEmfConverter {
         partProperties.clear()
         partOwners.clear()
         roleProperties.clear()
+        instanceIndex.clear()
+        parentOfInstance.clear()
         templateTypes = emptyMap()
         val emfModel =
             factory.createModel().also { m ->
@@ -184,7 +190,8 @@ public class UmlToEmfConverter {
         }
 
         // Classifiers implied by the instances of an object diagram (UML-0064).
-        val instances = diagram.elements.filterIsInstance<UmlInstanceSpecification>()
+        // UML-0055: instances nested in a node instance are exported flat; their parent is kept as a comment.
+        val instances = flattenInstances(diagram.elements.filterIsInstance<UmlInstanceSpecification>())
         val instanceClassifiers = createInstanceClassifiers(instances = instances, emfModel = emfModel, index = elementIndex)
 
         // ── Classifier — phase 2: features ──────────────────────────────────────
@@ -223,6 +230,8 @@ public class UmlToEmfConverter {
         diagram.elements.filterIsInstance<UmlDependency>().forEach { dep ->
             convertDependency(dep = dep, emfModel = emfModel, index = elementIndex)
         }
+        deferredDependencies =
+            diagram.elements.filterIsInstance<UmlDependency>().filter { it.clientId !in elementIndex || it.supplierId !in elementIndex }
 
         diagram.elements.filterIsInstance<dev.kuml.uml.UmlRealization>().forEach { real ->
             convertRealization(real = real, emfModel = emfModel, index = elementIndex)
@@ -241,6 +250,20 @@ public class UmlToEmfConverter {
             emfModel = emfModel,
             associations = associations,
         )
+        // UML-0055: a «deploy» between instances, now that the instances exist.
+        deferredDependencies.forEach { dep ->
+            val client = instanceIndex[dep.clientId]
+            val supplier = instanceIndex[dep.supplierId]
+            if (client != null && supplier != null) {
+                val emfDep = factory.createDependency()
+                emfDep.name = dep.name ?: ""
+                emfDep.clients.add(client)
+                emfDep.suppliers.add(supplier)
+                emfModel.packagedElements.add(emfDep)
+            } else {
+                warn("Dependency '${dep.id.take(MAX_WARN_ID)}' was left out: an end is not an element of the XMI export")
+            }
+        }
 
         // Last: the primitive types an actual may name exist only after all features are converted.
         convertTemplateBindings(
@@ -1146,6 +1169,23 @@ public class UmlToEmfConverter {
         return property
     }
 
+    /** The instances of [roots] and everything nested in them, parents first; the parent of each is recorded. */
+    private fun flattenInstances(roots: List<UmlInstanceSpecification>): List<UmlInstanceSpecification> {
+        parentOfInstance.clear()
+        val out = mutableListOf<UmlInstanceSpecification>()
+        val pending = ArrayDeque<UmlInstanceSpecification>()
+        roots.asReversed().forEach { pending.addFirst(it) }
+        while (pending.isNotEmpty()) {
+            val next = pending.removeFirst()
+            out += next
+            next.deployedInstances.asReversed().forEach {
+                parentOfInstance[it.id] = next.id
+                pending.addFirst(it)
+            }
+        }
+        return out
+    }
+
     private fun convertInstances(
         instances: List<UmlInstanceSpecification>,
         links: List<UmlLink>,
@@ -1162,7 +1202,11 @@ public class UmlToEmfConverter {
             exportedIds[emfInstance] = instance.id
             emfInstance.classifiers.addAll(instanceClassifiers.getValue(instance.id))
             emfInstances[instance.id] = emfInstance
+            // UML-0055: kind and parent of a node or artifact instance, kept as comments for the import.
+            instance.deploymentKind?.let { emfInstance.createOwnedComment().body = "$DEPLOYMENT_KIND_COMMENT_PREFIX${it.name}" }
+            parentOfInstance[instance.id]?.let { emfInstance.createOwnedComment().body = "$DEPLOYED_ON_COMMENT_PREFIX$it" }
         }
+        instanceIndex.putAll(emfInstances)
         // Values come last: they may point to an instance defined later.
         instances.forEach { instance ->
             val emfInstance = emfInstances.getValue(instance.id)
@@ -1381,6 +1425,14 @@ private val BOOLEAN_TYPES = setOf("Boolean", "boolean", "bool")
 
 /** Prefix of the comment that keeps the name of a type the export could not resolve. */
 internal const val TYPE_COMMENT_PREFIX = "kuml:type="
+
+/** UML-0055: comment on an instance of a node, device, execution environment or artifact; the rest is the kind name. */
+internal const val DEPLOYMENT_KIND_COMMENT_PREFIX = "kuml:deployment="
+
+/** UML-0055: comment on an instance nested in another instance; the rest is the id of the enclosing instance. */
+internal const val DEPLOYED_ON_COMMENT_PREFIX = "kuml:deployedOn="
+
+private const val MAX_WARN_ID = 80
 
 private val BUILT_IN_PRIMITIVES =
     setOf(

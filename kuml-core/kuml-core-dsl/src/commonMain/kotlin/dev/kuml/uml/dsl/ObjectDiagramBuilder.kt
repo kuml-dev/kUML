@@ -251,6 +251,10 @@ public class ObjectDiagramBuilder(
                 is dev.kuml.uml.UmlActor -> "UmlActor (use useCaseDiagram { })"
                 is dev.kuml.uml.UmlUseCase -> "UmlUseCase (use useCaseDiagram { })"
                 is dev.kuml.uml.UmlComponent -> "UmlComponent (use componentDiagram { })"
+                is dev.kuml.uml.UmlNode ->
+                    "UmlNode (object diagrams contain instances; declare the type with nodeType(...) and use instanceOf(node = ...))"
+                is dev.kuml.uml.UmlArtifact ->
+                    "UmlArtifact (object diagrams contain instances; declare the type with artifactType(...) and use instanceOf(artifact = ...))"
                 else -> null
             }
         require(rejected == null) {

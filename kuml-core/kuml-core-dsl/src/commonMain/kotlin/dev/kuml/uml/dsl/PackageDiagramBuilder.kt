@@ -129,7 +129,8 @@ public class PackageDiagramBuilder(
                 is dev.kuml.uml.UmlComponent -> "UmlComponent (use componentDiagram { })"
                 is dev.kuml.uml.UmlStateMachine -> "UmlStateMachine (use stateDiagram { })"
                 is dev.kuml.uml.UmlInteraction -> "UmlInteraction (use sequenceDiagram { })"
-                is dev.kuml.uml.UmlInstanceSpecification -> "UmlInstanceSpecification (use objectDiagram { })"
+                is dev.kuml.uml.UmlInstanceSpecification ->
+                    "UmlInstanceSpecification (directly in the diagram; make it a member of a package, or use objectDiagram { })"
                 else -> null
             }
         require(rejected == null) {

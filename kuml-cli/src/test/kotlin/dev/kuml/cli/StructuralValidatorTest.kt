@@ -189,6 +189,22 @@ class StructuralValidatorTest :
                 )
         }
 
+        // ── 4d. UML-0055: node and artifact instances ────────────────────────────
+
+        test("Node and artifact instances report a wrong deploy (E023) and an unnamed instance (W019)") {
+            val server =
+                dev.kuml.uml.UmlInstanceSpecification(id = "s", name = "s", deploymentKind = dev.kuml.uml.UmlDeploymentInstanceKind.NODE)
+            val bare =
+                dev.kuml.uml.UmlInstanceSpecification(id = "b", name = "", deploymentKind = dev.kuml.uml.UmlDeploymentInstanceKind.NODE)
+            val wrong = UmlDependency(id = "d", clientId = "s", supplierId = "b", name = "«deploy»")
+            val found =
+                StructuralValidator
+                    .validate(KumlDiagram(name = "Test", type = DiagramType.DEPLOYMENT, elements = listOf(server, bare, wrong)))
+                    .filter { it.id == "KUML-UML-E023" || it.id == "KUML-UML-W019" }
+            found.map { Triple(it.id, it.severity, it.location) } shouldBe
+                listOf(Triple("KUML-UML-E023", "error", "d"), Triple("KUML-UML-W019", "warning", "b"))
+        }
+
         // ── 5. Dangling association target → warning ──────────────────────────
 
         test("Association referencing unknown type ID produces a dangling-reference warning") {

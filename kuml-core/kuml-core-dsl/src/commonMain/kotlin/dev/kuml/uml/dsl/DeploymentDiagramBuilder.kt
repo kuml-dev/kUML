@@ -13,10 +13,13 @@ import dev.kuml.uml.UmlCommentLink
 import dev.kuml.uml.UmlCommunicationPath
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlElement
+import dev.kuml.uml.UmlInstanceSpecification
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlRelationship
 import dev.kuml.uml.ids.UmlIds
+import dev.kuml.uml.isDeployedArtifact
+import dev.kuml.uml.isDeploymentTarget
 
 /**
  * Builder for a UML 2.x deployment diagram (V1.1).
@@ -45,6 +48,11 @@ public class DeploymentDiagramBuilder(
     override fun addNamedElement(element: UmlNamedElement) {
         when (element) {
             is UmlNode, is UmlArtifact -> {}
+            is UmlInstanceSpecification ->
+                require(element.deploymentKind != null) {
+                    "[$name] an instance in a deployment diagram must be a node or artifact instance " +
+                        "(nodeInstance / artifactInstance); use objectDiagram { } for other instances."
+                }
             else ->
                 require(false) {
                     "[$name] ${element::class.simpleName} is not a valid element for a deployment diagram."
@@ -128,6 +136,59 @@ public class DeploymentDiagramBuilder(
     ): UmlDependency {
         val id = UmlIds.disambiguate(candidate = "deploy::${artifact.id}-->${node.id}", taken = takenIds)
         val d = UmlDependency(id = id, clientId = artifact.id, supplierId = node.id, name = "«deploy»")
+        addRelationship(d)
+        return d
+    }
+
+    /**
+     * Creates an instance of a node, device or execution environment (UML-0055, Figure 9.27). [instanceOf] is the
+     * type, usually declared with [nodeType]; the kind (node, device, execution environment) follows its
+     * `nodeKind`. Instances nested in [block] are deployed on this instance by nesting.
+     */
+    public fun nodeInstance(
+        instanceOf: UmlNode? = null,
+        name: String = "",
+        id: String? = null,
+        block: NodeInstanceScope.() -> Unit = {},
+    ): UmlInstanceSpecification =
+        buildDeploymentNodeInstance(
+            type = instanceOf,
+            name = name,
+            explicitId = id,
+            containerId = containerId,
+            takenIds = takenIds,
+            diagramName = this.name,
+            block = block,
+        ).also { addNamedElement(it) }
+
+    /** Creates an artifact instance (UML-0055); [instanceOf] is the type, usually declared with [artifactType]. */
+    public fun artifactInstance(
+        instanceOf: UmlArtifact? = null,
+        name: String = "",
+        id: String? = null,
+        block: UmlInstanceSpecificationBuilder.() -> Unit = {},
+    ): UmlInstanceSpecification =
+        buildDeploymentArtifactInstance(
+            type = instanceOf,
+            name = name,
+            explicitId = id,
+            containerId = containerId,
+            takenIds = takenIds,
+            diagramName = this.name,
+            block = block,
+        ).also { addNamedElement(it) }
+
+    /** A `«deploy»` dependency from an artifact instance to a node instance (UML-0055). */
+    public fun deploy(
+        artifact: UmlInstanceSpecification,
+        target: UmlInstanceSpecification,
+    ): UmlDependency {
+        require(artifact.isDeployedArtifact) { "[$name] deploy(): the first argument must be an artifact instance." }
+        require(target.isDeploymentTarget) {
+            "[$name] deploy(): the target must be a node, device or execution environment instance."
+        }
+        val id = UmlIds.disambiguate(candidate = "deploy::${artifact.id}-->${target.id}", taken = takenIds)
+        val d = UmlDependency(id = id, clientId = artifact.id, supplierId = target.id, name = "«deploy»")
         addRelationship(d)
         return d
     }

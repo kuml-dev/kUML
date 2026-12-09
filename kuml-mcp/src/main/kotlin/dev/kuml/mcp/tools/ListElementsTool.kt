@@ -125,7 +125,8 @@ public object ListElementsTool : McpTool {
         if (other.isNotEmpty()) {
             sb.appendLine("Other elements (${other.size}):")
             other.forEach { el ->
-                sb.appendLine("  [${el::class.simpleName}] id: ${el.id}")
+                val summary = (el as? dev.kuml.uml.UmlInstanceSpecification)?.let { deploymentInstanceSummary(instance = it) }.orEmpty()
+                sb.appendLine("  [${el::class.simpleName}] id: ${el.id}${if (summary.isEmpty()) "" else " $summary"}")
             }
         }
 

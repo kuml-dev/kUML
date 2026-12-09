@@ -3,6 +3,7 @@ package dev.kuml.uml
 import dev.kuml.core.model.KumlMetaValue
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -33,6 +34,10 @@ import kotlinx.serialization.Serializable
  * @property slots Slot values for the instance's attributes.
  * @property specification Value of the instance as a whole, drawn below the header. `null` means no value is given;
  *  [UmlInstanceValue.Null] is an explicit value shown as `null`.
+ * @property deploymentKind Set when the instance is an instance of a node, device, execution environment or artifact
+ *  (UML-0055, Figure 9.27); drawn with the node or artifact notation. `null` for an ordinary instance.
+ * @property deployedInstances Instances nested inside this node instance (deployment by nesting). Not part of the
+ *  enclosing diagram's element list; reached through this instance.
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
@@ -47,8 +52,35 @@ data class UmlInstanceSpecification(
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
     val specification: UmlInstanceValue? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val deploymentKind: UmlDeploymentInstanceKind? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val deployedInstances: List<UmlInstanceSpecification> = emptyList(),
 ) : UmlNamedElement,
     Stereotypable
+
+/** What a deployment-flavoured [UmlInstanceSpecification] is an instance of (UML-0055). */
+@Serializable
+enum class UmlDeploymentInstanceKind {
+    @SerialName("node")
+    NODE,
+
+    @SerialName("device")
+    DEVICE,
+
+    @SerialName("executionEnvironment")
+    EXECUTION_ENVIRONMENT,
+
+    @SerialName("artifact")
+    ARTIFACT,
+}
+
+/** True for node, device and execution environment: instances that can be a deployment target. */
+val UmlDeploymentInstanceKind.isNodeLike: Boolean get() = this != UmlDeploymentInstanceKind.ARTIFACT
+
+/** True when this instance is a node, device or execution environment instance (a deployment target). */
+val UmlInstanceSpecification.isDeploymentTarget: Boolean get() = deploymentKind?.isNodeLike == true
+
+/** True when this instance is an artifact instance (a deployable). */
+val UmlInstanceSpecification.isDeployedArtifact: Boolean get() = deploymentKind == UmlDeploymentInstanceKind.ARTIFACT
 
 /**
  * A UML 2.x `Slot` — value(s) assigned to a defining feature of an instance.

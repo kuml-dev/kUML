@@ -102,6 +102,17 @@ A reference that is not exported is named in a warning and left out. Attribute t
 attribute (`Owner.name`), not the id they had before. The limits: only top level classes, interfaces and collaborations; the
 uses of a component are left out with the component, and so is everything inside a package.
 
+=== Instances of nodes and artifacts (UML-0055)
+
+A node, device, execution environment or artifact instance is exported as an `InstanceSpecification` whose classifier is
+a synthetic `uml:Class` named like the type (the same way an object diagram does it), so the type of such an instance is a
+class in the file, not a `uml:Node` or `uml:Artifact`: types of nodes and artifacts are not exported (the export names
+`UmlNode` and `UmlArtifact` elements in a warning, as before). The kind and the enclosing instance are kept as comments on
+the instance (`kuml:deployment=NODE`, `kuml:deployedOn=<id>`), not as `uml:Deployment`, because UML2 has no clean mapping for a
+node instance nested in another one; a «deploy» dependency between instances is a `uml:Dependency` between the two
+instances. The import reads kind, nesting and the dependency back, a parent that is not in the file leaves the instance at
+the top level, and a diagram with such instances and no classifier becomes a deployment diagram.
+
 === Limits
 
 * Not imported or exported: `redefinedProperty`, `subsets` (`subsettedProperty`), the operation `redefines` (`redefinedOperation`), the `sharedTarget` and label of a generalization set (a layout

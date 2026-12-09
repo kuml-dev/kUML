@@ -1342,6 +1342,51 @@ deploymentDiagram(name = "Production Cloud Stack") {
 }
 ----
 
+=== Instances of nodes and artifacts (UML-0055)
+
+UML 2.5.1 Figure 9.27 shows instances of nodes and artifacts: `server : Server` with an artifact instance `app : App.jar`
+inside. `nodeType(name)`, `deviceType(name)`, `executionEnvironmentType(name)` and `artifactType(name, fileName)`
+declare the type without drawing it (like `classifier(...)` in an object diagram); `nodeInstance(instanceOf, name)` and
+`artifactInstance(instanceOf, name)` create the instance. An instance needs a name, a type, or both: `server`, `: Server`
+and `server : Server` are all valid headers, drawn underlined. The kind (node, device, execution environment) follows the
+type; an instance without type is a plain node instance. Like the type-level boxes, device and execution environment
+instances carry their `«device»` / `«executionEnvironment»` keyword and artifact instances `«artifact»`; the
+`showHardwareStereotype` and `showArtifactStereotype` options do not change this.
+
+[source,kuml]
+----
+deploymentDiagram(name = "Figure 9.27") {
+    val server = nodeType(name = "Server")
+    val jar = artifactType(name = "App.jar")
+    val s = nodeInstance(instanceOf = server, name = "server") {
+        slot(feature = "ip", value = literal("10.0.0.1"))   // a slot needs no defining feature here, so it has no type
+        artifactInstance(instanceOf = jar, name = "app")     // nested: deployed on `server` by nesting
+    }
+    val loose = artifactInstance(name = "loose")
+    deploy(artifact = loose, target = s)                      // explicit «deploy» dependency between instances
+}
+----
+
+Instances nested in a `nodeInstance { }` block are part of that instance (`deployedInstances` in JSON) and are not
+elements of the diagram. A node instance that holds nested instances is drawn as a frame around them and shows no slots
+(its slots stay in the model). `deploy(artifactInstance, nodeInstance)` runs only between those kinds; the type-level
+`deploy(artifact, node)` is unchanged and the two levels cannot be mixed.
+
+The same instances work elsewhere: `instanceOf(node = serverType, name = "s")` and `instanceOf(artifact = jarType, ...)`
+in an object diagram (which has no `deploy`), and as members of a package (`packageOf("ops") { instanceOf(node = ...) }`).
+A package diagram still rejects an instance directly in the diagram; make it a package member. `UmlNode` and `UmlArtifact`
+are still rejected in an object diagram: declare the type with `nodeType` and use `instanceOf`.
+
+Validation: `KUML-UML-E023` (a `«deploy»` with an instance end must run from an artifact instance to a node, device or
+execution environment instance), `E024` (a nested instance is no node or artifact instance, or an artifact instance holds
+instances), `W019` (a node or artifact instance without name and type, or with type IDs and names of different number).
+They run in `kuml validate`, the note checks and the AI patch validator.
+
+Printing (`UmlModelDslPrinter`) writes deployment diagrams as `deploymentDiagram { }` at both levels; the script
+interpreter dialect has no deployment diagrams. Known limits: LaTeX and Kuiver draw such an instance as an ordinary
+instance (no node or artifact shape, no nesting), code generation ignores the instances, only the first type of an
+instance is printed, and nested instances are not drawn inside a package member that sits inside a sub-package.
+
 == Activity diagrams
 
 Activity diagrams describe workflow and parallel behaviour. Nodes are declared first,

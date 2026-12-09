@@ -216,6 +216,30 @@ class PatchValidatorTest :
             validate(twice).shouldBeInstanceOf<PatchValidationResult.Valid>().warnings.single() shouldContain "bound more than once"
         }
 
+        test("wave 29: a nested non-deployment instance is an error, an unnamed untyped instance only a warning (UML-0055)") {
+            fun validate(instance: dev.kuml.uml.UmlInstanceSpecification): PatchValidationResult {
+                val model = AnyKumlModel.Uml(name = "Test", elements = listOf(instance), relationships = emptyList())
+                val patch = addElementPatch(elementId = "cls1")
+                return validator.validate(baseModel = model, patch = patch, mutate = ModelMutationRouter.mutateFor(patch))
+            }
+            val plain = dev.kuml.uml.UmlInstanceSpecification(id = "p", name = "p")
+            validate(
+                dev.kuml.uml.UmlInstanceSpecification(
+                    id = "s",
+                    name = "s",
+                    deploymentKind = dev.kuml.uml.UmlDeploymentInstanceKind.NODE,
+                    deployedInstances = listOf(plain),
+                ),
+            ).shouldBeInstanceOf<PatchValidationResult.Invalid>().errors.map { it.code } shouldBe listOf("KUML-UML-E024")
+            validate(
+                dev.kuml.uml.UmlInstanceSpecification(
+                    id = "b",
+                    name = "",
+                    deploymentKind = dev.kuml.uml.UmlDeploymentInstanceKind.NODE,
+                ),
+            ).shouldBeInstanceOf<PatchValidationResult.Valid>().warnings.single() shouldContain "no name and no type"
+        }
+
         test("add_generalization creating a cycle returns Invalid STRUCTURAL with CIRCULAR_INHERITANCE") {
             val model =
                 AnyKumlModel.Uml(

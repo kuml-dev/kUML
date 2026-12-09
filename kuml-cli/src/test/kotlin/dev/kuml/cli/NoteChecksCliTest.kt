@@ -50,6 +50,27 @@ class NoteChecksCliTest :
             }
         }
 
+        test("validate reports a deploy onto a non-node instance as KUML-UML-E023 (UML-0055)") {
+            val script = File.createTempFile("kuml-deploy-inst-", ".kuml.kts")
+            try {
+                script.writeText(
+                    """
+                    deploymentDiagram(name = "d") {
+                        val a = artifactInstance(name = "a")
+                        val b = artifactInstance(name = "b")
+                        addRelationship(
+                            dev.kuml.uml.UmlDependency(id = "bad", clientId = a.id, supplierId = b.id, name = "«deploy»"),
+                        )
+                    }
+                    """.trimIndent(),
+                )
+                val result = KumlCli().test(listOf("validate", script.absolutePath))
+                result.output shouldContain "KUML-UML-E023"
+            } finally {
+                script.delete()
+            }
+        }
+
         test("render still produces an SVG for an unknown anchor and prints the warning") {
             val out = File.createTempFile("kuml-notes-", ".svg")
             try {

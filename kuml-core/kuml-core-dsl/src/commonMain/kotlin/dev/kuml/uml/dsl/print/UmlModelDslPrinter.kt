@@ -105,6 +105,9 @@ import dev.kuml.uml.multiplicityLabel
  *   builder call — a `// TODO` comment is emitted instead so the data loss is
  *   visible rather than silent.
  *
+ * A deployment diagram ([dev.kuml.core.model.DiagramType.DEPLOYMENT]) is printed by [DeploymentDslPrinter] as
+ * `deploymentDiagram { }`; other diagram types than class and deployment diagrams are printed as class diagrams.
+ *
  * Format:
  * ```
  * classDiagram(name = "X") {
@@ -147,6 +150,7 @@ public object UmlModelDslPrinter {
 
     /** Convenience overload for callers that already have a [KumlDiagram] (no wrapping [KumlModel]). */
     public fun print(diagram: KumlDiagram): String {
+        if (diagram.type == dev.kuml.core.model.DiagramType.DEPLOYMENT) return DeploymentDslPrinter.print(diagram)
         val sb = StringBuilder()
         val elements = diagram.elements
 
@@ -642,7 +646,7 @@ public object UmlModelDslPrinter {
         sb.appendLine("    realization(implementingId = ${quote(r.implementingId)}, interfaceId = ${quote(r.interfaceId)})")
     }
 
-    private fun printDependency(
+    internal fun printDependency(
         sb: StringBuilder,
         d: UmlDependency,
     ) {
@@ -769,7 +773,7 @@ public object UmlModelDslPrinter {
      * `id = ...`) — an unambiguous, fully-named call form that is guaranteed
      * legal Kotlin regardless of how many anchors are present.
      */
-    private fun printComments(
+    internal fun printComments(
         sb: StringBuilder,
         elements: List<KumlElement>,
     ) {
@@ -869,7 +873,7 @@ public object UmlModelDslPrinter {
      * effectively adversarial user/CRDT input) round-trips byte-identical
      * through the compiler.
      */
-    private fun quote(s: String): String =
+    internal fun quote(s: String): String =
         buildString {
             append('"')
             for (ch in s) {

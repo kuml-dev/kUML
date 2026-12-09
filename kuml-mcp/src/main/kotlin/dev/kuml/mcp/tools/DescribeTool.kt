@@ -75,7 +75,7 @@ public object DescribeTool : McpTool {
                             "End the script with a `classDiagram { … }` / `diagram { … }` expression.",
                 )
         val element =
-            diagram.elements.firstOrNull { it.id == elementId }
+            (diagram.elements.firstOrNull { it.id == elementId } ?: findInstanceDeep(elements = diagram.elements, id = elementId))
                 ?: return listOf(
                     McpContent(type = "text", text = "Element '$elementId' not found. Use kuml.list_elements to list available IDs."),
                 )
@@ -176,6 +176,7 @@ public object DescribeTool : McpTool {
                 sb.appendLine("Generalization: ${element.id}")
                 sb.appendLine("  specific: ${element.specificId}  →  general: ${element.generalId}")
             }
+            is dev.kuml.uml.UmlInstanceSpecification -> describeInstance(instance = element).forEach(sb::appendLine)
             else -> {
                 sb.appendLine("${element::class.simpleName}: id=${element.id}")
                 sb.appendLine("  (no detailed description available for this element type)")

@@ -44,7 +44,8 @@ public class JavaCodeGenerator : KumlCodeGenerator {
         packageDir.mkdirs()
 
         val written = mutableListOf<File>()
-        // Collaboration uses and representation (UML-0045) are modelling-level notation and are deliberately not generated.
+        // Collaboration uses and representation (UML-0045) and node and artifact instances (UML-0055) are modelling-level
+        // notation and are deliberately not generated.
         for (element in diagram.elements) {
             val file: File? =
                 when (element) {

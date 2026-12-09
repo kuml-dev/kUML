@@ -442,10 +442,23 @@ public object KumlSvgRenderer {
                 val pkg = packagesById[groupId.value]
                 val subject = subjectsById[groupId.value]
                 val deployNode = elementIndex[groupId.value] as? UmlNode
+                val deployInstance =
+                    (elementIndex[groupId.value] as? dev.kuml.uml.UmlInstanceSpecification)?.takeIf { it.deploymentKind != null }
                 if (pkg != null && showFolderTabs) {
                     renderPackageGroup(pkg = pkg, gx = gx, gy = gy, gw = gw, gh = gh, theme = theme, nodesBuilder = nodesBuilder)
                 } else if (subject != null) {
                     renderSubjectGroup(subject = subject, gx = gx, gy = gy, gw = gw, gh = gh, theme = theme, nodesBuilder = nodesBuilder)
+                } else if (deployInstance != null) {
+                    // UML-0055: a node instance that holds nested instances is a group; draw its frame like a node's.
+                    val nodeLayout =
+                        dev.kuml.layout.NodeLayout(
+                            bounds =
+                                dev.kuml.layout.Rect(
+                                    origin = dev.kuml.layout.Point(x = gx, y = gy),
+                                    size = dev.kuml.layout.Size(width = gw, height = gh),
+                                ),
+                        )
+                    NodeRendererDispatcher.dispatch(element = deployInstance, layout = nodeLayout, theme = theme, builder = nodesBuilder)
                 } else if (deployNode != null) {
                     // Deployment-Diagramm: UmlNode-Gruppe als 3D-Cube-Rahmen rendern.
                     // Gleiche Technik wie renderUmlStateDiagram für den UmlStateMachine-
@@ -7257,6 +7270,10 @@ public object KumlSvgRenderer {
                 // Komponenten (analog zur Rekursion in
                 // UmlLayoutBridge.collectComponentPorts).
                 element.nestedComponents.forEach { visit(it) }
+            }
+            if (element is dev.kuml.uml.UmlInstanceSpecification) {
+                // UML-0055: instances nested in a node instance are not in diagram.elements.
+                element.deployedInstances.forEach { visit(it) }
             }
             if (element is UmlNode) {
                 // Deployment: verschachtelte Kind-Nodes und Artefakte in den Index

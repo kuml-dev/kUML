@@ -14,7 +14,11 @@ object UmlInstanceValueFormat {
         val pending = ArrayDeque(elements)
         while (pending.isNotEmpty()) {
             when (val element = pending.removeFirst()) {
-                is UmlInstanceSpecification -> out[element.id] = element
+                is UmlInstanceSpecification -> {
+                    out[element.id] = element
+                    pending.addAll(element.deployedInstances)
+                }
+                is UmlNode -> if (visited.add(element.id)) pending.addAll(element.children)
                 is UmlPackage -> if (visited.add(element.id)) pending.addAll(element.members)
                 else -> Unit
             }

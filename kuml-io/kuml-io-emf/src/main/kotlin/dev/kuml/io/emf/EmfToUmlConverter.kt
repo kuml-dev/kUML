@@ -99,9 +99,13 @@ public class EmfToUmlConverter {
         return ids?.typeRef(type) ?: type.name.orEmpty()
     }
 
+    /** Imported instances by EMF element (UML-0055: a dependency between instances names them by id). */
+    private val instanceIdByEmf = IdentityHashMap<InstanceSpecification, String>()
+
     public fun convert(emfModel: EmfModel): KumlModel {
         EmfBootstrap.init()
         ids = ImportIds(emfModel)
+        instanceIdByEmf.clear()
         try {
             return convertModel(emfModel)
         } finally {
@@ -274,6 +278,10 @@ public class EmfToUmlConverter {
         val type =
             when {
                 elements.any { it is UmlClass && it.parts.isNotEmpty() } -> DiagramType.COMPOSITE_STRUCTURE
+                instanceElements.any { it is UmlInstanceSpecification && it.deploymentKind != null } &&
+                    elements.none {
+                        it is UmlClass || it is UmlInterface || it is UmlDataType || it is UmlEnumeration
+                    } -> DiagramType.DEPLOYMENT
                 instanceElements.isNotEmpty() &&
                     elements.none {
                         it is UmlClass || it is UmlInterface || it is UmlDataType || it is UmlEnumeration
@@ -437,25 +445,31 @@ public class EmfToUmlConverter {
         uniqueId: (String) -> String,
     ): List<KumlElement> {
         if (specifications.isEmpty()) return emptyList()
-        val byInstance = IdentityHashMap<InstanceSpecification, String>()
+        val byInstance = instanceIdByEmf
+        byInstance.clear()
         val (linkSpecs, plainSpecs) = specifications.partition { spec -> spec.classifiers.any { it is Association } }
         plainSpecs.forEachIndexed { number, spec ->
             byInstance[spec] = uniqueId(explicitXmiId(spec) ?: spec.name?.takeIf { it.isNotBlank() } ?: "instance-${number + 1}")
         }
         val result = mutableListOf<KumlElement>()
+        val flat = LinkedHashMap<String, UmlInstanceSpecification>()
+        val parentOf = HashMap<String, String>()
         plainSpecs.forEach { spec ->
             val classifiers = spec.classifiers
-            result.add(
+            val id = byInstance.getValue(spec)
+            flat[id] =
                 UmlInstanceSpecification(
-                    id = byInstance.getValue(spec),
+                    id = id,
                     name = spec.name.orEmpty(),
                     classifierIds = classifiers.map { typeIdOf(it) },
                     classifierNames = classifiers.map { it.name.orEmpty() },
                     slots = spec.slots.mapNotNull { convertSlot(slot = it, instances = byInstance) },
                     specification = spec.specification?.let { instanceValueOf(value = it, instances = byInstance) },
-                ),
-            )
+                    deploymentKind = commentValue(element = spec, prefix = DEPLOYMENT_KIND_COMMENT_PREFIX)?.let { kindOf(it) },
+                )
+            commentValue(element = spec, prefix = DEPLOYED_ON_COMMENT_PREFIX)?.let { parentOf[id] = it }
         }
+        result.addAll(nestInstances(flat = flat, parentOf = parentOf))
         linkSpecs.forEachIndexed { number, spec ->
             val ends =
                 spec.slots.mapNotNull { slot ->
@@ -482,6 +496,99 @@ public class EmfToUmlConverter {
             )
         }
         return result
+    }
+
+    /** UML-0055: the text after [prefix] of a comment of [element], or null. */
+    private fun commentValue(
+        element: Element,
+        prefix: String,
+    ): String? =
+        element.ownedComments
+            .firstNotNullOfOrNull { comment -> comment.body?.takeIf { it.startsWith(prefix) } }
+            ?.removePrefix(prefix)
+            ?.trim()
+            ?.take(MAX_TYPE_NAME)
+
+    private fun kindOf(name: String): dev.kuml.uml.UmlDeploymentInstanceKind? =
+        dev.kuml.uml.UmlDeploymentInstanceKind.entries
+            .firstOrNull { it.name == name }
+
+    /**
+     * Puts each instance with a recorded parent into the `deployedInstances` of that parent. A parent that is not an
+     * instance of the file, or one that would make a cycle, leaves the instance at the top level.
+     */
+    private fun nestInstances(
+        flat: Map<String, UmlInstanceSpecification>,
+        parentOf: Map<String, String>,
+    ): List<UmlInstanceSpecification> {
+        fun parentInFile(id: String): String? = parentOf[id]?.takeIf { it in flat && it != id }
+
+        // Cycle detection, memoised: every instance is walked once, so this is linear in the number of instances.
+        val inCycle = HashSet<String>()
+        val finished = HashSet<String>()
+        for (start in flat.keys) {
+            if (start in finished) continue
+            val path = ArrayList<String>()
+            val onPath = HashSet<String>()
+            var current: String? = start
+            var bad = false
+            while (current != null) {
+                if (current in finished) {
+                    bad = current in inCycle
+                    break
+                }
+                if (!onPath.add(current)) {
+                    bad = true
+                    break
+                }
+                path.add(current)
+                current = parentInFile(current)
+            }
+            if (bad) inCycle.addAll(path)
+            finished.addAll(path)
+        }
+
+        // Children in file order, only through valid (non-cyclic) parent links.
+        val children = HashMap<String, MutableList<String>>()
+        val nested = HashSet<String>()
+        for (child in flat.keys) {
+            val parent = parentInFile(child) ?: continue
+            if (child in inCycle) continue
+            children.getOrPut(parent) { ArrayList() }.add(child)
+            nested.add(child)
+        }
+
+        // Breadth-first from the roots with a depth cap; deeper instances are kept on the top level.
+        val roots = flat.keys.filter { it !in nested }.toMutableSet()
+        val order = ArrayList<String>()
+        val queue = ArrayDeque<Pair<String, Int>>()
+        roots.forEach { queue.add(it to 0) }
+        val demoted = HashSet<String>()
+        while (queue.isNotEmpty()) {
+            val (id, depth) = queue.removeFirst()
+            order.add(id)
+            for (child in children[id].orEmpty()) {
+                if (depth + 1 >= MAX_INSTANCE_NESTING_DEPTH) {
+                    demoted.add(child)
+                    queue.add(child to 0)
+                } else {
+                    queue.add(child to depth + 1)
+                }
+            }
+        }
+        if (demoted.isNotEmpty()) {
+            logger.warn { "${demoted.size} instance(s) nested deeper than $MAX_INSTANCE_NESTING_DEPTH levels were kept on the top level" }
+            children.values.forEach { it.removeAll(demoted) }
+        }
+
+        // Bottom-up assembly without recursion.
+        val built = HashMap<String, UmlInstanceSpecification>()
+        for (id in order.asReversed()) {
+            val base = flat.getValue(id)
+            val kids = children[id].orEmpty().mapNotNull { built[it] }
+            built[id] = if (kids.isEmpty()) base else base.copy(deployedInstances = kids)
+        }
+        return flat.keys.filter { it in roots || it in demoted }.map { built.getValue(it) }
     }
 
     private fun convertSlot(
@@ -768,6 +875,28 @@ public class EmfToUmlConverter {
     }
 
     public fun convertDependency(emfDep: Dependency): UmlDependency {
+        // UML-0055: a «deploy» between instances.
+        val clientInstance = (emfDep.clients.firstOrNull() as? InstanceSpecification)?.let { instanceIdByEmf[it] }
+        val supplierInstance = (emfDep.suppliers.firstOrNull() as? InstanceSpecification)?.let { instanceIdByEmf[it] }
+        if (clientInstance != null || supplierInstance != null) {
+            val client =
+                clientInstance ?: emfDep.clients
+                    .firstOrNull()
+                    ?.name
+                    .orEmpty()
+            val supplier =
+                supplierInstance ?: emfDep.suppliers
+                    .firstOrNull()
+                    ?.name
+                    .orEmpty()
+            val name = emfDep.name?.takeIf { it.isNotBlank() }
+            return UmlDependency(
+                id = if (name == "«deploy»") "deploy::$client-->$supplier" else "dep-$client-$supplier",
+                clientId = client,
+                supplierId = supplier,
+                name = name,
+            )
+        }
         val client = (emfDep.clients.firstOrNull() as? Type)?.let { typeIdOf(it) } ?: emfDep.clients.firstOrNull()?.name ?: ""
         val supplier = (emfDep.suppliers.firstOrNull() as? Type)?.let { typeIdOf(it) } ?: emfDep.suppliers.firstOrNull()?.name ?: ""
         return UmlDependency(
@@ -918,6 +1047,9 @@ public class EmfToUmlConverter {
 private val logger = KotlinLogging.logger {}
 private const val MAX_LOG_ID = 80
 private const val MAX_TYPE_NAME = 200
+
+/** Deepest `deployedInstances` nesting the import builds; deeper instances stay on the top level. */
+private const val MAX_INSTANCE_NESTING_DEPTH = 64
 
 /** Cap on the uses, bindings and roles read from one foreign element (UML-0045). */
 private const val MAX_COLLABORATION_USES = 1000

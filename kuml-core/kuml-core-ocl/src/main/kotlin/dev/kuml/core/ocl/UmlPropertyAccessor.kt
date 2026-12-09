@@ -47,6 +47,8 @@ internal object UmlPropertyAccessor {
     ): Any? {
         val use = collaborationUseProperty(self = self, prop = prop, model = model)
         if (use !== NOT_FOUND) return use
+        val instance = instanceProperty(self = self, prop = prop)
+        if (instance !== NOT_FOUND) return instance
         return getKnownOrNavigate(self = self, prop = prop, model = model)
     }
 
@@ -68,6 +70,33 @@ internal object UmlPropertyAccessor {
                 model.filterIsInstance<UmlCollaboration>().firstOrNull { it.id == self.typeId }
             self is UmlCollaborationUse && prop == "roleBinding" -> self.roleBindings
             else -> NOT_FOUND
+        }
+
+    /**
+     * UML-0055: `name`, `classifierName` (the type names), `deploymentKind` (`node`, `device`, `executionEnvironment`,
+     * `artifact`, or null for an ordinary instance) and `deployedInstances` of an instance.
+     */
+    private fun instanceProperty(
+        self: Any,
+        prop: String,
+    ): Any? =
+        if (self !is dev.kuml.uml.UmlInstanceSpecification) {
+            NOT_FOUND
+        } else {
+            when (prop) {
+                "name" -> self.name
+                "classifierName" -> self.classifierNames
+                "deploymentKind" ->
+                    when (self.deploymentKind) {
+                        null -> null
+                        dev.kuml.uml.UmlDeploymentInstanceKind.NODE -> "node"
+                        dev.kuml.uml.UmlDeploymentInstanceKind.DEVICE -> "device"
+                        dev.kuml.uml.UmlDeploymentInstanceKind.EXECUTION_ENVIRONMENT -> "executionEnvironment"
+                        dev.kuml.uml.UmlDeploymentInstanceKind.ARTIFACT -> "artifact"
+                    }
+                "deployedInstances" -> self.deployedInstances
+                else -> NOT_FOUND
+            }
         }
 
     private fun getKnownOrNavigate(

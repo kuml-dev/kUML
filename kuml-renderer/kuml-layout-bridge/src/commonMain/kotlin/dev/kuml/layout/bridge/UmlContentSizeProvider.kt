@@ -159,7 +159,10 @@ public class UmlContentSizeProvider
                     is UmlInterface -> out[e.id] = interfaceSize(e)
                     is UmlDataType -> out[e.id] = dataTypeSize(e)
                     is UmlEnumeration -> out[e.id] = enumSize(e)
-                    is UmlInstanceSpecification -> out[e.id] = instanceSize(e)
+                    is UmlInstanceSpecification -> {
+                        out[e.id] = if (e.deploymentKind != null) deploymentInstanceSize(e) else instanceSize(e)
+                        collect(elements = e.deployedInstances, out = out)
+                    }
                     is UmlComment -> out[e.id] = UmlCommentLayout.sizeOf(e)
                     is UmlComponent -> {
                         out[e.id] = componentSize(e)
@@ -657,6 +660,33 @@ public class UmlContentSizeProvider
                 }
             val w = boxWidth(nameLine = n.name, stereoLine = stereoLine, bodyLines = emptyList())
             return Size(width = w, height = DEFAULT_H)
+        }
+
+        /**
+         * Size of a node or artifact instance (UML-0055): the width follows the keyword, the header `name : Type` and
+         * the body lines; the height is the larger of the node/artifact minimum and the geometry of
+         * [UmlDeploymentInstanceGeometry]. An instance that holds nested instances shows no body (the nested
+         * instances take its inside), so only the header counts for it.
+         */
+        private fun deploymentInstanceSize(i: UmlInstanceSpecification): Size {
+            val kind = i.deploymentKind ?: return instanceSize(i)
+            val body =
+                if (i.deployedInstances.isNotEmpty()) {
+                    emptyList()
+                } else {
+                    (
+                        listOfNotNull(
+                            i.specification?.let { UmlInstanceValueFormat.valueText(value = it, instancesById = instancesById) },
+                        ) +
+                            i.slots.map {
+                                UmlInstanceValueFormat.slotText(slot = it, instancesById = instancesById, showType = showSlotTypes)
+                            }
+                    ).take(UmlDeploymentInstanceGeometry.MAX_BODY_LINES)
+                }
+            val w = boxWidth(nameLine = i.headerText, stereoLine = UmlDeploymentInstanceGeometry.keyword(kind) ?: "", bodyLines = body)
+            val minH = if (UmlDeploymentInstanceGeometry.isNodeLike(kind)) DEFAULT_H else UmlLayoutBridge.DEPLOYMENT_ARTIFACT_SIZE.height
+            val h = maxOf(minH, UmlDeploymentInstanceGeometry.contentHeight(kind = kind, bodyLines = body.size))
+            return Size(width = w, height = h)
         }
 
         /**

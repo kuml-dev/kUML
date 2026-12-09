@@ -7,7 +7,9 @@ import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlCollaborationUseOwner
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlDataType
+import dev.kuml.uml.UmlInstanceSpecification
 import dev.kuml.uml.UmlInterface
+import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlProperty
@@ -31,6 +33,8 @@ internal object UmlModelWalk {
                 when (element) {
                     is UmlPackage -> element.members
                     is UmlComponent -> element.nestedComponents
+                    is UmlNode -> element.children + element.artifacts
+                    is UmlInstanceSpecification -> element.deployedInstances
                     else -> emptyList()
                 }
             children.asReversed().forEach { pending.addFirst(it) }

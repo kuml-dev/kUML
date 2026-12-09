@@ -36,34 +36,7 @@ internal fun renderUmlNode(
         name = "g",
         attrs = mapOf("id" to xmlEscapeAttr(element.id), "transform" to "translate(${fmt(x)},${fmt(y)})"),
     ) {
-        // 3D cube illusion: a slanted parallelogram on top + right + front rectangle.
-        tag(
-            name = "polygon",
-            attrs =
-                mapOf(
-                    "points" to "0,$depth $depth,0 ${fmt(w)},0 ${fmt(w - depth)},$depth",
-                    "class" to "kuml-node-top",
-                ),
-        )
-        tag(
-            name = "polygon",
-            attrs =
-                mapOf(
-                    "points" to "${fmt(w - depth)},$depth ${fmt(w)},0 ${fmt(w)},${fmt(h - depth)} ${fmt(w - depth)},${fmt(h)}",
-                    "class" to "kuml-node-side",
-                ),
-        )
-        tag(
-            name = "rect",
-            attrs =
-                mapOf(
-                    "x" to "0",
-                    "y" to fmt(depth),
-                    "width" to fmt(w - depth),
-                    "height" to fmt(h - depth),
-                    "class" to "kuml-node",
-                ),
-        )
+        drawNodeBox(w = w, h = h, depth = depth)
         val stereotype =
             when (element.nodeKind) {
                 "executionEnvironment" -> "«executionEnvironment»"
@@ -100,19 +73,7 @@ internal fun renderUmlArtifact(
         name = "g",
         attrs = mapOf("id" to xmlEscapeAttr(element.id), "transform" to "translate(${fmt(x)},${fmt(y)})"),
     ) {
-        // Rectangle with a dog-eared top-right corner.
-        tag(
-            name = "polygon",
-            attrs =
-                mapOf(
-                    "points" to "0,0 ${fmt(w - ear)},0 ${fmt(w)},$ear ${fmt(w)},${fmt(h)} 0,${fmt(h)}",
-                    "class" to "kuml-artifact",
-                ),
-        )
-        tag(
-            name = "polygon",
-            attrs = mapOf("points" to "${fmt(w - ear)},0 ${fmt(w - ear)},$ear ${fmt(w)},$ear", "class" to "kuml-artifact-ear"),
-        )
+        drawArtifactBox(w = w, h = h, ear = ear)
         tag(
             name = "text",
             attrs = mapOf("class" to "kuml-stereotype", "x" to fmt(w / 2f), "y" to "20", "text-anchor" to "middle"),
@@ -414,3 +375,60 @@ internal fun renderUmlInteractionOverviewFrame(
 }
 
 private fun fmt(v: Float): String = fmt2(v)
+
+/** The 3D cube of a node (also of a node instance): top, right side and front face, shared so both look the same. */
+internal fun SvgBuilder.drawNodeBox(
+    w: Float,
+    h: Float,
+    depth: Float,
+) {
+    // 3D cube illusion: a slanted parallelogram on top + right + front rectangle.
+    tag(
+        name = "polygon",
+        attrs =
+            mapOf(
+                "points" to "0,$depth $depth,0 ${fmt(w)},0 ${fmt(w - depth)},$depth",
+                "class" to "kuml-node-top",
+            ),
+    )
+    tag(
+        name = "polygon",
+        attrs =
+            mapOf(
+                "points" to "${fmt(w - depth)},$depth ${fmt(w)},0 ${fmt(w)},${fmt(h - depth)} ${fmt(w - depth)},${fmt(h)}",
+                "class" to "kuml-node-side",
+            ),
+    )
+    tag(
+        name = "rect",
+        attrs =
+            mapOf(
+                "x" to "0",
+                "y" to fmt(depth),
+                "width" to fmt(w - depth),
+                "height" to fmt(h - depth),
+                "class" to "kuml-node",
+            ),
+    )
+}
+
+/** The dog-eared rectangle of an artifact (also of an artifact instance). */
+internal fun SvgBuilder.drawArtifactBox(
+    w: Float,
+    h: Float,
+    ear: Float,
+) {
+    // Rectangle with a dog-eared top-right corner.
+    tag(
+        name = "polygon",
+        attrs =
+            mapOf(
+                "points" to "0,0 ${fmt(w - ear)},0 ${fmt(w)},$ear ${fmt(w)},${fmt(h)} 0,${fmt(h)}",
+                "class" to "kuml-artifact",
+            ),
+    )
+    tag(
+        name = "polygon",
+        attrs = mapOf("points" to "${fmt(w - ear)},0 ${fmt(w - ear)},$ear ${fmt(w)},$ear", "class" to "kuml-artifact-ear"),
+    )
+}

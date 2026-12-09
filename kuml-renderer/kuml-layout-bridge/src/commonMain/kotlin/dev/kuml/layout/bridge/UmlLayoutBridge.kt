@@ -367,6 +367,26 @@ public object UmlLayoutBridge {
                                     edges.add(toEdge(edgeId = member.id, endpoints = endpoints, relationship = member, setHints = setHints))
                                 }
                             }
+                            is dev.kuml.uml.UmlInstanceSpecification ->
+                                if (member.deployedInstances.isEmpty()) {
+                                    nodes.add(
+                                        LayoutNode(
+                                            id = NodeId(member.id),
+                                            intrinsicSize =
+                                                sizeProvider.sizeOf(elementId = member.id, elementKind = "UmlInstanceSpecification"),
+                                            hints = HintsReader.read(member.metadata),
+                                            groupId = groupId,
+                                        ),
+                                    )
+                                } else {
+                                    addDeploymentInstance(
+                                        instance = member,
+                                        parentGroupId = groupId,
+                                        nodes = nodes,
+                                        groups = groups,
+                                        sizeProvider = sizeProvider,
+                                    )
+                                }
                             else -> {
                                 // Regular named element inside a package
                                 nodes.add(
@@ -669,6 +689,28 @@ public object UmlLayoutBridge {
                         sizeProvider = sizeProvider,
                     )
                 }
+                is dev.kuml.uml.UmlInstanceSpecification ->
+                    if (element.deployedInstances.isEmpty()) {
+                        nodes.add(
+                            LayoutNode(
+                                id = NodeId(element.id),
+                                intrinsicSize =
+                                    sizeProvider.sizeOf(
+                                        elementId = element.id,
+                                        elementKind = "UmlInstanceSpecification",
+                                    ),
+                                hints = HintsReader.read(element.metadata),
+                            ),
+                        )
+                    } else {
+                        addDeploymentInstance(
+                            instance = element,
+                            parentGroupId = null,
+                            nodes = nodes,
+                            groups = groups,
+                            sizeProvider = sizeProvider,
+                        )
+                    }
                 is UmlNamedElement -> {
                     // Any other named element (classifier, use case, actor, …).
                     // Use-Case nodes that belong to a subject get the matching groupId so
@@ -773,6 +815,50 @@ public object UmlLayoutBridge {
                     ),
                 )
             }
+        }
+    }
+
+    /**
+     * Registers an instance that holds nested instances (UML-0055) as a compound [LayoutGroup], like
+     * [addDeploymentNode]; the nested instances are registered inside it, recursively. A nested instance without
+     * nested instances of its own is a flat node in the group.
+     */
+    private fun addDeploymentInstance(
+        instance: dev.kuml.uml.UmlInstanceSpecification,
+        parentGroupId: GroupId?,
+        nodes: MutableList<LayoutNode>,
+        groups: MutableList<LayoutGroup>,
+        sizeProvider: SizeProvider,
+    ) {
+        if (instance.deployedInstances.isEmpty()) {
+            nodes.add(
+                LayoutNode(
+                    id = NodeId(instance.id),
+                    intrinsicSize = sizeProvider.sizeOf(elementId = instance.id, elementKind = "UmlInstanceSpecification"),
+                    hints = HintsReader.read(instance.metadata),
+                    groupId = parentGroupId,
+                ),
+            )
+            return
+        }
+        val groupId = GroupId(instance.id)
+        groups.add(
+            LayoutGroup(
+                id = groupId,
+                parent = parentGroupId,
+                padding = DEPLOYMENT_NODE_GROUP_INSETS,
+                layoutAsCompound = true,
+                minSize = sizeProvider.sizeOf(elementId = instance.id, elementKind = "UmlInstanceSpecification"),
+            ),
+        )
+        for (nested in instance.deployedInstances) {
+            addDeploymentInstance(
+                instance = nested,
+                parentGroupId = groupId,
+                nodes = nodes,
+                groups = groups,
+                sizeProvider = sizeProvider,
+            )
         }
     }
 
