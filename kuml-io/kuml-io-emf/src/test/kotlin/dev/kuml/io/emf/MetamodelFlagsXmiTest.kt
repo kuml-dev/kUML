@@ -109,7 +109,7 @@ class MetamodelFlagsXmiTest :
                 .multiplicity shouldBe Multiplicity()
         }
 
-        test("property flags round trip, subsets stays out of the file") {
+        test("property flags round trip, names that resolve to no inherited property stay out of the file") {
             val (xmi, back) =
                 roundTrip(
                     UmlClass(
@@ -151,7 +151,7 @@ class MetamodelFlagsXmiTest :
             p.subsettedProperties shouldBe emptyList()
         }
 
-        test("operation and parameter flags round trip, redefines stays out of the file") {
+        test("operation and parameter flags round trip, a redefinition without an inherited operation stays out of the file") {
             val (xmi, back) =
                 roundTrip(
                     UmlClass(id = "Err", name = "Err"),

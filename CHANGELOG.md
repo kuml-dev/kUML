@@ -6,6 +6,13 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 30: XMI round-trip gaps (UML-0066)
+
+- Feature (UML-0066): XMI export resolves `redefinedProperty`, `redefinedOperations` and `subsettedProperties` given as names against the generalization hierarchy and writes real `redefinedProperty`, `redefinedOperation` and `subsettedProperty`; the import reads the subsets back. An id still wins over a name.
+- Feature (UML-0066): `Visibility.UNSPECIFIED` survives XMI through a `kuml:visibility=unspecified` comment (Eclipse UML2 cannot tell it from public); the diagram name survives through a `kuml:diagramName` comment, the model name stays the file name.
+- Compat: XMI files from other tools without the markers are read as before (public visibility, diagram name = model name). JSON and the metamodel are unchanged.
+- Limits: the name lookup covers inherited features only (plus owner and unique model-wide names for subsets); operation overloads are matched by parameter count; unresolvable names are dropped with a warning; the import keeps only the first redefinition of a property; the marker comments are plain comments for other tools. Inherited features are still not shown in the class box (UML-0016 stays open).
+
 ### UML conformance wave 29: instances of nodes and artifacts (UML-0055)
 
 - Feature (UML-0055): `UmlInstanceSpecification` can be an instance of a node, device, execution environment or artifact (UML 2.5.1 Figure 9.27) and can be a deployment target or package member. New fields `deploymentKind` (`node`, `device`, `executionEnvironment`, `artifact`) and `deployedInstances` (instances nested in a node instance). DSL: `nodeType` / `deviceType` / `executionEnvironmentType` / `artifactType` declare a type without drawing it; `nodeInstance(...)` and `artifactInstance(...)` in a deployment diagram, `instanceOf(node = ...)` / `instanceOf(artifact = ...)` in an object diagram or package; `deploy(artifactInstance, nodeInstance)` for an explicit «deploy».

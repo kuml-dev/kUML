@@ -113,9 +113,23 @@ node instance nested in another one; a «deploy» dependency between instances i
 instances. The import reads kind, nesting and the dependency back, a parent that is not in the file leaves the instance at
 the top level, and a diagram with such instances and no classifier becomes a deployment diagram.
 
+=== Redefinitions, subsets, unspecified visibility and diagram name (UML-0066)
+
+kUML keeps `redefinedProperty`, `redefinedOperations` and `subsettedProperties` as names. The export resolves a name against
+the generalization hierarchy of the owner (the last segment counts, so `B::o` and `B.o` mean `o`) and writes a real
+`redefinedProperty`, `redefinedOperation` or `subsettedProperty`. An id (`redefinedPropertyId`, `redefinedOperationIds`)
+still wins over a name. A name that matches nothing, or a self reference, is left out with a warning; an ambiguous name uses
+the first match and warns. Operation overloads are told apart by the parameter count only, which is a heuristic. A subset is
+looked up inherited first, then on the owner, then as a unique property name in the model. The import reads the subsets back
+as names, and a redefinition that was given by name only comes back with its id as well.
+
+Eclipse UML2 cannot tell an unspecified visibility from public, so the export adds a `kuml:visibility=unspecified` comment to
+an element whose visibility is unspecified; the import reads it back. The model name is the file name in the CLI, so the
+diagram name is kept in a `kuml:diagramName=<name>` comment on the model (not written when it is blank or equals the model name).
+
 === Limits
 
-* Not imported or exported: `redefinedProperty`, `subsets` (`subsettedProperty`), the operation `redefines` (`redefinedOperation`), the `sharedTarget` and label of a generalization set (a layout
+* Not imported or exported: the `sharedTarget` and label of a generalization set (a layout
   matter, not part of the metamodel), the operation or property type of a template parameter, and OMG-conformant XMI.
 * A connector is exported only between parts of one class; ports, and connectors between ports, are left out (with a
   warning).
@@ -126,7 +140,9 @@ the top level, and a diagram with such instances and no classifier becomes a dep
   so the import returns the changed id for one of them.
 * The script printer behind `kuml import --format xmi` writes class diagrams only: parts, connectors, instances, slots and
   links are returned by `XmiImporter` (library), but not printed into the generated script.
-* `Visibility.UNSPECIFIED` returns as public; the diagram name is not exported.
+* Foreign files without a `kuml:visibility` comment are read as public (the UML default). The diagram name lives in a comment, so
+  another tool shows it only as an ordinary comment; the diagram id stays the model name. A property imports only its first
+  redefinition (kUML has one `redefinedProperty`); further ones are dropped.
 
 === Library API
 

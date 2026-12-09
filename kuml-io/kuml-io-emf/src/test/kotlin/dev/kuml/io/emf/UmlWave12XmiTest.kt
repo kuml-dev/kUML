@@ -174,7 +174,7 @@ class UmlWave12XmiTest :
             }
         }
 
-        test("an unspecified visibility is exported unset and re-imported as the EMF default (public); no round trip") {
+        test("an unspecified visibility is exported unset plus a marker comment and survives the round trip (UML-0066)") {
             val cls =
                 UmlClass(
                     id = "A",
@@ -197,10 +197,9 @@ class UmlWave12XmiTest :
 
             val back = roundTrip(model(cls))
             val result = (back.root as KumlDiagram).elements.filterIsInstance<UmlClass>().single()
-            // documented behaviour: UNSPECIFIED comes back as the EMF default, not as UNSPECIFIED
-            result.attributes.first { it.name == "u" }.visibility shouldBe Visibility.PUBLIC
+            result.attributes.first { it.name == "u" }.visibility shouldBe Visibility.UNSPECIFIED
             result.attributes.first { it.name == "v" }.visibility shouldBe Visibility.PRIVATE
-            result.operations.single().visibility shouldBe Visibility.PUBLIC
+            result.operations.single().visibility shouldBe Visibility.UNSPECIFIED
         }
 
         test("the exported XMI of an unspecified visibility has no visibility attribute on that element") {

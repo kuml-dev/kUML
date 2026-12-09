@@ -291,7 +291,10 @@ public class EmfToUmlConverter {
         val diagram =
             KumlDiagram(
                 id = emfModel.name ?: "emf-import",
-                name = emfModel.name ?: "EMF Import",
+                name =
+                    commentValue(element = emfModel, prefix = DIAGRAM_NAME_COMMENT_PREFIX)?.takeIf { it.isNotBlank() }
+                        ?: emfModel.name
+                        ?: "EMF Import",
                 type = type,
                 elements = elements,
             )
@@ -314,7 +317,7 @@ public class EmfToUmlConverter {
             isFinalSpecialization = emfClass.isFinalSpecialization,
             isLeaf = emfClass.isLeaf,
             redefinedClassifierIds = emfClass.redefinedClassifiers.filterNot { it.eIsProxy() }.map { typeIdOf(it) },
-            visibility = convertVisibility(emfClass.visibility),
+            visibility = convertVisibility(emfClass),
             attributes =
                 emfClass.ownedAttributes
                     .filterNot { it in partProperties || it.isFullyCoveredByAssociationEnd() }
@@ -358,7 +361,7 @@ public class EmfToUmlConverter {
             UmlCollaborationUse(
                 id = useIdOf(use),
                 name = use.name.orEmpty(),
-                visibility = convertVisibility(use.visibility),
+                visibility = convertVisibility(use),
                 typeId =
                     use.type
                         ?.takeIf { !it.eIsProxy() }
@@ -372,7 +375,7 @@ public class EmfToUmlConverter {
         UmlCollaboration(
             id = idOf(emf),
             name = emf.name ?: "Unnamed",
-            visibility = convertVisibility(emf.visibility),
+            visibility = convertVisibility(emf),
             isAbstract = emf.isAbstract,
             roles =
                 emf.collaborationRoles.filterIsInstance<Property>().take(MAX_COLLABORATION_USES).map { role ->
@@ -624,7 +627,7 @@ public class EmfToUmlConverter {
         UmlInterface(
             id = idOf(emfInterface),
             name = emfInterface.name ?: "Unnamed",
-            visibility = convertVisibility(emfInterface.visibility),
+            visibility = convertVisibility(emfInterface),
             isAbstract = emfInterface.isAbstract,
             isFinalSpecialization = emfInterface.isFinalSpecialization,
             isLeaf = emfInterface.isLeaf,
@@ -643,7 +646,7 @@ public class EmfToUmlConverter {
         UmlDataType(
             id = idOf(emfDataType),
             name = emfDataType.name ?: "Unnamed",
-            visibility = convertVisibility(emfDataType.visibility),
+            visibility = convertVisibility(emfDataType),
             isAbstract = emfDataType.isAbstract,
             isFinalSpecialization = emfDataType.isFinalSpecialization,
             isLeaf = emfDataType.isLeaf,
@@ -657,7 +660,7 @@ public class EmfToUmlConverter {
         UmlEnumeration(
             id = idOf(emfEnum),
             name = emfEnum.name ?: "Unnamed",
-            visibility = convertVisibility(emfEnum.visibility),
+            visibility = convertVisibility(emfEnum),
             isAbstract = emfEnum.isAbstract,
             isFinalSpecialization = emfEnum.isFinalSpecialization,
             isLeaf = emfEnum.isLeaf,
@@ -667,7 +670,7 @@ public class EmfToUmlConverter {
                     UmlEnumerationLiteral(
                         id = "${idOf(emfEnum)}_${lit.name ?: "?"}",
                         name = lit.name ?: "Unnamed",
-                        visibility = convertVisibility(lit.visibility),
+                        visibility = convertVisibility(lit),
                     )
                 },
         )
@@ -705,7 +708,7 @@ public class EmfToUmlConverter {
         UmlProperty(
             id = featureIdOf(emfProp),
             name = emfProp.name ?: "unnamed",
-            visibility = convertVisibility(emfProp.visibility),
+            visibility = convertVisibility(emfProp),
             type = convertTypeRef(type = emfProp.type, typed = emfProp),
             multiplicity = convertMultiplicity(emfProp),
             defaultValue = emfProp.default?.takeIf { it.isNotBlank() },
@@ -719,6 +722,7 @@ public class EmfToUmlConverter {
             isLeaf = emfProp.isLeaf,
             redefinedProperty = emfProp.redefinedProperties.firstOrNull { !it.eIsProxy() }?.name,
             redefinedPropertyId = emfProp.redefinedProperties.firstOrNull { !it.eIsProxy() }?.let { featureIdOf(it) },
+            subsettedProperties = emfProp.subsettedProperties.filterNot { it.eIsProxy() }.map { it.name.orEmpty() },
         )
 
     private fun ownerIdOf(owner: EObject?): String =
@@ -743,7 +747,7 @@ public class EmfToUmlConverter {
         return UmlOperation(
             id = featureIdOf(emfOp),
             name = emfOp.name ?: "unnamed",
-            visibility = convertVisibility(emfOp.visibility),
+            visibility = convertVisibility(emfOp),
             parameters = inParams,
             returnType = returnType,
             isAbstract = emfOp.isAbstract,
@@ -978,6 +982,13 @@ public class EmfToUmlConverter {
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────────
+
+    private fun convertVisibility(element: NamedElement): Visibility =
+        if (commentValue(element = element, prefix = VISIBILITY_COMMENT_PREFIX) == VISIBILITY_UNSPECIFIED) {
+            Visibility.UNSPECIFIED
+        } else {
+            convertVisibility(element.visibility)
+        }
 
     private fun convertVisibility(vis: VisibilityKind): Visibility =
         when (vis) {

@@ -122,6 +122,10 @@ public class UmlToEmfConverter {
             }
         val diagram = model.root
         if (diagram !is KumlDiagram) return emfModel
+        // UML-0066: the model name is the file name in the CLI; keep the diagram name as a comment.
+        diagram.name
+            .takeIf { it.isNotBlank() && it != model.name }
+            ?.let { emfModel.createOwnedComment().body = "$DIAGRAM_NAME_COMMENT_PREFIX${it.take(MAX_DIAGRAM_NAME)}" }
 
         // Index kUML-id → EMF element (needed for relationship resolution)
         val elementIndex = mutableMapOf<String, NamedElement>()
@@ -633,10 +637,67 @@ public class UmlToEmfConverter {
         prop: UmlProperty,
     ) {
         featureById[prop.id] = emfProp
-        val target = prop.redefinedPropertyId ?: return
-        redefinitionLinks += {
-            (featureById[target] as? Property)?.let { emfProp.redefinedProperties.add(it) }
-                ?: warn("Property '${prop.id}' redefines '$target', which is no exported property; the redefinition was left out")
+        val target = prop.redefinedPropertyId
+        val targetName = prop.redefinedProperty?.takeIf { it.isNotBlank() }
+        if (target != null || targetName != null || prop.subsettedProperties.isNotEmpty()) {
+            redefinitionLinks += {
+                linkRedefinedProperty(emfProp = emfProp, prop = prop, targetId = target, targetName = targetName)
+                prop.subsettedProperties.forEach { linkSubsettedProperty(emfProp = emfProp, prop = prop, name = it) }
+            }
+        }
+    }
+
+    /** The id wins; without an id the name is looked up among the inherited attributes (UML-0066). */
+    private fun linkRedefinedProperty(
+        emfProp: Property,
+        prop: UmlProperty,
+        targetId: String?,
+        targetName: String?,
+    ) {
+        if (targetId != null) {
+            (featureById[targetId] as? Property)?.takeIf { it !== emfProp }?.let {
+                if (it !in
+                    emfProp.redefinedProperties
+                ) {
+                    emfProp.redefinedProperties.add(it)
+                }
+            }
+                ?: warn("Property '${prop.id}' redefines '$targetId', which is no exported property; the redefinition was left out")
+            return
+        }
+        val name = FeatureNameResolver.simpleName(targetName ?: return)
+        val owner = emfProp.owner as? Classifier
+        val candidates = owner?.let { FeatureNameResolver.inheritedProperties(owner = it, name = name) }.orEmpty()
+        if (candidates.isEmpty()) {
+            warn("Property '${prop.id}' redefines '$name', which is no inherited property; the redefinition was left out")
+            return
+        }
+        if (candidates.size > 1) warn("Property '${prop.id}' redefines '$name', which is ambiguous; the first inherited property was used")
+        if (candidates.first() !in emfProp.redefinedProperties) emfProp.redefinedProperties.add(candidates.first())
+    }
+
+    /** Subsets are looked up inherited first, then on the owner, then by a unique name in the model (UML-0066). */
+    private fun linkSubsettedProperty(
+        emfProp: Property,
+        prop: UmlProperty,
+        name: String,
+    ) {
+        val simple = FeatureNameResolver.simpleName(name)
+        val owner = emfProp.owner as? Classifier
+        val inherited = owner?.let { FeatureNameResolver.inheritedProperties(owner = it, name = simple) }.orEmpty()
+        val own = owner?.attributes?.filter { it.name == simple && it !== emfProp }.orEmpty()
+        val global =
+            featureById.values
+                .filterIsInstance<Property>()
+                .filter { it.name == simple && it !== emfProp }
+        val target =
+            inherited.firstOrNull()
+                ?: own.firstOrNull()
+                ?: global.singleOrNull()
+        if (target == null) {
+            warn("Property '${prop.id}' subsets '$name', which is no known property; the subset was left out")
+        } else if (target !in emfProp.subsettedProperties) {
+            emfProp.subsettedProperties.add(target)
         }
     }
 
@@ -689,7 +750,7 @@ public class UmlToEmfConverter {
         emfProp.setIsStatic(prop.isStatic)
         emfProp.setIsReadOnly(prop.isReadOnly)
         emfProp.setIsDerived(prop.isDerived)
-        // UML-0052. `subsettedProperty` is not exported: kUML keeps the names as free text, not as references.
+        // UML-0052. `subsettedProperty` is resolved by name when the redefinition links run (UML-0066).
         emfProp.setIsDerivedUnion(prop.isDerivedUnion)
         emfProp.setIsID(prop.isID)
         emfProp.setIsOrdered(prop.isOrdered)
@@ -737,8 +798,42 @@ public class UmlToEmfConverter {
         featureById[op.id] = emfOp
         op.redefinedOperationIds.forEach { target ->
             redefinitionLinks += {
-                (featureById[target] as? Operation)?.let { emfOp.redefinedOperations.add(it) }
+                (featureById[target] as? Operation)?.takeIf { it !== emfOp }?.let {
+                    if (it !in
+                        emfOp.redefinedOperations
+                    ) {
+                        emfOp.redefinedOperations.add(it)
+                    }
+                }
                     ?: warn("Operation '${op.id}' redefines '$target', which is no exported operation; the redefinition was left out")
+            }
+        }
+        // UML-0066: names alone (no ids) are looked up among the inherited operations.
+        if (op.redefinedOperationIds.isEmpty()) {
+            op.redefinedOperations.filter { it.isNotBlank() }.forEach { raw ->
+                redefinitionLinks += { linkRedefinedOperationByName(emfOp = emfOp, op = op, raw = raw) }
+            }
+        }
+    }
+
+    private fun linkRedefinedOperationByName(
+        emfOp: Operation,
+        op: UmlOperation,
+        raw: String,
+    ) {
+        val name = FeatureNameResolver.simpleName(raw)
+        val owner = emfOp.owner as? Classifier
+        val candidates = owner?.let { FeatureNameResolver.inheritedOperations(owner = it, name = name) }.orEmpty()
+        val target = FeatureNameResolver.pickOverload(candidates = candidates, paramCount = op.parameters.size)
+        when {
+            target == null -> warn("Operation '${op.id}' redefines '$name', which is no inherited operation; the redefinition was left out")
+            else -> {
+                if (candidates.size >
+                    1
+                ) {
+                    warn("Operation '${op.id}' redefines '$name', which is overloaded; the overload by parameter count was used")
+                }
+                if (target !in emfOp.redefinedOperations) emfOp.redefinedOperations.add(target)
             }
         }
     }
@@ -1384,7 +1479,7 @@ public class UmlToEmfConverter {
 
     /**
      * Sets the EMF visibility. [Visibility.UNSPECIFIED] leaves it unset, so the XMI carries no
-     * `visibility` attribute; on re-import EMF reports its default (public), so there is no round trip.
+     * `visibility` attribute; a `kuml:visibility=unspecified` comment keeps the value for the round trip (UML-0066).
      */
     private fun applyVisibility(
         elem: org.eclipse.uml2.uml.NamedElement,
@@ -1395,7 +1490,11 @@ public class UmlToEmfConverter {
             Visibility.PROTECTED -> elem.visibility = VisibilityKind.PROTECTED_LITERAL
             Visibility.PACKAGE -> elem.visibility = VisibilityKind.PACKAGE_LITERAL
             Visibility.PUBLIC -> elem.visibility = VisibilityKind.PUBLIC_LITERAL
-            Visibility.UNSPECIFIED -> elem.eUnset(org.eclipse.uml2.uml.UMLPackage.Literals.NAMED_ELEMENT__VISIBILITY)
+            Visibility.UNSPECIFIED -> {
+                elem.eUnset(org.eclipse.uml2.uml.UMLPackage.Literals.NAMED_ELEMENT__VISIBILITY)
+                // UML-0066: Eclipse UML2 cannot tell "unspecified" from "public"; a comment keeps it.
+                elem.createOwnedComment().body = "$VISIBILITY_COMMENT_PREFIX$VISIBILITY_UNSPECIFIED"
+            }
         }
     }
 
@@ -1431,6 +1530,14 @@ internal const val DEPLOYMENT_KIND_COMMENT_PREFIX = "kuml:deployment="
 
 /** UML-0055: comment on an instance nested in another instance; the rest is the id of the enclosing instance. */
 internal const val DEPLOYED_ON_COMMENT_PREFIX = "kuml:deployedOn="
+
+/** UML-0066: comment on an element whose visibility is unspecified; Eclipse UML2 cannot tell it from public. */
+internal const val VISIBILITY_COMMENT_PREFIX = "kuml:visibility="
+internal const val VISIBILITY_UNSPECIFIED = "unspecified"
+
+/** UML-0066: comment on the model that keeps the diagram name (the model name is the file name in the CLI). */
+internal const val DIAGRAM_NAME_COMMENT_PREFIX = "kuml:diagramName="
+private const val MAX_DIAGRAM_NAME = 200
 
 private const val MAX_WARN_ID = 80
 
