@@ -6,6 +6,18 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 36: activity pins (UML-0074)
+
+- Feature (UML-0074): an action of an activity diagram can carry pins: `UmlPin` (id, name, direction `IN`/`OUT`, type and multiplicity as text, `effect`, `isException`, `isStream`) in the new list `UmlActivityNode.pins`. The list and the pin fields are omitted from JSON when empty or default, so existing models and JSON files load and serialize byte-identically.
+- DSL: `action(name = "Pay") { inputPin(name = "order", type = "Order", multiplicity = "1"); outputPin(name = "failure", isException = true) }`; `action(name = "x")` without a block is unchanged. Pin IDs are `<actionId>.<pinName>`.
+- Notation: a plain 10 px square centred on the left edge (input) or right edge (output), no rounded corners (SysML 2 keeps its rounded squares); the label `name : Type [mult] {effect, stream}` sits inside the box next to the pin; an exception output pin gets a filled triangle between square and label. Labels are shortened to 48 characters.
+- Layout: the action grows with its pins, the height to hold the longer pin column at an 18 px pitch (never below 60 px), the width to hold the title between the two label columns. An action without pins has exactly the old size and SVG.
+- Validation: `KUML-UML-E030` (pins on a node that is not an action), `E031` (input pin is an exception), `E032` (effect `CREATE` on an input or `DELETE` on an output pin), `E033` (empty or repeated pin name within one action and direction), `E034` (repeated pin ID), `E035` (stream and exception together; an error like `E006` for parameters, not a warning), `E036` (more than 32 pins on one action; at most 32 are laid out and drawn).
+- Script renderer of the BPMN to UML transform now writes pins (`UmlActivityScriptRenderer`, round trip through the script evaluator is tested) and escapes `$` in string literals.
+- Internal: the pin-square placement of the SysML 2 action pins moved to the shared `PinGeometry`; SysML 2 output is unchanged.
+- Limits: pin labels are drawn inside the box, not outside as in many UML books (an outside label would be clipped at the canvas edge and has no room in the layout); pins only left (input) and right (output), no side choice, so in a left-to-right layout they share the side with the edge ends; edges are not attached to pins (UML-0075); no activity parameters or activity container (UML-0076). Not available: XMI (the export has no activity nodes), LaTeX and Kuiver (they draw no UML activity diagram at all), the script interpreter and both DSL printers (activity diagrams are not part of them). Other consumers (token-flow, SMIL animation, BPMN mapping) ignore pins.
+- No database or portal migration: metamodel, DSL, validation, layout and SVG only.
+
 ### UML conformance wave 35: parameter sets and methods drawn (UML-0050)
 
 - Feature: an operation with parameter sets or methods gets up to two lines under its signature, indented, smaller and muted: `{parameterSets: byOrder(order) | byCoupon(coupon, region)}` (model order, at most eight sets and then `| ... (+n)`, conditions are not shown) and `{method: OrderLifecycle, CheckoutFlow}` (the name of a behavior found in the diagram, else its id; never cut). Drawn in the class, interface and data type box by SVG, LaTeX (`\scriptsize`, muted, braces and bars escaped) and the Kuiver desktop renderer; inherited operations (wave 34) draw no such lines. The size estimation measures the lines with the same helper (`operationDetailLines`, `kuml-metamodel-uml`), so the box grows in height and, for a long line, in width.

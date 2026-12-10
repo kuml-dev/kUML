@@ -2,6 +2,8 @@ package dev.kuml.io.svg.uml
 
 import dev.kuml.io.svg.SvgBuilder
 import dev.kuml.io.svg.fmt2
+import dev.kuml.io.svg.pins.PinFace
+import dev.kuml.io.svg.pins.PinGeometry
 import dev.kuml.io.svg.xmlEscapeAttr
 import dev.kuml.layout.NodeLayout
 import dev.kuml.renderer.theme.core.KumlTheme
@@ -11,6 +13,8 @@ import dev.kuml.uml.UmlArtifact
 import dev.kuml.uml.UmlInteractionFrameKind
 import dev.kuml.uml.UmlInteractionOverviewFrame
 import dev.kuml.uml.UmlNode
+import dev.kuml.uml.UmlPin
+import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.UmlStereotype
 import dev.kuml.uml.UmlTimingLifeline
 
@@ -135,6 +139,7 @@ internal fun renderUmlActivityNode(
                     name = "text",
                     attrs = mapOf("class" to "kuml-title", "x" to fmt(w / 2f), "y" to fmt(h / 2f + 5f), "text-anchor" to "middle"),
                 ) { text(element.name) }
+                renderUmlActionPins(pins = element.pins.take(UmlPin.MAX_PER_ACTION), w = w, h = h)
             }
             UmlActivityNodeKind.INITIAL ->
                 tag(
@@ -202,6 +207,79 @@ internal fun renderUmlActivityNode(
                     attrs = mapOf("class" to "kuml-title", "x" to fmt(w / 2f), "y" to fmt(h / 2f + 5f), "text-anchor" to "middle"),
                 ) { text(element.name) }
             }
+        }
+    }
+}
+
+/** Gap between a pin square and its label (UML-0074); layout reserves the same room. */
+private const val UML_PIN_LABEL_GAP: Float = 4f
+
+/** Width of the exception triangle next to an output pin, including its gap. */
+private const val UML_PIN_EXCEPTION_ROOM: Float = 12f
+
+/**
+ * Draws the pins of an action (UML-0074) inside the action group, so all coordinates are box-local: a square of
+ * [UmlPin.SIZE] centred on the left edge for each input pin and on the right edge for each output pin, with the
+ * label inside the box next to it (the layout reserves the width). An exception output pin gets a filled triangle
+ * between square and label.
+ */
+private fun SvgBuilder.renderUmlActionPins(
+    pins: List<UmlPin>,
+    w: Float,
+    h: Float,
+) {
+    if (pins.isEmpty()) return
+    for (direction in UmlPinDirection.entries) {
+        val onSide = pins.filter { it.direction == direction }
+        if (onSide.isEmpty()) continue
+        val isInput = direction == UmlPinDirection.IN
+        val centres =
+            PinGeometry.centres(
+                count = onSide.size,
+                face = if (isInput) PinFace.LEFT else PinFace.RIGHT,
+                w = w,
+                h = h,
+                pad = UmlPin.EDGE_PAD,
+            )
+        for ((i, pin) in onSide.withIndex()) {
+            val (cx, cy) = centres[i]
+            tag(
+                name = "rect",
+                attrs =
+                    mapOf(
+                        "id" to pin.id, // SvgBuilder escapes attribute values itself
+                        "x" to fmt(cx - UmlPin.SIZE / 2f),
+                        "y" to fmt(cy - UmlPin.SIZE / 2f),
+                        "width" to fmt(UmlPin.SIZE),
+                        "height" to fmt(UmlPin.SIZE),
+                        "class" to "kuml-action kuml-uml-pin",
+                        "data-pin-direction" to if (isInput) "in" else "out",
+                    ),
+            )
+            val inner = UmlPin.SIZE / 2f + UML_PIN_LABEL_GAP
+            var labelX = if (isInput) cx + inner else cx - inner
+            if (pin.isException && !isInput) {
+                val tx = labelX - 3f
+                tag(
+                    name = "polygon",
+                    attrs =
+                        mapOf(
+                            "points" to "${fmt(tx - 3f)},${fmt(cy + 3f)} ${fmt(tx + 3f)},${fmt(cy + 3f)} ${fmt(tx)},${fmt(cy - 3f)}",
+                            "class" to "kuml-fork-bar kuml-uml-pin-exception",
+                        ),
+                )
+                labelX -= UML_PIN_EXCEPTION_ROOM
+            }
+            tag(
+                name = "text",
+                attrs =
+                    mapOf(
+                        "class" to "kuml-body kuml-uml-pin-label",
+                        "x" to fmt(labelX),
+                        "y" to fmt(cy + 4f),
+                        "text-anchor" to if (isInput) "start" else "end",
+                    ),
+            ) { text(pin.displayLabel()) }
         }
     }
 }

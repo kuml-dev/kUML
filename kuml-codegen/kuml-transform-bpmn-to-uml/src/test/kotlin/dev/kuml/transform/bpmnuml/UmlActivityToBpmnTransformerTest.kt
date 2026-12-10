@@ -13,6 +13,8 @@ import dev.kuml.core.model.KumlDiagram
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlPin
+import dev.kuml.uml.UmlPinDirection
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -42,6 +44,13 @@ class UmlActivityToBpmnTransformerTest :
             process shouldNotBe null
             val tasks = process!!.flowNodes.filterIsInstance<BpmnTask>()
             tasks.any { it.name == "Do Something" } shouldBe true
+        }
+
+        test("an action with pins maps to a task and the pins are ignored (UML-0074)") {
+            val pinned =
+                nodeTask.copy(pins = listOf(UmlPin(id = "n_task.in", name = "in", direction = UmlPinDirection.IN)))
+            val process = UmlActivityToBpmnMapper.map(activityDiagram(nodeStart, pinned, nodeEnd, edgeStartTask, edgeTaskEnd))!!
+            process.flowNodes.filterIsInstance<BpmnTask>().map { it.name } shouldBe listOf("Do Something")
         }
 
         test("INITIAL maps to start event") {

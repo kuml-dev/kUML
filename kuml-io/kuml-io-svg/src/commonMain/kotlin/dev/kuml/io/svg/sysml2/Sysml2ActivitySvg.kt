@@ -2,6 +2,8 @@ package dev.kuml.io.svg.sysml2
 
 import dev.kuml.io.svg.SvgBuilder
 import dev.kuml.io.svg.fmt3
+import dev.kuml.io.svg.pins.PinFace
+import dev.kuml.io.svg.pins.PinGeometry
 import dev.kuml.io.svg.xmlEscapeAttr
 import dev.kuml.layout.NodeLayout
 import dev.kuml.layout.bridge.ActTextWrap
@@ -233,21 +235,20 @@ internal fun pinPositions(
     side: PinSide,
     w: Float,
     h: Float,
-): List<Pair<Float, Float>> {
-    val vertical = side == PinSide.Left || side == PinSide.Right
-    val length = if (vertical) h else w
-    val usable = length - 2f * PIN_VERTICAL_PAD
-    val step = if (count <= 1) 0f else usable / (count - 1)
-    return (0 until count).map { i ->
-        val along = if (count == 1) length / 2f else PIN_VERTICAL_PAD + step * i
-        when (side) {
-            PinSide.Left -> 0f to along
-            PinSide.Right -> w to along
-            PinSide.Top -> along to 0f
-            else -> along to h
-        }
-    }
-}
+): List<Pair<Float, Float>> =
+    PinGeometry.centres(
+        count = count,
+        face =
+            when (side) {
+                PinSide.Left -> PinFace.LEFT
+                PinSide.Right -> PinFace.RIGHT
+                PinSide.Top -> PinFace.TOP
+                else -> PinFace.BOTTOM
+            },
+        w = w,
+        h = h,
+        pad = PIN_VERTICAL_PAD,
+    )
 
 /**
  * The pin square named [pinName] (direction [direction]) of [def], laid out at [bounds], together with the face

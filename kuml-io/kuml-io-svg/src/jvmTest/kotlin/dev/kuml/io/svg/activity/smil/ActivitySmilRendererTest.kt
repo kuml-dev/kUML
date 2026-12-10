@@ -20,6 +20,8 @@ import dev.kuml.runtime.TraceFile
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlPin
+import dev.kuml.uml.UmlPinDirection
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -145,6 +147,29 @@ class ActivitySmilRendererTest :
 
             result.hasAnimation.shouldBeFalse()
             result.svg shouldBe expected
+        }
+
+        test("an action with pins renders with the pins and stays byte-identical without a trace (UML-0074)") {
+            val pinned =
+                actionA.copy(pins = listOf(UmlPin(id = "actionA.in", name = "in", direction = UmlPinDirection.IN)))
+            val pinnedDiagram = diagram.copy(elements = diagram.elements.map { if (it.id == "actionA") pinned else it })
+            val expected =
+                KumlSvgRenderer.toSvg(
+                    diagram = pinnedDiagram,
+                    layoutResult = layoutResult,
+                    theme = PlainTheme(),
+                    options = options,
+                )
+            val result =
+                ActivitySmilRenderer.render(
+                    diagram = pinnedDiagram,
+                    activityEdges = activityEdges,
+                    layoutResult = layoutResult,
+                    options = options,
+                    trace = null,
+                )
+            result.svg shouldBe expected
+            result.svg shouldContain "kuml-uml-pin"
         }
 
         // ── (2) Empty trace → byte-identical ──

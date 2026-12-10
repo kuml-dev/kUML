@@ -9,10 +9,15 @@ import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
 import dev.kuml.renderer.theme.core.PlainTheme
+import dev.kuml.uml.ParameterEffectKind
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlPin
+import dev.kuml.uml.UmlPinDirection
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 
 /**
  * V3.0.11 — regression guard for the UML-Activity-Diagramm CSS gap.
@@ -79,5 +84,75 @@ class UmlActivityNodeSvgTest :
             // colour (canonical UML notation: a solid dot / solid bar).
             svg shouldContain ".kuml-pseudostate { fill: #000000;"
             svg shouldContain ".kuml-fork-bar { fill: #000000;"
+        }
+
+        fun svgOf(node: UmlActivityNode): String {
+            val diagram = KumlDiagram(name = "Pins", elements = listOf(node))
+            val layoutResult =
+                LayoutResult(
+                    engineId = LayoutEngineId("test"),
+                    seed = null,
+                    canvas = Size(width = 400f, height = 200f),
+                    nodes =
+                        mapOf(
+                            NodeId(node.id) to
+                                NodeLayout(bounds = Rect(origin = Point(x = 50f, y = 40f), size = Size(width = 300f, height = 100f))),
+                        ),
+                    edges = emptyMap(),
+                    groups = emptyMap(),
+                )
+            return KumlSvgRenderer.toSvg(diagram = diagram, layoutResult = layoutResult, theme = PlainTheme())
+        }
+
+        val withPins =
+            UmlActivityNode(
+                id = "a",
+                name = "Pay",
+                kind = UmlActivityNodeKind.ACTION,
+                pins =
+                    listOf(
+                        UmlPin(
+                            id = "a.order",
+                            name = "order",
+                            direction = UmlPinDirection.IN,
+                            type = "Order",
+                            multiplicity = "0..*",
+                            effect = ParameterEffectKind.READ,
+                        ),
+                        UmlPin(id = "a.n&<m>", name = "n&<m>", direction = UmlPinDirection.IN, isStream = true),
+                        UmlPin(id = "a.ok", name = "ok", direction = UmlPinDirection.OUT),
+                        UmlPin(id = "a.fail", name = "fail", direction = UmlPinDirection.OUT, isException = true),
+                    ),
+            )
+
+        test("pins are plain squares on the left and right edge, the exception pin has a triangle") {
+            val svg = svgOf(withPins)
+            Regex("""<rect[^>]*class="kuml-action kuml-uml-pin"[^>]*>""").findAll(svg).count() shouldBe 4
+            svg shouldContain "data-pin-direction=\"in\""
+            svg shouldContain "data-pin-direction=\"out\""
+            // input squares are centred on x = 0, output squares on x = 300 (box width), side 10
+            svg shouldContain "<rect id=\"a.order\" x=\"-5\""
+            svg shouldContain "<rect id=\"a.ok\" x=\"295\""
+            Regex("""<rect[^>]*kuml-uml-pin"[^>]*\brx=""").containsMatchIn(svg) shouldBe false
+            Regex("""<polygon[^>]*kuml-uml-pin-exception""").findAll(svg).count() shouldBe 1
+        }
+
+        test("pin labels combine type, multiplicity, effect and stream; special characters are escaped once") {
+            val svg = svgOf(withPins).replace(Regex(">\\s+"), ">").replace(Regex("\\s+<"), "<")
+            svg shouldContain ">order : Order [0..*] {read}<"
+            svg shouldContain ">n&amp;&lt;m&gt; {stream}<"
+            svg shouldContain "id=\"a.n&amp;&lt;m&gt;\""
+            svg shouldNotContain "&amp;amp;"
+            svg shouldNotContain "&amp;lt;"
+        }
+
+        test("an action without pins draws no pin element") {
+            val svg = svgOf(withPins.copy(pins = emptyList()))
+            svg shouldNotContain "kuml-uml-pin"
+            svg shouldNotContain "data-pin-direction"
+        }
+
+        test("an object node never draws pins") {
+            svgOf(withPins.copy(kind = UmlActivityNodeKind.OBJECT)) shouldNotContain "kuml-uml-pin"
         }
     })

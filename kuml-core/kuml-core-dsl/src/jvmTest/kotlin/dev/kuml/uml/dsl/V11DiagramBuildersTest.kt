@@ -90,6 +90,32 @@ class V11DiagramBuildersTest :
             stereotypes.single().metaclasses shouldBe listOf("Class")
         }
 
+        test("action with pins builds ordered pins with deterministic ids; plain action has none") {
+            val d =
+                activityDiagram(name = "Pins") {
+                    action(name = "Plain")
+                    action(name = "Pay") {
+                        inputPin(name = "order", type = "Order", multiplicity = "1")
+                        inputPin(name = "coupon", effect = dev.kuml.uml.ParameterEffectKind.READ)
+                        outputPin(name = "receipt", isStream = true)
+                        outputPin(name = "failure", isException = true)
+                    }
+                }
+            val nodes = d.elements.filterIsInstance<UmlActivityNode>()
+            nodes[0].pins shouldBe emptyList()
+            val pay = nodes[1]
+            pay.pins.map { it.id } shouldBe listOf("${pay.id}.order", "${pay.id}.coupon", "${pay.id}.receipt", "${pay.id}.failure")
+            pay.pins.map { it.direction } shouldBe
+                listOf(
+                    dev.kuml.uml.UmlPinDirection.IN,
+                    dev.kuml.uml.UmlPinDirection.IN,
+                    dev.kuml.uml.UmlPinDirection.OUT,
+                    dev.kuml.uml.UmlPinDirection.OUT,
+                )
+            pay.pins[0].type shouldBe "Order"
+            pay.pins[3].isException shouldBe true
+        }
+
         test("activityDiagram builds nodes and edges with guards") {
             val d =
                 activityDiagram(name = "Checkout") {

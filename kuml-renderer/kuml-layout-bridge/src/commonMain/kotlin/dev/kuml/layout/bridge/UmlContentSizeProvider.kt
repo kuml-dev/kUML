@@ -36,6 +36,8 @@ import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlPart
+import dev.kuml.uml.UmlPin
+import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlState
 import dev.kuml.uml.UmlStateMachine
@@ -651,7 +653,26 @@ public class UmlContentSizeProvider
         private fun activityActionSize(node: UmlActivityNode): Size {
             val measured = estimateLabelWidth(text = node.name, charPx = TITLE_CHAR_PX).toFloat() + BOX_H_PADDING
             val w = maxOf(UmlLayoutBridge.ACTIVITY_ACTION_WIDTH, measured)
-            return Size(width = w, height = UmlLayoutBridge.ACTIVITY_ACTION_HEIGHT)
+            val pins = if (node.kind == UmlActivityNodeKind.ACTION) node.pins.take(UmlPin.MAX_PER_ACTION) else emptyList()
+            if (pins.isEmpty()) return Size(width = w, height = UmlLayoutBridge.ACTIVITY_ACTION_HEIGHT)
+            // UML-0074: pins sit on the left (input) and right (output) edge; their labels are drawn inside the box,
+            // so the width must hold the title between the two label columns, the height the longer pin column.
+            val inputs = pins.filter { it.direction == UmlPinDirection.IN }
+            val outputs = pins.filter { it.direction == UmlPinDirection.OUT }
+
+            fun column(side: List<UmlPin>): Float =
+                if (side.isEmpty()) {
+                    0f
+                } else {
+                    side.maxOf { estimateLabelWidth(text = it.displayLabel(), charPx = BODY_CHAR_PX) }.toFloat() +
+                        UmlPin.SIZE / 2f + ACTIVITY_PIN_LABEL_GAP * 2f +
+                        (if (side.any { it.isException }) ACTIVITY_PIN_EXCEPTION_ROOM else 0f)
+                }
+            val titleW = estimateLabelWidth(text = node.name, charPx = TITLE_CHAR_PX).toFloat()
+            val wide = maxOf(w, titleW + 2f * maxOf(column(inputs), column(outputs)) + ACTIVITY_PIN_LABEL_GAP * 2f)
+            val rows = maxOf(inputs.size, outputs.size)
+            val high = maxOf(UmlLayoutBridge.ACTIVITY_ACTION_HEIGHT, 2f * UmlPin.EDGE_PAD + (rows - 1) * UmlPin.PITCH)
+            return Size(width = wide, height = high)
         }
 
         /**
@@ -1145,6 +1166,12 @@ public class UmlContentSizeProvider
         public companion object {
             // ── Defaults (match UmlLayoutBridge fallback) ─────────────────────────
             public const val DEFAULT_W: Float = 160f
+
+            /** Gap between a pin square and its label, and between a label and the title (UML-0074). */
+            private const val ACTIVITY_PIN_LABEL_GAP: Float = 4f
+
+            /** Room for the exception triangle next to an output pin (UML-0074). */
+            private const val ACTIVITY_PIN_EXCEPTION_ROOM: Float = 12f
             public const val DEFAULT_H: Float = 80f
 
             // ── Vertical line metrics — match cy increments in the SVG renderers ─

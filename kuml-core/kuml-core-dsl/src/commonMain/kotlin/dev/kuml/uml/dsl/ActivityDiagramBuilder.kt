@@ -8,6 +8,7 @@ import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.layout.LayoutSpecCollector
 import dev.kuml.profile.KumlProfile
+import dev.kuml.uml.ParameterEffectKind
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
@@ -15,6 +16,8 @@ import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommentLink
 import dev.kuml.uml.UmlElement
 import dev.kuml.uml.UmlNamedElement
+import dev.kuml.uml.UmlPin
+import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.UmlRelationship
 import dev.kuml.uml.ids.UmlIds
 
@@ -23,7 +26,7 @@ import dev.kuml.uml.ids.UmlIds
  *
  * Available builders:
  *  - [initialNode] / [finalNode] / [flowFinal] — control endpoints
- *  - [action] — a unit of work (rounded rectangle)
+ *  - [action] — a unit of work (rounded rectangle); the overload with a block adds `inputPin` / `outputPin` pins
  *  - [decision] / [merge] — diamonds
  *  - [fork] / [join] — bars
  *  - [objectNode] — data flowing between actions
@@ -79,6 +82,15 @@ public class ActivityDiagramBuilder(
 
     public fun action(name: String): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.ACTION)
 
+    /**
+     * Adds an action with pins (UML-0074). Inside [block] declare `inputPin(...)` and `outputPin(...)`; a pin gets the
+     * ID `"<actionId>.<pinName>"`. Input pins are drawn on the left, output pins on the right.
+     */
+    public fun action(
+        name: String,
+        block: ActionPinScope.() -> Unit,
+    ): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.ACTION, pinScope = ActionPinScope().apply(block))
+
     public fun decision(name: String = "decision"): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.DECISION)
 
     public fun merge(name: String = "merge"): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.MERGE)
@@ -111,9 +123,11 @@ public class ActivityDiagramBuilder(
     private fun addNode(
         name: String,
         kind: UmlActivityNodeKind,
+        pinScope: ActionPinScope? = null,
     ): UmlActivityNode {
         val id = UmlIds.disambiguate(candidate = UmlIds.child(parentId = containerId, name = name), taken = takenIds)
-        val n = UmlActivityNode(id = id, name = name, kind = kind)
+        val pins = pinScope?.pins.orEmpty().map { it.copy(id = "$id.${it.name}") }
+        val n = UmlActivityNode(id = id, name = name, kind = kind, pins = pins)
         addNamedElement(n)
         return n
     }
@@ -136,4 +150,52 @@ public class ActivityDiagramBuilder(
                     orientation = orientation,
                 ),
         )
+}
+
+/** Collects the pins of one action (UML-0074); see [ActivityDiagramBuilder.action]. */
+@KumlDsl
+public class ActionPinScope internal constructor() {
+    internal val pins = mutableListOf<UmlPin>()
+
+    /** Adds an input pin (drawn on the left). */
+    public fun inputPin(
+        name: String,
+        type: String? = null,
+        multiplicity: String? = null,
+        effect: ParameterEffectKind? = null,
+        isStream: Boolean = false,
+    ) {
+        pins +=
+            UmlPin(
+                id = name,
+                name = name,
+                direction = UmlPinDirection.IN,
+                type = type,
+                multiplicity = multiplicity,
+                effect = effect,
+                isStream = isStream,
+            )
+    }
+
+    /** Adds an output pin (drawn on the right); [isException] draws a filled triangle next to it. */
+    public fun outputPin(
+        name: String,
+        type: String? = null,
+        multiplicity: String? = null,
+        effect: ParameterEffectKind? = null,
+        isException: Boolean = false,
+        isStream: Boolean = false,
+    ) {
+        pins +=
+            UmlPin(
+                id = name,
+                name = name,
+                direction = UmlPinDirection.OUT,
+                type = type,
+                multiplicity = multiplicity,
+                effect = effect,
+                isException = isException,
+                isStream = isStream,
+            )
+    }
 }

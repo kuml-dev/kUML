@@ -1,6 +1,8 @@
 package dev.kuml.transform.bpmnuml
 
+import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlPinDirection
 
 /**
  * Renders a [UmlActivityModel] to a kUML activity-diagram script string.
@@ -64,7 +66,12 @@ internal object UmlActivityScriptRenderer {
                     UmlActivityNodeKind.MERGE -> "val $valName = merge()"
                     UmlActivityNodeKind.FORK -> "val $valName = fork()"
                     UmlActivityNodeKind.JOIN -> "val $valName = join()"
-                    UmlActivityNodeKind.ACTION -> """val $valName = action(name = "${escapeString(node.name)}")"""
+                    UmlActivityNodeKind.ACTION ->
+                        if (node.pins.isEmpty()) {
+                            """val $valName = action(name = "${escapeString(node.name)}")"""
+                        } else {
+                            actionWithPins(valName = valName, node = node)
+                        }
                     UmlActivityNodeKind.OBJECT -> """val $valName = objectNode(name = "${escapeString(node.name)}")"""
                 }
             sb.appendLine("    $decl")
@@ -87,6 +94,26 @@ internal object UmlActivityScriptRenderer {
         return sb.toString()
     }
 
+    /** `val x = action(name = "…") { inputPin(…) … }` for an action with pins (UML-0074); pin IDs are derived by the DSL. */
+    private fun actionWithPins(
+        valName: String,
+        node: UmlActivityNode,
+    ): String =
+        buildString {
+            appendLine("""val $valName = action(name = "${escapeString(node.name)}") {""")
+            for (pin in node.pins) {
+                val call = if (pin.direction == UmlPinDirection.IN) "inputPin" else "outputPin"
+                val args = mutableListOf("""name = "${escapeString(pin.name)}"""")
+                pin.type?.let { args += """type = "${escapeString(it)}"""" }
+                pin.multiplicity?.let { args += """multiplicity = "${escapeString(it)}"""" }
+                pin.effect?.let { args += "effect = dev.kuml.uml.ParameterEffectKind.${it.name}" }
+                if (pin.isException) args += "isException = true"
+                if (pin.isStream) args += "isStream = true"
+                appendLine("        $call(${args.joinToString(", ")})")
+            }
+            append("    }")
+        }
+
     /** Converts a BPMN element id to a valid Kotlin identifier (camelCase, no spaces). */
     private fun toKotlinIdent(id: String): String {
         val cleaned = id.replace(Regex("[^a-zA-Z0-9_]"), "_")
@@ -97,6 +124,7 @@ internal object UmlActivityScriptRenderer {
     private fun escapeString(s: String): String =
         s
             .replace("\\", "\\\\")
+            .replace("$", "\\$")
             .replace("\"", "\\\"")
             .replace("\n", "\\n")
             .replace("\r", "\\r")

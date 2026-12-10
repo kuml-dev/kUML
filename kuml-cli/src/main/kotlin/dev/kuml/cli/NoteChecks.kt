@@ -274,6 +274,8 @@ public object NoteChecks {
                 dev.kuml.uml.constraint.InstanceDeploymentChecks
                     .check(diagram.elements) +
                 dev.kuml.uml.constraint.ParameterSetChecks
+                    .check(diagram.elements) +
+                dev.kuml.uml.constraint.ActivityPinChecks
                     .check(diagram.elements)
         return findings.map {
             Finding(code = it.code, isError = it.isError, subjectId = it.subjectId, message = it.message, sourceLine = null)

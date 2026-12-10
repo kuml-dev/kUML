@@ -1,6 +1,7 @@
 package dev.kuml.uml
 
 import dev.kuml.core.model.KumlMetaValue
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -119,8 +120,68 @@ data class UmlActivityNode(
     override val stereotypes: List<String> = emptyList(),
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val pins: List<UmlPin> = emptyList(),
 ) : UmlNamedElement,
     Stereotypable
+
+/** Direction of a [UmlPin]: an input pin takes a value into an action, an output pin hands one out (UML-0074). */
+@Serializable
+public enum class UmlPinDirection { IN, OUT }
+
+/**
+ * A pin of an action (UML-0074): a typed input or output of an action node. Only nodes of kind
+ * [UmlActivityNodeKind.ACTION] may carry pins. An input pin is drawn on the left, an output pin on the right.
+ *
+ * @property type Type name as text, if any.
+ * @property multiplicity Multiplicity as text (for example `0..*`); shown when set.
+ * @property effect Effect of the action on the value; shown in braces.
+ * @property isException `true` for an exception output pin; drawn with a filled triangle. Not allowed on input pins.
+ * @property isStream `true` for a stream pin; shown as `stream`.
+ */
+@Serializable
+data class UmlPin(
+    val id: String,
+    val name: String,
+    val direction: UmlPinDirection,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val type: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val multiplicity: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val effect: ParameterEffectKind? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isException: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isStream: Boolean = false,
+) {
+    /**
+     * The label text of this pin: `name : Type [mult] {effect, stream}`. The exception flag has no text (it is a
+     * triangle). Shared by the SVG renderer, the layout (text width) and the script renderer.
+     */
+    fun labelText(): String =
+        buildString {
+            append(name)
+            if (!type.isNullOrBlank()) append(" : ").append(type)
+            if (!multiplicity.isNullOrBlank()) append(" [").append(multiplicity).append(']')
+            val flags = listOfNotNull(effect?.name?.lowercase(), if (isStream) "stream" else null)
+            if (flags.isNotEmpty()) append(" {").append(flags.joinToString(", ")).append('}')
+        }
+
+    /** [labelText] shortened to [MAX_LABEL_CHARS] characters; what is drawn and measured. */
+    fun displayLabel(): String = labelText().let { if (it.length > MAX_LABEL_CHARS) it.take(MAX_LABEL_CHARS - 1) + "…" else it }
+
+    companion object {
+        /** Upper bound of pins per action that validation accepts and layout honours (UML-0074). */
+        const val MAX_PER_ACTION: Int = 32
+
+        /** Longest pin label that is drawn; longer labels end in an ellipsis. */
+        const val MAX_LABEL_CHARS: Int = 48
+
+        /** Side of the pin square in layout pixels; layout and renderer share the geometry. */
+        const val SIZE: Float = 10f
+
+        /** Smallest distance between two neighbouring pin centres on one side of an action. */
+        const val PITCH: Float = 18f
+
+        /** Distance of the first and last pin centre from the top and bottom edge of the action. */
+        const val EDGE_PAD: Float = 13f
+    }
+}
 
 /**
  * A UML 2.x activity edge — control flow or object flow between two activity

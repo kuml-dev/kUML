@@ -16,6 +16,7 @@ import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.constraint.ActivityPinChecks
 import dev.kuml.uml.constraint.CollaborationUseChecks
 import dev.kuml.uml.constraint.InstanceDeploymentChecks
 import dev.kuml.uml.constraint.ParameterSetChecks
@@ -81,6 +82,12 @@ internal object StructuralPatchChecks {
                         .filter { it.isError }
                         .map { ValidationError(code = it.code, message = it.message, locationHint = it.subjectId) }
                 warnings.addAll(parameterSetFindings.filterNot { it.isError }.map { it.message })
+                val pinFindings = ActivityPinChecks.check(model.elements + model.relationships)
+                errors +=
+                    pinFindings
+                        .filter { it.isError }
+                        .map { ValidationError(code = it.code, message = it.message, locationHint = it.subjectId) }
+                warnings.addAll(pinFindings.filterNot { it.isError }.map { it.message })
                 errors += checkCircularInheritance(model.relationships.filterIsInstance<UmlGeneralization>())
                 val (danglingErrors, danglingWarnings) =
                     checkDanglingReferences(

@@ -8,6 +8,8 @@ import dev.kuml.runtime.tokenflow.TokenNodeKind
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlPin
+import dev.kuml.uml.UmlPinDirection
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -19,6 +21,14 @@ class UmlActivityTokenFlowAdapterTest :
             kind: UmlActivityNodeKind,
             metadata: Map<String, KumlMetaValue> = emptyMap(),
         ) = UmlActivityNode(id = id, name = id, kind = kind, metadata = metadata)
+
+        test("pins on an action are ignored (UML-0074)") {
+            val pinned =
+                n("act", UmlActivityNodeKind.ACTION)
+                    .copy(pins = listOf(UmlPin(id = "act.in", name = "in", direction = UmlPinDirection.IN)))
+            val spec = UmlActivityTokenFlowAdapter.toSpec(KumlDiagram(name = "d", type = DiagramType.ACTIVITY, elements = listOf(pinned)))
+            spec.nodes.getValue("act").kind shouldBe TokenNodeKind.ACTION
+        }
 
         test("every UmlActivityNodeKind maps to the expected TokenNodeKind/GatewaySpec") {
             val nodes =
