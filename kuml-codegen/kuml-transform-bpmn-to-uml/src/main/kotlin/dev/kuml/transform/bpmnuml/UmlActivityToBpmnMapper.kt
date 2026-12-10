@@ -29,6 +29,7 @@ import dev.kuml.uml.UmlActivityNodeKind
  * - [UmlActivityNodeKind.FORK] → [BpmnGateway] (PARALLEL, DIVERGING)
  * - [UmlActivityNodeKind.JOIN] → [BpmnGateway] (PARALLEL, CONVERGING)
  * - [UmlActivityNodeKind.OBJECT] → [dev.kuml.bpmn.model.BpmnDataObject] (best-effort)
+ * - [UmlActivityNodeKind.ACTIVITY_PARAMETER] → like OBJECT (UML-0076; the activity frame is not exported)
  * - [UmlActivityEdge] → [SequenceFlow] (guard → conditionExpression)
  *
  * DECISION+MERGE (or FORK+JOIN) pairs that share the same `"bpmn.sourceId"` metadata
@@ -194,7 +195,8 @@ internal object UmlActivityToBpmnMapper {
                     umlIdToBpmnId[node.id] = bpmnId
                 }
 
-                UmlActivityNodeKind.OBJECT -> {
+                // UML-0076: a parameter node is mapped like an object node (the activity frame itself is not exported).
+                UmlActivityNodeKind.OBJECT, UmlActivityNodeKind.ACTIVITY_PARAMETER -> {
                     // Best-effort: map as BpmnTask (BpmnDataObject cannot appear in sequenceFlows as source/target directly)
                     val bpmnId = nextId("task")
                     flowNodes += BpmnTask(id = bpmnId, name = node.name.takeIf { it.isNotBlank() })

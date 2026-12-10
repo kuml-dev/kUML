@@ -114,6 +114,7 @@ public val UmlSerializersModule: SerializersModule =
             subclass(UmlArtifact::class, UmlArtifact.serializer())
             subclass(UmlStereotype::class, UmlStereotype.serializer())
             subclass(UmlActivityNode::class, UmlActivityNode.serializer())
+            subclass(UmlActivity::class, UmlActivity.serializer())
             subclass(UmlActivityEdge::class, UmlActivityEdge.serializer())
             subclass(UmlTimingLifeline::class, UmlTimingLifeline.serializer())
             subclass(UmlInteractionOverviewFrame::class, UmlInteractionOverviewFrame.serializer())
@@ -153,6 +154,7 @@ public val UmlSerializersModule: SerializersModule =
             subclass(UmlArtifact::class, UmlArtifact.serializer())
             subclass(UmlStereotype::class, UmlStereotype.serializer())
             subclass(UmlActivityNode::class, UmlActivityNode.serializer())
+            subclass(UmlActivity::class, UmlActivity.serializer())
             subclass(UmlTimingLifeline::class, UmlTimingLifeline.serializer())
             subclass(UmlInteractionOverviewFrame::class, UmlInteractionOverviewFrame.serializer())
         }

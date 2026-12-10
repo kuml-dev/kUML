@@ -223,6 +223,8 @@ public object KumlSvgRenderer {
         // which is always full-width and therefore always visually reachable.
         // UML-0004: label plan in drawn coordinates, set only when the canvas had to grow around the labels.
         var fittedLabelPlan: Map<String, Map<String, dev.kuml.layout.bridge.label.PlacedLabel>>? = null
+        // UML-0076: the activity frame, set only when the activity diagram holds an activity.
+        var activityFramePlan: dev.kuml.io.svg.uml.UmlActivityFrame.Plan? = null
         // UML-0003: template parameter boxes reach past the top and right edges of their class. The extra padding is
         // fixed before the labels are planned, so that planned and drawn coordinates agree.
         val templateNodeIds: List<NodeId> =
@@ -236,7 +238,14 @@ public object KumlSvgRenderer {
             if (diagram.type == DiagramType.PACKAGE) {
                 snapPackageEdgesToBodyBoundary(elementIndex = elementIndex, layoutResult = layoutResult)
             } else if (diagram.type == DiagramType.ACTIVITY) {
-                umlActivityWidenForGuardOverhang(layoutResult = layoutResult, elements = diagram.elements, padding = options.paddingPx)
+                val widened =
+                    umlActivityWidenForGuardOverhang(layoutResult = layoutResult, elements = diagram.elements, padding = options.paddingPx)
+                // UML-0076: frame and parameter nodes; `null` (no activity) leaves the layout untouched.
+                val frameFit =
+                    dev.kuml.io.svg.uml.UmlActivityFrame
+                        .fit(layout = widened, elements = diagram.elements, padding = options.paddingPx)
+                activityFramePlan = frameFit?.plan
+                frameFit?.layout ?: widened
             } else if (diagram.type == DiagramType.CLASS || diagram.type == DiagramType.OBJECT) {
                 // UML-0013: package frames are drawn here too, so a dependency between two packages
                 // has to end on the package body, not in the notch beside the folder tab.
@@ -436,6 +445,12 @@ public object KumlSvgRenderer {
         ) { nodesBuilder, edgesBuilder ->
             val padding = effectiveOptions.paddingPx
 
+            // UML-0076: the activity frame lies below everything else; it has no fill.
+            activityFramePlan?.let {
+                dev.kuml.io.svg.uml
+                    .renderUmlActivityFrame(builder = nodesBuilder, plan = it, padding = padding)
+            }
+
             // Groups FIRST — paint backgrounds before children so node boxes
             // appear on top of the group rectangle.
             //
@@ -532,6 +547,15 @@ public object KumlSvgRenderer {
                     val lookup: dev.kuml.io.svg.uml.OperationDetails = { op -> op.operationDetailLines(behaviorName) }
                     lookup
                 }
+            // UML-0076: the parameters of the activity, by ID, for the parameter nodes.
+            val activityParameters: Map<String, dev.kuml.uml.UmlParameter> =
+                diagram.elements
+                    .filterIsInstance<dev.kuml.uml.UmlActivity>()
+                    .firstOrNull()
+                    ?.parameters
+                    ?.take(dev.kuml.uml.UmlActivity.MAX_PARAMETERS)
+                    ?.associateBy { it.id }
+                    .orEmpty()
             // UML-0033: only object diagrams carry the option; slot types are shown by default.
             val showSlotTypes = (diagram.config as? ObjectDiagramConfig)?.showSlotTypes ?: true
             // UML-0007: slot values that refer to another instance are drawn with its name.
@@ -592,6 +616,7 @@ public object KumlSvgRenderer {
                             collaborations = collaborationsById,
                             inherited = inherited,
                             operationDetails = operationDetails,
+                            activityParameters = activityParameters,
                         )
                     }
                 }
@@ -7519,6 +7544,7 @@ public object KumlSvgRenderer {
                                     )
                                 dev.kuml.uml.UmlActivityNodeKind.ACTION,
                                 dev.kuml.uml.UmlActivityNodeKind.OBJECT,
+                                dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER,
                                 dev.kuml.uml.UmlActivityNodeKind.FORK,
                                 dev.kuml.uml.UmlActivityNodeKind.JOIN,
                                 ->

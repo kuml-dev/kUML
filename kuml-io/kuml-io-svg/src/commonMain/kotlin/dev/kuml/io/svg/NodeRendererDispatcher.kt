@@ -124,6 +124,7 @@ internal object NodeRendererDispatcher {
         collaborations: Map<String, UmlCollaboration> = emptyMap(),
         inherited: UmlInheritedMembers? = null,
         operationDetails: dev.kuml.io.svg.uml.OperationDetails = dev.kuml.io.svg.uml.NO_OPERATION_DETAILS,
+        activityParameters: Map<String, dev.kuml.uml.UmlParameter> = emptyMap(),
     ) {
         when (element) {
             is UmlClass ->
@@ -198,7 +199,16 @@ internal object NodeRendererDispatcher {
             is UmlNode -> renderUmlNode(element = element, layout = layout, theme = theme, builder = builder)
             is UmlArtifact -> renderUmlArtifact(element = element, layout = layout, theme = theme, builder = builder)
             is UmlStereotype -> renderUmlStereotype(element = element, layout = layout, theme = theme, builder = builder)
-            is UmlActivityNode -> renderUmlActivityNode(element = element, layout = layout, theme = theme, builder = builder)
+            // UML-0076: the activity is a frame drawn by the renderer after the layout, never a node.
+            is dev.kuml.uml.UmlActivity -> {}
+            is UmlActivityNode ->
+                renderUmlActivityNode(
+                    element = element,
+                    layout = layout,
+                    theme = theme,
+                    builder = builder,
+                    parameter = element.parameterId?.let { activityParameters[it] },
+                )
             is UmlTimingLifeline -> renderUmlTimingLifeline(element = element, layout = layout, theme = theme, builder = builder)
             is UmlLifeline -> renderUmlLifelineHead(element = element, layout = layout, theme = theme, builder = builder)
             is UmlInteractionOverviewFrame ->

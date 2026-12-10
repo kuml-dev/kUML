@@ -104,6 +104,34 @@ public enum class UmlActivityNodeKind {
 
     /** Object node (rectangle, datum flowing). */
     OBJECT,
+
+    /** Parameter node on the activity frame (UML-0076); needs `parameterId`. */
+    ACTIVITY_PARAMETER,
+}
+
+/**
+ * A UML activity as a frame with parameters (UML-0076). By design the frame is the activity: a diagram holds at most
+ * one. It is not a layout node; the renderer draws the frame around the other nodes. Parameter nodes
+ * ([UmlActivityNodeKind.ACTIVITY_PARAMETER]) refer to an entry of [parameters] through `parameterId`.
+ *
+ * Not drawn by the LaTeX, Kuiver, XMI and script renderers (documented limit). The SVG renderer draws at most
+ * [MAX_PARAMETERS] parameters; further ones are ignored silently.
+ */
+@Serializable
+data class UmlActivity(
+    override val id: String,
+    override val name: String,
+    override val visibility: Visibility = Visibility.PUBLIC,
+    override val stereotypes: List<String> = emptyList(),
+    override val metadata: Map<String, KumlMetaValue> = emptyMap(),
+    override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val parameters: List<UmlParameter> = emptyList(),
+) : UmlNamedElement,
+    Stereotypable {
+    companion object {
+        /** Upper bound of parameters that layout and renderer honour (DoS cap). */
+        const val MAX_PARAMETERS: Int = 32
+    }
 }
 
 /**
@@ -121,6 +149,8 @@ data class UmlActivityNode(
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val pins: List<UmlPin> = emptyList(),
+    /** Full [UmlParameter.id] of the activity parameter this node shows (kind [UmlActivityNodeKind.ACTIVITY_PARAMETER]). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val parameterId: String? = null,
 ) : UmlNamedElement,
     Stereotypable
 
@@ -153,17 +183,10 @@ data class UmlPin(
      * The label text of this pin: `name : Type [mult] {effect, stream}`. The exception flag has no text (it is a
      * triangle). Shared by the SVG renderer, the layout (text width) and the script renderer.
      */
-    fun labelText(): String =
-        buildString {
-            append(name)
-            if (!type.isNullOrBlank()) append(" : ").append(type)
-            if (!multiplicity.isNullOrBlank()) append(" [").append(multiplicity).append(']')
-            val flags = listOfNotNull(effect?.name?.lowercase(), if (isStream) "stream" else null)
-            if (flags.isNotEmpty()) append(" {").append(flags.joinToString(", ")).append('}')
-        }
+    fun labelText(): String = activityLabelText(name = name, type = type, multiplicity = multiplicity, effect = effect, isStream = isStream)
 
     /** [labelText] shortened to [MAX_LABEL_CHARS] characters; what is drawn and measured. */
-    fun displayLabel(): String = labelText().let { if (it.length > MAX_LABEL_CHARS) it.take(MAX_LABEL_CHARS - 1) + "…" else it }
+    fun displayLabel(): String = shortenActivityLabel(s = labelText())
 
     companion object {
         /** Upper bound of pins per action that validation accepts and layout honours (UML-0074). */
@@ -182,6 +205,41 @@ data class UmlPin(
         const val EDGE_PAD: Float = 13f
     }
 }
+
+/** Shared label format `name : Type [mult] {effect, stream}` of pins and activity parameters. */
+internal fun activityLabelText(
+    name: String,
+    type: String?,
+    multiplicity: String?,
+    effect: ParameterEffectKind?,
+    isStream: Boolean,
+): String =
+    buildString {
+        append(name)
+        if (!type.isNullOrBlank()) append(" : ").append(type)
+        if (!multiplicity.isNullOrBlank()) append(" [").append(multiplicity).append(']')
+        val flags = listOfNotNull(effect?.name?.lowercase(), if (isStream) "stream" else null)
+        if (flags.isNotEmpty()) append(" {").append(flags.joinToString(", ")).append('}')
+    }
+
+/** Shortens [s] to [max] characters, ending in an ellipsis. */
+internal fun shortenActivityLabel(
+    s: String,
+    max: Int = UmlPin.MAX_LABEL_CHARS,
+): String = if (s.length > max) s.take(max - 1) + "…" else s
+
+/** Label of an activity parameter: `name : Type [mult] {effect, stream}`; multiplicity only if not the default. */
+fun UmlParameter.activityLabelText(): String =
+    activityLabelText(
+        name = name,
+        type = type.name,
+        multiplicity = multiplicityLabel(multiplicity = multiplicity, explicit = false),
+        effect = effect,
+        isStream = isStream,
+    )
+
+/** [activityLabelText] shortened to [UmlPin.MAX_LABEL_CHARS] characters; what is drawn and measured. */
+fun UmlParameter.displayLabel(): String = shortenActivityLabel(s = activityLabelText())
 
 /**
  * A UML 2.x activity edge — control flow or object flow between two activity

@@ -17,6 +17,7 @@ import dev.kuml.layout.PortId
 import dev.kuml.layout.Size
 import dev.kuml.uml.GeneralizationSets
 import dev.kuml.uml.PseudostateKind
+import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlAssociation
@@ -43,6 +44,7 @@ import dev.kuml.uml.UmlState
 import dev.kuml.uml.UmlStateMachine
 import dev.kuml.uml.UmlUseCaseSubject
 import dev.kuml.uml.UmlVertex
+import dev.kuml.uml.displayLabel
 import dev.kuml.uml.labelLines
 
 /**
@@ -193,6 +195,16 @@ public object UmlLayoutBridge {
      * gezeichnet.
      */
     internal const val ASSOCIATION_CLASS_ANCHOR_SUFFIX: String = "#assocClassAnchor"
+
+    /** Label of a parameter node (UML-0076): the parameter's label, else the node name. */
+    private fun activityParameterLabel(
+        diagram: KumlDiagram,
+        node: UmlActivityNode,
+    ): String {
+        val activity = diagram.elements.firstOrNull { it is UmlActivity } as? UmlActivity
+        val parameter = activity?.parameters?.firstOrNull { it.id == node.parameterId }
+        return parameter?.displayLabel() ?: node.name
+    }
 
     /**
      * Übersetzt [diagram] in einen [LayoutGraph].
@@ -608,6 +620,9 @@ public object UmlLayoutBridge {
                         ),
                     )
                 }
+                is UmlActivity -> {
+                    // UML-0076: the activity is a frame; the renderer draws it after the layout. No layout node.
+                }
                 is UmlActivityNode -> {
                     // V2.0.46: per-kind intrinsic size for activity nodes.
                     //
@@ -671,6 +686,15 @@ public object UmlLayoutBridge {
                             UmlActivityNodeKind.ACTION,
                             UmlActivityNodeKind.OBJECT,
                             -> sizeProvider.sizeOf(elementId = element.id, elementKind = "UmlActivityNode")
+                            // UML-0076: parameter node; the renderer moves it onto the frame edge after the layout.
+                            UmlActivityNodeKind.ACTIVITY_PARAMETER ->
+                                Size(
+                                    width =
+                                        UmlContentSizeProvider.activityParameterWidth(
+                                            activityParameterLabel(diagram = diagram, node = element),
+                                        ),
+                                    height = UmlContentSizeProvider.ACTIVITY_PARAMETER_HEIGHT,
+                                )
                         }
                     nodes.add(
                         LayoutNode(

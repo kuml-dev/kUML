@@ -45,7 +45,9 @@ public object UmlActivityTokenFlowAdapter {
                     UmlActivityNodeKind.ACTION -> TokenFlowNode(id = n.id, kind = TokenNodeKind.ACTION, name = n.name, actionBody = n.name)
                     UmlActivityNodeKind.ACTIVITY_FINAL -> TokenFlowNode(id = n.id, kind = TokenNodeKind.TERMINATE_FINAL, name = n.name)
                     UmlActivityNodeKind.FLOW_FINAL -> TokenFlowNode(id = n.id, kind = TokenNodeKind.FLOW_FINAL, name = n.name)
-                    UmlActivityNodeKind.OBJECT -> TokenFlowNode(id = n.id, kind = TokenNodeKind.OBJECT_NODE, name = n.name)
+                    UmlActivityNodeKind.OBJECT,
+                    UmlActivityNodeKind.ACTIVITY_PARAMETER,
+                    -> TokenFlowNode(id = n.id, kind = TokenNodeKind.OBJECT_NODE, name = n.name)
                     UmlActivityNodeKind.DECISION ->
                         TokenFlowNode(
                             id = n.id,

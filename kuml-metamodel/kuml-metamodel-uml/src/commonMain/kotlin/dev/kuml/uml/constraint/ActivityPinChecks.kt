@@ -14,7 +14,8 @@ import dev.kuml.uml.UmlPinDirection
  * `DELETE` on an output pin), `E033` (a pin name is empty or repeated for one action and direction), `E034` (a pin ID
  * is repeated), `E035` (a pin is both a stream and an exception, as for parameters in `E006`), `E036` (an action has
  * more than [UmlPin.MAX_PER_ACTION] pins). UML-0075 adds `E037` (an edge names a pin its end node does not have) and
- * `E038` (an edge starts at an input pin or ends at an output pin). Messages name IDs only; names are shortened.
+ * `E038` (an edge starts at an input pin or ends at an output pin). UML-0076 adds `E039`-`E043` for activity parameters,
+ * see [ActivityParameterChecks]. Messages name IDs only; names are shortened.
  */
 object ActivityPinChecks {
     const val PIN_ON_NON_ACTION: String = "KUML-UML-E030"

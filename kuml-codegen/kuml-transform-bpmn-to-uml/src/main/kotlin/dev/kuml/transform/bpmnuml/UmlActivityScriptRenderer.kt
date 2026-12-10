@@ -17,7 +17,8 @@ import dev.kuml.uml.UmlPinDirection
  * [UmlActivityNodeKind.MERGE] → `merge()`,
  * [UmlActivityNodeKind.FORK] → `fork()`,
  * [UmlActivityNodeKind.JOIN] → `join()`,
- * [UmlActivityNodeKind.OBJECT] → `objectNode(name = "…")`.
+ * [UmlActivityNodeKind.OBJECT] → `objectNode(name = "…")`,
+ * [UmlActivityNodeKind.ACTIVITY_PARAMETER] → `objectNode(name = "…")` (UML-0076; the activity frame is not rendered).
  *
  * Lane membership (if recorded in node metadata under `"uml.partition"`) is
  * emitted as a Kotlin comment — the kUML UML Activity metamodel has no
@@ -72,7 +73,10 @@ internal object UmlActivityScriptRenderer {
                         } else {
                             actionWithPins(valName = valName, node = node)
                         }
-                    UmlActivityNodeKind.OBJECT -> """val $valName = objectNode(name = "${escapeString(node.name)}")"""
+                    // UML-0076: the activity frame and its parameters are not rendered; a parameter node becomes an object node.
+                    UmlActivityNodeKind.OBJECT,
+                    UmlActivityNodeKind.ACTIVITY_PARAMETER,
+                    -> """val $valName = objectNode(name = "${escapeString(node.name)}")"""
                 }
             sb.appendLine("    $decl")
         }

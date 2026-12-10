@@ -75,6 +75,11 @@ class UmlSerializersModuleTest :
                 UmlArtifact(id = "art", name = "art"),
                 UmlStereotype(id = "st2", name = "st2"),
                 UmlActivityNode(id = "an", name = "an", kind = UmlActivityNodeKind.ACTION),
+                UmlActivity(
+                    id = "act",
+                    name = "act",
+                    parameters = listOf(UmlParameter(id = "act.p", name = "p", type = UmlTypeRef(name = "String"))),
+                ),
                 UmlActivityEdge(id = "ae", sourceId = "a", targetId = "b", sourcePinId = "a.out", targetPinId = "b.in"),
                 UmlTimingLifeline(id = "tl", name = "tl"),
                 UmlInteractionOverviewFrame(id = "iof", name = "iof", kind = UmlInteractionFrameKind.INTERACTION_REF),

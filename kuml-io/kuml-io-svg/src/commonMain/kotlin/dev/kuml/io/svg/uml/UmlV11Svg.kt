@@ -12,10 +12,12 @@ import dev.kuml.uml.UmlArtifact
 import dev.kuml.uml.UmlInteractionFrameKind
 import dev.kuml.uml.UmlInteractionOverviewFrame
 import dev.kuml.uml.UmlNode
+import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.UmlStereotype
 import dev.kuml.uml.UmlTimingLifeline
+import dev.kuml.uml.displayLabel
 
 /**
  * V1.1 element renderers — kept compact and aligned with the V1 visual style.
@@ -119,6 +121,7 @@ internal fun renderUmlActivityNode(
     layout: NodeLayout,
     @Suppress("UNUSED_PARAMETER") theme: KumlTheme,
     builder: SvgBuilder,
+    parameter: UmlParameter? = null,
 ) {
     val x = layout.bounds.origin.x
     val y = layout.bounds.origin.y
@@ -129,6 +132,22 @@ internal fun renderUmlActivityNode(
         attrs = mapOf("id" to xmlEscapeAttr(element.id), "transform" to "translate(${fmt(x)},${fmt(y)})"),
     ) {
         when (element.kind) {
+            UmlActivityNodeKind.ACTIVITY_PARAMETER -> {
+                // UML-0076: a rectangle on the activity frame edge; the label is the parameter's `name : Type {..}`.
+                tag(name = "rect", attrs = mapOf("width" to fmt(w), "height" to fmt(h), "class" to "kuml-class kuml-activity-parameter"))
+                val shiftLabel = if (parameter?.isException == true) UML_PIN_EXCEPTION_ROOM / 2f else 0f
+                if (parameter?.isException == true) exceptionTriangle(tx = 10f, cy = h / 2f)
+                tag(
+                    name = "text",
+                    attrs =
+                        mapOf(
+                            "class" to "kuml-body kuml-activity-parameter-label",
+                            "x" to fmt(w / 2f + shiftLabel),
+                            "y" to fmt(h / 2f + 4f),
+                            "text-anchor" to "middle",
+                        ),
+                ) { text(parameter?.displayLabel() ?: element.name) }
+            }
             UmlActivityNodeKind.ACTION -> {
                 tag(
                     name = "rect",
@@ -216,6 +235,21 @@ private const val UML_PIN_LABEL_GAP: Float = 4f
 /** Width of the exception triangle next to an output pin, including its gap. */
 private const val UML_PIN_EXCEPTION_ROOM: Float = 12f
 
+/** The filled exception triangle (UML-0074 pins, UML-0076 parameter nodes), centred on [tx] and [cy]. */
+private fun SvgBuilder.exceptionTriangle(
+    tx: Float,
+    cy: Float,
+) {
+    tag(
+        name = "polygon",
+        attrs =
+            mapOf(
+                "points" to "${fmt(tx - 3f)},${fmt(cy + 3f)} ${fmt(tx + 3f)},${fmt(cy + 3f)} ${fmt(tx)},${fmt(cy - 3f)}",
+                "class" to "kuml-fork-bar kuml-uml-pin-exception",
+            ),
+    )
+}
+
 /**
  * Draws the pins of an action (UML-0074) inside the action group, so all coordinates are box-local: a square of
  * [UmlPin.SIZE] centred on the left edge for each input pin and on the right edge for each output pin, with the
@@ -250,15 +284,7 @@ private fun SvgBuilder.renderUmlActionPins(
             val inner = UmlPin.SIZE / 2f + UML_PIN_LABEL_GAP
             var labelX = if (isInput) cx + inner else cx - inner
             if (pin.isException && !isInput) {
-                val tx = labelX - 3f
-                tag(
-                    name = "polygon",
-                    attrs =
-                        mapOf(
-                            "points" to "${fmt(tx - 3f)},${fmt(cy + 3f)} ${fmt(tx + 3f)},${fmt(cy + 3f)} ${fmt(tx)},${fmt(cy - 3f)}",
-                            "class" to "kuml-fork-bar kuml-uml-pin-exception",
-                        ),
-                )
+                exceptionTriangle(tx = labelX - 3f, cy = cy)
                 labelX -= UML_PIN_EXCEPTION_ROOM
             }
             tag(

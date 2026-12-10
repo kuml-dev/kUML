@@ -7,6 +7,7 @@ import dev.kuml.core.model.ObjectDiagramConfig
 import dev.kuml.layout.LayoutDirection
 import dev.kuml.layout.Size
 import dev.kuml.uml.AppliedStereotype
+import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
@@ -200,6 +201,8 @@ public class UmlContentSizeProvider
                     is UmlArtifact -> out[e.id] = deploymentArtifactSize(e)
                     is UmlActor -> out[e.id] = actorSize(e)
                     is UmlUseCase -> out[e.id] = usecaseSize(e)
+                    // UML-0076: the activity is a frame drawn after layout, not a layout node.
+                    is UmlActivity -> {}
                     is UmlActivityNode ->
                         when (e.kind) {
                             UmlActivityNodeKind.ACTION, UmlActivityNodeKind.OBJECT -> out[e.id] = activityActionSize(e)
@@ -1164,6 +1167,22 @@ public class UmlContentSizeProvider
         ): Int = (text.length * charPx).toInt()
 
         public companion object {
+            /** Height of an activity parameter node (UML-0076). */
+            public const val ACTIVITY_PARAMETER_HEIGHT: Float = 28f
+
+            /** Smallest and largest width of an activity parameter node (UML-0076). */
+            public const val ACTIVITY_PARAMETER_MIN_WIDTH: Float = 72f
+            public const val ACTIVITY_PARAMETER_MAX_WIDTH: Float = 220f
+
+            /** Width of an activity parameter node for [label] (UML-0076): text plus padding, clamped. */
+            public fun activityParameterWidth(label: String): Float =
+                ((label.length * BODY_CHAR_PX) + ACTIVITY_PARAMETER_PADDING).coerceIn(
+                    ACTIVITY_PARAMETER_MIN_WIDTH,
+                    ACTIVITY_PARAMETER_MAX_WIDTH,
+                )
+
+            private const val ACTIVITY_PARAMETER_PADDING: Float = 16f
+
             // ── Defaults (match UmlLayoutBridge fallback) ─────────────────────────
             public const val DEFAULT_W: Float = 160f
 
