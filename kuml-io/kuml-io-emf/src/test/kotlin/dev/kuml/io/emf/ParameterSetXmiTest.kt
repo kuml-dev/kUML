@@ -91,12 +91,54 @@ class ParameterSetXmiTest :
             converter.warnings.filter { it.contains("ghost") } shouldHaveSize 1
         }
 
-        test("methods are not exported, they are reported and the import has none") {
+        test("methods travel as kuml:method comments in order, the behaviors are not exported") {
             val converter = UmlToEmfConverter()
-            val model = modelOf(UmlClass(id = "C", name = "C", operations = listOf(operation("run", emptyList(), listOf("sm")))))
+            val model = modelOf(UmlClass(id = "C", name = "C", operations = listOf(operation("run", emptyList(), listOf("sm", "act")))))
             converter.convert(model)
-            converter.warnings.single { it.contains("method") } shouldContain "behaviors are not exported"
-            roundTrip(model).second.single().methodIds shouldBe emptyList()
+            converter.warnings.single { it.contains("method") } shouldContain "the behaviors themselves are not exported"
+            val (xmi, operations) = roundTrip(model)
+            xmi shouldContain "kuml:method=sm"
+            operations.single().methodIds shouldContainExactly listOf("sm", "act")
+        }
+
+        test("zero and one method round-trip") {
+            val (_, none) = roundTrip(modelOf(UmlClass(id = "C", name = "C", operations = listOf(operation("a", emptyList())))))
+            none.single().methodIds shouldBe emptyList()
+            val (_, one) = roundTrip(modelOf(UmlClass(id = "C", name = "C", operations = listOf(operation("a", emptyList(), listOf("m"))))))
+            one.single().methodIds shouldContainExactly listOf("m")
+        }
+
+        test("foreign XMI without the comment has no methods, and the comment is not imported as a model comment") {
+            val (_, operations) = roundTrip(modelOf(UmlClass(id = "C", name = "C", operations = listOf(operation("a", emptyList())))))
+            operations.single().methodIds shouldBe emptyList()
+            val model = modelOf(UmlClass(id = "C", name = "C", operations = listOf(operation("a", emptyList(), listOf("m")))))
+            val file = File.createTempFile("kuml-wave35-", ".xmi")
+            file.deleteOnExit()
+            XmiExporter().export(model = model, outputFile = file)
+            val back = XmiImporter().import(file).root as KumlDiagram
+            back.elements.filterIsInstance<dev.kuml.uml.UmlComment>() shouldBe emptyList()
+        }
+
+        test("export, import, export is idempotent for methods and parameter sets") {
+            val set = UmlParameterSet(id = "a.set-s", name = "s", parameterIds = listOf("a.a"), conditions = listOf("a > 0"))
+            val model = modelOf(UmlClass(id = "C", name = "C", operations = listOf(operation("a", listOf(set), listOf("m1", "m2")))))
+            val file = File.createTempFile("kuml-wave35-", ".xmi")
+            file.deleteOnExit()
+            XmiExporter().export(model = model, outputFile = file)
+            val once = XmiImporter().import(file)
+            val second = File.createTempFile("kuml-wave35b-", ".xmi")
+            second.deleteOnExit()
+            XmiExporter().export(model = once, outputFile = second)
+            val twice = XmiImporter().import(second).root as KumlDiagram
+            val op =
+                twice.elements
+                    .filterIsInstance<UmlClass>()
+                    .single()
+                    .operations
+                    .single()
+            op.methodIds shouldContainExactly listOf("m1", "m2")
+            op.parameterSets.single().conditions shouldContainExactly listOf("a > 0")
+            second.readText().split("kuml:method=").size shouldBe 3
         }
 
         test("an operation without sets exports no parameter set") {

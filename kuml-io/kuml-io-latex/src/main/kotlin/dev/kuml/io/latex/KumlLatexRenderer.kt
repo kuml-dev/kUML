@@ -96,6 +96,7 @@ import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlRelationship
 import dev.kuml.uml.navigability
+import dev.kuml.uml.operationDetailLines
 
 /**
  * Renders a kUML diagram + layout result as a LaTeX/TikZ source string.
@@ -307,6 +308,15 @@ public object KumlLatexRenderer {
                     null
                 }
 
+            // UML-0050: parameter sets and methods under the operations; on unless the class diagram turns it off.
+            val operationDetails: (dev.kuml.uml.UmlOperation) -> List<String> =
+                if ((diagram.config as? ClassDiagramConfig)?.showOperationDetails == false) {
+                    { emptyList() }
+                } else {
+                    val behaviorName = dev.kuml.uml.behaviorNameResolver(diagram.elements)
+                    ({ op -> op.operationDetailLines(behaviorName) })
+                }
+
             for ((nodeId, nodeLayout) in layoutResult.nodes) {
                 val element = nodesById[nodeId.value] ?: continue
                 renderNode(
@@ -316,6 +326,7 @@ public object KumlLatexRenderer {
                     options = options,
                     showVisibility = showVisibility,
                     inherited = inherited,
+                    operationDetails = operationDetails,
                 )
             }
             for (note in extraNotes) {
@@ -536,6 +547,7 @@ public object KumlLatexRenderer {
         options: LatexRenderOptions,
         showVisibility: Boolean = true,
         inherited: UmlInheritedMembers? = null,
+        operationDetails: (dev.kuml.uml.UmlOperation) -> List<String> = { emptyList() },
     ) {
         when (element) {
             is Sysml2Definition ->
@@ -569,6 +581,7 @@ public object KumlLatexRenderer {
                     out = this,
                     showVisibility = showVisibility,
                     inherited = inherited,
+                    operationDetails = operationDetails,
                 )
             is dev.kuml.uml.UmlInstanceSpecification ->
                 UmlClassLatexRenderer.renderInstance(

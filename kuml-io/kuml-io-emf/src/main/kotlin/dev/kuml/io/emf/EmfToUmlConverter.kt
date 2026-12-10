@@ -760,6 +760,11 @@ public class EmfToUmlConverter {
             redefinedOperationIds = emfOp.redefinedOperations.filterNot { it.eIsProxy() }.map { featureIdOf(it) },
             templateParameters = convertTemplateParameters(emfOp),
             parameterSets = emfOp.ownedParameterSets.map { convertParameterSet(emfOp = emfOp, emfSet = it) },
+            methodIds =
+                emfOp.ownedComments
+                    .mapNotNull { comment -> comment.body?.takeIf { it.startsWith(METHOD_COMMENT_PREFIX) } }
+                    .map { it.removePrefix(METHOD_COMMENT_PREFIX).trim().take(MAX_TYPE_NAME) }
+                    .filter { it.isNotEmpty() },
         )
     }
 

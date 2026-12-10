@@ -44,11 +44,13 @@ import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.UmlUseCase
+import dev.kuml.uml.behaviorNameResolver
 import dev.kuml.uml.displayLine
 import dev.kuml.uml.hasRowParts
 import dev.kuml.uml.headerText
 import dev.kuml.uml.inheritedLine
 import dev.kuml.uml.multiplicityLabel
+import dev.kuml.uml.operationDetailLines
 import dev.kuml.uml.partLabel
 
 /**
@@ -104,6 +106,17 @@ public class UmlContentSizeProvider
          */
         private val inherited: UmlInheritedMembers? =
             if ((view.config as? ClassDiagramConfig)?.showInheritedMembers == true) UmlInheritedMembers.forRoots(view.elements) else null
+
+        /**
+         * UML-0050: `showOperationDetails`; the `{parameterSets: …}` / `{method: …}` lines under an operation.
+         * MUST be declared before [byId].
+         */
+        private val operationDetails: Boolean = (view.config as? ClassDiagramConfig)?.showOperationDetails ?: true
+        private val behaviorName: (String) -> String? = behaviorNameResolver(view.elements)
+
+        /** UML-0050: the detail lines of the own operations (inherited operations draw none). */
+        private fun detailLinesOf(operations: List<UmlOperation>): List<String> =
+            if (operationDetails) operations.flatMap { it.operationDetailLines(behaviorName) } else emptyList()
 
         /**
          * Anzahl ein-/ausgehender Relationship-Kanten pro Knoten-ID. Wird einmal
@@ -411,11 +424,14 @@ public class UmlContentSizeProvider
 
             val attrLines = attributes.map { it.toFormattedLine() } + inheritedAttributeLines(id)
             val opLines = operations.map { it.toFormattedLine() } + inheritedOperationLines(id)
+            val details = detailLinesOf(operations)
+            val detailH = UmlOperationDetailGeometry.height(details)
 
-            var w = boxWidth(nameLine = name, stereoLine = stereoLine, bodyLines = attrLines + opLines)
-            var h = boxHeight(hasStereo = stereoLine.isNotEmpty(), attrs = attrLines.size, ops = opLines.size)
+            var w = boxWidth(nameLine = name, stereoLine = stereoLine, bodyLines = attrLines + opLines, detailLines = details)
+            var h = boxHeight(hasStereo = stereoLine.isNotEmpty(), attrs = attrLines.size, ops = opLines.size, extra = detailH)
             if (parts.isNotEmpty()) {
-                val content = boxContentHeight(hasStereo = stereoLine.isNotEmpty(), attrs = attrLines.size, ops = opLines.size)
+                val content =
+                    boxContentHeight(hasStereo = stereoLine.isNotEmpty(), attrs = attrLines.size, ops = opLines.size, extra = detailH)
                 val stack: Float
                 if (partsInRow) {
                     // UML-0034: side by side; mirrors `partRowRects` in kuml-io-svg through the shared UmlPartsRowGeometry.
@@ -827,9 +843,11 @@ public class UmlContentSizeProvider
 
             val opLines = i.operations.map { it.toFormattedLine() } + inheritedOperationLines(i.id)
             val attrLines = i.attributes.map { it.toFormattedLine() } + inheritedAttributeLines(i.id)
+            val details = detailLinesOf(i.operations)
 
-            var w = boxWidth(nameLine = nameLine, stereoLine = stereoLine, bodyLines = attrLines + opLines)
-            var h = boxHeight(hasStereo = true, attrs = attrLines.size, ops = opLines.size)
+            var w = boxWidth(nameLine = nameLine, stereoLine = stereoLine, bodyLines = attrLines + opLines, detailLines = details)
+            var h =
+                boxHeight(hasStereo = true, attrs = attrLines.size, ops = opLines.size, extra = UmlOperationDetailGeometry.height(details))
             if (i.templateParameters.isNotEmpty()) {
                 val adjusted =
                     withTemplateBox(
@@ -861,13 +879,14 @@ public class UmlContentSizeProvider
 
             val attrLines = d.attributes.map { it.toFormattedLine() } + inheritedAttributeLines(d.id)
             val opLines = d.operations.map { it.toFormattedLine() } + inheritedOperationLines(d.id)
-            var w = boxWidth(nameLine = d.name, stereoLine = widestHeader, bodyLines = attrLines + opLines)
+            val details = detailLinesOf(d.operations)
+            var w = boxWidth(nameLine = d.name, stereoLine = widestHeader, bodyLines = attrLines + opLines, detailLines = details)
             var h =
                 boxHeight(
                     hasStereo = true,
                     attrs = attrLines.size,
                     ops = opLines.size,
-                    extra = if (stereoLabel != null) DATATYPE_STEREO_EXTRA_H else 0f,
+                    extra = (if (stereoLabel != null) DATATYPE_STEREO_EXTRA_H else 0f) + UmlOperationDetailGeometry.height(details),
                 )
             if (d.templateParameters.isNotEmpty()) {
                 val adjusted =
@@ -1085,11 +1104,13 @@ public class UmlContentSizeProvider
             nameLine: String,
             stereoLine: String,
             bodyLines: List<String>,
+            detailLines: List<String> = emptyList(),
         ): Float {
             val titleW = estimateLabelWidth(text = nameLine, charPx = TITLE_CHAR_PX)
             val stereoW = if (stereoLine.isEmpty()) 0 else estimateLabelWidth(text = stereoLine, charPx = STEREO_CHAR_PX)
             val bodyMax = bodyLines.maxOfOrNull { estimateLabelWidth(text = it, charPx = BODY_CHAR_PX) } ?: 0
-            val raw = maxOf(titleW, stereoW, bodyMax)
+            val detailMax = UmlOperationDetailGeometry.width(lines = detailLines, bodyCharPx = BODY_CHAR_PX)
+            val raw = maxOf(titleW, stereoW, bodyMax, detailMax)
             return maxOf(DEFAULT_W, raw.toFloat() + BOX_H_PADDING)
         }
 

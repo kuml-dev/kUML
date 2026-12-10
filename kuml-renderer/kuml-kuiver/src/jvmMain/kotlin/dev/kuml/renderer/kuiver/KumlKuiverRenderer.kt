@@ -13,6 +13,7 @@ import dev.kuml.layout.LayoutResult
 import dev.kuml.renderer.theme.KumlTheme
 import dev.kuml.renderer.theme.PlainTheme
 import dev.kuml.uml.UmlInheritedMembers
+import dev.kuml.uml.operationDetailLines
 
 /**
  * Renders a kUML diagram with a pre-computed [LayoutResult] using Compose Multiplatform
@@ -80,6 +81,15 @@ public object KumlKuiverRenderer {
                 null
             }
 
+        // UML-0050: parameter sets and methods under the operations; on unless the class diagram turns it off.
+        val operationDetails: (dev.kuml.uml.UmlOperation) -> List<String> =
+            if ((diagram.config as? ClassDiagramConfig)?.showOperationDetails == false) {
+                { emptyList() }
+            } else {
+                val behaviorName = dev.kuml.uml.behaviorNameResolver(diagram.elements)
+                ({ op -> op.operationDetailLines(behaviorName) })
+            }
+
         KuiverViewer(
             state = state,
             modifier = modifier,
@@ -91,7 +101,13 @@ public object KumlKuiverRenderer {
             nodeContent = { kuiverNode ->
                 val element = elementIndex[kuiverNode.id]
                 if (element != null) {
-                    NodeContentDispatcher.render(element = element, theme = theme, showVisibility = showVisibility, inherited = inherited)
+                    NodeContentDispatcher.render(
+                        element = element,
+                        theme = theme,
+                        showVisibility = showVisibility,
+                        inherited = inherited,
+                        operationDetails = operationDetails,
+                    )
                 } else {
                     GenericFallbackNode(
                         element =

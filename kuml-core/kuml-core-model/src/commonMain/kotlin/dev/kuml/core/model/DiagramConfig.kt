@@ -20,6 +20,9 @@ sealed interface DiagramConfig
  * @property showPackageNames Prefix classifier names with their owning package.
  * @property showInheritedMembers Also draw the members a classifier inherits through its generalizations, after its own
  *   and with a leading `^` (UML-0016). Private members are not inherited. Off by default; when off, output is unchanged.
+ * @property showOperationDetails Draw, under an operation, a line `{parameterSets: …}` and a line `{method: …}` when it
+ *   has parameter sets or methods (UML-0050). On by default; only operations that have them change; turn it off to
+ *   keep the boxes compact.
  */
 @Serializable
 data class ClassDiagramConfig(
@@ -31,6 +34,9 @@ data class ClassDiagramConfig(
     @OptIn(ExperimentalSerializationApi::class)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val showInheritedMembers: Boolean = false,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val showOperationDetails: Boolean = true,
 ) : DiagramConfig
 
 /** Which classifiers are included in the rendered output based on their visibility. */

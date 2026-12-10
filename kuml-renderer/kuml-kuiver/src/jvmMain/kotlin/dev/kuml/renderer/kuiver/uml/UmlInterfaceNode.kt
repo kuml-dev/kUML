@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.sp
 import dev.kuml.renderer.theme.KumlTheme
 import dev.kuml.uml.UmlInheritedMembers
 import dev.kuml.uml.UmlInterface
+import dev.kuml.uml.UmlOperation
 
 /**
  * Renders a [UmlInterface] as a three-section rectangle with a `«interface»` stereotype header.
@@ -26,6 +27,7 @@ internal fun UmlInterfaceNode(
     theme: KumlTheme,
     showVisibility: Boolean = true,
     inherited: UmlInheritedMembers? = null,
+    operationDetails: (UmlOperation) -> List<String> = { emptyList() },
 ) {
     val inheritedAttributes = inheritedAttributeTexts(inherited = inherited, id = element.id, showVisibility = showVisibility)
     val inheritedOperations = inheritedOperationTexts(inherited = inherited, id = element.id, showVisibility = showVisibility)
@@ -76,6 +78,7 @@ internal fun UmlInterfaceNode(
                 style = theme.typography.body,
                 color = theme.colors.foreground,
             )
+            OperationDetailTexts(lines = operationDetails(op), theme = theme)
         }
         inheritedOperations.forEach { line ->
             Text(text = line, style = theme.typography.body, color = theme.colors.foreground)

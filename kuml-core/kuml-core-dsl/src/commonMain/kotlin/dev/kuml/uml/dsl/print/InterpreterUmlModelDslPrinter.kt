@@ -126,6 +126,9 @@ import dev.kuml.uml.multiplicityLabel
  *   parses harmlessly and is silently dropped on read-back.
  * - **Constraint `kind` / `contextOperation`** — same story: still printed,
  *   silently ignored by `addConstraint` on read-back.
+ * - **Operation `parameterSet(...)` and `methodIds`** are printed and read back (UML-0050, wave 35). The
+ *   handle form `method = listOf(handle)` is not representable: the interpreter resolves handles only for
+ *   classifiers, and behaviors are not classifier handles, so the id form `methodIds = listOf("<id>")` is used.
  * - **Parameter `direction` / `defaultValue`** — still printed, silently
  *   ignored (the interpreter's `parameter(...)` handling only reads `name`
  *   and `type`).
@@ -199,6 +202,7 @@ public object InterpreterUmlModelDslPrinter {
 
         sb.appendLine("classDiagram(name = ${quote(diagram.name)}) {")
         if ((diagram.config as? ClassDiagramConfig)?.showInheritedMembers == true) sb.appendLine("    showInheritedMembers = true")
+        if ((diagram.config as? ClassDiagramConfig)?.showOperationDetails == false) sb.appendLine("    showOperationDetails = false")
 
         val enums = elements.filterIsInstance<UmlEnumeration>()
         val ifaces = elements.filterIsInstance<UmlInterface>()
@@ -560,7 +564,9 @@ public object InterpreterUmlModelDslPrinter {
                 o.isAbstract ||
                 o.isStatic ||
                 visArg != null ||
-                o.parameters.isNotEmpty()
+                o.parameters.isNotEmpty() ||
+                o.methodIds.isNotEmpty() ||
+                o.parameterSets.isNotEmpty()
         if (!hasBody) {
             sb.appendLine("$indent operation(name = ${quote(o.name)})")
         } else {
@@ -568,7 +574,13 @@ public object InterpreterUmlModelDslPrinter {
             visArg?.let { sb.appendLine("$indent    $it") }
             if (o.isStatic) sb.appendLine("$indent    isStatic = true")
             if (o.isAbstract) sb.appendLine("$indent    isAbstract = true")
+            if (o.methodIds.isNotEmpty()) {
+                sb.appendLine("$indent    methodIds = listOf(${o.methodIds.joinToString(", ") { quote(it) }})")
+            }
             o.parameters.forEach { printParameter(sb = sb, p = it, indent = "$indent   ") }
+            o.parameterSets.forEach {
+                UmlModelDslPrinter.printParameterSet(sb = sb, operation = o, set = it, indent = "$indent    ")
+            }
             o.returnType?.let { sb.appendLine("$indent    returns(typeName = ${quote(it.name)})") }
             sb.appendLine("$indent }")
         }

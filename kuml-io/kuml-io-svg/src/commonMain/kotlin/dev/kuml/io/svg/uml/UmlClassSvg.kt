@@ -57,6 +57,7 @@ private fun renderClassBox(
     templateParameters: List<UmlTemplateParameter> = emptyList(),
     partsInRow: Boolean = false,
     collaborationUseBand: List<UmlCollaborationUseGeometry.Item> = emptyList(),
+    operationDetails: OperationDetails = NO_OPERATION_DETAILS,
 ) {
     val x = layout.bounds.origin.x
     val y = layout.bounds.origin.y
@@ -195,6 +196,7 @@ private fun renderClassBox(
                 )
             }
             cy += 13f
+            cy = operationDetailLines(op = op, lines = operationDetails(op), x = bo.thinPx + 4f, cy = cy)
         }
 
         // UML-0016: inherited operations follow the own ones, each with a leading `^`.
@@ -252,6 +254,7 @@ internal fun renderUmlClass(
     internalConnectors: List<UmlConnector> = emptyList(),
     collaborations: Map<String, UmlCollaboration> = emptyMap(),
     inherited: UmlInheritedMembers? = null,
+    operationDetails: OperationDetails = NO_OPERATION_DETAILS,
 ) = renderClassBox(
     id = element.id,
     name = element.name,
@@ -265,6 +268,7 @@ internal fun renderUmlClass(
     showVisibility = showVisibility,
     inheritedAttributes = inherited?.attributesOf(element.id).orEmpty(),
     inheritedOperations = inherited?.operationsOf(element.id).orEmpty(),
+    operationDetails = operationDetails,
     parts = element.parts,
     internalConnectors = internalConnectors,
     templateParameters = element.templateParameters,
@@ -285,6 +289,7 @@ internal fun renderUmlClass(
     builder: SvgBuilder,
     showVisibility: Boolean = true,
     inherited: UmlInheritedMembers? = null,
+    operationDetails: OperationDetails = NO_OPERATION_DETAILS,
 ) = renderClassBox(
     id = element.id,
     name = element.name,
@@ -298,6 +303,7 @@ internal fun renderUmlClass(
     showVisibility = showVisibility,
     inheritedAttributes = inherited?.attributesOf(element.id).orEmpty(),
     inheritedOperations = inherited?.operationsOf(element.id).orEmpty(),
+    operationDetails = operationDetails,
     templateParameters = element.templateParameters,
 )
 

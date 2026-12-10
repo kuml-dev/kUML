@@ -164,6 +164,7 @@ public object UmlModelDslPrinter {
         }
         sb.appendLine("classDiagram(name = ${quote(diagram.name)}) {")
         if ((diagram.config as? ClassDiagramConfig)?.showInheritedMembers == true) sb.appendLine("    showInheritedMembers = true")
+        if ((diagram.config as? ClassDiagramConfig)?.showOperationDetails == false) sb.appendLine("    showOperationDetails = false")
 
         elements.filterIsInstance<UmlEnumeration>().forEach { e ->
             printEnum(sb = sb, e = e)
@@ -496,7 +497,7 @@ public object UmlModelDslPrinter {
         }
     }
 
-    private fun printParameterSet(
+    internal fun printParameterSet(
         sb: StringBuilder,
         operation: UmlOperation,
         set: dev.kuml.uml.UmlParameterSet,

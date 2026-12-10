@@ -910,7 +910,12 @@ public class UmlToEmfConverter {
         }
         convertParameterSets(op = op, emfOp = emfOp, emfParameters = emfParameters)
         if (op.methodIds.isNotEmpty()) {
-            warn("Operation '${op.id.take(MAX_WARN_ID)}' has method(s); behaviors are not exported, method left out")
+            // UML-0050: the ids travel as comments; the behaviors themselves are not exported.
+            op.methodIds.forEach { emfOp.createOwnedComment().body = "$METHOD_COMMENT_PREFIX$it" }
+            warn(
+                "Operation '${op.id.take(MAX_WARN_ID)}' has method(s); exported as kuml:method comment, " +
+                    "the behaviors themselves are not exported",
+            )
         }
     }
 
@@ -1567,6 +1572,9 @@ internal const val DEPLOYED_ON_COMMENT_PREFIX = "kuml:deployedOn="
 /** UML-0066: comment on an element whose visibility is unspecified; Eclipse UML2 cannot tell it from public. */
 internal const val VISIBILITY_COMMENT_PREFIX = "kuml:visibility="
 internal const val VISIBILITY_UNSPECIFIED = "unspecified"
+
+/** UML-0050: comment on an operation; the rest is the id of one behavior that implements it (one comment per method). */
+internal const val METHOD_COMMENT_PREFIX = "kuml:method="
 
 /** UML-0066: comment on the model that keeps the diagram name (the model name is the file name in the CLI). */
 internal const val DIAGRAM_NAME_COMMENT_PREFIX = "kuml:diagramName="

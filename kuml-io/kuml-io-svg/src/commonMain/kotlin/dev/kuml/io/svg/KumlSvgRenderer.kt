@@ -141,6 +141,7 @@ import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlStateMachine
 import dev.kuml.uml.UmlUseCaseSubject
 import dev.kuml.uml.multiplicityLabel
+import dev.kuml.uml.operationDetailLines
 import kotlin.math.abs
 
 /**
@@ -522,6 +523,15 @@ public object KumlSvgRenderer {
                 } else {
                     null
                 }
+            // UML-0050: parameter sets and methods under the operations; on unless the class diagram turns it off.
+            val operationDetails: dev.kuml.io.svg.uml.OperationDetails =
+                if ((diagram.config as? ClassDiagramConfig)?.showOperationDetails == false) {
+                    dev.kuml.io.svg.uml.NO_OPERATION_DETAILS
+                } else {
+                    val behaviorName = dev.kuml.uml.behaviorNameResolver(diagram.elements)
+                    val lookup: dev.kuml.io.svg.uml.OperationDetails = { op -> op.operationDetailLines(behaviorName) }
+                    lookup
+                }
             // UML-0033: only object diagrams carry the option; slot types are shown by default.
             val showSlotTypes = (diagram.config as? ObjectDiagramConfig)?.showSlotTypes ?: true
             // UML-0007: slot values that refer to another instance are drawn with its name.
@@ -568,6 +578,7 @@ public object KumlSvgRenderer {
                                 internalConnectors = connectors,
                                 collaborations = collaborationsById,
                                 inherited = inherited,
+                                operationDetails = operationDetails,
                             )
                     } else {
                         NodeRendererDispatcher.dispatch(
@@ -580,6 +591,7 @@ public object KumlSvgRenderer {
                             showSlotTypes = showSlotTypes,
                             collaborations = collaborationsById,
                             inherited = inherited,
+                            operationDetails = operationDetails,
                         )
                     }
                 }

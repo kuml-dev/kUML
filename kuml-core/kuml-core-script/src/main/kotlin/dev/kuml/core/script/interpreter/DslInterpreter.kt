@@ -192,12 +192,13 @@ internal object DslInterpreter {
             "showVisibility" -> builder.showVisibility = asBool(e = stmt.value, line = stmt.line)
             "showPackageNames" -> builder.showPackageNames = asBool(e = stmt.value, line = stmt.line)
             "showInheritedMembers" -> builder.showInheritedMembers = asBool(e = stmt.value, line = stmt.line)
+            "showOperationDetails" -> builder.showOperationDetails = asBool(e = stmt.value, line = stmt.line)
             "mergeEdges" -> builder.mergeEdges = asBool(e = stmt.value, line = stmt.line)
             else ->
                 throw DslInterpretException(
                     message =
                         "Unknown diagram property '${stmt.property}' — supported: showAttributes, showOperations, " +
-                            "showVisibility, showPackageNames, showInheritedMembers, mergeEdges",
+                            "showVisibility, showPackageNames, showInheritedMembers, showOperationDetails, mergeEdges",
                     line = stmt.line,
                 )
         }
@@ -656,6 +657,7 @@ internal object DslInterpreter {
                     "visibility" -> op.visibility = asVisibility(e = stmt.value, line = stmt.line)
                     "isAbstract" -> op.isAbstract = asBool(e = stmt.value, line = stmt.line)
                     "isStatic" -> op.isStatic = asBool(e = stmt.value, line = stmt.line)
+                    "methodIds" -> op.methodIds = asStringList(e = stmt.value, line = stmt.line)
                     else -> throw DslInterpretException(message = "Unknown operation property '${stmt.property}'", line = stmt.line)
                 }
             }
@@ -671,7 +673,20 @@ internal object DslInterpreter {
                         val tn = requireStringArg(call = call, named = "typeName", positionalIndex = 0)
                         op.returns(typeName = tn)
                     }
-                    else -> throw unknownBuilder(call = call, where = "an operation body (only 'parameter'/'returns' allowed)")
+                    "parameterSet" -> {
+                        val setName = requireStringArg(call = call, named = "name", positionalIndex = 0)
+                        val positional = call.args.filter { it.name == null }
+                        val names = positional.drop(1).map { asString(e = it.value, line = call.line) }
+                        val conditions =
+                            call.args.firstOrNull { it.name == "conditions" }?.let { asStringList(e = it.value, line = call.line) }
+                                ?: emptyList()
+                        op.parameterSet(name = setName, *names.toTypedArray(), conditions = conditions)
+                    }
+                    else ->
+                        throw unknownBuilder(
+                            call = call,
+                            where = "an operation body (only 'parameter'/'returns'/'parameterSet' allowed)",
+                        )
                 }
             }
             is DslValBinding ->
@@ -971,6 +986,20 @@ internal object DslInterpreter {
     ): String {
         val a = arg(call = call, named = named, positionalIndex = positionalIndex) ?: throw missingArg(call = call, named = named)
         return asString(e = a.value, line = call.line)
+    }
+
+    /** `listOf("a", "b")` with string literals only; anything else is an error with the line. */
+    private fun asStringList(
+        e: DslExpr,
+        line: Int,
+    ): List<String> {
+        val call =
+            e as? DslCall
+                ?: throw DslInterpretException(message = "Expected listOf(\"…\", …) of string literals", line = line)
+        if (call.name != "listOf" || call.body != null || call.args.any { it.name != null }) {
+            throw DslInterpretException(message = "Expected listOf(\"…\", …) of string literals", line = line)
+        }
+        return call.args.map { asString(e = it.value, line = line) }
     }
 
     private fun optStringArg(

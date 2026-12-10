@@ -148,8 +148,11 @@ classDiagram(name = "Domain") {
   listOf("Err")` are kept in the model and in XMI (except `redefines`) but not drawn. UML-0050/0048 (wave 31):
   `parameterSet("name", "p1", "p2", conditions = listOf("p1 > 0"))` groups parameters of the operation by name (a name
   no parameter carries is kept and reported by `E025`); `methodIds = listOf("sm")` or `method = listOf(handle)` links
-  the operation to the state machines or interactions that implement it. Neither is drawn. Parameter sets are written
-  to XMI (`ownedParameterSet`), methods are not (see the XMI page).
+  the operation to the state machines or interactions that implement it. Both are drawn under the operation (UML-0050,
+  wave 35): `{parameterSets: byOrder(order) | byCoupon(coupon, region)}` (at most eight sets, then `| ... (+n)`, no
+  conditions) and `{method: OrderLifecycle, CheckoutFlow}` (the name of a behavior in the diagram, else its id), indented,
+  muted and smaller. The diagram option `showOperationDetails = false` turns the lines off. Parameter sets are written to
+  XMI (`ownedParameterSet`), the ids of methods as `kuml:method=<id>` comments (see the XMI page).
 
 | `parameter(name, type)`
 | Inside an `operation` block. Set `direction` (`In`, `Out`, `InOut`) if needed. UML-0050 (partly): `multiplicity`
@@ -582,10 +585,11 @@ These rules are errors (`kuml validate` exit code 1):
 and methods other than state machines and interactions (there is no activity container);
 `isOrdered`/`isUnique` are not a `Multiplicity` field and not available at association ends; `subsets` and
 `redefines` are names without resolution; `effect`, `isException` and `isStream` are not drawn at activity pins; the
-parameter direction is not drawn in the operation line; parameter sets and methods are not drawn either. The script
-interpreter knows the attribute flags
+parameter direction is not drawn in the operation line. The script interpreter knows the attribute flags
 (`isDerivedUnion`, `isID`, `isOrdered`, `isUnique`, `isLeaf`) and the class properties `isFinalSpecialization` and
-`isLeaf`, but not `subsets` and not the operation and parameter options (this includes `parameterSet` and `methodIds`).
+`isLeaf`, and in an operation `parameterSet(...)` and `methodIds = listOf("id")` (not the handle form `method = ...`),
+but not `subsets` and not the other operation and parameter options (`isLeaf`, `isQuery`, `redefines`, parameter
+`direction` and `defaultValue`).
 
 === Substitution
 

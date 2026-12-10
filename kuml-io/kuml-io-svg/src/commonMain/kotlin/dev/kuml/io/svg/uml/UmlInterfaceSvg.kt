@@ -27,6 +27,7 @@ internal fun renderUmlInterface(
     showVisibility: Boolean = true,
     inherited: UmlInheritedMembers? = null,
     collaborations: Map<String, UmlCollaboration> = emptyMap(),
+    operationDetails: OperationDetails = NO_OPERATION_DETAILS,
 ) {
     val x = layout.bounds.origin.x
     val y = layout.bounds.origin.y
@@ -156,6 +157,7 @@ internal fun renderUmlInterface(
                 )
             }
             cy += 13f
+            cy = operationDetailLines(op = op, lines = operationDetails(op), x = 8f, cy = cy)
         }
         // UML-0016: inherited operations follow the own ones, each with a leading `^`.
         for (inheritedOperation in inheritedOperations) {

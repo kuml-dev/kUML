@@ -71,9 +71,9 @@ data class UmlProperty(
  * @property redefinedOperations Names of the inherited operations this one redefines; free text, not resolved.
  *   Shown as `redefines x`.
  * @property concurrency Call concurrency kind; not drawn.
- * @property parameterSets Groups of parameters that are used together (UML-0050); not drawn.
+ * @property parameterSets Groups of parameters that are used together (UML-0050); drawn as `{parameterSets: …}` under the operation.
  * @property methodIds IDs of the behaviors (state machines or interactions) that implement the operation
- *   (UML-0048); not drawn. Checked by validation.
+ *   (UML-0048); drawn as `{method: …}` under the operation (UML-0050). Checked by validation.
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
@@ -104,7 +104,7 @@ data class UmlOperation(
     Stereotypable
 
 /**
- * A set of parameters of one [UmlOperation] that are used together (UML-0050). Not drawn.
+ * A set of parameters of one [UmlOperation] that are used together (UML-0050). Drawn by the operation that owns it, see [operationDetailLines].
  *
  * @property parameterIds IDs of the parameters of the owning operation that belong to the set.
  * @property conditions Conditions on the set as free text (OCL or natural language); never evaluated.
@@ -293,6 +293,43 @@ fun UmlOperation.displayLine(
         val modifiers = listOfNotNull("query".takeIf { isQuery }) + redefinedOperations.map { "redefines $it" }
         if (modifiers.isNotEmpty()) modifiers.joinTo(this, separator = ", ", prefix = " {", postfix = "}")
     }
+
+/** The most parameter sets [operationDetailLines] lists before it cuts the line with `… (+n)`. */
+const val MAX_DETAIL_PARAMETER_SETS: Int = 8
+
+/**
+ * The extra lines a class box shows under an operation (UML-0050): `{parameterSets: a(x, y) | b(z)}` when the
+ * operation has parameter sets, then `{method: A, B}` when behaviors implement it. Plain text; the renderer picks the
+ * look. Parameter names come from [UmlOperation.parameters] (the id when no parameter carries it); conditions are
+ * not shown. At most [MAX_DETAIL_PARAMETER_SETS] sets are listed, the rest is `… (+n)`; methods are never cut.
+ *
+ * @param behaviorName Resolves a behavior id to its name; `null` keeps the id.
+ */
+fun UmlOperation.operationDetailLines(behaviorName: (String) -> String? = { null }): List<String> {
+    val lines = mutableListOf<String>()
+    if (parameterSets.isNotEmpty()) {
+        val nameOf = parameters.associate { it.id to it.name }
+        val shown =
+            parameterSets.take(MAX_DETAIL_PARAMETER_SETS).joinToString(" | ") { set ->
+                set.name + set.parameterIds.joinToString(", ", prefix = "(", postfix = ")") { nameOf[it] ?: it }
+            }
+        val rest = parameterSets.size - MAX_DETAIL_PARAMETER_SETS
+        lines += "{parameterSets: $shown${if (rest > 0) " | … (+$rest)" else ""}}"
+    }
+    if (methodIds.isNotEmpty()) {
+        lines += "{method: ${methodIds.joinToString(", ") { behaviorName(it)?.takeIf(String::isNotBlank) ?: it }}}"
+    }
+    return lines
+}
+
+/**
+ * Resolves the id of a behavior to its name from [elements] (the elements of a diagram, one level deep), for
+ * [operationDetailLines]. An id nothing carries resolves to `null`, so the caller keeps the id.
+ */
+fun behaviorNameResolver(elements: Iterable<Any>): (String) -> String? {
+    val names = elements.filterIsInstance<UmlNamedElement>().filter { it.name.isNotBlank() }.associate { it.id to it.name }
+    return { id -> names[id] }
+}
 
 /** The display form of a parameter: `name[: Type][ [mult]][ = default][ {ordered, nonunique, stream, exception}]`. */
 fun UmlParameter.displayLine(): String =

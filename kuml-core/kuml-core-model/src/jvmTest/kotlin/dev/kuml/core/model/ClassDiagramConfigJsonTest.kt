@@ -30,3 +30,25 @@ class ClassDiagramConfigJsonTest :
             Json.decodeFromString(serializer, text) shouldBe config
         }
     })
+
+/** UML-0050: `showOperationDetails` is a backward compatible JSON field, on by default. */
+class ClassDiagramConfigOperationDetailsJsonTest :
+    FunSpec({
+        val serializer = ClassDiagramConfig.serializer()
+
+        test("old JSON without the field reads as true") {
+            val old = """{"showAttributes":true,"showOperations":true,"showVisibility":true}"""
+            Json.decodeFromString(serializer, old).showOperationDetails shouldBe true
+        }
+
+        test("true is not written, even with encodeDefaults") {
+            Json { encodeDefaults = true }.encodeToString(serializer, ClassDiagramConfig()) shouldNotContain "showOperationDetails"
+        }
+
+        test("false is written and round-trips") {
+            val config = ClassDiagramConfig(showOperationDetails = false)
+            val text = Json.encodeToString(serializer, config)
+            text shouldContain "\"showOperationDetails\":false"
+            Json.decodeFromString(serializer, text) shouldBe config
+        }
+    })

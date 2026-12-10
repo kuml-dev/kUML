@@ -138,7 +138,7 @@ class OperationBuilder internal constructor(
     /** Call concurrency; not drawn. */
     var concurrency: CallConcurrencyKind = CallConcurrencyKind.SEQUENTIAL
 
-    /** IDs of the behaviors that implement the operation (UML-0048); not drawn; checked by validation. */
+    /** IDs of the behaviors that implement the operation (UML-0048); drawn as `{method: …}` under the operation (UML-0050); checked by validation. */
     var methodIds: List<String> = emptyList()
 
     /** The behaviors (state machines or interactions) that implement the operation, as handles; adds to [methodIds]. */
@@ -148,7 +148,7 @@ class OperationBuilder internal constructor(
 
     /**
      * Declares a parameter set (UML-0050), naming its parameters. A name that no parameter of the operation carries
-     * is kept as given, so validation reports it instead of the DSL failing. Not drawn.
+     * is kept as given, so validation reports it instead of the DSL failing. Drawn as `{parameterSets: …}` under the operation.
      */
     fun parameterSet(
         name: String,

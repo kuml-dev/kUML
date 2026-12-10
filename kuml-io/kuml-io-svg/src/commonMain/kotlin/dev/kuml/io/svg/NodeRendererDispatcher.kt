@@ -123,6 +123,7 @@ internal object NodeRendererDispatcher {
         showSlotTypes: Boolean = true,
         collaborations: Map<String, UmlCollaboration> = emptyMap(),
         inherited: UmlInheritedMembers? = null,
+        operationDetails: dev.kuml.io.svg.uml.OperationDetails = dev.kuml.io.svg.uml.NO_OPERATION_DETAILS,
     ) {
         when (element) {
             is UmlClass ->
@@ -134,6 +135,7 @@ internal object NodeRendererDispatcher {
                     showVisibility = showVisibility,
                     collaborations = collaborations,
                     inherited = inherited,
+                    operationDetails = operationDetails,
                 )
             is UmlAssociationClass ->
                 renderUmlClass(
@@ -143,6 +145,7 @@ internal object NodeRendererDispatcher {
                     builder = builder,
                     showVisibility = showVisibility,
                     inherited = inherited,
+                    operationDetails = operationDetails,
                 )
             is UmlComment -> renderUmlComment(element = element, layout = layout, theme = theme, builder = builder)
             is UmlDataType ->
@@ -153,6 +156,7 @@ internal object NodeRendererDispatcher {
                     builder = builder,
                     showVisibility = showVisibility,
                     inherited = inherited,
+                    operationDetails = operationDetails,
                 )
             is UmlInterface ->
                 renderUmlInterface(
@@ -163,6 +167,7 @@ internal object NodeRendererDispatcher {
                     showVisibility = showVisibility,
                     collaborations = collaborations,
                     inherited = inherited,
+                    operationDetails = operationDetails,
                 )
             is UmlEnumeration -> renderUmlEnum(element = element, layout = layout, theme = theme, builder = builder)
             is UmlComponent ->

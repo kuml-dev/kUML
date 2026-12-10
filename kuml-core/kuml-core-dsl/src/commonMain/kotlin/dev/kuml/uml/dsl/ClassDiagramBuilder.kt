@@ -48,6 +48,9 @@ class ClassDiagramBuilder(
     /** Also draw inherited members with a leading `^` (UML-0016); off by default. */
     var showInheritedMembers: Boolean = false
 
+    /** Draw the parameter sets and methods of an operation under its signature (UML-0050); on by default. */
+    var showOperationDetails: Boolean = true
+
     // ── Layout ────────────────────────────────────────────────────────────────
 
     /**
@@ -198,6 +201,7 @@ class ClassDiagramBuilder(
                     visibilityFilter = visibilityFilter,
                     showPackageNames = showPackageNames,
                     showInheritedMembers = showInheritedMembers,
+                    showOperationDetails = showOperationDetails,
                 ),
         )
     }

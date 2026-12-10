@@ -144,8 +144,10 @@ diagram name is kept in a `kuml:diagramName=<name>` comment on the model (not wr
   another tool shows it only as an ordinary comment; the diagram id stays the model name. A property imports only its first
   redefinition (kUML has one `redefinedProperty`); further ones are dropped.
 * A parameter set becomes an `ownedParameterSet` of the operation with its parameters and its conditions (as
-  `OpaqueExpression` bodies) and comes back with the same parameters. `Operation.method` is not exported, because the export
-  writes no state machines, interactions or activities: the export reports a warning and the import returns no method.
+  `OpaqueExpression` bodies) and comes back with the same parameters. The ids of an operation's methods are exported as one
+  `kuml:method=<id>` comment per method (in order) and read back; the behaviors themselves (`ownedBehavior`,
+  `specification`) are not exported, because the export writes no state machines, interactions or activities, so the
+  export still reports a warning and another tool sees only the comments.
 
 === Library API
 

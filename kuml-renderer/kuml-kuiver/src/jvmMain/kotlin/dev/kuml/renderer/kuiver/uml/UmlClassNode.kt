@@ -34,6 +34,7 @@ internal fun UmlClassNode(
     theme: KumlTheme,
     showVisibility: Boolean = true,
     inherited: UmlInheritedMembers? = null,
+    operationDetails: (UmlOperation) -> List<String> = { emptyList() },
 ) {
     val inheritedAttributes = inheritedAttributeTexts(inherited = inherited, id = element.id, showVisibility = showVisibility)
     val inheritedOperations = inheritedOperationTexts(inherited = inherited, id = element.id, showVisibility = showVisibility)
@@ -96,10 +97,27 @@ internal fun UmlClassNode(
                     },
                 color = theme.colors.foreground,
             )
+            OperationDetailTexts(lines = operationDetails(op), theme = theme)
         }
         inheritedOperations.forEach { line ->
             Text(text = line, style = theme.typography.body, color = theme.colors.foreground)
         }
+    }
+}
+
+/** UML-0050: the `{parameterSets: …}` / `{method: …}` lines under an operation, indented and muted. */
+@Composable
+internal fun OperationDetailTexts(
+    lines: List<String>,
+    theme: KumlTheme,
+) {
+    lines.forEach { line ->
+        Text(
+            text = line,
+            style = theme.typography.small,
+            color = theme.colors.muted,
+            modifier = Modifier.padding(start = 16.dp),
+        )
     }
 }
 

@@ -2,12 +2,14 @@ package dev.kuml.io.latex.uml
 
 import dev.kuml.io.latex.LatexRenderOptions
 import dev.kuml.io.latex.escapeLatex
+import dev.kuml.io.latex.escapeNoteText
 import dev.kuml.io.latex.fmtCoord
 import dev.kuml.io.latex.stripControl
 import dev.kuml.io.latex.tikzId
 import dev.kuml.layout.NodeId
 import dev.kuml.layout.NodeLayout
 import dev.kuml.layout.bridge.UmlContentSizeProvider
+import dev.kuml.layout.bridge.UmlOperationDetailGeometry
 import dev.kuml.layout.bridge.UmlTemplateGeometry
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlClassifier
@@ -16,6 +18,7 @@ import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlInheritedMembers
 import dev.kuml.uml.UmlInstanceSpecification
 import dev.kuml.uml.UmlInterface
+import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPart
 import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.displayLine
@@ -49,6 +52,7 @@ internal object UmlClassLatexRenderer {
         out: StringBuilder,
         showVisibility: Boolean = true,
         inherited: UmlInheritedMembers? = null,
+        operationDetails: (UmlOperation) -> List<String> = { emptyList() },
     ) {
         when (classifier) {
             is UmlClass ->
@@ -60,6 +64,7 @@ internal object UmlClassLatexRenderer {
                     out = out,
                     showVisibility = showVisibility,
                     inherited = inherited,
+                    operationDetails = operationDetails,
                 )
             is UmlDataType ->
                 renderDataType(
@@ -70,6 +75,7 @@ internal object UmlClassLatexRenderer {
                     out = out,
                     showVisibility = showVisibility,
                     inherited = inherited,
+                    operationDetails = operationDetails,
                 )
             is UmlInterface ->
                 renderInterface(
@@ -80,6 +86,7 @@ internal object UmlClassLatexRenderer {
                     out = out,
                     showVisibility = showVisibility,
                     inherited = inherited,
+                    operationDetails = operationDetails,
                 )
             is UmlEnumeration -> renderEnum(enum = classifier, nodeId = nodeId, layout = layout, options = options, out = out)
             else -> renderFallback(nodeId = nodeId, layout = layout, options = options, out = out, label = classifier.name)
@@ -149,6 +156,31 @@ internal object UmlClassLatexRenderer {
         showVisibility: Boolean,
     ): List<String> = inherited?.operationsOf(id).orEmpty().map { inheritedLine(it.operation.displayLine(showVisibility = showVisibility)) }
 
+    /** The operation compartment: the signatures, the UML-0050 detail lines under them, then the inherited lines. */
+    private class OperationLines(
+        val lines: List<String>,
+        val detailIndexes: Set<Int>,
+    )
+
+    private fun operationLines(
+        operations: List<UmlOperation>,
+        showVisibility: Boolean,
+        operationDetails: (UmlOperation) -> List<String>,
+        inheritedLines: List<String>,
+    ): OperationLines {
+        val lines = mutableListOf<String>()
+        val details = mutableSetOf<Int>()
+        for (op in operations) {
+            lines += op.displayLine(showVisibility = showVisibility)
+            for (detail in operationDetails(op)) {
+                details += lines.size
+                lines += detail
+            }
+        }
+        lines += inheritedLines
+        return OperationLines(lines = lines, detailIndexes = details)
+    }
+
     private fun renderClass(
         cls: UmlClass,
         nodeId: NodeId,
@@ -157,13 +189,19 @@ internal object UmlClassLatexRenderer {
         out: StringBuilder,
         showVisibility: Boolean,
         inherited: UmlInheritedMembers?,
+        operationDetails: (UmlOperation) -> List<String>,
     ) {
         val attrLines =
             cls.attributes.map { it.displayLine(showVisibility = showVisibility) } +
                 inheritedAttributeLines(inherited = inherited, id = cls.id, showVisibility = showVisibility)
-        val opLines =
-            cls.operations.map { it.displayLine(showVisibility = showVisibility) } +
-                inheritedOperationLines(inherited = inherited, id = cls.id, showVisibility = showVisibility)
+        val ops =
+            operationLines(
+                operations = cls.operations,
+                showVisibility = showVisibility,
+                operationDetails = operationDetails,
+                inheritedLines = inheritedOperationLines(inherited = inherited, id = cls.id, showVisibility = showVisibility),
+            )
+        val opLines = ops.lines
         val hasAttrs = attrLines.isNotEmpty()
         val hasOps = opLines.isNotEmpty()
         renderCompartmented(
@@ -176,6 +214,7 @@ internal object UmlClassLatexRenderer {
             headerIsAbstract = cls.isAbstract,
             attributes = attrLines,
             operations = opLines,
+            operationDetailIndexes = ops.detailIndexes,
             showAttributesCompartment = hasAttrs,
             showOperationsCompartment = hasOps,
             parts = cls.parts,
@@ -208,13 +247,19 @@ internal object UmlClassLatexRenderer {
         out: StringBuilder,
         showVisibility: Boolean,
         inherited: UmlInheritedMembers?,
+        operationDetails: (UmlOperation) -> List<String>,
     ) {
         val dataTypeAttrs =
             dataType.attributes.map { it.displayLine(showVisibility = showVisibility) } +
                 inheritedAttributeLines(inherited = inherited, id = dataType.id, showVisibility = showVisibility)
-        val dataTypeOps =
-            dataType.operations.map { it.displayLine(showVisibility = showVisibility) } +
-                inheritedOperationLines(inherited = inherited, id = dataType.id, showVisibility = showVisibility)
+        val dataTypeOpLines =
+            operationLines(
+                operations = dataType.operations,
+                showVisibility = showVisibility,
+                operationDetails = operationDetails,
+                inheritedLines = inheritedOperationLines(inherited = inherited, id = dataType.id, showVisibility = showVisibility),
+            )
+        val dataTypeOps = dataTypeOpLines.lines
         renderCompartmented(
             nodeId = nodeId,
             layout = layout,
@@ -225,6 +270,7 @@ internal object UmlClassLatexRenderer {
             headerIsAbstract = dataType.isAbstract,
             attributes = dataTypeAttrs,
             operations = dataTypeOps,
+            operationDetailIndexes = dataTypeOpLines.detailIndexes,
             showAttributesCompartment = dataTypeAttrs.isNotEmpty(),
             showOperationsCompartment = dataTypeOps.isNotEmpty(),
         )
@@ -241,13 +287,19 @@ internal object UmlClassLatexRenderer {
         out: StringBuilder,
         showVisibility: Boolean,
         inherited: UmlInheritedMembers?,
+        operationDetails: (UmlOperation) -> List<String>,
     ) {
         val ifaceAttrs =
             iface.attributes.map { it.displayLine(showVisibility = showVisibility) } +
                 inheritedAttributeLines(inherited = inherited, id = iface.id, showVisibility = showVisibility)
-        val ifaceOps =
-            iface.operations.map { it.displayLine(showVisibility = showVisibility) } +
-                inheritedOperationLines(inherited = inherited, id = iface.id, showVisibility = showVisibility)
+        val ifaceOpLines =
+            operationLines(
+                operations = iface.operations,
+                showVisibility = showVisibility,
+                operationDetails = operationDetails,
+                inheritedLines = inheritedOperationLines(inherited = inherited, id = iface.id, showVisibility = showVisibility),
+            )
+        val ifaceOps = ifaceOpLines.lines
         renderCompartmented(
             nodeId = nodeId,
             layout = layout,
@@ -258,6 +310,7 @@ internal object UmlClassLatexRenderer {
             headerIsAbstract = iface.isAbstract,
             attributes = ifaceAttrs,
             operations = ifaceOps,
+            operationDetailIndexes = ifaceOpLines.detailIndexes,
             showAttributesCompartment = ifaceAttrs.isNotEmpty(),
             showOperationsCompartment = ifaceOps.isNotEmpty(),
         )
@@ -310,6 +363,7 @@ internal object UmlClassLatexRenderer {
         showAttributesCompartment: Boolean,
         showOperationsCompartment: Boolean,
         parts: List<UmlPart> = emptyList(),
+        operationDetailIndexes: Set<Int> = emptySet(),
     ) {
         val (x, y) = topLeft(layout)
         val w = layout.bounds.size.width
@@ -367,7 +421,16 @@ internal object UmlClassLatexRenderer {
         if (showOperationsCompartment) {
             appendDivider(out = out, options = options, x = x, y = cursorY, w = w)
             val ch = heights[heightIdx]
-            appendCompartmentText(out = out, options = options, x = x, yTop = cursorY, w = w, h = ch, lines = operations)
+            appendCompartmentText(
+                out = out,
+                options = options,
+                x = x,
+                yTop = cursorY,
+                w = w,
+                h = ch,
+                lines = operations,
+                detailIndexes = operationDetailIndexes,
+            )
         }
         if (parts.isNotEmpty()) {
             appendParts(out = out, options = options, x = x, yDivider = y + h - partsH, w = w, parts = parts)
@@ -434,12 +497,22 @@ internal object UmlClassLatexRenderer {
         w: Float,
         h: Float,
         lines: List<String>,
+        detailIndexes: Set<Int> = emptySet(),
     ) {
         if (lines.isEmpty()) return
         // Stack lines top-to-bottom with vertical centring inside the band.
         val lineHeight = h / (lines.size + 1).coerceAtLeast(2)
         for ((i, line) in lines.withIndex()) {
             val ly = yTop + lineHeight * (i + 1)
+            if (i in detailIndexes) {
+                // UML-0050: indented, smaller and muted; `{`, `}` and `|` of the text are escaped.
+                out.appendLine(
+                    "${options.indent}\\node[kuml-feature, anchor=west, font=\\sffamily\\scriptsize, text=black!60] at " +
+                        "(${fmtCoord(x + INNER_PAD + UmlOperationDetailGeometry.INDENT)}pt, ${fmtCoord(-ly)}pt) " +
+                        "{${escapeNoteText(line).replace("|", "\\textbar{}")}};",
+                )
+                continue
+            }
             out.appendLine(
                 "${options.indent}\\node[kuml-feature, anchor=west] at " +
                     "(${fmtCoord(x + INNER_PAD)}pt, ${fmtCoord(-ly)}pt) {${escapeLatex(line)}};",

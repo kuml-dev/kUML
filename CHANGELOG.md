@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 35: parameter sets and methods drawn (UML-0050)
+
+- Feature: an operation with parameter sets or methods gets up to two lines under its signature, indented, smaller and muted: `{parameterSets: byOrder(order) | byCoupon(coupon, region)}` (model order, at most eight sets and then `| ... (+n)`, conditions are not shown) and `{method: OrderLifecycle, CheckoutFlow}` (the name of a behavior found in the diagram, else its id; never cut). Drawn in the class, interface and data type box by SVG, LaTeX (`\scriptsize`, muted, braces and bars escaped) and the Kuiver desktop renderer; inherited operations (wave 34) draw no such lines. The size estimation measures the lines with the same helper (`operationDetailLines`, `kuml-metamodel-uml`), so the box grows in height and, for a long line, in width.
+- New diagram option `showOperationDetails` (default on; `showOperationDetails = false` in the DSL and the script interpreter, written by both DSL printers): switched off, the output equals that of an operation without sets and methods. JSON: old files read as `true`, `true` is not written. Only operations that have sets or methods change.
+- XMI: the ids of an operation's methods are exported as `kuml:method=<id>` comments (one per method, in order) and read back; they are not imported as model comments, and export, import, export is idempotent. Parameter sets with their conditions already round-tripped.
+- Script interpreter: `parameterSet("name", "p1", "p2", conditions = listOf("..."))` and `methodIds = listOf("id")` in an `operation { }`; the interpreter DSL printer writes both, sharing the line format with the compiler printer. The wave 31 statements "not drawn", "not exported to XMI" (the ids are exported now) and "the script interpreter ignores `parameterSet`/`methodIds`" no longer hold.
+- Limits: no `ownedBehavior`/`specification` in the XMI export (another tool sees only the comments); the handle form `method = listOf(handle)` is not available in the interpreter (use the id form); the interpreter still ignores `isLeaf`, `isQuery`, `redefines` and the parameter `direction`/`defaultValue`; a duplicate parameter name in one operation resolves to the first parameter; behaviors are named only when they are elements of the same diagram; the Kuiver renderer draws no detail lines on other nodes than class, interface and data type; the LaTeX text is `\scriptsize` (about 85 %), the SVG uses the muted small class of the theme.
+- Activity pins (direction, effect, exception, stream) need a pin model in the UML metamodel; tracked as UML-0074 (new finding). UML-0050 is otherwise closed.
+- No database or portal migration: metamodel, renderer and XMI only.
+
 ### UML conformance wave 34: inherited members in the class box (UML-0016 rest)
 
 - New switch `showInheritedMembers` (diagram option, default off): a class, interface, data type or association class also lists the attributes and operations it inherits through its generalizations, after its own and with a leading `^` (`^# size: Area`). With the switch off the output is byte-identical to before; old JSON without the field reads as `false`, and `false` is not written.
@@ -33,11 +43,11 @@ All notable changes to this project are documented here. Format follows
 
 ### UML conformance wave 31: parameter sets and methods (UML-0050, UML-0048)
 
-- Feature (UML-0050): an operation has `parameterSets` (name, parameters, conditions as free text); DSL `parameterSet("name", "p1", "p2", conditions = ...)` inside `operation { }`. Written to XMI as `ownedParameterSet` and read back; the DSL printer writes them. Not drawn.
-- Feature (UML-0048): an operation has `methodIds` (state machines or interactions that implement it); DSL `methodIds = listOf(...)` or `method = listOf(handle)`. Not drawn; not exported to XMI (the export writes no behaviors, it reports a warning), the import returns none.
+- Feature (UML-0050): an operation has `parameterSets` (name, parameters, conditions as free text); DSL `parameterSet("name", "p1", "p2", conditions = ...)` inside `operation { }`. Written to XMI as `ownedParameterSet` and read back; the DSL printer writes them. ~~Not drawn.~~ Drawn since wave 35.
+- Feature (UML-0048): an operation has `methodIds` (state machines or interactions that implement it); DSL `methodIds = listOf(...)` or `method = listOf(handle)`. ~~Not drawn; not exported to XMI~~ (the export writes no behaviors, it reports a warning); drawn and exported as `kuml:method` comments since wave 35.
 - Validation: `KUML-UML-E025` (set names an unknown parameter), `E026` (parameter twice in a set), `E027` (method names no element), `E028` (method is no state machine or interaction), `E029` (two sets of one name), `W020` (empty set), `W021` (blank condition). They run in `kuml validate`, the note checks and the AI patch validator. `kuml_describe` lists sets and methods.
 - JSON models stay compatible: both fields are written only when set. No database migration is needed.
-- Limits: parameter sets are not drawn (UML draws them only at activity frames), pin notation for direction, effect, exception and stream is still missing (no activity container or pins in the metamodel), the script interpreter ignores `parameterSet`/`methodIds`, behaviors own no parameter sets. UML-0048 and UML-0052 are now closed; UML-0050 stays partly open because of the pin notation.
+- Limits: ~~parameter sets are not drawn~~ (drawn under the operation since wave 35), pin notation for direction, effect, exception and stream is still missing (no activity container or pins in the metamodel; UML-0074), ~~the script interpreter ignores `parameterSet`/`methodIds`~~ (read since wave 35), behaviors own no parameter sets. UML-0048 and UML-0052 are now closed; UML-0050 was closed by wave 35.
 
 ### UML conformance wave 30: XMI round-trip gaps (UML-0066)
 

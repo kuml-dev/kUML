@@ -60,11 +60,33 @@ internal object NodeContentDispatcher {
         theme: KumlTheme,
         showVisibility: Boolean = true,
         inherited: UmlInheritedMembers? = null,
+        operationDetails: (dev.kuml.uml.UmlOperation) -> List<String> = { emptyList() },
     ) {
         when (element) {
-            is UmlClass -> UmlClassNode(element = element, theme = theme, showVisibility = showVisibility, inherited = inherited)
-            is UmlDataType -> UmlDataTypeNode(element = element, theme = theme, showVisibility = showVisibility, inherited = inherited)
-            is UmlInterface -> UmlInterfaceNode(element = element, theme = theme, showVisibility = showVisibility, inherited = inherited)
+            is UmlClass ->
+                UmlClassNode(
+                    element = element,
+                    theme = theme,
+                    showVisibility = showVisibility,
+                    inherited = inherited,
+                    operationDetails = operationDetails,
+                )
+            is UmlDataType ->
+                UmlDataTypeNode(
+                    element = element,
+                    theme = theme,
+                    showVisibility = showVisibility,
+                    inherited = inherited,
+                    operationDetails = operationDetails,
+                )
+            is UmlInterface ->
+                UmlInterfaceNode(
+                    element = element,
+                    theme = theme,
+                    showVisibility = showVisibility,
+                    inherited = inherited,
+                    operationDetails = operationDetails,
+                )
             is UmlEnumeration -> UmlEnumNode(element = element, theme = theme)
             is UmlComponent -> UmlComponentNode(element = element, theme = theme)
             is UmlActor -> UmlActorNode(element = element, theme = theme)
