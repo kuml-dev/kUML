@@ -191,12 +191,13 @@ internal object DslInterpreter {
             "showOperations" -> builder.showOperations = asBool(e = stmt.value, line = stmt.line)
             "showVisibility" -> builder.showVisibility = asBool(e = stmt.value, line = stmt.line)
             "showPackageNames" -> builder.showPackageNames = asBool(e = stmt.value, line = stmt.line)
+            "showInheritedMembers" -> builder.showInheritedMembers = asBool(e = stmt.value, line = stmt.line)
             "mergeEdges" -> builder.mergeEdges = asBool(e = stmt.value, line = stmt.line)
             else ->
                 throw DslInterpretException(
                     message =
                         "Unknown diagram property '${stmt.property}' — supported: showAttributes, showOperations, " +
-                            "showVisibility, showPackageNames, mergeEdges",
+                            "showVisibility, showPackageNames, showInheritedMembers, mergeEdges",
                     line = stmt.line,
                 )
         }

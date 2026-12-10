@@ -12,6 +12,7 @@ import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlTypeRef
+import dev.kuml.uml.Visibility
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
@@ -252,5 +253,45 @@ class UmlContentSizeProviderTest :
             width(decorated = false) shouldBeGreaterThan UmlContentSizeProvider.DEFAULT_W
             width(decorated = true) shouldBeGreaterThan width(decorated = false)
             width(decorated = true) shouldBeGreaterThan width(decorated = true, showVisibility = false)
+        }
+        test("UML-0016: inherited members grow the box by exactly their lines; switch off changes nothing") {
+            fun prop(name: String) =
+                UmlProperty(id = "p$name", name = name, visibility = Visibility.PUBLIC, type = UmlTypeRef(name = "Int"))
+
+            val parent =
+                UmlClass(
+                    id = "Parent",
+                    name = "Parent",
+                    attributes = listOf(prop("alpha"), prop("aVeryLongInheritedAttributeNameThatDominatesTheWidth")),
+                    operations = listOf(UmlOperation(id = "oRun", name = "run")),
+                )
+            val child = UmlClass(id = "Child", name = "Child")
+            val generalization = UmlGeneralization(id = "g", specificId = "Child", generalId = "Parent")
+
+            fun size(
+                on: Boolean,
+                id: String,
+                elements: List<dev.kuml.core.model.KumlElement>,
+            ) = UmlContentSizeProvider(
+                diagram = KumlDiagram(name = "I", elements = elements, config = ClassDiagramConfig(showInheritedMembers = on)),
+            ).sizeOf(elementId = id, elementKind = "UmlClass")
+
+            val all = listOf(parent, child, generalization)
+            val off = size(on = false, id = "Child", elements = all)
+            val on = size(on = true, id = "Child", elements = all)
+
+            // The same box with three own lines (two attributes, one operation) is the reference for the height.
+            val lonely =
+                UmlClass(id = "Child", name = "Child", attributes = parent.attributes, operations = parent.operations)
+            val ownBase = size(on = false, id = "Child", elements = listOf(child))
+            val ownThree = size(on = false, id = "Child", elements = listOf(lonely))
+            (on.height - off.height) shouldBe (ownThree.height - ownBase.height)
+            on.width shouldBeGreaterThan off.width
+
+            // Switch off: identical to a diagram without any switch.
+            size(on = false, id = "Child", elements = all) shouldBe
+                UmlContentSizeProvider(
+                    diagram = KumlDiagram(name = "I", elements = all),
+                ).sizeOf(elementId = "Child", elementKind = "UmlClass")
         }
     })

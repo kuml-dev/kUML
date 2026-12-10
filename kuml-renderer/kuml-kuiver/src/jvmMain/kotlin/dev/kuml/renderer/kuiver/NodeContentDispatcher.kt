@@ -24,6 +24,7 @@ import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
+import dev.kuml.uml.UmlInheritedMembers
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlState
 import dev.kuml.uml.UmlUseCase
@@ -58,11 +59,12 @@ internal object NodeContentDispatcher {
         element: KumlElement,
         theme: KumlTheme,
         showVisibility: Boolean = true,
+        inherited: UmlInheritedMembers? = null,
     ) {
         when (element) {
-            is UmlClass -> UmlClassNode(element = element, theme = theme, showVisibility = showVisibility)
-            is UmlDataType -> UmlDataTypeNode(element = element, theme = theme, showVisibility = showVisibility)
-            is UmlInterface -> UmlInterfaceNode(element = element, theme = theme, showVisibility = showVisibility)
+            is UmlClass -> UmlClassNode(element = element, theme = theme, showVisibility = showVisibility, inherited = inherited)
+            is UmlDataType -> UmlDataTypeNode(element = element, theme = theme, showVisibility = showVisibility, inherited = inherited)
+            is UmlInterface -> UmlInterfaceNode(element = element, theme = theme, showVisibility = showVisibility, inherited = inherited)
             is UmlEnumeration -> UmlEnumNode(element = element, theme = theme)
             is UmlComponent -> UmlComponentNode(element = element, theme = theme)
             is UmlActor -> UmlActorNode(element = element, theme = theme)

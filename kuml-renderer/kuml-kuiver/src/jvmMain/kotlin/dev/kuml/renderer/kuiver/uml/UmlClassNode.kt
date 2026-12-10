@@ -13,9 +13,11 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import dev.kuml.renderer.theme.KumlTheme
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlInheritedMembers
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.displayLine
+import dev.kuml.uml.inheritedLine
 
 /**
  * Renders a [UmlClass] as a three-section rectangle:
@@ -31,7 +33,12 @@ internal fun UmlClassNode(
     element: UmlClass,
     theme: KumlTheme,
     showVisibility: Boolean = true,
+    inherited: UmlInheritedMembers? = null,
 ) {
+    val inheritedAttributes = inheritedAttributeTexts(inherited = inherited, id = element.id, showVisibility = showVisibility)
+    val inheritedOperations = inheritedOperationTexts(inherited = inherited, id = element.id, showVisibility = showVisibility)
+    val hasAttributes = element.attributes.isNotEmpty() || inheritedAttributes.isNotEmpty()
+    val hasOperations = element.operations.isNotEmpty() || inheritedOperations.isNotEmpty()
     Column(
         modifier =
             Modifier
@@ -51,7 +58,7 @@ internal fun UmlClassNode(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        if (element.attributes.isNotEmpty() || element.operations.isNotEmpty()) {
+        if (hasAttributes || hasOperations) {
             HorizontalDivider(color = theme.colors.border, thickness = theme.borders.thin)
         }
 
@@ -69,7 +76,11 @@ internal fun UmlClassNode(
             )
         }
 
-        if (element.attributes.isNotEmpty() && element.operations.isNotEmpty()) {
+        inheritedAttributes.forEach { line ->
+            Text(text = line, style = theme.typography.body, color = theme.colors.foreground)
+        }
+
+        if (hasAttributes && hasOperations) {
             HorizontalDivider(color = theme.colors.border, thickness = theme.borders.thin)
         }
 
@@ -86,6 +97,9 @@ internal fun UmlClassNode(
                 color = theme.colors.foreground,
             )
         }
+        inheritedOperations.forEach { line ->
+            Text(text = line, style = theme.typography.body, color = theme.colors.foreground)
+        }
     }
 }
 
@@ -94,3 +108,17 @@ internal fun UmlClassNode(
 internal fun UmlProperty.format(showVisibility: Boolean = true): String = displayLine(showVisibility = showVisibility)
 
 internal fun UmlOperation.format(showVisibility: Boolean = true): String = displayLine(showVisibility = showVisibility)
+
+/** UML-0016: the `^` lines of the inherited attributes of [id]; empty when [inherited] is `null` (switch off). */
+internal fun inheritedAttributeTexts(
+    inherited: UmlInheritedMembers?,
+    id: String,
+    showVisibility: Boolean,
+): List<String> = inherited?.attributesOf(id).orEmpty().map { inheritedLine(it.property.format(showVisibility = showVisibility)) }
+
+/** UML-0016: the `^` lines of the inherited operations of [id]; empty when [inherited] is `null` (switch off). */
+internal fun inheritedOperationTexts(
+    inherited: UmlInheritedMembers?,
+    id: String,
+    showVisibility: Boolean,
+): List<String> = inherited?.operationsOf(id).orEmpty().map { inheritedLine(it.operation.format(showVisibility = showVisibility)) }

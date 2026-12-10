@@ -91,6 +91,7 @@ import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlExtend
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInclude
+import dev.kuml.uml.UmlInheritedMembers
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlRelationship
@@ -298,6 +299,13 @@ public object KumlLatexRenderer {
             val nodesById: Map<String, KumlElement> = diagram.elements.associateBy { it.id }
             // UML-0010: only class diagrams carry the option.
             val showVisibility = (diagram.config as? ClassDiagramConfig)?.showVisibility ?: true
+            // UML-0016: one resolver per diagram, only when the switch is on; `null` keeps the output unchanged.
+            val inherited =
+                if ((diagram.config as? ClassDiagramConfig)?.showInheritedMembers == true) {
+                    UmlInheritedMembers.forRoots(diagram.elements)
+                } else {
+                    null
+                }
 
             for ((nodeId, nodeLayout) in layoutResult.nodes) {
                 val element = nodesById[nodeId.value] ?: continue
@@ -307,6 +315,7 @@ public object KumlLatexRenderer {
                     nodeLayout = nodeLayout,
                     options = options,
                     showVisibility = showVisibility,
+                    inherited = inherited,
                 )
             }
             for (note in extraNotes) {
@@ -526,6 +535,7 @@ public object KumlLatexRenderer {
         nodeLayout: dev.kuml.layout.NodeLayout,
         options: LatexRenderOptions,
         showVisibility: Boolean = true,
+        inherited: UmlInheritedMembers? = null,
     ) {
         when (element) {
             is Sysml2Definition ->
@@ -558,6 +568,7 @@ public object KumlLatexRenderer {
                     options = options,
                     out = this,
                     showVisibility = showVisibility,
+                    inherited = inherited,
                 )
             is dev.kuml.uml.UmlInstanceSpecification ->
                 UmlClassLatexRenderer.renderInstance(

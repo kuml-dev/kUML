@@ -12,6 +12,7 @@ import dev.kuml.core.model.KumlDiagram
 import dev.kuml.layout.LayoutResult
 import dev.kuml.renderer.theme.KumlTheme
 import dev.kuml.renderer.theme.PlainTheme
+import dev.kuml.uml.UmlInheritedMembers
 
 /**
  * Renders a kUML diagram with a pre-computed [LayoutResult] using Compose Multiplatform
@@ -71,6 +72,13 @@ public object KumlKuiverRenderer {
         val elementIndex = diagram.elements.associateBy { it.id }
         // UML-0010: only class diagrams carry the option.
         val showVisibility = (diagram.config as? ClassDiagramConfig)?.showVisibility ?: true
+        // UML-0016: one resolver per diagram, only when the switch is on.
+        val inherited =
+            if ((diagram.config as? ClassDiagramConfig)?.showInheritedMembers == true) {
+                UmlInheritedMembers.forRoots(diagram.elements)
+            } else {
+                null
+            }
 
         KuiverViewer(
             state = state,
@@ -83,7 +91,7 @@ public object KumlKuiverRenderer {
             nodeContent = { kuiverNode ->
                 val element = elementIndex[kuiverNode.id]
                 if (element != null) {
-                    NodeContentDispatcher.render(element = element, theme = theme, showVisibility = showVisibility)
+                    NodeContentDispatcher.render(element = element, theme = theme, showVisibility = showVisibility, inherited = inherited)
                 } else {
                     GenericFallbackNode(
                         element =

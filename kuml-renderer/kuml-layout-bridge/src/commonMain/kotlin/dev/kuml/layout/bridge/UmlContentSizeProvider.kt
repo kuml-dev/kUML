@@ -26,6 +26,7 @@ import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlExtend
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInclude
+import dev.kuml.uml.UmlInheritedMembers
 import dev.kuml.uml.UmlInstanceSpecification
 import dev.kuml.uml.UmlInstanceValueFormat
 import dev.kuml.uml.UmlInterface
@@ -46,6 +47,7 @@ import dev.kuml.uml.UmlUseCase
 import dev.kuml.uml.displayLine
 import dev.kuml.uml.hasRowParts
 import dev.kuml.uml.headerText
+import dev.kuml.uml.inheritedLine
 import dev.kuml.uml.multiplicityLabel
 import dev.kuml.uml.partLabel
 
@@ -95,6 +97,13 @@ public class UmlContentSizeProvider
          * MUST be declared before [byId], whose initializer already measures the feature lines.
          */
         private val showVisibility: Boolean = (view.config as? ClassDiagramConfig)?.showVisibility ?: true
+
+        /**
+         * UML-0016: resolver for the inherited members a class box also draws; `null` unless `showInheritedMembers` is on.
+         * MUST be declared before [byId]. Built from the root elements like the renderers' resolver (packages expanded).
+         */
+        private val inherited: UmlInheritedMembers? =
+            if ((view.config as? ClassDiagramConfig)?.showInheritedMembers == true) UmlInheritedMembers.forRoots(view.elements) else null
 
         /**
          * Anzahl ein-/ausgehender Relationship-Kanten pro Knoten-ID. Wird einmal
@@ -400,13 +409,13 @@ public class UmlContentSizeProvider
                     else -> ""
                 }
 
-            val attrLines = attributes.map { it.toFormattedLine() }
-            val opLines = operations.map { it.toFormattedLine() }
+            val attrLines = attributes.map { it.toFormattedLine() } + inheritedAttributeLines(id)
+            val opLines = operations.map { it.toFormattedLine() } + inheritedOperationLines(id)
 
             var w = boxWidth(nameLine = name, stereoLine = stereoLine, bodyLines = attrLines + opLines)
-            var h = boxHeight(hasStereo = stereoLine.isNotEmpty(), attrs = attributes.size, ops = operations.size)
+            var h = boxHeight(hasStereo = stereoLine.isNotEmpty(), attrs = attrLines.size, ops = opLines.size)
             if (parts.isNotEmpty()) {
-                val content = boxContentHeight(hasStereo = stereoLine.isNotEmpty(), attrs = attributes.size, ops = operations.size)
+                val content = boxContentHeight(hasStereo = stereoLine.isNotEmpty(), attrs = attrLines.size, ops = opLines.size)
                 val stack: Float
                 if (partsInRow) {
                     // UML-0034: side by side; mirrors `partRowRects` in kuml-io-svg through the shared UmlPartsRowGeometry.
@@ -816,11 +825,11 @@ public class UmlContentSizeProvider
             val nameLine = i.name
             val stereoLine = stereoLabel(i.appliedStereotypes) ?: "«interface»"
 
-            val opLines = i.operations.map { it.toFormattedLine() }
-            val attrLines = i.attributes.map { it.toFormattedLine() }
+            val opLines = i.operations.map { it.toFormattedLine() } + inheritedOperationLines(i.id)
+            val attrLines = i.attributes.map { it.toFormattedLine() } + inheritedAttributeLines(i.id)
 
             var w = boxWidth(nameLine = nameLine, stereoLine = stereoLine, bodyLines = attrLines + opLines)
-            var h = boxHeight(hasStereo = true, attrs = i.attributes.size, ops = i.operations.size)
+            var h = boxHeight(hasStereo = true, attrs = attrLines.size, ops = opLines.size)
             if (i.templateParameters.isNotEmpty()) {
                 val adjusted =
                     withTemplateBox(
@@ -850,14 +859,14 @@ public class UmlContentSizeProvider
             val keywordLine = "«dataType»"
             val widestHeader = if ((stereoLabel?.length ?: 0) > keywordLine.length) stereoLabel!! else keywordLine
 
-            val attrLines = d.attributes.map { it.toFormattedLine() }
-            val opLines = d.operations.map { it.toFormattedLine() }
+            val attrLines = d.attributes.map { it.toFormattedLine() } + inheritedAttributeLines(d.id)
+            val opLines = d.operations.map { it.toFormattedLine() } + inheritedOperationLines(d.id)
             var w = boxWidth(nameLine = d.name, stereoLine = widestHeader, bodyLines = attrLines + opLines)
             var h =
                 boxHeight(
                     hasStereo = true,
-                    attrs = d.attributes.size,
-                    ops = d.operations.size,
+                    attrs = attrLines.size,
+                    ops = opLines.size,
                     extra = if (stereoLabel != null) DATATYPE_STEREO_EXTRA_H else 0f,
                 )
             if (d.templateParameters.isNotEmpty()) {
@@ -1039,6 +1048,14 @@ public class UmlContentSizeProvider
         }
 
         // ── Formatting helpers (mirrors UmlFormatHelpers.kt, kept local to bridge) ──
+
+        /** UML-0016: the `^` lines of the inherited attributes of [id]; empty when the switch is off. */
+        private fun inheritedAttributeLines(id: String): List<String> =
+            inherited?.attributesOf(id).orEmpty().map { inheritedLine(it.property.toFormattedLine()) }
+
+        /** UML-0016: the `^` lines of the inherited operations of [id]; empty when the switch is off. */
+        private fun inheritedOperationLines(id: String): List<String> =
+            inherited?.operationsOf(id).orEmpty().map { inheritedLine(it.operation.toFormattedLine()) }
 
         private fun UmlProperty.toFormattedLine(): String {
             // ADR-0017: merge applied (typed) stereotypes with the plain display-label

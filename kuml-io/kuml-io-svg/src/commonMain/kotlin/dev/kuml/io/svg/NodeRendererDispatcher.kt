@@ -69,6 +69,7 @@ import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlFinalState
+import dev.kuml.uml.UmlInheritedMembers
 import dev.kuml.uml.UmlInstanceSpecification
 import dev.kuml.uml.UmlInteractionOverviewFrame
 import dev.kuml.uml.UmlInterface
@@ -121,6 +122,7 @@ internal object NodeRendererDispatcher {
         instancesById: Map<String, UmlInstanceSpecification> = emptyMap(),
         showSlotTypes: Boolean = true,
         collaborations: Map<String, UmlCollaboration> = emptyMap(),
+        inherited: UmlInheritedMembers? = null,
     ) {
         when (element) {
             is UmlClass ->
@@ -131,12 +133,27 @@ internal object NodeRendererDispatcher {
                     builder = builder,
                     showVisibility = showVisibility,
                     collaborations = collaborations,
+                    inherited = inherited,
                 )
             is UmlAssociationClass ->
-                renderUmlClass(element = element, layout = layout, theme = theme, builder = builder, showVisibility = showVisibility)
+                renderUmlClass(
+                    element = element,
+                    layout = layout,
+                    theme = theme,
+                    builder = builder,
+                    showVisibility = showVisibility,
+                    inherited = inherited,
+                )
             is UmlComment -> renderUmlComment(element = element, layout = layout, theme = theme, builder = builder)
             is UmlDataType ->
-                renderUmlDataType(element = element, layout = layout, theme = theme, builder = builder, showVisibility = showVisibility)
+                renderUmlDataType(
+                    element = element,
+                    layout = layout,
+                    theme = theme,
+                    builder = builder,
+                    showVisibility = showVisibility,
+                    inherited = inherited,
+                )
             is UmlInterface ->
                 renderUmlInterface(
                     element = element,
@@ -145,6 +162,7 @@ internal object NodeRendererDispatcher {
                     builder = builder,
                     showVisibility = showVisibility,
                     collaborations = collaborations,
+                    inherited = inherited,
                 )
             is UmlEnumeration -> renderUmlEnum(element = element, layout = layout, theme = theme, builder = builder)
             is UmlComponent ->

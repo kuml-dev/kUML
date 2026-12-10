@@ -1,6 +1,7 @@
 package dev.kuml.uml.dsl.print
 
 import dev.kuml.core.dsl.layout.LayoutMetadataKeys
+import dev.kuml.core.model.ClassDiagramConfig
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
 import dev.kuml.core.model.KumlMetaValue
@@ -162,6 +163,7 @@ public object UmlModelDslPrinter {
             sb.appendLine("import dev.kuml.core.dsl.layout.layout")
         }
         sb.appendLine("classDiagram(name = ${quote(diagram.name)}) {")
+        if ((diagram.config as? ClassDiagramConfig)?.showInheritedMembers == true) sb.appendLine("    showInheritedMembers = true")
 
         elements.filterIsInstance<UmlEnumeration>().forEach { e ->
             printEnum(sb = sb, e = e)

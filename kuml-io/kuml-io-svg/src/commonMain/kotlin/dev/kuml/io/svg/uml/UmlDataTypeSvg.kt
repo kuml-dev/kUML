@@ -8,6 +8,8 @@ import dev.kuml.layout.NodeLayout
 import dev.kuml.layout.bridge.UmlTemplateGeometry
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.uml.UmlDataType
+import dev.kuml.uml.UmlInheritedMembers
+import dev.kuml.uml.inheritedLine
 
 /**
  * Rendert einen [UmlDataType] — wie UmlClass, aber mit `«dataType»`-Keyword-Zeile (UML 2.5.1 §10.2).
@@ -22,11 +24,16 @@ internal fun renderUmlDataType(
     theme: KumlTheme,
     builder: SvgBuilder,
     showVisibility: Boolean = true,
+    inherited: UmlInheritedMembers? = null,
 ) {
     val x = layout.bounds.origin.x
     val y = layout.bounds.origin.y
     val w = layout.bounds.size.width
     val h = layout.bounds.size.height
+    val inheritedAttributes = inherited?.attributesOf(element.id).orEmpty()
+    val inheritedOperations = inherited?.operationsOf(element.id).orEmpty()
+    val hasAttributes = element.attributes.isNotEmpty() || inheritedAttributes.isNotEmpty()
+    val hasOperations = element.operations.isNotEmpty() || inheritedOperations.isNotEmpty()
 
     builder.tag(
         name = "g",
@@ -84,7 +91,7 @@ internal fun renderUmlDataType(
         val tvAdv = StereotypeHelper.renderTaggedValues(element = element, theme = theme, builder = this, w = w, cy = cy)
         cy += tvAdv
 
-        if (element.attributes.isNotEmpty() || element.operations.isNotEmpty()) {
+        if (hasAttributes || hasOperations) {
             tag(
                 name = "line",
                 attrs = mapOf("x1" to "0", "y1" to fmt(cy), "x2" to fmt(w), "y2" to fmt(cy), "class" to "kuml-divider"),
@@ -107,7 +114,25 @@ internal fun renderUmlDataType(
             }
             cy += 13f
         }
-        if (element.attributes.isNotEmpty() && element.operations.isNotEmpty()) {
+        // UML-0016: inherited attributes follow the own ones, each with a leading `^`.
+        for (inheritedAttribute in inheritedAttributes) {
+            val attr = inheritedAttribute.property
+            val stereoPrefix = StereotypeHelper.featureStereotypeTspan(element = attr, theme = theme)
+            tag(
+                name = "text",
+                attrs = mapOf("class" to "kuml-body", "x" to "8", "y" to fmt(cy)),
+            ) {
+                rawXml(
+                    stereoPrefix +
+                        staticUnderline(
+                            escapedContent = xmlEscapeContent(inheritedLine(attr.format(showVisibility = showVisibility))),
+                            isStatic = attr.isStatic,
+                        ),
+                )
+            }
+            cy += 13f
+        }
+        if (hasAttributes && hasOperations) {
             tag(
                 name = "line",
                 attrs = mapOf("x1" to "0", "y1" to fmt(cy), "x2" to fmt(w), "y2" to fmt(cy), "class" to "kuml-divider"),
@@ -124,6 +149,24 @@ internal fun renderUmlDataType(
                     stereoPrefix +
                         staticUnderline(
                             escapedContent = xmlEscapeContent(op.format(theme = theme, showVisibility = showVisibility)),
+                            isStatic = op.isStatic,
+                        ),
+                )
+            }
+            cy += 13f
+        }
+        // UML-0016: inherited operations follow the own ones, each with a leading `^`.
+        for (inheritedOperation in inheritedOperations) {
+            val op = inheritedOperation.operation
+            val stereoPrefix = StereotypeHelper.featureStereotypeTspan(element = op, theme = theme)
+            tag(
+                name = "text",
+                attrs = mapOf("class" to "kuml-body", "x" to "8", "y" to fmt(cy)),
+            ) {
+                rawXml(
+                    stereoPrefix +
+                        staticUnderline(
+                            escapedContent = xmlEscapeContent(inheritedLine(op.format(theme = theme, showVisibility = showVisibility))),
                             isStatic = op.isStatic,
                         ),
                 )

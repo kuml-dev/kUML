@@ -617,11 +617,44 @@ Signatures:
 
 Client and supplier must differ. A substitution to a missing element is a `DANGLING_REFERENCE` warning.
 
-*Limits:* substitutions belong in class and package diagrams. Inherited members are not shown with `^`. A
+*Limits:* substitutions belong in class and package diagrams. Inherited members are shown only with
+`showInheritedMembers` (see <<Inherited members>>). A
 redefinition is not resolved or checked. `redefinedProperty`, `subsets` (`subsettedProperty`) and the operation
 `redefines` (`redefinedOperation`) are free text: they are not part of XMI export or code generation and are not
 resolved against the inheritance hierarchy; XMI import reads substitutions, but not `isDerived`. The AI patch tools have no
 operation for substitutions or the two attribute fields. The script interpreter does not know `substitution`.
+
+=== Inherited members
+
+By default a class box lists only the members the classifier declares itself. With `showInheritedMembers = true` the
+box also lists what it inherits through its generalizations, after its own members and with a leading `^`
+(UML 2.5.1, figure 9.11).
+
+[source,kuml]
+----
+classDiagram(name = "Inherited members") {
+    showInheritedMembers = true
+    val a = classOf(name = "ClassA") {
+        attribute(name = "size", type = "Area", visibility = Visibility.PROTECTED)
+        operation(name = "area") { returnType = "Area" }
+    }
+    val b = classOf(name = "ClassB")
+    generalization(specific = b, general = a)
+}
+----
+
+`ClassB` is drawn with `^# size: Area` and `^+ area(): Area`.
+
+* The switch is off by default; with it off the diagram is drawn exactly as before.
+* `private` members are not inherited. An attribute is `private` unless you set a visibility, so set `protected`,
+  `public` or `Visibility.UNSPECIFIED` on the attributes that subclasses should show. An operation is `public` by default.
+* Only generalization counts; realization and substitution do not.
+* Own members come first, then the inherited ones, nearest parent first. With several parents the first generalization
+  wins on a name clash, without a warning.
+* An own member hides an inherited one with the same name (operations: the same name and parameter types) and whatever
+  it redefines. Hiding passes on through the hierarchy.
+* Static members are inherited; enumeration literals are not.
+* Cycles and missing parents are ignored, nothing is reported.
 
 === Unspecified visibility
 

@@ -45,6 +45,9 @@ class ClassDiagramBuilder(
     var visibilityFilter: VisibilityFilter = VisibilityFilter.ALL
     var showPackageNames: Boolean = false
 
+    /** Also draw inherited members with a leading `^` (UML-0016); off by default. */
+    var showInheritedMembers: Boolean = false
+
     // ── Layout ────────────────────────────────────────────────────────────────
 
     /**
@@ -194,6 +197,7 @@ class ClassDiagramBuilder(
                     showVisibility = showVisibility,
                     visibilityFilter = visibilityFilter,
                     showPackageNames = showPackageNames,
+                    showInheritedMembers = showInheritedMembers,
                 ),
         )
     }

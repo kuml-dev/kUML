@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kuml.renderer.theme.KumlTheme
+import dev.kuml.uml.UmlInheritedMembers
 import dev.kuml.uml.UmlInterface
 
 /**
@@ -24,7 +25,12 @@ internal fun UmlInterfaceNode(
     element: UmlInterface,
     theme: KumlTheme,
     showVisibility: Boolean = true,
+    inherited: UmlInheritedMembers? = null,
 ) {
+    val inheritedAttributes = inheritedAttributeTexts(inherited = inherited, id = element.id, showVisibility = showVisibility)
+    val inheritedOperations = inheritedOperationTexts(inherited = inherited, id = element.id, showVisibility = showVisibility)
+    val hasAttributes = element.attributes.isNotEmpty() || inheritedAttributes.isNotEmpty()
+    val hasOperations = element.operations.isNotEmpty() || inheritedOperations.isNotEmpty()
     Column(
         modifier =
             Modifier
@@ -44,7 +50,7 @@ internal fun UmlInterfaceNode(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        if (element.attributes.isNotEmpty() || element.operations.isNotEmpty()) {
+        if (hasAttributes || hasOperations) {
             HorizontalDivider(color = theme.colors.border, thickness = theme.borders.thin)
         }
 
@@ -56,7 +62,11 @@ internal fun UmlInterfaceNode(
             )
         }
 
-        if (element.attributes.isNotEmpty() && element.operations.isNotEmpty()) {
+        inheritedAttributes.forEach { line ->
+            Text(text = line, style = theme.typography.body, color = theme.colors.foreground)
+        }
+
+        if (hasAttributes && hasOperations) {
             HorizontalDivider(color = theme.colors.border, thickness = theme.borders.thin)
         }
 
@@ -66,6 +76,9 @@ internal fun UmlInterfaceNode(
                 style = theme.typography.body,
                 color = theme.colors.foreground,
             )
+        }
+        inheritedOperations.forEach { line ->
+            Text(text = line, style = theme.typography.body, color = theme.colors.foreground)
         }
     }
 }

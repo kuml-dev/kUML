@@ -514,6 +514,14 @@ public object KumlSvgRenderer {
             // Nodes
             // UML-0010: only class diagrams carry the option; every other diagram type keeps the marks.
             val showVisibility = (diagram.config as? ClassDiagramConfig)?.showVisibility ?: true
+            // UML-0016: one resolver per diagram, only when the switch is on; `null` keeps the output unchanged.
+            val inherited =
+                if ((diagram.config as? ClassDiagramConfig)?.showInheritedMembers == true) {
+                    dev.kuml.uml.UmlInheritedMembers
+                        .forRoots(diagram.elements)
+                } else {
+                    null
+                }
             // UML-0033: only object diagrams carry the option; slot types are shown by default.
             val showSlotTypes = (diagram.config as? ObjectDiagramConfig)?.showSlotTypes ?: true
             // UML-0007: slot values that refer to another instance are drawn with its name.
@@ -559,6 +567,7 @@ public object KumlSvgRenderer {
                                 showVisibility = showVisibility,
                                 internalConnectors = connectors,
                                 collaborations = collaborationsById,
+                                inherited = inherited,
                             )
                     } else {
                         NodeRendererDispatcher.dispatch(
@@ -570,6 +579,7 @@ public object KumlSvgRenderer {
                             instancesById = instancesById,
                             showSlotTypes = showSlotTypes,
                             collaborations = collaborationsById,
+                            inherited = inherited,
                         )
                     }
                 }

@@ -13,6 +13,7 @@ import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
+import dev.kuml.uml.UmlInheritedMembers
 import dev.kuml.uml.UmlInstanceSpecification
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlPart
@@ -20,6 +21,7 @@ import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.displayLine
 import dev.kuml.uml.displayText
 import dev.kuml.uml.headerText
+import dev.kuml.uml.inheritedLine
 import dev.kuml.uml.partLabel
 
 /**
@@ -46,6 +48,7 @@ internal object UmlClassLatexRenderer {
         options: LatexRenderOptions,
         out: StringBuilder,
         showVisibility: Boolean = true,
+        inherited: UmlInheritedMembers? = null,
     ) {
         when (classifier) {
             is UmlClass ->
@@ -56,6 +59,7 @@ internal object UmlClassLatexRenderer {
                     options = options,
                     out = out,
                     showVisibility = showVisibility,
+                    inherited = inherited,
                 )
             is UmlDataType ->
                 renderDataType(
@@ -65,6 +69,7 @@ internal object UmlClassLatexRenderer {
                     options = options,
                     out = out,
                     showVisibility = showVisibility,
+                    inherited = inherited,
                 )
             is UmlInterface ->
                 renderInterface(
@@ -74,6 +79,7 @@ internal object UmlClassLatexRenderer {
                     options = options,
                     out = out,
                     showVisibility = showVisibility,
+                    inherited = inherited,
                 )
             is UmlEnumeration -> renderEnum(enum = classifier, nodeId = nodeId, layout = layout, options = options, out = out)
             else -> renderFallback(nodeId = nodeId, layout = layout, options = options, out = out, label = classifier.name)
@@ -129,6 +135,20 @@ internal object UmlClassLatexRenderer {
         )
     }
 
+    /** UML-0016: the `^` lines of the inherited attributes of [id]; empty when [inherited] is `null` (switch off). */
+    private fun inheritedAttributeLines(
+        inherited: UmlInheritedMembers?,
+        id: String,
+        showVisibility: Boolean,
+    ): List<String> = inherited?.attributesOf(id).orEmpty().map { inheritedLine(it.property.displayLine(showVisibility = showVisibility)) }
+
+    /** UML-0016: the `^` lines of the inherited operations of [id]; empty when [inherited] is `null` (switch off). */
+    private fun inheritedOperationLines(
+        inherited: UmlInheritedMembers?,
+        id: String,
+        showVisibility: Boolean,
+    ): List<String> = inherited?.operationsOf(id).orEmpty().map { inheritedLine(it.operation.displayLine(showVisibility = showVisibility)) }
+
     private fun renderClass(
         cls: UmlClass,
         nodeId: NodeId,
@@ -136,11 +156,16 @@ internal object UmlClassLatexRenderer {
         options: LatexRenderOptions,
         out: StringBuilder,
         showVisibility: Boolean,
+        inherited: UmlInheritedMembers?,
     ) {
-        val attrs = cls.attributes
-        val ops = cls.operations
-        val hasAttrs = attrs.isNotEmpty()
-        val hasOps = ops.isNotEmpty()
+        val attrLines =
+            cls.attributes.map { it.displayLine(showVisibility = showVisibility) } +
+                inheritedAttributeLines(inherited = inherited, id = cls.id, showVisibility = showVisibility)
+        val opLines =
+            cls.operations.map { it.displayLine(showVisibility = showVisibility) } +
+                inheritedOperationLines(inherited = inherited, id = cls.id, showVisibility = showVisibility)
+        val hasAttrs = attrLines.isNotEmpty()
+        val hasOps = opLines.isNotEmpty()
         renderCompartmented(
             nodeId = nodeId,
             layout = layout,
@@ -149,8 +174,8 @@ internal object UmlClassLatexRenderer {
             stereotypes = cls.stereotypes,
             headerName = cls.name,
             headerIsAbstract = cls.isAbstract,
-            attributes = attrs.map { it.displayLine(showVisibility = showVisibility) },
-            operations = ops.map { it.displayLine(showVisibility = showVisibility) },
+            attributes = attrLines,
+            operations = opLines,
             showAttributesCompartment = hasAttrs,
             showOperationsCompartment = hasOps,
             parts = cls.parts,
@@ -182,7 +207,14 @@ internal object UmlClassLatexRenderer {
         options: LatexRenderOptions,
         out: StringBuilder,
         showVisibility: Boolean,
+        inherited: UmlInheritedMembers?,
     ) {
+        val dataTypeAttrs =
+            dataType.attributes.map { it.displayLine(showVisibility = showVisibility) } +
+                inheritedAttributeLines(inherited = inherited, id = dataType.id, showVisibility = showVisibility)
+        val dataTypeOps =
+            dataType.operations.map { it.displayLine(showVisibility = showVisibility) } +
+                inheritedOperationLines(inherited = inherited, id = dataType.id, showVisibility = showVisibility)
         renderCompartmented(
             nodeId = nodeId,
             layout = layout,
@@ -191,10 +223,10 @@ internal object UmlClassLatexRenderer {
             stereotypes = listOf("dataType") + dataType.stereotypes,
             headerName = dataType.name,
             headerIsAbstract = dataType.isAbstract,
-            attributes = dataType.attributes.map { it.displayLine(showVisibility = showVisibility) },
-            operations = dataType.operations.map { it.displayLine(showVisibility = showVisibility) },
-            showAttributesCompartment = dataType.attributes.isNotEmpty(),
-            showOperationsCompartment = dataType.operations.isNotEmpty(),
+            attributes = dataTypeAttrs,
+            operations = dataTypeOps,
+            showAttributesCompartment = dataTypeAttrs.isNotEmpty(),
+            showOperationsCompartment = dataTypeOps.isNotEmpty(),
         )
         if (dataType.templateParameters.isNotEmpty()) {
             appendTemplateBox(params = dataType.templateParameters, nodeId = nodeId, options = options, out = out)
@@ -208,8 +240,14 @@ internal object UmlClassLatexRenderer {
         options: LatexRenderOptions,
         out: StringBuilder,
         showVisibility: Boolean,
+        inherited: UmlInheritedMembers?,
     ) {
-        val ops = iface.operations
+        val ifaceAttrs =
+            iface.attributes.map { it.displayLine(showVisibility = showVisibility) } +
+                inheritedAttributeLines(inherited = inherited, id = iface.id, showVisibility = showVisibility)
+        val ifaceOps =
+            iface.operations.map { it.displayLine(showVisibility = showVisibility) } +
+                inheritedOperationLines(inherited = inherited, id = iface.id, showVisibility = showVisibility)
         renderCompartmented(
             nodeId = nodeId,
             layout = layout,
@@ -218,10 +256,10 @@ internal object UmlClassLatexRenderer {
             stereotypes = listOf("interface") + iface.stereotypes,
             headerName = iface.name,
             headerIsAbstract = iface.isAbstract,
-            attributes = iface.attributes.map { it.displayLine(showVisibility = showVisibility) },
-            operations = ops.map { it.displayLine(showVisibility = showVisibility) },
-            showAttributesCompartment = iface.attributes.isNotEmpty(),
-            showOperationsCompartment = ops.isNotEmpty(),
+            attributes = ifaceAttrs,
+            operations = ifaceOps,
+            showAttributesCompartment = ifaceAttrs.isNotEmpty(),
+            showOperationsCompartment = ifaceOps.isNotEmpty(),
         )
         if (iface.templateParameters.isNotEmpty()) {
             appendTemplateBox(params = iface.templateParameters, nodeId = nodeId, options = options, out = out)

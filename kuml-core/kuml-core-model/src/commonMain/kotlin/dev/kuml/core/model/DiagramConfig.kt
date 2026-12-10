@@ -18,6 +18,8 @@ sealed interface DiagramConfig
  * @property showVisibility Prefix each attribute / operation with its visibility symbol.
  * @property visibilityFilter Restrict which classifiers appear based on their visibility.
  * @property showPackageNames Prefix classifier names with their owning package.
+ * @property showInheritedMembers Also draw the members a classifier inherits through its generalizations, after its own
+ *   and with a leading `^` (UML-0016). Private members are not inherited. Off by default; when off, output is unchanged.
  */
 @Serializable
 data class ClassDiagramConfig(
@@ -26,6 +28,9 @@ data class ClassDiagramConfig(
     val showVisibility: Boolean = true,
     val visibilityFilter: VisibilityFilter = VisibilityFilter.ALL,
     val showPackageNames: Boolean = false,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val showInheritedMembers: Boolean = false,
 ) : DiagramConfig
 
 /** Which classifiers are included in the rendered output based on their visibility. */

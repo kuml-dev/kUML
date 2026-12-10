@@ -14,11 +14,15 @@ import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlCollaboration
 import dev.kuml.uml.UmlConnector
+import dev.kuml.uml.UmlInheritedMembers
+import dev.kuml.uml.UmlInheritedOperation
+import dev.kuml.uml.UmlInheritedProperty
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPart
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.hasRowParts
+import dev.kuml.uml.inheritedLine
 
 /**
  * Rendert eine klassen-förmige Box (drei-Sektions-Rechteck) für [UmlClass]
@@ -46,6 +50,8 @@ private fun renderClassBox(
     theme: KumlTheme,
     builder: SvgBuilder,
     showVisibility: Boolean,
+    inheritedAttributes: List<UmlInheritedProperty> = emptyList(),
+    inheritedOperations: List<UmlInheritedOperation> = emptyList(),
     parts: List<UmlPart> = emptyList(),
     internalConnectors: List<UmlConnector> = emptyList(),
     templateParameters: List<UmlTemplateParameter> = emptyList(),
@@ -106,7 +112,9 @@ private fun renderClassBox(
         val tvAdv = StereotypeHelper.renderTaggedValues(element = stereotypable, theme = theme, builder = this, w = w, cy = cy)
         cy += tvAdv
 
-        if (attributes.isNotEmpty() || operations.isNotEmpty()) {
+        val hasAttributes = attributes.isNotEmpty() || inheritedAttributes.isNotEmpty()
+        val hasOperations = operations.isNotEmpty() || inheritedOperations.isNotEmpty()
+        if (hasAttributes || hasOperations) {
             tag(
                 name = "line",
                 attrs =
@@ -138,7 +146,26 @@ private fun renderClassBox(
             cy += 13f
         }
 
-        if (attributes.isNotEmpty() && operations.isNotEmpty()) {
+        // UML-0016: inherited attributes follow the own ones, each with a leading `^`.
+        for (inheritedAttribute in inheritedAttributes) {
+            val attr = inheritedAttribute.property
+            val stereoPrefix = StereotypeHelper.featureStereotypeTspan(element = attr, theme = theme)
+            tag(
+                name = "text",
+                attrs = mapOf("class" to "kuml-body", "x" to fmt(bo.thinPx + 4f), "y" to fmt(cy)),
+            ) {
+                rawXml(
+                    stereoPrefix +
+                        staticUnderline(
+                            escapedContent = xmlEscapeContent(inheritedLine(attr.format(showVisibility = showVisibility))),
+                            isStatic = attr.isStatic,
+                        ),
+                )
+            }
+            cy += 13f
+        }
+
+        if (hasAttributes && hasOperations) {
             tag(
                 name = "line",
                 attrs =
@@ -163,6 +190,25 @@ private fun renderClassBox(
                     stereoPrefix +
                         staticUnderline(
                             escapedContent = xmlEscapeContent(op.format(theme = theme, showVisibility = showVisibility)),
+                            isStatic = op.isStatic,
+                        ),
+                )
+            }
+            cy += 13f
+        }
+
+        // UML-0016: inherited operations follow the own ones, each with a leading `^`.
+        for (inheritedOperation in inheritedOperations) {
+            val op = inheritedOperation.operation
+            val stereoPrefix = StereotypeHelper.featureStereotypeTspan(element = op, theme = theme)
+            tag(
+                name = "text",
+                attrs = mapOf("class" to "kuml-body", "x" to fmt(bo.thinPx + 4f), "y" to fmt(cy)),
+            ) {
+                rawXml(
+                    stereoPrefix +
+                        staticUnderline(
+                            escapedContent = xmlEscapeContent(inheritedLine(op.format(theme = theme, showVisibility = showVisibility))),
                             isStatic = op.isStatic,
                         ),
                 )
@@ -205,6 +251,7 @@ internal fun renderUmlClass(
     showVisibility: Boolean = true,
     internalConnectors: List<UmlConnector> = emptyList(),
     collaborations: Map<String, UmlCollaboration> = emptyMap(),
+    inherited: UmlInheritedMembers? = null,
 ) = renderClassBox(
     id = element.id,
     name = element.name,
@@ -216,6 +263,8 @@ internal fun renderUmlClass(
     theme = theme,
     builder = builder,
     showVisibility = showVisibility,
+    inheritedAttributes = inherited?.attributesOf(element.id).orEmpty(),
+    inheritedOperations = inherited?.operationsOf(element.id).orEmpty(),
     parts = element.parts,
     internalConnectors = internalConnectors,
     templateParameters = element.templateParameters,
@@ -235,6 +284,7 @@ internal fun renderUmlClass(
     theme: KumlTheme,
     builder: SvgBuilder,
     showVisibility: Boolean = true,
+    inherited: UmlInheritedMembers? = null,
 ) = renderClassBox(
     id = element.id,
     name = element.name,
@@ -246,6 +296,8 @@ internal fun renderUmlClass(
     theme = theme,
     builder = builder,
     showVisibility = showVisibility,
+    inheritedAttributes = inherited?.attributesOf(element.id).orEmpty(),
+    inheritedOperations = inherited?.operationsOf(element.id).orEmpty(),
     templateParameters = element.templateParameters,
 )
 

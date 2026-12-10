@@ -1,5 +1,6 @@
 package dev.kuml.uml.dsl.print
 
+import dev.kuml.core.model.ClassDiagramConfig
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
 import dev.kuml.core.model.KumlMetaValue
@@ -197,6 +198,7 @@ public object InterpreterUmlModelDslPrinter {
         val elements = diagram.elements
 
         sb.appendLine("classDiagram(name = ${quote(diagram.name)}) {")
+        if ((diagram.config as? ClassDiagramConfig)?.showInheritedMembers == true) sb.appendLine("    showInheritedMembers = true")
 
         val enums = elements.filterIsInstance<UmlEnumeration>()
         val ifaces = elements.filterIsInstance<UmlInterface>()

@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 34: inherited members in the class box (UML-0016 rest)
+
+- New switch `showInheritedMembers` (diagram option, default off): a class, interface, data type or association class also lists the attributes and operations it inherits through its generalizations, after its own and with a leading `^` (`^# size: Area`). With the switch off the output is byte-identical to before; old JSON without the field reads as `false`, and `false` is not written.
+- New API `UmlInheritedMembers` (`kuml-metamodel-uml`, `forRoots(elements)`, `attributesOf(id)`, `operationsOf(id)`) and `inheritedLine(line)`. Nothing is stored; the members are derived from the generalizations like the template parameters of UML-0041. Iterative and memoized: cycles, missing parents and chains of any depth do not throw. Size estimation and the SVG, LaTeX and Kuiver renderers use the same resolver, so the measured and the drawn box agree.
+- Rules: private members are not inherited (and attributes are private by default: set `protected` or `public`); static members are, enumeration literals are not; parents are taken in generalization order, own lines first; on a name clash the first parent wins without a warning; an own member hides what it redefines (`redefinedProperty`/`redefinedPropertyId`, `redefinedOperations`/`redefinedOperationIds`) or an inherited member with the same key (attribute: name; operation: name and parameter type names), transitively. Only generalization counts, not realization or substitution.
+- DSL and script interpreter accept `showInheritedMembers = true`; both DSL printers write it only when on.
+- Limits: nested components and nodes are not measured with inherited lines; association classes get inherited lines in SVG only (LaTeX and Kuiver do not draw their members at all); no validation finding for a name clash (own finding).
+- Tests: resolver (16), JSON compatibility, both printers' round trip, interpreter, size provider, SVG, LaTeX and Kuiver output with the switch on and off.
+
 ### UML conformance wave 33: association end labels and ownership dot in LaTeX (UML-0071)
 
 - LaTeX/TikZ: role and multiplicity of an association end now sit beside the line, the multiplicity above and the role below it (left and right on a vertical line), as in the SVG output. Before, both labels shared one anchor point on the tip of a short segment and overlapped the arrowhead and each other.
@@ -35,7 +44,7 @@ All notable changes to this project are documented here. Format follows
 - Feature (UML-0066): XMI export resolves `redefinedProperty`, `redefinedOperations` and `subsettedProperties` given as names against the generalization hierarchy and writes real `redefinedProperty`, `redefinedOperation` and `subsettedProperty`; the import reads the subsets back. An id still wins over a name.
 - Feature (UML-0066): `Visibility.UNSPECIFIED` survives XMI through a `kuml:visibility=unspecified` comment (Eclipse UML2 cannot tell it from public); the diagram name survives through a `kuml:diagramName` comment, the model name stays the file name.
 - Compat: XMI files from other tools without the markers are read as before (public visibility, diagram name = model name). JSON and the metamodel are unchanged.
-- Limits: the name lookup covers inherited features only (plus owner and unique model-wide names for subsets); operation overloads are matched by parameter count; unresolvable names are dropped with a warning; the import keeps only the first redefinition of a property; the marker comments are plain comments for other tools. Inherited features are still not shown in the class box (UML-0016 stays open).
+- Limits: the name lookup covers inherited features only (plus owner and unique model-wide names for subsets); operation overloads are matched by parameter count; unresolvable names are dropped with a warning; the import keeps only the first redefinition of a property; the marker comments are plain comments for other tools. Inherited features are shown only with `showInheritedMembers` (UML-0016 rest, wave 34).
 
 ### UML conformance wave 29: instances of nodes and artifacts (UML-0055)
 
@@ -254,7 +263,6 @@ All notable changes to this project are documented here. Format follows
 - Behaviour change: a multiplicity written `*` is now drawn and printed as `*` instead of `0..*`, and JSON contains `"starShorthand": true`. The meaning is unchanged, and `Multiplicity` equality ignores the flag.
 - API: `Multiplicity` and `UmlProperty` have new fields with defaults (source compatible, not binary compatible; in `UmlProperty` they come before `stereotypes`, which moves later positional arguments). `UmlSubstitution` is a new `UmlRelationship` subtype, so exhaustive `when`s over relationships need a branch.
 - Limits:
-  - Inherited members are not shown with `^`.
   - A redefinition is not resolved or checked; there is no `subsets` or `union`.
   - `redefinedProperty` is not part of XMI or code generation; XMI import reads substitutions and, since wave 18, `isDerived`.
   - Not every path keeps `*`: XMI import yields `0..*`, and the script interpreter ignores `multiplicity` on attributes.
