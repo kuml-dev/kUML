@@ -733,6 +733,31 @@ public object KumlSvgRenderer {
                         .suppressedArrowheads(it)
                 } ?: emptySet()
 
+            // UML-0075: pin bindings of activity edges need the nodes and their shifted bounds; built only when needed.
+            val pinBoundActivityNodes: Map<String, dev.kuml.uml.UmlActivityNode> =
+                if (diagram.type == DiagramType.ACTIVITY &&
+                    flatElementIndex.values.any {
+                        it is dev.kuml.uml.UmlActivityEdge && (it.sourcePinId != null || it.targetPinId != null)
+                    }
+                ) {
+                    flatElementIndex.values.filterIsInstance<dev.kuml.uml.UmlActivityNode>().associateBy { it.id }
+                } else {
+                    emptyMap()
+                }
+            val pinBoundActivityBounds: Map<String, dev.kuml.layout.Rect> =
+                if (pinBoundActivityNodes.isEmpty()) {
+                    emptyMap()
+                } else {
+                    effectiveLayoutResult.nodes
+                        .filterKeys { it.value in pinBoundActivityNodes }
+                        .entries
+                        .associate { (id, nl) ->
+                            id.value to
+                                nl.bounds.copy(
+                                    origin = nl.bounds.origin.copy(x = nl.bounds.origin.x + padding, y = nl.bounds.origin.y + padding),
+                                )
+                        }
+                }
             for ((edgeId, route) in effectiveLayoutResult.edges) {
                 val element = flatElementIndex[edgeId.value]
                 if (element != null) {
@@ -771,13 +796,24 @@ public object KumlSvgRenderer {
                     //          Loops im Komponentendiagramm bleiben der vom
                     //          SelfLoopRouter erzeugten C-Loop-Geometrie
                     //          überlassen.
+                    val pinBoundRoute =
+                        if (element is dev.kuml.uml.UmlActivityEdge && pinBoundActivityNodes.isNotEmpty()) {
+                            dev.kuml.io.svg.uml.UmlActivityPinBinding.apply(
+                                route = activityClippedRoute,
+                                edge = element,
+                                nodes = pinBoundActivityNodes,
+                                boundsById = pinBoundActivityBounds,
+                            )
+                        } else {
+                            activityClippedRoute
+                        }
                     val clippedRoute =
                         if (isComponentDiagram &&
                             element is UmlConnector &&
                             element.end1Id != element.end2Id
                         ) {
                             dev.kuml.io.svg.uml.ComponentPortEdgeClipper.clip(
-                                route = activityClippedRoute,
+                                route = pinBoundRoute,
                                 end1Id = element.end1Id,
                                 end2Id = element.end2Id,
                                 componentLookup = { id -> flatElementIndex[id] as? UmlComponent },
@@ -785,7 +821,7 @@ public object KumlSvgRenderer {
                                 siblingBounds = allComponentBounds,
                             )
                         } else {
-                            activityClippedRoute
+                            pinBoundRoute
                         }
                     val srcStackIdx = umlEndpointStackIndex[edgeId.value to UmlEndpointSide.SOURCE] ?: 0
                     val tgtStackIdx = umlEndpointStackIndex[edgeId.value to UmlEndpointSide.TARGET] ?: 0

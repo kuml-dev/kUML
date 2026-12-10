@@ -2,6 +2,7 @@ package dev.kuml.uml.constraint
 
 import dev.kuml.core.model.KumlElement
 import dev.kuml.uml.ParameterEffectKind
+import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlPin
@@ -12,7 +13,8 @@ import dev.kuml.uml.UmlPinDirection
  * `E031` (an input pin is an exception), `E032` (the effect does not fit the direction: `CREATE` on an input pin,
  * `DELETE` on an output pin), `E033` (a pin name is empty or repeated for one action and direction), `E034` (a pin ID
  * is repeated), `E035` (a pin is both a stream and an exception, as for parameters in `E006`), `E036` (an action has
- * more than [UmlPin.MAX_PER_ACTION] pins). Messages name IDs only; names are shortened.
+ * more than [UmlPin.MAX_PER_ACTION] pins). UML-0075 adds `E037` (an edge names a pin its end node does not have) and
+ * `E038` (an edge starts at an input pin or ends at an output pin). Messages name IDs only; names are shortened.
  */
 object ActivityPinChecks {
     const val PIN_ON_NON_ACTION: String = "KUML-UML-E030"
@@ -22,12 +24,18 @@ object ActivityPinChecks {
     const val PIN_DUPLICATE_ID: String = "KUML-UML-E034"
     const val PIN_STREAM_AND_EXCEPTION: String = "KUML-UML-E035"
     const val PIN_TOO_MANY: String = "KUML-UML-E036"
+    const val PIN_EDGE_UNKNOWN: String = "KUML-UML-E037"
+    const val PIN_EDGE_DIRECTION: String = "KUML-UML-E038"
 
     private const val MAX_NAME = 80
+    private const val MAX_LISTED = 10
 
     fun check(elements: List<KumlElement>): List<UmlReferenceFinding> {
-        val nodes = UmlModelWalk.flatten(elements).filterIsInstance<UmlActivityNode>().filter { it.pins.isNotEmpty() }
-        if (nodes.isEmpty()) return emptyList()
+        val flat = UmlModelWalk.flatten(elements)
+        val allNodes = flat.filterIsInstance<UmlActivityNode>()
+        val nodes = allNodes.filter { it.pins.isNotEmpty() }
+        val pinEdges = flat.filterIsInstance<UmlActivityEdge>().filter { it.sourcePinId != null || it.targetPinId != null }
+        if (nodes.isEmpty() && pinEdges.isEmpty()) return emptyList()
         val buckets = linkedMapOf<String, MutableList<UmlReferenceFinding>>()
 
         fun add(
@@ -72,6 +80,59 @@ object ActivityPinChecks {
                 }
             }
         }
+        if (pinEdges.isNotEmpty()) {
+            val nodeById = allNodes.associateBy { it.id }
+            for (edge in pinEdges) {
+                checkEnd(
+                    edge = edge,
+                    nodeId = edge.sourceId,
+                    pinId = edge.sourcePinId,
+                    expected = UmlPinDirection.OUT,
+                    nodeById = nodeById,
+                    add = ::add,
+                )
+                checkEnd(
+                    edge = edge,
+                    nodeId = edge.targetId,
+                    pinId = edge.targetPinId,
+                    expected = UmlPinDirection.IN,
+                    nodeById = nodeById,
+                    add = ::add,
+                )
+            }
+        }
         return buckets.entries.flatMap { UmlReferenceChecks.capped(findings = it.value, code = it.key) }
+    }
+
+    private fun checkEnd(
+        edge: UmlActivityEdge,
+        nodeId: String,
+        pinId: String?,
+        expected: UmlPinDirection,
+        nodeById: Map<String, UmlActivityNode>,
+        add: (String, String, String) -> Unit,
+    ) {
+        if (pinId == null) return
+        val node = nodeById[nodeId]
+        val pin = node?.pins?.firstOrNull { it.id == pinId }
+        if (pin == null) {
+            val names = node?.pins.orEmpty()
+            val shown = names.take(MAX_LISTED).joinToString(", ") { it.name.take(MAX_NAME) }
+            val available =
+                if (names.isEmpty()) "none" else "[" + shown + (if (names.size > MAX_LISTED) ", ..." else "") + "]"
+            add(
+                PIN_EDGE_UNKNOWN,
+                edge.id,
+                "Edge '${edge.id.take(MAX_NAME)}' references pin '${pinId.take(MAX_NAME)}' that node " +
+                    "'${nodeId.take(MAX_NAME)}' does not have; available: $available",
+            )
+        } else if (pin.direction != expected) {
+            add(
+                PIN_EDGE_DIRECTION,
+                edge.id,
+                "Edge '${edge.id.take(MAX_NAME)}' uses pin '${pinId.take(MAX_NAME)}' with direction ${pin.direction}; " +
+                    "expected $expected.",
+            )
+        }
     }
 }

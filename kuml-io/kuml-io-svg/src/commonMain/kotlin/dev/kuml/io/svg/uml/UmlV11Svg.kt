@@ -2,8 +2,7 @@ package dev.kuml.io.svg.uml
 
 import dev.kuml.io.svg.SvgBuilder
 import dev.kuml.io.svg.fmt2
-import dev.kuml.io.svg.pins.PinFace
-import dev.kuml.io.svg.pins.PinGeometry
+import dev.kuml.io.svg.pins.UmlPinLayout
 import dev.kuml.io.svg.xmlEscapeAttr
 import dev.kuml.layout.NodeLayout
 import dev.kuml.renderer.theme.core.KumlTheme
@@ -230,19 +229,11 @@ private fun SvgBuilder.renderUmlActionPins(
 ) {
     if (pins.isEmpty()) return
     for (direction in UmlPinDirection.entries) {
-        val onSide = pins.filter { it.direction == direction }
-        if (onSide.isEmpty()) continue
+        val placed = UmlPinLayout.sideCentres(capped = pins, direction = direction, w = w, h = h)
+        if (placed.isEmpty()) continue
         val isInput = direction == UmlPinDirection.IN
-        val centres =
-            PinGeometry.centres(
-                count = onSide.size,
-                face = if (isInput) PinFace.LEFT else PinFace.RIGHT,
-                w = w,
-                h = h,
-                pad = UmlPin.EDGE_PAD,
-            )
-        for ((i, pin) in onSide.withIndex()) {
-            val (cx, cy) = centres[i]
+        for ((pin, centre) in placed) {
+            val (cx, cy) = centre
             tag(
                 name = "rect",
                 attrs =

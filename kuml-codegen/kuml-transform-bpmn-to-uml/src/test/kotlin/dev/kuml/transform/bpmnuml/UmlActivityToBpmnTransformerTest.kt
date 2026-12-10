@@ -53,6 +53,17 @@ class UmlActivityToBpmnTransformerTest :
             process.flowNodes.filterIsInstance<BpmnTask>().map { it.name } shouldBe listOf("Do Something")
         }
 
+        test("pin-bound edges map to the same BPMN as unbound ones (UML-0075)") {
+            val pinned = nodeTask.copy(pins = listOf(UmlPin(id = "n_task.in", name = "in", direction = UmlPinDirection.IN)))
+            val plain = UmlActivityToBpmnMapper.map(activityDiagram(nodeStart, pinned, nodeEnd, edgeStartTask, edgeTaskEnd))!!
+            val bound =
+                UmlActivityToBpmnMapper.map(
+                    activityDiagram(nodeStart, pinned, nodeEnd, edgeStartTask.copy(targetPinId = "n_task.in"), edgeTaskEnd),
+                )!!
+            bound.sequenceFlows.map { it.sourceRef to it.targetRef } shouldBe plain.sequenceFlows.map { it.sourceRef to it.targetRef }
+            bound.flowNodes.size shouldBe plain.flowNodes.size
+        }
+
         test("INITIAL maps to start event") {
             val diagram = activityDiagram(nodeStart, nodeTask, nodeEnd, edgeStartTask, edgeTaskEnd)
             val process = UmlActivityToBpmnMapper.map(diagram)!!

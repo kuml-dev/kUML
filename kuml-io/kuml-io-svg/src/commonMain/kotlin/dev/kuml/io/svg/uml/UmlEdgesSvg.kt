@@ -960,7 +960,13 @@ internal fun renderUmlActivityEdge(
 ) {
     val (tag, attrs) = EdgePathBuilder.build(route)
     val cls = if (rel.isObjectFlow) "kuml-edge kuml-edge-dashed" else "kuml-edge"
-    builder.tag(name = tag, attrs = attrs + mapOf("class" to cls))
+    // UML-0075: the bound pin IDs are written only when set (SvgBuilder escapes the values itself)
+    val pinAttrs =
+        buildMap {
+            rel.sourcePinId?.let { put("data-source-pin", it) }
+            rel.targetPinId?.let { put("data-target-pin", it) }
+        }
+    builder.tag(name = tag, attrs = attrs + mapOf("class" to cls) + pinAttrs)
     val (arrowFrom, arrowTip) = route.arrowDirection()
     renderInlineArrow(from = arrowFrom, tip = arrowTip, style = ArrowStyle.OPEN, theme = theme, builder = builder)
     rel.guard?.let { guard ->

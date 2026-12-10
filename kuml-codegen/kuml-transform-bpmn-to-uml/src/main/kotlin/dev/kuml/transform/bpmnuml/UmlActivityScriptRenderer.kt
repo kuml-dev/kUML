@@ -84,7 +84,10 @@ internal object UmlActivityScriptRenderer {
             val fromVal = idToVal[edge.sourceId] ?: continue
             val toVal = idToVal[edge.targetId] ?: continue
             val guardPart = edge.guard?.let { g -> """, guard = "${escapeString(g)}"""" } ?: ""
-            sb.appendLine("    edge(from = $fromVal, to = $toVal$guardPart)")
+            val nodeById = model.nodes.associateBy { it.id }
+            val fromPinPart = pinArgument(parameter = "fromPin", pinId = edge.sourcePinId, node = nodeById[edge.sourceId])
+            val toPinPart = pinArgument(parameter = "toPin", pinId = edge.targetPinId, node = nodeById[edge.targetId])
+            sb.appendLine("    edge(from = $fromVal, to = $toVal$guardPart$fromPinPart$toPinPart)")
         }
 
         sb.appendLine()
@@ -92,6 +95,21 @@ internal object UmlActivityScriptRenderer {
         sb.appendLine()
 
         return sb.toString()
+    }
+
+    /** `, fromPin = "name"` for an edge bound to a pin (UML-0075); empty when unbound or the name cannot be derived. */
+    private fun pinArgument(
+        parameter: String,
+        pinId: String?,
+        node: UmlActivityNode?,
+    ): String {
+        if (pinId == null || node == null) return ""
+        val prefix = node.id + "."
+        val name =
+            node.pins.firstOrNull { it.id == pinId }?.name
+                ?: pinId.takeIf { it.startsWith(prefix) }?.removePrefix(prefix)?.takeIf { it.isNotEmpty() }
+                ?: return ""
+        return ", $parameter = \"${escapeString(name)}\""
     }
 
     /** `val x = action(name = "…") { inputPin(…) … }` for an action with pins (UML-0074); pin IDs are derived by the DSL. */

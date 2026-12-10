@@ -101,13 +101,27 @@ public class ActivityDiagramBuilder(
 
     public fun objectNode(name: String): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.OBJECT)
 
+    /**
+     * Adds an activity edge. With [fromPin] / [toPin] (pin names, UML-0075) the edge starts at an output pin of [from]
+     * and/or ends at an input pin of [to], for example `edge(a, b, fromPin = "result", toPin = "input")`. The builder
+     * does not check the names; validation reports unknown pins (`KUML-UML-E037`) and wrong directions (`E038`).
+     * Object flow is not set automatically.
+     */
     public fun edge(
         from: UmlActivityNode,
         to: UmlActivityNode,
         guard: String? = null,
         objectFlow: Boolean = false,
+        fromPin: String? = null,
+        toPin: String? = null,
     ): UmlActivityEdge {
-        val id = UmlIds.disambiguate(candidate = "edge::${from.id}-->${to.id}", taken = takenIds)
+        val sourcePinId = fromPin?.let { "${from.id}.$it" }
+        val targetPinId = toPin?.let { "${to.id}.$it" }
+        val id =
+            UmlIds.disambiguate(
+                candidate = "edge::${sourcePinId ?: from.id}-->${targetPinId ?: to.id}",
+                taken = takenIds,
+            )
         val e =
             UmlActivityEdge(
                 id = id,
@@ -115,6 +129,8 @@ public class ActivityDiagramBuilder(
                 targetId = to.id,
                 guard = guard,
                 isObjectFlow = objectFlow,
+                sourcePinId = sourcePinId,
+                targetPinId = targetPinId,
             )
         addRelationship(e)
         return e

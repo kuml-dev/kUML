@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 37: edges end at activity pins (UML-0075)
+
+- Feature (UML-0075): an activity edge can start at an output pin of its source action and end at an input pin of its target action. New fields `UmlActivityEdge.sourcePinId` and `targetPinId` (full `UmlPin.id`, `null` = node border); both are omitted from JSON when unset, so old files load and re-save unchanged.
+- DSL: `edge(from = a, to = b, fromPin = "result", toPin = "input")`; the pin IDs are `<nodeId>.<pinName>`, the edge ID candidate uses the pin IDs when set (without pins it is unchanged). The builder does not check names and never sets object flow; the flow stays a solid control-flow line unless `objectFlow = true`.
+- Notation: the end point lies on the outer border of the pin square (box edge plus or minus 5 px, at the pin centre height) and the arrowhead sits there; the route is axis parallel with a stub at the pin (shared with the SysML 2 pin edges, `Sysml2PinRouting`) and avoids other nodes. All edges at one pin end in the same point. The edge path carries `data-source-pin` / `data-target-pin` only when bound; edges without pins are byte-identical to before.
+- Validation: `KUML-UML-E037` (edge names a pin its end node does not have; the message lists up to ten available pin names or `none`), `E038` (edge starts at an input pin or ends at an output pin). `ActivityPinChecks` now also runs when a diagram has pin edges but no pins.
+- Script renderer of the BPMN to UML transform writes `fromPin` / `toPin` for bound edges; the BPMN mapper never creates bindings. BPMN export, token flow and runtime spec read only source and target node and are unchanged (tested with and without pins).
+- Internal: the pin-centre placement is shared by node drawing and edge binding (`UmlPinLayout`), so both always agree.
+- Limits: LaTeX/TikZ, Kuiver and XMI export no pin binding (the edge ends at the node); the DSL printers and the script interpreter know no activity diagrams (`activityDiagram` is not supported there), so there is no printer round trip for `fromPin` / `toPin`; the SMIL token animation follows the layout route at the node border, not the pin-bound route; unresolvable bindings (unknown pin, wrong direction, pin beyond 32, node that is no action) fall back silently to the node border and are reported by validation; a self-loop with pins keeps its C-shaped route only if it cannot be bound; no automatic docking, no ELK ports, no check of control-flow versus object-flow types.
+- No database or portal migration: metamodel, DSL, validation, routing and SVG only.
+
 ### UML conformance wave 36: activity pins (UML-0074)
 
 - Feature (UML-0074): an action of an activity diagram can carry pins: `UmlPin` (id, name, direction `IN`/`OUT`, type and multiplicity as text, `effect`, `isException`, `isStream`) in the new list `UmlActivityNode.pins`. The list and the pin fields are omitted from JSON when empty or default, so existing models and JSON files load and serialize byte-identically.

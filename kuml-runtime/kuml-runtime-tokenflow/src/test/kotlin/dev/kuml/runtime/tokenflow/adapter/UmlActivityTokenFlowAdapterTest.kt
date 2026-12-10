@@ -93,6 +93,23 @@ class UmlActivityTokenFlowAdapterTest :
             mapped.isObjectFlow shouldBe true
         }
 
+        test("pin-bound edges give the same spec as unbound ones (UML-0075)") {
+            val a = n("a", UmlActivityNodeKind.ACTION)
+            val b = n("b", UmlActivityNodeKind.ACTION)
+            val plain = UmlActivityEdge(id = "e1", sourceId = "a", targetId = "b")
+            val bound = plain.copy(sourcePinId = "a.out", targetPinId = "b.in")
+            val specPlain =
+                UmlActivityTokenFlowAdapter.toSpec(
+                    KumlDiagram(name = "d", type = DiagramType.ACTIVITY, elements = listOf(a, b, plain)),
+                )
+            val specBound =
+                UmlActivityTokenFlowAdapter.toSpec(
+                    KumlDiagram(name = "d", type = DiagramType.ACTIVITY, elements = listOf(a, b, bound)),
+                )
+            specBound.edges shouldBe specPlain.edges
+            specBound.nodes.keys shouldBe specPlain.nodes.keys
+        }
+
         test("a non-ACTIVITY diagram is rejected") {
             val diagram = KumlDiagram(name = "d", type = DiagramType.CLASS, elements = emptyList())
             shouldThrow<IllegalArgumentException> { UmlActivityTokenFlowAdapter.toSpec(diagram) }

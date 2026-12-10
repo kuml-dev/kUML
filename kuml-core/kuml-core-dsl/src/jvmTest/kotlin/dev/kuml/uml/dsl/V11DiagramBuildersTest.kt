@@ -21,6 +21,7 @@ import dev.kuml.uml.UmlLink
 import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlStereotype
 import dev.kuml.uml.UmlTimingLifeline
+import dev.kuml.uml.constraint.ActivityPinChecks
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -88,6 +89,35 @@ class V11DiagramBuildersTest :
             stereotypes shouldHaveSize 1
             stereotypes.single().tagDefinitions shouldHaveSize 1
             stereotypes.single().metaclasses shouldBe listOf("Class")
+        }
+
+        test("edge with fromPin and toPin binds the pin IDs; without pins the edge ID is unchanged") {
+            val d =
+                activityDiagram(name = "PinEdges") {
+                    val a = action(name = "A") { outputPin(name = "result") }
+                    val b = action(name = "B") { inputPin(name = "input") }
+                    edge(from = a, to = b, fromPin = "result", toPin = "input")
+                    edge(from = a, to = b)
+                    edge(from = a, to = b, fromPin = "result", toPin = "input")
+                }
+            val edges = d.elements.filterIsInstance<UmlActivityEdge>()
+            edges[0].sourcePinId shouldBe "${edges[0].sourceId}.result"
+            edges[0].targetPinId shouldBe "${edges[0].targetId}.input"
+            edges[0].isObjectFlow shouldBe false
+            edges[1].sourcePinId shouldBe null
+            edges[1].id shouldBe "edge::${edges[1].sourceId}-->${edges[1].targetId}"
+            edges[0].id shouldBe "edge::${edges[0].sourcePinId}-->${edges[0].targetPinId}"
+            edges.map { it.id }.toSet() shouldHaveSize 3
+        }
+
+        test("a wrong pin name does not throw; validation reports E037") {
+            val d =
+                activityDiagram(name = "BadPin") {
+                    val a = action(name = "A") { outputPin(name = "result") }
+                    val b = action(name = "B") { inputPin(name = "input") }
+                    edge(from = a, to = b, fromPin = "missing", toPin = "input")
+                }
+            ActivityPinChecks.check(d.elements).map { it.code } shouldBe listOf(ActivityPinChecks.PIN_EDGE_UNKNOWN)
         }
 
         test("action with pins builds ordered pins with deterministic ids; plain action has none") {

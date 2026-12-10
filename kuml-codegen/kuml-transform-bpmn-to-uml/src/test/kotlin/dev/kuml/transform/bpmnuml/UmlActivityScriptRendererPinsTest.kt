@@ -4,6 +4,7 @@ import dev.kuml.core.script.EvaluatedScript
 import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.core.script.ScriptEvaluators
 import dev.kuml.uml.ParameterEffectKind
+import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlPin
@@ -60,5 +61,48 @@ class UmlActivityScriptRendererPinsTest :
             val diagram = ((result as EvaluatedScript.Success).diagram as ExtractedDiagram.Uml).diagram
             val node = diagram.elements.filterIsInstance<UmlActivityNode>().single()
             node.pins.map { it.copy(id = "") } shouldBe pins.map { it.copy(id = "") }
+        }
+
+        context("pin-bound edges (UML-0075)") {
+            val a =
+                UmlActivityNode(
+                    id = "a",
+                    name = "A",
+                    kind = UmlActivityNodeKind.ACTION,
+                    pins = listOf(UmlPin(id = "a.res\"x", name = "res\"x", direction = UmlPinDirection.OUT)),
+                )
+            val b =
+                UmlActivityNode(
+                    id = "b",
+                    name = "B",
+                    kind = UmlActivityNodeKind.ACTION,
+                    pins = listOf(UmlPin(id = "b.input", name = "input", direction = UmlPinDirection.IN)),
+                )
+
+            fun scriptOf(edge: UmlActivityEdge) =
+                UmlActivityScriptRenderer.render(UmlActivityModel(name = "E", nodes = listOf(a, b), edges = listOf(edge)))
+
+            test("a bound edge writes fromPin and toPin, escaped, and the script evaluates back") {
+                val edge = UmlActivityEdge(id = "e", sourceId = "a", targetId = "b", sourcePinId = "a.res\"x", targetPinId = "b.input")
+                val script = scriptOf(edge)
+                script shouldContain "fromPin = \"res\\\"x\""
+                script shouldContain "toPin = \"input\""
+                val result = ScriptEvaluators.forMode(ScriptEvaluators.MODE_IN_PROCESS).evaluate(source = script)
+                val diagram = ((result as EvaluatedScript.Success).diagram as ExtractedDiagram.Uml).diagram
+                val back = diagram.elements.filterIsInstance<UmlActivityEdge>().single()
+                back.sourcePinId?.endsWith(".res\"x") shouldBe true
+                back.targetPinId?.endsWith(".input") shouldBe true
+            }
+
+            test("an edge without pins writes the old form") {
+                val script = scriptOf(UmlActivityEdge(id = "e", sourceId = "a", targetId = "b"))
+                script shouldNotContain "fromPin"
+                script shouldNotContain "toPin"
+            }
+
+            test("the name falls back to the ID suffix, and is dropped when the prefix does not fit") {
+                scriptOf(UmlActivityEdge(id = "e", sourceId = "a", targetId = "b", targetPinId = "b.gone")) shouldContain "toPin = \"gone\""
+                scriptOf(UmlActivityEdge(id = "e", sourceId = "a", targetId = "b", targetPinId = "zzz")) shouldNotContain "toPin"
+            }
         }
     })

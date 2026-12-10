@@ -187,6 +187,11 @@ data class UmlPin(
  * A UML 2.x activity edge — control flow or object flow between two activity
  * nodes. The optional [guard] is a boolean expression rendered as `[guard]`,
  * and [isObjectFlow] flips between solid (control) and dashed (object) lines.
+ *
+ * @property sourcePinId Full [UmlPin.id] of the output pin of the source action where the edge starts (UML-0075);
+ *   `null` = the edge starts at the node border.
+ * @property targetPinId Full [UmlPin.id] of the input pin of the target action where the edge ends (UML-0075);
+ *   `null` = the edge ends at the node border.
  */
 @Serializable
 data class UmlActivityEdge(
@@ -195,6 +200,8 @@ data class UmlActivityEdge(
     val targetId: String,
     val guard: String? = null,
     val isObjectFlow: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val sourcePinId: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val targetPinId: String? = null,
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
 ) : UmlRelationship
 
