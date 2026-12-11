@@ -6,6 +6,13 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 43: end labels and ownership dot in LaTeX, verification (UML-0071, remainder)
+
+- Verification wave, no renderer change. The distorted arrowhead with the ownership dot reported for figure 9.12 was checked again with the CLI 0.58.0 (build 3ee1a815) at 400 dpi: the `Straight Barb` head with `Circle` is drawn undistorted, the line has no S-bend, and role and multiplicity sit clear of the tip and the line. Horizontal (grid layout, tip at 254 pt) and vertical (ELK default, tip at 114 pt) were rendered through `kuml render -f latex --latex-standalone`.
+- Slanted end segments cannot come out of ELK or the grid layout. They were checked with fixed `EdgeRoute.Direct` routes (four diagonals and one shallow slope) through the full LaTeX pipeline and a real `pdflatex` run at 400 dpi: no overlap of label, tip and line, no distortion. The offsets (3, 4, 1.5, 0.2 pt and the 6.5 pt beside the line) are unchanged.
+- The minimal example in UML-0071 (`layout { col; row }`) does not compile; a corrected version without layout hints is noted in the finding. The new finding UML-0085 records a separate problem seen while checking: with `--layout=grid`, edges from one class to several others run straight through the nodes in between (grid routing, not the LaTeX renderer).
+- New tests `UmlEndLabelsWave43Test` (coordinates and anchors, no font- or pixel-dependent comparison): exact anchors for horizontal and vertical ends, 6.5 pt beside the line on opposite sides for all four axis-parallel directions, base point at tip length + 3 pt and anchors opposite the normal for slanted routes, offsets independent of the segment length, and a PDF build of a slanted route (skipped when TeX is not installed).
+
 ### UML conformance wave 42: INOUT activity parameter with two nodes (UML-0078)
 
 - Feature (UML-0078): an `INOUT` activity parameter is shown by two nodes, an input node on the left frame edge and an output node on the right one (figure 9.9). New optional field `UmlActivityNode.parameterRole` (`UmlParameterNodeRole.INPUT`/`OUTPUT`, `null` by default and not serialised, so old JSON stays byte-identical) and the shared function `effectiveParameterRole(parameter)`, the single source for validation, layout, SVG, LaTeX and XMI import. A node without a role is derived from the parameter direction (`IN`/`INOUT` input, `OUT`/`RETURN` output).
