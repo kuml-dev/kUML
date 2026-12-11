@@ -269,6 +269,9 @@ public class UmlToEmfConverter {
             }
         }
 
+        // UML-0079: activities with parameters, once every classifier a parameter type may name exists.
+        convertActivities(diagram = diagram, emfModel = emfModel)
+
         // Last: the primitive types an actual may name exist only after all features are converted.
         convertTemplateBindings(
             bindings = diagram.elements.filterIsInstance<UmlTemplateBinding>(),
@@ -287,6 +290,12 @@ public class UmlToEmfConverter {
 
     /** Elements of the diagram that have no XMI counterpart are named, so an export is never silently empty. */
     private fun reportDroppedElements(diagram: KumlDiagram) {
+        // UML-0079: activities and the parameter nodes naming an exported parameter are exported (convertActivities).
+        val exportedParameterIds =
+            diagram.elements
+                .filterIsInstance<dev.kuml.uml.UmlActivity>()
+                .flatMap { a -> a.parameters.take(dev.kuml.uml.UmlActivity.MAX_PARAMETERS).map { it.id } }
+                .toSet()
         val dropped =
             diagram.elements
                 .filterNot {
@@ -305,7 +314,13 @@ public class UmlToEmfConverter {
                         it is UmlTemplateBinding ||
                         it is UmlConnector ||
                         it is UmlInstanceSpecification ||
-                        it is UmlLink
+                        it is UmlLink ||
+                        it is dev.kuml.uml.UmlActivity ||
+                        (
+                            it is dev.kuml.uml.UmlActivityNode &&
+                                it.kind == dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER &&
+                                it.parameterId in exportedParameterIds
+                        )
                 }.groupingBy { it::class.simpleName ?: "element" }
                 .eachCount()
         if (dropped.isNotEmpty()) {
@@ -895,17 +910,7 @@ public class UmlToEmfConverter {
             val paramType = resolveType(typeName = param.type.name, emfModel = emfModel)
             val emfParam = emfOp.createOwnedParameter(param.name, paramType)
             noteUnresolvedType(element = emfParam, typeName = param.type.name, type = paramType)
-            emfParam.direction = convertDirection(param.direction)
-            if (param.defaultValue != null) {
-                emfParam.default = param.defaultValue
-            }
-            // UML-0050
-            if (param.multiplicity != Multiplicity()) applyMultiplicity(elem = emfParam, mult = param.multiplicity)
-            emfParam.setIsOrdered(param.isOrdered)
-            emfParam.setIsUnique(param.isUnique)
-            emfParam.setIsException(param.isException)
-            emfParam.setIsStream(param.isStream)
-            param.effect?.let { emfParam.setEffect(convertEffect(it)) }
+            applyParameterDetails(emfParam = emfParam, param = param)
             emfParameters[param.id] = emfParam
         }
         convertParameterSets(op = op, emfOp = emfOp, emfParameters = emfParameters)
@@ -916,6 +921,74 @@ public class UmlToEmfConverter {
                 "Operation '${op.id.take(MAX_WARN_ID)}' has method(s); exported as kuml:method comment, " +
                     "the behaviors themselves are not exported",
             )
+        }
+    }
+
+    private fun applyParameterDetails(
+        emfParam: org.eclipse.uml2.uml.Parameter,
+        param: dev.kuml.uml.UmlParameter,
+    ) {
+        emfParam.direction = convertDirection(param.direction)
+        if (param.defaultValue != null) {
+            emfParam.default = param.defaultValue
+        }
+        // UML-0050
+        if (param.multiplicity != Multiplicity()) applyMultiplicity(elem = emfParam, mult = param.multiplicity)
+        emfParam.setIsOrdered(param.isOrdered)
+        emfParam.setIsUnique(param.isUnique)
+        emfParam.setIsException(param.isException)
+        emfParam.setIsStream(param.isStream)
+        param.effect?.let { emfParam.setEffect(convertEffect(it)) }
+    }
+
+    /**
+     * UML-0079: an activity with its owned parameters and its activity parameter nodes. Other nodes and the edges are
+     * not exported (UML-0080); a comment says so, and [reportDroppedElements] names them.
+     */
+    private fun convertActivities(
+        diagram: KumlDiagram,
+        emfModel: EmfModel,
+    ) {
+        val activities = diagram.elements.filterIsInstance<dev.kuml.uml.UmlActivity>()
+        if (activities.isEmpty()) return
+        val nodes = diagram.elements.filterIsInstance<dev.kuml.uml.UmlActivityNode>()
+        val hasUnexported =
+            nodes.any { it.kind != dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER } ||
+                diagram.elements.any { it is dev.kuml.uml.UmlActivityEdge }
+        val exportedParameterIds =
+            activities
+                .flatMap { a ->
+                    a.parameters.take(dev.kuml.uml.UmlActivity.MAX_PARAMETERS).map { it.id }
+                }.toSet()
+        nodes
+            .filter { it.kind == dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER && it.parameterId !in exportedParameterIds }
+            .forEach { warn("Activity parameter node '${it.id.take(MAX_WARN_ID)}' names no exported parameter and was left out") }
+        for (activity in activities) {
+            val emfActivity =
+                emfModel.createPackagedElement(activity.name, UMLPackage.Literals.ACTIVITY) as org.eclipse.uml2.uml.Activity
+            applyVisibility(elem = emfActivity, vis = activity.visibility)
+            exportedIds[emfActivity] = activity.id
+            register(emfActivity)
+            val emfParameters = mutableMapOf<String, org.eclipse.uml2.uml.Parameter>()
+            activity.parameters.take(dev.kuml.uml.UmlActivity.MAX_PARAMETERS).forEach { param ->
+                val paramType = resolveType(typeName = param.type.name, emfModel = emfModel)
+                val emfParam = emfActivity.createOwnedParameter(param.name, paramType)
+                noteUnresolvedType(element = emfParam, typeName = param.type.name, type = paramType)
+                applyParameterDetails(emfParam = emfParam, param = param)
+                exportedIds[emfParam] = param.id
+                emfParameters[param.id] = emfParam
+            }
+            nodes
+                .filter { it.kind == dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER }
+                .forEach { node ->
+                    val emfParam = node.parameterId?.let { emfParameters[it] } ?: return@forEach
+                    val emfNode =
+                        emfActivity.createOwnedNode(node.name, UMLPackage.Literals.ACTIVITY_PARAMETER_NODE)
+                            as org.eclipse.uml2.uml.ActivityParameterNode
+                    emfNode.parameter = emfParam
+                    exportedIds[emfNode] = node.id
+                }
+            if (hasUnexported) emfActivity.createOwnedComment().body = ACTIVITY_PARTIAL_COMMENT
         }
     }
 
@@ -1575,6 +1648,10 @@ internal const val VISIBILITY_UNSPECIFIED = "unspecified"
 
 /** UML-0050: comment on an operation; the rest is the id of one behavior that implements it (one comment per method). */
 internal const val METHOD_COMMENT_PREFIX = "kuml:method="
+
+/** UML-0079 / UML-0080: comment on an exported activity whose other nodes and edges are not in the XMI. */
+internal const val ACTIVITY_PARTIAL_COMMENT: String =
+    "kUML: activity nodes and edges other than ActivityParameterNode are not exported (UML-0080)"
 
 /** UML-0066: comment on the model that keeps the diagram name (the model name is the file name in the CLI). */
 internal const val DIAGRAM_NAME_COMMENT_PREFIX = "kuml:diagramName="

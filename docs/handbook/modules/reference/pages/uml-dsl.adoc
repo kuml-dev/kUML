@@ -1498,6 +1498,26 @@ activityDiagram(name = "Checkout") {
 }
 ----
 
+=== Activity frame and parameters
+
+An activity diagram can hold one `UmlActivity` with parameters (`parameter(...)` inside `activity(...)`). The activity
+is drawn as a rounded frame around the other nodes, with its name at the top left; a parameter node sits on the frame
+edge (`In`/`InOut` left, `Out`/`Return` right). SVG and LaTeX/TikZ use the same geometry (the TikZ styles are
+`kuml-activity-frame` and `kuml-activity-param`); the SVG output additionally widens the canvas for guard labels, the
+LaTeX output does not, and a very long activity name can reach past the frame there because the width is estimated
+for the SVG font.
+
+[cols="1,3"]
+|===
+| Output | Activity frame and parameters
+
+| SVG | Frame, parameter nodes, pins
+| LaTeX/TikZ | Frame and parameter nodes; pins are not drawn
+| XMI | `uml:Activity` with its owned parameters and the `uml:ActivityParameterNode` elements only. Every other node and every edge is left out and an XMI comment on the activity says so (UML-0080)
+| Kuiver, script renderer, BPMN mapping | No frame; the BPMN mapping and the script renderer take a parameter node like an object node (UML-0081)
+|===
+
+
 == Communication diagrams
 
 Communication diagrams show the same interaction as sequence diagrams but laid out

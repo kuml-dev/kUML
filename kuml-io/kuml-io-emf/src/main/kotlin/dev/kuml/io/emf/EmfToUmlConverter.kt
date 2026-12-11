@@ -11,6 +11,9 @@ import dev.kuml.uml.CallConcurrencyKind
 import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.ParameterDirection
 import dev.kuml.uml.ParameterEffectKind
+import dev.kuml.uml.UmlActivity
+import dev.kuml.uml.UmlActivityNode
+import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
@@ -117,7 +120,11 @@ public class EmfToUmlConverter {
     private fun convertModel(emfModel: EmfModel): KumlModel {
         val allElements = emfModel.allOwnedElements().toList()
         val elements = mutableListOf<KumlElement>()
-        val classes = allElements.filterIsInstance<EmfClass>().filter { it.owner !is TemplateParameter }
+        // An Activity is a UML2 Class too (UML-0079): it is read as an activity, not as a class.
+        val classes =
+            allElements
+                .filterIsInstance<EmfClass>()
+                .filter { it.owner !is TemplateParameter && it !is org.eclipse.uml2.uml.Activity }
         // Enumeration and PrimitiveType are UML2 DataTypes: only a plain DataType becomes a UmlDataType.
         val dataTypes = allElements.filterIsInstance<DataType>().filter { it.isPlainDataType() }
 
@@ -256,6 +263,10 @@ public class EmfToUmlConverter {
         val instanceElements = convertInstances(specifications = instanceSpecifications, uniqueId = ::uniqueId)
         elements.addAll(instanceElements)
 
+        // Activities (UML-0079): parameters and activity parameter nodes only (UML-0080).
+        val activityElements = allElements.filterIsInstance<org.eclipse.uml2.uml.Activity>().flatMap { convertActivity(it) }
+        elements.addAll(activityElements)
+
         // Substitution (UML-0017): owned by the substituting classifier.
         allElements.filterIsInstance<Substitution>().mapNotNullTo(elements) { convertSubstitution(it) }
 
@@ -282,6 +293,11 @@ public class EmfToUmlConverter {
                     elements.none {
                         it is UmlClass || it is UmlInterface || it is UmlDataType || it is UmlEnumeration
                     } -> DiagramType.DEPLOYMENT
+                activityElements.isNotEmpty() &&
+                    elements.none {
+                        it is UmlClass || it is UmlInterface || it is UmlDataType || it is UmlEnumeration
+                    } &&
+                    instanceElements.isEmpty() -> DiagramType.ACTIVITY
                 instanceElements.isNotEmpty() &&
                     elements.none {
                         it is UmlClass || it is UmlInterface || it is UmlDataType || it is UmlEnumeration
@@ -742,7 +758,7 @@ public class EmfToUmlConverter {
         val inParams =
             emfOp.ownedParameters
                 .filter { it.direction != ParameterDirectionKind.RETURN_LITERAL }
-                .map { convertParameter(it) }
+                .map { convertParameter(emfParam = it) }
         val returnType = returnParam?.let { convertTypeRef(type = it.type, typed = it) }
         return UmlOperation(
             id = featureIdOf(emfOp),
@@ -766,6 +782,46 @@ public class EmfToUmlConverter {
                     .map { it.removePrefix(METHOD_COMMENT_PREFIX).trim().take(MAX_TYPE_NAME) }
                     .filter { it.isNotEmpty() },
         )
+    }
+
+    /**
+     * UML-0079: an activity, its owned parameters (at most [UmlActivity.MAX_PARAMETERS]) and the parameter nodes that
+     * name one of them. Every other node and every edge is skipped; a node whose parameter is missing or unresolved too.
+     */
+    private fun convertActivity(emf: org.eclipse.uml2.uml.Activity): List<KumlElement> {
+        val activityId = idOf(emf)
+        val emfParameters = emf.ownedParameters.filterNot { it.eIsProxy() }.take(UmlActivity.MAX_PARAMETERS)
+        val parameters =
+            emfParameters.map { emfParam ->
+                emfParam to convertParameter(emfParam = emfParam, id = explicitXmiId(emfParam) ?: "$activityId.${emfParam.name ?: "?"}")
+            }
+        val nodes =
+            emf.ownedNodes
+                .filterIsInstance<org.eclipse.uml2.uml.ActivityParameterNode>()
+                .take(UmlActivity.MAX_PARAMETERS)
+                .mapNotNull { node ->
+                    val target = node.parameter?.takeIf { !it.eIsProxy() }
+                    val converted = target?.let { t -> parameters.firstOrNull { it.first === t }?.second }
+                    if (converted == null) {
+                        logger.warn { "Skipping an activity parameter node of '${activityId.take(MAX_LOG_ID)}': its parameter is missing" }
+                        null
+                    } else {
+                        UmlActivityNode(
+                            id = explicitXmiId(node) ?: "$activityId.node.${node.name ?: converted.name}",
+                            name = (node.name ?: converted.name).take(MAX_TYPE_NAME),
+                            kind = UmlActivityNodeKind.ACTIVITY_PARAMETER,
+                            parameterId = converted.id,
+                        )
+                    }
+                }
+        val activity =
+            UmlActivity(
+                id = activityId,
+                name = (emf.name ?: "Unnamed").take(MAX_TYPE_NAME),
+                visibility = convertVisibility(emf),
+                parameters = parameters.map { it.second },
+            )
+        return listOf<KumlElement>(activity) + nodes
     }
 
     private fun convertParameterSet(
@@ -801,9 +857,12 @@ public class EmfToUmlConverter {
             else -> null
         }
 
-    private fun convertParameter(emfParam: Parameter): UmlParameter =
+    private fun convertParameter(
+        emfParam: Parameter,
+        id: String = "${emfParam.operation?.name ?: "?"}.${emfParam.name ?: "?"}",
+    ): UmlParameter =
         UmlParameter(
-            id = "${emfParam.operation?.name ?: "?"}.${emfParam.name ?: "?"}",
+            id = id,
             name = emfParam.name ?: "unnamed",
             type = convertTypeRef(type = emfParam.type, typed = emfParam),
             direction = convertDirection(emfParam.direction),

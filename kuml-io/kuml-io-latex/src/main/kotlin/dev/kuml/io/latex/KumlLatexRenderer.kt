@@ -30,6 +30,7 @@ import dev.kuml.io.latex.note.NoteTikzAnchor
 import dev.kuml.io.latex.note.NoteTikzSpec
 import dev.kuml.io.latex.sysml2.Sysml2DefLatexRenderer
 import dev.kuml.io.latex.sysml2.edge.Sysml2EdgeLatexRenderer
+import dev.kuml.io.latex.uml.UmlActivityFrameLatex
 import dev.kuml.io.latex.uml.UmlClassLatexRenderer
 import dev.kuml.io.latex.uml.UmlDiagramFrameLatex
 import dev.kuml.io.latex.uml.UmlEdgeLabelLatexRenderer
@@ -279,6 +280,28 @@ public object KumlLatexRenderer {
         extraNotes: List<NoteTikzSpec> = emptyList(),
         anchorIds: Set<String> = emptySet(),
         noteMaxWidth: Float = NoteLayout.MAX_W,
+    ): String {
+        // UML-0079: activity frame and parameter nodes; `null` (no activity) leaves layout and output untouched.
+        val frameFit = UmlActivityFrameLatex.fitOrNull(diagram = diagram, layout = layoutResult)
+        return renderKumlPlaced(
+            diagram = diagram,
+            layoutResult = frameFit?.layout ?: layoutResult,
+            activityFrame = frameFit?.plan,
+            options = options,
+            extraNotes = extraNotes,
+            anchorIds = anchorIds,
+            noteMaxWidth = noteMaxWidth,
+        )
+    }
+
+    private fun renderKumlPlaced(
+        diagram: KumlDiagram,
+        layoutResult: LayoutResult,
+        activityFrame: dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry.Plan?,
+        options: LatexRenderOptions,
+        extraNotes: List<NoteTikzSpec>,
+        anchorIds: Set<String>,
+        noteMaxWidth: Float,
     ): String =
         buildString {
             if (options.standalone) {
@@ -289,6 +312,10 @@ public object KumlLatexRenderer {
             appendPictureStyles(options)
             // UML-0070: first, so that the frame lies under all content.
             UmlDiagramFrameLatex.append(diagram = diagram, layoutResult = layoutResult, options = options, out = this)
+            if (activityFrame != null) {
+                UmlActivityFrameLatex.appendStyles(out = this, indent = options.indent)
+                UmlActivityFrameLatex.appendFrame(plan = activityFrame, options = options, out = this)
+            }
 
             val umlNotes = diagram.elements.filterIsInstance<UmlComment>().filter { NodeId(it.id) in layoutResult.nodes }
             if (umlNotes.isNotEmpty() || extraNotes.isNotEmpty()) {
@@ -319,6 +346,19 @@ public object KumlLatexRenderer {
 
             for ((nodeId, nodeLayout) in layoutResult.nodes) {
                 val element = nodesById[nodeId.value] ?: continue
+                if (activityFrame != null &&
+                    element is dev.kuml.uml.UmlActivityNode &&
+                    element.kind == dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER
+                ) {
+                    UmlActivityFrameLatex.renderParameterNode(
+                        label = element.name,
+                        nodeId = nodeId,
+                        layout = nodeLayout,
+                        options = options,
+                        out = this,
+                    )
+                    continue
+                }
                 renderNode(
                     element = element,
                     nodeId = nodeId,

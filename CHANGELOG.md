@@ -6,6 +6,13 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 39: activity frame in LaTeX and XMI (UML-0079)
+
+- Feature (UML-0079): the activity frame and its parameter nodes are drawn in LaTeX/TikZ (styles `kuml-activity-frame`, `kuml-activity-param`; no `activity` keyword, parameters without a node in a second header line). The geometry moved from `kuml-io-svg` to `kuml-layout-bridge` (`UmlActivityFrameGeometry`), so SVG and LaTeX share it; the SVG output is unchanged byte for byte. Diagrams without an activity render unchanged in both formats.
+- Feature (UML-0079): XMI export and import carry `UmlActivity` as `uml:Activity` with its owned parameters (direction, type, multiplicity, effect, default) and the activity parameter nodes (`uml:ActivityParameterNode`). An imported file that holds only activities becomes an activity diagram; at most 32 parameters and parameter nodes are read per activity.
+- Limits: in XMI only activity, parameters and parameter nodes are exported; all other activity nodes and all edges are left out, and an XMI comment on the activity says so (UML-0080). Kuiver, the script renderer and the BPMN mapping still draw no frame (UML-0081). The LaTeX frame does not widen for guard labels, and a very long activity name can exceed the frame because the width is estimated for the SVG font.
+- No database or portal migration: renderer and XMI converter only.
+
 ### UML conformance wave 38: activity frame with parameters (UML-0076)
 
 - Feature (UML-0076): an activity diagram can hold one activity, drawn as a rounded frame around the other nodes. New element `UmlActivity` (id, name, `parameters: List<UmlParameter>`; reuses the operation parameter with direction, `effect`, `isStream`, `isException`, multiplicity) and new node kind `UmlActivityNodeKind.ACTIVITY_PARAMETER` (added last, so existing ordinals stay) with the new field `UmlActivityNode.parameterId`. The new fields are omitted from JSON when empty, old models load and serialize unchanged
@@ -36,7 +43,7 @@ All notable changes to this project are documented here. Format follows
 - Validation: `KUML-UML-E030` (pins on a node that is not an action), `E031` (input pin is an exception), `E032` (effect `CREATE` on an input or `DELETE` on an output pin), `E033` (empty or repeated pin name within one action and direction), `E034` (repeated pin ID), `E035` (stream and exception together; an error like `E006` for parameters, not a warning), `E036` (more than 32 pins on one action; at most 32 are laid out and drawn).
 - Script renderer of the BPMN to UML transform now writes pins (`UmlActivityScriptRenderer`, round trip through the script evaluator is tested) and escapes `$` in string literals.
 - Internal: the pin-square placement of the SysML 2 action pins moved to the shared `PinGeometry`; SysML 2 output is unchanged.
-- Limits: pin labels are drawn inside the box, not outside as in many UML books (an outside label would be clipped at the canvas edge and has no room in the layout); pins only left (input) and right (output), no side choice, so in a left-to-right layout they share the side with the edge ends; edges are not attached to pins (UML-0075); no activity parameters or activity container (UML-0076). Not available: XMI (the export has no activity nodes), LaTeX and Kuiver (they draw no UML activity diagram at all), the script interpreter and both DSL printers (activity diagrams are not part of them). Other consumers (token-flow, SMIL animation, BPMN mapping) ignore pins.
+- Limits: pin labels are drawn inside the box, not outside as in many UML books (an outside label would be clipped at the canvas edge and has no room in the layout); pins only left (input) and right (output), no side choice, so in a left-to-right layout they share the side with the edge ends; edges are not attached to pins (UML-0075); no activity parameters or activity container (UML-0076). Not available: XMI (the export has no activity nodes; wave 39 added activity parameters, see above), LaTeX and Kuiver (they draw no UML activity diagram at all; wave 39 added the frame to LaTeX), the script interpreter and both DSL printers (activity diagrams are not part of them). Other consumers (token-flow, SMIL animation, BPMN mapping) ignore pins.
 - No database or portal migration: metamodel, DSL, validation, layout and SVG only.
 
 ### UML conformance wave 35: parameter sets and methods drawn (UML-0050)

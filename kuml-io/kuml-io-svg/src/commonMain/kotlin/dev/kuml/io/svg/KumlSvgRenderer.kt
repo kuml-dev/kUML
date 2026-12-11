@@ -224,7 +224,7 @@ public object KumlSvgRenderer {
         // UML-0004: label plan in drawn coordinates, set only when the canvas had to grow around the labels.
         var fittedLabelPlan: Map<String, Map<String, dev.kuml.layout.bridge.label.PlacedLabel>>? = null
         // UML-0076: the activity frame, set only when the activity diagram holds an activity.
-        var activityFramePlan: dev.kuml.io.svg.uml.UmlActivityFrame.Plan? = null
+        var activityFramePlan: dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry.Plan? = null
         // UML-0003: template parameter boxes reach past the top and right edges of their class. The extra padding is
         // fixed before the labels are planned, so that planned and drawn coordinates agree.
         val templateNodeIds: List<NodeId> =
