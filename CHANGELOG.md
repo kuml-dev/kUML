@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 40: activity nodes and edges in XMI (UML-0080)
+
+- Feature (UML-0080): XMI export and import carry every activity node (`uml:OpaqueAction`, `InitialNode`, `ActivityFinalNode`, `FlowFinalNode`, `DecisionNode`, `MergeNode`, `ForkNode`, `JoinNode`, `CentralBufferNode` for object nodes), the pins of an action (`inputValue`/`outputValue` with type and multiplicity) and the edges (`uml:ControlFlow`, `uml:ObjectFlow`, guard as `uml:OpaqueExpression`, edge ends at pins). On import an action of any kind is read as an action, a data store as an object node. The partial-export comment of wave 39 is gone.
+- Pin flags: UML 2.5 has `effect`, `isStream` and `isException` only on a parameter, not on a pin. They travel as a comment on the pin (`kuml:pin-flags=effect=CREATE;stream;exception`), which survives the round trip but is not standard UML.
+- Safety: at most 2000 nodes, 4000 edges and 32 pins per action on export and import. An edge whose source, target or pin is not exported is left out with a warning, never written with an open end. Unknown flag text and node kinds are skipped.
+- Limits: partitions, regions, structured nodes, nested activities and the edge weight are not in the metamodel and not in XMI (UML-0082). This replaces the limit line of wave 39 ("only activity, parameters and parameter nodes").
+- No database or portal migration: XMI converter only.
+
 ### UML conformance wave 39: activity frame in LaTeX and XMI (UML-0079)
 
 - Feature (UML-0079): the activity frame and its parameter nodes are drawn in LaTeX/TikZ (styles `kuml-activity-frame`, `kuml-activity-param`; no `activity` keyword, parameters without a node in a second header line). The geometry moved from `kuml-io-svg` to `kuml-layout-bridge` (`UmlActivityFrameGeometry`), so SVG and LaTeX share it; the SVG output is unchanged byte for byte. Diagrams without an activity render unchanged in both formats.

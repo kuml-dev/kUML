@@ -114,7 +114,8 @@ public enum class UmlActivityNodeKind {
  * one. It is not a layout node; the renderer draws the frame around the other nodes. Parameter nodes
  * ([UmlActivityNodeKind.ACTIVITY_PARAMETER]) refer to an entry of [parameters] through `parameterId`.
  *
- * Not drawn by the LaTeX, Kuiver, XMI and script renderers (documented limit). The SVG renderer draws at most
+ * Not drawn by the LaTeX, Kuiver and script renderers (documented limit). XMI carries the activity with its nodes, pins
+ * and edges (UML-0080); partitions, regions and nesting are not in the metamodel (UML-0082). The SVG renderer draws at most
  * [MAX_PARAMETERS] parameters; further ones are ignored silently.
  */
 @Serializable
@@ -131,6 +132,12 @@ data class UmlActivity(
     companion object {
         /** Upper bound of parameters that layout and renderer honour (DoS cap). */
         const val MAX_PARAMETERS: Int = 32
+
+        /** Upper bound of nodes per activity that the XMI export and import honour (DoS cap). */
+        const val MAX_NODES: Int = 2000
+
+        /** Upper bound of edges per activity that the XMI export and import honour (DoS cap). */
+        const val MAX_EDGES: Int = 4000
     }
 }
 

@@ -263,7 +263,7 @@ public class EmfToUmlConverter {
         val instanceElements = convertInstances(specifications = instanceSpecifications, uniqueId = ::uniqueId)
         elements.addAll(instanceElements)
 
-        // Activities (UML-0079): parameters and activity parameter nodes only (UML-0080).
+        // Activities (UML-0079, UML-0080): parameters, nodes, pins and edges.
         val activityElements = allElements.filterIsInstance<org.eclipse.uml2.uml.Activity>().flatMap { convertActivity(it) }
         elements.addAll(activityElements)
 
@@ -785,8 +785,9 @@ public class EmfToUmlConverter {
     }
 
     /**
-     * UML-0079: an activity, its owned parameters (at most [UmlActivity.MAX_PARAMETERS]) and the parameter nodes that
-     * name one of them. Every other node and every edge is skipped; a node whose parameter is missing or unresolved too.
+     * UML-0079 / UML-0080: an activity with its owned parameters (at most [UmlActivity.MAX_PARAMETERS]), parameter
+     * nodes, the other nodes (at most [UmlActivity.MAX_NODES]), their pins and the edges (at most
+     * [UmlActivity.MAX_EDGES]). A node of an unsupported kind and an edge with an unresolvable end are skipped.
      */
     private fun convertActivity(emf: org.eclipse.uml2.uml.Activity): List<KumlElement> {
         val activityId = idOf(emf)
@@ -795,25 +796,110 @@ public class EmfToUmlConverter {
             emfParameters.map { emfParam ->
                 emfParam to convertParameter(emfParam = emfParam, id = explicitXmiId(emfParam) ?: "$activityId.${emfParam.name ?: "?"}")
             }
-        val nodes =
-            emf.ownedNodes
-                .filterIsInstance<org.eclipse.uml2.uml.ActivityParameterNode>()
-                .take(UmlActivity.MAX_PARAMETERS)
-                .mapNotNull { node ->
-                    val target = node.parameter?.takeIf { !it.eIsProxy() }
-                    val converted = target?.let { t -> parameters.firstOrNull { it.first === t }?.second }
-                    if (converted == null) {
-                        logger.warn { "Skipping an activity parameter node of '${activityId.take(MAX_LOG_ID)}': its parameter is missing" }
-                        null
-                    } else {
-                        UmlActivityNode(
-                            id = explicitXmiId(node) ?: "$activityId.node.${node.name ?: converted.name}",
-                            name = (node.name ?: converted.name).take(MAX_TYPE_NAME),
-                            kind = UmlActivityNodeKind.ACTIVITY_PARAMETER,
-                            parameterId = converted.id,
-                        )
-                    }
+        val usedIds = HashSet<String>()
+
+        fun freshId(base: String): String {
+            if (usedIds.add(base)) return base
+            var n = 2
+            while (!usedIds.add("$base-$n")) n++
+            return "$base-$n"
+        }
+        val nodeIdByEmf = IdentityHashMap<org.eclipse.uml2.uml.ActivityNode, String>()
+        val pinIdByEmf = IdentityHashMap<org.eclipse.uml2.uml.Pin, String>()
+        val pinOwnerByEmf = IdentityHashMap<org.eclipse.uml2.uml.Pin, String>()
+        val nodes = mutableListOf<UmlActivityNode>()
+        var skippedNodes = 0
+        for (node in emf.ownedNodes.filterNot { it.eIsProxy() }) {
+            if (nodes.size >= UmlActivity.MAX_NODES) {
+                logger.warn {
+                    "Activity '${activityId.take(
+                        MAX_LOG_ID,
+                    )}' has more than ${UmlActivity.MAX_NODES} nodes; the rest were skipped"
                 }
+                break
+            }
+            if (node is org.eclipse.uml2.uml.ActivityParameterNode) {
+                val target = node.parameter?.takeIf { !it.eIsProxy() }
+                val converted = target?.let { t -> parameters.firstOrNull { it.first === t }?.second }
+                if (converted == null) {
+                    logger.warn { "Skipping an activity parameter node of '${activityId.take(MAX_LOG_ID)}': its parameter is missing" }
+                    continue
+                }
+                val id = freshId(explicitXmiId(node) ?: "$activityId.node.${node.name ?: converted.name}")
+                nodeIdByEmf[node] = id
+                nodes +=
+                    UmlActivityNode(
+                        id = id,
+                        name = (node.name ?: converted.name).take(MAX_TYPE_NAME),
+                        kind = UmlActivityNodeKind.ACTIVITY_PARAMETER,
+                        parameterId = converted.id,
+                    )
+                continue
+            }
+            val kind = activityNodeKind(node)
+            if (kind == null) {
+                skippedNodes++
+                continue
+            }
+            val id = freshId(explicitXmiId(node) ?: "$activityId.node.${node.name ?: kind.name.lowercase()}")
+            nodeIdByEmf[node] = id
+            val pins =
+                if (node is org.eclipse.uml2.uml.OpaqueAction) {
+                    convertPins(node = node, nodeId = id, pinIdByEmf = pinIdByEmf, pinOwnerByEmf = pinOwnerByEmf, freshId = ::freshId)
+                } else {
+                    emptyList()
+                }
+            nodes +=
+                UmlActivityNode(
+                    id = id,
+                    name = (node.name ?: "").take(MAX_TYPE_NAME),
+                    kind = kind,
+                    pins = pins,
+                )
+        }
+        if (skippedNodes > 0) {
+            logger.warn {
+                "Skipped $skippedNodes node(s) of activity '${activityId.take(
+                    MAX_LOG_ID,
+                )}' of a kind that is not supported (UML-0082)"
+            }
+        }
+        val edges = mutableListOf<dev.kuml.uml.UmlActivityEdge>()
+        for (edge in emf.edges.filterNot { it.eIsProxy() }) {
+            if (edges.size >= UmlActivity.MAX_EDGES) {
+                logger.warn {
+                    "Activity '${activityId.take(
+                        MAX_LOG_ID,
+                    )}' has more than ${UmlActivity.MAX_EDGES} edges; the rest were skipped"
+                }
+                break
+            }
+            if (edge !is org.eclipse.uml2.uml.ControlFlow && edge !is org.eclipse.uml2.uml.ObjectFlow) {
+                logger.warn { "Skipping an edge of '${activityId.take(MAX_LOG_ID)}' that is neither a control nor an object flow" }
+                continue
+            }
+            val source = edgeEnd(end = edge.source, nodeIdByEmf = nodeIdByEmf, pinIdByEmf = pinIdByEmf, pinOwnerByEmf = pinOwnerByEmf)
+            val target = edgeEnd(end = edge.target, nodeIdByEmf = nodeIdByEmf, pinIdByEmf = pinIdByEmf, pinOwnerByEmf = pinOwnerByEmf)
+            if (source == null || target == null) {
+                logger.warn { "Skipping an edge of '${activityId.take(MAX_LOG_ID)}': its source or target is not an imported node or pin" }
+                continue
+            }
+            val guard =
+                ((edge.guard as? org.eclipse.uml2.uml.OpaqueExpression)?.bodies?.firstOrNull() ?: edge.guard?.stringValue())
+                    ?.trim()
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.take(MAX_TYPE_NAME)
+            edges +=
+                dev.kuml.uml.UmlActivityEdge(
+                    id = freshId(explicitXmiId(edge) ?: "$activityId.edge.${edges.size + 1}"),
+                    sourceId = source.first,
+                    targetId = target.first,
+                    guard = guard,
+                    isObjectFlow = edge is org.eclipse.uml2.uml.ObjectFlow,
+                    sourcePinId = source.second,
+                    targetPinId = target.second,
+                )
+        }
         val activity =
             UmlActivity(
                 id = activityId,
@@ -821,7 +907,98 @@ public class EmfToUmlConverter {
                 visibility = convertVisibility(emf),
                 parameters = parameters.map { it.second },
             )
-        return listOf<KumlElement>(activity) + nodes
+        return listOf<KumlElement>(activity) + nodes + edges
+    }
+
+    /** The node kind of a foreign node, or `null` for a kind kUML does not model (regions, structured nodes ...). */
+    private fun activityNodeKind(node: org.eclipse.uml2.uml.ActivityNode): UmlActivityNodeKind? =
+        when (node) {
+            is org.eclipse.uml2.uml.StructuredActivityNode -> null
+            is org.eclipse.uml2.uml.Action -> UmlActivityNodeKind.ACTION
+            is org.eclipse.uml2.uml.InitialNode -> UmlActivityNodeKind.INITIAL
+            is org.eclipse.uml2.uml.ActivityFinalNode -> UmlActivityNodeKind.ACTIVITY_FINAL
+            is org.eclipse.uml2.uml.FlowFinalNode -> UmlActivityNodeKind.FLOW_FINAL
+            is org.eclipse.uml2.uml.DecisionNode -> UmlActivityNodeKind.DECISION
+            is org.eclipse.uml2.uml.MergeNode -> UmlActivityNodeKind.MERGE
+            is org.eclipse.uml2.uml.ForkNode -> UmlActivityNodeKind.FORK
+            is org.eclipse.uml2.uml.JoinNode -> UmlActivityNodeKind.JOIN
+            is org.eclipse.uml2.uml.CentralBufferNode, is org.eclipse.uml2.uml.DataStoreNode -> UmlActivityNodeKind.OBJECT
+            else -> null
+        }
+
+    private fun convertPins(
+        node: org.eclipse.uml2.uml.OpaqueAction,
+        nodeId: String,
+        pinIdByEmf: IdentityHashMap<org.eclipse.uml2.uml.Pin, String>,
+        pinOwnerByEmf: IdentityHashMap<org.eclipse.uml2.uml.Pin, String>,
+        freshId: (String) -> String,
+    ): List<dev.kuml.uml.UmlPin> {
+        val all =
+            node.inputValues.filterNot { it.eIsProxy() }.map { it to dev.kuml.uml.UmlPinDirection.IN } +
+                node.outputValues.filterNot { it.eIsProxy() }.map { it to dev.kuml.uml.UmlPinDirection.OUT }
+        if (all.size > dev.kuml.uml.UmlPin.MAX_PER_ACTION) {
+            logger.warn {
+                "Action '${nodeId.take(
+                    MAX_LOG_ID,
+                )}' has more than ${dev.kuml.uml.UmlPin.MAX_PER_ACTION} pins; the rest were skipped"
+            }
+        }
+        return all.take(dev.kuml.uml.UmlPin.MAX_PER_ACTION).map { (emfPin, direction) ->
+            val id = freshId(explicitXmiId(emfPin) ?: "$nodeId.pin.${emfPin.name ?: "?"}")
+            pinIdByEmf[emfPin] = id
+            pinOwnerByEmf[emfPin] = nodeId
+            val flags = pinFlags(emfPin)
+            dev.kuml.uml.UmlPin(
+                id = id,
+                name = (emfPin.name ?: "").take(MAX_TYPE_NAME),
+                direction = direction,
+                type = convertTypeRef(type = emfPin.type, typed = emfPin).name.takeIf { it.isNotEmpty() },
+                multiplicity = dev.kuml.uml.multiplicityLabel(multiplicity = convertMultiplicity(emfPin), explicit = false),
+                effect = flags.effect,
+                isException = flags.isException && direction == dev.kuml.uml.UmlPinDirection.OUT,
+                isStream = flags.isStream,
+            )
+        }
+    }
+
+    private class PinFlags(
+        val effect: ParameterEffectKind?,
+        val isStream: Boolean,
+        val isException: Boolean,
+    )
+
+    /** The flags kept in a `kuml:pin-flags=` comment; unknown tokens are ignored. */
+    private fun pinFlags(emfPin: org.eclipse.uml2.uml.Pin): PinFlags {
+        val body =
+            emfPin.ownedComments
+                .firstNotNullOfOrNull { c -> c.body?.takeIf { it.startsWith(PIN_FLAGS_COMMENT_PREFIX) } }
+                ?.removePrefix(PIN_FLAGS_COMMENT_PREFIX)
+                ?.take(MAX_TYPE_NAME)
+                .orEmpty()
+        val tokens = body.split(';').map { it.trim() }
+        val effect =
+            tokens
+                .firstOrNull { it.startsWith("effect=") }
+                ?.removePrefix("effect=")
+                ?.let { name -> ParameterEffectKind.entries.firstOrNull { it.name == name } }
+        return PinFlags(effect = effect, isStream = "stream" in tokens, isException = "exception" in tokens)
+    }
+
+    /** Node id and pin id of an edge end; `null` if the end is missing or not imported. */
+    private fun edgeEnd(
+        end: org.eclipse.uml2.uml.ActivityNode?,
+        nodeIdByEmf: IdentityHashMap<org.eclipse.uml2.uml.ActivityNode, String>,
+        pinIdByEmf: IdentityHashMap<org.eclipse.uml2.uml.Pin, String>,
+        pinOwnerByEmf: IdentityHashMap<org.eclipse.uml2.uml.Pin, String>,
+    ): Pair<String, String?>? {
+        if (end == null || end.eIsProxy()) return null
+        if (end is org.eclipse.uml2.uml.Pin) {
+            val pinId = pinIdByEmf[end] ?: return null
+            val owner = pinOwnerByEmf[end] ?: return null
+            return owner to pinId
+        }
+        val id = nodeIdByEmf[end] ?: return null
+        return id to null
     }
 
     private fun convertParameterSet(

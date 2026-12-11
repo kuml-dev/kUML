@@ -32,6 +32,7 @@ import dev.kuml.uml.UmlTemplateInheritance
 import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.Visibility
 import dev.kuml.uml.isUntyped
+import dev.kuml.uml.isValidMultiplicitySymbol
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.eclipse.emf.ecore.EObject
 import org.eclipse.uml2.uml.Classifier
@@ -290,12 +291,9 @@ public class UmlToEmfConverter {
 
     /** Elements of the diagram that have no XMI counterpart are named, so an export is never silently empty. */
     private fun reportDroppedElements(diagram: KumlDiagram) {
-        // UML-0079: activities and the parameter nodes naming an exported parameter are exported (convertActivities).
-        val exportedParameterIds =
-            diagram.elements
-                .filterIsInstance<dev.kuml.uml.UmlActivity>()
-                .flatMap { a -> a.parameters.take(dev.kuml.uml.UmlActivity.MAX_PARAMETERS).map { it.id } }
-                .toSet()
+        // UML-0079 / UML-0080: an activity and its nodes, pins and edges are exported (convertActivities), which
+        // warns about every part it leaves out itself. Without an activity they have no owner and are reported here.
+        val hasActivity = diagram.elements.any { it is dev.kuml.uml.UmlActivity }
         val dropped =
             diagram.elements
                 .filterNot {
@@ -316,11 +314,7 @@ public class UmlToEmfConverter {
                         it is UmlInstanceSpecification ||
                         it is UmlLink ||
                         it is dev.kuml.uml.UmlActivity ||
-                        (
-                            it is dev.kuml.uml.UmlActivityNode &&
-                                it.kind == dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER &&
-                                it.parameterId in exportedParameterIds
-                        )
+                        (hasActivity && (it is dev.kuml.uml.UmlActivityNode || it is dev.kuml.uml.UmlActivityEdge))
                 }.groupingBy { it::class.simpleName ?: "element" }
                 .eachCount()
         if (dropped.isNotEmpty()) {
@@ -942,8 +936,9 @@ public class UmlToEmfConverter {
     }
 
     /**
-     * UML-0079: an activity with its owned parameters and its activity parameter nodes. Other nodes and the edges are
-     * not exported (UML-0080); a comment says so, and [reportDroppedElements] names them.
+     * UML-0079 / UML-0080: an activity with its parameters, nodes, pins and edges. The first activity of the diagram
+     * owns every node and edge (the metamodel has no activity reference on them). A node, pin or edge that cannot be
+     * exported is left out with a warning of its own; [reportDroppedElements] covers only diagrams without an activity.
      */
     private fun convertActivities(
         diagram: KumlDiagram,
@@ -952,9 +947,7 @@ public class UmlToEmfConverter {
         val activities = diagram.elements.filterIsInstance<dev.kuml.uml.UmlActivity>()
         if (activities.isEmpty()) return
         val nodes = diagram.elements.filterIsInstance<dev.kuml.uml.UmlActivityNode>()
-        val hasUnexported =
-            nodes.any { it.kind != dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER } ||
-                diagram.elements.any { it is dev.kuml.uml.UmlActivityEdge }
+        val edges = diagram.elements.filterIsInstance<dev.kuml.uml.UmlActivityEdge>()
         val exportedParameterIds =
             activities
                 .flatMap { a ->
@@ -963,7 +956,10 @@ public class UmlToEmfConverter {
         nodes
             .filter { it.kind == dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER && it.parameterId !in exportedParameterIds }
             .forEach { warn("Activity parameter node '${it.id.take(MAX_WARN_ID)}' names no exported parameter and was left out") }
-        for (activity in activities) {
+        val emfNodes = mutableMapOf<String, org.eclipse.uml2.uml.ActivityNode>()
+        val emfPins = mutableMapOf<String, org.eclipse.uml2.uml.Pin>()
+        val pinOwners = mutableMapOf<String, String>()
+        activities.forEachIndexed { index, activity ->
             val emfActivity =
                 emfModel.createPackagedElement(activity.name, UMLPackage.Literals.ACTIVITY) as org.eclipse.uml2.uml.Activity
             applyVisibility(elem = emfActivity, vis = activity.visibility)
@@ -987,9 +983,203 @@ public class UmlToEmfConverter {
                             as org.eclipse.uml2.uml.ActivityParameterNode
                     emfNode.parameter = emfParam
                     exportedIds[emfNode] = node.id
+                    emfNodes.putIfAbsent(node.id, emfNode)
                 }
-            if (hasUnexported) emfActivity.createOwnedComment().body = ACTIVITY_PARTIAL_COMMENT
+            if (index == 0) {
+                convertActivityNodes(
+                    nodes = nodes,
+                    emfActivity = emfActivity,
+                    emfModel = emfModel,
+                    emfNodes = emfNodes,
+                    emfPins = emfPins,
+                    pinOwners = pinOwners,
+                )
+                convertActivityEdges(
+                    edges = edges,
+                    emfActivity = emfActivity,
+                    emfNodes = emfNodes,
+                    emfPins = emfPins,
+                    pinOwners = pinOwners,
+                )
+            }
         }
+    }
+
+    private fun convertActivityNodes(
+        nodes: List<dev.kuml.uml.UmlActivityNode>,
+        emfActivity: org.eclipse.uml2.uml.Activity,
+        emfModel: EmfModel,
+        emfNodes: MutableMap<String, org.eclipse.uml2.uml.ActivityNode>,
+        emfPins: MutableMap<String, org.eclipse.uml2.uml.Pin>,
+        pinOwners: MutableMap<String, String>,
+    ) {
+        val candidates = nodes.filter { it.kind != dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER }
+        if (candidates.size > dev.kuml.uml.UmlActivity.MAX_NODES) {
+            warn(
+                "${candidates.size - dev.kuml.uml.UmlActivity.MAX_NODES} activity node(s) beyond the limit of ${dev.kuml.uml.UmlActivity.MAX_NODES} were left out",
+            )
+        }
+        for (node in candidates.take(dev.kuml.uml.UmlActivity.MAX_NODES)) {
+            if (node.id in emfNodes) {
+                warn("Activity node '${node.id.take(MAX_WARN_ID)}' repeats an id and was left out")
+                continue
+            }
+            val literal =
+                when (node.kind) {
+                    dev.kuml.uml.UmlActivityNodeKind.ACTION -> UMLPackage.Literals.OPAQUE_ACTION
+                    dev.kuml.uml.UmlActivityNodeKind.INITIAL -> UMLPackage.Literals.INITIAL_NODE
+                    dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_FINAL -> UMLPackage.Literals.ACTIVITY_FINAL_NODE
+                    dev.kuml.uml.UmlActivityNodeKind.FLOW_FINAL -> UMLPackage.Literals.FLOW_FINAL_NODE
+                    dev.kuml.uml.UmlActivityNodeKind.DECISION -> UMLPackage.Literals.DECISION_NODE
+                    dev.kuml.uml.UmlActivityNodeKind.MERGE -> UMLPackage.Literals.MERGE_NODE
+                    dev.kuml.uml.UmlActivityNodeKind.FORK -> UMLPackage.Literals.FORK_NODE
+                    dev.kuml.uml.UmlActivityNodeKind.JOIN -> UMLPackage.Literals.JOIN_NODE
+                    dev.kuml.uml.UmlActivityNodeKind.OBJECT -> UMLPackage.Literals.CENTRAL_BUFFER_NODE
+                    dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER -> continue
+                }
+            val emfNode = emfActivity.createOwnedNode(node.name, literal)
+            exportedIds[emfNode] = node.id
+            emfNodes[node.id] = emfNode
+            if (node.pins.isNotEmpty()) {
+                if (emfNode is org.eclipse.uml2.uml.OpaqueAction) {
+                    convertPins(node = node, emfAction = emfNode, emfModel = emfModel, emfPins = emfPins, pinOwners = pinOwners)
+                } else {
+                    warn("Pins of activity node '${node.id.take(MAX_WARN_ID)}' were left out: only an action has pins")
+                }
+            }
+        }
+    }
+
+    private fun convertPins(
+        node: dev.kuml.uml.UmlActivityNode,
+        emfAction: org.eclipse.uml2.uml.OpaqueAction,
+        emfModel: EmfModel,
+        emfPins: MutableMap<String, org.eclipse.uml2.uml.Pin>,
+        pinOwners: MutableMap<String, String>,
+    ) {
+        if (node.pins.size > dev.kuml.uml.UmlPin.MAX_PER_ACTION) {
+            warn("Action '${node.id.take(MAX_WARN_ID)}' has more than ${dev.kuml.uml.UmlPin.MAX_PER_ACTION} pins; the rest were left out")
+        }
+        for (pin in node.pins.take(dev.kuml.uml.UmlPin.MAX_PER_ACTION)) {
+            if (pin.id in emfPins) {
+                warn("Pin '${pin.id.take(MAX_WARN_ID)}' repeats an id and was left out")
+                continue
+            }
+            val typeName = pin.type.orEmpty()
+            val type = resolveType(typeName = typeName, emfModel = emfModel)
+            val emfPin: org.eclipse.uml2.uml.Pin =
+                if (pin.direction == dev.kuml.uml.UmlPinDirection.IN) {
+                    emfAction.createInputValue(pin.name, type, UMLPackage.Literals.INPUT_PIN)
+                } else {
+                    emfAction.createOutputValue(pin.name, type)
+                }
+            noteUnresolvedType(element = emfPin, typeName = typeName, type = type)
+            exportedIds[emfPin] = pin.id
+            emfPins[pin.id] = emfPin
+            pinOwners[pin.id] = node.id
+            pin.multiplicity?.let { spec ->
+                val mult = parsePinMultiplicity(spec)
+                if (mult == null) {
+                    warn("Multiplicity of pin '${pin.id.take(MAX_WARN_ID)}' is not valid and was left out")
+                } else {
+                    applyMultiplicity(elem = emfPin, mult = mult)
+                }
+            }
+            val flags =
+                listOfNotNull(
+                    pin.effect?.let { "effect=${it.name}" },
+                    if (pin.isStream) "stream" else null,
+                    if (pin.isException) "exception" else null,
+                )
+            if (flags.isNotEmpty()) emfPin.createOwnedComment().body = "$PIN_FLAGS_COMMENT_PREFIX${flags.joinToString(";")}"
+        }
+    }
+
+    private fun convertActivityEdges(
+        edges: List<dev.kuml.uml.UmlActivityEdge>,
+        emfActivity: org.eclipse.uml2.uml.Activity,
+        emfNodes: Map<String, org.eclipse.uml2.uml.ActivityNode>,
+        emfPins: Map<String, org.eclipse.uml2.uml.Pin>,
+        pinOwners: Map<String, String>,
+    ) {
+        if (edges.size > dev.kuml.uml.UmlActivity.MAX_EDGES) {
+            warn(
+                "${edges.size - dev.kuml.uml.UmlActivity.MAX_EDGES} activity edge(s) beyond the limit of ${dev.kuml.uml.UmlActivity.MAX_EDGES} were left out",
+            )
+        }
+        for (edge in edges.take(dev.kuml.uml.UmlActivity.MAX_EDGES)) {
+            val source =
+                resolveEdgeEnd(
+                    nodeId = edge.sourceId,
+                    pinId = edge.sourcePinId,
+                    emfNodes = emfNodes,
+                    emfPins = emfPins,
+                    pinOwners = pinOwners,
+                )
+            val target =
+                resolveEdgeEnd(
+                    nodeId = edge.targetId,
+                    pinId = edge.targetPinId,
+                    emfNodes = emfNodes,
+                    emfPins = emfPins,
+                    pinOwners = pinOwners,
+                )
+            if (source == null || target == null) {
+                warn(
+                    "Activity edge '${edge.id.take(
+                        MAX_WARN_ID,
+                    )}' was left out: its ${if (source == null) "source" else "target"} is not exported",
+                )
+                continue
+            }
+            val literal = if (edge.isObjectFlow) UMLPackage.Literals.OBJECT_FLOW else UMLPackage.Literals.CONTROL_FLOW
+            val emfEdge = emfActivity.createEdge(null, literal)
+            emfEdge.source = source
+            emfEdge.target = target
+            edge.guard?.takeIf { it.isNotBlank() }?.let { guard ->
+                val expression =
+                    emfEdge.createGuard(null, null, UMLPackage.Literals.OPAQUE_EXPRESSION) as org.eclipse.uml2.uml.OpaqueExpression
+                expression.bodies.add(guard)
+            }
+            exportedIds[emfEdge] = edge.id
+        }
+    }
+
+    /** The EMF node or pin an edge end names; a pin must belong to the named node. */
+    private fun resolveEdgeEnd(
+        nodeId: String,
+        pinId: String?,
+        emfNodes: Map<String, org.eclipse.uml2.uml.ActivityNode>,
+        emfPins: Map<String, org.eclipse.uml2.uml.Pin>,
+        pinOwners: Map<String, String>,
+    ): org.eclipse.uml2.uml.ActivityNode? {
+        if (pinId == null) return emfNodes[nodeId]
+        if (pinOwners[pinId] != nodeId) return null
+        return emfPins[pinId]
+    }
+
+    /** `null` for text that is not a multiplicity; same grammar as the DSL (`1`, `0..1`, `*`, `0..*`, `m..n`, symbols). */
+    private fun parsePinMultiplicity(spec: String): Multiplicity? {
+        val s = spec.trim()
+        if (s == "*") return Multiplicity(lower = 0, upper = null, starShorthand = true)
+        val parts = s.split("..")
+        if (parts.size > 2 || parts.any { it.isBlank() }) return null
+        val low = parts[0].trim()
+        val lowInt = low.toIntOrNull()
+        if (lowInt == null && !isValidMultiplicitySymbol(low)) return null
+        if (parts.size == 1) {
+            return if (lowInt != null) Multiplicity(lower = lowInt, upper = lowInt) else Multiplicity(lowerSymbol = low, upperSymbol = low)
+        }
+        val up = parts[1].trim()
+        val upInt = up.toIntOrNull()
+        if (up != "*" && upInt == null && !isValidMultiplicitySymbol(up)) return null
+        if (lowInt != null && lowInt < 0 || upInt != null && upInt < 0) return null
+        return Multiplicity(
+            lower = lowInt ?: 0,
+            upper = if (up == "*") null else upInt,
+            lowerSymbol = if (lowInt == null) low else null,
+            upperSymbol = if (up != "*" && upInt == null) up else null,
+        )
     }
 
     /** UML-0050: each parameter set becomes a `uml:ParameterSet` that refers to the exported parameters. */
@@ -1649,9 +1839,11 @@ internal const val VISIBILITY_UNSPECIFIED = "unspecified"
 /** UML-0050: comment on an operation; the rest is the id of one behavior that implements it (one comment per method). */
 internal const val METHOD_COMMENT_PREFIX = "kuml:method="
 
-/** UML-0079 / UML-0080: comment on an exported activity whose other nodes and edges are not in the XMI. */
-internal const val ACTIVITY_PARTIAL_COMMENT: String =
-    "kUML: activity nodes and edges other than ActivityParameterNode are not exported (UML-0080)"
+/**
+ * UML-0080: comment on a pin; the rest is `;`-separated flags `effect=<KIND>`, `stream`, `exception`. UML 2.5 has these
+ * only on a parameter, so they travel as a comment (not standard UML) and survive the round trip.
+ */
+internal const val PIN_FLAGS_COMMENT_PREFIX = "kuml:pin-flags="
 
 /** UML-0066: comment on the model that keeps the diagram name (the model name is the file name in the CLI). */
 internal const val DIAGRAM_NAME_COMMENT_PREFIX = "kuml:diagramName="

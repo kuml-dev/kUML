@@ -12,7 +12,6 @@ import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlClass
-import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlTypeRef
 import io.kotest.core.spec.style.FunSpec
@@ -22,7 +21,7 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import java.io.File
 
-/** UML-0079: an activity with its parameters and activity parameter nodes travels through XMI (UML-0080: nothing else of it). */
+/** UML-0079: an activity with its parameters and activity parameter nodes travels through XMI (nodes and edges: ActivityNodesXmiRoundtripTest). */
 class ActivityParameterXmiRoundtripTest :
     FunSpec(body = {
         beforeSpec { EmfBootstrap.init() }
@@ -109,12 +108,10 @@ class ActivityParameterXmiRoundtripTest :
             xmi shouldNotContain "uml:ActivityParameterNode"
         }
 
-        test("the partial-export comment exists exactly when other nodes or edges exist") {
+        test("an activity with nodes and edges carries no partial-export marker any more") {
             val action = UmlActivityNode(id = "a", name = "A", kind = UmlActivityNodeKind.ACTION)
             val edge = UmlActivityEdge(id = "e", sourceId = "node-in", targetId = "a")
-            roundTrip(modelOf(four, pnode("in", "x"))).first shouldNotContain ACTIVITY_PARTIAL_COMMENT
-            roundTrip(modelOf(four, pnode("in", "x"), action)).first shouldContain ACTIVITY_PARTIAL_COMMENT
-            roundTrip(modelOf(four, pnode("in", "x"), action, edge)).first shouldContain ACTIVITY_PARTIAL_COMMENT
+            roundTrip(modelOf(four, pnode("in", "x"), action, edge)).first shouldNotContain "UML-0080"
         }
 
         test("a pure parameter activity export raises no dropped-elements warning") {
@@ -125,29 +122,19 @@ class ActivityParameterXmiRoundtripTest :
             exporter.warnings.filter { it.contains("does not cover") } shouldBe emptyList()
         }
 
-        test("only the omitted nodes and edges are reported as dropped") {
-            val action = UmlActivityNode(id = "a", name = "A", kind = UmlActivityNodeKind.ACTION)
-            val edge = UmlActivityEdge(id = "e", sourceId = "node-in", targetId = "a")
-            val exporter = XmiExporter()
-            val file = File.createTempFile("kuml-wave39-warn2-", ".xmi")
+        test("a Welle-39 file with the old partial-export comment is still read") {
+            val file = File.createTempFile("kuml-wave39-old-", ".xmi")
             file.deleteOnExit()
-            exporter.export(model = modelOf(four, pnode("in", "x"), action, edge), outputFile = file)
-            val warning = exporter.warnings.single { it.contains("does not cover") }
-            warning shouldContain "2 element(s)"
-            warning shouldContain "1 x UmlActivityNode"
-            warning shouldContain "1 x UmlActivityEdge"
-            warning shouldNotContain "UmlActivity,"
-        }
-
-        test("the marker comment and the other nodes do not come back as elements") {
-            val action = UmlActivityNode(id = "a", name = "A", kind = UmlActivityNodeKind.ACTION)
-            val (_, back) = roundTrip(modelOf(four, pnode("in", "x"), action))
-            back.elements.filterIsInstance<UmlComment>() shouldHaveSize 0
-            back.elements
-                .filterIsInstance<UmlActivityNode>()
-                .map { it.kind }
-                .toSet() shouldBe
-                setOf(UmlActivityNodeKind.ACTIVITY_PARAMETER)
+            XmiExporter().export(model = modelOf(four, pnode("in", "x")), outputFile = file)
+            file.writeText(
+                file.readText().replace(
+                    "</packagedElement>",
+                    "<ownedComment xmi:id=\"oc\" body=\"kUML: activity nodes and edges other than ActivityParameterNode are not exported (UML-0080)\"/></packagedElement>",
+                ),
+            )
+            val back = XmiImporter().import(file).root as KumlDiagram
+            back.elements.filterIsInstance<UmlActivity>() shouldHaveSize 1
+            back.elements.filterIsInstance<UmlActivityNode>() shouldHaveSize 1
         }
 
         test("more than MAX_PARAMETERS parameters are capped on export") {
@@ -202,7 +189,6 @@ class ActivityParameterXmiRoundtripTest :
                     .toString(Charsets.UTF_8)
             xmi shouldBe golden
             xmi shouldNotContain "uml:Activity"
-            xmi shouldNotContain ACTIVITY_PARTIAL_COMMENT
             back.type shouldBe DiagramType.CLASS
             back.elements.filterIsInstance<UmlActivity>() shouldHaveSize 0
         }

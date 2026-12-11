@@ -1,0 +1,312 @@
+package dev.kuml.io.emf
+
+import dev.kuml.core.model.DiagramType
+import dev.kuml.core.model.KumlDiagram
+import dev.kuml.core.model.KumlElement
+import dev.kuml.core.model.KumlModel
+import dev.kuml.core.model.ModelLevel
+import dev.kuml.core.model.ModelingLanguage
+import dev.kuml.uml.ParameterDirection
+import dev.kuml.uml.ParameterEffectKind
+import dev.kuml.uml.UmlActivity
+import dev.kuml.uml.UmlActivityEdge
+import dev.kuml.uml.UmlActivityNode
+import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlParameter
+import dev.kuml.uml.UmlPin
+import dev.kuml.uml.UmlPinDirection
+import dev.kuml.uml.UmlTypeRef
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
+import java.io.File
+
+/** UML-0080: activity nodes, pins and edges travel through XMI. */
+class ActivityNodesXmiRoundtripTest :
+    FunSpec(body = {
+        beforeSpec { EmfBootstrap.init() }
+
+        fun modelOf(vararg elements: KumlElement) =
+            KumlModel(
+                root = KumlDiagram(id = "d", name = "d", type = DiagramType.ACTIVITY, elements = elements.toList()),
+                language = ModelingLanguage.UML,
+                level = ModelLevel.PIM,
+                name = "m",
+            )
+
+        class Result(
+            val xmi: String,
+            val back: KumlDiagram,
+            val warnings: List<String>,
+        ) {
+            val nodes get() = back.elements.filterIsInstance<UmlActivityNode>()
+            val edges get() = back.elements.filterIsInstance<UmlActivityEdge>()
+        }
+
+        fun roundTrip(model: KumlModel): Result {
+            val file = File.createTempFile("kuml-wave40-", ".xmi")
+            file.deleteOnExit()
+            val exporter = XmiExporter()
+            exporter.export(model = model, outputFile = file)
+            return Result(file.readText(), XmiImporter().import(file).root as KumlDiagram, exporter.warnings)
+        }
+
+        fun importText(text: String): KumlDiagram {
+            val file = File.createTempFile("kuml-wave40-in-", ".xmi")
+            file.deleteOnExit()
+            file.writeText(text)
+            return XmiImporter().import(file).root as KumlDiagram
+        }
+
+        val activity = UmlActivity(id = "act", name = "Process")
+
+        fun node(
+            id: String,
+            kind: UmlActivityNodeKind,
+            pins: List<UmlPin> = emptyList(),
+        ) = UmlActivityNode(id = id, name = id, kind = kind, pins = pins)
+
+        fun edge(
+            id: String,
+            from: String,
+            to: String,
+            guard: String? = null,
+            obj: Boolean = false,
+            fromPin: String? = null,
+            toPin: String? = null,
+        ) = UmlActivityEdge(
+            id = id,
+            sourceId = from,
+            targetId = to,
+            guard = guard,
+            isObjectFlow = obj,
+            sourcePinId = fromPin,
+            targetPinId = toPin,
+        )
+
+        test("all nine node kinds round-trip with id, name and kind") {
+            val all = UmlActivityNodeKind.entries.filter { it != UmlActivityNodeKind.ACTIVITY_PARAMETER }
+            val r = roundTrip(modelOf(activity, *all.map { node("n-${it.name}", it) }.toTypedArray()))
+            r.nodes.map { Triple(it.id, it.name, it.kind) } shouldBe all.map { Triple("n-${it.name}", "n-${it.name}", it) }
+            for (t in listOf(
+                "OpaqueAction",
+                "InitialNode",
+                "ActivityFinalNode",
+                "FlowFinalNode",
+                "DecisionNode",
+                "MergeNode",
+                "ForkNode",
+                "JoinNode",
+                "CentralBufferNode",
+            )) {
+                r.xmi shouldContain "uml:$t"
+            }
+            r.xmi shouldNotContain "UML-0080"
+        }
+
+        test("pins with type, multiplicity and flags round-trip; no flags gives no comment") {
+            val pins =
+                listOf(
+                    UmlPin(id = "p1", name = "in1", direction = UmlPinDirection.IN, type = "Int", multiplicity = "0..*"),
+                    UmlPin(
+                        id = "p2",
+                        name = "out1",
+                        direction = UmlPinDirection.OUT,
+                        type = "Int",
+                        effect = ParameterEffectKind.CREATE,
+                        isStream = true,
+                    ),
+                    UmlPin(id = "p3", name = "err", direction = UmlPinDirection.OUT, isException = true),
+                    UmlPin(id = "p4", name = "plain", direction = UmlPinDirection.IN),
+                )
+            val r = roundTrip(modelOf(activity, node("a", UmlActivityNodeKind.ACTION, pins)))
+            r.nodes.single().pins shouldBe
+                listOf(
+                    UmlPin(id = "p1", name = "in1", direction = UmlPinDirection.IN, type = "Int", multiplicity = "0..*"),
+                    UmlPin(id = "p4", name = "plain", direction = UmlPinDirection.IN),
+                    UmlPin(
+                        id = "p2",
+                        name = "out1",
+                        direction = UmlPinDirection.OUT,
+                        type = "Int",
+                        effect = ParameterEffectKind.CREATE,
+                        isStream = true,
+                    ),
+                    UmlPin(id = "p3", name = "err", direction = UmlPinDirection.OUT, isException = true),
+                )
+            r.xmi shouldContain "<inputValue"
+            r.xmi shouldContain "<outputValue"
+            r.xmi shouldContain "kuml:pin-flags=effect=CREATE;stream"
+            r.xmi.split("kuml:pin-flags=").size shouldBe 3
+        }
+
+        test("a combined flow with guards, object flow and pin binding round-trips") {
+            val a =
+                node(
+                    "a",
+                    UmlActivityNodeKind.ACTION,
+                    listOf(UmlPin(id = "a.o", name = "o", direction = UmlPinDirection.OUT, type = "String")),
+                )
+            val b =
+                node(
+                    "b",
+                    UmlActivityNodeKind.ACTION,
+                    listOf(UmlPin(id = "b.i", name = "i", direction = UmlPinDirection.IN, type = "String")),
+                )
+            val param = UmlParameter(id = "act.x", name = "x", type = UmlTypeRef(name = "Int"), direction = ParameterDirection.IN)
+            val act = activity.copy(parameters = listOf(param))
+            val pn = UmlActivityNode(id = "px", name = "x", kind = UmlActivityNodeKind.ACTIVITY_PARAMETER, parameterId = "act.x")
+            val edges =
+                listOf(
+                    edge("e1", "init", "a"),
+                    edge("e2", "a", "b", obj = true, fromPin = "a.o", toPin = "b.i"),
+                    edge("e3", "b", "dec"),
+                    edge("e4", "dec", "fin", guard = "x < 3 && \"ok\" & y"),
+                    edge("e5", "dec", "fin", guard = ""),
+                    edge("e6", "px", "a"),
+                )
+            val r =
+                roundTrip(
+                    modelOf(
+                        act,
+                        pn,
+                        node("init", UmlActivityNodeKind.INITIAL),
+                        a,
+                        b,
+                        node("dec", UmlActivityNodeKind.DECISION),
+                        node("fin", UmlActivityNodeKind.ACTIVITY_FINAL),
+                        *edges.toTypedArray(),
+                    ),
+                )
+            r.edges.map { listOf(it.id, it.sourceId, it.targetId, it.guard, it.isObjectFlow, it.sourcePinId, it.targetPinId) } shouldBe
+                listOf(
+                    listOf("e1", "init", "a", null, false, null, null),
+                    listOf("e2", "a", "b", null, true, "a.o", "b.i"),
+                    listOf("e3", "b", "dec", null, false, null, null),
+                    listOf("e4", "dec", "fin", "x < 3 && \"ok\" & y", false, null, null),
+                    listOf("e5", "dec", "fin", null, false, null, null),
+                    listOf("e6", "px", "a", null, false, null, null),
+                )
+            r.xmi shouldContain "uml:ControlFlow"
+            r.xmi shouldContain "uml:ObjectFlow"
+            r.xmi shouldNotContain "UML-0080"
+            r.warnings.filter { it.contains("does not cover") } shouldBe emptyList()
+        }
+
+        test("export: edges with unknown ends or foreign pins are left out with a warning") {
+            val a = node("a", UmlActivityNodeKind.ACTION, listOf(UmlPin(id = "a.o", name = "o", direction = UmlPinDirection.OUT)))
+            val b = node("b", UmlActivityNodeKind.ACTION)
+            val r =
+                roundTrip(
+                    modelOf(
+                        activity,
+                        a,
+                        b,
+                        edge("bad1", "a", "ghost"),
+                        edge("bad2", "ghost", "b"),
+                        edge("bad3", "b", "a", fromPin = "a.o"),
+                        edge("bad4", "a", "b", toPin = "nope"),
+                        edge("ok", "a", "b"),
+                    ),
+                )
+            r.edges.map { it.id } shouldBe listOf("ok")
+            r.warnings.filter { it.contains("was left out: its") } shouldHaveSize 4
+        }
+
+        test("export: pins on a non-action, more than 32 pins and a repeated node id are reported") {
+            val pin = UmlPin(id = "p", name = "p", direction = UmlPinDirection.IN)
+            val many = (1..(UmlPin.MAX_PER_ACTION + 1)).map { UmlPin(id = "m$it", name = "m$it", direction = UmlPinDirection.IN) }
+            val r =
+                roundTrip(
+                    modelOf(
+                        activity,
+                        node("fork", UmlActivityNodeKind.FORK, listOf(pin)),
+                        node("many", UmlActivityNodeKind.ACTION, many),
+                        node("dup", UmlActivityNodeKind.ACTION),
+                        node("dup", UmlActivityNodeKind.MERGE),
+                    ),
+                )
+            r.nodes.single { it.id == "many" }.pins shouldHaveSize UmlPin.MAX_PER_ACTION
+            r.nodes.map { it.id } shouldBe listOf("fork", "many", "dup")
+            r.warnings.any { it.contains("only an action has pins") } shouldBe true
+            r.warnings.any { it.contains("more than 32 pins") } shouldBe true
+            r.warnings.any { it.contains("repeats an id") } shouldBe true
+        }
+
+        test("nodes without an activity are reported as dropped") {
+            val r = roundTrip(modelOf(node("a", UmlActivityNodeKind.ACTION)))
+            r.warnings.any { it.contains("does not cover") && it.contains("UmlActivityNode") } shouldBe true
+        }
+
+        test("an activity without nodes exports as in wave 39") {
+            roundTrip(modelOf(activity)).xmi shouldNotContain "uml:OpaqueAction"
+        }
+
+        val head =
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+                "<uml:Model xmi:version=\"2.0\" xmlns:xmi=\"http://www.omg.org/XMI\" " +
+                "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" " +
+                "xmlns:uml=\"http://www.eclipse.org/uml2/5.0.0/UML\" xmi:id=\"m\" name=\"m\">"
+
+        fun foreign(body: String) =
+            importText("$head<packagedElement xsi:type=\"uml:Activity\" xmi:id=\"act\" name=\"A\">$body</packagedElement></uml:Model>")
+
+        test("import: a dangling edge, an edge without source, a pin without name and duplicate ids are survived") {
+            val back =
+                foreign(
+                    "<ownedNode xsi:type=\"uml:OpaqueAction\" xmi:id=\"n1\" name=\"Same\" outgoing=\"e3\">" +
+                        "<inputValue xsi:type=\"uml:InputPin\" xmi:id=\"pp\" incoming=\"e3\"/></ownedNode>" +
+                        "<ownedNode xsi:type=\"uml:OpaqueAction\" xmi:id=\"n1\" name=\"Same\"/>" +
+                        "<ownedNode xsi:type=\"uml:MergeNode\" name=\"Same\"/><ownedNode xsi:type=\"uml:MergeNode\" name=\"Same\"/>" +
+                        "<edge xsi:type=\"uml:ControlFlow\" xmi:id=\"e1\" target=\"missing\"/>" +
+                        "<edge xsi:type=\"uml:ControlFlow\" xmi:id=\"e2\"/>" +
+                        "<edge xsi:type=\"uml:ControlFlow\" xmi:id=\"e3\"/>",
+                )
+            val nodes = back.elements.filterIsInstance<UmlActivityNode>()
+            nodes shouldHaveSize 4
+            nodes.map { it.id }.toSet() shouldHaveSize 4
+            back.elements.filterIsInstance<UmlActivityEdge>().map { it.id } shouldBe listOf("e3")
+        }
+
+        test("import: an unknown node kind is skipped and the rest stays; a bad flag comment is ignored") {
+            val back =
+                foreign(
+                    "<ownedNode xsi:type=\"uml:ExpansionRegion\" xmi:id=\"r\" name=\"R\"/>" +
+                        "<ownedNode xsi:type=\"uml:OpaqueAction\" xmi:id=\"n\" name=\"N\">" +
+                        "<outputValue xsi:type=\"uml:OutputPin\" xmi:id=\"o\" name=\"o\">" +
+                        "<ownedComment xmi:id=\"c\" body=\"kuml:pin-flags=effect=BOGUS;weird\"/></outputValue></ownedNode>" +
+                        "<ownedNode xsi:type=\"uml:DataStoreNode\" xmi:id=\"d\" name=\"D\"/>",
+                )
+            val nodes = back.elements.filterIsInstance<UmlActivityNode>()
+            nodes.map { it.id to it.kind } shouldBe listOf("n" to UmlActivityNodeKind.ACTION, "d" to UmlActivityNodeKind.OBJECT)
+            nodes
+                .first()
+                .pins
+                .single()
+                .effect shouldBe null
+        }
+
+        test("import: nodes and long names are capped") {
+            val many = (1..(UmlActivity.MAX_NODES + 5)).joinToString("") { "<ownedNode xsi:type=\"uml:MergeNode\" xmi:id=\"m$it\"/>" }
+            val back = foreign(many + "<ownedNode xsi:type=\"uml:MergeNode\" xmi:id=\"x\" name=\"${"n".repeat(5000)}\"/>")
+            back.elements.filterIsInstance<UmlActivityNode>() shouldHaveSize UmlActivity.MAX_NODES
+        }
+
+        test("import: a long guard is shortened") {
+            val back =
+                foreign(
+                    "<ownedNode xsi:type=\"uml:MergeNode\" xmi:id=\"a\" outgoing=\"e\"/>" +
+                        "<ownedNode xsi:type=\"uml:MergeNode\" xmi:id=\"b\" incoming=\"e\"/>" +
+                        "<edge xsi:type=\"uml:ControlFlow\" xmi:id=\"e\">" +
+                        "<guard xsi:type=\"uml:OpaqueExpression\" xmi:id=\"g\">" +
+                        "<body>${"g".repeat(5000)}</body></guard></edge>",
+                )
+            back.elements
+                .filterIsInstance<UmlActivityEdge>()
+                .single()
+                .guard!!
+                .length shouldBe 200
+        }
+    })
