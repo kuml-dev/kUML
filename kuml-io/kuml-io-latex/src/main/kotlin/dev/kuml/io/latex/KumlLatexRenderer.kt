@@ -286,7 +286,7 @@ public object KumlLatexRenderer {
         return renderKumlPlaced(
             diagram = diagram,
             layoutResult = frameFit?.layout ?: layoutResult,
-            activityFrame = frameFit?.plan,
+            activityFrames = frameFit?.plans.orEmpty(),
             options = options,
             extraNotes = extraNotes,
             anchorIds = anchorIds,
@@ -297,7 +297,7 @@ public object KumlLatexRenderer {
     private fun renderKumlPlaced(
         diagram: KumlDiagram,
         layoutResult: LayoutResult,
-        activityFrame: dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry.Plan?,
+        activityFrames: List<dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry.Plan>,
         options: LatexRenderOptions,
         extraNotes: List<NoteTikzSpec>,
         anchorIds: Set<String>,
@@ -312,9 +312,10 @@ public object KumlLatexRenderer {
             appendPictureStyles(options)
             // UML-0070: first, so that the frame lies under all content.
             UmlDiagramFrameLatex.append(diagram = diagram, layoutResult = layoutResult, options = options, out = this)
-            if (activityFrame != null) {
+            if (activityFrames.isNotEmpty()) {
                 UmlActivityFrameLatex.appendStyles(out = this, indent = options.indent)
-                UmlActivityFrameLatex.appendFrame(plan = activityFrame, options = options, out = this)
+                // UML-0077: outer frames first.
+                for (plan in activityFrames) UmlActivityFrameLatex.appendFrame(plan = plan, options = options, out = this)
             }
 
             val umlNotes = diagram.elements.filterIsInstance<UmlComment>().filter { NodeId(it.id) in layoutResult.nodes }
@@ -346,7 +347,7 @@ public object KumlLatexRenderer {
 
             for ((nodeId, nodeLayout) in layoutResult.nodes) {
                 val element = nodesById[nodeId.value] ?: continue
-                if (activityFrame != null &&
+                if (activityFrames.isNotEmpty() &&
                     element is dev.kuml.uml.UmlActivityNode &&
                     element.kind == dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER
                 ) {

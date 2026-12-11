@@ -936,8 +936,11 @@ public class UmlToEmfConverter {
     }
 
     /**
-     * UML-0079 / UML-0080: an activity with its parameters, nodes, pins and edges. The first activity of the diagram
-     * owns every node and edge (the metamodel has no activity reference on them). A node, pin or edge that cannot be
+     * UML-0079 / UML-0080: an activity with its parameters, nodes, pins and edges. In a diagram with one activity and
+     * no owner reference that activity owns every node and edge. With several or nested frames (UML-0077) every
+     * activity owns the nodes whose `ownerActivityId` names it and the edges that start at such a node; nodes without
+     * an owner are left out with a warning. An inner activity is exported as a
+     * child `ownedBehavior` of its outer activity. A node, pin or edge that cannot be
      * exported is left out with a warning of its own; [reportDroppedElements] covers only diagrams without an activity.
      */
     private fun convertActivities(
@@ -959,9 +962,34 @@ public class UmlToEmfConverter {
         val emfNodes = mutableMapOf<String, org.eclipse.uml2.uml.ActivityNode>()
         val emfPins = mutableMapOf<String, org.eclipse.uml2.uml.Pin>()
         val pinOwners = mutableMapOf<String, String>()
+        val grouped =
+            dev.kuml.uml.ActivityFrames
+                .mode(diagram.elements) == dev.kuml.uml.ActivityFrames.Mode.GROUPED
+        val parameterOwners =
+            dev.kuml.uml.ActivityFrames
+                .parameterOwners(activities)
+        val emfActivitiesById = mutableMapOf<String, org.eclipse.uml2.uml.Activity>()
+        val nodeOwner =
+            nodes.associate {
+                it.id to
+                    dev.kuml.uml.ActivityFrames
+                        .effectiveOwner(node = it, parameterOwners = parameterOwners)
+            }
+        if (grouped) {
+            nodes
+                .filter { nodeOwner[it.id] == null }
+                .take(MAX_WARN_NODES)
+                .forEach { warn("Activity node '${it.id.take(MAX_WARN_ID)}' belongs to no activity frame and was left out") }
+        }
         activities.forEachIndexed { index, activity ->
+            val emfOwner = activity.ownerActivityId?.let { emfActivitiesById[it] }
             val emfActivity =
-                emfModel.createPackagedElement(activity.name, UMLPackage.Literals.ACTIVITY) as org.eclipse.uml2.uml.Activity
+                if (grouped && emfOwner != null) {
+                    emfOwner.createOwnedBehavior(activity.name, UMLPackage.Literals.ACTIVITY) as org.eclipse.uml2.uml.Activity
+                } else {
+                    emfModel.createPackagedElement(activity.name, UMLPackage.Literals.ACTIVITY) as org.eclipse.uml2.uml.Activity
+                }
+            emfActivitiesById.putIfAbsent(activity.id, emfActivity)
             applyVisibility(elem = emfActivity, vis = activity.visibility)
             exportedIds[emfActivity] = activity.id
             register(emfActivity)
@@ -985,9 +1013,11 @@ public class UmlToEmfConverter {
                     exportedIds[emfNode] = node.id
                     emfNodes.putIfAbsent(node.id, emfNode)
                 }
-            if (index == 0) {
+            if (index == 0 || grouped) {
+                val ownNodes = if (grouped) nodes.filter { nodeOwner[it.id] == activity.id } else nodes
+                val ownEdges = if (grouped) edges.filter { nodeOwner[it.sourceId] == activity.id } else edges
                 convertActivityNodes(
-                    nodes = nodes,
+                    nodes = ownNodes,
                     emfActivity = emfActivity,
                     emfModel = emfModel,
                     emfNodes = emfNodes,
@@ -995,7 +1025,7 @@ public class UmlToEmfConverter {
                     pinOwners = pinOwners,
                 )
                 convertActivityEdges(
-                    edges = edges,
+                    edges = ownEdges,
                     emfActivity = emfActivity,
                     emfNodes = emfNodes,
                     emfPins = emfPins,
@@ -1849,6 +1879,7 @@ internal const val PIN_FLAGS_COMMENT_PREFIX = "kuml:pin-flags="
 internal const val DIAGRAM_NAME_COMMENT_PREFIX = "kuml:diagramName="
 private const val MAX_DIAGRAM_NAME = 200
 
+private const val MAX_WARN_NODES = 20
 private const val MAX_WARN_ID = 80
 
 private val BUILT_IN_PRIMITIVES =

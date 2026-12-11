@@ -34,7 +34,8 @@ import dev.kuml.uml.ids.UmlIds
  *  - [decision] / [merge] — diamonds
  *  - [fork] / [join] — bars
  *  - [objectNode] — data flowing between actions
- *  - [activity] — the activity frame with parameters (UML-0076); at most one per diagram
+ *  - [activity] — an activity frame with parameters (UML-0076); several side by side or nested (UML-0077), at most
+ *    [UmlActivity.MAX_PER_DIAGRAM] per diagram; nodes created inside its block belong to the frame
  *  - [edge] — control flow (or `objectFlow = true` for object flow; always object flow at a parameter node)
  */
 @KumlDsl
@@ -48,7 +49,7 @@ public class ActivityDiagramBuilder(
 
     private val appliedProfilesList = mutableListOf<KumlProfile>()
     private val elements = mutableListOf<UmlElement>()
-    private var activityName: String? = null
+    private var activityCount: Int = 0
 
     public var showGuardLabels: Boolean = true
     public var orientation: ActivityOrientation = ActivityOrientation.TOP_DOWN
@@ -108,24 +109,33 @@ public class ActivityDiagramBuilder(
     public fun objectNode(name: String): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.OBJECT)
 
     /**
-     * Declares the activity of this diagram (UML-0076): a frame named [name] with the parameters declared in [block]
-     * through [ActivityScope.parameter]. A parameter with a node is drawn on the frame edge; the nodes are created
-     * while [block] runs, so edges to them can be added afterwards. At most one activity per diagram.
+     * Declares an activity of this diagram (UML-0076, UML-0077): a frame named [name] with the parameters declared in
+     * [block] through [ActivityScope.parameter]. Inside [block] the node builders of [ActivityScope] (`action`,
+     * `decision`, ...) create nodes that belong to this frame, and `activity(...)` nests a further frame. Edges are
+     * added on the diagram builder. Activities are stored in preorder (outer before inner). A diagram with one
+     * activity and no node builders used inside the block is the legacy single-frame form.
      *
-     * @throws IllegalStateException if the diagram already has an activity.
+     * @throws IllegalStateException if the diagram already has [UmlActivity.MAX_PER_DIAGRAM] activities.
      */
     public fun activity(
         name: String,
         block: ActivityScope.() -> Unit = {},
+    ): UmlActivity = addActivity(name = name, parentActivityId = null, block = block)
+
+    internal fun addActivity(
+        name: String,
+        parentActivityId: String?,
+        block: ActivityScope.() -> Unit,
     ): UmlActivity {
-        activityName?.let { error("activity already defined: ${it.take(MAX_NAME_IN_MESSAGE)}") }
-        activityName = name
+        check(activityCount < UmlActivity.MAX_PER_DIAGRAM) { "too many activities: at most ${UmlActivity.MAX_PER_DIAGRAM} per diagram" }
+        activityCount++
+        val insertAt = elements.count { it is UmlActivity }
         val id = UmlIds.disambiguate(candidate = UmlIds.child(parentId = containerId, name = name), taken = takenIds)
         takenIds += id
         val scope = ActivityScope(owner = this, activityId = id)
         scope.block()
-        val activity = UmlActivity(id = id, name = name, parameters = scope.parameters.toList())
-        elements.add(0, activity)
+        val activity = UmlActivity(id = id, name = name, parameters = scope.parameters.toList(), ownerActivityId = parentActivityId)
+        elements.add(insertAt, activity)
         return activity
     }
 
@@ -173,10 +183,12 @@ public class ActivityDiagramBuilder(
         kind: UmlActivityNodeKind,
         pinScope: ActionPinScope? = null,
         parameterId: String? = null,
+        ownerActivityId: String? = null,
     ): UmlActivityNode {
         val id = UmlIds.disambiguate(candidate = UmlIds.child(parentId = containerId, name = name), taken = takenIds)
         val pins = pinScope?.pins.orEmpty().map { it.copy(id = "$id.${it.name}") }
-        val n = UmlActivityNode(id = id, name = name, kind = kind, pins = pins, parameterId = parameterId)
+        val n =
+            UmlActivityNode(id = id, name = name, kind = kind, pins = pins, parameterId = parameterId, ownerActivityId = ownerActivityId)
         addNamedElement(n)
         return n
     }
@@ -186,10 +198,6 @@ public class ActivityDiagramBuilder(
     }
 
     override fun appliedProfiles(): List<KumlProfile> = appliedProfilesList.toList()
-
-    private companion object {
-        const val MAX_NAME_IN_MESSAGE = 80
-    }
 
     public fun build(): KumlDiagram =
         KumlDiagram(
@@ -253,13 +261,52 @@ public class ActionPinScope internal constructor() {
     }
 }
 
-/** Collects the parameters of the activity (UML-0076); see [ActivityDiagramBuilder.activity]. */
+/**
+ * Collects the parameters of an activity (UML-0076) and offers the node builders whose nodes belong to its frame
+ * (UML-0077); see [ActivityDiagramBuilder.activity].
+ */
 @KumlDsl
 public class ActivityScope internal constructor(
     private val owner: ActivityDiagramBuilder,
     private val activityId: String,
 ) {
     internal val parameters = mutableListOf<UmlParameter>()
+
+    public fun initial(name: String = "initial"): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.INITIAL)
+
+    public fun activityFinal(name: String = "final"): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.ACTIVITY_FINAL)
+
+    public fun flowFinal(name: String = "flowFinal"): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.FLOW_FINAL)
+
+    public fun action(name: String): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.ACTION)
+
+    /** An action with pins, as [ActivityDiagramBuilder.action]. */
+    public fun action(
+        name: String,
+        block: ActionPinScope.() -> Unit,
+    ): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.ACTION, pinScope = ActionPinScope().apply(block))
+
+    public fun decision(name: String = "decision"): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.DECISION)
+
+    public fun merge(name: String = "merge"): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.MERGE)
+
+    public fun fork(name: String = "fork"): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.FORK)
+
+    public fun join(name: String = "join"): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.JOIN)
+
+    public fun objectNode(name: String): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.OBJECT)
+
+    /** Nests a further activity frame inside this one (UML-0077). */
+    public fun activity(
+        name: String,
+        block: ActivityScope.() -> Unit = {},
+    ): UmlActivity = owner.addActivity(name = name, parentActivityId = activityId, block = block)
+
+    private fun node(
+        name: String,
+        kind: UmlActivityNodeKind,
+        pinScope: ActionPinScope? = null,
+    ): UmlActivityNode = owner.addNode(name = name, kind = kind, pinScope = pinScope, ownerActivityId = activityId)
 
     /**
      * Adds a parameter of the activity. With [node] = `true` (default) a parameter node is created and returned; it is

@@ -15,6 +15,7 @@ import dev.kuml.layout.LayoutNode
 import dev.kuml.layout.NodeId
 import dev.kuml.layout.PortId
 import dev.kuml.layout.Size
+import dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry
 import dev.kuml.uml.GeneralizationSets
 import dev.kuml.uml.PseudostateKind
 import dev.kuml.uml.UmlActivity
@@ -201,8 +202,18 @@ public object UmlLayoutBridge {
         diagram: KumlDiagram,
         node: UmlActivityNode,
     ): String {
-        val activity = diagram.elements.firstOrNull { it is UmlActivity } as? UmlActivity
-        val parameter = activity?.parameters?.firstOrNull { it.id == node.parameterId }
+        val parameterId = node.parameterId
+        val parameter =
+            if (parameterId == null) {
+                null
+            } else {
+                // UML-0077: any activity may own the parameter (several frames).
+                diagram.elements
+                    .asSequence()
+                    .filterIsInstance<UmlActivity>()
+                    .flatMap { it.parameters.asSequence() }
+                    .firstOrNull { it.id == parameterId }
+            }
         return parameter?.displayLabel() ?: node.name
     }
 
@@ -289,6 +300,40 @@ public object UmlLayoutBridge {
                     useCaseGroupMap[ucId] = groupId
                 }
             }
+        }
+
+        // UML-0077: several or nested activity frames become compound groups (outer before inner); nodes get the group
+        // of the frame that owns them. A diagram with one frame and no owner reference keeps the legacy path.
+        val framedGroups = mutableMapOf<String, GroupId>()
+        if (dev.kuml.uml.ActivityFrames
+                .mode(diagram.elements) == dev.kuml.uml.ActivityFrames.Mode.GROUPED
+        ) {
+            val ownership = UmlActivityFrameGeometry.ownership(diagram.elements)
+            for (activity in ownership.activities) {
+                val padding =
+                    UmlActivityFrameGeometry.groupPadding(activity = activity, elements = diagram.elements) { n ->
+                        UmlContentSizeProvider.activityParameterWidth(activityParameterLabel(diagram = diagram, node = n))
+                    }
+                groups.add(
+                    LayoutGroup(
+                        id = GroupId(activity.id),
+                        parent = ownership.parentOf[activity.id]?.let(::GroupId),
+                        padding = padding,
+                        layoutAsCompound = true,
+                        minSize =
+                            Size(
+                                width =
+                                    UmlActivityFrameGeometry.minFrameWidth(
+                                        activity = activity,
+                                        elements = diagram.elements,
+                                    ) + padding.left +
+                                        padding.right,
+                                height = padding.top + padding.bottom,
+                            ),
+                    ),
+                )
+            }
+            for ((nodeId, activityId) in ownership.nodeOwner) framedGroups[nodeId] = GroupId(activityId)
         }
 
         // Nacharbeit 39: a sequence diagram keeps notes out of the graph. The lifelines are fixed columns, and a comment node with
@@ -701,6 +746,7 @@ public object UmlLayoutBridge {
                             id = NodeId(element.id),
                             intrinsicSize = size,
                             hints = HintsReader.read(element.metadata),
+                            groupId = framedGroups[element.id],
                         ),
                     )
                 }

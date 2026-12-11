@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 41: several and nested activity frames (UML-0077)
+
+- Feature (UML-0077): a diagram can hold up to 64 activity frames (`UmlActivity.MAX_PER_DIAGRAM`), side by side or nested up to 4 levels (`MAX_NESTING_DEPTH`). New optional field `ownerActivityId` on `UmlActivity` (parent frame) and `UmlActivityNode` (frame that holds the node); old JSON stays byte-identical. Helper `ActivityFrames`.
+- DSL: nodes built inside `activity(...) { ... }` belong to that frame (`initial`, `action`, `activityFinal`, `flowFinal`, `decision`, `merge`, `fork`, `join`, `objectNode`), `activity(...)` inside the block nests. Activities are stored in preorder. Node IDs are the same inside and outside a block. This replaces the "at most one activity" rule of wave 38 (the DSL no longer throws at the second activity, only at the 65th).
+- Two paths: a diagram with at most one activity and no owner reference keeps the earlier behaviour (the frame wraps all nodes, output unchanged). Otherwise each frame is a layout group (compound), frames are fitted from the inside out and drawn outer before inner in SVG and LaTeX.
+- Validation: `KUML-UML-E041` now means more than 64 activities (was: more than one); new `E044` (unknown owner), `E045` (owner cycle), `E046` (edge between two frames), `E047` (nesting deeper than 4), `W022` (node without owner in a grouped diagram); `E039` also covers a parameter node whose owner differs from the one derived from its parameter. All walks are iterative; layout and renderers ignore unknown, cyclic or too deep owners instead of failing.
+- XMI: several activities export with the nodes and edges of their own frame; an inner activity is an `ownedBehavior` of its outer one; import reads them back (owner fields are set from two activities on). A node without owner in a grouped diagram is left out with a warning.
+- Limits: a call behaviour action with its own frame is not modelled (UML-0083). Kuiver and the script renderer still draw no frame. An edge between two frames is reported (`E046`) but the layout tolerates it.
+- No database or portal migration: metamodel, renderer and XMI converter only.
+
 ### UML conformance wave 40: activity nodes and edges in XMI (UML-0080)
 
 - Feature (UML-0080): XMI export and import carry every activity node (`uml:OpaqueAction`, `InitialNode`, `ActivityFinalNode`, `FlowFinalNode`, `DecisionNode`, `MergeNode`, `ForkNode`, `JoinNode`, `CentralBufferNode` for object nodes), the pins of an action (`inputValue`/`outputValue` with type and multiplicity) and the edges (`uml:ControlFlow`, `uml:ObjectFlow`, guard as `uml:OpaqueExpression`, edge ends at pins). On import an action of any kind is read as an action, a data store as an object node. The partial-export comment of wave 39 is gone.

@@ -264,7 +264,30 @@ public class EmfToUmlConverter {
         elements.addAll(instanceElements)
 
         // Activities (UML-0079, UML-0080): parameters, nodes, pins and edges.
-        val activityElements = allElements.filterIsInstance<org.eclipse.uml2.uml.Activity>().flatMap { convertActivity(it) }
+        // UML-0077: with several activities every activity owns its nodes, and an activity owned by another one
+        // (ownedBehavior) is nested in it. A single top-level activity stays in the legacy form (no owner fields).
+        val emfActivities = allElements.filterIsInstance<org.eclipse.uml2.uml.Activity>()
+        if (emfActivities.size > UmlActivity.MAX_PER_DIAGRAM) {
+            logger.warn { "The XMI has more than ${UmlActivity.MAX_PER_DIAGRAM} activities; the rest were skipped" }
+        }
+        val framed = emfActivities.size >= 2
+        val activityElements =
+            emfActivities.take(UmlActivity.MAX_PER_DIAGRAM).flatMap { emfActivity ->
+                val converted = convertActivity(emfActivity)
+                if (!framed) {
+                    converted
+                } else {
+                    val ownId = idOf(emfActivity)
+                    val parent = (emfActivity.eContainer() as? org.eclipse.uml2.uml.Activity)?.let { idOf(it) }
+                    converted.map { e ->
+                        when {
+                            e is UmlActivity -> e.copy(ownerActivityId = parent)
+                            e is UmlActivityNode && e.kind != UmlActivityNodeKind.ACTIVITY_PARAMETER -> e.copy(ownerActivityId = ownId)
+                            else -> e
+                        }
+                    }
+                }
+            }
         elements.addAll(activityElements)
 
         // Substitution (UML-0017): owned by the substituting classifier.

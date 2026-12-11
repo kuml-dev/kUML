@@ -2,11 +2,13 @@ package dev.kuml.layout.bridge.uml
 
 import dev.kuml.core.model.KumlElement
 import dev.kuml.layout.EdgeRoute
+import dev.kuml.layout.Insets
 import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.NodeId
 import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
+import dev.kuml.uml.ActivityFrames
 import dev.kuml.uml.ParameterDirection
 import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
@@ -251,6 +253,350 @@ public object UmlActivityFrameGeometry {
         val shifted = if (dx == 0f && dy == 0f) fitted else shift(layout = fitted, dx = dx, dy = dy)
         val shiftedFrame = frame.copy(origin = Point(x = frame.origin.x + dx, y = frame.origin.y + dy))
         return Fit(layout = shifted, plan = Plan(activity = activity, frame = shiftedFrame, extraLine = extraLine))
+    }
+
+    /**
+     * The fit for any diagram (UML-0077): the legacy [fit] for at most one frame without owner references, else
+     * [fitGrouped]. The plans are outer before inner. `null` when [elements] hold no activity.
+     */
+    public fun fitAuto(
+        layout: LayoutResult,
+        elements: List<KumlElement>,
+        padding: Float,
+        frameInsetPx: Float,
+        pinCentreY: (node: UmlActivityNode?, bounds: Rect, pinId: String?, expected: UmlPinDirection) -> Float? = { _, _, _, _ -> null },
+    ): FitGrouped? =
+        if (ActivityFrames.mode(elements) == ActivityFrames.Mode.LEGACY) {
+            fit(layout = layout, elements = elements, padding = padding, frameInsetPx = frameInsetPx, pinCentreY = pinCentreY)?.let {
+                FitGrouped(layout = it.layout, plans = listOf(it.plan))
+            }
+        } else {
+            fitGrouped(layout = layout, elements = elements, padding = padding, frameInsetPx = frameInsetPx, pinCentreY = pinCentreY)
+        }
+
+    /** Several plans, outer before inner (depth ascending, then declaration order); UML-0077. */
+    public class FitGrouped(
+        public val layout: LayoutResult,
+        public val plans: List<Plan>,
+    )
+
+    /**
+     * Who owns what in a grouped diagram (UML-0077), made safe against hostile input: an owner that is unknown, that
+     * lies on a cycle or that is nested deeper than [UmlActivity.MAX_NESTING_DEPTH] is ignored (the activity or node
+     * then has no parent / no frame).
+     */
+    public class Ownership(
+        /** Activities, outer before inner, then in declaration order. */
+        public val activities: List<UmlActivity>,
+        /** Activity ID to the ID of its parent frame (absent for a top-level frame). */
+        public val parentOf: Map<String, String>,
+        /** Node ID to the ID of the activity whose frame holds it (absent: no frame). */
+        public val nodeOwner: Map<String, String>,
+        public val depthOf: Map<String, Int>,
+    )
+
+    public fun ownership(elements: List<KumlElement>): Ownership {
+        val all = elements.filterIsInstance<UmlActivity>().take(UmlActivity.MAX_PER_DIAGRAM)
+        val byId = LinkedHashMap<String, UmlActivity>()
+        for (a in all) if (a.id !in byId) byId[a.id] = a
+        val parentOf = HashMap<String, String>()
+        val depthOf = HashMap<String, Int>()
+        for (a in byId.values) {
+            val owner = a.ownerActivityId
+            val depth = ActivityFrames.depth(activity = a, byId = byId)
+            if (owner != null && owner in byId && depth <= UmlActivity.MAX_NESTING_DEPTH && owner != a.id) parentOf[a.id] = owner
+        }
+        for (a in byId.values) {
+            var d = 1
+            var cur = a.id
+            while (d <= UmlActivity.MAX_NESTING_DEPTH + 1) {
+                cur = parentOf[cur] ?: break
+                d++
+            }
+            depthOf[a.id] = d
+        }
+        val ordered =
+            byId.values
+                .withIndex()
+                .sortedWith(compareBy({ depthOf.getValue(it.value.id) }, { it.index }))
+                .map { it.value }
+        val paramOwners = ActivityFrames.parameterOwners(byId.values.toList())
+        val nodeOwner = HashMap<String, String>()
+        for (n in elements.filterIsInstance<UmlActivityNode>()) {
+            val owner = ActivityFrames.effectiveOwner(node = n, parameterOwners = paramOwners)
+            if (owner != null && owner in byId) {
+                if (n.id !in nodeOwner) {
+                    nodeOwner[n.id] = owner
+                }
+            }
+        }
+        return Ownership(activities = ordered, parentOf = parentOf, nodeOwner = nodeOwner, depthOf = depthOf)
+    }
+
+    /** Header height of the frame of [activity] (one or two lines), UML-0077. */
+    public fun headerPadding(
+        activity: UmlActivity,
+        elements: List<KumlElement>,
+    ): Float = if (extraLineOf(activity = activity, elements = elements) == null) HEADER_ONE_LINE else HEADER_TWO_LINES
+
+    private fun extraLineOf(
+        activity: UmlActivity,
+        elements: List<KumlElement>,
+    ): String? {
+        val shownIds = elements.filterIsInstance<UmlActivityNode>().mapNotNull { it.parameterId }.toSet()
+        val extra =
+            activity.parameters
+                .take(UmlActivity.MAX_PARAMETERS)
+                .filter { it.id !in shownIds }
+                .joinToString(", ") { it.displayLabel() }
+        return extra.takeIf { it.isNotEmpty() }?.let {
+            if (it.length >
+                MAX_EXTRA_HEADER_CHARS
+            ) {
+                it.take(MAX_EXTRA_HEADER_CHARS - 1) + "…"
+            } else {
+                it
+            }
+        }
+    }
+
+    /**
+     * ELK padding of the group of [activity]: header on top, margins at the sides plus the half width of the widest
+     * parameter node (it sticks out over the frame edge), so neighbouring frames keep their distance.
+     */
+    public fun groupPadding(
+        activity: UmlActivity,
+        elements: List<KumlElement>,
+        paramWidthOf: (UmlActivityNode) -> Float,
+    ): Insets {
+        val parametersById = activity.parameters.associateBy { it.id }
+        val own =
+            elements
+                .filterIsInstance<UmlActivityNode>()
+                .filter { it.kind == UmlActivityNodeKind.ACTIVITY_PARAMETER && parametersById[it.parameterId] != null }
+                .take(UmlActivity.MAX_PARAMETERS)
+        val wLeft = own.filter { isLeft(parametersById[it.parameterId]) }.maxOfOrNull(paramWidthOf) ?: 0f
+        val wRight = own.filterNot { isLeft(parametersById[it.parameterId]) }.maxOfOrNull(paramWidthOf) ?: 0f
+        return Insets(
+            top = headerPadding(activity = activity, elements = elements),
+            right = maxOf(SIDE_MARGIN, wRight / 2f + NODE_CLEARANCE) + wRight / 2f,
+            bottom = BOTTOM_MARGIN,
+            left = maxOf(SIDE_MARGIN, wLeft / 2f + NODE_CLEARANCE) + wLeft / 2f,
+        )
+    }
+
+    /** Smallest frame width for [activity] (title and second header line); UML-0077. */
+    public fun minFrameWidth(
+        activity: UmlActivity,
+        elements: List<KumlElement>,
+    ): Float =
+        maxOf(
+            MIN_FRAME_WIDTH,
+            activity.name.length * TITLE_CHAR_PX + 16f,
+            (extraLineOf(activity = activity, elements = elements)?.length ?: 0) * SMALL_CHAR_PX + 16f,
+        )
+
+    /**
+     * Fit for a diagram that uses several or nested frames (UML-0077). Frames are computed from the inside out: a frame
+     * is the box of the nodes it owns plus its inner frames, with the margins of [fit]; its parameter nodes move onto
+     * its edge. The activity groups are removed from the result (the frames replace them). `null` without activities.
+     */
+    public fun fitGrouped(
+        layout: LayoutResult,
+        elements: List<KumlElement>,
+        padding: Float,
+        frameInsetPx: Float,
+        pinCentreY: (node: UmlActivityNode?, bounds: Rect, pinId: String?, expected: UmlPinDirection) -> Float? = { _, _, _, _ -> null },
+    ): FitGrouped? {
+        val own = ownership(elements)
+        if (own.activities.isEmpty()) return null
+        val activityNodes = elements.filterIsInstance<UmlActivityNode>()
+        val nodeById = activityNodes.associateBy { it.id }
+        val edges = elements.filterIsInstance<UmlActivityEdge>()
+        val edgeIndex = edges.associateBy { it.id }
+        val paramNodeIds = HashSet<String>()
+        val activityIds = own.activities.map { it.id }.toSet()
+        val ownedBy = HashMap<String, MutableList<UmlActivityNode>>()
+        for (n in activityNodes) {
+            val owner = own.nodeOwner[n.id] ?: continue
+            if (NodeId(n.id) !in layout.nodes) continue
+            ownedBy.getOrPut(owner) { mutableListOf() } += n
+        }
+        val childrenOf = HashMap<String, MutableList<String>>()
+        for ((child, parent) in own.parentOf) childrenOf.getOrPut(parent) { mutableListOf() } += child
+
+        var nodes = layout.nodes
+        val frames = HashMap<String, Rect>()
+        val extraLines = HashMap<String, String?>()
+        val leftSide = HashSet<String>()
+        val allParamIds = HashSet<String>()
+        val placedAll = HashMap<String, Rect>()
+        val innerCover = HashMap<String, MutableList<Rect>>()
+
+        for (activity in own.activities.asReversed()) {
+            val parametersById = activity.parameters.associateBy { it.id }
+            val mine = ownedBy[activity.id].orEmpty()
+            val paramNodes =
+                mine
+                    .filter { it.kind == UmlActivityNodeKind.ACTIVITY_PARAMETER && parametersById[it.parameterId] != null }
+                    .take(UmlActivity.MAX_PARAMETERS)
+            val paramIds = paramNodes.map { it.id }.toSet()
+            allParamIds += paramIds
+            val contentRects =
+                mine.filter { it.id !in paramIds }.map { nodes.getValue(NodeId(it.id)).bounds } +
+                    innerCover[activity.id].orEmpty()
+            val groupBounds = layout.groups[dev.kuml.layout.GroupId(activity.id)]?.bounds
+            val box =
+                if (contentRects.isNotEmpty()) {
+                    val l = contentRects.minOf { it.origin.x }
+                    val t = contentRects.minOf { it.origin.y }
+                    val r = contentRects.maxOf { it.origin.x + it.size.width }
+                    val b = contentRects.maxOf { it.origin.y + it.size.height }
+                    Rect(origin = Point(x = l, y = t), size = Size(width = r - l, height = b - t))
+                } else {
+                    val o = groupBounds?.origin ?: Point(x = 0f, y = 0f)
+                    Rect(origin = Point(x = o.x + SIDE_MARGIN, y = o.y + HEADER_TWO_LINES), size = Size(width = 0f, height = 0f))
+                }
+            val extraLine = extraLineOf(activity = activity, elements = elements)
+            extraLines[activity.id] = extraLine
+            val topPad = if (extraLine == null) HEADER_ONE_LINE else HEADER_TWO_LINES
+            val headerRoom = if (extraLine == null) HEADER_ROOM else HEADER_ROOM_TWO
+            val minWidth = minFrameWidth(activity = activity, elements = elements)
+            val paramInfo =
+                paramNodes.map { node ->
+                    Triple(node, nodes.getValue(NodeId(node.id)).bounds, isLeft(parametersById[node.parameterId]))
+                }
+            val leftMargin =
+                maxOf(SIDE_MARGIN, (paramInfo.filter { it.third }.maxOfOrNull { it.second.size.width } ?: 0f) / 2f + NODE_CLEARANCE)
+            val rightMargin =
+                maxOf(SIDE_MARGIN, (paramInfo.filterNot { it.third }.maxOfOrNull { it.second.size.width } ?: 0f) / 2f + NODE_CLEARANCE)
+            val left = box.origin.x - leftMargin
+            val top = box.origin.y - topPad
+            val width = maxOf(box.size.width + leftMargin + rightMargin, minWidth)
+            val right = left + width
+            val lo = top + headerRoom + NODE_EDGE_PAD
+            val boxBottom = box.origin.y + box.size.height
+            val boundsOfOthers =
+                mine
+                    .filter { it.id !in paramIds }
+                    .associate { it.id to nodes.getValue(NodeId(it.id)).bounds }
+
+            fun desiredY(
+                id: String,
+                engineCentre: Float,
+            ): Float {
+                for (e in edges) {
+                    val otherIsTarget = e.sourceId == id && e.targetId !in paramIds
+                    val otherIsSource = e.targetId == id && e.sourceId !in paramIds
+                    if (!otherIsTarget && !otherIsSource) continue
+                    val otherId = if (otherIsTarget) e.targetId else e.sourceId
+                    val otherBounds = boundsOfOthers[otherId] ?: continue
+                    val pinY =
+                        pinCentreY(
+                            nodeById[otherId],
+                            otherBounds,
+                            if (otherIsTarget) e.targetPinId else e.sourcePinId,
+                            if (otherIsTarget) UmlPinDirection.IN else UmlPinDirection.OUT,
+                        )
+                    return pinY ?: (otherBounds.origin.y + otherBounds.size.height / 2f)
+                }
+                return engineCentre
+            }
+
+            val placed = mutableMapOf<String, Rect>()
+            var bottom = boxBottom + BOTTOM_MARGIN
+            for (side in listOf(true, false)) {
+                val onSide =
+                    paramInfo
+                        .filter { it.third == side }
+                        .map { (node, b, _) -> Triple(node, b, desiredY(node.id, b.origin.y + b.size.height / 2f)) }
+                        .sortedWith(compareBy({ it.third }, { it.first.id }))
+                var prev = Float.NEGATIVE_INFINITY
+                for ((node, b, wanted) in onSide) {
+                    val cy = maxOf(wanted.coerceIn(lo, maxOf(lo, boxBottom)), prev + MIN_NODE_PITCH)
+                    prev = cy
+                    val cx = if (side) left else right
+                    placed[node.id] = Rect(origin = Point(x = cx - b.size.width / 2f, y = cy - b.size.height / 2f), size = b.size)
+                    if (side) leftSide += node.id
+                    bottom = maxOf(bottom, cy + b.size.height / 2f + NODE_EDGE_PAD)
+                }
+            }
+            val frame = Rect(origin = Point(x = left, y = top), size = Size(width = width, height = bottom - top))
+            frames[activity.id] = frame
+            placedAll += placed
+            nodes = nodes.mapValues { (id, nl) -> placed[id.value]?.let { nl.copy(bounds = it) } ?: nl }
+            val parent = own.parentOf[activity.id]
+            if (parent != null) {
+                val cover = innerCover.getOrPut(parent) { mutableListOf() }
+                cover += frame
+                cover += placed.values
+            }
+        }
+
+        val finalNodes = nodes
+        val newEdges =
+            layout.edges.mapValues { (id, route) ->
+                val edge = edgeIndex[id.value]
+                if (edge == null || (edge.sourceId !in allParamIds && edge.targetId !in allParamIds)) {
+                    route
+                } else {
+                    paramRoute(
+                        edge = edge,
+                        boundsOf = { finalNodes[NodeId(it)]?.bounds },
+                        leftSide = leftSide,
+                        paramIds = allParamIds,
+                    ) ?: route
+                }
+            }
+        val keptGroups = layout.groups.filterKeys { it.value !in activityIds }
+
+        var minX = Float.POSITIVE_INFINITY
+        var maxX = Float.NEGATIVE_INFINITY
+        var minY = Float.POSITIVE_INFINITY
+        var maxY = Float.NEGATIVE_INFINITY
+
+        fun cover(r: Rect) {
+            minX = minOf(minX, r.origin.x)
+            maxX = maxOf(maxX, r.origin.x + r.size.width)
+            minY = minOf(minY, r.origin.y)
+            maxY = maxOf(maxY, r.origin.y + r.size.height)
+        }
+        frames.values.forEach(::cover)
+        placedAll.values.forEach(::cover)
+        finalNodes.values.forEach { cover(it.bounds) }
+        keptGroups.values.forEach { cover(it.bounds) }
+        for ((id, route) in newEdges) {
+            val e = edgeIndex[id.value]
+            if (e != null && (e.sourceId in allParamIds || e.targetId in allParamIds)) continue
+            for (p in listOf(route.source, route.target) + routePoints(route)) {
+                minY = minOf(minY, p.y)
+                maxY = maxOf(maxY, p.y)
+            }
+        }
+        val targetX = maxOf(0f, EDGE_CLEAR_LEFT + frameInsetPx - padding)
+        val targetY = maxOf(0f, EDGE_CLEAR_TOP - padding)
+        val dx = maxOf(0f, targetX - minX)
+        val dy = targetY - minY
+        val canvasW = maxOf(layout.canvas.width + dx, maxX + dx + maxOf(0f, EDGE_CLEAR_OTHER + frameInsetPx - padding))
+        val canvasH = maxY + dy + maxOf(0f, EDGE_CLEAR_OTHER - padding)
+        val fitted =
+            layout.copy(
+                canvas = Size(width = canvasW, height = canvasH),
+                nodes = finalNodes,
+                edges = newEdges,
+                groups = keptGroups,
+            )
+        val shifted = if (dx == 0f && dy == 0f) fitted else shift(layout = fitted, dx = dx, dy = dy)
+        val plans =
+            own.activities.map { a ->
+                val f = frames.getValue(a.id)
+                Plan(
+                    activity = a,
+                    frame = f.copy(origin = Point(x = f.origin.x + dx, y = f.origin.y + dy)),
+                    extraLine = extraLines[a.id],
+                )
+            }
+        return FitGrouped(layout = shifted, plans = plans)
     }
 
     private fun routePoints(route: EdgeRoute): List<Point> =

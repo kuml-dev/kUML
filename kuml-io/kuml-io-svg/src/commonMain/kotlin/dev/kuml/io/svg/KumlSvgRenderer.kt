@@ -224,7 +224,7 @@ public object KumlSvgRenderer {
         // UML-0004: label plan in drawn coordinates, set only when the canvas had to grow around the labels.
         var fittedLabelPlan: Map<String, Map<String, dev.kuml.layout.bridge.label.PlacedLabel>>? = null
         // UML-0076: the activity frame, set only when the activity diagram holds an activity.
-        var activityFramePlan: dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry.Plan? = null
+        var activityFramePlans: List<dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry.Plan> = emptyList()
         // UML-0003: template parameter boxes reach past the top and right edges of their class. The extra padding is
         // fixed before the labels are planned, so that planned and drawn coordinates agree.
         val templateNodeIds: List<NodeId> =
@@ -243,8 +243,8 @@ public object KumlSvgRenderer {
                 // UML-0076: frame and parameter nodes; `null` (no activity) leaves the layout untouched.
                 val frameFit =
                     dev.kuml.io.svg.uml.UmlActivityFrame
-                        .fit(layout = widened, elements = diagram.elements, padding = options.paddingPx)
-                activityFramePlan = frameFit?.plan
+                        .fitAuto(layout = widened, elements = diagram.elements, padding = options.paddingPx)
+                activityFramePlans = frameFit?.plans.orEmpty()
                 frameFit?.layout ?: widened
             } else if (diagram.type == DiagramType.CLASS || diagram.type == DiagramType.OBJECT) {
                 // UML-0013: package frames are drawn here too, so a dependency between two packages
@@ -446,9 +446,10 @@ public object KumlSvgRenderer {
             val padding = effectiveOptions.paddingPx
 
             // UML-0076: the activity frame lies below everything else; it has no fill.
-            activityFramePlan?.let {
+            // UML-0077: outer frames first, so an inner frame lies over its outer one.
+            for (plan in activityFramePlans) {
                 dev.kuml.io.svg.uml
-                    .renderUmlActivityFrame(builder = nodesBuilder, plan = it, padding = padding)
+                    .renderUmlActivityFrame(builder = nodesBuilder, plan = plan, padding = padding)
             }
 
             // Groups FIRST — paint backgrounds before children so node boxes
@@ -551,11 +552,9 @@ public object KumlSvgRenderer {
             val activityParameters: Map<String, dev.kuml.uml.UmlParameter> =
                 diagram.elements
                     .filterIsInstance<dev.kuml.uml.UmlActivity>()
-                    .firstOrNull()
-                    ?.parameters
-                    ?.take(dev.kuml.uml.UmlActivity.MAX_PARAMETERS)
-                    ?.associateBy { it.id }
-                    .orEmpty()
+                    .take(dev.kuml.uml.UmlActivity.MAX_PER_DIAGRAM)
+                    .flatMap { it.parameters.take(dev.kuml.uml.UmlActivity.MAX_PARAMETERS) }
+                    .associateBy { it.id }
             // UML-0033: only object diagrams carry the option; slot types are shown by default.
             val showSlotTypes = (diagram.config as? ObjectDiagramConfig)?.showSlotTypes ?: true
             // UML-0007: slot values that refer to another instance are drawn with its name.

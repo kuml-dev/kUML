@@ -29,10 +29,10 @@ internal object UmlActivityFrameLatex {
     fun fitOrNull(
         diagram: KumlDiagram,
         layout: LayoutResult,
-    ): UmlActivityFrameGeometry.Fit? {
+    ): UmlActivityFrameGeometry.FitGrouped? {
         if (diagram.type != DiagramType.ACTIVITY) return null
         // Inset 0: the TikZ frame is a free drawing, there is no canvas clip; padding 0: coordinates go out as they are.
-        return UmlActivityFrameGeometry.fit(layout = layout, elements = diagram.elements, padding = 0f, frameInsetPx = 0f)
+        return UmlActivityFrameGeometry.fitAuto(layout = layout, elements = diagram.elements, padding = 0f, frameInsetPx = 0f)
     }
 
     fun appendStyles(

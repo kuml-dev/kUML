@@ -1500,7 +1500,7 @@ activityDiagram(name = "Checkout") {
 
 === Activity frame and parameters
 
-An activity diagram can hold one `UmlActivity` with parameters (`parameter(...)` inside `activity(...)`). The activity
+An activity diagram can hold up to 64 `UmlActivity` frames, side by side or nested up to four levels deep (see below), each with parameters (`parameter(...)` inside `activity(...)`). The activity
 is drawn as a rounded frame around the other nodes, with its name at the top left; a parameter node sits on the frame
 edge (`In`/`InOut` left, `Out`/`Return` right). SVG and LaTeX/TikZ use the same geometry (the TikZ styles are
 `kuml-activity-frame` and `kuml-activity-param`); the SVG output additionally widens the canvas for guard labels, the
@@ -1516,6 +1516,37 @@ for the SVG font.
 | XMI | `uml:Activity` with its owned parameters, `uml:ActivityParameterNode`, `uml:OpaqueAction` with input and output pins, the control nodes, `uml:CentralBufferNode` for object nodes, and `uml:ControlFlow`/`uml:ObjectFlow` with guard and pin ends. Pin flags (effect, stream, exception) travel as a `kuml:pin-flags` comment, which is not standard UML. Partitions, regions and nested activities are not in the metamodel and not exported (UML-0082)
 | Kuiver, script renderer, BPMN mapping | No frame; the BPMN mapping and the script renderer take a parameter node like an object node (UML-0081)
 |===
+
+==== Several and nested frames
+
+Nodes created inside the block of `activity(...)` belong to that frame; `activity(...)` inside the block nests a frame.
+Edges are added on the diagram, outside the blocks.
+
+[source,kuml]
+----
+activityDiagram(name = "Two frames") {
+    lateinit var a: UmlActivityNode
+    lateinit var b: UmlActivityNode
+    activity("Order") {
+        parameter("order", "Order")
+        a = action("Check")
+        activity("Pay") { b = action("Charge") }
+    }
+    activity("Ship") { action("Pack") }
+}
+----
+
+A diagram works in one of two ways. With at most one activity and no node that names an owner, it behaves as before:
+the frame wraps every other node. As soon as there are two activities or a node has an owner, only the nodes of a
+frame stand in it; a node without an owner stands outside every frame (`KUML-UML-W022`). Node IDs do not change
+whether a node is in a block or not.
+
+Checks: `KUML-UML-E041` (more than 64 activities), `E044` (an owner names no activity), `E045` (owners form a cycle),
+`E046` (an edge joins nodes of two different frames; a node without an owner is not checked), `E047` (nesting deeper
+than four levels), `W022` (a node without an owner), `E039` also fires when the owner a parameter node names is not
+the activity that has the parameter. Layout, SVG and LaTeX draw all frames; XMI carries them as `uml:Activity`, an
+inner one as `ownedBehavior` of its outer one. Parameter nodes of an inner frame sit on that frame's edge like those
+of the outer one. A call behaviour action with its own frame and rake symbol is not modelled yet (UML-0083).
 
 
 == Communication diagrams

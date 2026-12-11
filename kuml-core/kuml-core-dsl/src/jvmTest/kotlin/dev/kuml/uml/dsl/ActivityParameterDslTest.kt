@@ -57,22 +57,56 @@ class ActivityParameterDslTest :
             ActivityPinChecks.check(d.elements).shouldBeEmpty()
         }
 
-        test("a second activity throws with the name of the first") {
-            val e =
-                shouldThrow<IllegalStateException> {
-                    activityDiagram(name = "D") {
-                        activity(name = "First")
-                        activity(name = "Second")
-                    }
-                }
-            e.message shouldBe "activity already defined: First"
-            val longName = "N".repeat(200)
+        test("the 65th activity throws") {
             shouldThrow<IllegalStateException> {
+                activityDiagram(name = "D") { repeat(UmlActivity.MAX_PER_DIAGRAM + 1) { activity(name = "A$it") } }
+            }.message!! shouldContain "64"
+            activityDiagram(name = "D") { repeat(UmlActivity.MAX_PER_DIAGRAM) { activity(name = "A$it") } }
+                .elements
+                .filterIsInstance<UmlActivity>()
+                .size shouldBe UmlActivity.MAX_PER_DIAGRAM
+        }
+
+        test("two activities side by side, nested in preorder, owners set") {
+            val d =
                 activityDiagram(name = "D") {
-                    activity(name = longName)
-                    activity(name = "x")
+                    activity(name = "A") {
+                        parameter(name = "p", type = "T")
+                        action(name = "a1")
+                        activity(name = "Inner") { action(name = "i1") }
+                        activity(name = "Inner2")
+                    }
+                    activity(name = "B") { action(name = "b1") }
                 }
-            }.message!!.length shouldBe "activity already defined: ".length + 80
+            val acts = d.elements.filterIsInstance<UmlActivity>()
+            acts.map { it.name } shouldBe listOf("A", "Inner", "Inner2", "B")
+            d.elements.take(4) shouldBe acts
+            acts.map { it.ownerActivityId } shouldBe listOf(null, acts[0].id, acts[0].id, null)
+            val nodes = d.elements.filterIsInstance<UmlActivityNode>().associateBy { it.name }
+            nodes["a1"]!!.ownerActivityId shouldBe acts[0].id
+            nodes["i1"]!!.ownerActivityId shouldBe acts[1].id
+            nodes["b1"]!!.ownerActivityId shouldBe acts[3].id
+            nodes["p"]!!.ownerActivityId shouldBe null
+            ActivityParameterChecks.check(d.elements).shouldBeEmpty()
+        }
+
+        test("a node keeps the same ID inside a block and flat; a flat script is unchanged") {
+            val flat = activityDiagram(name = "D") { action(name = "x") }
+            val inBlock = activityDiagram(name = "D") { activity(name = "A") { action(name = "x") } }
+            inBlock.elements
+                .filterIsInstance<UmlActivityNode>()
+                .single()
+                .id shouldBe
+                flat.elements
+                    .filterIsInstance<UmlActivityNode>()
+                    .single()
+                    .id
+            val one = activityDiagram(name = "D") { activity(name = "A") { parameter(name = "p", type = "T") } }
+            one.elements.first() shouldBe one.elements.filterIsInstance<UmlActivity>().single()
+            one.elements
+                .filterIsInstance<UmlActivity>()
+                .single()
+                .ownerActivityId shouldBe null
         }
 
         test("node = false returns null, creates no node and keeps the parameter") {

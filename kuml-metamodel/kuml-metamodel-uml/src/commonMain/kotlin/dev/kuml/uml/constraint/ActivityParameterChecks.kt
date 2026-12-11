@@ -10,15 +10,15 @@ import dev.kuml.uml.UmlActivityNodeKind
 /**
  * Checks for activities with parameters (UML-0076). Codes: `KUML-UML-E039` (a parameter node has no parameter ID, there
  * is no activity, or the activity has no such parameter), `E040` (an `IN` parameter node has an incoming edge, or an
- * `OUT`/`RETURN` parameter node has an outgoing edge; `INOUT` allows both), `E041` (more than one activity in a
- * diagram), `E042` (a parameter is both a stream and an exception, as for pins in `E035`), `E043` (two parameter nodes
+ * `OUT`/`RETURN` parameter node has an outgoing edge; `INOUT` allows both), `E041` (more than [UmlActivity.MAX_PER_DIAGRAM]
+ * activities in a diagram; several frames are allowed since UML-0077, see [ActivityOwnershipChecks] for `E044`-`E047`, `W022`), `E042` (a parameter is both a stream and an exception, as for pins in `E035`), `E043` (two parameter nodes
  * show the same parameter). Pin codes are `E030`-`E038` in [ActivityPinChecks]. Messages name IDs only; names are
  * shortened.
  */
 object ActivityParameterChecks {
     const val PARAMETER_NODE_UNKNOWN: String = "KUML-UML-E039"
     const val PARAMETER_FLOW_DIRECTION: String = "KUML-UML-E040"
-    const val ACTIVITY_MULTIPLE: String = "KUML-UML-E041"
+    const val ACTIVITY_LIMIT: String = "KUML-UML-E041"
     const val PARAMETER_STREAM_AND_EXCEPTION: String = "KUML-UML-E042"
     const val PARAMETER_NODE_DUPLICATE: String = "KUML-UML-E043"
 
@@ -39,8 +39,12 @@ object ActivityParameterChecks {
             buckets.getOrPut(code) { mutableListOf() } +=
                 UmlReferenceFinding(code = code, subjectId = subject, message = message, isError = true)
         }
-        for (extra in activities.drop(1)) {
-            add(ACTIVITY_MULTIPLE, extra.id, "Activity '${extra.id.take(MAX_NAME)}' is a second activity; a diagram holds at most one.")
+        for (extra in activities.drop(UmlActivity.MAX_PER_DIAGRAM)) {
+            add(
+                ACTIVITY_LIMIT,
+                extra.id,
+                "Activity '${extra.id.take(MAX_NAME)}' exceeds the limit of ${UmlActivity.MAX_PER_DIAGRAM} activities per diagram.",
+            )
         }
         val parameters = activities.flatMap { it.parameters }.associateBy { it.id }
         for (activity in activities) {
@@ -97,6 +101,7 @@ object ActivityParameterChecks {
                 )
             }
         }
-        return buckets.entries.flatMap { UmlReferenceChecks.capped(findings = it.value, code = it.key) }
+        return buckets.entries.flatMap { UmlReferenceChecks.capped(findings = it.value, code = it.key) } +
+            ActivityOwnershipChecks.check(flat)
     }
 }

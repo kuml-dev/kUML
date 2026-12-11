@@ -126,9 +126,11 @@ class ActivityParameterTest :
                 .shouldBeEmpty()
         }
 
-        test("E041 a second activity, E042 stream and exception, E043 duplicate parameter node") {
+        test("E041 too many activities, E042 stream and exception, E043 duplicate parameter node") {
             val one = UmlActivity(id = "act", name = "P", parameters = listOf(param("o")))
-            codes(one, UmlActivity(id = "act2", name = "Q")) shouldBe listOf(ActivityParameterChecks.ACTIVITY_MULTIPLE)
+            codes(one, UmlActivity(id = "act2", name = "Q")) shouldBe emptyList()
+            val many = List(UmlActivity.MAX_PER_DIAGRAM + 1) { UmlActivity(id = "x$it", name = "X$it") }
+            codes(*many.toTypedArray()) shouldBe listOf(ActivityParameterChecks.ACTIVITY_LIMIT)
             val both = UmlActivity(id = "act", name = "P", parameters = listOf(param("o", stream = true, exception = true)))
             codes(both) shouldBe listOf(ActivityParameterChecks.PARAMETER_STREAM_AND_EXCEPTION)
             codes(one, node("o"), node("o").copy(id = "o2")) shouldBe listOf(ActivityParameterChecks.PARAMETER_NODE_DUPLICATE)

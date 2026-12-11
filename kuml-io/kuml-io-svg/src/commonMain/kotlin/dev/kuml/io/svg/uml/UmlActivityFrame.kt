@@ -33,6 +33,24 @@ internal object UmlActivityFrame {
                     ?.let { it.rect.origin.y + it.rect.size.height / 2f }
             },
         )
+
+    /** [fit] for any diagram, several and nested frames included (UML-0077). */
+    fun fitAuto(
+        layout: LayoutResult,
+        elements: List<KumlElement>,
+        padding: Float,
+    ): UmlActivityFrameGeometry.FitGrouped? =
+        UmlActivityFrameGeometry.fitAuto(
+            layout = layout,
+            elements = elements,
+            padding = padding,
+            frameInsetPx = DIAGRAM_FRAME_INSET_PX,
+            pinCentreY = { node, bounds, pinId, expected ->
+                UmlActivityPinBinding
+                    .attachment(node = node, bounds = bounds, pinId = pinId, expected = expected)
+                    ?.let { it.rect.origin.y + it.rect.size.height / 2f }
+            },
+        )
 }
 
 /**

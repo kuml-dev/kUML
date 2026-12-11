@@ -110,8 +110,9 @@ public enum class UmlActivityNodeKind {
 }
 
 /**
- * A UML activity as a frame with parameters (UML-0076). By design the frame is the activity: a diagram holds at most
- * one. It is not a layout node; the renderer draws the frame around the other nodes. Parameter nodes
+ * A UML activity as a frame with parameters (UML-0076). By design the frame is the activity. A diagram holds up to
+ * [MAX_PER_DIAGRAM] activities (UML-0077); an activity may sit inside another through [ownerActivityId], up to
+ * [MAX_NESTING_DEPTH] levels deep. Activities are listed in preorder (outer before inner). Parameter nodes
  * ([UmlActivityNodeKind.ACTIVITY_PARAMETER]) refer to an entry of [parameters] through `parameterId`.
  *
  * Not drawn by the LaTeX, Kuiver and script renderers (documented limit). XMI carries the activity with its nodes, pins
@@ -127,9 +128,17 @@ data class UmlActivity(
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val parameters: List<UmlParameter> = emptyList(),
+    /** ID of the activity this activity is nested in (UML-0077); `null` for a top-level activity. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val ownerActivityId: String? = null,
 ) : UmlNamedElement,
     Stereotypable {
     companion object {
+        /** Upper bound of activities per diagram that validation accepts (UML-0077, DoS cap). */
+        const val MAX_PER_DIAGRAM: Int = 64
+
+        /** Upper bound of nesting levels of activities (UML-0077); a top-level activity has depth 1. */
+        const val MAX_NESTING_DEPTH: Int = 4
+
         /** Upper bound of parameters that layout and renderer honour (DoS cap). */
         const val MAX_PARAMETERS: Int = 32
 
@@ -158,6 +167,11 @@ data class UmlActivityNode(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val pins: List<UmlPin> = emptyList(),
     /** Full [UmlParameter.id] of the activity parameter this node shows (kind [UmlActivityNodeKind.ACTIVITY_PARAMETER]). */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val parameterId: String? = null,
+    /**
+     * ID of the activity whose frame holds this node (UML-0077). `null` in a diagram with at most one activity and no
+     * nesting (legacy: all nodes belong to that activity); for a parameter node the owner is derived from the parameter.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val ownerActivityId: String? = null,
 ) : UmlNamedElement,
     Stereotypable
 
