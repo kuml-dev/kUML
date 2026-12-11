@@ -27,4 +27,18 @@ public class XmiExporter {
         val emfModel = converter.convert(model)
         writer.write(emfModel = emfModel, outputFile = outputFile, xmiIds = converter.xmiIds)
     }
+
+    /**
+     * Like [export], but with [allIds] = `true` every element gets an `xmi:id` derived from the element ids
+     * (names, with an index fallback), so no reference is written as an EMF path. Stable for the same input;
+     * ids can change when elements are reordered.
+     */
+    public fun export(
+        model: KumlModel,
+        outputFile: File,
+        allIds: Boolean,
+    ) {
+        val emfModel = converter.convert(model)
+        writer.write(emfModel = emfModel, outputFile = outputFile, xmiIds = converter.xmiIds, allIds = allIds)
+    }
 }

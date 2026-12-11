@@ -311,13 +311,14 @@ Export a kUML model to an external format.
 
 [source,bash]
 ----
-kuml export --format structurizr|xmi|arxml|profile-uml [--output <path>] <script>
+kuml export --format structurizr|xmi|arxml|profile-uml [--xmi-ids] [--output <path>] <script>
 ----
 
 Options:
 
-* `--format <name>` — `structurizr` (Structurizr DSL), `xmi` (Eclipse EMF/UML2 XMI),
+* `--format <name>` — `structurizr` (Structurizr DSL), `xmi` (Eclipse UML2 XMI, not the OMG UML 2.5.1 namespace; see xref:reference:emf.adoc#_xmi_dialect_uml_0067[XMI dialect]),
   `arxml` (AUTOSAR ARXML) or `profile-uml` (a `KumlProfile` as an Eclipse UML2 `.profile.uml`)
+* `--xmi-ids` — only with `--format xmi`: write an `xmi:id` on every element (default: ids on classifiers, associations and a few more, paths for the rest); with another format it is a usage error (exit code `2`)
 * `--output <path>` — output file (default: the input name with the format's extension)
 
 `xmi`, `profile-uml` and `arxml` are included in every JVM distribution (`installDist`/`distTar`,

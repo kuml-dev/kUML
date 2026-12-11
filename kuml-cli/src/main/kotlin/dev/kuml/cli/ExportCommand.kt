@@ -5,6 +5,7 @@ import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.ProgramResult
 import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.options.default
+import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.choice
 import com.github.ajalt.clikt.parameters.types.file
@@ -29,6 +30,7 @@ import kotlin.script.experimental.api.ScriptDiagnostic
  * Writes a kUML script in an external format.
  * - `--format structurizr` (V1.1): exports C4 models to Structurizr DSL.
  * - `--format xmi` (V3.0.17): exports UML models to XMI via EMF (JVM distributions only).
+ * - `--xmi-ids` (with `--format xmi`): writes an `xmi:id` on every element (Eclipse UML2 XMI dialect, not the OMG namespace).
  * - `--format arxml` (V3.1.36): exports UML/AUTOSAR models to ARXML (JVM distributions only).
  * - `--format profile-uml` (V3.1.41): exports a KumlProfile to Eclipse UML2 `.profile.uml`
  *   XMI format (JVM distributions only). The script must return a [KumlProfile] as its last expression.
@@ -49,9 +51,14 @@ internal class ExportCommand : CliktCommand(name = "export") {
     private val input by argument(help = "Path to a *.kuml.kts script")
         .file(mustExist = true, canBeDir = false)
 
-    private val format by option("--format", help = "Target format")
+    private val format by option("--format", help = "Target format (xmi: Eclipse UML2 XMI dialect, not the OMG namespace)")
         .choice("structurizr", "xmi", "arxml", "profile-uml")
         .default("structurizr")
+
+    private val xmiIds by option(
+        "--xmi-ids",
+        help = "xmi only: write an xmi:id on every element, derived from the element ids",
+    ).flag()
 
     private val output by option(
         "-o",
@@ -64,6 +71,10 @@ internal class ExportCommand : CliktCommand(name = "export") {
 
     override fun run() {
         val scriptFile = input
+        if (xmiIds && format != "xmi") {
+            System.err.println("--xmi-ids only applies to --format xmi (got --format $format).")
+            throw ProgramResult(ExitCodes.USAGE)
+        }
         val outputFile = output ?: deriveOutputFile(inputFile = scriptFile, format = format)
 
         val evalResult = KumlScriptHost.eval(file = scriptFile)
@@ -100,7 +111,7 @@ internal class ExportCommand : CliktCommand(name = "export") {
 
         when (format) {
             "structurizr" -> exportStructurizr(extracted = extracted, scriptFile = scriptFile, outputFile = outputFile)
-            "xmi" -> exportXmi(extracted = extracted, scriptFile = scriptFile, outputFile = outputFile)
+            "xmi" -> exportXmi(extracted = extracted, scriptFile = scriptFile, outputFile = outputFile, allIds = xmiIds)
             "arxml" -> exportArxml(extracted = extracted, scriptFile = scriptFile, outputFile = outputFile)
             else -> {
                 System.err.println("Unknown format: $format")
@@ -167,6 +178,7 @@ internal class ExportCommand : CliktCommand(name = "export") {
         extracted: ExtractedDiagram,
         scriptFile: File,
         outputFile: File,
+        allIds: Boolean,
     ) {
         val kumlModel =
             when (extracted) {
@@ -229,13 +241,15 @@ internal class ExportCommand : CliktCommand(name = "export") {
                     .newInstance()
 
             outputFile.parentFile?.mkdirs()
-            val exportMethod =
-                exporter.javaClass.getMethod(
-                    "export",
-                    KumlModel::class.java,
-                    File::class.java,
-                )
-            exportMethod.invoke(exporter, kumlModel, outputFile)
+            if (allIds) {
+                exporter.javaClass
+                    .getMethod("export", KumlModel::class.java, File::class.java, Boolean::class.javaPrimitiveType)
+                    .invoke(exporter, kumlModel, outputFile, true)
+            } else {
+                exporter.javaClass
+                    .getMethod("export", KumlModel::class.java, File::class.java)
+                    .invoke(exporter, kumlModel, outputFile)
+            }
             // The exporter reports what XMI cannot hold, so a thin or empty file is never a silent surprise.
             @Suppress("UNCHECKED_CAST")
             val warnings = exporter.javaClass.getMethod("getWarnings").invoke(exporter) as List<String>

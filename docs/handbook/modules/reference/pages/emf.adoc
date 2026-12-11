@@ -82,15 +82,56 @@ and the diagram becomes an object diagram. This is a lossy heuristic: a genuine 
 that has only attributes, all filled by slots, and no association is dropped as well; the instances keep its name
 as `classifierName`.
 
-=== XMI dialect
+=== XMI dialect (UML-0067)
 
-The file is the serialisation of Eclipse UML2 (`UMLPackage.eNS_URI`, namespace
-`http://www.eclipse.org/uml2/5.0.0/UML`): XMI 2.0 (`xmlns:xmi="http://www.omg.org/XMI"`), ASCII encoding, `xsi:type`
-for the element kind, `xmi:id` only on classifiers, associations, generalizations, generalization sets, parts,
-connectors and instance specifications, and path references (for example `//Box/ownedTemplateSignature/...`) to elements
-without an id, such as the parameter of a template. Papyrus and other Eclipse UML2 tools read it. The OMG
-namespace (`http://www.omg.org/spec/UML/20161101`, XMI 2.5.1, `xmi:idref`) is *not* written: that needs a serializer of
-its own, because Eclipse UML2 cannot produce it. Other tools were not checked against this file.
+The file is the serialisation of Eclipse UML2, *not* OMG XMI. The differences:
+
+[cols="2,3,3"]
+|===
+| | kUML export (Eclipse UML2) | OMG XMI for UML 2.5.1
+
+| UML namespace
+| `http://www.eclipse.org/uml2/5.0.0/UML` (`UMLPackage.eNS_URI`)
+| `http://www.omg.org/spec/UML/20161101`
+
+| XMI version
+| 2.0 (`xmlns:xmi="http://www.omg.org/XMI"`)
+| 2.5.1
+
+| Element kind
+| `xsi:type`
+| `xmi:type`
+
+| Cross references
+| `xmi:id` as IDREF where the target has an id, otherwise an EMF path (for example `//Car/@ownedTemplateSignature`)
+| `xmi:idref` and ids on every element
+
+| Encoding
+| ASCII (characters outside ASCII are written as character references)
+| UTF-8
+|===
+
+By default `xmi:id` is written on classifiers, associations, generalizations, generalization sets, parts, connectors,
+collaboration uses and instance specifications; its value is the kUML element id (`xmi:id="Car"`, referenced as
+`type="Engine"`). An id with characters other than `A-Z a-z 0-9 . _ -` is written as `kuml~` plus its
+percent-encoding and decoded again on import; a duplicate id gets a `#n` suffix before encoding. Properties, operations,
+parameters, template parameters and activity nodes have no id by default and are referenced by path.
+
+Who reads it: the kUML import reads these files (round-trip tests exist). Eclipse UML2/EMF and Papyrus are expected
+to read it, because it is the Eclipse UML2 serialisation, but this was not tested here. Enterprise Architect,
+MagicDraw/Cameo, StarUML and Modelio were not checked. The files `ea-minimal.xmi` and `papyrus-minimal.xmi` in the
+test resources are import examples, not evidence that other tools read the export.
+
+The OMG namespace (XMI 2.5.1, `xmi:idref`) is *not* written: that needs a serializer of its own, because Eclipse UML2
+cannot produce it (finding UML-0086). The profile export (`profile-uml`) is not affected by `--xmi-ids`.
+
+==== Ids on every element (`--xmi-ids`)
+
+`kuml export --format xmi --xmi-ids` writes an `xmi:id` on every element, so that no reference is a path. The id is
+the id of the container plus `.` plus the element name (for example `Car.drive.speed`); an element without a name uses
+the containment feature and index (`ownedParameter[1]`). The ids are the same for the same input, but they can change
+when elements are reordered or renamed. Without the option the file is unchanged. The kUML import reads both forms and
+gives the same model.
 
 === Collaboration uses and representation (UML-0045)
 

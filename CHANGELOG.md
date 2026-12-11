@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 44: XMI dialect documented, optional ids on every element (UML-0067)
+
+- The handbook (`emf.adoc`, section "XMI dialect") now compares the export with OMG XMI: Eclipse UML2 namespace, XMI 2.0, `xsi:type`, ids only on some elements, EMF path references. Who reads it: the kUML import (round-trip tests); Eclipse UML2 and Papyrus are expected to, but this was not tested here; Enterprise Architect, MagicDraw/Cameo, StarUML and Modelio were not checked.
+- CLI help: `--format xmi` is described as the Eclipse UML2 XMI dialect, not the OMG namespace.
+- New option `kuml export --format xmi --xmi-ids` writes an `xmi:id` on every element (container id plus name, index as fallback), so no reference is a path. Without the option the output is byte-identical to before. With another format the option is a usage error (exit code 2). New `XmiExporter.export(model, file, allIds)`; ids are stable for the same input, not across reordering.
+- Not done: the OMG namespace 20161101 (XMI 2.5.1, `xmi:idref`) is not written; recorded as finding UML-0086. The profile export is unchanged. No database or portal migration.
+- New tests `XmiAllIdsTest` (default unchanged, ids unique and on every element, deterministic, round trip equal with and without the option, special characters) and `ExportCommandXmiIdsCliTest`.
+
 ### UML conformance wave 43: end labels and ownership dot in LaTeX, verification (UML-0071, remainder)
 
 - Verification wave, no renderer change. The distorted arrowhead with the ownership dot reported for figure 9.12 was checked again with the CLI 0.58.0 (build 3ee1a815) at 400 dpi: the `Straight Barb` head with `Circle` is drawn undistorted, the line has no S-bend, and role and multiplicity sit clear of the tip and the line. Horizontal (grid layout, tip at 254 pt) and vertical (ELK default, tip at 114 pt) were rendered through `kuml render -f latex --latex-standalone`.
