@@ -19,6 +19,7 @@ import dev.kuml.uml.UmlCommentLink
 import dev.kuml.uml.UmlElement
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlParameter
+import dev.kuml.uml.UmlParameterNodeRole
 import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.UmlRelationship
@@ -184,11 +185,20 @@ public class ActivityDiagramBuilder(
         pinScope: ActionPinScope? = null,
         parameterId: String? = null,
         ownerActivityId: String? = null,
+        parameterRole: UmlParameterNodeRole? = null,
     ): UmlActivityNode {
         val id = UmlIds.disambiguate(candidate = UmlIds.child(parentId = containerId, name = name), taken = takenIds)
         val pins = pinScope?.pins.orEmpty().map { it.copy(id = "$id.${it.name}") }
         val n =
-            UmlActivityNode(id = id, name = name, kind = kind, pins = pins, parameterId = parameterId, ownerActivityId = ownerActivityId)
+            UmlActivityNode(
+                id = id,
+                name = name,
+                kind = kind,
+                pins = pins,
+                parameterId = parameterId,
+                parameterRole = parameterRole,
+                ownerActivityId = ownerActivityId,
+            )
         addNamedElement(n)
         return n
     }
@@ -212,6 +222,21 @@ public class ActivityDiagramBuilder(
                 ),
         )
 }
+
+/** How an `INOUT` activity parameter is shown (UML-0078). */
+public enum class InoutNodes {
+    /** An input node (left frame edge) and an output node (right frame edge). Default. */
+    SPLIT,
+
+    /** One node without a role, drawn on the left (the form before UML-0078). */
+    COMBINED,
+}
+
+/** The two nodes of an `INOUT` activity parameter (UML-0078). */
+public data class InoutParameterNodes(
+    val input: UmlActivityNode,
+    val output: UmlActivityNode,
+)
 
 /** Collects the pins of one action (UML-0074); see [ActivityDiagramBuilder.action]. */
 @KumlDsl
@@ -310,11 +335,14 @@ public class ActivityScope internal constructor(
 
     /**
      * Adds a parameter of the activity. With [node] = `true` (default) a parameter node is created and returned; it is
-     * drawn on the frame edge (left for `IN`/`INOUT`, right for `OUT`/`RETURN`) and takes edges like an object node.
+     * drawn on the frame edge (left for `IN`, right for `OUT`/`RETURN`) and takes edges like an object node.
+     * An `INOUT` parameter gets two nodes with the same name (UML-0078): an input node (left) and an output node
+     * (right); the input node is returned. [inoutNodes] = [InoutNodes.COMBINED] creates the single legacy node instead.
      * With `node = false` only the parameter exists; the frame header lists it. The parameter gets the ID
      * `"<activityId>.<name>"`.
      *
      * @param multiplicity multiplicity as text, for example `0..*`; invalid text throws [IllegalArgumentException].
+     * @throws IllegalArgumentException if [inoutNodes] is [InoutNodes.COMBINED] and [direction] is not `INOUT`.
      */
     public fun parameter(
         name: String,
@@ -325,7 +353,34 @@ public class ActivityScope internal constructor(
         isStream: Boolean = false,
         isException: Boolean = false,
         node: Boolean = true,
-    ): UmlActivityNode? {
+        inoutNodes: InoutNodes = InoutNodes.SPLIT,
+    ): UmlActivityNode? =
+        addParameter(
+            name = name,
+            type = type,
+            direction = direction,
+            multiplicity = multiplicity,
+            effect = effect,
+            isStream = isStream,
+            isException = isException,
+            node = node,
+            inoutNodes = inoutNodes,
+        ).firstOrNull()
+
+    private fun addParameter(
+        name: String,
+        type: String,
+        direction: ParameterDirection,
+        multiplicity: String?,
+        effect: ParameterEffectKind?,
+        isStream: Boolean,
+        isException: Boolean,
+        node: Boolean,
+        inoutNodes: InoutNodes,
+    ): List<UmlActivityNode> {
+        require(inoutNodes == InoutNodes.SPLIT || direction == ParameterDirection.INOUT) {
+            "InoutNodes.COMBINED only applies to INOUT parameters, not $direction."
+        }
         val id = UmlIds.disambiguate(candidate = "$activityId.$name", taken = parameters.mapTo(HashSet()) { it.id })
         parameters +=
             UmlParameter(
@@ -338,6 +393,50 @@ public class ActivityScope internal constructor(
                 isStream = isStream,
                 isException = isException,
             )
-        return if (node) owner.addNode(name = name, kind = UmlActivityNodeKind.ACTIVITY_PARAMETER, parameterId = id) else null
+        if (!node) return emptyList()
+        val role =
+            when {
+                direction != ParameterDirection.INOUT || inoutNodes == InoutNodes.COMBINED -> null
+                else -> UmlParameterNodeRole.INPUT
+            }
+        val nodes =
+            mutableListOf(owner.addNode(name = name, kind = UmlActivityNodeKind.ACTIVITY_PARAMETER, parameterId = id, parameterRole = role))
+        if (role != null) {
+            nodes +=
+                owner.addNode(
+                    name = name,
+                    kind = UmlActivityNodeKind.ACTIVITY_PARAMETER,
+                    parameterId = id,
+                    parameterRole = UmlParameterNodeRole.OUTPUT,
+                )
+        }
+        return nodes
+    }
+
+    /**
+     * Adds an `INOUT` parameter with an input and an output node (UML-0078), for `val (kIn, kOut) = inoutParameter(...)`.
+     * The nodes have the same name; the output node gets the deterministic ID suffix.
+     */
+    public fun inoutParameter(
+        name: String,
+        type: String,
+        multiplicity: String? = null,
+        effect: ParameterEffectKind? = null,
+        isStream: Boolean = false,
+        isException: Boolean = false,
+    ): InoutParameterNodes {
+        val nodes =
+            addParameter(
+                name = name,
+                type = type,
+                direction = ParameterDirection.INOUT,
+                multiplicity = multiplicity,
+                effect = effect,
+                isStream = isStream,
+                isException = isException,
+                node = true,
+                inoutNodes = InoutNodes.SPLIT,
+            )
+        return InoutParameterNodes(input = nodes[0], output = nodes[1])
     }
 }

@@ -1502,7 +1502,7 @@ activityDiagram(name = "Checkout") {
 
 An activity diagram can hold up to 64 `UmlActivity` frames, side by side or nested up to four levels deep (see below), each with parameters (`parameter(...)` inside `activity(...)`). The activity
 is drawn as a rounded frame around the other nodes, with its name at the top left; a parameter node sits on the frame
-edge (`In`/`InOut` left, `Out`/`Return` right). SVG and LaTeX/TikZ use the same geometry (the TikZ styles are
+edge (input nodes left, output nodes right; see below for `InOut`). SVG and LaTeX/TikZ use the same geometry (the TikZ styles are
 `kuml-activity-frame` and `kuml-activity-param`); the SVG output additionally widens the canvas for guard labels, the
 LaTeX output does not, and a very long activity name can reach past the frame there because the width is estimated
 for the SVG font.
@@ -1516,6 +1516,20 @@ for the SVG font.
 | XMI | `uml:Activity` with its owned parameters, `uml:ActivityParameterNode`, `uml:OpaqueAction` with input and output pins, the control nodes, `uml:CentralBufferNode` for object nodes, and `uml:ControlFlow`/`uml:ObjectFlow` with guard and pin ends. Pin flags (effect, stream, exception) travel as a `kuml:pin-flags` comment, which is not standard UML. Partitions, regions and nested activities are not in the metamodel and not exported (UML-0082)
 | Kuiver, script renderer, BPMN mapping | No frame; the BPMN mapping and the script renderer take a parameter node like an object node (UML-0081)
 |===
+
+==== INOUT parameters: input and output node
+
+An `InOut` parameter is drawn as two nodes with the same name: an input node on the left frame edge and an output node
+on the right one. `parameter(..., direction = ParameterDirection.INOUT)` creates both and returns the input node;
+`inoutParameter(...)` returns both for `val (kIn, kOut) = inoutParameter(name = "doc", type = "Doc")`. Each node has a
+role (`parameterRole`: `INPUT` or `OUTPUT`). The input node takes incoming flows, the output node outgoing ones; an
+output node without edges stands at the height of its input node.
+
+The earlier single node is still allowed: `parameter(..., INOUT, inoutNodes = InoutNodes.COMBINED)` creates one node
+without a role, drawn on the left, which takes edges in both directions. Checks: `KUML-UML-E043` (two nodes for the same
+parameter in the same role), `E048` (role contradicts the direction, for example an output node for an `In` parameter),
+`E049` (a role on a node that is not a parameter node). XMI has no role; on import the edge direction decides, else the
+document order (first input, second output), which is a heuristic. A third node for the same parameter keeps no role.
 
 ==== Several and nested frames
 

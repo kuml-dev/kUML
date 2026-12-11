@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 42: INOUT activity parameter with two nodes (UML-0078)
+
+- Feature (UML-0078): an `INOUT` activity parameter is shown by two nodes, an input node on the left frame edge and an output node on the right one (figure 9.9). New optional field `UmlActivityNode.parameterRole` (`UmlParameterNodeRole.INPUT`/`OUTPUT`, `null` by default and not serialised, so old JSON stays byte-identical) and the shared function `effectiveParameterRole(parameter)`, the single source for validation, layout, SVG, LaTeX and XMI import. A node without a role is derived from the parameter direction (`IN`/`INOUT` input, `OUT`/`RETURN` output).
+- DSL: `parameter(..., direction = INOUT)` now creates two nodes with the same name (the second ID has the deterministic `~2` suffix) and returns the input node. New `inoutParameter(...)` returns `InoutParameterNodes` for `val (kIn, kOut) = inoutParameter(...)`. The old single node is still available as `parameter(..., INOUT, inoutNodes = InoutNodes.COMBINED)`; `COMBINED` for another direction throws `IllegalArgumentException`. Existing scripts with `parameter(..., INOUT)` get two nodes now (breaking change of the default).
+- Validation: `E043` counts duplicates per parameter and role (an old `INOUT` node plus an `OUTPUT` node is valid, plus an `INPUT` node is `E043`); `E040` follows the explicit role; new `E048` (role contradicts the parameter direction), `E049` (role on a node that is not a parameter node).
+- Layout: the side follows the role; an output node without edges takes the height of its input node.
+- XMI: export unchanged (one `ActivityParameterNode` per node). Import assigns roles to the first two nodes of an `INOUT` parameter by edge direction (only outgoing: input, only incoming: output), else by document order (a heuristic); a third node keeps no role and is reported by `E043`. Nodes of `IN`/`OUT`/`RETURN` parameters keep no role, so existing round trips are unchanged.
+- Limits: no warning yet for a single shown `INOUT` node, the BPMN mapper, script renderer and token-flow adapter are not adapted, the DSL printer does not write activities (all UML-0084). No database or portal migration.
+
 ### UML conformance wave 41: several and nested activity frames (UML-0077)
 
 - Feature (UML-0077): a diagram can hold up to 64 activity frames (`UmlActivity.MAX_PER_DIAGRAM`), side by side or nested up to 4 levels (`MAX_NESTING_DEPTH`). New optional field `ownerActivityId` on `UmlActivity` (parent frame) and `UmlActivityNode` (frame that holds the node); old JSON stays byte-identical. Helper `ActivityFrames`.

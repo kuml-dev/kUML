@@ -168,12 +168,33 @@ data class UmlActivityNode(
     /** Full [UmlParameter.id] of the activity parameter this node shows (kind [UmlActivityNodeKind.ACTIVITY_PARAMETER]). */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val parameterId: String? = null,
     /**
+     * Role of this node for an `INOUT` activity parameter shown by two nodes (UML-0078): [UmlParameterNodeRole.INPUT]
+     * (left frame edge) or [UmlParameterNodeRole.OUTPUT] (right). `null` = derived from the parameter direction, see
+     * [effectiveParameterRole]; also the legacy single `INOUT` node.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val parameterRole: UmlParameterNodeRole? = null,
+    /**
      * ID of the activity whose frame holds this node (UML-0077). `null` in a diagram with at most one activity and no
      * nesting (legacy: all nodes belong to that activity); for a parameter node the owner is derived from the parameter.
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val ownerActivityId: String? = null,
 ) : UmlNamedElement,
     Stereotypable
+
+/** Role of an activity parameter node (UML-0078): input nodes sit on the left frame edge, output nodes on the right. */
+@Serializable
+public enum class UmlParameterNodeRole { INPUT, OUTPUT }
+
+/**
+ * The role this parameter node plays: the explicit [UmlActivityNode.parameterRole], else derived from the [parameter]
+ * direction (`IN`/`INOUT`/unknown: input; `OUT`/`RETURN`: output). Single source for validation, layout, rendering and XMI.
+ */
+public fun UmlActivityNode.effectiveParameterRole(parameter: UmlParameter?): UmlParameterNodeRole =
+    parameterRole
+        ?: when (parameter?.direction) {
+            ParameterDirection.OUT, ParameterDirection.RETURN -> UmlParameterNodeRole.OUTPUT
+            else -> UmlParameterNodeRole.INPUT
+        }
 
 /** Direction of a [UmlPin]: an input pin takes a value into an action, an output pin hands one out (UML-0074). */
 @Serializable

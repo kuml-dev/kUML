@@ -8,12 +8,15 @@ import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlParameterNodeRole
 import dev.kuml.uml.constraint.ActivityParameterChecks
 import dev.kuml.uml.constraint.ActivityPinChecks
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 
 /** UML-0076: `activity { parameter(...) }` in the activity diagram builder (figure 9.9 of the UML specification). */
@@ -175,5 +178,76 @@ class ActivityParameterDslTest :
             val edge = d.elements.filterIsInstance<UmlActivityEdge>().single()
             edge.isObjectFlow shouldBe true
             edge.sourcePinId!! shouldContain ".nope"
+        }
+
+        test("UML-0078: INOUT creates an input and an output node, the input node is returned") {
+            lateinit var returned: UmlActivityNode
+            val d =
+                activityDiagram(name = "Inout") {
+                    activity(name = "Process") {
+                        returned = parameter(name = "doc", type = "Doc", direction = ParameterDirection.INOUT)!!
+                    }
+                }
+            val nodes = d.elements.filterIsInstance<UmlActivityNode>()
+            nodes.map { it.name } shouldBe listOf("doc", "doc")
+            nodes.map { it.parameterRole } shouldBe listOf(UmlParameterNodeRole.INPUT, UmlParameterNodeRole.OUTPUT)
+            nodes[0].parameterId shouldBe nodes[1].parameterId
+            nodes[0].id shouldBe returned.id
+            nodes[0].id shouldNotBe nodes[1].id
+            nodes[1].id.endsWith("~2") shouldBe true
+            ActivityParameterChecks.check(d.elements).shouldBeEmpty()
+        }
+
+        test("UML-0078: inoutParameter can be destructured") {
+            val d =
+                activityDiagram(name = "Inout") {
+                    activity(name = "Process") {
+                        val (kIn, kOut) = inoutParameter(name = "doc", type = "Doc", multiplicity = "1..*")
+                        kIn.parameterRole shouldBe UmlParameterNodeRole.INPUT
+                        kOut.parameterRole shouldBe UmlParameterNodeRole.OUTPUT
+                    }
+                }
+            d.elements
+                .filterIsInstance<UmlActivity>()
+                .single()
+                .parameters
+                .single()
+                .direction shouldBe ParameterDirection.INOUT
+            d.elements.filterIsInstance<UmlActivityNode>() shouldHaveSize 2
+        }
+
+        test("UML-0078: InoutNodes.COMBINED creates the legacy single node without a role") {
+            val d =
+                activityDiagram(name = "Inout") {
+                    activity(name = "Process") {
+                        parameter(name = "doc", type = "Doc", direction = ParameterDirection.INOUT, inoutNodes = InoutNodes.COMBINED)
+                    }
+                }
+            val node = d.elements.filterIsInstance<UmlActivityNode>().single()
+            node.parameterRole shouldBe null
+            ActivityParameterChecks.check(d.elements).shouldBeEmpty()
+        }
+
+        test("UML-0078: COMBINED for a direction other than INOUT throws; node = false creates nothing; IN and OUT stay single nodes") {
+            shouldThrow<IllegalArgumentException> {
+                activityDiagram(name = "Bad") {
+                    activity(name = "Process") { parameter(name = "x", type = "T", inoutNodes = InoutNodes.COMBINED) }
+                }
+            }
+            val none =
+                activityDiagram(name = "None") {
+                    activity(name = "Process") {
+                        parameter(name = "x", type = "T", direction = ParameterDirection.INOUT, node = false) shouldBe null
+                    }
+                }
+            none.elements.filterIsInstance<UmlActivityNode>().shouldBeEmpty()
+            val plain =
+                activityDiagram(name = "Plain") {
+                    activity(name = "Process") {
+                        parameter(name = "a", type = "T")
+                        parameter(name = "b", type = "T", direction = ParameterDirection.OUT)
+                    }
+                }
+            plain.elements.filterIsInstance<UmlActivityNode>().map { it.parameterRole } shouldBe listOf(null, null)
         }
     })

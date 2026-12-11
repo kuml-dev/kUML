@@ -21,6 +21,7 @@ import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlParameter
+import dev.kuml.uml.UmlParameterNodeRole
 import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.UmlTypeRef
@@ -283,5 +284,34 @@ class UmlActivityFrameTest :
             onEdge shouldBe UmlActivity.MAX_PARAMETERS
             s.svg() shouldContain "kuml-activity-frame"
             fit.plan.activity.parameters shouldHaveSize 33
+        }
+
+        test("UML-0078: an INOUT pair is drawn on both frame edges, the legacy single node on the left") {
+            val io = parameter("io", ParameterDirection.INOUT)
+            val activity = UmlActivity(id = "act", name = "Process", parameters = listOf(io))
+            val inNode = pnode("io").copy(id = "ioIn", parameterRole = UmlParameterNodeRole.INPUT)
+            val outNode = pnode("io").copy(id = "ioOut", parameterRole = UmlParameterNodeRole.OUTPUT)
+            val bounds =
+                mapOf(
+                    NodeId("pay") to Rect(origin = Point(x = 200f, y = 100f), size = Size(width = 120f, height = 60f)),
+                    NodeId("ioIn") to Rect(origin = Point(x = 0f, y = 20f), size = Size(width = 100f, height = 28f)),
+                    NodeId("ioOut") to Rect(origin = Point(x = 0f, y = 60f), size = Size(width = 100f, height = 28f)),
+                )
+            val layout =
+                LayoutResult(
+                    engineId = LayoutEngineId("test"),
+                    seed = null,
+                    canvas = Size(width = 500f, height = 300f),
+                    nodes = bounds.mapValues { NodeLayout(bounds = it.value) },
+                    edges = emptyMap(),
+                    groups = emptyMap(),
+                )
+            val svg =
+                Scene(listOf(activity, pay, inNode, outNode), layout).svg()
+            val (fx, _, fw, _) = frameRect(svg)
+            centre(svg, "ioIn").first shouldBe (fx plusOrMinus 0.5f)
+            centre(svg, "ioOut").first shouldBe ((fx + fw) plusOrMinus 0.5f)
+            val legacy = scene(listOf(io)).svg()
+            centre(legacy, "io").first shouldBe (frameRect(legacy)[0] plusOrMinus 0.5f)
         }
     })

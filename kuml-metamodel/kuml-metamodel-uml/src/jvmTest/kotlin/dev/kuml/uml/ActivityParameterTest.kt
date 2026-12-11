@@ -149,4 +149,72 @@ class ActivityParameterTest :
             message shouldContain "n".repeat(80)
             message shouldNotContain "n".repeat(81)
         }
+
+        test("UML-0078: parameterRole null is not serialised, old JSON stays byte-identical") {
+            val legacy = UmlActivityNode(id = "n", name = "n", kind = UmlActivityNodeKind.ACTIVITY_PARAMETER, parameterId = "act.n")
+            json.encodeToString(UmlActivityNode.serializer(), legacy) shouldNotContain "parameterRole"
+            val withRole = legacy.copy(parameterRole = UmlParameterNodeRole.OUTPUT)
+            val text = json.encodeToString(UmlActivityNode.serializer(), withRole)
+            text shouldContain "parameterRole"
+            json.decodeFromString(UmlActivityNode.serializer(), text) shouldBe withRole
+        }
+
+        test("UML-0078: effectiveParameterRole for 4 directions x 3 role values") {
+            val expectedDerived =
+                mapOf(
+                    ParameterDirection.IN to UmlParameterNodeRole.INPUT,
+                    ParameterDirection.INOUT to UmlParameterNodeRole.INPUT,
+                    ParameterDirection.OUT to UmlParameterNodeRole.OUTPUT,
+                    ParameterDirection.RETURN to UmlParameterNodeRole.OUTPUT,
+                )
+            for ((direction, derived) in expectedDerived) {
+                val p = param("x", direction)
+                node("x").effectiveParameterRole(p) shouldBe derived
+                node("x").copy(parameterRole = UmlParameterNodeRole.INPUT).effectiveParameterRole(p) shouldBe UmlParameterNodeRole.INPUT
+                node("x").copy(parameterRole = UmlParameterNodeRole.OUTPUT).effectiveParameterRole(p) shouldBe UmlParameterNodeRole.OUTPUT
+            }
+            node("x").effectiveParameterRole(null) shouldBe UmlParameterNodeRole.INPUT
+        }
+
+        test("UML-0078: E043 is per parameter and role; a legacy INOUT node plus an OUTPUT node is valid") {
+            val activity = UmlActivity(id = "act", name = "P", parameters = listOf(param("io", ParameterDirection.INOUT)))
+            val legacy = node("io")
+            val input = node("io").copy(id = "in", parameterRole = UmlParameterNodeRole.INPUT)
+            val output = node("io").copy(id = "out", parameterRole = UmlParameterNodeRole.OUTPUT)
+            codes(activity, input, output).shouldBeEmpty()
+            codes(activity, legacy, output).shouldBeEmpty()
+            codes(activity, legacy, input) shouldBe listOf(ActivityParameterChecks.PARAMETER_NODE_DUPLICATE)
+            codes(activity, input, input.copy(id = "in2")) shouldBe listOf(ActivityParameterChecks.PARAMETER_NODE_DUPLICATE)
+            codes(activity, input, output, output.copy(id = "out2")) shouldBe listOf(ActivityParameterChecks.PARAMETER_NODE_DUPLICATE)
+        }
+
+        test("UML-0078: E040 follows the explicit role; a legacy INOUT node keeps both directions") {
+            val activity = UmlActivity(id = "act", name = "P", parameters = listOf(param("io", ParameterDirection.INOUT)))
+            val input = node("io").copy(id = "in", parameterRole = UmlParameterNodeRole.INPUT)
+            val output = node("io").copy(id = "out", parameterRole = UmlParameterNodeRole.OUTPUT)
+            codes(activity, action, input, output, edge("in", "a"), edge("a", "out")).shouldBeEmpty()
+            codes(activity, action, input, output, edge("a", "in")) shouldBe listOf(ActivityParameterChecks.PARAMETER_FLOW_DIRECTION)
+            codes(activity, action, input, output, edge("out", "a")) shouldBe listOf(ActivityParameterChecks.PARAMETER_FLOW_DIRECTION)
+            codes(activity, action, node("io"), edge("a", "io"), edge("io", "a")).shouldBeEmpty()
+        }
+
+        test("UML-0078: E048 role contradicts the parameter direction, E049 role on a non-parameter node") {
+            val activity =
+                UmlActivity(
+                    id = "act",
+                    name = "P",
+                    parameters = listOf(param("i"), param("o", ParameterDirection.OUT), param("io", ParameterDirection.INOUT)),
+                )
+            val mismatch = ActivityParameterChecks.PARAMETER_NODE_ROLE_MISMATCH
+            codes(activity, node("i").copy(parameterRole = UmlParameterNodeRole.OUTPUT)) shouldBe listOf(mismatch)
+            codes(activity, node("o").copy(parameterRole = UmlParameterNodeRole.INPUT)) shouldBe listOf(mismatch)
+            codes(activity, node("i").copy(parameterRole = UmlParameterNodeRole.INPUT)).shouldBeEmpty()
+            codes(activity, node("o").copy(parameterRole = UmlParameterNodeRole.OUTPUT)).shouldBeEmpty()
+            codes(activity, node("io").copy(parameterRole = UmlParameterNodeRole.INPUT)).shouldBeEmpty()
+            codes(activity, node("io").copy(parameterRole = UmlParameterNodeRole.OUTPUT)).shouldBeEmpty()
+            codes(activity, action.copy(parameterRole = UmlParameterNodeRole.INPUT)) shouldBe
+                listOf(ActivityParameterChecks.PARAMETER_ROLE_ON_NON_PARAMETER_NODE)
+            codes(action.copy(parameterRole = UmlParameterNodeRole.OUTPUT)) shouldBe
+                listOf(ActivityParameterChecks.PARAMETER_ROLE_ON_NON_PARAMETER_NODE)
+        }
     })

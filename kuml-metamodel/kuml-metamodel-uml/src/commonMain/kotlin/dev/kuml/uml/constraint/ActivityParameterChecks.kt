@@ -6,13 +6,16 @@ import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlParameterNodeRole
+import dev.kuml.uml.effectiveParameterRole
 
 /**
  * Checks for activities with parameters (UML-0076). Codes: `KUML-UML-E039` (a parameter node has no parameter ID, there
  * is no activity, or the activity has no such parameter), `E040` (an `IN` parameter node has an incoming edge, or an
  * `OUT`/`RETURN` parameter node has an outgoing edge; `INOUT` allows both), `E041` (more than [UmlActivity.MAX_PER_DIAGRAM]
  * activities in a diagram; several frames are allowed since UML-0077, see [ActivityOwnershipChecks] for `E044`-`E047`, `W022`), `E042` (a parameter is both a stream and an exception, as for pins in `E035`), `E043` (two parameter nodes
- * show the same parameter). Pin codes are `E030`-`E038` in [ActivityPinChecks]. Messages name IDs only; names are
+ * show the same parameter in the same role; an `INOUT` parameter may have one input and one output node, UML-0078),
+ * `E048` (the node role contradicts the parameter direction), `E049` (`parameterRole` on a node that is not a parameter node). Pin codes are `E030`-`E038` in [ActivityPinChecks]. Messages name IDs only; names are
  * shortened.
  */
 object ActivityParameterChecks {
@@ -21,6 +24,8 @@ object ActivityParameterChecks {
     const val ACTIVITY_LIMIT: String = "KUML-UML-E041"
     const val PARAMETER_STREAM_AND_EXCEPTION: String = "KUML-UML-E042"
     const val PARAMETER_NODE_DUPLICATE: String = "KUML-UML-E043"
+    const val PARAMETER_NODE_ROLE_MISMATCH: String = "KUML-UML-E048"
+    const val PARAMETER_ROLE_ON_NON_PARAMETER_NODE: String = "KUML-UML-E049"
 
     private const val MAX_NAME = 80
 
@@ -28,7 +33,11 @@ object ActivityParameterChecks {
         val flat = UmlModelWalk.flatten(elements)
         val activities = flat.filterIsInstance<UmlActivity>()
         val paramNodes = flat.filterIsInstance<UmlActivityNode>().filter { it.kind == UmlActivityNodeKind.ACTIVITY_PARAMETER }
-        if (activities.isEmpty() && paramNodes.isEmpty()) return emptyList()
+        val strayRoleNodes =
+            flat.filterIsInstance<UmlActivityNode>().filter {
+                it.kind != UmlActivityNodeKind.ACTIVITY_PARAMETER && it.parameterRole != null
+            }
+        if (activities.isEmpty() && paramNodes.isEmpty() && strayRoleNodes.isEmpty()) return emptyList()
         val buckets = linkedMapOf<String, MutableList<UmlReferenceFinding>>()
 
         fun add(
@@ -59,7 +68,14 @@ object ActivityParameterChecks {
             }
         }
         val edges = flat.filterIsInstance<UmlActivityEdge>()
-        val seen = mutableSetOf<String>()
+        val seen = mutableSetOf<Pair<String, UmlParameterNodeRole>>()
+        for (node in strayRoleNodes) {
+            add(
+                PARAMETER_ROLE_ON_NON_PARAMETER_NODE,
+                node.id,
+                "Node '${node.id.take(MAX_NAME)}' has a parameter role but is not a parameter node.",
+            )
+        }
         for (node in paramNodes) {
             val nodeId = node.id.take(MAX_NAME)
             val parameterId = node.parameterId
@@ -79,7 +95,8 @@ object ActivityParameterChecks {
                     "Parameter node '$nodeId' shows parameter '${parameterId.take(MAX_NAME)}' that no activity has.",
                 )
             }
-            if (parameterId != null && !seen.add(parameterId)) {
+            val role = node.effectiveParameterRole(parameter)
+            if (parameterId != null && !seen.add(parameterId to role)) {
                 add(
                     PARAMETER_NODE_DUPLICATE,
                     node.id,
@@ -87,17 +104,27 @@ object ActivityParameterChecks {
                 )
             }
             if (parameter == null) continue
+            val explicit = node.parameterRole
+            if ((explicit == UmlParameterNodeRole.INPUT && parameter.direction.isOutOnly()) ||
+                (explicit == UmlParameterNodeRole.OUTPUT && parameter.direction == ParameterDirection.IN)
+            ) {
+                add(
+                    PARAMETER_NODE_ROLE_MISMATCH,
+                    node.id,
+                    "Parameter node '$nodeId' has role $explicit but parameter '${parameterId?.take(MAX_NAME)}' is ${parameter.direction}.",
+                )
+            }
             val incoming = edges.firstOrNull { it.targetId == node.id }
             val outgoing = edges.firstOrNull { it.sourceId == node.id }
-            if (parameter.direction == ParameterDirection.IN && incoming != null) {
-                add(PARAMETER_FLOW_DIRECTION, incoming.id, "Edge '${incoming.id.take(MAX_NAME)}' ends at IN parameter node '$nodeId'.")
+            if ((parameter.direction == ParameterDirection.IN || explicit == UmlParameterNodeRole.INPUT) && incoming != null) {
+                add(PARAMETER_FLOW_DIRECTION, incoming.id, "Edge '${incoming.id.take(MAX_NAME)}' ends at input parameter node '$nodeId'.")
             }
-            val out = parameter.direction == ParameterDirection.OUT || parameter.direction == ParameterDirection.RETURN
+            val out = parameter.direction.isOutOnly() || explicit == UmlParameterNodeRole.OUTPUT
             if (out && outgoing != null) {
                 add(
                     PARAMETER_FLOW_DIRECTION,
                     outgoing.id,
-                    "Edge '${outgoing.id.take(MAX_NAME)}' starts at ${parameter.direction} parameter node '$nodeId'.",
+                    "Edge '${outgoing.id.take(MAX_NAME)}' starts at output parameter node '$nodeId'.",
                 )
             }
         }
@@ -105,3 +132,5 @@ object ActivityParameterChecks {
             ActivityOwnershipChecks.check(flat)
     }
 }
+
+private fun ParameterDirection.isOutOnly(): Boolean = this == ParameterDirection.OUT || this == ParameterDirection.RETURN

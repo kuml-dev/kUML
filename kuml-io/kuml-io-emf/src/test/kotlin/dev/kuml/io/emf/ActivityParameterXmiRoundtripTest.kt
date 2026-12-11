@@ -13,6 +13,7 @@ import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlParameter
+import dev.kuml.uml.UmlParameterNodeRole
 import dev.kuml.uml.UmlTypeRef
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldHaveSize
@@ -191,5 +192,52 @@ class ActivityParameterXmiRoundtripTest :
             xmi shouldNotContain "uml:Activity"
             back.type shouldBe DiagramType.CLASS
             back.elements.filterIsInstance<UmlActivity>() shouldHaveSize 0
+        }
+
+        test("UML-0078: an INOUT pair keeps its roles; without edges the document order decides; a legacy node keeps null") {
+            val inout = param("y", ParameterDirection.INOUT)
+            val act = UmlActivity(id = "act", name = "Process", parameters = listOf(inout))
+            val a = pnode("a", "y").copy(parameterRole = UmlParameterNodeRole.INPUT)
+            val b = pnode("b", "y").copy(parameterRole = UmlParameterNodeRole.OUTPUT)
+            val (_, back) = roundTrip(modelOf(act, a, b))
+            back.elements.filterIsInstance<UmlActivityNode>().map { it.parameterRole } shouldBe
+                listOf(UmlParameterNodeRole.INPUT, UmlParameterNodeRole.OUTPUT)
+            val (_, legacy) = roundTrip(modelOf(act, pnode("old", "y")))
+            legacy.elements
+                .filterIsInstance<UmlActivityNode>()
+                .single()
+                .parameterRole shouldBe null
+        }
+
+        test("UML-0078: edge directions decide the roles on import, even against the document order") {
+            val act = UmlActivity(id = "act", name = "Process", parameters = listOf(param("y", ParameterDirection.INOUT)))
+            val action = UmlActivityNode(id = "act1", name = "Act", kind = UmlActivityNodeKind.ACTION)
+            val first = pnode("first", "y")
+            val second = pnode("second", "y")
+            val edges =
+                listOf(
+                    UmlActivityEdge(id = "e1", sourceId = action.id, targetId = first.id, isObjectFlow = true),
+                    UmlActivityEdge(id = "e2", sourceId = second.id, targetId = action.id, isObjectFlow = true),
+                )
+            val (_, back) = roundTrip(modelOf(act, action, first, second, *edges.toTypedArray()))
+            val roles =
+                back.elements.filterIsInstance<UmlActivityNode>().filter { it.parameterId != null }.associate {
+                    it.id to
+                        it.parameterRole
+                }
+            roles["node-first"] shouldBe UmlParameterNodeRole.OUTPUT
+            roles["node-second"] shouldBe UmlParameterNodeRole.INPUT
+        }
+
+        test("UML-0078: a third node for the same INOUT parameter gets no role and does not crash; IN nodes keep null") {
+            val act =
+                UmlActivity(
+                    id = "act",
+                    name = "Process",
+                    parameters = listOf(param("y", ParameterDirection.INOUT), param("x", ParameterDirection.IN)),
+                )
+            val (_, back) = roundTrip(modelOf(act, pnode("a", "y"), pnode("b", "y"), pnode("c", "y"), pnode("d", "x")))
+            val nodes = back.elements.filterIsInstance<UmlActivityNode>()
+            nodes.map { it.parameterRole } shouldBe listOf(UmlParameterNodeRole.INPUT, UmlParameterNodeRole.OUTPUT, null, null)
         }
     })

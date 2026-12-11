@@ -9,14 +9,15 @@ import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
 import dev.kuml.uml.ActivityFrames
-import dev.kuml.uml.ParameterDirection
 import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlParameter
+import dev.kuml.uml.UmlParameterNodeRole
 import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.displayLabel
+import dev.kuml.uml.effectiveParameterRole
 import kotlin.math.abs
 
 /**
@@ -26,7 +27,7 @@ import kotlin.math.abs
  * - the frame is the bounding box of all other nodes plus a margin and a header for the name; the margin on a side is
  *   at least [SIDE_MARGIN] and reaches past half the widest parameter node of that side, so the nodes (centred on the
  *   edge) do not cover the content,
- * - every parameter node moves onto the frame edge (`IN`/`INOUT` left, `OUT`/`RETURN` right), to the height of the
+ * - every parameter node moves onto the frame edge (input role left, output role right; `IN`/`INOUT` single nodes are input, UML-0078), to the height of the
  *   first node or pin it is connected to (the height the engine gave it if it has no edge), pushed apart to at least
  *   [MIN_NODE_PITCH],
  * - the edges of parameter nodes are routed again (three orthogonal segments), because the move invalidates them,
@@ -137,7 +138,7 @@ public object UmlActivityFrameGeometry {
         val paramInfo =
             paramNodes.map { node ->
                 val bounds = layout.nodes.getValue(NodeId(node.id)).bounds
-                Triple(node, bounds, isLeft(parametersById[node.parameterId]))
+                Triple(node, bounds, isLeft(node = node, parameter = parametersById[node.parameterId]))
             }
         val leftMargin =
             maxOf(SIDE_MARGIN, (paramInfo.filter { it.third }.maxOfOrNull { it.second.size.width } ?: 0f) / 2f + NODE_CLEARANCE)
@@ -191,8 +192,14 @@ public object UmlActivityFrameGeometry {
             val onSide =
                 paramInfo
                     .filter { it.third == side }
-                    .map { (node, b, _) -> Triple(node, b, desiredY(node.id, b.origin.y + b.size.height / 2f)) }
-                    .sortedWith(compareBy({ it.third }, { it.first.id }))
+                    .map { (node, b, _) ->
+                        Triple(
+                            node,
+                            b,
+                            partnerCentreY(node = node, paramNodes = paramNodes, edges = edges, placed = placed)
+                                ?: desiredY(node.id, b.origin.y + b.size.height / 2f),
+                        )
+                    }.sortedWith(compareBy({ it.third }, { it.first.id }))
             var prev = Float.NEGATIVE_INFINITY
             for ((node, b, wanted) in onSide) {
                 val cy = maxOf(wanted.coerceIn(lo, maxOf(lo, boxBottom)), prev + MIN_NODE_PITCH)
@@ -375,8 +382,8 @@ public object UmlActivityFrameGeometry {
                 .filterIsInstance<UmlActivityNode>()
                 .filter { it.kind == UmlActivityNodeKind.ACTIVITY_PARAMETER && parametersById[it.parameterId] != null }
                 .take(UmlActivity.MAX_PARAMETERS)
-        val wLeft = own.filter { isLeft(parametersById[it.parameterId]) }.maxOfOrNull(paramWidthOf) ?: 0f
-        val wRight = own.filterNot { isLeft(parametersById[it.parameterId]) }.maxOfOrNull(paramWidthOf) ?: 0f
+        val wLeft = own.filter { isLeft(node = it, parameter = parametersById[it.parameterId]) }.maxOfOrNull(paramWidthOf) ?: 0f
+        val wRight = own.filterNot { isLeft(node = it, parameter = parametersById[it.parameterId]) }.maxOfOrNull(paramWidthOf) ?: 0f
         return Insets(
             top = headerPadding(activity = activity, elements = elements),
             right = maxOf(SIDE_MARGIN, wRight / 2f + NODE_CLEARANCE) + wRight / 2f,
@@ -464,7 +471,7 @@ public object UmlActivityFrameGeometry {
             val minWidth = minFrameWidth(activity = activity, elements = elements)
             val paramInfo =
                 paramNodes.map { node ->
-                    Triple(node, nodes.getValue(NodeId(node.id)).bounds, isLeft(parametersById[node.parameterId]))
+                    Triple(node, nodes.getValue(NodeId(node.id)).bounds, isLeft(node = node, parameter = parametersById[node.parameterId]))
                 }
             val leftMargin =
                 maxOf(SIDE_MARGIN, (paramInfo.filter { it.third }.maxOfOrNull { it.second.size.width } ?: 0f) / 2f + NODE_CLEARANCE)
@@ -509,8 +516,14 @@ public object UmlActivityFrameGeometry {
                 val onSide =
                     paramInfo
                         .filter { it.third == side }
-                        .map { (node, b, _) -> Triple(node, b, desiredY(node.id, b.origin.y + b.size.height / 2f)) }
-                        .sortedWith(compareBy({ it.third }, { it.first.id }))
+                        .map { (node, b, _) ->
+                            Triple(
+                                node,
+                                b,
+                                partnerCentreY(node = node, paramNodes = paramNodes, edges = edges, placed = placed)
+                                    ?: desiredY(node.id, b.origin.y + b.size.height / 2f),
+                            )
+                        }.sortedWith(compareBy({ it.third }, { it.first.id }))
                 var prev = Float.NEGATIVE_INFINITY
                 for ((node, b, wanted) in onSide) {
                     val cy = maxOf(wanted.coerceIn(lo, maxOf(lo, boxBottom)), prev + MIN_NODE_PITCH)
@@ -607,8 +620,23 @@ public object UmlActivityFrameGeometry {
             is EdgeRoute.Bezier -> route.controlPoints
         }
 
-    private fun isLeft(parameter: UmlParameter?): Boolean =
-        parameter == null || parameter.direction == ParameterDirection.IN || parameter.direction == ParameterDirection.INOUT
+    /** UML-0078: input nodes sit on the left frame edge, output nodes on the right; one rule for all renderers. */
+    private fun isLeft(
+        node: UmlActivityNode,
+        parameter: UmlParameter?,
+    ): Boolean = node.effectiveParameterRole(parameter) == UmlParameterNodeRole.INPUT
+
+    /** Centre height of the already placed partner node (same parameter, other role) of an edgeless [node], else `null`. */
+    private fun partnerCentreY(
+        node: UmlActivityNode,
+        paramNodes: List<UmlActivityNode>,
+        edges: List<UmlActivityEdge>,
+        placed: Map<String, Rect>,
+    ): Float? {
+        if (node.parameterId == null || edges.any { it.sourceId == node.id || it.targetId == node.id }) return null
+        val partner = paramNodes.firstOrNull { it.id != node.id && it.parameterId == node.parameterId } ?: return null
+        return placed[partner.id]?.let { it.origin.y + it.size.height / 2f }
+    }
 
     /** Three orthogonal segments between the inner side of a parameter node and the facing side of the other node. */
     private fun paramRoute(

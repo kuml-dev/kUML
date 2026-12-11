@@ -4,8 +4,13 @@ import dev.kuml.cli.validate.StructuralValidator
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.script.ExtractedDiagram
+import dev.kuml.uml.ParameterDirection
+import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlParameter
+import dev.kuml.uml.UmlParameterNodeRole
+import dev.kuml.uml.UmlTypeRef
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
@@ -27,5 +32,31 @@ class ActivityParameterValidationTest :
         test("the findings funnel of render and validate reports E039") {
             val findings = ValidationService.findingsOf(ExtractedDiagram.Uml(diagram))
             findings.map { it.code } shouldContain "KUML-UML-E039"
+        }
+
+        test("UML-0078: E048 and E049 appear in the validation output") {
+            val activity =
+                UmlActivity(
+                    id = "act",
+                    name = "A",
+                    parameters =
+                        listOf(
+                            UmlParameter(id = "act.p", name = "p", type = UmlTypeRef(name = "T"), direction = ParameterDirection.IN),
+                        ),
+                )
+            val wrongRole =
+                UmlActivityNode(
+                    id = "p",
+                    name = "p",
+                    kind = UmlActivityNodeKind.ACTIVITY_PARAMETER,
+                    parameterId = "act.p",
+                    parameterRole = UmlParameterNodeRole.OUTPUT,
+                )
+            val stray = UmlActivityNode(id = "s", name = "s", kind = UmlActivityNodeKind.ACTION, parameterRole = UmlParameterNodeRole.INPUT)
+            val d = KumlDiagram(name = "d", type = DiagramType.ACTIVITY, elements = listOf(activity, wrongRole, stray))
+            val ids = StructuralValidator.validate(d).map { it.id }
+            ids shouldContain "KUML-UML-E048"
+            ids shouldContain "KUML-UML-E049"
+            ValidationService.findingsOf(ExtractedDiagram.Uml(d)).map { it.code } shouldContain "KUML-UML-E048"
         }
     })

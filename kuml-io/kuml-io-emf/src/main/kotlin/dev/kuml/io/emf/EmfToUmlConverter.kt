@@ -34,6 +34,7 @@ import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlLink
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlParameter
+import dev.kuml.uml.UmlParameterNodeRole
 import dev.kuml.uml.UmlPart
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlRoleBinding
@@ -930,7 +931,54 @@ public class EmfToUmlConverter {
                 visibility = convertVisibility(emf),
                 parameters = parameters.map { it.second },
             )
+        assignInoutRoles(parameters = parameters.map { it.second }, nodes = nodes, edges = edges)
         return listOf<KumlElement>(activity) + nodes + edges
+    }
+
+    /**
+     * UML-0078: XMI has no role for a parameter node. For an `INOUT` parameter shown by two or more nodes the first two
+     * get a role: a node with only outgoing edges is the input, one with only incoming edges the output, otherwise the
+     * document order decides (first input, second output; a heuristic). Further nodes and all nodes of other parameters
+     * keep no role, so existing round trips stay unchanged and `E043` reports a third node.
+     */
+    private fun assignInoutRoles(
+        parameters: List<dev.kuml.uml.UmlParameter>,
+        nodes: MutableList<UmlActivityNode>,
+        edges: List<dev.kuml.uml.UmlActivityEdge>,
+    ) {
+        for (parameter in parameters.filter { it.direction == dev.kuml.uml.ParameterDirection.INOUT }) {
+            val indices =
+                nodes.indices.filter {
+                    nodes[it].kind == UmlActivityNodeKind.ACTIVITY_PARAMETER &&
+                        nodes[it].parameterId == parameter.id
+                }
+            if (indices.size < 2) continue
+            val (a, b) = indices[0] to indices[1]
+
+            fun derived(node: UmlActivityNode): UmlParameterNodeRole? {
+                val outgoing = edges.any { it.sourceId == node.id }
+                val incoming = edges.any { it.targetId == node.id }
+                return when {
+                    outgoing && !incoming -> UmlParameterNodeRole.INPUT
+                    incoming && !outgoing -> UmlParameterNodeRole.OUTPUT
+                    else -> null
+                }
+            }
+
+            fun opposite(role: UmlParameterNodeRole) =
+                if (role == UmlParameterNodeRole.INPUT) UmlParameterNodeRole.OUTPUT else UmlParameterNodeRole.INPUT
+            val roleA = derived(nodes[a])
+            val roleB = derived(nodes[b])
+            val (finalA, finalB) =
+                when {
+                    roleA != null && roleB != null && roleA != roleB -> roleA to roleB
+                    roleA != null && roleB == null -> roleA to opposite(roleA)
+                    roleA == null && roleB != null -> opposite(roleB) to roleB
+                    else -> UmlParameterNodeRole.INPUT to UmlParameterNodeRole.OUTPUT
+                }
+            nodes[a] = nodes[a].copy(parameterRole = finalA)
+            nodes[b] = nodes[b].copy(parameterRole = finalB)
+        }
     }
 
     /** The node kind of a foreign node, or `null` for a kind kUML does not model (regions, structured nodes ...). */

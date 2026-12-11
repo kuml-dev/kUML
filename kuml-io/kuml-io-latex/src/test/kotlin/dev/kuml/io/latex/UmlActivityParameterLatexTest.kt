@@ -212,4 +212,24 @@ class UmlActivityParameterLatexTest :
                 dir.deleteRecursively()
             }
         }
+
+        test("UML-0078: an INOUT pair sits on both frame edges, the legacy single node on the left") {
+            val io = UmlActivity(id = "act", name = "Process", parameters = listOf(param("y", ParameterDirection.INOUT)))
+            val inN = pnode("pin", "y").copy(parameterRole = dev.kuml.uml.UmlParameterNodeRole.INPUT)
+            val outN = pnode("pout", "y").copy(parameterRole = dev.kuml.uml.UmlParameterNodeRole.OUTPUT)
+            val d = diagram(io, inN, outN, action)
+            val l = layoutOf("pin" to box(0f), "pout" to box(0f, 60f), "a" to box(200f))
+            val tex = KumlLatexRenderer.toLatex(diagram = d, layoutResult = l)
+            "\\node[kuml-activity-param".toRegex(RegexOption.LITERAL).findAll(tex).count() shouldBe 2
+            val fit = UmlActivityFrameGeometry.fit(layout = l, elements = d.elements, padding = 0f, frameInsetPx = 0f)!!
+            val f = fit.plan.frame
+
+            fun cx(id: String) =
+                fit.layout.nodes
+                    .getValue(NodeId(id))
+                    .bounds
+                    .let { it.origin.x + it.size.width / 2f }
+            cx("pin") shouldBe (f.origin.x plusOrMinus 0.01f)
+            cx("pout") shouldBe (f.origin.x + f.size.width plusOrMinus 0.01f)
+        }
     })
