@@ -50,8 +50,12 @@ object ActivityPinChecks {
         val seenIds = mutableSetOf<String>()
         for (node in nodes) {
             val nodeId = node.id.take(MAX_NAME)
-            if (node.kind != UmlActivityNodeKind.ACTION) {
-                add(PIN_ON_NON_ACTION, node.id, "Node '$nodeId' of kind ${node.kind} has pins; only actions carry pins.")
+            if (node.kind != UmlActivityNodeKind.ACTION && node.kind != UmlActivityNodeKind.CALL_BEHAVIOR) {
+                add(
+                    PIN_ON_NON_ACTION,
+                    node.id,
+                    "Node '$nodeId' of kind ${node.kind} has pins; only actions and call behavior actions carry pins.",
+                )
             }
             if (node.pins.size > UmlPin.MAX_PER_ACTION) {
                 add(PIN_TOO_MANY, node.id, "Node '$nodeId' has ${node.pins.size} pins; at most ${UmlPin.MAX_PER_ACTION} are allowed.")

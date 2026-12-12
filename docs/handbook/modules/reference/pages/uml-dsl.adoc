@@ -1585,25 +1585,50 @@ The node is drawn as an action with the rake symbol in the lower right corner; i
 lower than 48 px. An empty name shows the name of the called activity, in all outputs. An activity may call itself
 (recursion is allowed); the call graph is never walked, so cycles are harmless.
 
+A call behavior action can carry pins (UML-0089), declared in a block like those of `action(...)`. The pin ID is
+`"<nodeId>.<pinName>"`. Pins are not derived from the parameters of the called activity.
+
+[source,kuml]
+----
+activityDiagram(name = "Orders") {
+    val check = activity("Check credit") { }
+    callBehavior(name = "Check", calls = check) {
+        inputPin(name = "order", type = "Order")
+        outputPin(name = "score", type = "Int")
+    }
+}
+----
+
+With pins the node is `max(48, action height + 20)` px high: the pins use the band above the lowest 20 px, so the rake
+stays where it is and the lowest pin never touches it. Input pins sit on the left edge, output pins on the right edge, and
+the label is inside the box. Without pins the size is unchanged.
+
 Check `KUML-UML-E050` (error) has three messages: a call behavior action without a called activity, a called ID that
 names no activity, and a called activity ID on a node that is not a call behavior action.
+
+Check `KUML-UML-W023` (warning, UML-0089) reports pins that do not fit the called activity. Pins are matched to the
+parameters by position, as the UML specification does: input pins to the `in` and `inout` parameters, output pins to the
+`out`, `inout` and `return` parameters. The first difference is reported (number of input pins, then of output pins, then
+a type that differs); more differences add "(and N more)". There is at most one message per node. A pin without a type is
+not compared, and a call without pins is the short form and is never reported. The check is a warning in both CLI paths and
+in the AI patch validation.
 
 [cols="1,3"]
 |===
 | Output | Call behavior action
 
-| SVG | Rounded rectangle and one `<path class="kuml-call-rake">` of four lines (the theme border colour is set as attributes, so the style sheet of other diagrams is unchanged). The group carries `data-kuml-calls="<activity id>"` for tools; there is no hyperlink
-| LaTeX/TikZ | Plain rectangle with the name (activity nodes have no shapes of their own in LaTeX; an action is a rectangle too, not rounded) plus four `\draw[kuml-call-rake]` lines; the style is only written when the diagram has such a node
-| Kuiver | Action with the rake, drawn from the same geometry. The drawing itself has no automated UI test; the geometry and the description (`call behavior action Name calling <id>`) have
-| XMI | `uml:CallBehaviorAction` with `behavior` naming the `uml:Activity`; a call to an activity that is exported later works. On import a call behavior action whose behavior is not an activity (state machine, opaque behavior, none, or a broken reference) becomes a plain action and a warning is logged. If the called activity was not imported (for example because of a limit), validation reports `E050`
-| Script renderer | `callBehavior(name = "...", calls = "<activity id>")`; the ID is the one the DSL gives the activity, so a script evaluates back to the same model. A model with other IDs (for example one read from XMI) writes a script whose `calls` fails `E050`
+| SVG | Rounded rectangle and one `<path class="kuml-call-rake">` of four lines (the theme border colour is set as attributes, so the style sheet of other diagrams is unchanged). The group carries `data-kuml-calls="<activity id>"` for tools; there is no hyperlink. Pins are drawn after the rake like those of an action, with `data-pin-direction`; an edge bound to a pin ends at the pin
+| LaTeX/TikZ | Plain rectangle with the name (activity nodes have no shapes of their own in LaTeX; an action is a rectangle too, not rounded) plus four `\draw[kuml-call-rake]` lines; the style is only written when the diagram has such a node. Pins are squares (`kuml-call-pin`, written only when a pin is drawn) with the label; pins of a plain action are still not drawn in LaTeX
+| Kuiver | Action with the rake and the pins, drawn from the same geometry. The drawing itself has no automated UI test; the geometry and the description (`call behavior action Name calling <id>`) have
+| XMI | `uml:CallBehaviorAction` with `behavior` naming the `uml:Activity`; a call to an activity that is exported later works. Pins are written as `argument` (input pins) and `result` (output pins) with type, multiplicity and flags, and read back, in this order: input pins before output pins. On import a call behavior action whose behavior is not an activity (state machine, opaque behavior, none, or a broken reference) becomes a plain action and a warning is logged; its `argument` and `result` pins are kept. If the called activity was not imported (for example because of a limit), validation reports `E050`
+| Script renderer | `callBehavior(name = "...", calls = "<activity id>")` (with a pin block when the node has pins); the ID is the one the DSL gives the activity, so a script evaluates back to the same model. A model with other IDs (for example one read from XMI) writes a script whose `calls` fails `E050`
 | BPMN export | `callActivity` whose `calledElement` is the activity ID. BPMN to UML does not go back: a `callActivity` stays an action, because `calledElement` is a process ID, not the ID of an activity of the model
 | Token flow | Behaves as an action; the simulation does not enter the called activity
 |===
 
-Limits: a call behavior action has no pins in kUML (`KUML-UML-E030` rejects hand-built ones, the DSL has no pin block);
-the arguments and results of the UML metamodel and their match with the parameters of the called activity are not modelled
-(UML-0089). An XMI `CallBehaviorAction` with pins imports without them and logs a warning.
+Limits: the pins are not derived from the parameters of the called activity, and `W023` does not compare multiplicities
+or names. Pins of a plain action are still not drawn in LaTeX (only those of a call behavior action are). The Kuiver drawing
+has no automated UI test.
 
 
 == Communication diagrams

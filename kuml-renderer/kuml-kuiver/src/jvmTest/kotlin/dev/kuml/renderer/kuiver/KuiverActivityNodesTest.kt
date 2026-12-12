@@ -170,4 +170,43 @@ class KuiverActivityNodesTest {
         (KuiverActivityNodes.FLOW_FINAL_X <= KuiverActivityNodes.FLOW_FINAL_R) shouldBe true
         (KuiverActivityNodes.BAR_THICKNESS <= UmlLayoutBridge.ACTIVITY_BAR_HEIGHT) shouldBe true
     }
+
+    @Test
+    fun `UML-0089 pins of a call behavior action avoid the bottom strip and equal the shared geometry`() {
+        val reserve = UmlCallBehaviorGeometry.PIN_BAND_BOTTOM_RESERVE
+        for (n in listOf(1, 3, 32)) {
+            for (dir in UmlPinDirection.entries) {
+                val pins = List(n) { pin(id = "p$it", direction = dir) }
+                val placed = KuiverActivityNodes.pinCentres(pins = pins, w = 200f, h = 700f, bottomReserve = reserve)
+                placed.map { it.centre.x to it.centre.y } shouldBe
+                    UmlCallBehaviorGeometry.pinCentres(count = n, isInput = dir == UmlPinDirection.IN, w = 200f, h = 700f)
+            }
+        }
+        // default stays as before
+        KuiverActivityNodes
+            .pinCentres(pins = listOf(pin(id = "a", direction = UmlPinDirection.IN)), w = 160f, h = 90f)
+            .single()
+            .centre.y shouldBe 45f
+        // hostile sizes
+        for (h in listOf(Float.NaN, 0f, Float.POSITIVE_INFINITY, 15f)) {
+            KuiverActivityNodes
+                .pinCentres(pins = listOf(pin(id = "a", direction = UmlPinDirection.IN)), w = 160f, h = h, bottomReserve = reserve) shouldBe
+                emptyList()
+        }
+    }
+
+    @Test
+    fun `UML-0089 the description of a call behavior action lists its pins`() {
+        val n =
+            UmlActivityNode(
+                id = "c",
+                name = "Check",
+                kind = UmlActivityNodeKind.CALL_BEHAVIOR,
+                calledActivityId = "chk",
+                pins = listOf(pin(id = "c.a", direction = UmlPinDirection.IN, name = "a")),
+            )
+        val text = KuiverActivityNodes.description(node = n, activitiesById = emptyMap())
+        (text.contains("input pins")) shouldBe true
+        (text.contains("chk")) shouldBe true
+    }
 }

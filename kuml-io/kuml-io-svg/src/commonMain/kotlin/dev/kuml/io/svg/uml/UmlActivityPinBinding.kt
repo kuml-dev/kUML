@@ -8,6 +8,7 @@ import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
 import dev.kuml.layout.bridge.port.PortAttachment
 import dev.kuml.layout.bridge.port.PortFace
+import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
@@ -32,11 +33,25 @@ internal object UmlActivityPinBinding {
         pinId: String?,
         expected: UmlPinDirection,
     ): PortAttachment? {
-        if (pinId == null || node == null || bounds == null || node.kind != UmlActivityNodeKind.ACTION) return null
+        if (pinId == null ||
+            node == null ||
+            bounds == null ||
+            (node.kind != UmlActivityNodeKind.ACTION && node.kind != UmlActivityNodeKind.CALL_BEHAVIOR)
+        ) {
+            return null
+        }
         val capped = node.pins.take(UmlPin.MAX_PER_ACTION)
         val pin = capped.firstOrNull { it.id == pinId } ?: return null
         if (pin.direction != expected) return null
-        val placed = UmlPinLayout.sideCentres(capped = capped, direction = expected, w = bounds.size.width, h = bounds.size.height)
+        val reserve = if (node.kind == UmlActivityNodeKind.CALL_BEHAVIOR) UmlCallBehaviorGeometry.PIN_BAND_BOTTOM_RESERVE else 0f
+        val placed =
+            UmlPinLayout.sideCentres(
+                capped = capped,
+                direction = expected,
+                w = bounds.size.width,
+                h = bounds.size.height,
+                bottomReserve = reserve,
+            )
         val centre = placed.firstOrNull { it.first.id == pinId }?.second ?: return null
         val half = UmlPin.SIZE / 2f
         val rect =

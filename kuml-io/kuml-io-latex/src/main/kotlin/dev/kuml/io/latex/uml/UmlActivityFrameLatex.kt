@@ -13,10 +13,12 @@ import dev.kuml.layout.NodeId
 import dev.kuml.layout.NodeLayout
 import dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry
 import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
+import dev.kuml.uml.UmlPin
+import dev.kuml.uml.UmlPinDirection
 
 /**
  * UML-0079: the activity frame with its parameter nodes in the LaTeX output. The geometry is the one of the SVG output
- * ([UmlActivityFrameGeometry]); only the drawing differs. Pins are not drawn in LaTeX, so the frame fit does not look
+ * ([UmlActivityFrameGeometry]); only the drawing differs. Pins are not drawn in LaTeX (except on call behavior actions, UML-0089), so the frame fit does not look
  * at them. A diagram without a [dev.kuml.uml.UmlActivity] is not touched at all (the output stays byte-identical).
  *
  * Known limit: the geometry estimates the text width in SVG units; with the LaTeX font a very long activity name can
@@ -102,14 +104,18 @@ internal object UmlActivityFrameLatex {
  */
 internal object UmlCallBehaviorLatex {
     internal const val RAKE_STYLE = "kuml-call-rake"
+    internal const val PIN_STYLE = "kuml-call-pin"
 
     /** The style, written once and only when the diagram has a call behavior action (other output stays byte-identical). */
     fun appendStyle(
         out: StringBuilder,
         indent: String,
+        withPins: Boolean = false,
     ) {
         out.appendLine("$indent% kUML call behavior action style")
         out.appendLine("$indent\\tikzset{$RAKE_STYLE/.style={draw=black, line width=0.6pt}}")
+        // UML-0089: only when a pin is drawn, so every other output stays byte-identical.
+        if (withPins) out.appendLine("$indent\\tikzset{$PIN_STYLE/.style={draw=black, fill=white, line width=0.6pt}}")
     }
 
     fun render(
@@ -118,6 +124,7 @@ internal object UmlCallBehaviorLatex {
         layout: NodeLayout,
         options: LatexRenderOptions,
         out: StringBuilder,
+        pins: List<UmlPin> = emptyList(),
     ) {
         UmlClassLatexRenderer.renderFallback(
             nodeId = nodeId,
@@ -133,6 +140,57 @@ internal object UmlCallBehaviorLatex {
                 "${options.indent}\\draw[$RAKE_STYLE] (${fmtCoord(ox + a.x)}pt, ${fmtCoord(-(oy + a.y))}pt) -- " +
                     "(${fmtCoord(ox + b.x)}pt, ${fmtCoord(-(oy + b.y))}pt);",
             )
+        }
+        renderPins(pins = pins, layout = layout, options = options, out = out)
+    }
+
+    /**
+     * UML-0089: the pins of a call behavior action as squares on the left (input) and right (output) edge with the
+     * label inside the box, at the centres of [UmlCallBehaviorGeometry.pinCentres]; they sit above the strip of the
+     * rake. An exception pin gets a filled triangle between square and label. Pins on plain actions are still not drawn.
+     */
+    private fun renderPins(
+        pins: List<UmlPin>,
+        layout: NodeLayout,
+        options: LatexRenderOptions,
+        out: StringBuilder,
+    ) {
+        if (pins.isEmpty()) return
+        val ox = layout.bounds.origin.x
+        val oy = layout.bounds.origin.y
+        val half = UmlPin.SIZE / 2f
+        val capped = pins.take(UmlPin.MAX_PER_ACTION)
+        for (direction in UmlPinDirection.entries) {
+            val onSide = capped.filter { it.direction == direction }
+            val isInput = direction == UmlPinDirection.IN
+            val centres =
+                UmlCallBehaviorGeometry.pinCentres(
+                    count = onSide.size,
+                    isInput = isInput,
+                    w = layout.bounds.size.width,
+                    h = layout.bounds.size.height,
+                )
+            onSide.zip(centres).forEach { (pin, c) ->
+                val x = ox + c.first
+                val y = -(oy + c.second)
+                out.appendLine(
+                    "${options.indent}\\draw[$PIN_STYLE] (${fmtCoord(x - half)}pt, ${fmtCoord(y - half)}pt) rectangle " +
+                        "(${fmtCoord(x + half)}pt, ${fmtCoord(y + half)}pt);",
+                )
+                var labelX = if (isInput) x + half + 3f else x - half - 3f
+                if (pin.isException) {
+                    val tx = if (isInput) x + half + 5f else x - half - 5f
+                    out.appendLine(
+                        "${options.indent}\\fill (${fmtCoord(tx - 3f)}pt, ${fmtCoord(y - 3f)}pt) -- " +
+                            "(${fmtCoord(tx + 3f)}pt, ${fmtCoord(y - 3f)}pt) -- (${fmtCoord(tx)}pt, ${fmtCoord(y + 3f)}pt) -- cycle;",
+                    )
+                    labelX += if (isInput) 9f else -9f
+                }
+                out.appendLine(
+                    "${options.indent}\\node[anchor=${if (isInput) "west" else "east"}, inner sep=0pt, font=\\scriptsize] " +
+                        "at (${fmtCoord(labelX)}pt, ${fmtCoord(y)}pt) {${escapeLatex(stripControl(pin.displayLabel()))}};",
+                )
+            }
         }
     }
 }

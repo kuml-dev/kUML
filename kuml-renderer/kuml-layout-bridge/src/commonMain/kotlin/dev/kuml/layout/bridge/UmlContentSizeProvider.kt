@@ -215,10 +215,20 @@ public class UmlContentSizeProvider
                             // UML-0083: an action with a rake in the corner; wider, and not lower than the rake needs.
                             UmlActivityNodeKind.CALL_BEHAVIOR -> {
                                 val base = activityActionSize(e)
+                                // UML-0089: pins get the band above the bottom strip; the rake stays where it is.
+                                val pinned = e.pins.take(UmlPin.MAX_PER_ACTION).isNotEmpty()
                                 out[e.id] =
                                     Size(
                                         width = base.width + UmlCallBehaviorGeometry.WIDTH_EXTRA,
-                                        height = maxOf(base.height, UmlCallBehaviorGeometry.MIN_HEIGHT),
+                                        height =
+                                            if (pinned) {
+                                                maxOf(
+                                                    UmlCallBehaviorGeometry.MIN_HEIGHT,
+                                                    base.height + UmlCallBehaviorGeometry.PIN_BAND_BOTTOM_RESERVE,
+                                                )
+                                            } else {
+                                                maxOf(base.height, UmlCallBehaviorGeometry.MIN_HEIGHT)
+                                            },
                                     )
                             }
                             // Pseudo-/decision-/sync-nodes are shape-constrained, not
@@ -672,7 +682,12 @@ public class UmlContentSizeProvider
             val label = node.displayName(activitiesById)
             val measured = estimateLabelWidth(text = label, charPx = TITLE_CHAR_PX).toFloat() + BOX_H_PADDING
             val w = maxOf(UmlLayoutBridge.ACTIVITY_ACTION_WIDTH, measured)
-            val pins = if (node.kind == UmlActivityNodeKind.ACTION) node.pins.take(UmlPin.MAX_PER_ACTION) else emptyList()
+            val pins =
+                if (node.kind == UmlActivityNodeKind.ACTION || node.kind == UmlActivityNodeKind.CALL_BEHAVIOR) {
+                    node.pins.take(UmlPin.MAX_PER_ACTION)
+                } else {
+                    emptyList()
+                }
             if (pins.isEmpty()) return Size(width = w, height = UmlLayoutBridge.ACTIVITY_ACTION_HEIGHT)
             // UML-0074: pins sit on the left (input) and right (output) edge; their labels are drawn inside the box,
             // so the width must hold the title between the two label columns, the height the longer pin column.

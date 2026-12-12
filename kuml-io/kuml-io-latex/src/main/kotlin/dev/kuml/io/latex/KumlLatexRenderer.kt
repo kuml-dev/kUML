@@ -330,7 +330,14 @@ public object KumlLatexRenderer {
                         it.kind == dev.kuml.uml.UmlActivityNodeKind.CALL_BEHAVIOR &&
                         NodeId(it.id) in layoutResult.nodes
                 }
-            if (hasCallBehavior) UmlCallBehaviorLatex.appendStyle(out = this, indent = options.indent)
+            val hasCallPins =
+                diagram.elements.any {
+                    it is dev.kuml.uml.UmlActivityNode &&
+                        it.kind == dev.kuml.uml.UmlActivityNodeKind.CALL_BEHAVIOR &&
+                        it.pins.isNotEmpty() &&
+                        NodeId(it.id) in layoutResult.nodes
+                }
+            if (hasCallBehavior) UmlCallBehaviorLatex.appendStyle(out = this, indent = options.indent, withPins = hasCallPins)
 
             val umlNotes = diagram.elements.filterIsInstance<UmlComment>().filter { NodeId(it.id) in layoutResult.nodes }
             if (umlNotes.isNotEmpty() || extraNotes.isNotEmpty()) {
@@ -381,6 +388,7 @@ public object KumlLatexRenderer {
                         layout = nodeLayout,
                         options = options,
                         out = this,
+                        pins = element.pins.take(dev.kuml.uml.UmlPin.MAX_PER_ACTION),
                     )
                     continue
                 }

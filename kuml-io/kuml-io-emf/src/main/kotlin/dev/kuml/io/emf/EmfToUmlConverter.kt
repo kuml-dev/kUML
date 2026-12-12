@@ -879,14 +879,13 @@ public class EmfToUmlConverter {
                         )}' without an activity behavior imported as action"
                     }
                 }
-                if (node.arguments.isNotEmpty() || node.results.isNotEmpty()) {
-                    logger.warn { "Pins of call behavior action '${(node.name ?: "").take(MAX_LOG_ID)}' were left out (UML-0089)" }
-                }
             }
             val id = freshId(explicitXmiId(node) ?: "$activityId.node.${node.name ?: kind.name.lowercase()}")
             nodeIdByEmf[node] = id
+            // UML-0089: an opaque action keeps its pins in inputValue/outputValue, a call behavior action in argument/result
+            // (also when it is imported as a plain action because it has no activity behavior).
             val pins =
-                if (node is org.eclipse.uml2.uml.OpaqueAction) {
+                if (node is org.eclipse.uml2.uml.OpaqueAction || node is org.eclipse.uml2.uml.CallBehaviorAction) {
                     convertPins(node = node, nodeId = id, pinIdByEmf = pinIdByEmf, pinOwnerByEmf = pinOwnerByEmf, freshId = ::freshId)
                 } else {
                     emptyList()
@@ -1019,15 +1018,27 @@ public class EmfToUmlConverter {
         }
 
     private fun convertPins(
-        node: org.eclipse.uml2.uml.OpaqueAction,
+        node: org.eclipse.uml2.uml.Action,
         nodeId: String,
         pinIdByEmf: IdentityHashMap<org.eclipse.uml2.uml.Pin, String>,
         pinOwnerByEmf: IdentityHashMap<org.eclipse.uml2.uml.Pin, String>,
         freshId: (String) -> String,
     ): List<dev.kuml.uml.UmlPin> {
+        val inputs: List<org.eclipse.uml2.uml.Pin> =
+            when (node) {
+                is org.eclipse.uml2.uml.OpaqueAction -> node.inputValues
+                is org.eclipse.uml2.uml.CallBehaviorAction -> node.arguments
+                else -> emptyList()
+            }
+        val outputs: List<org.eclipse.uml2.uml.Pin> =
+            when (node) {
+                is org.eclipse.uml2.uml.OpaqueAction -> node.outputValues
+                is org.eclipse.uml2.uml.CallBehaviorAction -> node.results
+                else -> emptyList()
+            }
         val all =
-            node.inputValues.filterNot { it.eIsProxy() }.map { it to dev.kuml.uml.UmlPinDirection.IN } +
-                node.outputValues.filterNot { it.eIsProxy() }.map { it to dev.kuml.uml.UmlPinDirection.OUT }
+            inputs.filterNot { it.eIsProxy() }.map { it to dev.kuml.uml.UmlPinDirection.IN } +
+                outputs.filterNot { it.eIsProxy() }.map { it to dev.kuml.uml.UmlPinDirection.OUT }
         if (all.size > dev.kuml.uml.UmlPin.MAX_PER_ACTION) {
             logger.warn {
                 "Action '${nodeId.take(

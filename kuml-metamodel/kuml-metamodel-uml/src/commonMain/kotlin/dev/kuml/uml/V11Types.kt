@@ -228,7 +228,7 @@ public enum class UmlPinDirection { IN, OUT }
 
 /**
  * A pin of an action (UML-0074): a typed input or output of an action node. Only nodes of kind
- * [UmlActivityNodeKind.ACTION] may carry pins. An input pin is drawn on the left, an output pin on the right.
+ * [UmlActivityNodeKind.ACTION] and [UmlActivityNodeKind.CALL_BEHAVIOR] may carry pins. An input pin is drawn on the left, an output pin on the right.
  *
  * @property type Type name as text, if any.
  * @property multiplicity Multiplicity as text (for example `0..*`); shown when set.

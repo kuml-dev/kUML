@@ -59,4 +59,44 @@ class ActivityCallBehaviorDslTest :
                 .single()
                 .calledActivityId shouldBe null
         }
+
+        test("UML-0089: a block adds pins with ID nodeId.pinName, with both overloads and in an activity scope") {
+            lateinit var inner: UmlActivityNode
+            val d =
+                activityDiagram(name = "Pins") {
+                    val callee = activity(name = "Callee") { }
+                    callBehavior(name = "byHandle", calls = callee) {
+                        inputPin(name = "order", type = "Order")
+                        outputPin(name = "score", type = "Int")
+                    }
+                    callBehavior(name = "byId", calls = callee.id) { inputPin(name = "x") }
+                    activity(name = "Scope") { inner = callBehavior(name = "in", calls = callee) { outputPin(name = "y") } }
+                }
+            val nodes = d.elements.filterIsInstance<UmlActivityNode>().associateBy { it.name }
+            nodes.getValue("byHandle").pins.map { it.id } shouldBe
+                listOf("${nodes.getValue("byHandle").id}.order", "${nodes.getValue("byHandle").id}.score")
+            nodes
+                .getValue("byId")
+                .pins
+                .single()
+                .name shouldBe "x"
+            inner.pins.single().id shouldBe "${inner.id}.y"
+            inner.ownerActivityId shouldBe "Scope"
+        }
+
+        test("UML-0089: a call without a block has no pins; more than 32 pins give E036") {
+            val d =
+                activityDiagram(name = "Many") {
+                    callBehavior(name = "plain", calls = "z")
+                    callBehavior(name = "many", calls = "z") { repeat(33) { inputPin(name = "p$it") } }
+                }
+            d.elements
+                .filterIsInstance<UmlActivityNode>()
+                .first { it.name == "plain" }
+                .pins
+                .shouldBeEmpty()
+            dev.kuml.uml.constraint.ActivityPinChecks
+                .check(d.elements)
+                .any { it.code == "KUML-UML-E036" } shouldBe true
+        }
     })

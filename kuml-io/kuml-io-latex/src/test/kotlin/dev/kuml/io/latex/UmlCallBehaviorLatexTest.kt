@@ -15,6 +15,8 @@ import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
 import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlPin
+import dev.kuml.uml.UmlPinDirection
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -77,6 +79,104 @@ class UmlCallBehaviorLatexTest :
         test("a diagram without a call behavior action gets no rake style (output unchanged)") {
             val plain = UmlActivityNode(id = "call", name = "Plain", kind = UmlActivityNodeKind.ACTION)
             tex(plain) shouldNotContain "kuml-call-rake"
+        }
+
+        fun pinned(
+            kind: UmlActivityNodeKind = UmlActivityNodeKind.CALL_BEHAVIOR,
+            vararg pins: UmlPin,
+        ) = UmlActivityNode(
+            id = "call",
+            name = "Check",
+            kind = kind,
+            calledActivityId =
+                "check".takeIf {
+                    kind ==
+                        UmlActivityNodeKind.CALL_BEHAVIOR
+                },
+            pins = pins.toList(),
+        )
+
+        fun pin(
+            name: String,
+            dir: UmlPinDirection,
+            exception: Boolean = false,
+        ) = UmlPin(id = "call.$name", name = name, direction = dir, type = "T", isException = exception)
+
+        fun texPinned(node: UmlActivityNode) =
+            KumlLatexRenderer.toLatex(
+                diagram =
+                    KumlDiagram(
+                        name = "d",
+                        type = DiagramType.ACTIVITY,
+                        elements = listOf<KumlElement>(node, UmlActivity(id = "check", name = "Check")),
+                    ),
+                layoutResult = layoutOf("call" to Rect(origin = Point(x = 20f, y = 30f), size = Size(width = 160f, height = 100f))),
+                options = LatexRenderOptions.DEFAULT,
+            )
+
+        test("UML-0089: pins are drawn at the shared geometry, the pin style is written once, only with pins") {
+            val out =
+                texPinned(
+                    pinned(
+                        pins = arrayOf(pin("a", UmlPinDirection.IN), pin("r", UmlPinDirection.OUT), pin("e", UmlPinDirection.OUT, true)),
+                    ),
+                )
+            Regex("""kuml-call-pin/\.style""").findAll(out).count() shouldBe 1
+            Regex("""\\draw\[kuml-call-pin\]""").findAll(out).count() shouldBe 3
+            val c = UmlCallBehaviorGeometry.pinCentres(count = 1, isInput = true, w = 160f, h = 100f).single()
+            // The renderer shifts the drawing; so measure from the rake stem, which starts at local y = h - 20 = 80:
+            // the pin centre sits at local y 40, that is 40 above the stem top.
+            val stemTop = Regex("""kuml-call-rake\] \([-0-9.]+pt, (-?[0-9.]+)pt\)""").find(out)!!.groupValues[1].toFloat()
+            val centreY = stemTop + (80f - c.second)
+            val square = Regex("""kuml-call-pin\] \(([-0-9.]+)pt, (-?[0-9.]+)pt\) rectangle""").find(out)!!
+            square.groupValues[2].toFloat() shouldBe centreY - 5f
+            out shouldContain "\\fill"
+            out shouldContain "{a : T}"
+            texPinned(pinned()) shouldNotContain "kuml-call-pin"
+        }
+
+        test("UML-0089: hostile pin labels are escaped and pins on a plain action are still not drawn") {
+            val out = texPinned(pinned(pins = arrayOf(UmlPin(id = "call.x", name = "A & B_C\u0007", direction = UmlPinDirection.IN))))
+            out shouldContain "A \\& B\\_C"
+            out shouldNotContain "\u0007"
+            texPinned(pinned(UmlActivityNodeKind.ACTION, pin("a", UmlPinDirection.IN))) shouldNotContain "kuml-call-pin"
+        }
+
+        test("UML-0089: the standalone document with pins builds with pdflatex").config(enabled = Pdflatex.enabled) {
+            val source =
+                KumlLatexRenderer.toLatex(
+                    diagram =
+                        KumlDiagram(
+                            name = "d",
+                            type = DiagramType.ACTIVITY,
+                            elements =
+                                listOf<KumlElement>(
+                                    pinned(pins = arrayOf(pin("a_b", UmlPinDirection.IN), pin("e", UmlPinDirection.OUT, true))),
+                                ),
+                        ),
+                    layoutResult = layoutOf("call" to Rect(origin = Point(x = 20f, y = 30f), size = Size(width = 200f, height = 100f))),
+                    options = LatexRenderOptions(standalone = true),
+                )
+            val dir = Files.createTempDirectory("kuml-call-pins-").toFile()
+            try {
+                File(dir, "call.tex").writeText(source)
+                val process =
+                    ProcessBuilder(
+                        Pdflatex.requireExecutable().path,
+                        "-no-shell-escape",
+                        "-interaction=nonstopmode",
+                        "-halt-on-error",
+                        "call.tex",
+                    ).directory(dir)
+                        .redirectErrorStream(true)
+                        .start()
+                process.outputStream.close()
+                val output = process.inputStream.bufferedReader().readText()
+                check(process.waitFor(120, TimeUnit.SECONDS)) { "pdflatex timed out" }
+                withClue("pdflatex:\n${output.takeLast(1500)}") { process.exitValue() shouldBe 0 }
+            } finally {
+                dir.deleteRecursively()
+            }
         }
 
         test("the standalone document builds with pdflatex").config(enabled = Pdflatex.enabled) {

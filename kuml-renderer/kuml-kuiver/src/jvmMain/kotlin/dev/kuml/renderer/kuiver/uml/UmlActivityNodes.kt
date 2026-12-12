@@ -177,7 +177,13 @@ private fun ActionNode(
                 }
             }
         }
-        val placed = KuiverActivityNodes.pinCentres(pins = element.pins, w = w, h = h)
+        val placed =
+            KuiverActivityNodes.pinCentres(
+                pins = element.pins,
+                w = w,
+                h = h,
+                bottomReserve = if (rake) UmlCallBehaviorGeometry.PIN_BAND_BOTTOM_RESERVE else 0f,
+            )
         if (placed.isNotEmpty()) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val side = UmlPin.SIZE.dp.toPx()

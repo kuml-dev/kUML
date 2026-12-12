@@ -1096,8 +1096,14 @@ public class UmlToEmfConverter {
                 }
             }
             if (node.pins.isNotEmpty()) {
-                if (emfNode is org.eclipse.uml2.uml.OpaqueAction) {
-                    convertPins(node = node, emfAction = emfNode, emfModel = emfModel, emfPins = emfPins, pinOwners = pinOwners)
+                if (emfNode is org.eclipse.uml2.uml.OpaqueAction || emfNode is org.eclipse.uml2.uml.CallBehaviorAction) {
+                    convertPins(
+                        node = node,
+                        emfAction = emfNode as org.eclipse.uml2.uml.Action,
+                        emfModel = emfModel,
+                        emfPins = emfPins,
+                        pinOwners = pinOwners,
+                    )
                 } else {
                     warn("Pins of activity node '${node.id.take(MAX_WARN_ID)}' were left out: only an action has pins")
                 }
@@ -1107,7 +1113,7 @@ public class UmlToEmfConverter {
 
     private fun convertPins(
         node: dev.kuml.uml.UmlActivityNode,
-        emfAction: org.eclipse.uml2.uml.OpaqueAction,
+        emfAction: org.eclipse.uml2.uml.Action,
         emfModel: EmfModel,
         emfPins: MutableMap<String, org.eclipse.uml2.uml.Pin>,
         pinOwners: MutableMap<String, String>,
@@ -1122,11 +1128,27 @@ public class UmlToEmfConverter {
             }
             val typeName = pin.type.orEmpty()
             val type = resolveType(typeName = typeName, emfModel = emfModel)
+            val isInput = pin.direction == dev.kuml.uml.UmlPinDirection.IN
+            // UML-0089: a call behavior action holds its pins in argument/result, an opaque action in inputValue/outputValue.
             val emfPin: org.eclipse.uml2.uml.Pin =
-                if (pin.direction == dev.kuml.uml.UmlPinDirection.IN) {
-                    emfAction.createInputValue(pin.name, type, UMLPackage.Literals.INPUT_PIN)
+                if (emfAction is org.eclipse.uml2.uml.CallBehaviorAction) {
+                    if (isInput) {
+                        emfAction.createArgument(
+                            pin.name,
+                            type,
+                            UMLPackage.Literals.INPUT_PIN,
+                        )
+                    } else {
+                        emfAction.createResult(pin.name, type)
+                    }
+                } else if (emfAction is org.eclipse.uml2.uml.OpaqueAction) {
+                    if (isInput) {
+                        emfAction.createInputValue(pin.name, type, UMLPackage.Literals.INPUT_PIN)
+                    } else {
+                        emfAction.createOutputValue(pin.name, type)
+                    }
                 } else {
-                    emfAction.createOutputValue(pin.name, type)
+                    continue
                 }
             noteUnresolvedType(element = emfPin, typeName = typeName, type = type)
             exportedIds[emfPin] = pin.id

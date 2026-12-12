@@ -385,4 +385,72 @@ class ActivityNodesXmiRoundtripTest :
             (n.name.length <= 1000) shouldBe true
             n.kind shouldBe UmlActivityNodeKind.CALL_BEHAVIOR
         }
+
+        // ── UML-0089: pins on the call behavior action (argument / result) ──────
+
+        val callPins =
+            listOf(
+                UmlPin(id = "cp1", name = "order", direction = UmlPinDirection.IN, type = "Order", multiplicity = "0..*"),
+                UmlPin(id = "cp2", name = "extra", direction = UmlPinDirection.IN, effect = ParameterEffectKind.READ),
+                UmlPin(id = "cp3", name = "score", direction = UmlPinDirection.OUT, type = "Int", isStream = true),
+                UmlPin(id = "cp4", name = "err", direction = UmlPinDirection.OUT, isException = true),
+            )
+
+        test("UML-0089: pins of a call behavior action export as argument and result and round-trip") {
+            val callee = UmlActivity(id = "callee", name = "Callee")
+            val withPins = call("c", "callee").copy(pins = callPins)
+            val r = roundTrip(modelOf(callee, withPins))
+            r.xmi shouldContain "<argument"
+            r.xmi shouldContain "<result"
+            r.xmi shouldNotContain "inputValue"
+            r.xmi shouldNotContain "outputValue"
+            r.warnings.none { it.contains("left out") } shouldBe true
+            val back = r.nodes.single { it.kind == UmlActivityNodeKind.CALL_BEHAVIOR }
+            back.calledActivityId shouldBe "callee"
+            back.pins shouldBe callPins
+        }
+
+        test("UML-0089: an edge bound to a pin of a call behavior action survives the round trip") {
+            val callee = UmlActivity(id = "callee", name = "Callee")
+            val withPins = call("c", "callee").copy(pins = callPins)
+            val src = node("s", UmlActivityNodeKind.ACTION)
+            val r = roundTrip(modelOf(callee, src, withPins, edge("e", "s", "c", toPin = "cp1")))
+            r.edges.single().targetPinId shouldBe "cp1"
+        }
+
+        test("UML-0089: a call without pins exports exactly as before (no argument, no result)") {
+            val r = roundTrip(modelOf(UmlActivity(id = "callee", name = "Callee"), call("c", "callee")))
+            r.xmi shouldNotContain "<argument"
+            r.xmi shouldNotContain "<result"
+        }
+
+        test("UML-0089: import reads argument and result of a call without activity behavior; it becomes an action with pins") {
+            val back =
+                importText(
+                    "$head<packagedElement xsi:type=\"uml:Activity\" xmi:id=\"act\" name=\"A\">" +
+                        "<ownedNode xsi:type=\"uml:CallBehaviorAction\" xmi:id=\"c1\" name=\"NoBehavior\">" +
+                        "<argument xsi:type=\"uml:InputPin\" xmi:id=\"i1\" name=\"x\"/>" +
+                        "<result xsi:type=\"uml:OutputPin\" xmi:id=\"o1\" name=\"y\"/>" +
+                        "</ownedNode></packagedElement></uml:Model>",
+                )
+            val n = back.elements.filterIsInstance<UmlActivityNode>().single()
+            n.kind shouldBe UmlActivityNodeKind.ACTION
+            n.pins.map { it.id to it.direction } shouldBe listOf("i1" to UmlPinDirection.IN, "o1" to UmlPinDirection.OUT)
+        }
+
+        test("UML-0089: hostile pins on a call behavior action are capped and do not fail") {
+            val many = (0 until 40).map { UmlPin(id = "p$it", name = "n".repeat(3000) + it, direction = UmlPinDirection.IN) }
+            val dup =
+                listOf(
+                    UmlPin(id = "d", name = "a", direction = UmlPinDirection.IN),
+                    UmlPin(id = "d", name = "b", direction = UmlPinDirection.IN),
+                )
+            val r = roundTrip(modelOf(UmlActivity(id = "callee", name = "Callee"), call("c", "callee").copy(pins = many + dup)))
+            (
+                r.nodes
+                    .single { it.kind == UmlActivityNodeKind.CALL_BEHAVIOR }
+                    .pins.size <= UmlPin.MAX_PER_ACTION
+            ) shouldBe true
+            r.warnings.any { it.contains("more than") } shouldBe true
+        }
     })

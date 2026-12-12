@@ -159,4 +159,61 @@ class UmlCallBehaviorTransformTest :
             node.kind shouldBe UmlActivityNodeKind.ACTION
             node.calledActivityId shouldBe null
         }
+
+        test("UML-0089: pins on a call behavior action are written as a block and round-trip; hostile names are escaped") {
+            val source =
+                """
+                activityDiagram(name = "Pins") {
+                    val callee = activity(name = "Callee") { }
+                    callBehavior(name = "Run \"x\"", calls = callee) {
+                        inputPin(name = "order", type = "Order", multiplicity = "0..*")
+                        outputPin(name = "e\"rr", isException = true)
+                    }
+                    callBehavior(calls = callee) { inputPin(name = "z") }
+                    callBehavior(name = "Plain", calls = callee)
+                }
+                """.trimIndent()
+            val first = evaluate(source)
+            val script = UmlActivityScriptRenderer.render(modelOf(first))
+            script shouldContain "callBehavior(name = \"Run"
+            script shouldContain ") {"
+            val second = evaluate(script)
+
+            fun pinsOf(d: KumlDiagram) =
+                d.elements.filterIsInstance<UmlActivityNode>().filter { it.kind == UmlActivityNodeKind.CALL_BEHAVIOR }.map {
+                    it.name to
+                        it.pins.map { p -> p.copy(id = "") }
+                }
+            pinsOf(second) shouldBe pinsOf(first)
+            pinsOf(first).count { it.second.isNotEmpty() } shouldBe 2
+            // A call without pins keeps its one-line form.
+            script shouldContain "callBehavior(name = \"Plain\", calls = \"Callee\")\n"
+        }
+
+        test("UML-0089: BPMN export and the mapper do not fail on pins at a call behavior action") {
+            fun diagramWith(pins: List<dev.kuml.uml.UmlPin>) =
+                KumlDiagram(
+                    name = "D",
+                    type = DiagramType.ACTIVITY,
+                    elements =
+                        listOf(
+                            UmlActivityNode(
+                                id = "c",
+                                name = "Run",
+                                kind = UmlActivityNodeKind.CALL_BEHAVIOR,
+                                calledActivityId = "act",
+                                pins = pins,
+                            ),
+                            UmlActivityNode(id = "a", name = "Then", kind = UmlActivityNodeKind.ACTION),
+                            UmlActivityEdge(id = "e", sourceId = "c", targetId = "a"),
+                        ),
+                )
+            val withPins =
+                UmlActivityToBpmnMapper.map(
+                    diagramWith(listOf(dev.kuml.uml.UmlPin(id = "c.i", name = "i", direction = dev.kuml.uml.UmlPinDirection.IN))),
+                )!!
+            val without = UmlActivityToBpmnMapper.map(diagramWith(emptyList()))!!
+            withPins.flowNodes.map { it.id to it.name } shouldBe without.flowNodes.map { it.id to it.name }
+            withPins.sequenceFlows.size shouldBe without.sequenceFlows.size
+        }
     })

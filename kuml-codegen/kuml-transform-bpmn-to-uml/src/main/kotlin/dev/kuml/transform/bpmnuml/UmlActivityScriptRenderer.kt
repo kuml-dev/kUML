@@ -128,16 +128,19 @@ internal object UmlActivityScriptRenderer {
                 if (node.pins.isEmpty()) {
                     """action(name = "${escapeString(node.name)}")"""
                 } else {
-                    actionWithPins(node = node, indent = indent)
+                    pinBlock(header = """action(name = "${escapeString(node.name)}")""", node = node, indent = indent)
                 }
             // UML-0083: the ID is written as a string; it matches when the activity got its ID from the DSL (the round trip).
             UmlActivityNodeKind.CALL_BEHAVIOR -> {
                 val calls = escapeString(node.calledActivityId.orEmpty())
-                if (node.name.isBlank()) {
-                    """callBehavior(calls = "$calls")"""
-                } else {
-                    """callBehavior(name = "${escapeString(node.name)}", calls = "$calls")"""
-                }
+                val header =
+                    if (node.name.isBlank()) {
+                        """callBehavior(calls = "$calls")"""
+                    } else {
+                        """callBehavior(name = "${escapeString(node.name)}", calls = "$calls")"""
+                    }
+                // UML-0089: pins as a block after the call; without pins the line is unchanged.
+                if (node.pins.isEmpty()) header else pinBlock(header = header, node = node, indent = indent)
             }
             // Without frames (UML-0076) a parameter node becomes an object node.
             UmlActivityNodeKind.OBJECT,
@@ -394,13 +397,17 @@ internal object UmlActivityScriptRenderer {
         return ", $parameter = \"${escapeString(name)}\""
     }
 
-    /** `action(name = "…") { inputPin(…) … }` for an action with pins (UML-0074); pin IDs are derived by the DSL. */
-    private fun actionWithPins(
+    /**
+     * `<header> { inputPin(…) … }` for an action (UML-0074) or call behavior action (UML-0089) with pins; [header] is
+     * the call without the block. Pin IDs are derived by the DSL.
+     */
+    private fun pinBlock(
+        header: String,
         node: UmlActivityNode,
         indent: String,
     ): String =
         buildString {
-            appendLine("""action(name = "${escapeString(node.name)}") {""")
+            appendLine("$header {")
             for (pin in node.pins) {
                 val call = if (pin.direction == UmlPinDirection.IN) "inputPin" else "outputPin"
                 val args = mutableListOf("""name = "${escapeString(pin.name)}"""")

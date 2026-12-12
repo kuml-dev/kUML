@@ -115,6 +115,30 @@ public class ActivityDiagramBuilder(
         calls: UmlActivity,
     ): UmlActivityNode = callBehavior(name = name, calls = calls.id)
 
+    /**
+     * Adds a call behavior action with pins (UML-0089). Declare `inputPin(...)` and `outputPin(...)` in [block]; a pin
+     * gets the ID `"<actionId>.<pinName>"`. Pins are not derived from the parameters of the called activity; validation
+     * warns (`KUML-UML-W023`) when they do not fit.
+     */
+    public fun callBehavior(
+        name: String = "",
+        calls: String,
+        block: ActionPinScope.() -> Unit,
+    ): UmlActivityNode =
+        addNode(
+            name = name,
+            kind = UmlActivityNodeKind.CALL_BEHAVIOR,
+            calledActivityId = calls,
+            pinScope = ActionPinScope().apply(block),
+        )
+
+    /** Adds a call behavior action with pins that calls [calls], see the overload taking an ID. */
+    public fun callBehavior(
+        name: String = "",
+        calls: UmlActivity,
+        block: ActionPinScope.() -> Unit,
+    ): UmlActivityNode = callBehavior(name = name, calls = calls.id, block = block)
+
     public fun decision(name: String = "decision"): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.DECISION)
 
     public fun merge(name: String = "merge"): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.MERGE)
@@ -341,6 +365,26 @@ public class ActivityScope internal constructor(
         name: String = "",
         calls: UmlActivity,
     ): UmlActivityNode = callBehavior(name = name, calls = calls.id)
+
+    /** A call behavior action with pins, as [ActivityDiagramBuilder.callBehavior]. */
+    public fun callBehavior(
+        name: String = "",
+        calls: String,
+        block: ActionPinScope.() -> Unit,
+    ): UmlActivityNode =
+        node(
+            name = name,
+            kind = UmlActivityNodeKind.CALL_BEHAVIOR,
+            calledActivityId = calls,
+            pinScope = ActionPinScope().apply(block),
+        )
+
+    /** A call behavior action with pins calling [calls]. */
+    public fun callBehavior(
+        name: String = "",
+        calls: UmlActivity,
+        block: ActionPinScope.() -> Unit,
+    ): UmlActivityNode = callBehavior(name = name, calls = calls.id, block = block)
 
     public fun decision(name: String = "decision"): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.DECISION)
 

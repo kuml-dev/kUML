@@ -167,6 +167,13 @@ internal fun renderUmlActivityNode(
                             ),
                     )
                 }
+                // UML-0089: pins last (box, title, rake, pins); they avoid the strip at the bottom where the rake sits.
+                renderUmlActionPins(
+                    pins = element.pins.take(UmlPin.MAX_PER_ACTION),
+                    w = w,
+                    h = h,
+                    bottomReserve = UmlCallBehaviorGeometry.PIN_BAND_BOTTOM_RESERVE,
+                )
             }
             UmlActivityNodeKind.ACTIVITY_PARAMETER -> {
                 // UML-0076: a rectangle on the activity frame edge; the label is the parameter's `name : Type {..}`.
@@ -296,10 +303,11 @@ private fun SvgBuilder.renderUmlActionPins(
     pins: List<UmlPin>,
     w: Float,
     h: Float,
+    bottomReserve: Float = 0f,
 ) {
     if (pins.isEmpty()) return
     for (direction in UmlPinDirection.entries) {
-        val placed = UmlPinLayout.sideCentres(capped = pins, direction = direction, w = w, h = h)
+        val placed = UmlPinLayout.sideCentres(capped = pins, direction = direction, w = w, h = h, bottomReserve = bottomReserve)
         if (placed.isEmpty()) continue
         val isInput = direction == UmlPinDirection.IN
         for ((pin, centre) in placed) {

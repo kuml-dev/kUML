@@ -82,14 +82,17 @@ internal object KuiverActivityNodes {
      * `internal` in `kuml-io-svg`, so the formula is repeated here and locked by a test): input pins on the left,
      * output pins on the right, each side spread along the height between [UmlPin.EDGE_PAD] and the far end minus the
      * pad; a single pin sits in the middle. At most [UmlPin.MAX_PER_ACTION] pins are placed. A box that is not finite
-     * or not positive has no pins.
+     * or not positive has no pins. [bottomReserve] is a strip at the bottom that the pins avoid (call behavior action,
+     * UML-0089); the pins are spread over the height without it.
      */
     internal fun pinCentres(
         pins: List<UmlPin>,
         w: Float,
         h: Float,
+        bottomReserve: Float = 0f,
     ): List<PlacedPin> {
-        if (!w.isFinite() || !h.isFinite() || w <= 0f || h <= 0f) return emptyList()
+        val ph = h - bottomReserve
+        if (!w.isFinite() || !ph.isFinite() || w <= 0f || ph <= 0f) return emptyList()
         val capped = pins.take(UmlPin.MAX_PER_ACTION)
         val out = ArrayList<PlacedPin>(capped.size)
         for (direction in UmlPinDirection.entries) {
@@ -97,10 +100,10 @@ internal object KuiverActivityNodes {
             val count = onSide.size
             if (count == 0) continue
             val isInput = direction == UmlPinDirection.IN
-            val usable = h - 2f * UmlPin.EDGE_PAD
+            val usable = ph - 2f * UmlPin.EDGE_PAD
             val step = if (count <= 1) 0f else usable / (count - 1)
             onSide.forEachIndexed { i, pin ->
-                val along = if (count == 1) h / 2f else UmlPin.EDGE_PAD + step * i
+                val along = if (count == 1) ph / 2f else UmlPin.EDGE_PAD + step * i
                 out += PlacedPin(pin = pin, centre = Offset(x = if (isInput) 0f else w, y = along), isInput = isInput)
             }
         }
