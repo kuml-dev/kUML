@@ -36,7 +36,9 @@ import dev.kuml.layout.Size
  *  3. **Knoten-Platzierung** ([CanvasGeometry.boundsFor]) — jeden Knoten in
  *     seiner Zelle zentrieren.
  *  4. **Edge-Routing** ([routeEdge]) — pro Kante den passenden Stil aus
- *     `EdgeHints.routeStyle` ?: `LayoutHints.defaultEdgeStyle` anwenden.
+ *     `EdgeHints.routeStyle` ?: `LayoutHints.defaultEdgeStyle` anwenden. Anschließend
+ *     leitet [avoidForeignNodes] orthogonale Kanten, die durch fremde Boxen laufen,
+ *     über freie Zeilen-/Spaltenkanäle um (UML-0085).
  *
  * **Determinismus**: gleiche Eingabe + gleicher Seed liefert bit-identisches
  * Resultat. Der Seed wird hier zwar entgegengenommen, aber nicht verwendet
@@ -114,9 +116,11 @@ public class GridLayoutEngine : KumlLayoutEngine {
             }
 
         // ── Phase 4: Edge-Routing ─────────────────────────────────────────
-        val edgeRoutes: Map<EdgeId, EdgeRoute> =
+        val edgeStyles: Map<EdgeId, EdgeRouteStyle> =
+            graph.edges.associate { it.id to (it.hints.routeStyle ?: hints.defaultEdgeStyle) }
+        val plainRoutes: Map<EdgeId, EdgeRoute> =
             graph.edges.associate { edge ->
-                val style = edge.hints.routeStyle ?: hints.defaultEdgeStyle
+                val style = edgeStyles.getValue(edge.id)
                 val sourceLayout = nodeLayouts.getValue(edge.source.nodeId)
                 val targetLayout = nodeLayouts.getValue(edge.target.nodeId)
                 val targetCenter = centerOf(targetLayout.bounds)
@@ -125,6 +129,21 @@ public class GridLayoutEngine : KumlLayoutEngine {
                 val targetPt = endpointPoint(endpoint = edge.target, nodeLayouts = nodeLayouts, counterpartCenter = sourceCenter)
                 edge.id to routeEdge(source = sourcePt, target = targetPt, style = style)
             }
+
+        // Nachbearbeitung (UML-0085): orthogonale Kanten, die durch fremde Boxen laufen, werden über
+        // freie Kanäle zwischen Zeilen/Spalten umgeleitet; alle anderen Routen bleiben unverändert.
+        val avoided =
+            avoidForeignNodes(
+                edges = graph.edges,
+                initial = plainRoutes,
+                styles = edgeStyles,
+                nodeLayouts = nodeLayouts,
+                slots = placement.slots,
+                geometry = geometry,
+                spacing = hints.spacing,
+            )
+        warnings += avoided.warnings
+        val edgeRoutes: Map<EdgeId, EdgeRoute> = avoided.routes
 
         // ── Group bounds: umschließendes Rechteck aller Kindknoten + Padding ──
         val groupLayouts = computeGroupBounds(graph = graph, nodeLayouts = nodeLayouts, warnings = warnings)

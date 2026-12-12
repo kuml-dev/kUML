@@ -91,6 +91,55 @@ class RenderCommandLayoutFlagTest :
             outputDir.toFile().delete()
         }
 
+        test("UML-0085: --layout=grid routes edges around foreign boxes (svg and latex)") {
+            val dir = Files.createTempDirectory("kuml-grid-avoidance")
+            val script = dir.resolve("m.kuml.kts").toFile()
+            script.writeText(
+                """
+                classDiagram(name = "Avoidance") {
+                    val window = classOf(name = "Window")
+                    val area = classOf(name = "Area")
+                    val border = classOf(name = "Border")
+                    val canvas = classOf(name = "Canvas")
+                    association(source = window, target = area)
+                    association(source = window, target = border)
+                    association(source = window, target = canvas)
+                }
+                """.trimIndent(),
+            )
+            val svgFile = dir.resolve("out.svg")
+            RenderPipeline.run(
+                input = script,
+                output = svgFile,
+                format = "svg",
+                width = 1024,
+                themeName = "kuml",
+                layoutEngineOverride = "grid",
+            )
+            val paths =
+                Regex(
+                    "<path d=\"([^\"]*)\" class=\"kuml-edge\"",
+                ).findAll(svgFile.toFile().readText()).map { it.groupValues[1] }.toList()
+            (paths.size >= 3) shouldBe true
+            // the edges no longer all start at the same point, and none is a plain straight line through boxes
+            paths.map { it.substringBefore(" L").substringBefore(" A") }.toSet().size shouldBe paths.size
+            val detours = paths.filter { it.count { c -> c == 'A' } >= 2 }
+            detours.size shouldBe 2
+
+            val texFile = dir.resolve("out.tex")
+            RenderPipeline.run(
+                input = script,
+                output = texFile,
+                format = "latex",
+                width = 1024,
+                themeName = "kuml",
+                layoutEngineOverride = "grid",
+            )
+            val tex = texFile.toFile().readText()
+            tex.lines().count { it.contains("rounded corners=8.000pt") } shouldBe 2
+            dir.toFile().deleteRecursively()
+        }
+
         test("kuml render minimal.kuml.kts --layout=elk → SVG produced with elk engine") {
             val fixture = File("src/test/resources/minimal.kuml.kts")
             val outputDir = Files.createTempDirectory("kuml-layout-flag-elk-test")

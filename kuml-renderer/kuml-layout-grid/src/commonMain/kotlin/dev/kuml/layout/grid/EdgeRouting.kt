@@ -21,10 +21,9 @@ private const val DEFAULT_CORNER_RADIUS_PX: Float = 8f
  *  - [EdgeRouteStyle.TreeRounded]: V1.1.12 fällt auf OrthogonalRounded zurück
  *    (Hierarchie-spezifisches Routing ist V1.2).
  *
- * Channel-Routing (Kollisionen mit anderen Knoten umgehen) ist V1.2-Thema; das
- * ist hier explizit verzichtet — die V1.1.12-Routen können durch Fremdknoten
- * gehen, wenn die Grid-Platzierung das so ergibt. Property-Tests prüfen das
- * **nur** für direkt benachbarte Endpunkte.
+ * Kollisionen mit fremden Knoten behandelt diese Funktion nicht: sie werden in
+ * [avoidForeignNodes] nachbearbeitet (UML-0085). Diese Funktion liefert die
+ * Ausgangsroute, die ohne Kollision unverändert übernommen wird.
  */
 internal fun routeEdge(
     source: Point,

@@ -158,6 +158,11 @@ changes the layout or the exit code. `validate` has no `--layout` option and che
    hints itself and an ID that sorts earlier. Referring to an element without any hint has no effect.
 ** In a class diagram, a classifier without any relationship is drawn in a band below the diagram, so its hints have no
    effect (unless no classifier has a relationship).
+* `kuml.grid` routes orthogonal edges (`OrthogonalRounded`, `TreeRounded`) around foreign boxes: an edge whose plain route
+  would run through another element is led through the free channel between grid rows or columns, and edges that
+  leave or enter the same side of an element are spread along that side. Edges without such a collision are drawn
+  as before, `Direct` and `Bezier` edges are never changed. Edges may still cross each other. If no free channel exists
+  the plain route is kept and the layout result carries the warning `grid.edge.crosses_node` (not shown by the CLI).
 
 == Diagram `layout { }` block
 

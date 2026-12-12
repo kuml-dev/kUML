@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 45: grid edges avoid foreign boxes (UML-0085)
+
+- Fix (UML-0085): with `--layout=grid` (`kuml.grid`), an orthogonal edge between two classes with other classes in between ran straight through them. Now `GridLayoutEngine` post-processes the routes (`avoidForeignNodes`): an edge whose plain route crosses a foreign box is led through a free channel between grid rows or columns (above or below the row, left or right of the column, or a channel between the two ends for diagonal pairs). The channel is chosen by a fixed candidate order, at most 64 candidates per edge.
+- Edges that leave or enter the same side of a box are spread along that side and get separate lanes, nested so that they do not cross each other; explicit ports keep their position and get a 16 px stub. Lanes keep 4 px from the neighbouring rows where the band allows it.
+- Without a collision the routes are byte-identical to before. `Direct` and `Bezier` edges, self loops, and boxes that overlap are not touched. Groups are not obstacles.
+- If no channel is free the route is kept and the layout result has the warning `grid.edge.crosses_node` (affected edge and nodes). Limits: edges may still cross each other; the warning is only in `LayoutResult`, the CLI does not print engine warnings for UML; labels on the outermost lane are not checked against the canvas edge. No database or portal migration; no API change in `kuml-layout-api`, renderers unchanged.
+- The Wasm playground and `kuml-web` use the same engine, so their output changes in the same cases.
+- New tests `GridEdgeAvoidanceTest` (finding example, ports, spans, groups, styles, no solution, determinism, 500 nodes/1000 edges), property tests P1/P2 in `GridLayoutPropertyTest`, `GridEdgeAvoidanceSvgTest` and a CLI test for SVG and LaTeX.
+
 ### UML conformance wave 44: XMI dialect documented, optional ids on every element (UML-0067)
 
 - The handbook (`emf.adoc`, section "XMI dialect") now compares the export with OMG XMI: Eclipse UML2 namespace, XMI 2.0, `xsi:type`, ids only on some elements, EMF path references. Who reads it: the kUML import (round-trip tests); Eclipse UML2 and Papyrus are expected to, but this was not tested here; Enterprise Architect, MagicDraw/Cameo, StarUML and Modelio were not checked.

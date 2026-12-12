@@ -18,8 +18,9 @@ import dev.kuml.layout.Rect
  *    dem Knotenrand berechnet — das gibt eine saubere Verbindung am Knotenrand,
  *    egal von welcher Seite die Kante kommt.
  *
- * Channel-Routing und automatische Port-Reservierung (mehrere Kanten am
- * selben Knoten verteilen) sind V1.2-Thema.
+ * Das Umgehen fremder Boxen (Channel-Routing, inkl. Verteilen mehrerer umgeleiteter
+ * Kanten am selben Knoten) erledigt [avoidForeignNodes]; automatische
+ * Port-Reservierung bleibt V1.2-Thema.
  */
 internal fun endpointPoint(
     endpoint: EndpointRef,
