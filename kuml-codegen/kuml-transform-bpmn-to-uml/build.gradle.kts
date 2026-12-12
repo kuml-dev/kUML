@@ -16,6 +16,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     testImplementation(project(":kuml-core:kuml-core-script"))
     testImplementation(project(":kuml-core:kuml-core-dsl"))
+    testImplementation(project(":kuml-io:kuml-io-bpmn"))
     testImplementation(libs.kotest.runner.junit5)
     testImplementation(libs.kotest.assertions.core)
 }

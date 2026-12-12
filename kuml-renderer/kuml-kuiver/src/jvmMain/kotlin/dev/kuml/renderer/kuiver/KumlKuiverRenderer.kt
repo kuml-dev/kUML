@@ -1,6 +1,7 @@
 package dev.kuml.renderer.kuiver
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.dk.kuiver.rememberKuiverViewerState
 import com.dk.kuiver.renderer.KuiverViewer
@@ -10,8 +11,11 @@ import dev.kuml.c4.model.C4Model
 import dev.kuml.core.model.ClassDiagramConfig
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.layout.LayoutResult
+import dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry
+import dev.kuml.renderer.kuiver.uml.UmlActivityFrameNode
 import dev.kuml.renderer.theme.KumlTheme
 import dev.kuml.renderer.theme.PlainTheme
+import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlInheritedMembers
 import dev.kuml.uml.operationDetailLines
 
@@ -61,8 +65,21 @@ public object KumlKuiverRenderer {
         theme: KumlTheme = PlainTheme,
         modifier: Modifier = Modifier,
     ) {
-        val kuiver = KuiverGraphAdapter.toKuiver(layoutResult)
-        val layoutConfig = KuiverGraphAdapter.layoutConfig(layoutResult)
+        // UML-0081: with an activity the frames and parameter nodes are placed as in the SVG and LaTeX output.
+        val frameFit =
+            remember(diagram, layoutResult) {
+                if (diagram.elements.any { it is UmlActivity }) {
+                    UmlActivityFrameGeometry.fitAuto(layout = layoutResult, elements = diagram.elements, padding = 0f, frameInsetPx = 0f)
+                } else {
+                    null
+                }
+            }
+        val effectiveLayout = frameFit?.layout ?: layoutResult
+        val frames = frameFit?.plans.orEmpty()
+        val frameIndex = remember(frames) { KuiverActivityFrames.index(frames) }
+        val activityParameters = remember(diagram) { KuiverActivityFrames.parameters(diagram.elements) }
+        val kuiver = KuiverGraphAdapter.toKuiver(layoutResult = effectiveLayout, frames = frames)
+        val layoutConfig = KuiverGraphAdapter.layoutConfig(layoutResult = effectiveLayout, frames = frames)
         val state =
             rememberKuiverViewerState(
                 initialKuiver = kuiver,
@@ -99,14 +116,18 @@ public object KumlKuiverRenderer {
                     fitToContent = false,
                 ),
             nodeContent = { kuiverNode ->
+                val framePlan = KuiverActivityFrames.lookup(kuiverNodeId = kuiverNode.id, index = frameIndex)
                 val element = elementIndex[kuiverNode.id]
-                if (element != null) {
+                if (framePlan != null) {
+                    UmlActivityFrameNode(plan = framePlan, theme = theme)
+                } else if (element != null) {
                     NodeContentDispatcher.render(
                         element = element,
                         theme = theme,
                         showVisibility = showVisibility,
                         inherited = inherited,
                         operationDetails = operationDetails,
+                        parameters = activityParameters,
                     )
                 } else {
                     GenericFallbackNode(
@@ -160,8 +181,8 @@ public object KumlKuiverRenderer {
         theme: KumlTheme = PlainTheme,
         modifier: Modifier = Modifier,
     ) {
-        val kuiver = KuiverGraphAdapter.toKuiver(layoutResult)
-        val layoutConfig = KuiverGraphAdapter.layoutConfig(layoutResult)
+        val kuiver = KuiverGraphAdapter.toKuiver(layoutResult = layoutResult)
+        val layoutConfig = KuiverGraphAdapter.layoutConfig(layoutResult = layoutResult)
         val state =
             rememberKuiverViewerState(
                 initialKuiver = kuiver,

@@ -10,6 +10,7 @@ import dev.kuml.renderer.kuiver.c4.C4ComponentNode
 import dev.kuml.renderer.kuiver.c4.C4ContainerNode
 import dev.kuml.renderer.kuiver.c4.C4PersonNode
 import dev.kuml.renderer.kuiver.c4.C4SoftwareSystemNode
+import dev.kuml.renderer.kuiver.uml.UmlActivityParameterNode
 import dev.kuml.renderer.kuiver.uml.UmlActorNode
 import dev.kuml.renderer.kuiver.uml.UmlClassNode
 import dev.kuml.renderer.kuiver.uml.UmlComponentNode
@@ -19,6 +20,8 @@ import dev.kuml.renderer.kuiver.uml.UmlInterfaceNode
 import dev.kuml.renderer.kuiver.uml.UmlStateNode
 import dev.kuml.renderer.kuiver.uml.UmlUseCaseNode
 import dev.kuml.renderer.theme.KumlTheme
+import dev.kuml.uml.UmlActivityNode
+import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlActor
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlComponent
@@ -26,6 +29,7 @@ import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlInheritedMembers
 import dev.kuml.uml.UmlInterface
+import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlState
 import dev.kuml.uml.UmlUseCase
 
@@ -61,6 +65,7 @@ internal object NodeContentDispatcher {
         showVisibility: Boolean = true,
         inherited: UmlInheritedMembers? = null,
         operationDetails: (dev.kuml.uml.UmlOperation) -> List<String> = { emptyList() },
+        parameters: Map<String, UmlParameter> = emptyMap(),
     ) {
         when (element) {
             is UmlClass ->
@@ -92,6 +97,17 @@ internal object NodeContentDispatcher {
             is UmlActor -> UmlActorNode(element = element, theme = theme)
             is UmlUseCase -> UmlUseCaseNode(element = element, theme = theme)
             is UmlState -> UmlStateNode(element = element, theme = theme)
+            // UML-0081: parameter nodes sit on the activity frame; other activity nodes still show the placeholder (UML-0087).
+            is UmlActivityNode ->
+                if (element.kind == UmlActivityNodeKind.ACTIVITY_PARAMETER) {
+                    UmlActivityParameterNode(
+                        element = element,
+                        description = KuiverActivityFrames.parameterDescription(node = element, parameters = parameters),
+                        theme = theme,
+                    )
+                } else {
+                    GenericFallbackNode(element = element, theme = theme)
+                }
             is C4Person -> C4PersonNode(element = element, theme = theme)
             is C4SoftwareSystem -> C4SoftwareSystemNode(element = element, theme = theme)
             is C4Container -> C4ContainerNode(element = element, theme = theme)

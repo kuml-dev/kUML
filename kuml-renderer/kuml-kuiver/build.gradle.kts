@@ -36,6 +36,8 @@ kotlin {
                     api(project(":kuml-metamodel:kuml-metamodel-uml"))
                     api(project(":kuml-metamodel:kuml-metamodel-c4"))
                     implementation(project(":kuml-core:kuml-core-model"))
+                    // UML-0081: UmlActivityFrameGeometry places the activity frames and parameter nodes (as LaTeX and SVG do).
+                    implementation(project(":kuml-renderer:kuml-layout-bridge"))
                 }
             }
         val jvmTest =

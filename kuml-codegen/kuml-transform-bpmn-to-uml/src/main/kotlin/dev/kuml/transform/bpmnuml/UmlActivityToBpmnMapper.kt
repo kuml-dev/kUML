@@ -1,9 +1,11 @@
 package dev.kuml.transform.bpmnuml
 
+import dev.kuml.bpmn.model.BpmnDataObject
 import dev.kuml.bpmn.model.BpmnEvent
 import dev.kuml.bpmn.model.BpmnGateway
 import dev.kuml.bpmn.model.BpmnProcess
 import dev.kuml.bpmn.model.BpmnTask
+import dev.kuml.bpmn.model.DataAssociation
 import dev.kuml.bpmn.model.EventBehaviour
 import dev.kuml.bpmn.model.EventDefinition
 import dev.kuml.bpmn.model.EventPosition
@@ -13,9 +15,13 @@ import dev.kuml.bpmn.model.SequenceFlow
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlMetaValue
+import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlParameter
+import dev.kuml.uml.UmlParameterNodeRole
+import dev.kuml.uml.effectiveParameterRole
 
 /**
  * Reverse mapping from a [KumlDiagram] (type = ACTIVITY) back to a [BpmnProcess].
@@ -28,8 +34,13 @@ import dev.kuml.uml.UmlActivityNodeKind
  * - [UmlActivityNodeKind.MERGE] → [BpmnGateway] (EXCLUSIVE, CONVERGING)
  * - [UmlActivityNodeKind.FORK] → [BpmnGateway] (PARALLEL, DIVERGING)
  * - [UmlActivityNodeKind.JOIN] → [BpmnGateway] (PARALLEL, CONVERGING)
- * - [UmlActivityNodeKind.OBJECT] → [dev.kuml.bpmn.model.BpmnDataObject] (best-effort)
- * - [UmlActivityNodeKind.ACTIVITY_PARAMETER] → like OBJECT (UML-0076; the activity frame is not exported)
+ * - [UmlActivityNodeKind.OBJECT] → [BpmnTask] (best-effort; a data object cannot be the end of a sequence flow)
+ * - [UmlActivityNodeKind.ACTIVITY_PARAMETER] → like OBJECT when the diagram has no [UmlActivity];
+ *   otherwise (UML-0081) one [BpmnDataObject] per parameter plus a [DataAssociation] to each neighbouring action
+ *   (input: data object → task, output: task → data object); a flow from a parameter to anything but an action is
+ *   not exported and listed in the process metadata `"uml.droppedParameterFlows"`.
+ * - The activity frames themselves are not exported: a nested frame has no sequence flow to its surroundings (a
+ *   frame-to-frame flow is not allowed, E046), so a BPMN sub-process would start in parallel with its parent.
  * - [UmlActivityEdge] → [SequenceFlow] (guard → conditionExpression)
  *
  * DECISION+MERGE (or FORK+JOIN) pairs that share the same `"bpmn.sourceId"` metadata
@@ -39,6 +50,11 @@ import dev.kuml.uml.UmlActivityNodeKind
 internal object UmlActivityToBpmnMapper {
     private const val META_BPMN_SOURCE_ID = "bpmn.sourceId"
     private const val META_BPMN_EVENT_DEFINITION = "bpmn.eventDefinition"
+
+    /** Process metadata: one `source -> target` line per parameter flow that could not become a data association. */
+    const val META_DROPPED_PARAMETER_FLOWS = "uml.droppedParameterFlows"
+
+    private const val MAX_DROPPED_FLOW_LINES = 100
 
     /** Maps the given diagram to a [BpmnProcess]. Returns null if the diagram is not ACTIVITY type. */
     fun map(diagram: KumlDiagram): BpmnProcess? {
@@ -77,6 +93,17 @@ internal object UmlActivityToBpmnMapper {
             }
         }
 
+        // UML-0081: with activity frames a parameter node becomes a data object instead of a task.
+        val activities = diagram.elements.filterIsInstance<UmlActivity>()
+        val framed = activities.isNotEmpty()
+        val parameterById = HashMap<String, UmlParameter>()
+        for (activity in activities) for (p in activity.parameters) parameterById.putIfAbsent(p.id, p)
+
+        fun isParameterNode(node: UmlActivityNode): Boolean = framed && node.kind == UmlActivityNodeKind.ACTIVITY_PARAMETER
+        val dataObjects = mutableListOf<BpmnDataObject>()
+        val dataIdByParameterKey = mutableMapOf<String, String>()
+        val dataIdByUmlNode = mutableMapOf<String, String>()
+
         val flowNodes = mutableListOf<dev.kuml.bpmn.model.BpmnFlowNode>()
         // umlNodeId → bpmn element id (for flow rewiring)
         val umlIdToBpmnId = mutableMapOf<String, String>()
@@ -87,6 +114,25 @@ internal object UmlActivityToBpmnMapper {
         // Emit flow nodes — skip nodes that belong to a collapsed pair (we emit one gateway for the pair)
         for (node in activityNodes) {
             if (node.id in collapsedUmlIds) continue
+
+            if (isParameterNode(node)) {
+                val key = node.parameterId ?: node.id
+                val dataId =
+                    dataIdByParameterKey.getOrPut(key) {
+                        val parameter = node.parameterId?.let { parameterById[it] }
+                        val id = nextId("data")
+                        val upper = parameter?.multiplicity?.upper
+                        dataObjects +=
+                            BpmnDataObject(
+                                id = id,
+                                name = (parameter?.name ?: node.name).takeIf { it.isNotBlank() },
+                                collection = parameter != null && (upper == null || upper > 1),
+                            )
+                        id
+                    }
+                dataIdByUmlNode[node.id] = dataId
+                continue
+            }
 
             when (node.kind) {
                 UmlActivityNodeKind.ACTION -> {
@@ -225,8 +271,38 @@ internal object UmlActivityToBpmnMapper {
         val syntheticEdgeSources = mixedPairs.values.map { it.convergeNode.id }.toSet()
 
         val sequenceFlows = mutableListOf<SequenceFlow>()
+        val dataAssociations = mutableListOf<DataAssociation>()
+        val droppedParameterFlows = mutableListOf<String>()
+        val nodeById = activityNodes.associateBy { it.id }
         var flowCounter = 0
         for (edge in activityEdges) {
+            // UML-0081: a flow at a parameter node is a data association to an action, never a sequence flow.
+            val sourceData = dataIdByUmlNode[edge.sourceId]
+            val targetData = dataIdByUmlNode[edge.targetId]
+            if (sourceData != null || targetData != null) {
+                val parameterNode = nodeById.getValue(if (sourceData != null) edge.sourceId else edge.targetId)
+                val otherId = if (sourceData != null) edge.targetId else edge.sourceId
+                val other = nodeById[otherId]
+                val otherBpmn = umlIdToBpmnId[otherId]
+                if (other != null &&
+                    other.kind == UmlActivityNodeKind.ACTION &&
+                    otherBpmn != null &&
+                    (sourceData == null || targetData == null)
+                ) {
+                    val dataId = (sourceData ?: targetData).orEmpty()
+                    val role = parameterNode.effectiveParameterRole(parameterNode.parameterId?.let { parameterById[it] })
+                    val (from, to) = if (role == UmlParameterNodeRole.OUTPUT) otherBpmn to dataId else dataId to otherBpmn
+                    dataAssociations +=
+                        DataAssociation(id = "${diagram.id}_assoc_${dataAssociations.size + 1}", sourceRef = from, targetRef = to)
+                } else if (droppedParameterFlows.size < MAX_DROPPED_FLOW_LINES) {
+                    droppedParameterFlows +=
+                        "${flowEndText(
+                            node = nodeById[edge.sourceId],
+                            id = edge.sourceId,
+                        )} -> ${flowEndText(node = nodeById[edge.targetId], id = edge.targetId)}"
+                }
+                continue
+            }
             // Skip the internal synthetic edge between merge/join → decision/fork within a mixed pair
             val isSyntheticInternal =
                 edge.sourceId in syntheticEdgeSources &&
@@ -284,6 +360,31 @@ internal object UmlActivityToBpmnMapper {
             name = diagram.name,
             flowNodes = enrichedNodes,
             sequenceFlows = sequenceFlows,
+            dataObjects = dataObjects,
+            dataAssociations = dataAssociations,
+            metadata =
+                if (droppedParameterFlows.isEmpty()) {
+                    emptyMap()
+                } else {
+                    mapOf(META_DROPPED_PARAMETER_FLOWS to KumlMetaValue.Text(droppedParameterFlows.joinToString("\n")))
+                },
         )
     }
+
+    /** A node as text for a dropped flow: its name (else its id) on one line. */
+    private fun flowEndText(
+        node: UmlActivityNode?,
+        id: String,
+    ): String =
+        (node?.name?.takeIf { it.isNotBlank() } ?: id)
+            .map {
+                if (it.isISOControl() ||
+                    it == '\u2028' ||
+                    it == '\u2029'
+                ) {
+                    ' '
+                } else {
+                    it
+                }
+            }.joinToString("")
 }

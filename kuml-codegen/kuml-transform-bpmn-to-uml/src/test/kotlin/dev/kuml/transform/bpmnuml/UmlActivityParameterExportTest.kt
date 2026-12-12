@@ -37,10 +37,32 @@ class UmlActivityParameterExportTest :
             script shouldContain """action(name = "Act")"""
         }
 
-        test("the BPMN mapper takes the parameter node like an object node and ignores the activity") {
-            val diagram = KumlDiagram(name = "P", type = DiagramType.ACTIVITY, elements = listOf(activity, param, action, edge))
+        test("without an activity the BPMN mapper still takes the parameter node like an object node (task)") {
+            val diagram = KumlDiagram(name = "P", type = DiagramType.ACTIVITY, elements = listOf(param, action, edge))
             val process = UmlActivityToBpmnMapper.map(diagram)
             process shouldNotBe null
             process!!.flowNodes.size shouldBe 2
+            process.dataObjects.size shouldBe 0
+        }
+
+        test("with an activity the BPMN mapper turns the parameter into a data object and ignores the frame (UML-0081)") {
+            val diagram = KumlDiagram(name = "P", type = DiagramType.ACTIVITY, elements = listOf(activity, param, action, edge))
+            val process = UmlActivityToBpmnMapper.map(diagram)
+            process shouldNotBe null
+            process!!.flowNodes.size shouldBe 1
+            process.dataObjects.size shouldBe 1
+            process.sequenceFlows.size shouldBe 0
+        }
+
+        test("hostile names cannot inject code: dollar templates are escaped and line breaks stay inside comments") {
+            val evil = "\${java.io.File(\"/tmp/x\").delete()}"
+            val badParam = param.copy(name = evil)
+            val badActivity = activity.copy(parameters = activity.parameters.map { it.copy(name = evil) })
+            val diagram =
+                KumlDiagram(name = "P\nprintln(1)", type = DiagramType.ACTIVITY, elements = listOf(badActivity, badParam, action, edge))
+            val process = UmlActivityToBpmnMapper.map(diagram)!!
+            val script = BpmnProcessScriptRenderer.render(process.copy(name = "P\nprintln(1)"))
+            script shouldContain "dataObject(name = \"\\\${java.io.File("
+            script.lines().none { it.trim() == "println(1)" } shouldBe true
         }
     })

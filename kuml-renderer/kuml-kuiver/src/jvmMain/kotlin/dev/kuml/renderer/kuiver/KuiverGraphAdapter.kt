@@ -9,6 +9,7 @@ import com.dk.kuiver.model.NodeDimensions
 import com.dk.kuiver.model.buildKuiver
 import com.dk.kuiver.model.layout.LayoutConfig
 import dev.kuml.layout.LayoutResult
+import dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry
 
 /**
  * Adapts a [LayoutResult] into the data structures required by Kuiver.
@@ -48,9 +49,24 @@ internal object KuiverGraphAdapter {
      *
      * Only nodes are populated with positions/dimensions; edges carry IDs only.
      * The Kuiver layout step is bypassed by [layoutConfig].
+     *
+     * UML-0081: each drawable plan in [frames] becomes a synthetic node (`"<activityId>#activity-frame"`) added before
+     * all element nodes, so the frame is drawn below its content. With the default empty list nothing changes.
      */
-    internal fun toKuiver(layoutResult: LayoutResult): Kuiver =
+    internal fun toKuiver(
+        layoutResult: LayoutResult,
+        frames: List<UmlActivityFrameGeometry.Plan> = emptyList(),
+    ): Kuiver =
         buildKuiver {
+            for ((frameId, plan) in KuiverActivityFrames.index(frames)) {
+                addNode(
+                    KuiverNode(
+                        id = frameId,
+                        dimensions = NodeDimensions(width = plan.frame.size.width.dp, height = plan.frame.size.height.dp),
+                        position = DpOffset(x = plan.frame.origin.x.dp, y = plan.frame.origin.y.dp),
+                    ),
+                )
+            }
             layoutResult.nodes.forEach { (nodeId, nodeLayout) ->
                 // UML-0053: the diamond of an n-ary association is not drawn by this renderer (documented limit).
                 if (nodeId.value.endsWith(NARY_NODE_SUFFIX)) return@forEach
@@ -88,8 +104,12 @@ internal object KuiverGraphAdapter {
      * The provider receives the measured [Kuiver] (post-measurement) and returns it
      * unchanged; Kuiver then uses the positions already set via [toKuiver].
      */
-    internal fun layoutConfig(layoutResult: LayoutResult): LayoutConfig.Custom =
-        LayoutConfig.Custom(
+    internal fun layoutConfig(
+        layoutResult: LayoutResult,
+        frames: List<UmlActivityFrameGeometry.Plan> = emptyList(),
+    ): LayoutConfig.Custom {
+        val frameRects = KuiverActivityFrames.index(frames).mapValues { it.value.frame }
+        return LayoutConfig.Custom(
             provider = { kuiver, _ ->
                 // Positions are already baked into the KuiverNodes by toKuiver().
                 // We only need to apply the LayoutResult positions onto the measured
@@ -110,10 +130,13 @@ internal object KuiverGraphAdapter {
                                     ),
                             )
                         } else {
-                            node
+                            frameRects[id]?.let { frame ->
+                                node.copy(position = DpOffset(x = frame.origin.x.dp, y = frame.origin.y.dp))
+                            } ?: node
                         }
                     }
                 Kuiver().withNodes(positionedNodes).withEdges(kuiver.edges)
             },
         )
+    }
 }

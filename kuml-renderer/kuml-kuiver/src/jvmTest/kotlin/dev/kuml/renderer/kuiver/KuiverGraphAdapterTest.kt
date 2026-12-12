@@ -47,7 +47,7 @@ class KuiverGraphAdapterTest {
                         NodeId("C") to nodeLayout(x = 400f, y = 0f, w = 100f, h = 40f),
                     ),
             )
-        val kuiver = KuiverGraphAdapter.toKuiver(result)
+        val kuiver = KuiverGraphAdapter.toKuiver(layoutResult = result)
         kuiver.nodes.size shouldBe 3
         kuiver.nodes shouldContainKey "A"
         kuiver.nodes shouldContainKey "B"
@@ -66,7 +66,7 @@ class KuiverGraphAdapterTest {
                 EdgeId("X--Y") to EdgeRoute.Direct(source = Point(x = 80f, y = 15f), target = Point(x = 100f, y = 15f)),
             )
         val result = layoutResult(nodes = nodeMap, edges = edgeMap)
-        val kuiver = KuiverGraphAdapter.toKuiver(result)
+        val kuiver = KuiverGraphAdapter.toKuiver(layoutResult = result)
         kuiver.edges.size shouldBe 1
         val edge = kuiver.edges.first()
         edge.fromId shouldBe "X"
@@ -82,7 +82,7 @@ class KuiverGraphAdapterTest {
                         NodeId("N1") to nodeLayout(x = 10f, y = 20f, w = 120f, h = 60f),
                     ),
             )
-        val kuiver = KuiverGraphAdapter.toKuiver(result)
+        val kuiver = KuiverGraphAdapter.toKuiver(layoutResult = result)
         val node = kuiver.nodes["N1"]
         node shouldNotBe null
         node!!.position.x.value shouldBe 10f
@@ -102,9 +102,9 @@ class KuiverGraphAdapterTest {
                         NodeId("P2") to nodeLayout(x = 200f, y = 75f, w = 80f, h = 40f),
                     ),
             )
-        val config = KuiverGraphAdapter.layoutConfig(result)
+        val config = KuiverGraphAdapter.layoutConfig(layoutResult = result)
         // Build the same Kuiver as toKuiver() would, then apply the provider
-        val original = KuiverGraphAdapter.toKuiver(result)
+        val original = KuiverGraphAdapter.toKuiver(layoutResult = result)
         val positioned = config.provider.invoke(original, config)
         positioned.nodes["P1"] shouldNotBe null
         positioned.nodes["P1"]!!
@@ -128,7 +128,7 @@ class KuiverGraphAdapterTest {
                     ),
                 edges = mapOf(EdgeId("T#end0") to EdgeRoute.Direct(source = Point(x = 0f, y = 0f), target = Point(x = 200f, y = 100f))),
             )
-        val kuiver = KuiverGraphAdapter.toKuiver(result)
+        val kuiver = KuiverGraphAdapter.toKuiver(layoutResult = result)
         kuiver.nodes.keys shouldBe setOf("A")
         kuiver.edges.size shouldBe 0
     }

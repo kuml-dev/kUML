@@ -87,6 +87,31 @@ What is **not** preserved:
 * BPMN `MessageFlow` between pools — no UML Activity equivalent.
 * Boundary events — not supported by the bridge.
 
+[#_activity_frames_and_parameters]
+== Activity frames and parameters
+
+This applies to the UML Activity to BPMN direction (`uml-activity-to-bpmn`) when the diagram holds at least one
+`UmlActivity` frame (UML-0081). A diagram without a frame is mapped exactly as in the table above, including a
+parameter node, which then becomes a task like an object node.
+
+* The frame is **not exported**. A nested frame has no sequence flow to its surroundings (an edge between two frames is
+  an error, `KUML-UML-E046`), so a BPMN sub-process would start in parallel with its parent when the process starts.
+  Several top-level frames end up in one process.
+* Each activity **parameter** becomes one `dataObject` (name = parameter name; `isCollection` when the upper bound of
+  the multiplicity is unbounded or above one). No task is created for a parameter node.
+* A flow between a parameter node and an action becomes a `dataAssociation`: an input parameter gives data object to
+  task, an output parameter gives task to data object. The direction follows the role of the node, not the direction
+  of the UML edge. No sequence flow is written.
+* An `INOUT` parameter shown by two nodes gives **one** data object and two data associations.
+* A flow from a parameter to anything but an action (a decision, a fork, another parameter, ...) has no BPMN
+  counterpart. It is dropped and listed in the process metadata `uml.droppedParameterFlows`, one `source -> target`
+  line each, up to 100; the generated script shows each as a `// UML-0081: flow ... not exported` comment.
+* Not done (UML-0088): BPMN `ioSpecification` with `dataInput` and `dataOutput` is not written, and the BPMN to UML
+  direction does not read data objects and associations back, so a round trip through BPMN loses the parameters.
+
+The UML Activity script renderer of this bridge writes `activity { ... }` frames only when its model has them. The
+BPMN to UML mapper never produces any, so the generated activity scripts are unchanged.
+
 == Library API
 
 [source,kotlin]
