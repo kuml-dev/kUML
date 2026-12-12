@@ -18,7 +18,7 @@ import dev.kuml.sysml2.Sysml2LayoutFlow
 import dev.kuml.sysml2.Sysml2Model
 
 /** Pin-label room (px) kept inside a lane next to a box with pins on that side. */
-private const val ACT_PIN_LABEL_ROOM = 56f
+internal const val ACT_PIN_LABEL_ROOM = 56f
 
 /** Maximum rounds of the region displacement (DoS guard, plan wave 2F). */
 internal const val ACT_REGION_ROUNDS = 8

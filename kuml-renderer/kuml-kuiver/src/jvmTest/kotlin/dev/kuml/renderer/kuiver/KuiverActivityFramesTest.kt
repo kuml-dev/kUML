@@ -308,4 +308,88 @@ class KuiverActivityFramesTest {
             "parameter q"
         NodeContentDispatcher.dispatchKey(pnode(id = "n1", activity = "act", name = "i")) shouldBe "UmlActivityNode"
     }
+    // ── UML-0091: swimlanes ─────────────────────────────────────────────────────────────────────
+
+    private fun lanePlan(vararg lanes: UmlActivityFrameGeometry.LaneBand) =
+        UmlActivityFrameGeometry.Plan(
+            activity = UmlActivity(id = "act", name = "A"),
+            frame = Rect(origin = Point(x = 0f, y = 0f), size = Size(width = 600f, height = 400f)),
+            extraLine = null,
+            lanes = lanes.toList(),
+        )
+
+    private fun lane(
+        id: String,
+        x: Float = 10f,
+        w: Float = 200f,
+        h: Float = 300f,
+    ) = UmlActivityFrameGeometry.LaneBand(
+        id = id,
+        title = id,
+        rect = Rect(origin = Point(x = x, y = 20f), size = Size(width = w, height = h)),
+        headerHeight = 28f,
+    )
+
+    @Test
+    fun `a lane is a node between the frame and the elements`() {
+        val plan = lanePlan(lane(id = "act.L1"), lane(id = "act.L2", x = 210f))
+        val kuiver = KuiverGraphAdapter.toKuiver(layoutResult = layoutOf("a" to box(x = 20f)), frames = listOf(plan))
+        kuiver.nodes.keys.toList() shouldBe listOf("act#activity-frame", "act#lane:act.L1", "act#lane:act.L2", "a")
+        kuiver.nodes
+            .getValue("act#lane:act.L2")
+            .position!!
+            .x.value shouldBe 210f
+    }
+
+    @Test
+    fun `the layout config keeps the lane positions`() {
+        val plan = lanePlan(lane(id = "act.L1", x = 33f))
+        val layout = layoutOf("a" to box(x = 20f))
+        val kuiver = KuiverGraphAdapter.toKuiver(layoutResult = layout, frames = listOf(plan))
+        val config = KuiverGraphAdapter.layoutConfig(layoutResult = layout, frames = listOf(plan))
+        config
+            .provider(kuiver, config)
+            .nodes
+            .getValue("act#lane:act.L1")
+            .position!!
+            .x.value shouldBe 33f
+    }
+
+    @Test
+    fun `a lane that cannot be drawn is skipped, a duplicate id appears once, the number is capped`() {
+        val bad =
+            lanePlan(
+                lane(id = "a", w = Float.NaN),
+                lane(id = "b", w = 0f),
+                lane(id = "c", h = Float.POSITIVE_INFINITY),
+                lane(id = "d", x = Float.NaN),
+            )
+        KuiverActivityFrames.laneIndex(listOf(bad)).size shouldBe 0
+        KuiverActivityFrames.laneIndex(listOf(lanePlan(lane(id = "x"), lane(id = "x", x = 99f)))).size shouldBe 1
+        val many = lanePlan(*(1..100).map { lane(id = "p$it") }.toTypedArray())
+        KuiverActivityFrames.laneIndex(listOf(many)).size shouldBe UmlActivity.MAX_PARTITIONS
+    }
+
+    @Test
+    fun `lane lookup finds lanes only`() {
+        val index = KuiverActivityFrames.laneIndex(listOf(lanePlan(lane(id = "act.L1"))))
+        KuiverActivityFrames.lookupLane(kuiverNodeId = "act#lane:act.L1", index = index) shouldNotBe null
+        KuiverActivityFrames.lookupLane(kuiverNodeId = "act#activity-frame", index = index) shouldBe null
+        KuiverActivityFrames.lookupLane(kuiverNodeId = "act.L1", index = index) shouldBe null
+        KuiverActivityFrames.lookupLane(kuiverNodeId = "other#lane:x", index = index) shouldBe null
+    }
+
+    @Test
+    fun `the fit gives lanes for partitions that the adapter turns into nodes`() {
+        val act = UmlActivity(id = "act", name = "A", partitions = listOf(dev.kuml.uml.UmlActivityPartition(id = "act.L", name = "L")))
+        val fit =
+            fit(
+                layout = layoutOf("a" to box(x = 0f), "b" to box(x = 300f)),
+                act,
+                action(id = "a").copy(partitionIds = listOf("act.L")),
+                action(id = "b").copy(partitionIds = listOf("act.L")),
+            )
+        fit.plans[0].lanes.size shouldBe 1
+        KuiverGraphAdapter.toKuiver(layoutResult = fit.layout, frames = fit.plans).nodes.containsKey("act#lane:act.L") shouldBe true
+    }
 }

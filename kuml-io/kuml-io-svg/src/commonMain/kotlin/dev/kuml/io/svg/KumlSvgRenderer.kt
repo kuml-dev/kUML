@@ -243,7 +243,7 @@ public object KumlSvgRenderer {
                 // UML-0076: frame and parameter nodes; `null` (no activity) leaves the layout untouched.
                 val frameFit =
                     dev.kuml.io.svg.uml.UmlActivityFrame
-                        .fitAuto(layout = widened, elements = diagram.elements, padding = options.paddingPx)
+                        .fitAuto(layout = widened, elements = diagram.elements, padding = options.paddingPx, layoutSpec = diagram.layout)
                 activityFramePlans = frameFit?.plans.orEmpty()
                 frameFit?.layout ?: widened
             } else if (diagram.type == DiagramType.CLASS || diagram.type == DiagramType.OBJECT) {
@@ -450,6 +450,11 @@ public object KumlSvgRenderer {
             for (plan in activityFramePlans) {
                 dev.kuml.io.svg.uml
                     .renderUmlActivityFrame(builder = nodesBuilder, plan = plan, padding = padding)
+            }
+            // UML-0091: swimlanes of the activity partitions lie over the frame and below the nodes.
+            for (plan in activityFramePlans) {
+                dev.kuml.io.svg.uml
+                    .renderUmlActivityLanes(builder = nodesBuilder, plan = plan, padding = padding)
             }
 
             // Groups FIRST — paint backgrounds before children so node boxes
@@ -942,6 +947,12 @@ public object KumlSvgRenderer {
                     theme = theme,
                     builder = edgesBuilder,
                 )
+            }
+
+            // UML-0091: lane names after every edge, so that no line runs over a name.
+            for (plan in activityFramePlans) {
+                dev.kuml.io.svg.uml
+                    .renderUmlActivityLaneHeaders(builder = edgesBuilder, plan = plan, padding = padding)
             }
         }
     }

@@ -1,6 +1,7 @@
 package dev.kuml.io.svg.uml
 
 import dev.kuml.core.model.KumlElement
+import dev.kuml.core.model.layout.LayoutSpec
 import dev.kuml.io.svg.DIAGRAM_FRAME_INSET_PX
 import dev.kuml.io.svg.SvgBuilder
 import dev.kuml.io.svg.fmt2
@@ -39,12 +40,14 @@ internal object UmlActivityFrame {
         layout: LayoutResult,
         elements: List<KumlElement>,
         padding: Float,
+        layoutSpec: LayoutSpec? = null,
     ): UmlActivityFrameGeometry.FitGrouped? =
         UmlActivityFrameGeometry.fitAuto(
             layout = layout,
             elements = elements,
             padding = padding,
             frameInsetPx = DIAGRAM_FRAME_INSET_PX,
+            layoutSpec = layoutSpec,
             pinCentreY = { node, bounds, pinId, expected ->
                 UmlActivityPinBinding
                     .attachment(node = node, bounds = bounds, pinId = pinId, expected = expected)
@@ -96,6 +99,86 @@ internal fun renderUmlActivityFrame(
                         "y" to fmt2(f.origin.y + padding + 34f),
                     ),
             ) { text(line) }
+        }
+    }
+}
+
+/**
+ * Draws the swimlanes of the activity partitions (UML-0091), below the nodes: per lane a 1 px outline and a neutral
+ * header band (the classes of the SysML 2 lanes). The names follow in [renderUmlActivityLaneHeaders], after the edges.
+ * Writes nothing for a plan without lanes, so a diagram without partitions stays byte-identical.
+ */
+internal fun renderUmlActivityLanes(
+    builder: SvgBuilder,
+    plan: UmlActivityFrameGeometry.Plan,
+    padding: Float,
+) {
+    for (lane in plan.lanes) {
+        val r = lane.rect
+        builder.tag(name = "g", attrs = mapOf("id" to "umlActivityPartition:${lane.id}")) {
+            tag(
+                name = "rect",
+                attrs =
+                    mapOf(
+                        "x" to fmt2(r.origin.x + padding),
+                        "y" to fmt2(r.origin.y + padding),
+                        "width" to fmt2(r.size.width),
+                        "height" to fmt2(r.size.height),
+                        "class" to "kuml-lane",
+                    ),
+            )
+            tag(
+                name = "rect",
+                attrs =
+                    mapOf(
+                        "x" to fmt2(r.origin.x + padding),
+                        "y" to fmt2(r.origin.y + padding),
+                        "width" to fmt2(r.size.width),
+                        "height" to fmt2(lane.headerHeight),
+                        "class" to "kuml-lane-header-band",
+                    ),
+            )
+        }
+    }
+}
+
+/**
+ * Draws the lane names (UML-0091) after every edge: wrapped to the lane width, never shortened, centred, 13 px semi-bold.
+ * The text goes through [SvgBuilder.text], which escapes it; no escaping before.
+ */
+internal fun renderUmlActivityLaneHeaders(
+    builder: SvgBuilder,
+    plan: UmlActivityFrameGeometry.Plan,
+    padding: Float,
+) {
+    for (lane in plan.lanes) {
+        val r = lane.rect
+        val lines = UmlActivityFrameGeometry.laneTitleLines(title = lane.title, laneWidthPx = r.size.width)
+        builder.tag(
+            name = "g",
+            attrs =
+                mapOf(
+                    "id" to "umlActivityPartitionHeader:${lane.id}",
+                    "transform" to "translate(${fmt2(r.origin.x + padding)},${fmt2(r.origin.y + padding)})",
+                    "class" to "kuml-lane-header",
+                ),
+        ) {
+            tag(
+                name = "text",
+                attrs =
+                    mapOf(
+                        "class" to "kuml-title",
+                        "text-anchor" to "middle",
+                        "style" to "font-size:13px;font-weight:600;font-style:normal",
+                    ),
+            ) {
+                lines.forEachIndexed { i, line ->
+                    tag(
+                        name = "tspan",
+                        attrs = mapOf("x" to fmt2(r.size.width / 2f), "y" to fmt2(18f + i * 16f)),
+                    ) { text(line) }
+                }
+            }
         }
     }
 }

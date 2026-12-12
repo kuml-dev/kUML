@@ -83,7 +83,7 @@ internal fun ActivityEdge(
         }
         drawOpenArrow(source = source, target = target, color = theme.colors.edge, strokeWidth = theme.borders.regular.value)
     }
-    style.guardText?.let {
+    style.labelText?.let {
         Text(text = it, style = theme.typography.small, color = theme.colors.muted)
     }
 }

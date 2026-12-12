@@ -74,6 +74,17 @@ internal object KuiverGraphAdapter {
                     ),
                 )
             }
+            // UML-0091: the swimlanes of the partitions, over the frame and under the element nodes.
+            for ((laneId, entry) in KuiverActivityFrames.laneIndex(frames)) {
+                val r = entry.lane.rect
+                addNode(
+                    KuiverNode(
+                        id = laneId,
+                        dimensions = NodeDimensions(width = r.size.width.dp, height = r.size.height.dp),
+                        position = DpOffset(x = r.origin.x.dp, y = r.origin.y.dp),
+                    ),
+                )
+            }
             layoutResult.nodes.forEach { (nodeId, nodeLayout) ->
                 // UML-0053: the diamond of an n-ary association is not drawn by this renderer (documented limit).
                 if (nodeId.value.endsWith(NARY_NODE_SUFFIX)) return@forEach

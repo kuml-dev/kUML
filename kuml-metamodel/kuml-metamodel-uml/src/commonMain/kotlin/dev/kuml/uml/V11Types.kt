@@ -128,7 +128,7 @@ public enum class UmlActivityNodeKind {
  * a process and turns the parameters into data inputs and outputs of its `ioSpecification` (UML-0088). XMI carries the activity with its nodes, pins
  * and edges (UML-0080). Partitions ([partitions], UML-0082) and the edge `weight` are in the metamodel and in XMI; regions,
  * structured activity nodes, expansion regions and sub-partitions are not (UML-0090). The SVG, LaTeX and Kuiver renderers
- * draw neither partitions nor `weight` (UML-0091). The SVG renderer draws at most
+ * draw partitions as swimlanes and `weight` as `{weight = n}` (UML-0091; one frame, direction Down). The SVG renderer draws at most
  * [MAX_PARAMETERS] parameters; further ones are ignored silently.
  */
 @Serializable
@@ -219,8 +219,8 @@ data class UmlActivityNode(
 
 /**
  * An activity partition (swimlane) of a [UmlActivity] (UML-0082). Embedded in the activity, not a diagram element, so
- * no renderer, layout or mapper sees it. The ID follows `<activityId>.<name>` from the DSL. No sub-partitions,
- * `represents` or dimensions (UML-0090); not drawn (UML-0091).
+ * no diagram element list carries it; the renderers read it from the activity. The ID follows `<activityId>.<name>` from the DSL. No sub-partitions,
+ * `represents` or dimensions (UML-0090). Drawn as swimlanes by SVG, LaTeX and Kuiver (UML-0091).
  */
 @Serializable
 data class UmlActivityPartition(

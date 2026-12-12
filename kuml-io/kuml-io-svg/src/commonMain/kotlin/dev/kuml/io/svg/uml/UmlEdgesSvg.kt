@@ -969,8 +969,9 @@ internal fun renderUmlActivityEdge(
     builder.tag(name = tag, attrs = attrs + mapOf("class" to cls) + pinAttrs)
     val (arrowFrom, arrowTip) = route.arrowDirection()
     renderInlineArrow(from = arrowFrom, tip = arrowTip, style = ArrowStyle.OPEN, theme = theme, builder = builder)
-    rel.guard?.let { guard ->
-        renderEdgeLabel(label = "[$guard]", route = route, theme = theme, builder = builder)
+    // UML-0091: `[guard]`, `{weight = n}` or both; the old text for an edge without a weight.
+    dev.kuml.uml.activityEdgeLabel(guard = rel.guard, weight = rel.weight)?.let { label ->
+        renderEdgeLabel(label = label, route = route, theme = theme, builder = builder)
     }
 }
 

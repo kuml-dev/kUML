@@ -8,6 +8,7 @@ import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
+import dev.kuml.uml.activityEdgeLabel
 import dev.kuml.uml.displayName
 
 /**
@@ -159,19 +160,21 @@ internal object KuiverActivityNodes {
     /** How an activity edge is drawn. */
     internal data class ActivityEdgeStyle(
         val dashed: Boolean,
-        val guardText: String?,
+        /** Guard and weight text, `[guard]`, `{weight = n}` or both (UML-0091); only the guard is shortened. */
+        val labelText: String?,
     )
 
-    /** Control flow is solid, object flow dashed; a non-blank guard is shown as `[guard]`. */
+    /** Control flow is solid, object flow dashed; a non-blank guard is shown as `[guard]`, the weight as `{weight = n}`. */
     internal fun edgeStyle(edge: UmlActivityEdge): ActivityEdgeStyle =
         ActivityEdgeStyle(
             dashed = edge.isObjectFlow,
-            guardText = edge.guard?.takeIf { it.isNotBlank() }?.let { shortenGuard("[$it]") },
+            labelText =
+                activityEdgeLabel(guard = edge.guard, weight = edge.weight, shorten = ::shortenGuard, skipBlankGuard = true),
         )
 
     /** Longest guard text drawn; longer guards end in an ellipsis. */
     internal const val MAX_GUARD_CHARS: Int = 64
 
-    /** [ActivityEdgeStyle.guardText] shortened to [MAX_GUARD_CHARS] characters. */
+    /** the bracketed guard shortened to [MAX_GUARD_CHARS] characters. */
     internal fun shortenGuard(text: String): String = if (text.length > MAX_GUARD_CHARS) text.take(MAX_GUARD_CHARS - 1) + "…" else text
 }

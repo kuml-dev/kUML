@@ -1,0 +1,125 @@
+package dev.kuml.io.latex
+
+import dev.kuml.core.model.DiagramType
+import dev.kuml.core.model.KumlDiagram
+import dev.kuml.core.model.KumlElement
+import dev.kuml.layout.EdgeId
+import dev.kuml.layout.EdgeRoute
+import dev.kuml.layout.LayoutEngineId
+import dev.kuml.layout.LayoutResult
+import dev.kuml.layout.NodeId
+import dev.kuml.layout.NodeLayout
+import dev.kuml.layout.Point
+import dev.kuml.layout.Rect
+import dev.kuml.layout.Size
+import dev.kuml.uml.UmlActivity
+import dev.kuml.uml.UmlActivityEdge
+import dev.kuml.uml.UmlActivityNode
+import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlActivityPartition
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
+
+/**
+ * UML-0082 / UML-0091: activity partitions are drawn as swimlanes in TikZ, the edge weight as `{weight = n}`. Without
+ * partitions and weight the output does not change.
+ */
+class UmlActivityPartitionLatexTest :
+    FunSpec(body = {
+        fun tex(
+            partitions: List<UmlActivityPartition> = emptyList(),
+            members: Map<String, List<String>> = emptyMap(),
+            weight: String? = null,
+            guard: String? = null,
+        ): String {
+            val ids = listOf("a", "b")
+            val elements: List<KumlElement> =
+                listOf<KumlElement>(UmlActivity(id = "A", name = "A", partitions = partitions)) +
+                    ids.map {
+                        UmlActivityNode(
+                            id = it,
+                            name = it,
+                            kind = UmlActivityNodeKind.ACTION,
+                            partitionIds = members[it].orEmpty(),
+                        )
+                    } +
+                    UmlActivityEdge(id = "e", sourceId = "a", targetId = "b", weight = weight, guard = guard)
+            val layout =
+                LayoutResult(
+                    engineId = LayoutEngineId("test"),
+                    seed = 1L,
+                    canvas = Size(width = 300f, height = 300f),
+                    nodes =
+                        mapOf(
+                            NodeId("a") to
+                                NodeLayout(bounds = Rect(origin = Point(x = 40f, y = 40f), size = Size(width = 160f, height = 60f))),
+                            NodeId("b") to
+                                NodeLayout(bounds = Rect(origin = Point(x = 40f, y = 200f), size = Size(width = 160f, height = 60f))),
+                        ),
+                    edges = mapOf(EdgeId("e") to EdgeRoute.Direct(source = Point(x = 120f, y = 100f), target = Point(x = 120f, y = 200f))),
+                    groups = emptyMap(),
+                )
+            return KumlLatexRenderer.toLatex(
+                diagram = KumlDiagram(name = "d", type = DiagramType.ACTIVITY, elements = elements),
+                layoutResult = layout,
+                options = LatexRenderOptions.DEFAULT,
+            )
+        }
+
+        fun lane(name: String) = UmlActivityPartition(id = "A.$name", name = name)
+
+        val lanes = listOf(lane("Customer"), lane("Shop"))
+        val members = mapOf("a" to listOf("A.Customer"), "b" to listOf("A.Shop"))
+
+        test("each partition gets an outline, a header band and its name") {
+            val out = tex(partitions = lanes, members = members)
+            out shouldContain "\\fill[black!6]"
+            out shouldContain "\\draw[line width=0.4pt]"
+            out shouldContain "{Customer};"
+            out shouldContain "{Shop};"
+        }
+
+        test("an empty partition is not drawn") {
+            tex(partitions = lanes + lane("Empty"), members = members) shouldNotContain "Empty"
+        }
+
+        test("names are escaped, a TeX command in a name does not act") {
+            val out =
+                tex(
+                    partitions = listOf(UmlActivityPartition(id = "A.x", name = "R_D & 50% \\input{evil}")),
+                    members = mapOf("a" to listOf("A.x")),
+                )
+            out shouldContain "R\\_D \\& 50\\% \\textbackslash{}input\\{evil\\}"
+            out shouldNotContain "\\input{evil}"
+        }
+
+        test("a long lane name is wrapped, not shortened") {
+            val out =
+                tex(
+                    partitions =
+                        listOf(
+                            UmlActivityPartition(id = "A.l", name = "Customer service department of the regional warehouse operations"),
+                        ),
+                    members = mapOf("a" to listOf("A.l"), "b" to listOf("A.l")),
+                )
+            out shouldNotContain "…"
+            out shouldContain "operations"
+        }
+
+        test("the weight is a label, escaped") {
+            tex(weight = "3") shouldContain "\\{weight = 3\\}"
+            tex(weight = "*") shouldContain "\\{weight = *\\}"
+            tex(weight = "1") shouldContain "\\{weight = 1\\}"
+            tex(weight = "2", guard = "ok") shouldContain "[ok] \\{weight = 2\\}"
+        }
+
+        test("without partitions and weight nothing is added") {
+            val plain = tex()
+            plain shouldBe tex(partitions = listOf(lane("E1"), lane("E2")))
+            plain shouldNotContain "black!6"
+            plain shouldNotContain "weight"
+            tex(guard = "ok") shouldBe plain
+        }
+    })

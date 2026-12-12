@@ -1,13 +1,18 @@
 package dev.kuml.layout.bridge.uml
 
 import dev.kuml.core.model.KumlElement
+import dev.kuml.core.model.layout.LayoutCodes
+import dev.kuml.core.model.layout.LayoutSpec
 import dev.kuml.layout.EdgeRoute
+import dev.kuml.layout.GroupId
 import dev.kuml.layout.Insets
 import dev.kuml.layout.LayoutResult
+import dev.kuml.layout.LayoutWarning
 import dev.kuml.layout.NodeId
 import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
+import dev.kuml.layout.bridge.UmlActLaneLayout
 import dev.kuml.uml.ActivityFrames
 import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
@@ -69,7 +74,26 @@ public object UmlActivityFrameGeometry {
         public val frame: Rect,
         /** Second header line: the parameters without a node, or `null`. */
         public val extraLine: String?,
+        /** Swimlanes of the activity partitions in declaration order (UML-0091); empty without partitions. */
+        public val lanes: List<LaneBand> = emptyList(),
     )
+
+    /**
+     * One swimlane (UML-0091) in layout coordinates after the fit: the whole lane [rect] with a header band of
+     * [headerHeight] (the same for every lane) at its top. [title] is shown wrapped, see [laneTitleLines].
+     */
+    public data class LaneBand(
+        public val id: String,
+        public val title: String,
+        public val rect: Rect,
+        public val headerHeight: Float,
+    )
+
+    /** Lines of a lane title wrapped to [laneWidthPx] (at most six, never shortened); the same rule for all renderers. */
+    public fun laneTitleLines(
+        title: String,
+        laneWidthPx: Float,
+    ): List<String> = UmlActLaneLayout.laneTitleLines(title = title, laneWidthPx = laneWidthPx)
 
     public class Fit(
         public val layout: LayoutResult,
@@ -83,6 +107,7 @@ public object UmlActivityFrameGeometry {
         padding: Float,
         frameInsetPx: Float,
         pinCentreY: (node: UmlActivityNode?, bounds: Rect, pinId: String?, expected: UmlPinDirection) -> Float? = { _, _, _, _ -> null },
+        laneRects: List<Rect> = emptyList(),
     ): Fit? {
         val activity = elements.filterIsInstance<UmlActivity>().firstOrNull() ?: return null
         val activityNodes = elements.filterIsInstance<UmlActivityNode>()
@@ -97,7 +122,7 @@ public object UmlActivityFrameGeometry {
             layout.nodes
                 .filterKeys { it.value !in paramIds }
                 .values
-                .map { it.bounds }
+                .map { it.bounds } + laneRects
         val box =
             if (others.isEmpty()) {
                 Rect(origin = Point(x = 0f, y = 0f), size = Size(width = 0f, height = 0f))
@@ -272,14 +297,56 @@ public object UmlActivityFrameGeometry {
         padding: Float,
         frameInsetPx: Float,
         pinCentreY: (node: UmlActivityNode?, bounds: Rect, pinId: String?, expected: UmlPinDirection) -> Float? = { _, _, _, _ -> null },
-    ): FitGrouped? =
-        if (ActivityFrames.mode(elements) == ActivityFrames.Mode.LEGACY) {
-            fit(layout = layout, elements = elements, padding = padding, frameInsetPx = frameInsetPx, pinCentreY = pinCentreY)?.let {
-                FitGrouped(layout = it.layout, plans = listOf(it.plan))
+        layoutSpec: LayoutSpec? = null,
+    ): FitGrouped? {
+        val legacy = ActivityFrames.mode(elements) == ActivityFrames.Mode.LEGACY
+        // UML-0091: partitions become swimlane columns before the frame is fitted around them. A single frame counts even
+        // if its nodes name it as owner (the DSL does that), then the frame is fitted like a legacy one.
+        val lanes = UmlActLaneLayout.normalize(elements = elements, layout = layout, spec = layoutSpec)
+        val fitted =
+            if (legacy || lanes != null) {
+                val base = lanes?.layout ?: layout
+                val laneRects = lanes?.lanes.orEmpty().mapNotNull { base.groups[GroupId(it.id)]?.bounds }
+                fit(
+                    layout = base,
+                    elements = elements,
+                    padding = padding,
+                    frameInsetPx = frameInsetPx,
+                    pinCentreY = pinCentreY,
+                    laneRects = laneRects,
+                )?.let { f ->
+                    val bands =
+                        lanes?.lanes.orEmpty().mapNotNull { l ->
+                            f.layout.groups[GroupId(l.id)]?.let {
+                                LaneBand(id = l.id, title = l.title, rect = it.bounds, headerHeight = lanes!!.headerHeight)
+                            }
+                        }
+                    // The lane groups are drawn from the plan; the generic group renderer must not draw them again.
+                    val groups = f.layout.groups - bands.map { GroupId(it.id) }.toSet()
+                    FitGrouped(layout = f.layout.copy(groups = groups), plans = listOf(f.plan.copy(lanes = bands)))
+                }
+            } else {
+                fitGrouped(layout = layout, elements = elements, padding = padding, frameInsetPx = frameInsetPx, pinCentreY = pinCentreY)
             }
+        if (fitted == null) return null
+        val drawn = fitted.plans.any { it.lanes.isNotEmpty() }
+        return if (!drawn &&
+            UmlActLaneLayout.hasPartitionMembers(elements) &&
+            (!UmlActLaneLayout.singleFrame(elements) || !UmlActLaneLayout.directionSupported(layoutSpec))
+        ) {
+            val warning =
+                LayoutWarning(
+                    code = LayoutCodes.ACTIVITY_PARTITIONS_NOT_DRAWN,
+                    message =
+                        "activity partitions are not drawn: swimlanes need one activity frame and a layout direction of Down " +
+                            "(several or nested frames and the other directions are not supported)",
+                    affectedNodes = emptyList(),
+                )
+            FitGrouped(layout = fitted.layout.copy(warnings = fitted.layout.warnings + warning), plans = fitted.plans)
         } else {
-            fitGrouped(layout = layout, elements = elements, padding = padding, frameInsetPx = frameInsetPx, pinCentreY = pinCentreY)
+            fitted
         }
+    }
 
     /** Several plans, outer before inner (depth ascending, then declaration order); UML-0077. */
     public class FitGrouped(

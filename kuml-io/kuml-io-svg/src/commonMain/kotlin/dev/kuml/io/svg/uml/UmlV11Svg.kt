@@ -137,9 +137,16 @@ internal fun renderUmlActivityNode(
         } else {
             emptyMap()
         }
+    // UML-0091: all partitions of the node for tools (the lane drawn is the first); absent without partitions.
+    val partitionAttr =
+        if (element.partitionIds.isNotEmpty()) {
+            mapOf("data-kuml-partitions" to element.partitionIds.joinToString(" "))
+        } else {
+            emptyMap()
+        }
     builder.tag(
         name = "g",
-        attrs = mapOf("id" to xmlEscapeAttr(element.id), "transform" to "translate(${fmt(x)},${fmt(y)})") + callsAttr,
+        attrs = mapOf("id" to xmlEscapeAttr(element.id), "transform" to "translate(${fmt(x)},${fmt(y)})") + callsAttr + partitionAttr,
     ) {
         when (element.kind) {
             UmlActivityNodeKind.CALL_BEHAVIOR -> {

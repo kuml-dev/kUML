@@ -318,6 +318,8 @@ public object KumlLatexRenderer {
                 UmlActivityFrameLatex.appendStyles(out = this, indent = options.indent)
                 // UML-0077: outer frames first.
                 for (plan in activityFrames) UmlActivityFrameLatex.appendFrame(plan = plan, options = options, out = this)
+                // UML-0091: swimlanes over the frame, under the nodes.
+                for (plan in activityFrames) UmlActivityFrameLatex.appendLanes(plan = plan, options = options, out = this)
             }
 
             // UML-0083: the rake style only when a call behavior action is drawn; the activities give the blank-name label.

@@ -189,6 +189,12 @@ object LayoutCodes {
      * out the diagram, or in the way they were combined (UML-0021). The layout is unchanged.
      */
     const val ELEMENT_HINT_IGNORED = "KUML-LAYOUT-W015"
+
+    /**
+     * An activity diagram declares partitions (swimlanes) that are not drawn: the diagram uses several or nested activity
+     * frames, or its layout direction is not `Down` (UML-0091). The layout is unchanged; the partitions stay in the model.
+     */
+    const val ACTIVITY_PARTITIONS_NOT_DRAWN = "KUML-LAYOUT-W016"
     const val OUT_OF_RANGE = "KUML-LAYOUT-E001"
 
     /** Informational: a `sameLayer` of groups widens its row beyond the column count (wave 2E-a). Not an error. */

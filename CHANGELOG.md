@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 53: activity partitions and edge weight are drawn (UML-0091)
+
+- Swimlanes (UML-0091): SVG, LaTeX/TikZ and Kuiver draw the partitions of an activity as columns with an outline, a neutral header band and the lane name (wrapped to the lane width, never shortened, at most six lines). The layout uses the pass of the SysML 2 activity diagram (layers from the flow graph, lanes as columns, orthogonal routing with back-edge corridors); the only SysML 2 type involved is the node kind the shared router needs (mapped in `UmlActLaneLayout`, covered for every UML kind). The pass runs in `UmlActivityFrameGeometry.fitAuto`, so all three renderers get it; the frame is fitted around the lanes.
+- Rules: the first partition of a node decides its lane; a node without a partition stands in a column right of all lanes, inside the frame; a partition without a node is not drawn (`KUML-UML-W026`); parameter nodes stay on the frame edge. The SVG writes `data-kuml-partitions` (all partitions) on a node that has any. A single frame counts also when its nodes name it as owner (the DSL does that).
+- New `KUML-LAYOUT-W016`: partitions are not drawn because the diagram has several or nested frames, or a layout direction other than `Down`. The layout is unchanged.
+- Weight: all three renderers show `{weight = n}` at the edge, `[guard] {weight = n}` with a guard, `{weight = *}` for all tokens. One function (`activityEdgeLabel`) builds the text; only the guard is ever shortened. LaTeX draws a label only for an edge with a weight (a guard alone was never drawn there and still is not).
+- API: `UmlActivityFrameGeometry.Plan.lanes` (empty by default) and `LaneBand`; `fitAuto` takes an optional `layoutSpec`. Kuiver: `KuiverActivityNodes.ActivityEdgeStyle.guardText` is now `labelText`.
+- Output without partitions and weight is byte-identical; the drift tests of wave 52 are replaced by tests of the drawing (SVG, LaTeX, layout pass incl. hostile input, Kuiver lanes and labels, label function).
+- Limits: lanes for the grouped mode and for directions other than `Down` (UML-0092), the script renderer still writes comments, BPMN lanes to partitions and `weight` in the token-flow engine are open (UML-0092). Notes in an activity diagram are not placed by the lane pass.
+- No database or portal migration. UML-0091 stays open for the caller.
+
 ### UML conformance wave 52: activity partitions and edge weight (UML-0082)
 
 - Metamodel (UML-0082): new `UmlActivityPartition(id, name)`, embedded in `UmlActivity.partitions` (not a diagram element, so no layout, renderer or mapper sees it). Membership lives at the node: `UmlActivityNode.partitionIds` (a node may be in several partitions, as UML `node.inPartition` is 0..*). New `UmlActivityEdge.weight` as text, because UML allows `*` (all tokens): a positive integer up to 1,000,000 or `*`. All new fields are left out of the JSON when empty, so the JSON of existing models is byte-identical (covered by a frozen-form test). Caps: 32 partitions per activity, 8 partitions per node, weight text up to 8 characters.

@@ -155,20 +155,38 @@ class KuiverActivityNodesTest {
     fun `edge style distinguishes control and object flow and shows the guard`() {
         val control = KuiverActivityNodes.edgeStyle(edge = UmlActivityEdge(id = "e", sourceId = "a", targetId = "b"))
         control.dashed shouldBe false
-        control.guardText shouldBe null
+        control.labelText shouldBe null
         val object1 =
             KuiverActivityNodes.edgeStyle(
                 UmlActivityEdge(id = "e", sourceId = "a", targetId = "b", isObjectFlow = true, guard = "ok"),
             )
         object1.dashed shouldBe true
-        object1.guardText shouldBe "[ok]"
-        KuiverActivityNodes.edgeStyle(edge = UmlActivityEdge(id = "e", sourceId = "a", targetId = "b", guard = "  ")).guardText shouldBe
+        object1.labelText shouldBe "[ok]"
+        KuiverActivityNodes.edgeStyle(edge = UmlActivityEdge(id = "e", sourceId = "a", targetId = "b", guard = "  ")).labelText shouldBe
             null
         val hostile =
             KuiverActivityNodes.edgeStyle(
                 edge = UmlActivityEdge(id = "e", sourceId = "a", targetId = "b", guard = "g".repeat(10_000)),
             )
-        hostile.guardText!!.length shouldBe KuiverActivityNodes.MAX_GUARD_CHARS
+        hostile.labelText!!.length shouldBe KuiverActivityNodes.MAX_GUARD_CHARS
+    }
+
+    @Test
+    fun `the weight is part of the label and only the guard is shortened`() {
+        fun label(
+            guard: String?,
+            weight: String?,
+        ) = KuiverActivityNodes
+            .edgeStyle(
+                UmlActivityEdge(id = "e", sourceId = "a", targetId = "b", guard = guard, weight = weight),
+            ).labelText
+        label(guard = null, weight = "3") shouldBe "{weight = 3}"
+        label(guard = null, weight = "*") shouldBe "{weight = *}"
+        label(guard = "ok", weight = "2") shouldBe "[ok] {weight = 2}"
+        label(guard = " ", weight = "1") shouldBe "{weight = 1}"
+        val long = label(guard = "g".repeat(10_000), weight = "1000000")!!
+        long.endsWith(" {weight = 1000000}") shouldBe true
+        long.length shouldBe KuiverActivityNodes.MAX_GUARD_CHARS + " {weight = 1000000}".length
     }
 
     @Test

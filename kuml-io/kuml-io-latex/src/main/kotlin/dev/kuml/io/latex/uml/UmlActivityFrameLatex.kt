@@ -35,7 +35,13 @@ internal object UmlActivityFrameLatex {
     ): UmlActivityFrameGeometry.FitGrouped? {
         if (diagram.type != DiagramType.ACTIVITY) return null
         // Inset 0: the TikZ frame is a free drawing, there is no canvas clip; padding 0: coordinates go out as they are.
-        return UmlActivityFrameGeometry.fitAuto(layout = layout, elements = diagram.elements, padding = 0f, frameInsetPx = 0f)
+        return UmlActivityFrameGeometry.fitAuto(
+            layout = layout,
+            elements = diagram.elements,
+            padding = 0f,
+            frameInsetPx = 0f,
+            layoutSpec = diagram.layout,
+        )
     }
 
     fun appendStyles(
@@ -77,6 +83,38 @@ internal object UmlActivityFrameLatex {
                 "$i\\node[anchor=base west, font=\\sffamily\\small, inner sep=0pt] at " +
                     "(${fmtCoord(x0 + UmlActivityFrameGeometry.EXTRA_DX)}pt, ${fmtCoord(-(y0 + UmlActivityFrameGeometry.EXTRA_DY))}pt) " +
                     "{${escapeNoteText(line)}};",
+            )
+        }
+    }
+
+    /**
+     * UML-0091: the swimlanes of the activity partitions, under the nodes and over the frame: an outline, a light header
+     * band and the lane name centred in the header, wrapped to the lane width (never shortened). The name is escaped like
+     * every user text. Writes nothing for a plan without lanes.
+     */
+    fun appendLanes(
+        plan: UmlActivityFrameGeometry.Plan,
+        options: LatexRenderOptions,
+        out: StringBuilder,
+    ) {
+        val i = options.indent
+        for (lane in plan.lanes) {
+            val r = lane.rect
+            val x0 = r.origin.x
+            val y0 = r.origin.y
+            out.appendLine(
+                "$i\\fill[black!6] (${fmtCoord(x0)}pt, ${fmtCoord(-y0)}pt) rectangle " +
+                    "(${fmtCoord(x0 + r.size.width)}pt, ${fmtCoord(-(y0 + lane.headerHeight))}pt);",
+            )
+            out.appendLine(
+                "$i\\draw[line width=0.4pt] (${fmtCoord(x0)}pt, ${fmtCoord(-y0)}pt) rectangle " +
+                    "(${fmtCoord(x0 + r.size.width)}pt, ${fmtCoord(-(y0 + r.size.height))}pt);",
+            )
+            val lines = UmlActivityFrameGeometry.laneTitleLines(title = lane.title, laneWidthPx = r.size.width)
+            val text = lines.joinToString("\\\\") { escapeLatex(stripControl(it)) }
+            out.appendLine(
+                "$i\\node[font=\\sffamily\\small\\bfseries, align=center, inner sep=0pt, text width=${fmtCoord(r.size.width - 16f)}pt, " +
+                    "anchor=north] at (${fmtCoord(x0 + r.size.width / 2f)}pt, ${fmtCoord(-(y0 + 6f))}pt) {$text};",
             )
         }
     }

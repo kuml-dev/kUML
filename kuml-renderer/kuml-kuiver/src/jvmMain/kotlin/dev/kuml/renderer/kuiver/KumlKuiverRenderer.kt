@@ -13,6 +13,7 @@ import dev.kuml.core.model.KumlDiagram
 import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry
 import dev.kuml.renderer.kuiver.uml.UmlActivityFrameNode
+import dev.kuml.renderer.kuiver.uml.UmlActivityLaneNode
 import dev.kuml.renderer.theme.KumlTheme
 import dev.kuml.renderer.theme.PlainTheme
 import dev.kuml.uml.UmlActivity
@@ -70,7 +71,13 @@ public object KumlKuiverRenderer {
         val frameFit =
             remember(diagram, layoutResult) {
                 if (diagram.elements.any { it is UmlActivity }) {
-                    UmlActivityFrameGeometry.fitAuto(layout = layoutResult, elements = diagram.elements, padding = 0f, frameInsetPx = 0f)
+                    UmlActivityFrameGeometry.fitAuto(
+                        layout = layoutResult,
+                        elements = diagram.elements,
+                        padding = 0f,
+                        frameInsetPx = 0f,
+                        layoutSpec = diagram.layout,
+                    )
                 } else {
                     null
                 }
@@ -78,6 +85,7 @@ public object KumlKuiverRenderer {
         val effectiveLayout = frameFit?.layout ?: layoutResult
         val frames = frameFit?.plans.orEmpty()
         val frameIndex = remember(frames) { KuiverActivityFrames.index(frames) }
+        val laneIndex = remember(frames) { KuiverActivityFrames.laneIndex(frames) }
         val activityParameters = remember(diagram) { KuiverActivityFrames.parameters(diagram.elements) }
         // UML-0083: the activities by ID, for the name a call behavior action shows.
         val activitiesById =
@@ -128,9 +136,12 @@ public object KumlKuiverRenderer {
                 ),
             nodeContent = { kuiverNode ->
                 val framePlan = KuiverActivityFrames.lookup(kuiverNodeId = kuiverNode.id, index = frameIndex)
+                val lane = KuiverActivityFrames.lookupLane(kuiverNodeId = kuiverNode.id, index = laneIndex)
                 val element = elementIndex[kuiverNode.id]
                 if (framePlan != null) {
                     UmlActivityFrameNode(plan = framePlan, theme = theme)
+                } else if (lane != null) {
+                    UmlActivityLaneNode(lane = lane.lane, theme = theme)
                 } else if (element != null) {
                     NodeContentDispatcher.render(
                         element = element,

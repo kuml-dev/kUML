@@ -369,8 +369,8 @@ public class ActivityScope internal constructor(
 
     /**
      * Declares an activity partition (swimlane) named [name] (UML-0082); every node created in [block] is a member. The
-     * ID is `"<activityId>.<name>"`, disambiguated for equal names. Partitions are data in the activity; renderers do
-     * not draw them (UML-0091).
+     * ID is `"<activityId>.<name>"`, disambiguated for equal names. Partitions are data in the activity; SVG, LaTeX and
+     * Kuiver draw them as swimlanes (UML-0091).
      *
      * @throws IllegalStateException if called inside another `partition` block (sub-partitions, UML-0090) or if the
      *   activity already has [UmlActivity.MAX_PARTITIONS] partitions.

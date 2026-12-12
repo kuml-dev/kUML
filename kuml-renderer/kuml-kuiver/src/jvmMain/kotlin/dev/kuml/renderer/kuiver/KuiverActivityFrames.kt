@@ -45,6 +45,57 @@ internal object KuiverActivityFrames {
         index: Map<String, UmlActivityFrameGeometry.Plan>,
     ): UmlActivityFrameGeometry.Plan? = if (kuiverNodeId.endsWith(FRAME_SUFFIX)) index[kuiverNodeId] else null
 
+    /** Suffix of the synthetic Kuiver node ID of a swimlane (UML-0091): `"<activityId>#lane:<partitionId>"`. */
+    internal const val LANE_SUFFIX: String = "#lane:"
+
+    internal fun laneNodeId(
+        activity: UmlActivity,
+        partitionId: String,
+    ): String = activity.id + LANE_SUFFIX + partitionId
+
+    /** `true` if [lane] can be drawn: finite position, finite and positive size and header height. */
+    internal fun isDrawable(lane: UmlActivityFrameGeometry.LaneBand): Boolean {
+        val r = lane.rect
+        return r.origin.x.isFinite() &&
+            r.origin.y.isFinite() &&
+            r.size.width.isFinite() &&
+            r.size.height.isFinite() &&
+            r.size.width > 0f &&
+            r.size.height > 0f &&
+            lane.headerHeight.isFinite()
+    }
+
+    /** One swimlane with the frame plan it belongs to. */
+    internal class LaneEntry(
+        val plan: UmlActivityFrameGeometry.Plan,
+        val lane: UmlActivityFrameGeometry.LaneBand,
+    )
+
+    /**
+     * The drawable swimlanes by synthetic node ID, in plan and declaration order, at most [UmlActivity.MAX_PARTITIONS] per
+     * plan and [UmlActivity.MAX_PER_DIAGRAM] plans (DoS guard); the first lane wins on a duplicate ID.
+     */
+    internal fun laneIndex(plans: List<UmlActivityFrameGeometry.Plan>): Map<String, LaneEntry> {
+        val result = LinkedHashMap<String, LaneEntry>()
+        for (plan in plans.take(UmlActivity.MAX_PER_DIAGRAM)) {
+            for (lane in plan.lanes.take(UmlActivity.MAX_PARTITIONS)) {
+                if (isDrawable(
+                        lane,
+                    )
+                ) {
+                    result.putIfAbsent(laneNodeId(activity = plan.activity, partitionId = lane.id), LaneEntry(plan = plan, lane = lane))
+                }
+            }
+        }
+        return result
+    }
+
+    /** The lane for a Kuiver node ID, or `null` when the ID is not a lane. */
+    internal fun lookupLane(
+        kuiverNodeId: String,
+        index: Map<String, LaneEntry>,
+    ): LaneEntry? = if (kuiverNodeId.contains(LANE_SUFFIX)) index[kuiverNodeId] else null
+
     /** All parameters of the activities in [elements] by parameter ID (first wins). */
     internal fun parameters(elements: List<KumlElement>): Map<String, UmlParameter> {
         val result = HashMap<String, UmlParameter>()
