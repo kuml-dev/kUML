@@ -106,7 +106,8 @@ a parameter node, which then becomes a task like an object node.
   shows each as a `// UML-0088: flow ... not exported` comment.
 * Each activity **parameter** becomes a `dataInput` (parameter `IN`) or a `dataOutput` (`OUT`, `RETURN`) in the
   `ioSpecification` of the process, with `isCollection` when the upper bound of the multiplicity is unbounded or above
-  one. An `INOUT` parameter gives both, with the same name. At most 32 entries per process are written. No task and
+  one. An `INOUT` parameter gives both, with the same name. A single `INOUT` node without a role (the deprecated
+  combined form, `KUML-UML-W025`) is read as input when its edge leaves it and as output when its edge enters it. At most 32 entries per process are written. No task and
   no `dataObject` is created, so the BPMN SVG output does not draw frame parameters (the SVG renderer does not know
   the `ioSpecification`).
 * A flow between a parameter node and an action becomes a data association **in the task** (BPMN standard form): an

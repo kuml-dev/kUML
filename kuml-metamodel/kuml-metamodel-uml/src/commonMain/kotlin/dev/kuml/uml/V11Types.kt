@@ -180,7 +180,8 @@ data class UmlActivityNode(
     /**
      * Role of this node for an `INOUT` activity parameter shown by two nodes (UML-0078): [UmlParameterNodeRole.INPUT]
      * (left frame edge) or [UmlParameterNodeRole.OUTPUT] (right). `null` = derived from the parameter direction, see
-     * [effectiveParameterRole]; also the legacy single `INOUT` node.
+     * [effectiveParameterRole]; also the legacy single `INOUT` node (deprecated, warning `KUML-UML-W025`; an explicit role
+     * on a single `INOUT` node gives `KUML-UML-W024`).
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val parameterRole: UmlParameterNodeRole? = null,
     /**

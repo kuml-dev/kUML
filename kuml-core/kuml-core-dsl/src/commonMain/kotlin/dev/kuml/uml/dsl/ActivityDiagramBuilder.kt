@@ -271,7 +271,10 @@ public enum class InoutNodes {
     /** An input node (left frame edge) and an output node (right frame edge). Default. */
     SPLIT,
 
-    /** One node without a role, drawn on the left (the form before UML-0078). */
+    /**
+     * One node without a role, drawn on the left (the form before UML-0078). Deprecated (validation warning
+     * `KUML-UML-W025`) but still fully supported.
+     */
     COMBINED,
 }
 

@@ -2,6 +2,7 @@ package dev.kuml.uml
 
 import dev.kuml.uml.constraint.ActivityParameterChecks
 import dev.kuml.uml.constraint.ActivityPinChecks
+import dev.kuml.uml.constraint.UmlReferenceChecks
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
@@ -45,6 +46,9 @@ class ActivityParameterTest :
         val action = UmlActivityNode(id = "a", name = "a", kind = UmlActivityNodeKind.ACTION)
 
         fun codes(vararg elements: dev.kuml.core.model.KumlElement) = ActivityParameterChecks.check(elements.toList()).map { it.code }
+
+        fun errorCodes(vararg elements: dev.kuml.core.model.KumlElement) =
+            ActivityParameterChecks.check(elements.toList()).filter { it.isError }.map { it.code }
 
         test("the new kinds are appended, so existing ordinals do not move") {
             UmlActivityNodeKind.entries.last() shouldBe UmlActivityNodeKind.CALL_BEHAVIOR
@@ -121,9 +125,11 @@ class ActivityParameterTest :
             val wrong = listOf(edge("a", "i"), edge("o", "a"), edge("r", "a"))
             ActivityParameterChecks
                 .check(listOf(activity, action) + nodes + wrong)
+                .filter { it.isError }
                 .map { it.code } shouldBe List(3) { ActivityParameterChecks.PARAMETER_FLOW_DIRECTION }
             ActivityParameterChecks
                 .check(listOf(activity, action) + nodes + listOf(edge("a", "io"), edge("io", "a"), edge("i", "a"), edge("a", "o")))
+                .filter { it.isError }
                 .shouldBeEmpty()
         }
 
@@ -196,7 +202,7 @@ class ActivityParameterTest :
             codes(activity, action, input, output, edge("in", "a"), edge("a", "out")).shouldBeEmpty()
             codes(activity, action, input, output, edge("a", "in")) shouldBe listOf(ActivityParameterChecks.PARAMETER_FLOW_DIRECTION)
             codes(activity, action, input, output, edge("out", "a")) shouldBe listOf(ActivityParameterChecks.PARAMETER_FLOW_DIRECTION)
-            codes(activity, action, node("io"), edge("a", "io"), edge("io", "a")).shouldBeEmpty()
+            errorCodes(activity, action, node("io"), edge("a", "io"), edge("io", "a")).shouldBeEmpty()
         }
 
         test("UML-0078: E048 role contradicts the parameter direction, E049 role on a non-parameter node") {
@@ -211,11 +217,77 @@ class ActivityParameterTest :
             codes(activity, node("o").copy(parameterRole = UmlParameterNodeRole.INPUT)) shouldBe listOf(mismatch)
             codes(activity, node("i").copy(parameterRole = UmlParameterNodeRole.INPUT)).shouldBeEmpty()
             codes(activity, node("o").copy(parameterRole = UmlParameterNodeRole.OUTPUT)).shouldBeEmpty()
-            codes(activity, node("io").copy(parameterRole = UmlParameterNodeRole.INPUT)).shouldBeEmpty()
-            codes(activity, node("io").copy(parameterRole = UmlParameterNodeRole.OUTPUT)).shouldBeEmpty()
+            errorCodes(activity, node("io").copy(parameterRole = UmlParameterNodeRole.INPUT)).shouldBeEmpty()
+            errorCodes(activity, node("io").copy(parameterRole = UmlParameterNodeRole.OUTPUT)).shouldBeEmpty()
             codes(activity, action.copy(parameterRole = UmlParameterNodeRole.INPUT)) shouldBe
                 listOf(ActivityParameterChecks.PARAMETER_ROLE_ON_NON_PARAMETER_NODE)
             codes(action.copy(parameterRole = UmlParameterNodeRole.OUTPUT)) shouldBe
                 listOf(ActivityParameterChecks.PARAMETER_ROLE_ON_NON_PARAMETER_NODE)
+        }
+
+        // UML-0084: W024 / W025
+        fun roleNode(
+            id: String,
+            name: String,
+            role: UmlParameterNodeRole?,
+        ) = UmlActivityNode(
+            id = id,
+            name = name,
+            kind = UmlActivityNodeKind.ACTIVITY_PARAMETER,
+            parameterId = "act.$name",
+            parameterRole = role,
+        )
+
+        val inoutActivity = UmlActivity(id = "act", name = "P", parameters = listOf(param("io", ParameterDirection.INOUT)))
+
+        test("W024 INOUT shown by an input node only, or an output node only") {
+            for (role in listOf(UmlParameterNodeRole.INPUT, UmlParameterNodeRole.OUTPUT)) {
+                val findings = ActivityParameterChecks.check(listOf(inoutActivity, roleNode("n", "io", role)))
+                findings.size shouldBe 1
+                val f = findings.single()
+                f.code shouldBe ActivityParameterChecks.PARAMETER_INOUT_SINGLE_ROLE_NODE
+                f.isError shouldBe false
+                f.subjectId shouldBe "n"
+                f.message shouldContain if (role == UmlParameterNodeRole.INPUT) "input node only" else "output node only"
+            }
+        }
+
+        test("W025 combined INOUT node without role is a warning, not an error") {
+            val findings = ActivityParameterChecks.check(listOf(inoutActivity, roleNode("n", "io", null)))
+            findings.map { it.code } shouldBe listOf(ActivityParameterChecks.PARAMETER_INOUT_COMBINED_NODE)
+            findings.single().isError shouldBe false
+            findings.single().message shouldContain "deprecated"
+        }
+
+        test("no W024/W025 for split pair, no node, legacy node plus output node, IN/OUT/RETURN, or two nodes with one role") {
+            codes(inoutActivity, roleNode("a", "io", UmlParameterNodeRole.INPUT), roleNode("b", "io", UmlParameterNodeRole.OUTPUT))
+                .shouldBeEmpty()
+            codes(inoutActivity).shouldBeEmpty()
+            codes(inoutActivity, roleNode("a", "io", null), roleNode("b", "io", UmlParameterNodeRole.OUTPUT)).shouldBeEmpty()
+            val others =
+                UmlActivity(
+                    id = "act",
+                    name = "P",
+                    parameters = listOf(param("i"), param("o", ParameterDirection.OUT), param("r", ParameterDirection.RETURN)),
+                )
+            codes(others, node("i"), node("o"), node("r")).shouldBeEmpty()
+            codes(inoutActivity, roleNode("a", "io", UmlParameterNodeRole.INPUT), roleNode("b", "io", UmlParameterNodeRole.INPUT)) shouldBe
+                listOf(ActivityParameterChecks.PARAMETER_NODE_DUPLICATE)
+        }
+
+        test("unknown parameter gives E039 only, long IDs are shortened, hostile count is capped") {
+            codes(inoutActivity, roleNode("n", "nope", UmlParameterNodeRole.INPUT)) shouldBe
+                listOf(ActivityParameterChecks.PARAMETER_NODE_UNKNOWN)
+            val longName = "p".repeat(300)
+            val longActivity = UmlActivity(id = "act", name = "P", parameters = listOf(param(longName, ParameterDirection.INOUT)))
+            val long = ActivityParameterChecks.check(listOf(longActivity, roleNode("n", longName, null))).single()
+            long.message.length shouldBe long.message.length.coerceAtMost(400)
+            long.message shouldNotContain "p".repeat(100)
+
+            val many = (1..250).map { param("m$it", ParameterDirection.INOUT) }
+            val manyActivity = UmlActivity(id = "act", name = "P", parameters = many)
+            val manyFindings = ActivityParameterChecks.check(listOf(manyActivity) + many.map { roleNode("n${it.name}", it.name, null) })
+            manyFindings.size shouldBe UmlReferenceChecks.MAX_FINDINGS + 1
+            manyFindings.all { it.code == ActivityParameterChecks.PARAMETER_INOUT_COMBINED_NODE } shouldBe true
         }
     })

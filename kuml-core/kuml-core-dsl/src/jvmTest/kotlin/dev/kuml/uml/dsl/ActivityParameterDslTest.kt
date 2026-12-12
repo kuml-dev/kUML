@@ -225,7 +225,9 @@ class ActivityParameterDslTest :
                 }
             val node = d.elements.filterIsInstance<UmlActivityNode>().single()
             node.parameterRole shouldBe null
-            ActivityParameterChecks.check(d.elements).shouldBeEmpty()
+            // UML-0084: the legacy form is valid but deprecated, so exactly the warning KUML-UML-W025 remains
+            ActivityParameterChecks.check(d.elements).map { it.code to it.isError } shouldBe
+                listOf(ActivityParameterChecks.PARAMETER_INOUT_COMBINED_NODE to false)
         }
 
         test("UML-0078: COMBINED for a direction other than INOUT throws; node = false creates nothing; IN and OUT stay single nodes") {

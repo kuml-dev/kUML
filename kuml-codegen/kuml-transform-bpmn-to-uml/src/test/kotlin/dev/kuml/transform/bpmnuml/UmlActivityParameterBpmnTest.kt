@@ -121,6 +121,44 @@ class UmlActivityParameterBpmnTest :
                 listOf(io.dataInputs.single().id to taskId, taskId to io.dataOutputs.single().id)
         }
 
+        test("combined INOUT node: flow out of the node reads the data input, flow into it writes the data output") {
+            fun combined(vararg flows: UmlActivityEdge) =
+                UmlActivityToBpmnMapper.map(
+                    diagram(
+                        UmlActivity(id = "act", name = "A", parameters = listOf(param("x", ParameterDirection.INOUT))),
+                        paramNode("x"),
+                        work,
+                        *flows,
+                    ),
+                )!!
+
+            val reads = combined(flow("pn_x", "work"))
+            val readIo = reads.ioSpecification!!
+            readIo.dataInputs.size shouldBe 1
+            readIo.dataOutputs.size shouldBe 1
+            val readTask = reads.flowNodes.single().id
+            reads.dataAssociations.single().let { it.sourceRef to it.targetRef } shouldBe (readIo.dataInputs.single().id to readTask)
+
+            val writes = combined(flow("work", "pn_x"))
+            val writeIo = writes.ioSpecification!!
+            val writeTask = writes.flowNodes.single().id
+            writes.dataAssociations.single().let { it.sourceRef to it.targetRef } shouldBe (writeTask to writeIo.dataOutputs.single().id)
+        }
+
+        test("INOUT shown by an input node only still has one data input and one data output") {
+            val process =
+                UmlActivityToBpmnMapper.map(
+                    diagram(
+                        UmlActivity(id = "act", name = "A", parameters = listOf(param("x", ParameterDirection.INOUT))),
+                        paramNode("x", role = UmlParameterNodeRole.INPUT),
+                        work,
+                        flow("pn_x", "work"),
+                    ),
+                )!!
+            process.ioSpecification!!.dataInputs.size shouldBe 1
+            process.ioSpecification!!.dataOutputs.size shouldBe 1
+        }
+
         test("multiplicity 0..* makes a collection data input, 0..1 does not") {
             val process =
                 UmlActivityToBpmnMapper.map(

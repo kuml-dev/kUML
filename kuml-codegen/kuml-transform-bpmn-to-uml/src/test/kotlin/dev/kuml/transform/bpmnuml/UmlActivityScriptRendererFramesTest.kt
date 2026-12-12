@@ -154,7 +154,8 @@ class UmlActivityScriptRendererFramesTest :
                     edges = emptyList(),
                     activities = listOf(act),
                 )
-            single.script() shouldContain "// UML-0084 (c): single role node written as combined node"
+            single.script() shouldContain
+                "// UML-0084 (c): single role node written as combined node (the role is lost; warning KUML-UML-W024)"
 
             val three =
                 UmlActivityModel(

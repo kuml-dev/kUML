@@ -5,11 +5,16 @@ import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlMetaValue
 import dev.kuml.runtime.tokenflow.GatewayFamily
 import dev.kuml.runtime.tokenflow.TokenNodeKind
+import dev.kuml.uml.ParameterDirection
+import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlParameter
+import dev.kuml.uml.UmlParameterNodeRole
 import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
+import dev.kuml.uml.UmlTypeRef
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -108,6 +113,47 @@ class UmlActivityTokenFlowAdapterTest :
                 )
             specBound.edges shouldBe specPlain.edges
             specBound.nodes.keys shouldBe specPlain.nodes.keys
+        }
+
+        test("an INOUT parameter shown by an input and an output node gives two object nodes with the same name (UML-0084)") {
+            val activity =
+                UmlActivity(
+                    id = "act",
+                    name = "A",
+                    parameters =
+                        listOf(UmlParameter(id = "act.x", name = "x", type = UmlTypeRef(name = "T"), direction = ParameterDirection.INOUT)),
+                )
+
+            fun pn(
+                id: String,
+                role: UmlParameterNodeRole,
+            ) = UmlActivityNode(
+                id = id,
+                name = "x",
+                kind = UmlActivityNodeKind.ACTIVITY_PARAMETER,
+                parameterId = "act.x",
+                parameterRole = role,
+            )
+            val work = n("work", UmlActivityNodeKind.ACTION)
+            val diagram =
+                KumlDiagram(
+                    name = "d",
+                    type = DiagramType.ACTIVITY,
+                    elements =
+                        listOf(
+                            activity,
+                            pn("pn_in", UmlParameterNodeRole.INPUT),
+                            pn("pn_out", UmlParameterNodeRole.OUTPUT),
+                            work,
+                            UmlActivityEdge(id = "e1", sourceId = "pn_in", targetId = "work", isObjectFlow = true),
+                            UmlActivityEdge(id = "e2", sourceId = "work", targetId = "pn_out", isObjectFlow = true),
+                        ),
+                )
+            val spec = UmlActivityTokenFlowAdapter.toSpec(diagram)
+            val objects = spec.nodes.values.filter { it.kind == TokenNodeKind.OBJECT_NODE }
+            objects.map { it.id }.toSet() shouldBe setOf("pn_in", "pn_out")
+            objects.map { it.name } shouldBe listOf("x", "x")
+            spec.edges.size shouldBe 2
         }
 
         test("a non-ACTIVITY diagram is rejected") {

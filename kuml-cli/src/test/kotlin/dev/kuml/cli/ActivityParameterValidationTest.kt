@@ -59,4 +59,33 @@ class ActivityParameterValidationTest :
             ids shouldContain "KUML-UML-E049"
             ValidationService.findingsOf(ExtractedDiagram.Uml(d)).map { it.code } shouldContain "KUML-UML-E048"
         }
+
+        test("UML-0084: W024 and W025 appear as warnings in both validation paths") {
+            val activity =
+                UmlActivity(
+                    id = "act",
+                    name = "A",
+                    parameters =
+                        listOf(
+                            UmlParameter(id = "act.a", name = "a", type = UmlTypeRef(name = "T"), direction = ParameterDirection.INOUT),
+                            UmlParameter(id = "act.b", name = "b", type = UmlTypeRef(name = "T"), direction = ParameterDirection.INOUT),
+                        ),
+                )
+            val roleOnly =
+                UmlActivityNode(
+                    id = "na",
+                    name = "a",
+                    kind = UmlActivityNodeKind.ACTIVITY_PARAMETER,
+                    parameterId = "act.a",
+                    parameterRole = UmlParameterNodeRole.INPUT,
+                )
+            val combined = UmlActivityNode(id = "nb", name = "b", kind = UmlActivityNodeKind.ACTIVITY_PARAMETER, parameterId = "act.b")
+            val d = KumlDiagram(name = "d", type = DiagramType.ACTIVITY, elements = listOf(activity, roleOnly, combined))
+            val validated = StructuralValidator.validate(d).filter { it.id == "KUML-UML-W024" || it.id == "KUML-UML-W025" }
+            validated.map { it.id }.toSet() shouldBe setOf("KUML-UML-W024", "KUML-UML-W025")
+            validated.all { it.severity == "warning" } shouldBe true
+            val findings = ValidationService.findingsOf(ExtractedDiagram.Uml(d))
+            findings.map { it.code } shouldContain "KUML-UML-W024"
+            findings.map { it.code } shouldContain "KUML-UML-W025"
+        }
     })

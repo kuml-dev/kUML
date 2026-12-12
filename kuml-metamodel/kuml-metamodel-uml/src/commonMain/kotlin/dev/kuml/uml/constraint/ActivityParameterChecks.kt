@@ -6,6 +6,7 @@ import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlParameterNodeRole
 import dev.kuml.uml.effectiveParameterRole
 
@@ -15,7 +16,11 @@ import dev.kuml.uml.effectiveParameterRole
  * `OUT`/`RETURN` parameter node has an outgoing edge; `INOUT` allows both), `E041` (more than [UmlActivity.MAX_PER_DIAGRAM]
  * activities in a diagram; several frames are allowed since UML-0077, see [ActivityOwnershipChecks] for `E044`-`E047`, `W022`), `E042` (a parameter is both a stream and an exception, as for pins in `E035`), `E043` (two parameter nodes
  * show the same parameter in the same role; an `INOUT` parameter may have one input and one output node, UML-0078),
- * `E048` (the node role contradicts the parameter direction), `E049` (`parameterRole` on a node that is not a parameter node), `E050` (call behavior action without a valid called activity, see [ActivityCallChecks]). Pin codes are `E030`-`E038` in [ActivityPinChecks]. Messages name IDs only; names are
+ * `E048` (the node role contradicts the parameter direction), `E049` (`parameterRole` on a node that is not a parameter node), `E050` (call behavior action without a valid called activity, see [ActivityCallChecks]).
+ * Warnings (UML-0084): `KUML-UML-W024` (an `INOUT` parameter is shown by one node with an explicit role only, so the
+ * other direction is not shown) and `W025` (an `INOUT` parameter is shown by one combined node without a role; this
+ * legacy form is deprecated in favor of an input and an output node but stays fully supported). At most one warning
+ * per parameter; no warning if the parameter is shown by no node or by two nodes. Pin codes are `E030`-`E038` in [ActivityPinChecks]. Messages name IDs only; names are
  * shortened.
  */
 object ActivityParameterChecks {
@@ -26,6 +31,9 @@ object ActivityParameterChecks {
     const val PARAMETER_NODE_DUPLICATE: String = "KUML-UML-E043"
     const val PARAMETER_NODE_ROLE_MISMATCH: String = "KUML-UML-E048"
     const val PARAMETER_ROLE_ON_NON_PARAMETER_NODE: String = "KUML-UML-E049"
+
+    const val PARAMETER_INOUT_SINGLE_ROLE_NODE: String = "KUML-UML-W024"
+    const val PARAMETER_INOUT_COMBINED_NODE: String = "KUML-UML-W025"
 
     private const val MAX_NAME = 80
 
@@ -129,8 +137,57 @@ object ActivityParameterChecks {
                 )
             }
         }
+        val inoutFindings = inoutWarnings(paramNodes = paramNodes, parameters = parameters)
         return buckets.entries.flatMap { UmlReferenceChecks.capped(findings = it.value, code = it.key) } +
+            UmlReferenceChecks.capped(
+                findings = inoutFindings.filter { it.code == PARAMETER_INOUT_SINGLE_ROLE_NODE },
+                code = PARAMETER_INOUT_SINGLE_ROLE_NODE,
+            ) +
+            UmlReferenceChecks.capped(
+                findings = inoutFindings.filter { it.code == PARAMETER_INOUT_COMBINED_NODE },
+                code = PARAMETER_INOUT_COMBINED_NODE,
+            ) +
             ActivityOwnershipChecks.check(flat) + callFindings
+    }
+
+    /** W024/W025: an `INOUT` parameter shown by exactly one node. At most one finding per parameter. */
+    private fun inoutWarnings(
+        paramNodes: List<UmlActivityNode>,
+        parameters: Map<String, UmlParameter>,
+    ): List<UmlReferenceFinding> {
+        val result = mutableListOf<UmlReferenceFinding>()
+        val byParameter = paramNodes.filter { it.parameterId != null }.groupBy { it.parameterId!! }
+        for ((parameterId, nodes) in byParameter) {
+            val parameter = parameters[parameterId] ?: continue
+            if (parameter.direction != ParameterDirection.INOUT || nodes.size != 1) continue
+            val node = nodes.single()
+            val nodeId = node.id.take(MAX_NAME)
+            val pid = parameterId.take(MAX_NAME)
+            when (node.parameterRole) {
+                UmlParameterNodeRole.INPUT, UmlParameterNodeRole.OUTPUT ->
+                    result +=
+                        UmlReferenceFinding(
+                            code = PARAMETER_INOUT_SINGLE_ROLE_NODE,
+                            subjectId = node.id,
+                            message =
+                                "INOUT parameter '$pid' is shown by an " +
+                                    "${if (node.parameterRole == UmlParameterNodeRole.INPUT) "input" else "output"} " +
+                                    "node only ('$nodeId'); add the other node to show both directions.",
+                            isError = false,
+                        )
+                null ->
+                    result +=
+                        UmlReferenceFinding(
+                            code = PARAMETER_INOUT_COMBINED_NODE,
+                            subjectId = node.id,
+                            message =
+                                "Parameter node '$nodeId' shows INOUT parameter '$pid' as one combined node; " +
+                                    "this form is deprecated, use an input and an output node (inoutNodes = SPLIT).",
+                            isError = false,
+                        )
+            }
+        }
+        return result
     }
 }
 

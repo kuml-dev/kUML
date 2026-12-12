@@ -363,7 +363,9 @@ internal object UmlActivityScriptRenderer {
                 val v = assign(first)
                 val args = (common + direction + tail + "inoutNodes = dev.kuml.uml.dsl.InoutNodes.COMBINED").joinToString(", ")
                 if (first.parameterRole != null) {
-                    sb.appendLine("$indent// UML-0084 (c): single role node written as combined node")
+                    sb.appendLine(
+                        "$indent// UML-0084 (c): single role node written as combined node (the role is lost; warning KUML-UML-W024)",
+                    )
                 }
                 sb.appendLine(if (v != null) "$indent$v = checkNotNull(parameter($args))" else "${indent}parameter($args)")
                 extras = nodes.drop(1)

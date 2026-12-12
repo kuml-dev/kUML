@@ -253,6 +253,8 @@ internal object UmlActivityToBpmnMapper {
         val dataOutputs = mutableListOf<BpmnDataOutput>()
         val ioIdByKey = mutableMapOf<String, String>()
         val dataIdByUmlNode = mutableMapOf<String, String>()
+        // UML-0084: a single INOUT node without a role is both; its flow direction picks dataInput or dataOutput.
+        val combinedIoByUmlNode = mutableMapOf<String, Pair<String, String>>()
         val cappedParameterNodes = mutableSetOf<String>()
 
         val flowNodes = mutableListOf<dev.kuml.bpmn.model.BpmnFlowNode>()
@@ -302,6 +304,11 @@ internal object UmlActivityToBpmnMapper {
                 val input = node.effectiveParameterRole(parameter) != UmlParameterNodeRole.OUTPUT
                 val dataId = ioId(key, parameter, node.name, input)
                 if (dataId != null) dataIdByUmlNode[node.id] = dataId else cappedParameterNodes += node.id
+                if (dataId != null && node.parameterRole == null && parameter?.direction == ParameterDirection.INOUT) {
+                    val inId = ioId(key, parameter, node.name, true)
+                    val outId = ioId(key, parameter, node.name, false)
+                    if (inId != null && outId != null) combinedIoByUmlNode[node.id] = inId to outId
+                }
                 continue
             }
 
@@ -470,8 +477,8 @@ internal object UmlActivityToBpmnMapper {
                 continue
             }
             // UML-0081: a flow at a parameter node is a data association to an action, never a sequence flow.
-            val sourceData = dataIdByUmlNode[edge.sourceId]
-            val targetData = dataIdByUmlNode[edge.targetId]
+            val sourceData = combinedIoByUmlNode[edge.sourceId]?.first ?: dataIdByUmlNode[edge.sourceId]
+            val targetData = combinedIoByUmlNode[edge.targetId]?.second ?: dataIdByUmlNode[edge.targetId]
             if (sourceData != null || targetData != null) {
                 val parameterNode = nodeById.getValue(if (sourceData != null) edge.sourceId else edge.targetId)
                 val otherId = if (sourceData != null) edge.targetId else edge.sourceId
@@ -483,7 +490,12 @@ internal object UmlActivityToBpmnMapper {
                     (sourceData == null || targetData == null)
                 ) {
                     val dataId = (sourceData ?: targetData).orEmpty()
-                    val role = parameterNode.effectiveParameterRole(parameterNode.parameterId?.let { parameterById[it] })
+                    val role =
+                        if (parameterNode.id in combinedIoByUmlNode) {
+                            if (sourceData != null) UmlParameterNodeRole.INPUT else UmlParameterNodeRole.OUTPUT
+                        } else {
+                            parameterNode.effectiveParameterRole(parameterNode.parameterId?.let { parameterById[it] })
+                        }
                     val (from, to) = if (role == UmlParameterNodeRole.OUTPUT) otherBpmn to dataId else dataId to otherBpmn
                     dataAssociations +=
                         DataAssociation(id = "${diagram.id}_assoc_${++scope.assocCounter[0]}", sourceRef = from, targetRef = to)

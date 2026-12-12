@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 51: INOUT parameter warnings and mapper handling (UML-0084)
+
+- Validation (UML-0084): new `KUML-UML-W024` (warning): an `INOUT` parameter is shown by one node with an explicit role (`INPUT` or `OUTPUT`) only, so the other direction is not shown. New `KUML-UML-W025` (warning): an `INOUT` parameter is shown by one combined node without a role; this legacy form (`inoutNodes = InoutNodes.COMBINED`) is deprecated but stays fully supported (no `@Deprecated` annotation, KDoc only). At most one finding per parameter, capped like the other warnings; messages name IDs only, shortened. No finding for a parameter without a node, with an input and an output node, or with a role-less node plus an output node. Existing scripts that use `COMBINED` now show W025.
+- BPMN export: a combined `INOUT` node now picks the data input when its edge leaves the node and the data output when its edge enters it (before, it was always read as input, so a flow into the node got the wrong direction). One `dataInput` and one `dataOutput` per `INOUT` parameter as before. Output for models without an `INOUT` single node is byte-identical.
+- Script renderer: the comment for a single role node now says the role is lost (`KUML-UML-W024`). The `COMBINED` text and the input-plus-output pair are unchanged (covered by tests). Token flow: a pair gives two object nodes with different IDs and the same name; no code change (covered by a test).
+- Limits: the DSL printer does not write activities back, so the mapping of an input plus an output node to `parameter(..., INOUT)` exists only in the script renderer; XMI has no role on `ActivityParameterNode`, the import is a heuristic (edge direction before document order). This closes parts (a), (b) and (d) of the limits listed in wave 42; (c) and (e) stay as documented. An input parameter node without an incoming edge still gets no start token in the token-flow engine (existing behavior).
+- Tests: metamodel (W024, W025, negative cases, unknown parameter, long IDs, 250-parameter cap), DSL (COMBINED gives W025), BPMN mapper (combined node direction, one input and one output), script renderer (comment text), token flow (pair), CLI (both warnings in the structural validator and the findings funnel). Output without an `INOUT` single node is unchanged, also the JSON.
+- No database or portal migration. UML-0084 stays open for the caller.
+
 ### UML conformance wave 50: pins on the call behavior action (UML-0089)
 
 - Metamodel (UML-0089): a call behavior action may carry pins. `KUML-UML-E030` now rejects pins only on nodes that are neither an action nor a call behavior action; `E031` to `E039` apply to the pins of a call behavior action unchanged. No new field: `UmlActivityNode.pins` existed, so the JSON of a call behavior action without pins is byte-identical.
