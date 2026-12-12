@@ -26,6 +26,13 @@ object ActivityFrames {
         return if (activities <= 1) Mode.LEGACY else Mode.GROUPED
     }
 
+    /** Activities by ID; the first one wins on a duplicate ID. */
+    fun activitiesById(elements: List<KumlElement>): Map<String, UmlActivity> {
+        val map = HashMap<String, UmlActivity>()
+        for (e in elements) if (e is UmlActivity && e.id !in map) map[e.id] = e
+        return map
+    }
+
     /** Parameter ID to owning activity ID, for activities in [activities]. */
     fun parameterOwners(activities: List<UmlActivity>): Map<String, String> {
         val map = HashMap<String, String>()

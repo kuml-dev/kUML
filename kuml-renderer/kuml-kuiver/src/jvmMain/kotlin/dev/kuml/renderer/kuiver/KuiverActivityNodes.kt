@@ -2,11 +2,13 @@ package dev.kuml.renderer.kuiver
 
 import androidx.compose.ui.geometry.Offset
 import dev.kuml.core.model.KumlElement
+import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
+import dev.kuml.uml.displayName
 
 /**
  * Plain-Kotlin helpers for the activity nodes and edges of the Kuiver renderer (UML-0087). Everything here is free of
@@ -16,7 +18,7 @@ import dev.kuml.uml.UmlPinDirection
  */
 internal object KuiverActivityNodes {
     /** The shape a node kind is drawn with. */
-    internal enum class Shape { ACTION, OBJECT, INITIAL, ACTIVITY_FINAL, FLOW_FINAL, DIAMOND, BAR }
+    internal enum class Shape { ACTION, CALL_BEHAVIOR, OBJECT, INITIAL, ACTIVITY_FINAL, FLOW_FINAL, DIAMOND, BAR }
 
     /** Radius of the initial node disc. */
     internal const val INITIAL_R: Float = 10f
@@ -55,6 +57,7 @@ internal object KuiverActivityNodes {
     internal fun shapeOf(kind: UmlActivityNodeKind): Shape? =
         when (kind) {
             UmlActivityNodeKind.ACTION -> Shape.ACTION
+            UmlActivityNodeKind.CALL_BEHAVIOR -> Shape.CALL_BEHAVIOR
             UmlActivityNodeKind.OBJECT -> Shape.OBJECT
             UmlActivityNodeKind.INITIAL -> Shape.INITIAL
             UmlActivityNodeKind.ACTIVITY_FINAL -> Shape.ACTIVITY_FINAL
@@ -105,11 +108,15 @@ internal object KuiverActivityNodes {
     }
 
     /** The accessibility text of an activity node (never for an activity parameter node, see [KuiverActivityFrames]). */
-    internal fun description(node: UmlActivityNode): String {
-        val name = node.name.trim()
+    internal fun description(
+        node: UmlActivityNode,
+        activitiesById: Map<String, UmlActivity> = emptyMap(),
+    ): String {
+        val name = node.displayName(activitiesById).trim()
         val phrase =
             when (node.kind) {
                 UmlActivityNodeKind.ACTION -> named(prefix = "action", name = name)
+                UmlActivityNodeKind.CALL_BEHAVIOR -> named(prefix = "call behavior action", name = name) + calling(node)
                 UmlActivityNodeKind.OBJECT -> named(prefix = "object node", name = name)
                 UmlActivityNodeKind.INITIAL -> "initial node"
                 UmlActivityNodeKind.ACTIVITY_FINAL -> "activity final node"
@@ -130,6 +137,16 @@ internal object KuiverActivityNodes {
             if (outputs.isNotEmpty()) append("; output pins: ").append(outputs.joinToString(", "))
         }
     }
+
+    /** ` calling <id>` for a call behavior action with a called activity, the ID shortened. */
+    private fun calling(node: UmlActivityNode): String =
+        node.calledActivityId
+            ?.takeIf { it.isNotBlank() }
+            ?.let { " calling " + if (it.length > MAX_CALLED_ID_CHARS) it.take(MAX_CALLED_ID_CHARS - 1) + "…" else it }
+            .orEmpty()
+
+    /** Longest called activity ID in a description. */
+    private const val MAX_CALLED_ID_CHARS: Int = 64
 
     private fun named(
         prefix: String,

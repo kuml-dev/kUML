@@ -1,7 +1,9 @@
 package dev.kuml.renderer.kuiver
 
 import dev.kuml.layout.bridge.UmlLayoutBridge
+import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
 import dev.kuml.renderer.kuiver.KuiverActivityNodes.Shape
+import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
@@ -37,6 +39,23 @@ class KuiverActivityNodesTest {
         KuiverActivityNodes.shapeOf(kind = UmlActivityNodeKind.FORK) shouldBe Shape.BAR
         KuiverActivityNodes.shapeOf(kind = UmlActivityNodeKind.JOIN) shouldBe Shape.BAR
         KuiverActivityNodes.shapeOf(kind = UmlActivityNodeKind.ACTIVITY_PARAMETER) shouldBe null
+    }
+
+    @Test
+    fun `a call behavior action is drawn with its own shape and a description with the shown name and called ID`() {
+        KuiverActivityNodes.shapeOf(kind = UmlActivityNodeKind.CALL_BEHAVIOR) shouldBe Shape.CALL_BEHAVIOR
+        val call = UmlActivityNode(id = "c", name = "", kind = UmlActivityNodeKind.CALL_BEHAVIOR, calledActivityId = "check")
+        KuiverActivityNodes.description(node = call) shouldBe "call behavior action calling check"
+        KuiverActivityNodes.description(
+            node = call,
+            activitiesById = mapOf("check" to UmlActivity(id = "check", name = "Check credit")),
+        ) shouldBe
+            "call behavior action Check credit calling check"
+        val long = call.copy(calledActivityId = "x".repeat(5000))
+        (KuiverActivityNodes.description(node = long).length < 200) shouldBe true
+        // The rake the composable draws comes from the shared geometry; the drawing itself has no UI test (as in wave 47).
+        UmlCallBehaviorGeometry.rakeSegments(w = 160f, h = 60f).size shouldBe 4
+        UmlCallBehaviorGeometry.rakeSegments(w = Float.NaN, h = 0f) shouldBe emptyList()
     }
 
     @Test
@@ -99,14 +118,15 @@ class KuiverActivityNodesTest {
         KuiverActivityNodes.description(node = node(kind = UmlActivityNodeKind.ACTION, name = "A", stereotypes = listOf("x", "y"))) shouldBe
             "action A «x, y»"
         KuiverActivityNodes.description(
-            node(
-                kind = UmlActivityNodeKind.ACTION,
-                name = "A",
-                pins = listOf(pin(id = "i", direction = UmlPinDirection.IN), pin(id = "o", direction = UmlPinDirection.OUT)),
-            ),
+            node =
+                node(
+                    kind = UmlActivityNodeKind.ACTION,
+                    name = "A",
+                    pins = listOf(pin(id = "i", direction = UmlPinDirection.IN), pin(id = "o", direction = UmlPinDirection.OUT)),
+                ),
         ) shouldBe "action A; input pins: i; output pins: o"
         KuiverActivityNodes.description(
-            node(kind = UmlActivityNodeKind.ACTION, name = "A", pins = listOf(pin(id = "i", direction = UmlPinDirection.IN))),
+            node = node(kind = UmlActivityNodeKind.ACTION, name = "A", pins = listOf(pin(id = "i", direction = UmlPinDirection.IN))),
         ) shouldBe "action A; input pins: i"
     }
 

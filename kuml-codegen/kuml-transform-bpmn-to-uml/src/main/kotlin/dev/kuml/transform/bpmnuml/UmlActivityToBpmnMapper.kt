@@ -1,5 +1,6 @@
 package dev.kuml.transform.bpmnuml
 
+import dev.kuml.bpmn.model.BpmnCallActivity
 import dev.kuml.bpmn.model.BpmnDataObject
 import dev.kuml.bpmn.model.BpmnEvent
 import dev.kuml.bpmn.model.BpmnGateway
@@ -138,6 +139,18 @@ internal object UmlActivityToBpmnMapper {
                 UmlActivityNodeKind.ACTION -> {
                     val bpmnId = nextId("task")
                     flowNodes += BpmnTask(id = bpmnId, name = node.name.takeIf { it.isNotBlank() })
+                    umlIdToBpmnId[node.id] = bpmnId
+                }
+
+                // UML-0083: a call behavior action is a BPMN call activity; calledElement carries the UML activity ID.
+                UmlActivityNodeKind.CALL_BEHAVIOR -> {
+                    val bpmnId = nextId("call")
+                    flowNodes +=
+                        BpmnCallActivity(
+                            id = bpmnId,
+                            name = node.name.takeIf { it.isNotBlank() },
+                            calledElement = node.calledActivityId?.takeIf { it.isNotBlank() },
+                        )
                     umlIdToBpmnId[node.id] = bpmnId
                 }
 
@@ -285,7 +298,7 @@ internal object UmlActivityToBpmnMapper {
                 val other = nodeById[otherId]
                 val otherBpmn = umlIdToBpmnId[otherId]
                 if (other != null &&
-                    other.kind == UmlActivityNodeKind.ACTION &&
+                    (other.kind == UmlActivityNodeKind.ACTION || other.kind == UmlActivityNodeKind.CALL_BEHAVIOR) &&
                     otherBpmn != null &&
                     (sourceData == null || targetData == null)
                 ) {

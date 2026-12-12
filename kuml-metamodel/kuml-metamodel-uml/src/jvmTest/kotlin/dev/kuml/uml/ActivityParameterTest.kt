@@ -46,8 +46,9 @@ class ActivityParameterTest :
 
         fun codes(vararg elements: dev.kuml.core.model.KumlElement) = ActivityParameterChecks.check(elements.toList()).map { it.code }
 
-        test("the new kind is the last one, so existing ordinals do not move") {
-            UmlActivityNodeKind.entries.last() shouldBe UmlActivityNodeKind.ACTIVITY_PARAMETER
+        test("the new kinds are appended, so existing ordinals do not move") {
+            UmlActivityNodeKind.entries.last() shouldBe UmlActivityNodeKind.CALL_BEHAVIOR
+            UmlActivityNodeKind.ACTIVITY_PARAMETER.ordinal shouldBe 9
             UmlActivityNodeKind.OBJECT.ordinal shouldBe 8
         }
 

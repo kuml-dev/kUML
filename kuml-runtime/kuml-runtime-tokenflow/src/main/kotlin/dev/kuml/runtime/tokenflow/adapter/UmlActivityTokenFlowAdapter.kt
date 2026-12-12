@@ -43,6 +43,9 @@ public object UmlActivityTokenFlowAdapter {
                 when (n.kind) {
                     UmlActivityNodeKind.INITIAL -> TokenFlowNode(id = n.id, kind = TokenNodeKind.INITIAL, name = n.name)
                     UmlActivityNodeKind.ACTION -> TokenFlowNode(id = n.id, kind = TokenNodeKind.ACTION, name = n.name, actionBody = n.name)
+                    // UML-0083: a call behavior action runs like an action; the simulation does not enter the called activity.
+                    UmlActivityNodeKind.CALL_BEHAVIOR ->
+                        TokenFlowNode(id = n.id, kind = TokenNodeKind.ACTION, name = n.name, actionBody = n.name)
                     UmlActivityNodeKind.ACTIVITY_FINAL -> TokenFlowNode(id = n.id, kind = TokenNodeKind.TERMINATE_FINAL, name = n.name)
                     UmlActivityNodeKind.FLOW_FINAL -> TokenFlowNode(id = n.id, kind = TokenNodeKind.FLOW_FINAL, name = n.name)
                     UmlActivityNodeKind.OBJECT,

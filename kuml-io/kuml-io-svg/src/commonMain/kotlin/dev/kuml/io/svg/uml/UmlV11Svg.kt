@@ -5,6 +5,7 @@ import dev.kuml.io.svg.fmt2
 import dev.kuml.io.svg.pins.UmlPinLayout
 import dev.kuml.io.svg.xmlEscapeAttr
 import dev.kuml.layout.NodeLayout
+import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
@@ -18,6 +19,7 @@ import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.UmlStereotype
 import dev.kuml.uml.UmlTimingLifeline
 import dev.kuml.uml.displayLabel
+import dev.kuml.uml.displayName
 
 /**
  * V1.1 element renderers — kept compact and aligned with the V1 visual style.
@@ -119,19 +121,53 @@ internal fun renderUmlStereotype(
 internal fun renderUmlActivityNode(
     element: UmlActivityNode,
     layout: NodeLayout,
-    @Suppress("UNUSED_PARAMETER") theme: KumlTheme,
+    theme: KumlTheme,
     builder: SvgBuilder,
     parameter: UmlParameter? = null,
+    activitiesById: Map<String, dev.kuml.uml.UmlActivity> = emptyMap(),
 ) {
     val x = layout.bounds.origin.x
     val y = layout.bounds.origin.y
     val w = layout.bounds.size.width
     val h = layout.bounds.size.height
+    // UML-0083: a call behavior action carries the ID of the activity it calls, for tools; no link is drawn.
+    val callsAttr =
+        if (element.kind == UmlActivityNodeKind.CALL_BEHAVIOR && !element.calledActivityId.isNullOrBlank()) {
+            mapOf("data-kuml-calls" to element.calledActivityId.orEmpty())
+        } else {
+            emptyMap()
+        }
     builder.tag(
         name = "g",
-        attrs = mapOf("id" to xmlEscapeAttr(element.id), "transform" to "translate(${fmt(x)},${fmt(y)})"),
+        attrs = mapOf("id" to xmlEscapeAttr(element.id), "transform" to "translate(${fmt(x)},${fmt(y)})") + callsAttr,
     ) {
         when (element.kind) {
+            UmlActivityNodeKind.CALL_BEHAVIOR -> {
+                tag(
+                    name = "rect",
+                    attrs = mapOf("width" to fmt(w), "height" to fmt(h), "rx" to "12", "ry" to "12", "class" to "kuml-action"),
+                )
+                tag(
+                    name = "text",
+                    attrs = mapOf("class" to "kuml-title", "x" to fmt(w / 2f), "y" to fmt(h / 2f + 5f), "text-anchor" to "middle"),
+                ) { text(element.displayName(activitiesById)) }
+                val segments = UmlCallBehaviorGeometry.rakeSegments(w = w, h = h)
+                if (segments.isNotEmpty()) {
+                    // The theme colour is set as attributes, so the document style sheet stays unchanged for all other diagrams.
+                    tag(
+                        name = "path",
+                        attrs =
+                            mapOf(
+                                "class" to "kuml-call-rake",
+                                "d" to
+                                    segments.joinToString(" ") { (a, b) -> "M ${fmt(a.x)} ${fmt(a.y)} L ${fmt(b.x)} ${fmt(b.y)}" },
+                                "fill" to "none",
+                                "stroke" to theme.colors.border.toHex(),
+                                "stroke-width" to "1",
+                            ),
+                    )
+                }
+            }
             UmlActivityNodeKind.ACTIVITY_PARAMETER -> {
                 // UML-0076: a rectangle on the activity frame edge; the label is the parameter's `name : Type {..}`.
                 tag(name = "rect", attrs = mapOf("width" to fmt(w), "height" to fmt(h), "class" to "kuml-class kuml-activity-parameter"))

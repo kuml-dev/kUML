@@ -6,6 +6,8 @@ import dev.kuml.core.model.KumlElement
 import dev.kuml.core.model.ObjectDiagramConfig
 import dev.kuml.layout.LayoutDirection
 import dev.kuml.layout.Size
+import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
+import dev.kuml.uml.ActivityFrames
 import dev.kuml.uml.AppliedStereotype
 import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
@@ -49,6 +51,7 @@ import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.UmlUseCase
 import dev.kuml.uml.behaviorNameResolver
 import dev.kuml.uml.displayLine
+import dev.kuml.uml.displayName
 import dev.kuml.uml.hasRowParts
 import dev.kuml.uml.headerText
 import dev.kuml.uml.inheritedLine
@@ -160,6 +163,9 @@ public class UmlContentSizeProvider
         private val collaborationsById: Map<String, UmlCollaboration> =
             collectCollaborations(view.elements)
 
+        /** UML-0083: the activities by ID, so a call behavior action with a blank name is measured with the name it shows. */
+        private val activitiesById: Map<String, UmlActivity> = ActivityFrames.activitiesById(view.elements)
+
         private val byId: Map<String, Size> =
             run {
                 val out = mutableMapOf<String, Size>()
@@ -206,6 +212,15 @@ public class UmlContentSizeProvider
                     is UmlActivityNode ->
                         when (e.kind) {
                             UmlActivityNodeKind.ACTION, UmlActivityNodeKind.OBJECT -> out[e.id] = activityActionSize(e)
+                            // UML-0083: an action with a rake in the corner; wider, and not lower than the rake needs.
+                            UmlActivityNodeKind.CALL_BEHAVIOR -> {
+                                val base = activityActionSize(e)
+                                out[e.id] =
+                                    Size(
+                                        width = base.width + UmlCallBehaviorGeometry.WIDTH_EXTRA,
+                                        height = maxOf(base.height, UmlCallBehaviorGeometry.MIN_HEIGHT),
+                                    )
+                            }
                             // Pseudo-/decision-/sync-nodes are shape-constrained, not
                             // text-constrained — [UmlLayoutBridge] keeps its own
                             // hardcoded sizes for these and never calls [sizeOf] for
@@ -654,7 +669,8 @@ public class UmlContentSizeProvider
          * Text, kein Wort-Wrap in V1 dieses Fixes.
          */
         private fun activityActionSize(node: UmlActivityNode): Size {
-            val measured = estimateLabelWidth(text = node.name, charPx = TITLE_CHAR_PX).toFloat() + BOX_H_PADDING
+            val label = node.displayName(activitiesById)
+            val measured = estimateLabelWidth(text = label, charPx = TITLE_CHAR_PX).toFloat() + BOX_H_PADDING
             val w = maxOf(UmlLayoutBridge.ACTIVITY_ACTION_WIDTH, measured)
             val pins = if (node.kind == UmlActivityNodeKind.ACTION) node.pins.take(UmlPin.MAX_PER_ACTION) else emptyList()
             if (pins.isEmpty()) return Size(width = w, height = UmlLayoutBridge.ACTIVITY_ACTION_HEIGHT)
@@ -671,7 +687,7 @@ public class UmlContentSizeProvider
                         UmlPin.SIZE / 2f + ACTIVITY_PIN_LABEL_GAP * 2f +
                         (if (side.any { it.isException }) ACTIVITY_PIN_EXCEPTION_ROOM else 0f)
                 }
-            val titleW = estimateLabelWidth(text = node.name, charPx = TITLE_CHAR_PX).toFloat()
+            val titleW = estimateLabelWidth(text = label, charPx = TITLE_CHAR_PX).toFloat()
             val wide = maxOf(w, titleW + 2f * maxOf(column(inputs), column(outputs)) + ACTIVITY_PIN_LABEL_GAP * 2f)
             val rows = maxOf(inputs.size, outputs.size)
             val high = maxOf(UmlLayoutBridge.ACTIVITY_ACTION_HEIGHT, 2f * UmlPin.EDGE_PAD + (rows - 1) * UmlPin.PITCH)

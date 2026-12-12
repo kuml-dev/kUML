@@ -99,6 +99,22 @@ public class ActivityDiagramBuilder(
         block: ActionPinScope.() -> Unit,
     ): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.ACTION, pinScope = ActionPinScope().apply(block))
 
+    /**
+     * Adds a call behavior action (UML-0083) that calls the activity with ID [calls]. An empty [name] shows the name
+     * of the called activity. Whether the ID names an activity is checked by validation (`KUML-UML-E050`); the ID of
+     * an activity declared by [activity] is the returned [UmlActivity.id], so prefer the overload taking the handle.
+     */
+    public fun callBehavior(
+        name: String = "",
+        calls: String,
+    ): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.CALL_BEHAVIOR, calledActivityId = calls)
+
+    /** Adds a call behavior action that calls [calls], see the overload taking an ID. */
+    public fun callBehavior(
+        name: String = "",
+        calls: UmlActivity,
+    ): UmlActivityNode = callBehavior(name = name, calls = calls.id)
+
     public fun decision(name: String = "decision"): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.DECISION)
 
     public fun merge(name: String = "merge"): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.MERGE)
@@ -186,8 +202,10 @@ public class ActivityDiagramBuilder(
         parameterId: String? = null,
         ownerActivityId: String? = null,
         parameterRole: UmlParameterNodeRole? = null,
+        calledActivityId: String? = null,
     ): UmlActivityNode {
-        val id = UmlIds.disambiguate(candidate = UmlIds.child(parentId = containerId, name = name), taken = takenIds)
+        val idName = if (kind == UmlActivityNodeKind.CALL_BEHAVIOR && name.isBlank()) "call" else name
+        val id = UmlIds.disambiguate(candidate = UmlIds.child(parentId = containerId, name = idName), taken = takenIds)
         val pins = pinScope?.pins.orEmpty().map { it.copy(id = "$id.${it.name}") }
         val n =
             UmlActivityNode(
@@ -198,6 +216,7 @@ public class ActivityDiagramBuilder(
                 parameterId = parameterId,
                 parameterRole = parameterRole,
                 ownerActivityId = ownerActivityId,
+                calledActivityId = calledActivityId,
             )
         addNamedElement(n)
         return n
@@ -311,6 +330,18 @@ public class ActivityScope internal constructor(
         block: ActionPinScope.() -> Unit,
     ): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.ACTION, pinScope = ActionPinScope().apply(block))
 
+    /** A call behavior action, as [ActivityDiagramBuilder.callBehavior]; the node belongs to this frame. */
+    public fun callBehavior(
+        name: String = "",
+        calls: String,
+    ): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.CALL_BEHAVIOR, calledActivityId = calls)
+
+    /** A call behavior action calling [calls], as [ActivityDiagramBuilder.callBehavior]. */
+    public fun callBehavior(
+        name: String = "",
+        calls: UmlActivity,
+    ): UmlActivityNode = callBehavior(name = name, calls = calls.id)
+
     public fun decision(name: String = "decision"): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.DECISION)
 
     public fun merge(name: String = "merge"): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.MERGE)
@@ -331,7 +362,15 @@ public class ActivityScope internal constructor(
         name: String,
         kind: UmlActivityNodeKind,
         pinScope: ActionPinScope? = null,
-    ): UmlActivityNode = owner.addNode(name = name, kind = kind, pinScope = pinScope, ownerActivityId = activityId)
+        calledActivityId: String? = null,
+    ): UmlActivityNode =
+        owner.addNode(
+            name = name,
+            kind = kind,
+            pinScope = pinScope,
+            ownerActivityId = activityId,
+            calledActivityId = calledActivityId,
+        )
 
     /**
      * Adds a parameter of the activity. With [node] = `true` (default) a parameter node is created and returned; it is

@@ -24,6 +24,8 @@ import dev.kuml.uml.multiplicityLabel
  * [UmlActivityNodeKind.FORK] → `fork()`,
  * [UmlActivityNodeKind.JOIN] → `join()`,
  * [UmlActivityNodeKind.OBJECT] → `objectNode(name = "…")`,
+ * [UmlActivityNodeKind.CALL_BEHAVIOR] → `callBehavior(name = "…", calls = "<activity id>")` (UML-0083; the ID is the one the
+ * DSL gives the called activity, so the script evaluates back to the same model; a blank name is left out),
  * [UmlActivityNodeKind.ACTIVITY_PARAMETER] → `objectNode(name = "…")` when the model carries no activity frames
  * (the BPMN→UML path never produces any).
  *
@@ -128,6 +130,15 @@ internal object UmlActivityScriptRenderer {
                 } else {
                     actionWithPins(node = node, indent = indent)
                 }
+            // UML-0083: the ID is written as a string; it matches when the activity got its ID from the DSL (the round trip).
+            UmlActivityNodeKind.CALL_BEHAVIOR -> {
+                val calls = escapeString(node.calledActivityId.orEmpty())
+                if (node.name.isBlank()) {
+                    """callBehavior(calls = "$calls")"""
+                } else {
+                    """callBehavior(name = "${escapeString(node.name)}", calls = "$calls")"""
+                }
+            }
             // Without frames (UML-0076) a parameter node becomes an object node.
             UmlActivityNodeKind.OBJECT,
             UmlActivityNodeKind.ACTIVITY_PARAMETER,

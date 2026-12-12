@@ -107,6 +107,12 @@ public enum class UmlActivityNodeKind {
 
     /** Parameter node on the activity frame (UML-0076); needs `parameterId`. */
     ACTIVITY_PARAMETER,
+
+    /**
+     * Call behavior action (UML-0083): an action that invokes another activity; needs `calledActivityId`. Drawn like
+     * an action with the rake symbol.
+     */
+    CALL_BEHAVIOR,
 }
 
 /**
@@ -116,7 +122,8 @@ public enum class UmlActivityNodeKind {
  * ([UmlActivityNodeKind.ACTIVITY_PARAMETER]) refer to an entry of [parameters] through `parameterId`.
  *
  * The SVG, LaTeX and Kuiver renderers draw the frames, and Kuiver draws the other activity nodes, pins and edges too
- * (UML-0087; limits: no stereotypes, and an edge bound to a pin ends at the node centre); the activity script renderer
+ * (UML-0087; limits: no stereotypes, and an edge bound to a pin ends at the node centre); a call behavior action
+ * (UML-0083) shows the rake symbol; the activity script renderer
  * writes them as `activity { … }` blocks. The BPMN export does not export the
  * frames but turns the parameters into data objects (UML-0081). XMI carries the activity with its nodes, pins
  * and edges (UML-0080); partitions, regions and nesting are not in the metamodel (UML-0082). The SVG renderer draws at most
@@ -181,8 +188,24 @@ data class UmlActivityNode(
      * nesting (legacy: all nodes belong to that activity); for a parameter node the owner is derived from the parameter.
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val ownerActivityId: String? = null,
+    /**
+     * ID of the activity a [UmlActivityNodeKind.CALL_BEHAVIOR] node calls (UML-0083). Recursion is allowed. An empty
+     * [name] shows the name of the called activity, see [displayName]. `null` for every other node kind.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val calledActivityId: String? = null,
 ) : UmlNamedElement,
     Stereotypable
+
+/**
+ * The name to show for this node (UML-0083): for a call behavior action with a blank [UmlActivityNode.name] the name of
+ * the called activity from [activitiesById], else the node name. Single source for all renderers.
+ */
+public fun UmlActivityNode.displayName(activitiesById: Map<String, UmlActivity>): String =
+    if (kind == UmlActivityNodeKind.CALL_BEHAVIOR && name.isBlank()) {
+        calledActivityId?.let { activitiesById[it]?.name } ?: name
+    } else {
+        name
+    }
 
 /** Role of an activity parameter node (UML-0078): input nodes sit on the left frame edge, output nodes on the right. */
 @Serializable

@@ -33,6 +33,7 @@ import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlState
 import dev.kuml.uml.UmlUseCase
+import dev.kuml.uml.displayName
 
 /**
  * Routes a [KumlElement] to the matching node Composable.
@@ -67,6 +68,7 @@ internal object NodeContentDispatcher {
         inherited: UmlInheritedMembers? = null,
         operationDetails: (dev.kuml.uml.UmlOperation) -> List<String> = { emptyList() },
         parameters: Map<String, UmlParameter> = emptyMap(),
+        activitiesById: Map<String, dev.kuml.uml.UmlActivity> = emptyMap(),
     ) {
         when (element) {
             is UmlClass ->
@@ -107,7 +109,12 @@ internal object NodeContentDispatcher {
                         theme = theme,
                     )
                 } else {
-                    UmlActivityNodeContent(element = element, description = KuiverActivityNodes.description(element), theme = theme)
+                    UmlActivityNodeContent(
+                        element = element,
+                        description = KuiverActivityNodes.description(node = element, activitiesById = activitiesById),
+                        displayName = element.displayName(activitiesById),
+                        theme = theme,
+                    )
                 }
             is C4Person -> C4PersonNode(element = element, theme = theme)
             is C4SoftwareSystem -> C4SoftwareSystemNode(element = element, theme = theme)

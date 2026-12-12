@@ -79,6 +79,12 @@ public object KumlKuiverRenderer {
         val frames = frameFit?.plans.orEmpty()
         val frameIndex = remember(frames) { KuiverActivityFrames.index(frames) }
         val activityParameters = remember(diagram) { KuiverActivityFrames.parameters(diagram.elements) }
+        // UML-0083: the activities by ID, for the name a call behavior action shows.
+        val activitiesById =
+            remember(diagram) {
+                dev.kuml.uml.ActivityFrames
+                    .activitiesById(diagram.elements)
+            }
         // UML-0087: activity edges carry the element ID as edge ID, so their endpoints are passed on explicitly.
         val activityEdges = remember(diagram) { diagram.elements.filterIsInstance<UmlActivityEdge>() }
         val activityEdgeEndpoints = remember(activityEdges) { activityEdges.associate { it.id to (it.sourceId to it.targetId) } }
@@ -133,6 +139,7 @@ public object KumlKuiverRenderer {
                         inherited = inherited,
                         operationDetails = operationDetails,
                         parameters = activityParameters,
+                        activitiesById = activitiesById,
                     )
                 } else {
                     GenericFallbackNode(

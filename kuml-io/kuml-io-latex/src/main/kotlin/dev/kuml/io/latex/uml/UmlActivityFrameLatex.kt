@@ -12,6 +12,7 @@ import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.NodeId
 import dev.kuml.layout.NodeLayout
 import dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry
+import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
 
 /**
  * UML-0079: the activity frame with its parameter nodes in the LaTeX output. The geometry is the one of the SVG output
@@ -92,5 +93,46 @@ internal object UmlActivityFrameLatex {
                 "minimum width=${fmtCoord(layout.bounds.size.width)}pt, minimum height=${fmtCoord(layout.bounds.size.height)}pt] " +
                 "(${tikzId(nodeId)}) at (${fmtCoord(x)}pt, ${fmtCoord(-y)}pt) {${escapeLatex(stripControl(label))}};",
         )
+    }
+}
+
+/**
+ * UML-0083: a call behavior action in the LaTeX output. Activity nodes have no shapes of their own in LaTeX: like an
+ * action it is a plain rectangle (not rounded) with the name, plus the rake of [UmlCallBehaviorGeometry] as four lines.
+ */
+internal object UmlCallBehaviorLatex {
+    internal const val RAKE_STYLE = "kuml-call-rake"
+
+    /** The style, written once and only when the diagram has a call behavior action (other output stays byte-identical). */
+    fun appendStyle(
+        out: StringBuilder,
+        indent: String,
+    ) {
+        out.appendLine("$indent% kUML call behavior action style")
+        out.appendLine("$indent\\tikzset{$RAKE_STYLE/.style={draw=black, line width=0.6pt}}")
+    }
+
+    fun render(
+        label: String,
+        nodeId: NodeId,
+        layout: NodeLayout,
+        options: LatexRenderOptions,
+        out: StringBuilder,
+    ) {
+        UmlClassLatexRenderer.renderFallback(
+            nodeId = nodeId,
+            layout = layout,
+            options = options,
+            out = out,
+            label = stripControl(label),
+        )
+        val ox = layout.bounds.origin.x
+        val oy = layout.bounds.origin.y
+        for ((a, b) in UmlCallBehaviorGeometry.rakeSegments(w = layout.bounds.size.width, h = layout.bounds.size.height)) {
+            out.appendLine(
+                "${options.indent}\\draw[$RAKE_STYLE] (${fmtCoord(ox + a.x)}pt, ${fmtCoord(-(oy + a.y))}pt) -- " +
+                    "(${fmtCoord(ox + b.x)}pt, ${fmtCoord(-(oy + b.y))}pt);",
+            )
+        }
     }
 }

@@ -192,7 +192,8 @@ internal object BpmnToUmlActivityMapper {
                 }
 
                 else -> {
-                    // BpmnSubProcess, BpmnCallActivity — map as ACTION (best-effort)
+                    // BpmnSubProcess, BpmnCallActivity — map as ACTION (best-effort). A call activity is deliberately not mapped to
+                    // CALL_BEHAVIOR (UML-0083): calledElement is a process ID, not the ID of a UML activity of this model.
                     val meta = buildBaseMeta(nodeId = node.id, laneIndex = laneIndex)
                     val umlNode =
                         UmlActivityNode(

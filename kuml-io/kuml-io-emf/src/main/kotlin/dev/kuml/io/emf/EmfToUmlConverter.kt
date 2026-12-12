@@ -860,10 +860,28 @@ public class EmfToUmlConverter {
                     )
                 continue
             }
-            val kind = activityNodeKind(node)
+            var kind = activityNodeKind(node)
             if (kind == null) {
                 skippedNodes++
                 continue
+            }
+            // UML-0083: only a call of an activity is a call behavior action; any other behavior (or none) stays a plain action.
+            var calledActivityId: String? = null
+            if (node is org.eclipse.uml2.uml.CallBehaviorAction) {
+                val behavior = node.behavior?.takeIf { !it.eIsProxy() }
+                if (behavior is org.eclipse.uml2.uml.Activity) {
+                    calledActivityId = idOf(behavior)
+                } else {
+                    kind = UmlActivityNodeKind.ACTION
+                    logger.warn {
+                        "Call behavior action '${(node.name ?: "").take(MAX_LOG_ID)}' of '${activityId.take(
+                            MAX_LOG_ID,
+                        )}' without an activity behavior imported as action"
+                    }
+                }
+                if (node.arguments.isNotEmpty() || node.results.isNotEmpty()) {
+                    logger.warn { "Pins of call behavior action '${(node.name ?: "").take(MAX_LOG_ID)}' were left out (UML-0089)" }
+                }
             }
             val id = freshId(explicitXmiId(node) ?: "$activityId.node.${node.name ?: kind.name.lowercase()}")
             nodeIdByEmf[node] = id
@@ -879,6 +897,7 @@ public class EmfToUmlConverter {
                     name = (node.name ?: "").take(MAX_TYPE_NAME),
                     kind = kind,
                     pins = pins,
+                    calledActivityId = calledActivityId,
                 )
         }
         if (skippedNodes > 0) {
@@ -985,6 +1004,8 @@ public class EmfToUmlConverter {
     private fun activityNodeKind(node: org.eclipse.uml2.uml.ActivityNode): UmlActivityNodeKind? =
         when (node) {
             is org.eclipse.uml2.uml.StructuredActivityNode -> null
+            // Before `Action`: a call behavior action is an action too (UML-0083).
+            is org.eclipse.uml2.uml.CallBehaviorAction -> UmlActivityNodeKind.CALL_BEHAVIOR
             is org.eclipse.uml2.uml.Action -> UmlActivityNodeKind.ACTION
             is org.eclipse.uml2.uml.InitialNode -> UmlActivityNodeKind.INITIAL
             is org.eclipse.uml2.uml.ActivityFinalNode -> UmlActivityNodeKind.ACTIVITY_FINAL

@@ -555,6 +555,10 @@ public object KumlSvgRenderer {
                     .take(dev.kuml.uml.UmlActivity.MAX_PER_DIAGRAM)
                     .flatMap { it.parameters.take(dev.kuml.uml.UmlActivity.MAX_PARAMETERS) }
                     .associateBy { it.id }
+            // UML-0083: the activities by ID, for the name a call behavior action shows.
+            val activitiesById =
+                dev.kuml.uml.ActivityFrames
+                    .activitiesById(diagram.elements)
             // UML-0033: only object diagrams carry the option; slot types are shown by default.
             val showSlotTypes = (diagram.config as? ObjectDiagramConfig)?.showSlotTypes ?: true
             // UML-0007: slot values that refer to another instance are drawn with its name.
@@ -616,6 +620,7 @@ public object KumlSvgRenderer {
                             inherited = inherited,
                             operationDetails = operationDetails,
                             activityParameters = activityParameters,
+                            activitiesById = activitiesById,
                         )
                     }
                 }
@@ -7542,6 +7547,7 @@ public object KumlSvgRenderer {
                                         radiusPx = UML_ACTIVITY_FLOWFINAL_RADIUS_PX,
                                     )
                                 dev.kuml.uml.UmlActivityNodeKind.ACTION,
+                                dev.kuml.uml.UmlActivityNodeKind.CALL_BEHAVIOR,
                                 dev.kuml.uml.UmlActivityNodeKind.OBJECT,
                                 dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER,
                                 dev.kuml.uml.UmlActivityNodeKind.FORK,

@@ -969,6 +969,8 @@ public class UmlToEmfConverter {
             dev.kuml.uml.ActivityFrames
                 .parameterOwners(activities)
         val emfActivitiesById = mutableMapOf<String, org.eclipse.uml2.uml.Activity>()
+        // UML-0083: a call behavior action may name an activity that is exported later, so `behavior` is set in a second pass.
+        val pendingCalls = mutableListOf<Pair<org.eclipse.uml2.uml.CallBehaviorAction, String>>()
         val nodeOwner =
             nodes.associate {
                 it.id to
@@ -1023,6 +1025,7 @@ public class UmlToEmfConverter {
                     emfNodes = emfNodes,
                     emfPins = emfPins,
                     pinOwners = pinOwners,
+                    pendingCalls = pendingCalls,
                 )
                 convertActivityEdges(
                     edges = ownEdges,
@@ -1031,6 +1034,18 @@ public class UmlToEmfConverter {
                     emfPins = emfPins,
                     pinOwners = pinOwners,
                 )
+            }
+        }
+        for ((emfCall, calledId) in pendingCalls) {
+            val target = emfActivitiesById[calledId]
+            if (target == null) {
+                warn(
+                    "Call behavior action '${exportedIds[emfCall].orEmpty().take(
+                        MAX_WARN_ID,
+                    )}' names no exported activity; behavior left out",
+                )
+            } else {
+                emfCall.behavior = target
             }
         }
     }
@@ -1042,6 +1057,7 @@ public class UmlToEmfConverter {
         emfNodes: MutableMap<String, org.eclipse.uml2.uml.ActivityNode>,
         emfPins: MutableMap<String, org.eclipse.uml2.uml.Pin>,
         pinOwners: MutableMap<String, String>,
+        pendingCalls: MutableList<Pair<org.eclipse.uml2.uml.CallBehaviorAction, String>>,
     ) {
         val candidates = nodes.filter { it.kind != dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER }
         if (candidates.size > dev.kuml.uml.UmlActivity.MAX_NODES) {
@@ -1057,6 +1073,7 @@ public class UmlToEmfConverter {
             val literal =
                 when (node.kind) {
                     dev.kuml.uml.UmlActivityNodeKind.ACTION -> UMLPackage.Literals.OPAQUE_ACTION
+                    dev.kuml.uml.UmlActivityNodeKind.CALL_BEHAVIOR -> UMLPackage.Literals.CALL_BEHAVIOR_ACTION
                     dev.kuml.uml.UmlActivityNodeKind.INITIAL -> UMLPackage.Literals.INITIAL_NODE
                     dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_FINAL -> UMLPackage.Literals.ACTIVITY_FINAL_NODE
                     dev.kuml.uml.UmlActivityNodeKind.FLOW_FINAL -> UMLPackage.Literals.FLOW_FINAL_NODE
@@ -1070,6 +1087,14 @@ public class UmlToEmfConverter {
             val emfNode = emfActivity.createOwnedNode(node.name, literal)
             exportedIds[emfNode] = node.id
             emfNodes[node.id] = emfNode
+            if (emfNode is org.eclipse.uml2.uml.CallBehaviorAction) {
+                val calledId = node.calledActivityId
+                if (calledId.isNullOrBlank()) {
+                    warn("Call behavior action '${node.id.take(MAX_WARN_ID)}' names no activity; behavior left out")
+                } else {
+                    pendingCalls += emfNode to calledId
+                }
+            }
             if (node.pins.isNotEmpty()) {
                 if (emfNode is org.eclipse.uml2.uml.OpaqueAction) {
                     convertPins(node = node, emfAction = emfNode, emfModel = emfModel, emfPins = emfPins, pinOwners = pinOwners)

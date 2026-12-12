@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
 import dev.kuml.renderer.kuiver.KuiverActivityNodes
 import dev.kuml.renderer.kuiver.KuiverActivityNodes.Shape
 import dev.kuml.renderer.theme.KumlTheme
@@ -43,11 +44,13 @@ internal fun UmlActivityNodeContent(
     element: UmlActivityNode,
     description: String,
     theme: KumlTheme,
+    displayName: String = element.name,
 ) {
     val shape = KuiverActivityNodes.shapeOf(element.kind)
     val base = Modifier.fillMaxSize().semantics { contentDescription = description }
     when (shape) {
-        Shape.ACTION -> ActionNode(element = element, theme = theme, modifier = base)
+        Shape.ACTION -> ActionNode(element = element, title = element.name, theme = theme, modifier = base)
+        Shape.CALL_BEHAVIOR -> ActionNode(element = element, title = displayName, theme = theme, modifier = base, rake = true)
         Shape.OBJECT ->
             Box(
                 contentAlignment = Alignment.Center,
@@ -131,15 +134,17 @@ private fun DrawScope.drawSymbol(
                     .coerceAtMost(h)
             drawRect(color = fill, topLeft = Offset(0f, (h - t) / 2f), size = Size(w, t))
         }
-        Shape.ACTION, Shape.OBJECT -> Unit
+        Shape.ACTION, Shape.CALL_BEHAVIOR, Shape.OBJECT -> Unit
     }
 }
 
 @Composable
 private fun ActionNode(
     element: UmlActivityNode,
+    title: String,
     theme: KumlTheme,
     modifier: Modifier,
+    rake: Boolean = false,
 ) {
     val corner = RoundedCornerShape(KuiverActivityNodes.ACTION_CORNER.dp)
     BoxWithConstraints(modifier = modifier) {
@@ -152,10 +157,26 @@ private fun ActionNode(
                     .border(width = theme.borders.thin, color = theme.colors.border, shape = corner)
                     .padding(horizontal = 6.dp, vertical = 4.dp),
         ) {
-            NodeTitle(text = element.name, theme = theme)
+            NodeTitle(text = title, theme = theme)
         }
         val w = maxWidth.value
         val h = maxHeight.value
+        if (rake) {
+            // UML-0083: the rake from the shared geometry; dp equals the layout pixel. Not covered by a UI test, the segments are.
+            val segments = UmlCallBehaviorGeometry.rakeSegments(w = w, h = h)
+            if (segments.isNotEmpty()) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    for ((a, b) in segments) {
+                        drawLine(
+                            color = theme.colors.border,
+                            start = Offset(a.x.dp.toPx(), a.y.dp.toPx()),
+                            end = Offset(b.x.dp.toPx(), b.y.dp.toPx()),
+                            strokeWidth = theme.borders.thin.toPx(),
+                        )
+                    }
+                }
+            }
+        }
         val placed = KuiverActivityNodes.pinCentres(pins = element.pins, w = w, h = h)
         if (placed.isNotEmpty()) {
             Canvas(modifier = Modifier.fillMaxSize()) {

@@ -1562,7 +1562,48 @@ Checks: `KUML-UML-E041` (more than 64 activities), `E044` (an owner names no act
 than four levels), `W022` (a node without an owner), `E039` also fires when the owner a parameter node names is not
 the activity that has the parameter. Layout, SVG, LaTeX and Kuiver draw all frames; XMI carries them as `uml:Activity`, an
 inner one as `ownedBehavior` of its outer one. Parameter nodes of an inner frame sit on that frame's edge like those
-of the outer one. A call behaviour action with its own frame and rake symbol is not modelled yet (UML-0083).
+of the outer one.
+
+=== Call behavior action
+
+A call behavior action is an action that invokes another activity (UML 2.5.1, clause 16). It is declared with
+`callBehavior(name = "...", calls = ...)`; `calls` takes the `UmlActivity` that `activity(...)` returned or its ID as a
+string. Inside an `activity { ... }` block the node belongs to that frame, like every other node.
+
+[source,kuml]
+----
+activityDiagram(name = "Orders") {
+    val check = activity("Check credit") { action("Look up score") }
+    activity("Process order") {
+        callBehavior(calls = check)                        // shows "Check credit"
+        callBehavior(name = "Is the customer sound?", calls = check)
+    }
+}
+----
+
+The node is drawn as an action with the rake symbol in the lower right corner; it is 24 px wider than an action and not
+lower than 48 px. An empty name shows the name of the called activity, in all outputs. An activity may call itself
+(recursion is allowed); the call graph is never walked, so cycles are harmless.
+
+Check `KUML-UML-E050` (error) has three messages: a call behavior action without a called activity, a called ID that
+names no activity, and a called activity ID on a node that is not a call behavior action.
+
+[cols="1,3"]
+|===
+| Output | Call behavior action
+
+| SVG | Rounded rectangle and one `<path class="kuml-call-rake">` of four lines (the theme border colour is set as attributes, so the style sheet of other diagrams is unchanged). The group carries `data-kuml-calls="<activity id>"` for tools; there is no hyperlink
+| LaTeX/TikZ | Plain rectangle with the name (activity nodes have no shapes of their own in LaTeX; an action is a rectangle too, not rounded) plus four `\draw[kuml-call-rake]` lines; the style is only written when the diagram has such a node
+| Kuiver | Action with the rake, drawn from the same geometry. The drawing itself has no automated UI test; the geometry and the description (`call behavior action Name calling <id>`) have
+| XMI | `uml:CallBehaviorAction` with `behavior` naming the `uml:Activity`; a call to an activity that is exported later works. On import a call behavior action whose behavior is not an activity (state machine, opaque behavior, none, or a broken reference) becomes a plain action and a warning is logged. If the called activity was not imported (for example because of a limit), validation reports `E050`
+| Script renderer | `callBehavior(name = "...", calls = "<activity id>")`; the ID is the one the DSL gives the activity, so a script evaluates back to the same model. A model with other IDs (for example one read from XMI) writes a script whose `calls` fails `E050`
+| BPMN export | `callActivity` whose `calledElement` is the activity ID. BPMN to UML does not go back: a `callActivity` stays an action, because `calledElement` is a process ID, not the ID of an activity of the model
+| Token flow | Behaves as an action; the simulation does not enter the called activity
+|===
+
+Limits: a call behavior action has no pins in kUML (`KUML-UML-E030` rejects hand-built ones, the DSL has no pin block);
+the arguments and results of the UML metamodel and their match with the parameters of the called activity are not modelled
+(UML-0089). An XMI `CallBehaviorAction` with pins imports without them and logs a warning.
 
 
 == Communication diagrams

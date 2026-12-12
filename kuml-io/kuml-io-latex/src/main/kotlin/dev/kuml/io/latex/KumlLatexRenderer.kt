@@ -31,6 +31,7 @@ import dev.kuml.io.latex.note.NoteTikzSpec
 import dev.kuml.io.latex.sysml2.Sysml2DefLatexRenderer
 import dev.kuml.io.latex.sysml2.edge.Sysml2EdgeLatexRenderer
 import dev.kuml.io.latex.uml.UmlActivityFrameLatex
+import dev.kuml.io.latex.uml.UmlCallBehaviorLatex
 import dev.kuml.io.latex.uml.UmlClassLatexRenderer
 import dev.kuml.io.latex.uml.UmlDiagramFrameLatex
 import dev.kuml.io.latex.uml.UmlEdgeLabelLatexRenderer
@@ -96,6 +97,7 @@ import dev.kuml.uml.UmlInheritedMembers
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlRelationship
+import dev.kuml.uml.displayName
 import dev.kuml.uml.navigability
 import dev.kuml.uml.operationDetailLines
 
@@ -318,6 +320,18 @@ public object KumlLatexRenderer {
                 for (plan in activityFrames) UmlActivityFrameLatex.appendFrame(plan = plan, options = options, out = this)
             }
 
+            // UML-0083: the rake style only when a call behavior action is drawn; the activities give the blank-name label.
+            val activitiesById =
+                dev.kuml.uml.ActivityFrames
+                    .activitiesById(diagram.elements)
+            val hasCallBehavior =
+                diagram.elements.any {
+                    it is dev.kuml.uml.UmlActivityNode &&
+                        it.kind == dev.kuml.uml.UmlActivityNodeKind.CALL_BEHAVIOR &&
+                        NodeId(it.id) in layoutResult.nodes
+                }
+            if (hasCallBehavior) UmlCallBehaviorLatex.appendStyle(out = this, indent = options.indent)
+
             val umlNotes = diagram.elements.filterIsInstance<UmlComment>().filter { NodeId(it.id) in layoutResult.nodes }
             if (umlNotes.isNotEmpty() || extraNotes.isNotEmpty()) {
                 NoteTikz.appendNoteStyles(sb = this, indent = options.indent, kinds = umlNotes.map { it.kind } + extraNotes.map { it.kind })
@@ -353,6 +367,16 @@ public object KumlLatexRenderer {
                 ) {
                     UmlActivityFrameLatex.renderParameterNode(
                         label = element.name,
+                        nodeId = nodeId,
+                        layout = nodeLayout,
+                        options = options,
+                        out = this,
+                    )
+                    continue
+                }
+                if (element is dev.kuml.uml.UmlActivityNode && element.kind == dev.kuml.uml.UmlActivityNodeKind.CALL_BEHAVIOR) {
+                    UmlCallBehaviorLatex.render(
+                        label = element.displayName(activitiesById),
                         nodeId = nodeId,
                         layout = nodeLayout,
                         options = options,

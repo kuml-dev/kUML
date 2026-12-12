@@ -15,7 +15,7 @@ import dev.kuml.uml.effectiveParameterRole
  * `OUT`/`RETURN` parameter node has an outgoing edge; `INOUT` allows both), `E041` (more than [UmlActivity.MAX_PER_DIAGRAM]
  * activities in a diagram; several frames are allowed since UML-0077, see [ActivityOwnershipChecks] for `E044`-`E047`, `W022`), `E042` (a parameter is both a stream and an exception, as for pins in `E035`), `E043` (two parameter nodes
  * show the same parameter in the same role; an `INOUT` parameter may have one input and one output node, UML-0078),
- * `E048` (the node role contradicts the parameter direction), `E049` (`parameterRole` on a node that is not a parameter node). Pin codes are `E030`-`E038` in [ActivityPinChecks]. Messages name IDs only; names are
+ * `E048` (the node role contradicts the parameter direction), `E049` (`parameterRole` on a node that is not a parameter node), `E050` (call behavior action without a valid called activity, see [ActivityCallChecks]). Pin codes are `E030`-`E038` in [ActivityPinChecks]. Messages name IDs only; names are
  * shortened.
  */
 object ActivityParameterChecks {
@@ -37,7 +37,8 @@ object ActivityParameterChecks {
             flat.filterIsInstance<UmlActivityNode>().filter {
                 it.kind != UmlActivityNodeKind.ACTIVITY_PARAMETER && it.parameterRole != null
             }
-        if (activities.isEmpty() && paramNodes.isEmpty() && strayRoleNodes.isEmpty()) return emptyList()
+        val callFindings = ActivityCallChecks.check(flat)
+        if (activities.isEmpty() && paramNodes.isEmpty() && strayRoleNodes.isEmpty()) return callFindings
         val buckets = linkedMapOf<String, MutableList<UmlReferenceFinding>>()
 
         fun add(
@@ -129,7 +130,7 @@ object ActivityParameterChecks {
             }
         }
         return buckets.entries.flatMap { UmlReferenceChecks.capped(findings = it.value, code = it.key) } +
-            ActivityOwnershipChecks.check(flat)
+            ActivityOwnershipChecks.check(flat) + callFindings
     }
 }
 

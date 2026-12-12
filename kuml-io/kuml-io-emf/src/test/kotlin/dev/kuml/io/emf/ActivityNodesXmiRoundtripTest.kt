@@ -87,7 +87,10 @@ class ActivityNodesXmiRoundtripTest :
         )
 
         test("all nine node kinds round-trip with id, name and kind") {
-            val all = UmlActivityNodeKind.entries.filter { it != UmlActivityNodeKind.ACTIVITY_PARAMETER }
+            val all =
+                UmlActivityNodeKind.entries.filter {
+                    it != UmlActivityNodeKind.ACTIVITY_PARAMETER && it != UmlActivityNodeKind.CALL_BEHAVIOR
+                }
             val r = roundTrip(modelOf(activity, *all.map { node("n-${it.name}", it) }.toTypedArray()))
             r.nodes.map { Triple(it.id, it.name, it.kind) } shouldBe all.map { Triple("n-${it.name}", "n-${it.name}", it) }
             for (t in listOf(
@@ -308,5 +311,78 @@ class ActivityNodesXmiRoundtripTest :
                 .single()
                 .guard!!
                 .length shouldBe 200
+        }
+
+        // ── UML-0083: call behavior action ──────────────────────────────────────
+
+        fun call(
+            id: String,
+            calls: String?,
+            owner: String? = null,
+        ) = UmlActivityNode(id = id, name = id, kind = UmlActivityNodeKind.CALL_BEHAVIOR, calledActivityId = calls, ownerActivityId = owner)
+
+        test("a call behavior action exports as CallBehaviorAction with behavior and imports with the called ID") {
+            val callee = UmlActivity(id = "callee", name = "Callee")
+            val caller = UmlActivity(id = "caller", name = "Caller")
+            // The call comes before the called activity in the element order: the behavior is set in a second pass.
+            val r =
+                roundTrip(
+                    modelOf(
+                        caller,
+                        callee,
+                        call("c", "callee", owner = "caller"),
+                        node("n", UmlActivityNodeKind.ACTION, emptyList()).copy(ownerActivityId = "callee"),
+                    ),
+                )
+            r.xmi shouldContain "uml:CallBehaviorAction"
+            r.xmi shouldContain "behavior=\"callee\""
+            val back = r.nodes.single { it.kind == UmlActivityNodeKind.CALL_BEHAVIOR }
+            back.calledActivityId shouldBe "callee"
+            back.name shouldBe "c"
+            r.back.elements
+                .filterIsInstance<UmlActivity>()
+                .map { it.id } shouldBe listOf("caller", "callee")
+            r.warnings.none { it.contains("Call behavior") } shouldBe true
+        }
+
+        test("a call to an activity listed before it, and a recursive call, round-trip") {
+            val a = UmlActivity(id = "a", name = "A")
+            val b = UmlActivity(id = "b", name = "B")
+            val r =
+                roundTrip(modelOf(a, b, call("c1", "b", owner = "a"), call("c2", "b", owner = "b"), call("c3", "a", owner = "a")))
+            r.nodes.associate { it.id to it.calledActivityId } shouldBe mapOf("c1" to "b", "c2" to "b", "c3" to "a")
+        }
+
+        test("a call behavior action naming no exported activity warns and imports as action") {
+            val r = roundTrip(modelOf(activity, call("c", "gone")))
+            r.warnings.any { it.contains("names no exported activity") } shouldBe true
+            r.nodes.single().kind shouldBe UmlActivityNodeKind.ACTION
+            roundTrip(modelOf(activity, call("c2", null))).warnings.any { it.contains("names no activity") } shouldBe true
+        }
+
+        test("import: a call behavior action without behavior, and one that calls a state machine, become actions") {
+            val back =
+                importText(
+                    "$head<packagedElement xsi:type=\"uml:StateMachine\" xmi:id=\"sm\" name=\"SM\"/>" +
+                        "<packagedElement xsi:type=\"uml:Activity\" xmi:id=\"act\" name=\"A\">" +
+                        "<ownedNode xsi:type=\"uml:CallBehaviorAction\" xmi:id=\"c1\" name=\"NoBehavior\"/>" +
+                        "<ownedNode xsi:type=\"uml:CallBehaviorAction\" xmi:id=\"c2\" name=\"ToMachine\" behavior=\"sm\"/>" +
+                        "<ownedNode xsi:type=\"uml:CallBehaviorAction\" xmi:id=\"c3\" name=\"ToActivity\" behavior=\"act\"/>" +
+                        "</packagedElement></uml:Model>",
+                )
+            val nodes = back.elements.filterIsInstance<UmlActivityNode>().associateBy { it.name }
+            nodes.getValue("NoBehavior").kind shouldBe UmlActivityNodeKind.ACTION
+            nodes.getValue("ToMachine").kind shouldBe UmlActivityNodeKind.ACTION
+            nodes.getValue("ToActivity").kind shouldBe UmlActivityNodeKind.CALL_BEHAVIOR
+            nodes.getValue("ToActivity").calledActivityId shouldBe "act"
+        }
+
+        test("import: a hostile, very long node name and ID are shortened and do not fail") {
+            val big = "x".repeat(20000)
+            val back =
+                foreign("<ownedNode xsi:type=\"uml:CallBehaviorAction\" xmi:id=\"$big\" name=\"$big\" behavior=\"act\"/>")
+            val n = back.elements.filterIsInstance<UmlActivityNode>().single()
+            (n.name.length <= 1000) shouldBe true
+            n.kind shouldBe UmlActivityNodeKind.CALL_BEHAVIOR
         }
     })
