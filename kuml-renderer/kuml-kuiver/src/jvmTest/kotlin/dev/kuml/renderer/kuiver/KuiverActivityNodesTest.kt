@@ -59,6 +59,16 @@ class KuiverActivityNodesTest {
     }
 
     @Test
+    fun `partitions and weight do not change how a node is drawn or described (UML-0082, UML-0091)`() {
+        val plain = node(kind = UmlActivityNodeKind.ACTION)
+        val member = plain.copy(partitionIds = listOf("A.Lane"))
+        KuiverActivityNodes.description(node = member) shouldBe KuiverActivityNodes.description(node = plain)
+        KuiverActivityNodes.isFallback(element = member) shouldBe false
+        KuiverActivityNodes.isFallback(element = UmlActivityEdge(id = "e", sourceId = "a", targetId = "b", weight = "3")) shouldBe
+            KuiverActivityNodes.isFallback(element = UmlActivityEdge(id = "e", sourceId = "a", targetId = "b"))
+    }
+
+    @Test
     fun `every activity kind but the parameter is no longer a fallback`() {
         for (kind in UmlActivityNodeKind.entries) {
             KuiverActivityNodes.isFallback(element = node(kind = kind)) shouldBe (kind == UmlActivityNodeKind.ACTIVITY_PARAMETER)

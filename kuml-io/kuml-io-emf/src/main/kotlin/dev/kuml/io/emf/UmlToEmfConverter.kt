@@ -1034,6 +1034,7 @@ public class UmlToEmfConverter {
                     emfPins = emfPins,
                     pinOwners = pinOwners,
                 )
+                convertActivityPartitions(activity = activity, members = ownNodes, emfActivity = emfActivity, emfNodes = emfNodes)
             }
         }
         for ((emfCall, calledId) in pendingCalls) {
@@ -1046,6 +1047,52 @@ public class UmlToEmfConverter {
                 )
             } else {
                 emfCall.behavior = target
+            }
+        }
+    }
+
+    /**
+     * UML-0082: the partitions of [activity] and their node membership. The partition owns the membership in UML
+     * (`ActivityPartition.node`), so it is set here, after the nodes exist. A partition ID that names no partition of this
+     * activity is left out with a warning.
+     */
+    private fun convertActivityPartitions(
+        activity: dev.kuml.uml.UmlActivity,
+        members: List<dev.kuml.uml.UmlActivityNode>,
+        emfActivity: org.eclipse.uml2.uml.Activity,
+        emfNodes: Map<String, org.eclipse.uml2.uml.ActivityNode>,
+    ) {
+        val limit = dev.kuml.uml.UmlActivity.MAX_PARTITIONS
+        if (activity.partitions.size >
+            limit
+        ) {
+            warn("${activity.partitions.size - limit} activity partition(s) beyond the limit of $limit were left out")
+        }
+        val emfPartitions = mutableMapOf<String, org.eclipse.uml2.uml.ActivityPartition>()
+        for (partition in activity.partitions.take(limit)) {
+            if (partition.id in emfPartitions) {
+                warn("Activity partition '${partition.id.take(MAX_WARN_ID)}' repeats an id and was left out")
+                continue
+            }
+            val emfPartition = emfActivity.createPartition(partition.name.take(dev.kuml.uml.UmlActivityPartition.MAX_NAME_CHARS))
+            exportedIds[emfPartition] = partition.id
+            emfPartitions[partition.id] = emfPartition
+        }
+        var warned = 0
+        for (node in members) {
+            val emfNode = emfNodes[node.id] ?: continue
+            for (pid in node.partitionIds.take(dev.kuml.uml.UmlActivityNode.MAX_PARTITIONS_PER_NODE).distinct()) {
+                val emfPartition = emfPartitions[pid]
+                if (emfPartition == null) {
+                    if (warned++ < MAX_WARN_NODES) {
+                        warn(
+                            "Activity node '${node.id.take(MAX_WARN_ID)}' names partition '${pid.take(MAX_WARN_ID)}' " +
+                                "of no exported partition; membership left out",
+                        )
+                    }
+                } else {
+                    emfPartition.nodes.add(emfNode)
+                }
             }
         }
     }
@@ -1217,6 +1264,21 @@ public class UmlToEmfConverter {
                 val expression =
                     emfEdge.createGuard(null, null, UMLPackage.Literals.OPAQUE_EXPRESSION) as org.eclipse.uml2.uml.OpaqueExpression
                 expression.bodies.add(guard)
+            }
+            edge.weight?.let { weight ->
+                if (dev.kuml.uml.UmlActivityEdge
+                        .isValidWeight(weight)
+                ) {
+                    if (weight == dev.kuml.uml.UmlActivityEdge.WEIGHT_ALL) {
+                        val v = emfEdge.createWeight(null, null, UMLPackage.Literals.LITERAL_UNLIMITED_NATURAL)
+                        (v as org.eclipse.uml2.uml.LiteralUnlimitedNatural).value = -1
+                    } else {
+                        val v = emfEdge.createWeight(null, null, UMLPackage.Literals.LITERAL_INTEGER)
+                        (v as org.eclipse.uml2.uml.LiteralInteger).value = weight.toInt()
+                    }
+                } else {
+                    warn("Activity edge '${edge.id.take(MAX_WARN_ID)}' has an invalid weight; weight left out")
+                }
             }
             exportedIds[emfEdge] = edge.id
         }

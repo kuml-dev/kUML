@@ -14,6 +14,7 @@ import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlActivityPartition
 import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommentLink
 import dev.kuml.uml.UmlElement
@@ -175,7 +176,14 @@ public class ActivityDiagramBuilder(
         takenIds += id
         val scope = ActivityScope(owner = this, activityId = id)
         scope.block()
-        val activity = UmlActivity(id = id, name = name, parameters = scope.parameters.toList(), ownerActivityId = parentActivityId)
+        val activity =
+            UmlActivity(
+                id = id,
+                name = name,
+                parameters = scope.parameters.toList(),
+                ownerActivityId = parentActivityId,
+                partitions = scope.partitions.toList(),
+            )
         elements.add(insertAt, activity)
         return activity
     }
@@ -186,6 +194,11 @@ public class ActivityDiagramBuilder(
      * does not check the names; validation reports unknown pins (`KUML-UML-E037`) and wrong directions (`E038`).
      * Object flow is not set automatically, except at a parameter node (UML-0076), where it is always set. A pin name
      * at a parameter node is not refused here; validation reports it (`E037`).
+     *
+     * [weight] (UML-0082) is the edge weight, a positive integer up to [UmlActivityEdge.MAX_WEIGHT]; [weightAll] = `true`
+     * sets the weight `*` (all tokens). The edge ID does not depend on the weight.
+     *
+     * @throws IllegalArgumentException if [weight] is outside `1..1000000` or both [weight] and [weightAll] are set.
      */
     public fun edge(
         from: UmlActivityNode,
@@ -194,7 +207,13 @@ public class ActivityDiagramBuilder(
         objectFlow: Boolean = false,
         fromPin: String? = null,
         toPin: String? = null,
+        weight: Int? = null,
+        weightAll: Boolean = false,
     ): UmlActivityEdge {
+        require(!(weight != null && weightAll)) { "weight and weightAll are mutually exclusive." }
+        require(weight == null || weight in 1..UmlActivityEdge.MAX_WEIGHT) {
+            "weight must be between 1 and ${UmlActivityEdge.MAX_WEIGHT}."
+        }
         val sourcePinId = fromPin?.let { "${from.id}.$it" }
         val targetPinId = toPin?.let { "${to.id}.$it" }
         val id =
@@ -214,6 +233,7 @@ public class ActivityDiagramBuilder(
                         to.kind == UmlActivityNodeKind.ACTIVITY_PARAMETER,
                 sourcePinId = sourcePinId,
                 targetPinId = targetPinId,
+                weight = if (weightAll) UmlActivityEdge.WEIGHT_ALL else weight?.toString(),
             )
         addRelationship(e)
         return e
@@ -227,6 +247,7 @@ public class ActivityDiagramBuilder(
         ownerActivityId: String? = null,
         parameterRole: UmlParameterNodeRole? = null,
         calledActivityId: String? = null,
+        partitionIds: List<String> = emptyList(),
     ): UmlActivityNode {
         val idName = if (kind == UmlActivityNodeKind.CALL_BEHAVIOR && name.isBlank()) "call" else name
         val id = UmlIds.disambiguate(candidate = UmlIds.child(parentId = containerId, name = idName), taken = takenIds)
@@ -241,6 +262,7 @@ public class ActivityDiagramBuilder(
                 parameterRole = parameterRole,
                 ownerActivityId = ownerActivityId,
                 calledActivityId = calledActivityId,
+                partitionIds = partitionIds,
             )
         addNamedElement(n)
         return n
@@ -342,6 +364,34 @@ public class ActivityScope internal constructor(
     private val activityId: String,
 ) {
     internal val parameters = mutableListOf<UmlParameter>()
+    internal val partitions = mutableListOf<UmlActivityPartition>()
+    private var currentPartition: String? = null
+
+    /**
+     * Declares an activity partition (swimlane) named [name] (UML-0082); every node created in [block] is a member. The
+     * ID is `"<activityId>.<name>"`, disambiguated for equal names. Partitions are data in the activity; renderers do
+     * not draw them (UML-0091).
+     *
+     * @throws IllegalStateException if called inside another `partition` block (sub-partitions, UML-0090) or if the
+     *   activity already has [UmlActivity.MAX_PARTITIONS] partitions.
+     */
+    public fun partition(
+        name: String,
+        block: ActivityScope.() -> Unit,
+    ) {
+        check(currentPartition == null) { "nested partitions are not supported (UML-0090)" }
+        check(partitions.size < UmlActivity.MAX_PARTITIONS) {
+            "too many partitions: at most ${UmlActivity.MAX_PARTITIONS} per activity"
+        }
+        val id = UmlIds.disambiguate(candidate = "$activityId.$name", taken = partitions.mapTo(HashSet()) { it.id })
+        partitions += UmlActivityPartition(id = id, name = name)
+        currentPartition = id
+        try {
+            block()
+        } finally {
+            currentPartition = null
+        }
+    }
 
     public fun initial(name: String = "initial"): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.INITIAL)
 
@@ -417,6 +467,7 @@ public class ActivityScope internal constructor(
             pinScope = pinScope,
             ownerActivityId = activityId,
             calledActivityId = calledActivityId,
+            partitionIds = listOfNotNull(currentPartition),
         )
 
     /**

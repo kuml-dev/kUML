@@ -208,6 +208,13 @@ public object KumlCompletionItems {
                 group = Group.SYSML2,
             ),
             Item(
+                name = "partition",
+                insertText = "partition(\"\") { }",
+                tail = "(name) { nodes }",
+                description = "UML activity partition (swimlane) inside activity { }; edge(..., weight = n) sets the edge weight",
+                group = Group.UML,
+            ),
+            Item(
                 name = "callBehavior",
                 insertText = "callBehavior(\"\")",
                 tail = "(name, activity?)",

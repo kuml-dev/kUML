@@ -903,7 +903,7 @@ public class EmfToUmlConverter {
             logger.warn {
                 "Skipped $skippedNodes node(s) of activity '${activityId.take(
                     MAX_LOG_ID,
-                )}' of a kind that is not supported (UML-0082)"
+                )}' of a kind that is not supported (UML-0090)"
             }
         }
         val edges = mutableListOf<dev.kuml.uml.UmlActivityEdge>()
@@ -940,17 +940,114 @@ public class EmfToUmlConverter {
                     isObjectFlow = edge is org.eclipse.uml2.uml.ObjectFlow,
                     sourcePinId = source.second,
                     targetPinId = target.second,
+                    weight = importWeight(edge = edge, activityId = activityId),
                 )
         }
+        val partitions =
+            importPartitions(emf = emf, activityId = activityId, nodes = nodes, nodeIdByEmf = nodeIdByEmf, freshId = ::freshId)
         val activity =
             UmlActivity(
                 id = activityId,
                 name = (emf.name ?: "Unnamed").take(MAX_TYPE_NAME),
                 visibility = convertVisibility(emf),
                 parameters = parameters.map { it.second },
+                partitions = partitions,
             )
         assignInoutRoles(parameters = parameters.map { it.second }, nodes = nodes, edges = edges)
         return listOf<KumlElement>(activity) + nodes + edges
+    }
+
+    /**
+     * UML-0082: the partitions of [emf] (at most [UmlActivity.MAX_PARTITIONS]) and, written back into [nodes], the
+     * membership of every node that is one of the imported nodes of this activity. The partition owns the membership in
+     * XMI (`ActivityPartition.node`). Sub-partitions, `edge`, `represents` and dimension/external flags are not imported
+     * (UML-0090). A member that was not imported (for example a structured activity node) is dropped.
+     */
+    private fun importPartitions(
+        emf: org.eclipse.uml2.uml.Activity,
+        activityId: String,
+        nodes: MutableList<UmlActivityNode>,
+        nodeIdByEmf: IdentityHashMap<org.eclipse.uml2.uml.ActivityNode, String>,
+        freshId: (String) -> String,
+    ): List<dev.kuml.uml.UmlActivityPartition> {
+        val emfPartitions = emf.partitions.filterNot { it.eIsProxy() }
+        if (emfPartitions.size > UmlActivity.MAX_PARTITIONS) {
+            logger.warn {
+                "Activity '${activityId.take(MAX_LOG_ID)}' has more than ${UmlActivity.MAX_PARTITIONS} partitions; the rest were skipped"
+            }
+        }
+        val members = HashMap<String, MutableList<String>>()
+        var unresolved = 0
+        var unsupported = false
+        val result = mutableListOf<dev.kuml.uml.UmlActivityPartition>()
+        for (p in emfPartitions.take(UmlActivity.MAX_PARTITIONS)) {
+            val name = (p.name ?: "Partition").take(dev.kuml.uml.UmlActivityPartition.MAX_NAME_CHARS)
+            val id = freshId(explicitXmiId(p) ?: "$activityId.partition.$name")
+            result += dev.kuml.uml.UmlActivityPartition(id = id, name = name)
+            if (p.subpartitions.isNotEmpty() || p.edges.isNotEmpty() || p.represents != null || p.isDimension || p.isExternal) {
+                unsupported = true
+            }
+            for (member in p.nodes.filterNot { it.eIsProxy() }.take(UmlActivity.MAX_NODES)) {
+                val nodeId = nodeIdByEmf[member]
+                if (nodeId == null) {
+                    unresolved++
+                } else {
+                    members.getOrPut(nodeId) { mutableListOf() } += id
+                }
+            }
+        }
+        if (unsupported) {
+            logger.warn {
+                "Activity '${activityId.take(
+                    MAX_LOG_ID,
+                )}' has partition features that are not imported (sub-partitions, edges, represents, dimension; UML-0090)"
+            }
+        }
+        if (unresolved > 0) {
+            logger.warn {
+                "$unresolved partition member(s) of activity '${activityId.take(MAX_LOG_ID)}' are not imported nodes and were dropped"
+            }
+        }
+        if (members.isNotEmpty()) {
+            for (i in nodes.indices) {
+                val ids = members[nodes[i].id] ?: continue
+                nodes[i] = nodes[i].copy(partitionIds = ids.distinct().take(UmlActivityNode.MAX_PARTITIONS_PER_NODE))
+            }
+        }
+        return result
+    }
+
+    /**
+     * UML-0082: the weight of [edge] as text (`*` or a positive integer up to [dev.kuml.uml.UmlActivityEdge.MAX_WEIGHT]),
+     * or `null` if the edge has none or the value is outside that grammar (then a warning, no raw text).
+     */
+    private fun importWeight(
+        edge: org.eclipse.uml2.uml.ActivityEdge,
+        activityId: String,
+    ): String? {
+        val spec = edge.weight?.takeIf { !it.eIsProxy() } ?: return null
+        val text =
+            when (spec) {
+                is org.eclipse.uml2.uml.LiteralUnlimitedNatural ->
+                    if (spec.value <
+                        0
+                    ) {
+                        dev.kuml.uml.UmlActivityEdge.WEIGHT_ALL
+                    } else {
+                        spec.value.toString()
+                    }
+                is org.eclipse.uml2.uml.LiteralInteger -> spec.value.toString()
+                is org.eclipse.uml2.uml.OpaqueExpression -> spec.bodies.firstOrNull()?.trim()
+                else -> null
+            }
+        if (text != null &&
+            dev.kuml.uml.UmlActivityEdge
+                .isValidWeight(text)
+        ) {
+            return text
+        }
+        logger.warn { "Ignoring an edge weight of activity '${activityId.take(MAX_LOG_ID)}' that is not '*' or a positive integer" }
+        return null
     }
 
     /**

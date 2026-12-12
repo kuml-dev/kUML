@@ -1639,6 +1639,46 @@ Limits: the pins are not derived from the parameters of the called activity, and
 or names. Pins of a plain action are still not drawn in LaTeX (only those of a call behavior action are). The Kuiver drawing
 has no automated UI test.
 
+=== Partitions and edge weight (UML-0082)
+
+An activity can have partitions (swimlanes). Nodes created inside a `partition { }` block belong to it. An edge can have a
+weight.
+
+[source,kuml]
+----
+activityDiagram(name = "Order") {
+    lateinit var place: dev.kuml.uml.UmlActivityNode
+    lateinit var check: dev.kuml.uml.UmlActivityNode
+    activity(name = "Order") {
+        partition("Customer") { place = action("Place order") }
+        partition("Shop") { check = action("Check order") }
+    }
+    edge(from = place, to = check, weight = 3)
+}
+----
+
+The partition ID is `<activityId>.<name>`; a node may be in no partition. `weight` is a positive integer up to 1,000,000;
+`weightAll = true` gives the weight `*` (all tokens). The DSL refuses other values; a hand-built model is checked by
+validation:
+
+* `KUML-UML-E051` (error): a node names a partition that does not exist or belongs to another activity, two partitions have
+  the same ID, an activity has more than 32 partitions, or a node is in more than 8 partitions or names one twice.
+* `KUML-UML-E052` (error): the weight is neither `*` nor a positive integer up to 1,000,000.
+* `KUML-UML-W026` (warning): an activity has partitions, but a node is in none, or a partition holds no node. Parameter nodes are
+  not reported.
+
+[cols="1,3"]
+|===
+| Output | Partitions and weight
+
+| SVG, LaTeX, Kuiver | Not drawn (UML-0091). The output is identical with and without partitions and weight.
+| XMI | `uml:ActivityPartition` with the member nodes, and `weight` as `LiteralInteger` (`LiteralUnlimitedNatural` with -1 for `*`). Import reads both back. Sub-partitions, partition edges, `represents` and dimension flags are not imported (UML-0090); members that were not imported are dropped, with a warning
+| Script renderer | A comment per partition and per weight (`// UML-0091: ...`); the script does not write them
+|===
+
+Limits: nested partitions (sub-partitions), regions, structured activity nodes and expansion regions are not in the metamodel
+(UML-0090). Partitions belong to an `activity { }` frame; a diagram without one cannot hold partitions.
+
 
 == Communication diagrams
 

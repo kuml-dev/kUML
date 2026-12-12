@@ -42,6 +42,8 @@ import dev.kuml.uml.multiplicityLabel
  */
 internal object UmlActivityScriptRenderer {
     private const val OMITTED_COMMENT_CAP = 64
+    private const val OMITTED_WEIGHT_CHARS = 20
+    private const val OMITTED_NAME_CHARS = 80
 
     fun render(model: UmlActivityModel): String = if (model.activities.isEmpty()) renderLegacy(model) else renderWithActivities(model)
 
@@ -86,6 +88,7 @@ internal object UmlActivityScriptRenderer {
             val guardPart = edge.guard?.let { g -> """, guard = "${escapeString(g)}"""" } ?: ""
             val fromPinPart = pinArgument(parameter = "fromPin", pinId = edge.sourcePinId, node = nodeById[edge.sourceId])
             val toPinPart = pinArgument(parameter = "toPin", pinId = edge.targetPinId, node = nodeById[edge.targetId])
+            edge.weight?.let { w -> sb.appendLine("    // UML-0091: weight ${commentText(w.take(OMITTED_WEIGHT_CHARS))} omitted") }
             sb.appendLine("    edge(from = $fromVal, to = $toVal$guardPart$fromPinPart$toPinPart)")
         }
     }
@@ -269,6 +272,13 @@ internal object UmlActivityScriptRenderer {
                 body.appendLine(
                     "$inner// UML-0081: ${activity.parameters.size - UmlActivity.MAX_PARAMETERS} further parameter(s) of " +
                         "${commentText(activity.name)} omitted (more than ${UmlActivity.MAX_PARAMETERS})",
+                )
+            }
+            // UML-0091: the script cannot carry partitions; say so instead of dropping them silently.
+            for (partition in activity.partitions.take(UmlActivity.MAX_PARTITIONS)) {
+                val members = model.nodes.count { partition.id in it.partitionIds }
+                body.appendLine(
+                    "$inner// UML-0091: partition '${commentText(partition.name.take(OMITTED_NAME_CHARS))}' omitted ($members node(s))",
                 )
             }
             for (node in plan.ownedNodes[activity.id].orEmpty()) {

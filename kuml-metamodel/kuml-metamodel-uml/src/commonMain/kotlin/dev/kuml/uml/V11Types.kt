@@ -126,7 +126,9 @@ public enum class UmlActivityNodeKind {
  * (UML-0083) shows the rake symbol; the activity script renderer
  * writes them as `activity { … }` blocks. The BPMN export writes a top-level frame as
  * a process and turns the parameters into data inputs and outputs of its `ioSpecification` (UML-0088). XMI carries the activity with its nodes, pins
- * and edges (UML-0080); partitions, regions and nesting are not in the metamodel (UML-0082). The SVG renderer draws at most
+ * and edges (UML-0080). Partitions ([partitions], UML-0082) and the edge `weight` are in the metamodel and in XMI; regions,
+ * structured activity nodes, expansion regions and sub-partitions are not (UML-0090). The SVG, LaTeX and Kuiver renderers
+ * draw neither partitions nor `weight` (UML-0091). The SVG renderer draws at most
  * [MAX_PARAMETERS] parameters; further ones are ignored silently.
  */
 @Serializable
@@ -140,9 +142,17 @@ data class UmlActivity(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val parameters: List<UmlParameter> = emptyList(),
     /** ID of the activity this activity is nested in (UML-0077); `null` for a top-level activity. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val ownerActivityId: String? = null,
+    /**
+     * Activity partitions (swimlanes) of this activity (UML-0082). Membership lives at the node, see
+     * [UmlActivityNode.partitionIds]. At most [MAX_PARTITIONS]; a flat list, no sub-partitions (UML-0090).
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val partitions: List<UmlActivityPartition> = emptyList(),
 ) : UmlNamedElement,
     Stereotypable {
     companion object {
+        /** Upper bound of partitions per activity that validation, XMI export and import honour (UML-0082, DoS cap). */
+        const val MAX_PARTITIONS: Int = 32
+
         /** Upper bound of activities per diagram that validation accepts (UML-0077, DoS cap). */
         const val MAX_PER_DIAGRAM: Int = 64
 
@@ -194,8 +204,34 @@ data class UmlActivityNode(
      * [name] shows the name of the called activity, see [displayName]. `null` for every other node kind.
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val calledActivityId: String? = null,
+    /**
+     * IDs of the [UmlActivityPartition]s of the owning activity that contain this node (UML-0082). A node may be in
+     * several partitions (UML `node.inPartition` is 0..*). At most [MAX_PARTITIONS_PER_NODE], no duplicates.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val partitionIds: List<String> = emptyList(),
 ) : UmlNamedElement,
-    Stereotypable
+    Stereotypable {
+    companion object {
+        /** Upper bound of partition memberships of one node (UML-0082, DoS cap). */
+        const val MAX_PARTITIONS_PER_NODE: Int = 8
+    }
+}
+
+/**
+ * An activity partition (swimlane) of a [UmlActivity] (UML-0082). Embedded in the activity, not a diagram element, so
+ * no renderer, layout or mapper sees it. The ID follows `<activityId>.<name>` from the DSL. No sub-partitions,
+ * `represents` or dimensions (UML-0090); not drawn (UML-0091).
+ */
+@Serializable
+data class UmlActivityPartition(
+    val id: String,
+    val name: String,
+) {
+    companion object {
+        /** Upper bound of the name length that import honours (DoS cap). */
+        const val MAX_NAME_CHARS: Int = 80
+    }
+}
 
 /**
  * The name to show for this node (UML-0083): for a call behavior action with a blank [UmlActivityNode.name] the name of
@@ -319,6 +355,8 @@ fun UmlParameter.displayLabel(): String = shortenActivityLabel(s = activityLabel
  *   `null` = the edge starts at the node border.
  * @property targetPinId Full [UmlPin.id] of the input pin of the target action where the edge ends (UML-0075);
  *   `null` = the edge ends at the node border.
+ * @property weight Edge weight (UML-0082): a positive integer up to [MAX_WEIGHT] as text, or `*` (all tokens,
+ *   `LiteralUnlimitedNatural`); `null` = default weight 1. Text because of `*`. Validated by `KUML-UML-E052`.
  */
 @Serializable
 data class UmlActivityEdge(
@@ -330,7 +368,28 @@ data class UmlActivityEdge(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val sourcePinId: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val targetPinId: String? = null,
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
-) : UmlRelationship
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val weight: String? = null,
+) : UmlRelationship {
+    companion object {
+        /** Upper bound of the weight text length (UML-0082, DoS cap). */
+        const val MAX_WEIGHT_CHARS: Int = 8
+
+        /** Largest accepted numeric weight. */
+        const val MAX_WEIGHT: Int = 1_000_000
+
+        /** Weight text for "all tokens" (UML `*`). */
+        const val WEIGHT_ALL: String = "*"
+
+        /** `true` if [text] is `*` or a plain positive integer up to [MAX_WEIGHT] (digits only, no sign or spaces). */
+        fun isValidWeight(text: String): Boolean {
+            if (text == WEIGHT_ALL) return true
+            if (text.isEmpty() || text.length > MAX_WEIGHT_CHARS) return false
+            if (!text.all { it in '0'..'9' }) return false
+            val v = text.toIntOrNull() ?: return false
+            return v in 1..MAX_WEIGHT
+        }
+    }
+}
 
 // ── Timing ───────────────────────────────────────────────────────────────────
 
