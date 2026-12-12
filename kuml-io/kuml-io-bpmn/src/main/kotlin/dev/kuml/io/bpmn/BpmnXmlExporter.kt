@@ -9,11 +9,13 @@ import dev.kuml.bpmn.model.BpmnDataStore
 import dev.kuml.bpmn.model.BpmnEvent
 import dev.kuml.bpmn.model.BpmnFlowNode
 import dev.kuml.bpmn.model.BpmnGateway
+import dev.kuml.bpmn.model.BpmnInputOutputSpecification
 import dev.kuml.bpmn.model.BpmnModel
 import dev.kuml.bpmn.model.BpmnProcess
 import dev.kuml.bpmn.model.BpmnSubProcess
 import dev.kuml.bpmn.model.BpmnTask
 import dev.kuml.bpmn.model.BpmnTextAnnotation
+import dev.kuml.bpmn.model.DataAssociation
 import dev.kuml.bpmn.model.EventBehaviour
 import dev.kuml.bpmn.model.EventDefinition
 import dev.kuml.bpmn.model.EventPosition
@@ -79,10 +81,28 @@ public class BpmnXmlExporter {
         }
         sb.appendLine(">")
 
-        process.flowNodes.forEach { node -> appendFlowNode(node = node, sb = sb, indent = "    ") }
+        process.ioSpecification?.let { appendProcessIoSpecification(ownerId = process.id, io = it, sb = sb) }
+        // UML-0088: associations at a top-level task / call activity go into the task (BPMN standard form).
+        val taskIds =
+            process.flowNodes
+                .filter { it is BpmnTask || it is BpmnCallActivity }
+                .map { it.id }
+                .toSet()
+        val inputByTask = mutableMapOf<String, MutableList<DataAssociation>>()
+        val outputByTask = mutableMapOf<String, MutableList<DataAssociation>>()
+        val processLevel = mutableListOf<DataAssociation>()
+        process.dataAssociations.forEach { da ->
+            when {
+                da.targetRef in taskIds -> inputByTask.getOrPut(da.targetRef) { mutableListOf() } += da
+                da.sourceRef in taskIds -> outputByTask.getOrPut(da.sourceRef) { mutableListOf() } += da
+                else -> processLevel += da
+            }
+        }
+        val taskIo = TaskIo(inputs = inputByTask, outputs = outputByTask)
+        process.flowNodes.forEach { node -> appendFlowNode(node = node, sb = sb, indent = "    ", taskIo = taskIo) }
         process.sequenceFlows.forEach { flow -> appendSequenceFlow(flow = flow, sb = sb, indent = "    ") }
         process.dataObjects.forEach { obj -> appendDataObject(obj = obj, sb = sb, indent = "    ") }
-        process.dataAssociations.forEach { da ->
+        processLevel.forEach { da ->
             sb.append("""    <dataAssociation id=""")
             sb.append(xmlAttr(da.id))
             da.name?.let {
@@ -101,17 +121,113 @@ public class BpmnXmlExporter {
         sb.appendLine("  </process>")
     }
 
+    private class TaskIo(
+        val inputs: Map<String, List<DataAssociation>>,
+        val outputs: Map<String, List<DataAssociation>>,
+    )
+
+    private fun appendProcessIoSpecification(
+        ownerId: String,
+        io: BpmnInputOutputSpecification,
+        sb: StringBuilder,
+    ) {
+        sb.append("    <ioSpecification id=")
+        sb.appendLine(xmlAttr("${ownerId}_io") + ">")
+        io.dataInputs.forEach {
+            sb.append("      <dataInput id=")
+            sb.append(xmlAttr(it.id))
+            it.name?.let { n -> sb.append(" name=" + xmlAttr(n)) }
+            if (it.collection) sb.append(" isCollection=\"true\"")
+            sb.appendLine("/>")
+        }
+        io.dataOutputs.forEach {
+            sb.append("      <dataOutput id=")
+            sb.append(xmlAttr(it.id))
+            it.name?.let { n -> sb.append(" name=" + xmlAttr(n)) }
+            if (it.collection) sb.append(" isCollection=\"true\"")
+            sb.appendLine("/>")
+        }
+        appendIoSets(inputRefs = io.dataInputs.map { it.id }, outputRefs = io.dataOutputs.map { it.id }, sb = sb, indent = "      ")
+        sb.appendLine("    </ioSpecification>")
+    }
+
+    private fun appendIoSets(
+        inputRefs: List<String>,
+        outputRefs: List<String>,
+        sb: StringBuilder,
+        indent: String,
+    ) {
+        if (inputRefs.isEmpty()) {
+            sb.appendLine("$indent<inputSet/>")
+        } else {
+            sb.appendLine("$indent<inputSet>")
+            inputRefs.forEach { sb.appendLine("$indent  <dataInputRefs>" + xmlText(it) + "</dataInputRefs>") }
+            sb.appendLine("$indent</inputSet>")
+        }
+        if (outputRefs.isEmpty()) {
+            sb.appendLine("$indent<outputSet/>")
+        } else {
+            sb.appendLine("$indent<outputSet>")
+            outputRefs.forEach { sb.appendLine("$indent  <dataOutputRefs>" + xmlText(it) + "</dataOutputRefs>") }
+            sb.appendLine("$indent</outputSet>")
+        }
+    }
+
+    /**
+     * Writes the children of a task / call activity (local ioSpecification plus the
+     * dataInputAssociation / dataOutputAssociation elements) and the closing tag.
+     * Returns `false` (and writes nothing) when the element has no associations.
+     */
+    private fun appendTaskIoChildren(
+        tag: String,
+        nodeId: String,
+        sb: StringBuilder,
+        indent: String,
+        taskIo: TaskIo,
+    ): Boolean {
+        val ins = taskIo.inputs[nodeId].orEmpty()
+        val outs = taskIo.outputs[nodeId].orEmpty()
+        if (ins.isEmpty() && outs.isEmpty()) return false
+        val c = "$indent  "
+        sb.appendLine(">")
+        sb.appendLine("$c<ioSpecification id=" + xmlAttr("${nodeId}_io") + ">")
+        ins.forEach { sb.appendLine("$c  <dataInput id=" + xmlAttr(it.id + "_in") + "/>") }
+        outs.forEach { sb.appendLine("$c  <dataOutput id=" + xmlAttr(it.id + "_out") + "/>") }
+        appendIoSets(
+            inputRefs = ins.map { it.id + "_in" },
+            outputRefs = outs.map { it.id + "_out" },
+            sb = sb,
+            indent = "$c  ",
+        )
+        sb.appendLine("$c</ioSpecification>")
+        ins.forEach {
+            sb.appendLine("$c<dataInputAssociation id=" + xmlAttr(it.id) + ">")
+            sb.appendLine("$c  <sourceRef>" + xmlText(it.sourceRef) + "</sourceRef>")
+            sb.appendLine("$c  <targetRef>" + xmlText(it.id + "_in") + "</targetRef>")
+            sb.appendLine("$c</dataInputAssociation>")
+        }
+        outs.forEach {
+            sb.appendLine("$c<dataOutputAssociation id=" + xmlAttr(it.id) + ">")
+            sb.appendLine("$c  <sourceRef>" + xmlText(it.id + "_out") + "</sourceRef>")
+            sb.appendLine("$c  <targetRef>" + xmlText(it.targetRef) + "</targetRef>")
+            sb.appendLine("$c</dataOutputAssociation>")
+        }
+        sb.appendLine("$indent</$tag>")
+        return true
+    }
+
     private fun appendFlowNode(
         node: BpmnFlowNode,
         sb: StringBuilder,
         indent: String,
+        taskIo: TaskIo = TaskIo(inputs = emptyMap(), outputs = emptyMap()),
     ) {
         when (node) {
             is BpmnEvent -> appendEvent(event = node, sb = sb, indent = indent)
             is BpmnGateway -> appendGateway(gw = node, sb = sb, indent = indent)
-            is BpmnTask -> appendTask(task = node, sb = sb, indent = indent)
+            is BpmnTask -> appendTask(task = node, sb = sb, indent = indent, taskIo = taskIo)
             is BpmnSubProcess -> appendSubProcess(sp = node, sb = sb, indent = indent)
-            is BpmnCallActivity -> appendCallActivity(ca = node, sb = sb, indent = indent)
+            is BpmnCallActivity -> appendCallActivity(ca = node, sb = sb, indent = indent, taskIo = taskIo)
         }
     }
 
@@ -201,6 +317,7 @@ public class BpmnXmlExporter {
         task: BpmnTask,
         sb: StringBuilder,
         indent: String,
+        taskIo: TaskIo,
     ) {
         val tag =
             when (task.taskType) {
@@ -219,7 +336,7 @@ public class BpmnXmlExporter {
             sb.append(" name=")
             sb.append(xmlAttr(it))
         }
-        sb.appendLine("/>")
+        if (!appendTaskIoChildren(tag = tag, nodeId = task.id, sb = sb, indent = indent, taskIo = taskIo)) sb.appendLine("/>")
     }
 
     private fun appendSubProcess(
@@ -246,6 +363,7 @@ public class BpmnXmlExporter {
         ca: BpmnCallActivity,
         sb: StringBuilder,
         indent: String,
+        taskIo: TaskIo,
     ) {
         sb.append("$indent<callActivity id=")
         sb.append(xmlAttr(ca.id))
@@ -257,7 +375,7 @@ public class BpmnXmlExporter {
             sb.append(" calledElement=")
             sb.append(xmlAttr(it))
         }
-        sb.appendLine("/>")
+        if (!appendTaskIoChildren(tag = "callActivity", nodeId = ca.id, sb = sb, indent = indent, taskIo = taskIo)) sb.appendLine("/>")
     }
 
     private fun appendSequenceFlow(

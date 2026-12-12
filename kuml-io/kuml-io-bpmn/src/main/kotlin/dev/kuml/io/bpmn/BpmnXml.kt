@@ -23,3 +23,6 @@ public object BpmnXml {
 
 /** Namespace of the kUML extension attributes (`kuml:kind` on a text annotation); declared only where used. */
 internal const val KUML_NS: String = "https://kuml.dev/schema/bpmn/1"
+
+/** Upper bound for dataInput/dataOutput and task data associations read per process (DoS guard). */
+internal const val MAX_IO_ENTRIES: Int = 1000

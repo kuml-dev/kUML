@@ -21,7 +21,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 
-/** UML-0081: activity parameters become BPMN data objects and data associations; frames are not exported. */
+/** UML-0081 / UML-0088: activity parameters become BPMN data inputs and outputs and data associations. */
 class UmlActivityParameterBpmnTest :
     FunSpec({
         fun param(
@@ -53,7 +53,7 @@ class UmlActivityParameterBpmnTest :
             id: String = "e_${from}_$to",
         ) = UmlActivityEdge(id = id, sourceId = from, targetId = to, isObjectFlow = true)
 
-        test("input parameter: one data object, one association data object to task, no task for the parameter, no sequence flow") {
+        test("input parameter: one data input, one association data input to task, no task for the parameter, no sequence flow") {
             val process =
                 UmlActivityToBpmnMapper.map(
                     diagram(
@@ -64,11 +64,20 @@ class UmlActivityParameterBpmnTest :
                     ),
                 )!!
             process.flowNodes.size shouldBe 1
-            process.dataObjects.map { it.name } shouldBe listOf("order")
-            process.dataObjects.single().collection shouldBe false
+            process.dataObjects shouldBe emptyList()
+            process.ioSpecification!!.dataInputs.map { it.name } shouldBe listOf("order")
+            process.ioSpecification!!
+                .dataInputs
+                .single()
+                .collection shouldBe false
+            process.ioSpecification!!.dataOutputs shouldBe emptyList()
             process.sequenceFlows shouldBe emptyList()
             val assoc = process.dataAssociations.single()
-            assoc.sourceRef shouldBe process.dataObjects.single().id
+            assoc.sourceRef shouldBe
+                process.ioSpecification!!
+                    .dataInputs
+                    .single()
+                    .id
             assoc.targetRef shouldBe process.flowNodes.single().id
             assoc.id shouldBe "${'$'}{D}_assoc_1".replace("${'$'}{D}", "D")
         }
@@ -85,10 +94,14 @@ class UmlActivityParameterBpmnTest :
                 )!!
             val assoc = process.dataAssociations.single()
             assoc.sourceRef shouldBe process.flowNodes.single().id
-            assoc.targetRef shouldBe process.dataObjects.single().id
+            assoc.targetRef shouldBe
+                process.ioSpecification!!
+                    .dataOutputs
+                    .single()
+                    .id
         }
 
-        test("split INOUT parameter: one data object and two associations") {
+        test("split INOUT parameter: one data input, one data output and two associations") {
             val process =
                 UmlActivityToBpmnMapper.map(
                     diagram(
@@ -100,13 +113,15 @@ class UmlActivityParameterBpmnTest :
                         flow("work", "pn_out"),
                     ),
                 )!!
-            process.dataObjects.size shouldBe 1
-            val dataId = process.dataObjects.single().id
+            val io = process.ioSpecification!!
+            io.dataInputs.map { it.name } shouldBe listOf("x")
+            io.dataOutputs.map { it.name } shouldBe listOf("x")
             val taskId = process.flowNodes.single().id
-            process.dataAssociations.map { it.sourceRef to it.targetRef } shouldBe listOf(dataId to taskId, taskId to dataId)
+            process.dataAssociations.map { it.sourceRef to it.targetRef } shouldBe
+                listOf(io.dataInputs.single().id to taskId, taskId to io.dataOutputs.single().id)
         }
 
-        test("multiplicity 0..* makes a collection data object, 0..1 does not") {
+        test("multiplicity 0..* makes a collection data input, 0..1 does not") {
             val process =
                 UmlActivityToBpmnMapper.map(
                     diagram(
@@ -123,7 +138,7 @@ class UmlActivityParameterBpmnTest :
                         paramNode("few"),
                     ),
                 )!!
-            process.dataObjects.associate { it.name to it.collection } shouldBe mapOf("many" to true, "few" to false)
+            process.ioSpecification!!.dataInputs.associate { it.name to it.collection } shouldBe mapOf("many" to true, "few" to false)
         }
 
         test("a flow from a parameter to a decision is dropped and noted in the process metadata and the script") {
@@ -174,7 +189,7 @@ class UmlActivityParameterBpmnTest :
                 BpmnTask(id = process.flowNodes.single().id, name = "Work", incoming = emptyList(), outgoing = emptyList())
         }
 
-        test("the script declares data objects and associations and the XML export contains them") {
+        test("the script declares data inputs, outputs and associations and the XML export contains them in standard form") {
             val process =
                 UmlActivityToBpmnMapper.map(
                     diagram(
@@ -195,14 +210,18 @@ class UmlActivityParameterBpmnTest :
                     ),
                 )!!
             val script = BpmnProcessScriptRenderer.render(process)
-            script shouldContain """val D_data_1 = dataObject(name = "order")"""
-            script shouldContain """val D_data_2 = dataObject(name = "list", collection = true)"""
-            script shouldContain "dataAssociation(from = D_data_1, to = D_task_3)"
-            script shouldContain "dataAssociation(from = D_task_3, to = D_data_2)"
+            script shouldContain """val D_in_1 = dataInput(name = "order")"""
+            script shouldContain """val D_out_2 = dataOutput(name = "list", collection = true)"""
+            script shouldContain "dataAssociation(from = D_in_1, to = D_task_3)"
+            script shouldContain "dataAssociation(from = D_task_3, to = D_out_2)"
             val xml = BpmnXmlExporter().export(BpmnModel(name = "M", processes = listOf(process)))
-            xml shouldContain "<dataObject id="
+            xml shouldContain "<ioSpecification id="
+            xml shouldContain "<dataInput id="
             xml shouldContain """isCollection="true""""
-            xml shouldContain "<dataAssociation id="
+            xml shouldContain "<dataInputAssociation id="
+            xml shouldContain "<dataOutputAssociation id="
+            xml shouldNotContain "<dataObject"
+            xml shouldNotContain "<dataAssociation"
             xml shouldNotContain "<subProcess"
         }
 

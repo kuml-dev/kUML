@@ -4,11 +4,14 @@ import dev.kuml.bpmn.model.BpmnAssociation
 import dev.kuml.bpmn.model.BpmnAssociationDirection
 import dev.kuml.bpmn.model.BpmnCallActivity
 import dev.kuml.bpmn.model.BpmnCollaboration
+import dev.kuml.bpmn.model.BpmnDataInput
 import dev.kuml.bpmn.model.BpmnDataObject
+import dev.kuml.bpmn.model.BpmnDataOutput
 import dev.kuml.bpmn.model.BpmnDataStore
 import dev.kuml.bpmn.model.BpmnEvent
 import dev.kuml.bpmn.model.BpmnFlowNode
 import dev.kuml.bpmn.model.BpmnGateway
+import dev.kuml.bpmn.model.BpmnInputOutputSpecification
 import dev.kuml.bpmn.model.BpmnLane
 import dev.kuml.bpmn.model.BpmnModel
 import dev.kuml.bpmn.model.BpmnParticipant
@@ -93,6 +96,7 @@ public class BpmnXmlImporter {
         val dataAssociations = mutableListOf<DataAssociation>()
         val annotations = mutableListOf<BpmnTextAnnotation>()
         val rawAssociations = mutableListOf<RawAssociation>()
+        var ioSpecification: BpmnInputOutputSpecification? = null
 
         el.childElements().forEach { child ->
             when (child.localName) {
@@ -106,10 +110,19 @@ public class BpmnXmlImporter {
 
                 "task", "userTask", "serviceTask", "sendTask", "receiveTask",
                 "manualTask", "scriptTask", "businessRuleTask",
-                -> flowNodes += parseTask(child)
+                -> {
+                    val task = parseTask(child)
+                    flowNodes += task
+                    collectTaskAssociations(taskEl = child, taskId = task.id, sink = dataAssociations)
+                }
 
                 "subProcess" -> flowNodes += parseSubProcess(child)
-                "callActivity" -> flowNodes += parseCallActivity(child)
+                "callActivity" -> {
+                    val ca = parseCallActivity(child)
+                    flowNodes += ca
+                    collectTaskAssociations(taskEl = child, taskId = ca.id, sink = dataAssociations)
+                }
+                "ioSpecification" -> ioSpecification = parseIoSpecification(child)
                 "sequenceFlow" -> sequenceFlows += parseSequenceFlow(child)
                 "dataObject" -> dataObjects += parseDataObject(child)
                 "dataInputAssociation", "dataOutputAssociation",
@@ -130,6 +143,7 @@ public class BpmnXmlImporter {
             dataAssociations = dataAssociations,
             textAnnotations = annotations,
             associations = normalizeAssociations(raw = rawAssociations, annotations = annotations),
+            ioSpecification = ioSpecification,
         )
     }
 
@@ -345,10 +359,85 @@ public class BpmnXmlImporter {
     private fun parseDataAssociation(el: Element): DataAssociation =
         DataAssociation(
             id = el.getAttribute("id").ifBlank { "da_1" },
-            sourceRef = el.getAttribute("sourceRef"),
-            targetRef = el.getAttribute("targetRef"),
+            sourceRef = refTexts(el = el, name = "sourceRef").firstOrNull().orEmpty(),
+            targetRef = refTexts(el = el, name = "targetRef").firstOrNull().orEmpty(),
             name = el.getAttribute("name").ifBlank { null },
         )
+
+    /** Reads a reference from the attribute form or the BPMN standard form (child elements). */
+    private fun refTexts(
+        el: Element,
+        name: String,
+    ): List<String> {
+        val attr = el.getAttribute(name)
+        if (attr.isNotBlank()) return listOf(attr)
+        return el
+            .childElements()
+            .filter { it.localName == name }
+            .map { it.textContent.trim() }
+            .filter { it.isNotEmpty() }
+    }
+
+    /**
+     * Reads the standard-form `dataInputAssociation` / `dataOutputAssociation` children of a
+     * task or call activity (UML-0088). The local dataInput/dataOutput of the task is dropped:
+     * the task itself becomes the endpoint of the association.
+     */
+    private fun collectTaskAssociations(
+        taskEl: Element,
+        taskId: String,
+        sink: MutableList<DataAssociation>,
+    ) {
+        taskEl.childElements().forEach { child ->
+            when (child.localName) {
+                "dataInputAssociation" -> {
+                    val id = child.getAttribute("id").ifBlank { "da_1" }
+                    refTexts(el = child, name = "sourceRef").forEachIndexed { n, src ->
+                        checkIoLimit(sink.size)
+                        sink += DataAssociation(id = if (n == 0) id else "${id}_${n + 1}", sourceRef = src, targetRef = taskId)
+                    }
+                }
+                "dataOutputAssociation" -> {
+                    val id = child.getAttribute("id").ifBlank { "da_1" }
+                    val target = refTexts(el = child, name = "targetRef").firstOrNull() ?: return@forEach
+                    checkIoLimit(sink.size)
+                    sink += DataAssociation(id = id, sourceRef = taskId, targetRef = target)
+                }
+            }
+        }
+    }
+
+    private fun checkIoLimit(size: Int) {
+        require(size < MAX_IO_ENTRIES) { "too many data associations (limit $MAX_IO_ENTRIES)" }
+    }
+
+    private fun parseIoSpecification(el: Element): BpmnInputOutputSpecification {
+        val inputs = mutableListOf<BpmnDataInput>()
+        val outputs = mutableListOf<BpmnDataOutput>()
+        el.childElements().forEach { c ->
+            when (c.localName) {
+                "dataInput" -> {
+                    require(inputs.size < MAX_IO_ENTRIES) { "too many dataInput elements (limit $MAX_IO_ENTRIES)" }
+                    inputs +=
+                        BpmnDataInput(
+                            id = c.getAttribute("id").ifBlank { "in_${inputs.size + 1}" },
+                            name = c.getAttribute("name").ifBlank { null },
+                            collection = c.getAttribute("isCollection") == "true",
+                        )
+                }
+                "dataOutput" -> {
+                    require(outputs.size < MAX_IO_ENTRIES) { "too many dataOutput elements (limit $MAX_IO_ENTRIES)" }
+                    outputs +=
+                        BpmnDataOutput(
+                            id = c.getAttribute("id").ifBlank { "out_${outputs.size + 1}" },
+                            name = c.getAttribute("name").ifBlank { null },
+                            collection = c.getAttribute("isCollection") == "true",
+                        )
+                }
+            }
+        }
+        return BpmnInputOutputSpecification(dataInputs = inputs, dataOutputs = outputs)
+    }
 
     private fun parseCollaboration(el: Element): BpmnCollaboration {
         val participants = mutableListOf<BpmnParticipant>()

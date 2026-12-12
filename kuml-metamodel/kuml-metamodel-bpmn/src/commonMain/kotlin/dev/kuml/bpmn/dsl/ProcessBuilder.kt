@@ -2,10 +2,13 @@ package dev.kuml.bpmn.dsl
 
 import dev.kuml.bpmn.model.BpmnAssociation
 import dev.kuml.bpmn.model.BpmnCallActivity
+import dev.kuml.bpmn.model.BpmnDataInput
 import dev.kuml.bpmn.model.BpmnDataObject
+import dev.kuml.bpmn.model.BpmnDataOutput
 import dev.kuml.bpmn.model.BpmnEvent
 import dev.kuml.bpmn.model.BpmnFlowNode
 import dev.kuml.bpmn.model.BpmnGateway
+import dev.kuml.bpmn.model.BpmnInputOutputSpecification
 import dev.kuml.bpmn.model.BpmnProcess
 import dev.kuml.bpmn.model.BpmnSubProcess
 import dev.kuml.bpmn.model.BpmnTask
@@ -42,6 +45,8 @@ class ProcessBuilder(
     private val sequenceFlows: MutableList<SequenceFlow> = mutableListOf()
     private val dataObjects: MutableList<BpmnDataObject> = mutableListOf()
     private val dataAssociations: MutableList<DataAssociation> = mutableListOf()
+    private val dataInputs: MutableList<BpmnDataInput> = mutableListOf()
+    private val dataOutputs: MutableList<BpmnDataOutput> = mutableListOf()
     private val constraints: MutableList<UmlConstraint> = mutableListOf()
     private val textAnnotations: MutableList<BpmnTextAnnotation> = mutableListOf()
     private val associations: MutableList<BpmnAssociation> = mutableListOf()
@@ -309,6 +314,34 @@ class ProcessBuilder(
     }
 
     /**
+     * Declare a data input of the process `ioSpecification` (UML-0088).
+     *
+     * @return The generated id; usable as source of [dataAssociation].
+     */
+    fun dataInput(
+        name: String? = null,
+        collection: Boolean = false,
+    ): String {
+        val dataId = nextDataId("in")
+        dataInputs += BpmnDataInput(id = dataId, name = name, collection = collection)
+        return dataId
+    }
+
+    /**
+     * Declare a data output of the process `ioSpecification` (UML-0088).
+     *
+     * @return The generated id; usable as target of [dataAssociation].
+     */
+    fun dataOutput(
+        name: String? = null,
+        collection: Boolean = false,
+    ): String {
+        val dataId = nextDataId("out")
+        dataOutputs += BpmnDataOutput(id = dataId, name = name, collection = collection)
+        return dataId
+    }
+
+    /**
      * Declare a data association between a source element and a target element.
      *
      * @param from ID of the source element.
@@ -434,8 +467,13 @@ class ProcessBuilder(
         return target
     }
 
-    internal fun build(): BpmnProcess =
-        BpmnProcess(
+    internal fun build(): BpmnProcess {
+        val ioIds = dataInputs.map { it.id } + dataOutputs.map { it.id }
+        val otherIds = (flowNodes.map { it.id } + dataObjects.map { it.id }).toSet()
+        require(ioIds.toSet().size == ioIds.size && ioIds.none { it in otherIds }) {
+            "dataInput/dataOutput id collides with another element id"
+        }
+        return BpmnProcess(
             id = id,
             name = name,
             flowNodes = flowNodes.toList(),
@@ -445,5 +483,12 @@ class ProcessBuilder(
             constraints = constraints.toList(),
             textAnnotations = textAnnotations.toList(),
             associations = associations.toList(),
+            ioSpecification =
+                if (dataInputs.isEmpty() && dataOutputs.isEmpty()) {
+                    null
+                } else {
+                    BpmnInputOutputSpecification(dataInputs = dataInputs.toList(), dataOutputs = dataOutputs.toList())
+                },
         )
+    }
 }

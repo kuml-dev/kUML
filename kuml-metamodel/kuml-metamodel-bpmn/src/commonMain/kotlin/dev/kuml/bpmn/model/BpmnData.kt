@@ -52,3 +52,45 @@ data class DataAssociation(
     override val name: String? = null,
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
 ) : BpmnElement
+
+/**
+ * A data input of a process `ioSpecification` (BPMN `dataInput`, UML-0088).
+ *
+ * @property id Stable element identifier.
+ * @property name Optional human-readable label.
+ * @property collection When `true`, the input is a collection.
+ * @property metadata Arbitrary additional metadata.
+ */
+@Serializable
+data class BpmnDataInput(
+    override val id: String,
+    override val name: String? = null,
+    val collection: Boolean = false,
+    override val metadata: Map<String, KumlMetaValue> = emptyMap(),
+) : BpmnElement
+
+/**
+ * A data output of a process `ioSpecification` (BPMN `dataOutput`, UML-0088).
+ *
+ * @property id Stable element identifier.
+ * @property name Optional human-readable label.
+ * @property collection When `true`, the output is a collection.
+ * @property metadata Arbitrary additional metadata.
+ */
+@Serializable
+data class BpmnDataOutput(
+    override val id: String,
+    override val name: String? = null,
+    val collection: Boolean = false,
+    override val metadata: Map<String, KumlMetaValue> = emptyMap(),
+) : BpmnElement
+
+/**
+ * The inputs and outputs of a process (BPMN `ioSpecification`). It has no id of its own;
+ * the XML id is derived from the owning process.
+ */
+@Serializable
+data class BpmnInputOutputSpecification(
+    val dataInputs: List<BpmnDataInput> = emptyList(),
+    val dataOutputs: List<BpmnDataOutput> = emptyList(),
+)

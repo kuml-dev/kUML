@@ -41,13 +41,13 @@ public class UmlActivityToBpmnTransformer : KumlTransformer<KumlDiagram, List<Ge
             )
         }
 
-        val process =
-            UmlActivityToBpmnMapper.map(source)
+        val model =
+            UmlActivityToBpmnMapper.mapModel(source)
                 ?: return TransformResult.Failure(
-                    listOf(TransformError(message = "Failed to map UML Activity diagram '${source.name}' to BpmnProcess")),
+                    listOf(TransformError(message = "Failed to map UML Activity diagram '${source.name}' to a BPMN model")),
                 )
 
-        val content = BpmnProcessScriptRenderer.render(process)
+        val content = BpmnProcessScriptRenderer.render(model)
 
         val diagramName =
             source.name
@@ -58,11 +58,13 @@ public class UmlActivityToBpmnTransformer : KumlTransformer<KumlDiagram, List<Ge
         val outputPath = "$diagramName-process.kuml.kts"
 
         var trace = TransformTrace()
-        for (node in process.flowNodes) {
-            trace = trace.plus(TraceabilityLink(sourceElementId = node.id, targetArtifactId = outputPath, ruleId = RULE_NODE))
-        }
-        for (flow in process.sequenceFlows) {
-            trace = trace.plus(TraceabilityLink(sourceElementId = flow.id, targetArtifactId = outputPath, ruleId = RULE_FLOW))
+        for (process in model.processes) {
+            for (node in process.flowNodes) {
+                trace = trace.plus(TraceabilityLink(sourceElementId = node.id, targetArtifactId = outputPath, ruleId = RULE_NODE))
+            }
+            for (flow in process.sequenceFlows) {
+                trace = trace.plus(TraceabilityLink(sourceElementId = flow.id, targetArtifactId = outputPath, ruleId = RULE_FLOW))
+            }
         }
 
         val file = GeneratedFile(relativePath = outputPath, content = content)

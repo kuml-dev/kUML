@@ -208,7 +208,15 @@ bpmnModel("Invoicing") {
 }
 ----
 
-`dataObject(name, collection)` is process-scoped; `dataStore(id, name, unlimited)` is a
+`dataObject(name, collection)` is process-scoped; `dataInput(name, collection)` and `dataOutput(name, collection)` declare the
+`ioSpecification` of the process (its inputs and outputs, UML-0088) and may be used as `from` / `to` of `dataAssociation`.
+The XML export writes a data association whose target (input) or source (output) is a task or call activity of the
+process in the BPMN standard form: a `dataInputAssociation` / `dataOutputAssociation` with `sourceRef` / `targetRef`
+child elements inside the task, together with a local `ioSpecification` of the task. Other associations stay a
+`<dataAssociation>` child of the process. The import reads both forms. The SVG renderer does not draw the
+`ioSpecification`.
+
+ `dataStore(id, name, unlimited)` is a
 model-level RootElement that can be referenced from multiple processes.
 
 == Collaboration — pools, lanes, message flows

@@ -1,9 +1,14 @@
 package dev.kuml.transform.bpmnuml
 
 import dev.kuml.bpmn.model.BpmnCallActivity
-import dev.kuml.bpmn.model.BpmnDataObject
+import dev.kuml.bpmn.model.BpmnCollaboration
+import dev.kuml.bpmn.model.BpmnDataInput
+import dev.kuml.bpmn.model.BpmnDataOutput
 import dev.kuml.bpmn.model.BpmnEvent
 import dev.kuml.bpmn.model.BpmnGateway
+import dev.kuml.bpmn.model.BpmnInputOutputSpecification
+import dev.kuml.bpmn.model.BpmnModel
+import dev.kuml.bpmn.model.BpmnParticipant
 import dev.kuml.bpmn.model.BpmnProcess
 import dev.kuml.bpmn.model.BpmnTask
 import dev.kuml.bpmn.model.DataAssociation
@@ -16,6 +21,8 @@ import dev.kuml.bpmn.model.SequenceFlow
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlMetaValue
+import dev.kuml.uml.ActivityFrames
+import dev.kuml.uml.ParameterDirection
 import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
@@ -37,11 +44,14 @@ import dev.kuml.uml.effectiveParameterRole
  * - [UmlActivityNodeKind.JOIN] → [BpmnGateway] (PARALLEL, CONVERGING)
  * - [UmlActivityNodeKind.OBJECT] → [BpmnTask] (best-effort; a data object cannot be the end of a sequence flow)
  * - [UmlActivityNodeKind.ACTIVITY_PARAMETER] → like OBJECT when the diagram has no [UmlActivity];
- *   otherwise (UML-0081) one [BpmnDataObject] per parameter plus a [DataAssociation] to each neighbouring action
- *   (input: data object → task, output: task → data object); a flow from a parameter to anything but an action is
- *   not exported and listed in the process metadata `"uml.droppedParameterFlows"`.
- * - The activity frames themselves are not exported: a nested frame has no sequence flow to its surroundings (a
- *   frame-to-frame flow is not allowed, E046), so a BPMN sub-process would start in parallel with its parent.
+ *   otherwise (UML-0088) a `dataInput` / `dataOutput` in the `ioSpecification` of the process per parameter (an
+ *   `INOUT` parameter gives both) plus a [DataAssociation] to each neighbouring action (input: data input → task,
+ *   output: task → data output); a flow from a parameter to anything but an action is not exported and listed in the
+ *   process metadata `"uml.droppedParameterFlows"`.
+ * - Each top-level activity frame becomes its own [BpmnProcess] (see [mapModel]; two or more frames are joined by a
+ *   [BpmnCollaboration]). A nested frame is not exported as a sub-process: it has no sequence flow to its
+ *   surroundings (a frame-to-frame flow is not allowed, E046), so a BPMN sub-process would start in parallel with its
+ *   parent. Its nodes and parameters belong to the process of the top-level frame.
  * - [UmlActivityEdge] → [SequenceFlow] (guard → conditionExpression)
  *
  * DECISION+MERGE (or FORK+JOIN) pairs that share the same `"bpmn.sourceId"` metadata
@@ -55,14 +65,152 @@ internal object UmlActivityToBpmnMapper {
     /** Process metadata: one `source -> target` line per parameter flow that could not become a data association. */
     const val META_DROPPED_PARAMETER_FLOWS = "uml.droppedParameterFlows"
 
+    /** Process metadata: one `source -> target` line per flow between two top-level frames (not exportable). */
+    const val META_DROPPED_CROSS_FRAME_FLOWS = "uml.droppedCrossFrameFlows"
+
     private const val MAX_DROPPED_FLOW_LINES = 100
+
+    /** What one process is built from; [map] uses the whole diagram, [mapModel] one top-level frame each. */
+    private class Scope(
+        val processId: String,
+        val processName: String?,
+        val nodes: List<UmlActivityNode>,
+        val edges: List<UmlActivityEdge>,
+        val frames: List<UmlActivity>,
+        val assocCounter: IntArray,
+        val droppedCrossFrame: List<String> = emptyList(),
+    )
 
     /** Maps the given diagram to a [BpmnProcess]. Returns null if the diagram is not ACTIVITY type. */
     fun map(diagram: KumlDiagram): BpmnProcess? {
         if (diagram.type != DiagramType.ACTIVITY) return null
+        return mapScope(
+            diagram = diagram,
+            scope =
+                Scope(
+                    processId = diagram.id,
+                    processName = diagram.name,
+                    nodes = diagram.elements.filterIsInstance<UmlActivityNode>(),
+                    edges = diagram.elements.filterIsInstance<UmlActivityEdge>(),
+                    frames = diagram.elements.filterIsInstance<UmlActivity>(),
+                    assocCounter = IntArray(1),
+                ),
+        )
+    }
 
-        val activityNodes = diagram.elements.filterIsInstance<UmlActivityNode>()
-        val activityEdges = diagram.elements.filterIsInstance<UmlActivityEdge>()
+    /**
+     * Maps the given diagram to a [BpmnModel] (UML-0088): without activity frames one process (as [map]); with frames
+     * one process per top-level frame, joined by a collaboration (without message flows) from two frames on.
+     * Nodes without an owner belong to the first top-level frame; a flow between two top-level frames is dropped and
+     * listed in the process metadata `"uml.droppedCrossFrameFlows"`.
+     */
+    fun mapModel(diagram: KumlDiagram): BpmnModel? {
+        if (diagram.type != DiagramType.ACTIVITY) return null
+        val activities = diagram.elements.filterIsInstance<UmlActivity>()
+        if (activities.isEmpty()) return map(diagram)?.let { BpmnModel(name = diagram.name, processes = listOf(it)) }
+
+        val nodes = diagram.elements.filterIsInstance<UmlActivityNode>()
+        val edges = diagram.elements.filterIsInstance<UmlActivityEdge>()
+        val byId = ActivityFrames.activitiesById(diagram.elements)
+        val uniqueFrames = activities.filter { byId[it.id] === it }
+        val topFrames =
+            uniqueFrames
+                .filter { it.ownerActivityId == null }
+                .take(UmlActivity.MAX_PER_DIAGRAM)
+                .ifEmpty { listOf(uniqueFrames.first()) }
+        val topIds = topFrames.map { it.id }.toSet()
+        val firstTop = topFrames.first().id
+
+        // Walks up the owner chain; bounded, so a cycle or an unknown owner ends in null (fallback: first frame).
+        fun topOf(frameId: String): String? {
+            var current = frameId
+            repeat(UmlActivity.MAX_NESTING_DEPTH + 2) {
+                if (current in topIds) return current
+                current = byId[current]?.ownerActivityId ?: return null
+            }
+            return null
+        }
+
+        fun procOfFrame(frameId: String): String = topOf(frameId) ?: firstTop
+
+        val parameterOwners = ActivityFrames.parameterOwners(uniqueFrames)
+        val nodeById = nodes.associateBy { it.id }
+
+        fun procOfNode(node: UmlActivityNode): String =
+            ActivityFrames.effectiveOwner(node = node, parameterOwners = parameterOwners)?.let(::procOfFrame) ?: firstTop
+
+        val nodesByProc = nodes.groupBy { procOfNode(it) }
+        val edgesByProc = LinkedHashMap<String, MutableList<UmlActivityEdge>>()
+        val droppedByProc = LinkedHashMap<String, MutableList<String>>()
+        for (edge in edges) {
+            val source = nodeById[edge.sourceId]
+            val target = nodeById[edge.targetId]
+            val sourceProc = source?.let(::procOfNode) ?: firstTop
+            if (source != null && target != null && procOfNode(target) != sourceProc) {
+                val lines = droppedByProc.getOrPut(sourceProc) { mutableListOf() }
+                if (lines.size < MAX_DROPPED_FLOW_LINES) {
+                    lines += "${flowEndText(node = source, id = edge.sourceId)} -> ${flowEndText(node = target, id = edge.targetId)}"
+                }
+            } else {
+                edgesByProc.getOrPut(sourceProc) { mutableListOf() } += edge
+            }
+        }
+        val framesByProc = uniqueFrames.groupBy { procOfFrame(it.id) }
+
+        val single = topFrames.size == 1
+        val usedIds = mutableSetOf<String>()
+        val assocCounter = IntArray(1)
+        val processes = mutableListOf<BpmnProcess>()
+        val participants = mutableListOf<BpmnParticipant>()
+        for (frame in topFrames) {
+            val processId =
+                if (single) {
+                    diagram.id
+                } else {
+                    var candidate = "${diagram.id}_" + frame.id.replace(Regex("[^A-Za-z0-9_.-]"), "_")
+                    var n = 2
+                    val base = candidate
+                    while (candidate in usedIds) candidate = "${base}_${n++}"
+                    candidate
+                }
+            usedIds += processId
+            val processName = if (single) diagram.name else frame.name.ifBlank { frame.id }
+            processes +=
+                mapScope(
+                    diagram = diagram,
+                    scope =
+                        Scope(
+                            processId = processId,
+                            processName = processName,
+                            nodes = nodesByProc[frame.id].orEmpty(),
+                            edges = edgesByProc[frame.id].orEmpty(),
+                            frames = framesByProc[frame.id].orEmpty(),
+                            assocCounter = assocCounter,
+                            droppedCrossFrame = droppedByProc[frame.id].orEmpty(),
+                        ),
+                )
+            participants +=
+                BpmnParticipant(
+                    id = "${diagram.id}_pool_${processId.removePrefix("${diagram.id}_")}",
+                    name = processName,
+                    processRef = processId,
+                )
+        }
+        val collaborations =
+            if (single) {
+                emptyList()
+            } else {
+                listOf(BpmnCollaboration(id = "${diagram.id}_collaboration", name = diagram.name, participants = participants))
+            }
+        return BpmnModel(name = diagram.name, processes = processes, collaborations = collaborations)
+    }
+
+    private fun mapScope(
+        diagram: KumlDiagram,
+        scope: Scope,
+    ): BpmnProcess {
+        val activityNodes = scope.nodes
+        val activityEdges = scope.edges
 
         // Detect DECISION+MERGE (and FORK+JOIN) pairs sharing the same bpmn.sourceId
         // so we can collapse them back into a single MIXED gateway.
@@ -95,22 +243,54 @@ internal object UmlActivityToBpmnMapper {
         }
 
         // UML-0081: with activity frames a parameter node becomes a data object instead of a task.
-        val activities = diagram.elements.filterIsInstance<UmlActivity>()
+        val activities = scope.frames
         val framed = activities.isNotEmpty()
         val parameterById = HashMap<String, UmlParameter>()
         for (activity in activities) for (p in activity.parameters) parameterById.putIfAbsent(p.id, p)
 
         fun isParameterNode(node: UmlActivityNode): Boolean = framed && node.kind == UmlActivityNodeKind.ACTIVITY_PARAMETER
-        val dataObjects = mutableListOf<BpmnDataObject>()
-        val dataIdByParameterKey = mutableMapOf<String, String>()
+        val dataInputs = mutableListOf<BpmnDataInput>()
+        val dataOutputs = mutableListOf<BpmnDataOutput>()
+        val ioIdByKey = mutableMapOf<String, String>()
         val dataIdByUmlNode = mutableMapOf<String, String>()
+        val cappedParameterNodes = mutableSetOf<String>()
 
         val flowNodes = mutableListOf<dev.kuml.bpmn.model.BpmnFlowNode>()
         // umlNodeId → bpmn element id (for flow rewiring)
         val umlIdToBpmnId = mutableMapOf<String, String>()
         var counter = 0
 
-        fun nextId(prefix: String): String = "${diagram.id}_${prefix}_${++counter}"
+        fun nextId(prefix: String): String = "${scope.processId}_${prefix}_${++counter}"
+
+        // UML-0088: one dataInput / dataOutput per parameter and role; null when the parameter cap is reached.
+        fun ioId(
+            key: String,
+            parameter: UmlParameter?,
+            fallbackName: String,
+            input: Boolean,
+        ): String? {
+            val mapKey = key + if (input) "#IN" else "#OUT"
+            ioIdByKey[mapKey]?.let { return it }
+            if (dataInputs.size + dataOutputs.size >= UmlActivity.MAX_PARAMETERS) return null
+            val upper = parameter?.multiplicity?.upper
+            val name = (parameter?.name ?: fallbackName).takeIf { it.isNotBlank() }
+            val collection = parameter != null && (upper == null || upper > 1)
+            val id = nextId(if (input) "in" else "out")
+            if (input) dataInputs += BpmnDataInput(id = id, name = name, collection = collection)
+            if (!input) dataOutputs += BpmnDataOutput(id = id, name = name, collection = collection)
+            ioIdByKey[mapKey] = id
+            return id
+        }
+
+        for (frame in activities) {
+            for (parameter in frame.parameters) {
+                val both = parameter.direction == ParameterDirection.INOUT
+                if (both || parameter.direction == ParameterDirection.IN) ioId(parameter.id, parameter, "", input = true)
+                if (both || parameter.direction == ParameterDirection.OUT || parameter.direction == ParameterDirection.RETURN) {
+                    ioId(parameter.id, parameter, "", input = false)
+                }
+            }
+        }
 
         // Emit flow nodes — skip nodes that belong to a collapsed pair (we emit one gateway for the pair)
         for (node in activityNodes) {
@@ -118,20 +298,10 @@ internal object UmlActivityToBpmnMapper {
 
             if (isParameterNode(node)) {
                 val key = node.parameterId ?: node.id
-                val dataId =
-                    dataIdByParameterKey.getOrPut(key) {
-                        val parameter = node.parameterId?.let { parameterById[it] }
-                        val id = nextId("data")
-                        val upper = parameter?.multiplicity?.upper
-                        dataObjects +=
-                            BpmnDataObject(
-                                id = id,
-                                name = (parameter?.name ?: node.name).takeIf { it.isNotBlank() },
-                                collection = parameter != null && (upper == null || upper > 1),
-                            )
-                        id
-                    }
-                dataIdByUmlNode[node.id] = dataId
+                val parameter = node.parameterId?.let { parameterById[it] }
+                val input = node.effectiveParameterRole(parameter) != UmlParameterNodeRole.OUTPUT
+                val dataId = ioId(key, parameter, node.name, input)
+                if (dataId != null) dataIdByUmlNode[node.id] = dataId else cappedParameterNodes += node.id
                 continue
             }
 
@@ -289,6 +459,16 @@ internal object UmlActivityToBpmnMapper {
         val nodeById = activityNodes.associateBy { it.id }
         var flowCounter = 0
         for (edge in activityEdges) {
+            if (edge.sourceId in cappedParameterNodes || edge.targetId in cappedParameterNodes) {
+                if (droppedParameterFlows.size < MAX_DROPPED_FLOW_LINES) {
+                    droppedParameterFlows +=
+                        "${flowEndText(
+                            node = nodeById[edge.sourceId],
+                            id = edge.sourceId,
+                        )} -> ${flowEndText(node = nodeById[edge.targetId], id = edge.targetId)}"
+                }
+                continue
+            }
             // UML-0081: a flow at a parameter node is a data association to an action, never a sequence flow.
             val sourceData = dataIdByUmlNode[edge.sourceId]
             val targetData = dataIdByUmlNode[edge.targetId]
@@ -306,7 +486,7 @@ internal object UmlActivityToBpmnMapper {
                     val role = parameterNode.effectiveParameterRole(parameterNode.parameterId?.let { parameterById[it] })
                     val (from, to) = if (role == UmlParameterNodeRole.OUTPUT) otherBpmn to dataId else dataId to otherBpmn
                     dataAssociations +=
-                        DataAssociation(id = "${diagram.id}_assoc_${dataAssociations.size + 1}", sourceRef = from, targetRef = to)
+                        DataAssociation(id = "${diagram.id}_assoc_${++scope.assocCounter[0]}", sourceRef = from, targetRef = to)
                 } else if (droppedParameterFlows.size < MAX_DROPPED_FLOW_LINES) {
                     droppedParameterFlows +=
                         "${flowEndText(
@@ -336,7 +516,7 @@ internal object UmlActivityToBpmnMapper {
             flowCounter++
             sequenceFlows +=
                 SequenceFlow(
-                    id = "${diagram.id}_flow_$flowCounter",
+                    id = "${scope.processId}_flow_$flowCounter",
                     sourceRef = srcBpmnId,
                     targetRef = tgtBpmnId,
                     conditionExpression = edge.guard,
@@ -368,19 +548,26 @@ internal object UmlActivityToBpmnMapper {
                 }
             }
 
+        val metadata = mutableMapOf<String, KumlMetaValue>()
+        if (droppedParameterFlows.isNotEmpty()) {
+            metadata[META_DROPPED_PARAMETER_FLOWS] = KumlMetaValue.Text(droppedParameterFlows.joinToString("\n"))
+        }
+        if (scope.droppedCrossFrame.isNotEmpty()) {
+            metadata[META_DROPPED_CROSS_FRAME_FLOWS] = KumlMetaValue.Text(scope.droppedCrossFrame.joinToString("\n"))
+        }
         return BpmnProcess(
-            id = diagram.id,
-            name = diagram.name,
+            id = scope.processId,
+            name = scope.processName,
             flowNodes = enrichedNodes,
             sequenceFlows = sequenceFlows,
-            dataObjects = dataObjects,
             dataAssociations = dataAssociations,
-            metadata =
-                if (droppedParameterFlows.isEmpty()) {
-                    emptyMap()
+            ioSpecification =
+                if (dataInputs.isEmpty() && dataOutputs.isEmpty()) {
+                    null
                 } else {
-                    mapOf(META_DROPPED_PARAMETER_FLOWS to KumlMetaValue.Text(droppedParameterFlows.joinToString("\n")))
+                    BpmnInputOutputSpecification(dataInputs = dataInputs, dataOutputs = dataOutputs)
                 },
+            metadata = metadata,
         )
     }
 

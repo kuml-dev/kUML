@@ -91,26 +91,53 @@ What is **not** preserved:
 == Activity frames and parameters
 
 This applies to the UML Activity to BPMN direction (`uml-activity-to-bpmn`) when the diagram holds at least one
-`UmlActivity` frame (UML-0081). A diagram without a frame is mapped exactly as in the table above, including a
-parameter node, which then becomes a task like an object node.
+`UmlActivity` frame (UML-0081, UML-0088). A diagram without a frame is mapped exactly as in the table above, including
+a parameter node, which then becomes a task like an object node.
 
-* The frame is **not exported**. A nested frame has no sequence flow to its surroundings (an edge between two frames is
-  an error, `KUML-UML-E046`), so a BPMN sub-process would start in parallel with its parent when the process starts.
-  Several top-level frames end up in one process.
-* Each activity **parameter** becomes one `dataObject` (name = parameter name; `isCollection` when the upper bound of
-  the multiplicity is unbounded or above one). No task is created for a parameter node.
-* A flow between a parameter node and an action becomes a `dataAssociation`: an input parameter gives data object to
-  task, an output parameter gives task to data object. The direction follows the role of the node, not the direction
-  of the UML edge. No sequence flow is written.
-* An `INOUT` parameter shown by two nodes gives **one** data object and two data associations.
-* A flow from a parameter to anything but an action (a decision, a fork, another parameter, ...) has no BPMN
-  counterpart. It is dropped and listed in the process metadata `uml.droppedParameterFlows`, one `source -> target`
-  line each, up to 100; the generated script shows each as a `// UML-0081: flow ... not exported` comment.
-* Not done (UML-0088): BPMN `ioSpecification` with `dataInput` and `dataOutput` is not written, and the BPMN to UML
-  direction does not read data objects and associations back, so a round trip through BPMN loses the parameters.
+* Each **top-level frame** becomes its own BPMN `process` (id and name of the diagram when there is only one frame,
+  otherwise `<diagram id>_<frame id>` and the frame name). From two frames on the processes are joined by a
+  `collaboration` with one pool (`participant`) per process and **no message flows**. Nodes without an owner belong to
+  the first frame.
+* A **nested frame** is still not exported as a sub-process. A nested frame has no sequence flow to its surroundings
+  (an edge between two frames is an error, `KUML-UML-E046`), so a BPMN sub-process would start in parallel with its
+  parent. Its nodes and parameters belong to the process of its top-level frame.
+* A flow between nodes of two different top-level frames has no BPMN counterpart. It is dropped and listed in the
+  process metadata `uml.droppedCrossFrameFlows` (one `source -> target` line each, up to 100); the generated script
+  shows each as a `// UML-0088: flow ... not exported` comment.
+* Each activity **parameter** becomes a `dataInput` (parameter `IN`) or a `dataOutput` (`OUT`, `RETURN`) in the
+  `ioSpecification` of the process, with `isCollection` when the upper bound of the multiplicity is unbounded or above
+  one. An `INOUT` parameter gives both, with the same name. At most 32 entries per process are written. No task and
+  no `dataObject` is created, so the BPMN SVG output does not draw frame parameters (the SVG renderer does not know
+  the `ioSpecification`).
+* A flow between a parameter node and an action becomes a data association **in the task** (BPMN standard form): an
+  input gives a `dataInputAssociation`, an output a `dataOutputAssociation`, each with `sourceRef` / `targetRef` child
+  elements and a local `ioSpecification` of the task. The direction follows the role of the node, not the direction of
+  the UML edge. No sequence flow is written. An association without a task as endpoint (and an association inside a
+  sub-process) is written as the `<dataAssociation>` child of the process, as before.
+* A flow from a parameter to anything but an action (a decision, a fork, another parameter, a parameter above the cap,
+  ...) has no BPMN counterpart. It is dropped and listed in the process metadata `uml.droppedParameterFlows`, one
+  `source -> target` line each, up to 100; the generated script shows each as a `// UML-0081: flow ... not exported`
+  comment.
 
-The UML Activity script renderer of this bridge writes `activity { ... }` frames only when its model has them. The
-BPMN to UML mapper never produces any, so the generated activity scripts are unchanged.
+=== Way back (BPMN to UML Activity)
+
+A process with data (an `ioSpecification` or data objects) gets **one synthetic activity frame** that owns all nodes
+of the process (`<process id>_activity`, named like the process). A BPMN collaboration is read pool by pool
+(`bpmn-participant-to-uml-activity`), one frame per pool; reading several processes into one UML diagram with several
+frames is not done.
+
+* Each `dataInput` becomes an `IN` parameter, each `dataOutput` an `OUT` parameter. A `dataInput` and a `dataOutput`
+  with the same name and the same collection flag are merged into **one** `INOUT` parameter with an input node and an
+  output node.
+* Data objects of a foreign process without `ioSpecification` become parameters as well. The direction follows the
+  associations: only source gives `IN`, only target `OUT`, both `INOUT`, none `IN`. Data stores are left out.
+* The type of the parameter is not known and written as `Object`. A collection gets the multiplicity `0..*`. A
+  missing name becomes `data`. At most 32 parameters are taken.
+* A data association between a data element and an action becomes an object flow from the input node to the action or
+  from the action to the output node. Associations to other node kinds are ignored.
+* A process without data gets no frame; its activity script is unchanged.
+
+The UML Activity script renderer of this bridge writes `activity { ... }` frames only when its model has them.
 
 == Library API
 

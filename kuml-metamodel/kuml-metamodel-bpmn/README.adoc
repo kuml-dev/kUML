@@ -40,7 +40,8 @@ Optional `LoopCharacteristics` (StandardLoop or MultiInstanceLoop).
 
 === Data
 
-`BpmnDataObject`, `BpmnDataStore`, `DataAssociation`.
+`BpmnDataObject`, `BpmnDataStore`, `DataAssociation`, `BpmnDataInput`, `BpmnDataOutput`,
+`BpmnInputOutputSpecification` (the `ioSpecification` of a process, UML-0088).
 
 == DSL
 

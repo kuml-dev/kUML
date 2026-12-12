@@ -3,6 +3,8 @@ package dev.kuml.bpmn.model
 import dev.kuml.core.model.KumlElement
 import dev.kuml.core.model.KumlMetaValue
 import dev.kuml.uml.UmlConstraint
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /**
@@ -19,8 +21,11 @@ import kotlinx.serialization.Serializable
  *   reuses [UmlConstraint] (the same shape UML classifiers use) rather than a
  *   parallel BPMN-specific constraint type, so the OCL lexer/parser/evaluator need
  *   no BPMN-specific code path.
+ * @property ioSpecification Data inputs and outputs of the process (UML-0088), or `null`.
+ *   Not rendered by the SVG renderer.
  * @property metadata Arbitrary additional metadata.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class BpmnProcess(
     override val id: String,
@@ -34,6 +39,7 @@ data class BpmnProcess(
     val textAnnotations: List<BpmnTextAnnotation> = emptyList(),
     /** Associations from [textAnnotations] to flow nodes / data objects. */
     val associations: List<BpmnAssociation> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val ioSpecification: BpmnInputOutputSpecification? = null,
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
 ) : BpmnElement {
     /**
@@ -53,6 +59,8 @@ data class BpmnProcess(
             ?: dataAssociations.firstOrNull { it.id == id }
             ?: textAnnotations.firstOrNull { it.id == id }
             ?: associations.firstOrNull { it.id == id }
+            ?: ioSpecification?.dataInputs?.firstOrNull { it.id == id }
+            ?: ioSpecification?.dataOutputs?.firstOrNull { it.id == id }
             ?: flowNodes.filterIsInstance<BpmnSubProcess>().firstNotNullOfOrNull { sp ->
                 sp.flowElementNodes.firstOrNull { it.id == id }
                     ?: sp.innerSequenceFlows.firstOrNull { it.id == id }

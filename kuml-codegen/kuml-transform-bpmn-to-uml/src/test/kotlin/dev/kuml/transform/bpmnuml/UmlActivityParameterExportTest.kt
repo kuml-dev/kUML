@@ -45,12 +45,13 @@ class UmlActivityParameterExportTest :
             process.dataObjects.size shouldBe 0
         }
 
-        test("with an activity the BPMN mapper turns the parameter into a data object and ignores the frame (UML-0081)") {
+        test("with an activity the BPMN mapper turns the parameter into a data input of the ioSpecification (UML-0088)") {
             val diagram = KumlDiagram(name = "P", type = DiagramType.ACTIVITY, elements = listOf(activity, param, action, edge))
             val process = UmlActivityToBpmnMapper.map(diagram)
             process shouldNotBe null
             process!!.flowNodes.size shouldBe 1
-            process.dataObjects.size shouldBe 1
+            process.dataObjects.size shouldBe 0
+            process.ioSpecification!!.dataInputs.size shouldBe 1
             process.sequenceFlows.size shouldBe 0
         }
 
@@ -62,7 +63,7 @@ class UmlActivityParameterExportTest :
                 KumlDiagram(name = "P\nprintln(1)", type = DiagramType.ACTIVITY, elements = listOf(badActivity, badParam, action, edge))
             val process = UmlActivityToBpmnMapper.map(diagram)!!
             val script = BpmnProcessScriptRenderer.render(process.copy(name = "P\nprintln(1)"))
-            script shouldContain "dataObject(name = \"\\\${java.io.File("
+            script shouldContain "dataInput(name = \"\\\${java.io.File("
             script.lines().none { it.trim() == "println(1)" } shouldBe true
         }
     })

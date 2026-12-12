@@ -10,9 +10,15 @@ import dev.kuml.bpmn.model.EventPosition
 import dev.kuml.bpmn.model.GatewayType
 import dev.kuml.bpmn.model.SequenceFlow
 import dev.kuml.core.model.KumlMetaValue
+import dev.kuml.uml.Multiplicity
+import dev.kuml.uml.ParameterDirection
+import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlParameter
+import dev.kuml.uml.UmlParameterNodeRole
+import dev.kuml.uml.UmlTypeRef
 
 /**
  * Pure mapping logic from a [BpmnProcess] to a [UmlActivityModel].
@@ -40,6 +46,14 @@ import dev.kuml.uml.UmlActivityNodeKind
  *   (MERGE/JOIN → DECISION/FORK) sharing the same `bpmn.sourceId` metadata so the
  *   reverse mapper can collapse them losslessly.
  * - [SequenceFlow] → [UmlActivityEdge] with [SequenceFlow.conditionExpression] as guard.
+ *
+ * UML-0088: a process with data (an `ioSpecification` or data objects) gets one synthetic [UmlActivity] frame
+ * (`<process id>_activity`) that owns all nodes. Each `dataInput` becomes an `IN` parameter, each `dataOutput` an
+ * `OUT` parameter; an input and an output with the same name and collection flag merge into one `INOUT` parameter with
+ * two nodes. Data objects of a foreign process without `ioSpecification` become parameters whose direction follows
+ * their associations (only source: `IN`, only target: `OUT`, both: `INOUT`, none: `IN`). Data stores are left out.
+ * The type is not known and is written as `Object`. At most [UmlActivity.MAX_PARAMETERS] parameters are taken. A data
+ * association between a data element and a mapped action becomes an object flow to or from the parameter node.
  *
  * Lane membership (from BpmnCollaboration / BpmnLane) is best-effort only: the
  * lane name is recorded in node metadata under the key `"uml.partition"` and
@@ -231,8 +245,160 @@ internal object BpmnToUmlActivityMapper {
         }
 
         val diagramName = process.name ?: process.id
+        val frame = mapDataFrame(process = process, nodes = nodes, edges = edges, edgeCounter = edgeCounter)
+        if (frame != null) return frame.copy(name = diagramName)
         return UmlActivityModel(name = diagramName, nodes = nodes, edges = edges)
     }
+
+    private class ParameterCandidate(
+        val name: String,
+        val collection: Boolean,
+        val direction: ParameterDirection,
+        val inputDataId: String?,
+        val outputDataId: String?,
+    )
+
+    /** UML-0088: the synthetic activity frame with parameters for the data of [process]; `null` when it has no data. */
+    private fun mapDataFrame(
+        process: BpmnProcess,
+        nodes: List<UmlActivityNode>,
+        edges: List<UmlActivityEdge>,
+        edgeCounter: Int,
+    ): UmlActivityModel? {
+        val io = process.ioSpecification
+        if (io == null && process.dataObjects.isEmpty()) return null
+        val candidates = mutableListOf<ParameterCandidate>()
+        if (io != null) {
+            val outputs = io.dataOutputs.toMutableList()
+            for (input in io.dataInputs) {
+                val partner =
+                    input.name?.takeIf { it.isNotBlank() }?.let { n ->
+                        outputs.firstOrNull { it.name == n && it.collection == input.collection }
+                    }
+                if (partner != null) {
+                    outputs.remove(partner)
+                    candidates +=
+                        ParameterCandidate(
+                            name = input.name.orEmpty(),
+                            collection = input.collection,
+                            direction = ParameterDirection.INOUT,
+                            inputDataId = input.id,
+                            outputDataId = partner.id,
+                        )
+                } else {
+                    candidates +=
+                        ParameterCandidate(
+                            name = input.name.orEmpty(),
+                            collection = input.collection,
+                            direction = ParameterDirection.IN,
+                            inputDataId = input.id,
+                            outputDataId = null,
+                        )
+                }
+            }
+            for (output in outputs) {
+                candidates +=
+                    ParameterCandidate(
+                        name = output.name.orEmpty(),
+                        collection = output.collection,
+                        direction = ParameterDirection.OUT,
+                        inputDataId = null,
+                        outputDataId = output.id,
+                    )
+            }
+        }
+        for (data in process.dataObjects) {
+            val asSource = process.dataAssociations.any { it.sourceRef == data.id }
+            val asTarget = process.dataAssociations.any { it.targetRef == data.id }
+            val direction =
+                when {
+                    asSource && asTarget -> ParameterDirection.INOUT
+                    asTarget -> ParameterDirection.OUT
+                    else -> ParameterDirection.IN
+                }
+            candidates +=
+                ParameterCandidate(
+                    name = data.name.orEmpty(),
+                    collection = data.collection,
+                    direction = direction,
+                    inputDataId = data.id.takeIf { direction != ParameterDirection.OUT },
+                    outputDataId = data.id.takeIf { direction == ParameterDirection.OUT || direction == ParameterDirection.INOUT },
+                )
+        }
+        val frameId = "${process.id}_activity"
+        val parameters = mutableListOf<UmlParameter>()
+        val parameterNodes = mutableListOf<UmlActivityNode>()
+        val inputNodeByData = mutableMapOf<String, String>()
+        val outputNodeByData = mutableMapOf<String, String>()
+        for ((index, c) in candidates.take(UmlActivity.MAX_PARAMETERS).withIndex()) {
+            val name = c.name.ifBlank { "data" }
+            val parameter =
+                UmlParameter(
+                    id = "$frameId.${index + 1}-$name",
+                    name = name,
+                    type = UmlTypeRef(name = "Object"),
+                    direction = c.direction,
+                    multiplicity = if (c.collection) Multiplicity(lower = 0, upper = null) else Multiplicity(),
+                )
+            parameters += parameter
+            c.inputDataId?.let { dataId ->
+                val node =
+                    parameterNode(parameter = parameter, id = "${parameter.id}_in", role = UmlParameterNodeRole.INPUT, dataId = dataId)
+                parameterNodes += node
+                inputNodeByData.putIfAbsent(dataId, node.id)
+            }
+            c.outputDataId?.let { dataId ->
+                val node =
+                    parameterNode(parameter = parameter, id = "${parameter.id}_out", role = UmlParameterNodeRole.OUTPUT, dataId = dataId)
+                parameterNodes += node
+                outputNodeByData.putIfAbsent(dataId, node.id)
+            }
+        }
+        val actionIds = nodes.filter { it.kind == UmlActivityNodeKind.ACTION }.map { it.id }.toSet()
+        val flowEdges = mutableListOf<UmlActivityEdge>()
+        var counter = edgeCounter
+        for (assoc in process.dataAssociations) {
+            val inputNode = inputNodeByData[assoc.sourceRef]
+            val outputNode = outputNodeByData[assoc.targetRef]
+            val (source, target) =
+                when {
+                    inputNode != null && assoc.targetRef in actionIds -> inputNode to assoc.targetRef
+                    outputNode != null && assoc.sourceRef in actionIds -> assoc.sourceRef to outputNode
+                    else -> continue
+                }
+            counter++
+            flowEdges +=
+                UmlActivityEdge(
+                    id = "${assoc.id}_e$counter",
+                    sourceId = source,
+                    targetId = target,
+                    isObjectFlow = true,
+                    metadata = mapOf(META_BPMN_SOURCE_ID to KumlMetaValue.Text(assoc.id)),
+                )
+        }
+        val owned = nodes.map { it.copy(ownerActivityId = frameId) }
+        return UmlActivityModel(
+            name = process.name ?: process.id,
+            nodes = owned + parameterNodes,
+            edges = edges + flowEdges,
+            activities = listOf(UmlActivity(id = frameId, name = process.name ?: process.id, parameters = parameters)),
+        )
+    }
+
+    private fun parameterNode(
+        parameter: UmlParameter,
+        id: String,
+        role: UmlParameterNodeRole,
+        dataId: String,
+    ): UmlActivityNode =
+        UmlActivityNode(
+            id = id,
+            name = parameter.name,
+            kind = UmlActivityNodeKind.ACTIVITY_PARAMETER,
+            parameterId = parameter.id,
+            parameterRole = role,
+            metadata = mapOf(META_BPMN_SOURCE_ID to KumlMetaValue.Text(dataId)),
+        )
 
     /**
      * Maps a BPMN event position and definition to a UML activity node kind plus
