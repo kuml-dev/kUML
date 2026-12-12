@@ -103,7 +103,7 @@ editor, MCP server and the AI assistant sit on top.
 | Framework-neutral theme data (Plain, kUML, Elegant, Playful) and its Compose adapter.
 
 | `kuml-kuiver`
-| Compose Multiplatform rendering backend.
+| Compose Multiplatform rendering backend. Known limits for activity diagrams: the nodes draw no stereotypes (SVG does not either), and an edge bound to a pin ends at the node centre, not at the pin. Two activity edges between the same two nodes are drawn with the style (guard, object flow) of the first.
 
 | `kuml-io-svg`
 | Direct SVG writer for UML, SysML 2, C4, BPMN and blueprints.

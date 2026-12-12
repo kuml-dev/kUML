@@ -115,8 +115,9 @@ public enum class UmlActivityNodeKind {
  * [MAX_NESTING_DEPTH] levels deep. Activities are listed in preorder (outer before inner). Parameter nodes
  * ([UmlActivityNodeKind.ACTIVITY_PARAMETER]) refer to an entry of [parameters] through `parameterId`.
  *
- * The SVG, LaTeX and Kuiver renderers draw the frames (Kuiver still shows the other activity nodes as placeholders,
- * UML-0087); the activity script renderer writes them as `activity { … }` blocks. The BPMN export does not export the
+ * The SVG, LaTeX and Kuiver renderers draw the frames, and Kuiver draws the other activity nodes, pins and edges too
+ * (UML-0087; limits: no stereotypes, and an edge bound to a pin ends at the node centre); the activity script renderer
+ * writes them as `activity { … }` blocks. The BPMN export does not export the
  * frames but turns the parameters into data objects (UML-0081). XMI carries the activity with its nodes, pins
  * and edges (UML-0080); partitions, regions and nesting are not in the metamodel (UML-0082). The SVG renderer draws at most
  * [MAX_PARAMETERS] parameters; further ones are ignored silently.

@@ -16,6 +16,7 @@ import dev.kuml.renderer.kuiver.uml.UmlActivityFrameNode
 import dev.kuml.renderer.theme.KumlTheme
 import dev.kuml.renderer.theme.PlainTheme
 import dev.kuml.uml.UmlActivity
+import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlInheritedMembers
 import dev.kuml.uml.operationDetailLines
 
@@ -78,7 +79,11 @@ public object KumlKuiverRenderer {
         val frames = frameFit?.plans.orEmpty()
         val frameIndex = remember(frames) { KuiverActivityFrames.index(frames) }
         val activityParameters = remember(diagram) { KuiverActivityFrames.parameters(diagram.elements) }
-        val kuiver = KuiverGraphAdapter.toKuiver(layoutResult = effectiveLayout, frames = frames)
+        // UML-0087: activity edges carry the element ID as edge ID, so their endpoints are passed on explicitly.
+        val activityEdges = remember(diagram) { diagram.elements.filterIsInstance<UmlActivityEdge>() }
+        val activityEdgeEndpoints = remember(activityEdges) { activityEdges.associate { it.id to (it.sourceId to it.targetId) } }
+        val activityEdgeByEnds = remember(activityEdges) { activityEdges.reversed().associateBy { it.sourceId to it.targetId } }
+        val kuiver = KuiverGraphAdapter.toKuiver(layoutResult = effectiveLayout, frames = frames, edgeEndpoints = activityEdgeEndpoints)
         val layoutConfig = KuiverGraphAdapter.layoutConfig(layoutResult = effectiveLayout, frames = frames)
         val state =
             rememberKuiverViewerState(
@@ -147,6 +152,7 @@ public object KumlKuiverRenderer {
                     diagram.elements
                         .filterIsInstance<dev.kuml.core.model.KumlElement>()
                         .find { it.id == kuiverEdge.fromId + "--" + kuiverEdge.toId }
+                        ?: activityEdgeByEnds[kuiverEdge.fromId to kuiverEdge.toId]
                 if (rel != null) {
                     EdgeContentDispatcher.render(
                         relationship = rel,

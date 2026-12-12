@@ -6,6 +6,7 @@ import com.dk.kuiver.model.KuiverEdge
 import dev.kuml.c4.model.C4Relationship
 import dev.kuml.core.model.KumlElement
 import dev.kuml.renderer.kuiver.c4.C4RelationshipEdge
+import dev.kuml.renderer.kuiver.uml.ActivityEdge
 import dev.kuml.renderer.kuiver.uml.AssociationEdge
 import dev.kuml.renderer.kuiver.uml.ConnectorEdge
 import dev.kuml.renderer.kuiver.uml.DependencyEdge
@@ -14,6 +15,7 @@ import dev.kuml.renderer.kuiver.uml.GeneralizationEdge
 import dev.kuml.renderer.kuiver.uml.IncludeEdge
 import dev.kuml.renderer.kuiver.uml.InterfaceRealizationEdge
 import dev.kuml.renderer.theme.KumlTheme
+import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlCommunicationPath
 import dev.kuml.uml.UmlConnector
@@ -35,7 +37,7 @@ import dev.kuml.uml.labelLines
  *
  * Covered relationship kinds:
  * - UML: [UmlAssociation], [UmlGeneralization], [UmlInterfaceRealization],
- *   [UmlDependency], [UmlConnector], [UmlInclude], [UmlExtend]
+ *   [UmlDependency], [UmlConnector], [UmlInclude], [UmlExtend], [UmlActivityEdge] (UML-0087)
  * - C4: [C4Relationship]
  *
  * Example:
@@ -129,6 +131,7 @@ internal object EdgeContentDispatcher {
                 )
             is UmlInclude -> IncludeEdge(relationship = relationship, source = source, target = target, theme = theme)
             is UmlExtend -> ExtendEdge(relationship = relationship, source = source, target = target, theme = theme)
+            is UmlActivityEdge -> ActivityEdge(relationship = relationship, source = source, target = target, theme = theme)
             is C4Relationship -> C4RelationshipEdge(relationship = relationship, source = source, target = target, theme = theme)
             else -> GenericFallbackEdge(source = source, target = target, theme = theme)
         }

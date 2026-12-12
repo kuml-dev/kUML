@@ -132,4 +132,61 @@ class KuiverGraphAdapterTest {
         kuiver.nodes.keys shouldBe setOf("A")
         kuiver.edges.size shouldBe 0
     }
+
+    @Test
+    fun `activity edge with a plain id gets a Kuiver edge only through the endpoint map`() {
+        val result =
+            layoutResult(
+                nodes =
+                    mapOf(
+                        NodeId("A") to nodeLayout(x = 0f, y = 0f, w = 100f, h = 40f),
+                        NodeId("B") to nodeLayout(x = 0f, y = 100f, w = 100f, h = 40f),
+                    ),
+                edges = mapOf(EdgeId("e1") to EdgeRoute.Direct(source = Point(x = 0f, y = 0f), target = Point(x = 0f, y = 100f))),
+            )
+        KuiverGraphAdapter.toKuiver(layoutResult = result).edges.size shouldBe 0
+        val kuiver = KuiverGraphAdapter.toKuiver(layoutResult = result, edgeEndpoints = mapOf("e1" to ("A" to "B")))
+        kuiver.edges.map { it.fromId to it.toId } shouldBe listOf("A" to "B")
+    }
+
+    @Test
+    fun `activity edges with the same ends are added once and unknown ends are skipped`() {
+        val result =
+            layoutResult(
+                nodes =
+                    mapOf(
+                        NodeId("A") to nodeLayout(x = 0f, y = 0f, w = 100f, h = 40f),
+                        NodeId("B") to nodeLayout(x = 0f, y = 100f, w = 100f, h = 40f),
+                    ),
+                edges =
+                    mapOf(
+                        EdgeId("e1") to EdgeRoute.Direct(source = Point(x = 0f, y = 0f), target = Point(x = 0f, y = 100f)),
+                        EdgeId("e2") to EdgeRoute.Direct(source = Point(x = 0f, y = 0f), target = Point(x = 0f, y = 100f)),
+                        EdgeId("e3") to EdgeRoute.Direct(source = Point(x = 0f, y = 0f), target = Point(x = 0f, y = 100f)),
+                    ),
+            )
+        val kuiver =
+            KuiverGraphAdapter.toKuiver(
+                layoutResult = result,
+                edgeEndpoints = mapOf("e1" to ("A" to "B"), "e2" to ("A" to "B"), "e3" to ("A" to "Missing")),
+            )
+        kuiver.edges.size shouldBe 1
+    }
+
+    @Test
+    fun `edges with a source-target id are unchanged by the endpoint map`() {
+        val result =
+            layoutResult(
+                nodes =
+                    mapOf(
+                        NodeId("A") to nodeLayout(x = 0f, y = 0f, w = 100f, h = 40f),
+                        NodeId("B") to nodeLayout(x = 0f, y = 100f, w = 100f, h = 40f),
+                    ),
+                edges = mapOf(EdgeId("A--B") to EdgeRoute.Direct(source = Point(x = 0f, y = 0f), target = Point(x = 0f, y = 100f))),
+            )
+        val plain = KuiverGraphAdapter.toKuiver(layoutResult = result)
+        val withMap = KuiverGraphAdapter.toKuiver(layoutResult = result, edgeEndpoints = mapOf("other" to ("A" to "B")))
+        plain.edges.map { it.fromId to it.toId } shouldBe listOf("A" to "B")
+        withMap.edges.map { it.fromId to it.toId } shouldBe plain.edges.map { it.fromId to it.toId }
+    }
 }

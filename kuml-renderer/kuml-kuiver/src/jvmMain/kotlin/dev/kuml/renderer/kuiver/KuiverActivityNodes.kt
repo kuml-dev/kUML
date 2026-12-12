@@ -1,0 +1,157 @@
+package dev.kuml.renderer.kuiver
+
+import androidx.compose.ui.geometry.Offset
+import dev.kuml.core.model.KumlElement
+import dev.kuml.uml.UmlActivityEdge
+import dev.kuml.uml.UmlActivityNode
+import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlPin
+import dev.kuml.uml.UmlPinDirection
+
+/**
+ * Plain-Kotlin helpers for the activity nodes and edges of the Kuiver renderer (UML-0087). Everything here is free of
+ * Compose composition so it can be tested without a UI test: the shape per node kind, the pin positions, the
+ * accessibility texts and the edge style. The constants equal the SVG renderer's, so the Compose drawing and the SVG
+ * agree.
+ */
+internal object KuiverActivityNodes {
+    /** The shape a node kind is drawn with. */
+    internal enum class Shape { ACTION, OBJECT, INITIAL, ACTIVITY_FINAL, FLOW_FINAL, DIAMOND, BAR }
+
+    /** Radius of the initial node disc. */
+    internal const val INITIAL_R: Float = 10f
+
+    /** Outer ring radius of the activity final node. */
+    internal const val FINAL_RING_R: Float = 12f
+
+    /** Core disc radius of the activity final node. */
+    internal const val FINAL_CORE_R: Float = 6f
+
+    /** Ring radius of the flow final node. */
+    internal const val FLOW_FINAL_R: Float = 10f
+
+    /** Half length of each diagonal of the flow final cross. */
+    internal const val FLOW_FINAL_X: Float = 6f
+
+    /** Thickness of a fork or join bar. */
+    internal const val BAR_THICKNESS: Float = 8f
+
+    /** Corner radius of an action. */
+    internal const val ACTION_CORNER: Float = 12f
+
+    /** Gap between a pin square and its label (same as the SVG renderer). */
+    internal const val PIN_LABEL_GAP: Float = 4f
+
+    /** Room taken by the exception triangle next to an output pin (same as the SVG renderer). */
+    internal const val PIN_EXCEPTION_ROOM: Float = 12f
+
+    /** Half width of the exception triangle. */
+    internal const val EXCEPTION_TRIANGLE_HALF: Float = 3f
+
+    /** Upper bound of pins listed in a description (equals [UmlPin.MAX_PER_ACTION]). */
+    private const val MAX_DESCRIBED_PINS: Int = UmlPin.MAX_PER_ACTION
+
+    /** The shape of [kind]; `null` for [UmlActivityNodeKind.ACTIVITY_PARAMETER], which has its own composable. */
+    internal fun shapeOf(kind: UmlActivityNodeKind): Shape? =
+        when (kind) {
+            UmlActivityNodeKind.ACTION -> Shape.ACTION
+            UmlActivityNodeKind.OBJECT -> Shape.OBJECT
+            UmlActivityNodeKind.INITIAL -> Shape.INITIAL
+            UmlActivityNodeKind.ACTIVITY_FINAL -> Shape.ACTIVITY_FINAL
+            UmlActivityNodeKind.FLOW_FINAL -> Shape.FLOW_FINAL
+            UmlActivityNodeKind.DECISION, UmlActivityNodeKind.MERGE -> Shape.DIAMOND
+            UmlActivityNodeKind.FORK, UmlActivityNodeKind.JOIN -> Shape.BAR
+            UmlActivityNodeKind.ACTIVITY_PARAMETER -> null
+        }
+
+    /** `true` if [element] is not drawn by one of the activity node composables, that is, would show the placeholder. */
+    internal fun isFallback(element: KumlElement): Boolean = !(element is UmlActivityNode && shapeOf(element.kind) != null)
+
+    /** A pin with its centre in the box-local coordinates of the node. */
+    internal data class PlacedPin(
+        val pin: UmlPin,
+        val centre: Offset,
+        val isInput: Boolean,
+    )
+
+    /**
+     * The box-local pin centres on a [w] x [h] action, as the SVG renderer computes them (`UmlPinLayout`/`PinGeometry`,
+     * `internal` in `kuml-io-svg`, so the formula is repeated here and locked by a test): input pins on the left,
+     * output pins on the right, each side spread along the height between [UmlPin.EDGE_PAD] and the far end minus the
+     * pad; a single pin sits in the middle. At most [UmlPin.MAX_PER_ACTION] pins are placed. A box that is not finite
+     * or not positive has no pins.
+     */
+    internal fun pinCentres(
+        pins: List<UmlPin>,
+        w: Float,
+        h: Float,
+    ): List<PlacedPin> {
+        if (!w.isFinite() || !h.isFinite() || w <= 0f || h <= 0f) return emptyList()
+        val capped = pins.take(UmlPin.MAX_PER_ACTION)
+        val out = ArrayList<PlacedPin>(capped.size)
+        for (direction in UmlPinDirection.entries) {
+            val onSide = capped.filter { it.direction == direction }
+            val count = onSide.size
+            if (count == 0) continue
+            val isInput = direction == UmlPinDirection.IN
+            val usable = h - 2f * UmlPin.EDGE_PAD
+            val step = if (count <= 1) 0f else usable / (count - 1)
+            onSide.forEachIndexed { i, pin ->
+                val along = if (count == 1) h / 2f else UmlPin.EDGE_PAD + step * i
+                out += PlacedPin(pin = pin, centre = Offset(x = if (isInput) 0f else w, y = along), isInput = isInput)
+            }
+        }
+        return out
+    }
+
+    /** The accessibility text of an activity node (never for an activity parameter node, see [KuiverActivityFrames]). */
+    internal fun description(node: UmlActivityNode): String {
+        val name = node.name.trim()
+        val phrase =
+            when (node.kind) {
+                UmlActivityNodeKind.ACTION -> named(prefix = "action", name = name)
+                UmlActivityNodeKind.OBJECT -> named(prefix = "object node", name = name)
+                UmlActivityNodeKind.INITIAL -> "initial node"
+                UmlActivityNodeKind.ACTIVITY_FINAL -> "activity final node"
+                UmlActivityNodeKind.FLOW_FINAL -> "flow final node"
+                UmlActivityNodeKind.DECISION -> named(prefix = "decision node", name = name)
+                UmlActivityNodeKind.MERGE -> "merge node"
+                UmlActivityNodeKind.FORK -> "fork node"
+                UmlActivityNodeKind.JOIN -> "join node"
+                UmlActivityNodeKind.ACTIVITY_PARAMETER -> named(prefix = "activity parameter node", name = name)
+            }
+        return buildString {
+            append(phrase)
+            if (node.stereotypes.isNotEmpty()) append(" «").append(node.stereotypes.joinToString(", ")).append('»')
+            val capped = node.pins.take(MAX_DESCRIBED_PINS)
+            val inputs = capped.filter { it.direction == UmlPinDirection.IN }.map { it.displayLabel() }
+            val outputs = capped.filter { it.direction == UmlPinDirection.OUT }.map { it.displayLabel() }
+            if (inputs.isNotEmpty()) append("; input pins: ").append(inputs.joinToString(", "))
+            if (outputs.isNotEmpty()) append("; output pins: ").append(outputs.joinToString(", "))
+        }
+    }
+
+    private fun named(
+        prefix: String,
+        name: String,
+    ): String = if (name.isEmpty()) prefix else "$prefix $name"
+
+    /** How an activity edge is drawn. */
+    internal data class ActivityEdgeStyle(
+        val dashed: Boolean,
+        val guardText: String?,
+    )
+
+    /** Control flow is solid, object flow dashed; a non-blank guard is shown as `[guard]`. */
+    internal fun edgeStyle(edge: UmlActivityEdge): ActivityEdgeStyle =
+        ActivityEdgeStyle(
+            dashed = edge.isObjectFlow,
+            guardText = edge.guard?.takeIf { it.isNotBlank() }?.let { shortenGuard("[$it]") },
+        )
+
+    /** Longest guard text drawn; longer guards end in an ellipsis. */
+    internal const val MAX_GUARD_CHARS: Int = 64
+
+    /** [ActivityEdgeStyle.guardText] shortened to [MAX_GUARD_CHARS] characters. */
+    internal fun shortenGuard(text: String): String = if (text.length > MAX_GUARD_CHARS) text.take(MAX_GUARD_CHARS - 1) + "…" else text
+}

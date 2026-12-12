@@ -5,6 +5,8 @@ import dev.kuml.c4.model.C4Container
 import dev.kuml.c4.model.C4Person
 import dev.kuml.c4.model.C4SoftwareSystem
 import dev.kuml.core.model.KumlElement
+import dev.kuml.uml.UmlActivityNode
+import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlActor
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlComponent
@@ -53,5 +55,16 @@ class NodeContentDispatcherTest {
         val key = NodeContentDispatcher.dispatchKey(unknown)
         // For anonymous objects simpleName is null → "Unknown"
         key shouldBe "Unknown"
+    }
+
+    @Test
+    fun `activity nodes are drawn by their own composable and only the unknown stays a fallback`() {
+        UmlActivityNodeKind.entries.forEach { kind ->
+            val node = UmlActivityNode(id = "n", name = "n", kind = kind)
+            // dispatchKey stays the class name; the routing is decided by KuiverActivityNodes
+            NodeContentDispatcher.dispatchKey(node) shouldBe "UmlActivityNode"
+            KuiverActivityNodes.isFallback(node) shouldBe (kind == UmlActivityNodeKind.ACTIVITY_PARAMETER)
+        }
+        KuiverActivityNodes.isFallback(UmlState(id = "s", name = "S")) shouldBe true
     }
 }

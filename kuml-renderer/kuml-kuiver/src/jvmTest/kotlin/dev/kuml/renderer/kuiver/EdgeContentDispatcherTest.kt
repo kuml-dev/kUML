@@ -1,6 +1,7 @@
 package dev.kuml.renderer.kuiver
 
 import dev.kuml.c4.model.C4Relationship
+import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlConnector
@@ -46,5 +47,10 @@ class EdgeContentDispatcherTest {
         val set = UmlGeneralizationSet(id = "s1", name = "category", generalizationIds = listOf("r2"))
 
         EdgeContentDispatcher.dispatchKey(set) shouldNotBe "UmlGeneralization"
+    }
+
+    @Test
+    fun `EdgeContentDispatcher dispatchKey names the activity edge`() {
+        EdgeContentDispatcher.dispatchKey(UmlActivityEdge(id = "e1", sourceId = "a", targetId = "b")) shouldBe "UmlActivityEdge"
     }
 }

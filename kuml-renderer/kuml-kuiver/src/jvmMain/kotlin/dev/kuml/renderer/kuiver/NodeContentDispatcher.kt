@@ -10,6 +10,7 @@ import dev.kuml.renderer.kuiver.c4.C4ComponentNode
 import dev.kuml.renderer.kuiver.c4.C4ContainerNode
 import dev.kuml.renderer.kuiver.c4.C4PersonNode
 import dev.kuml.renderer.kuiver.c4.C4SoftwareSystemNode
+import dev.kuml.renderer.kuiver.uml.UmlActivityNodeContent
 import dev.kuml.renderer.kuiver.uml.UmlActivityParameterNode
 import dev.kuml.renderer.kuiver.uml.UmlActorNode
 import dev.kuml.renderer.kuiver.uml.UmlClassNode
@@ -97,7 +98,7 @@ internal object NodeContentDispatcher {
             is UmlActor -> UmlActorNode(element = element, theme = theme)
             is UmlUseCase -> UmlUseCaseNode(element = element, theme = theme)
             is UmlState -> UmlStateNode(element = element, theme = theme)
-            // UML-0081: parameter nodes sit on the activity frame; other activity nodes still show the placeholder (UML-0087).
+            // UML-0081: parameter nodes sit on the activity frame; UML-0087: all other activity nodes have their own drawing.
             is UmlActivityNode ->
                 if (element.kind == UmlActivityNodeKind.ACTIVITY_PARAMETER) {
                     UmlActivityParameterNode(
@@ -106,7 +107,7 @@ internal object NodeContentDispatcher {
                         theme = theme,
                     )
                 } else {
-                    GenericFallbackNode(element = element, theme = theme)
+                    UmlActivityNodeContent(element = element, description = KuiverActivityNodes.description(element), theme = theme)
                 }
             is C4Person -> C4PersonNode(element = element, theme = theme)
             is C4SoftwareSystem -> C4SoftwareSystemNode(element = element, theme = theme)

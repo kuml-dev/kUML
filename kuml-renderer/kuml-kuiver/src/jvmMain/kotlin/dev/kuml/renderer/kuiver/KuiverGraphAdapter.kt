@@ -9,6 +9,7 @@ import com.dk.kuiver.model.NodeDimensions
 import com.dk.kuiver.model.buildKuiver
 import com.dk.kuiver.model.layout.LayoutConfig
 import dev.kuml.layout.LayoutResult
+import dev.kuml.layout.NodeId
 import dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry
 
 /**
@@ -52,12 +53,18 @@ internal object KuiverGraphAdapter {
      *
      * UML-0081: each drawable plan in [frames] becomes a synthetic node (`"<activityId>#activity-frame"`) added before
      * all element nodes, so the frame is drawn below its content. With the default empty list nothing changes.
+     *
+     * UML-0087: UML edge IDs are element IDs, not `source--target`, so such edges had no Kuiver edge at all. An edge whose
+     * ID is a key of [edgeEndpoints] (activity edges, `id -> (sourceId, targetId)`) is added with those endpoints, if
+     * both nodes exist; a pair is added once. With the default empty map nothing changes.
      */
     internal fun toKuiver(
         layoutResult: LayoutResult,
         frames: List<UmlActivityFrameGeometry.Plan> = emptyList(),
+        edgeEndpoints: Map<String, Pair<String, String>> = emptyMap(),
     ): Kuiver =
         buildKuiver {
+            val addedPairs = HashSet<Pair<String, String>>()
             for ((frameId, plan) in KuiverActivityFrames.index(frames)) {
                 addNode(
                     KuiverNode(
@@ -90,6 +97,14 @@ internal object KuiverGraphAdapter {
                 // Edge IDs encode "sourceId--targetId" by convention from the Layout-Bridge.
                 // In V1 we add the edge only if both node IDs are present; the display
                 // positions come from the EdgeRoute, not from Kuiver routing.
+                val endpoints = edgeEndpoints[edgeId.value]
+                if (endpoints != null) {
+                    val known = layoutResult.nodes.keys
+                    if (NodeId(endpoints.first) in known && NodeId(endpoints.second) in known && addedPairs.add(endpoints)) {
+                        addEdge(KuiverEdge(fromId = endpoints.first, toId = endpoints.second))
+                    }
+                    return@forEach
+                }
                 val parts = edgeId.value.split("--", limit = 2)
                 if (parts.size == 2) {
                     addEdge(KuiverEdge(fromId = parts[0], toId = parts[1]))

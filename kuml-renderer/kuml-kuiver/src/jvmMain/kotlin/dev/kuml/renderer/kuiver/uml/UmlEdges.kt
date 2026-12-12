@@ -9,7 +9,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import dev.kuml.renderer.kuiver.KuiverActivityNodes
 import dev.kuml.renderer.theme.KumlTheme
+import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlConnector
 import dev.kuml.uml.UmlDependency
@@ -58,6 +60,32 @@ internal fun qualifierText(relationship: UmlAssociation): String? {
             end.qualifiers.map { if (it.type.name.isBlank()) it.name else "${it.name} : ${it.type.name}" }
         }
     return if (parts.isEmpty()) null else parts.joinToString(prefix = "[", postfix = "]", separator = ", ")
+}
+
+/**
+ * UML activity edge (UML-0087) — solid line with an open arrowhead at the target for control flow, dashed for object
+ * flow; a non-blank guard is shown as `[guard]`. An edge bound to a pin ends at the node centre (documented limit:
+ * the adapter holds no node bounds per edge).
+ */
+@Composable
+internal fun ActivityEdge(
+    relationship: UmlActivityEdge,
+    source: Offset,
+    target: Offset,
+    theme: KumlTheme,
+) {
+    val style = KuiverActivityNodes.edgeStyle(relationship)
+    EdgeCanvas(source = source, target = target) {
+        if (style.dashed) {
+            drawDashedLine(source = source, target = target, color = theme.colors.edge, strokeWidth = theme.borders.regular.value)
+        } else {
+            drawSolidLine(source = source, target = target, color = theme.colors.edge, strokeWidth = theme.borders.regular.value)
+        }
+        drawOpenArrow(source = source, target = target, color = theme.colors.edge, strokeWidth = theme.borders.regular.value)
+    }
+    style.guardText?.let {
+        Text(text = it, style = theme.typography.small, color = theme.colors.muted)
+    }
 }
 
 /**
