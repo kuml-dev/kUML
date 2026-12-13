@@ -16,7 +16,7 @@ import dev.kuml.uml.effectiveParameterRole
  * `OUT`/`RETURN` parameter node has an outgoing edge; `INOUT` allows both), `E041` (more than [UmlActivity.MAX_PER_DIAGRAM]
  * activities in a diagram; several frames are allowed since UML-0077, see [ActivityOwnershipChecks] for `E044`-`E047`, `W022`), `E042` (a parameter is both a stream and an exception, as for pins in `E035`), `E043` (two parameter nodes
  * show the same parameter in the same role; an `INOUT` parameter may have one input and one output node, UML-0078),
- * `E048` (the node role contradicts the parameter direction), `E049` (`parameterRole` on a node that is not a parameter node), `E050` (call behavior action without a valid called activity, see [ActivityCallChecks]), `E051`/`E052`/`W026` (activity partitions and edge weight, UML-0082, see [ActivityPartitionChecks]).
+ * `E048` (the node role contradicts the parameter direction), `E049` (`parameterRole` on a node that is not a parameter node), `E050` (call behavior action without a valid called activity, see [ActivityCallChecks]), `E051`/`E052`/`W026` (activity partitions and edge weight, UML-0082, see [ActivityPartitionChecks]), `E053`-`E055`/`W027`/`W028` (interruptible regions and structured nodes, UML-0090, see [ActivityRegionChecks]).
  * Warnings (UML-0084): `KUML-UML-W024` (an `INOUT` parameter is shown by one node with an explicit role only, so the
  * other direction is not shown) and `W025` (an `INOUT` parameter is shown by one combined node without a role; this
  * legacy form is deprecated in favor of an input and an output node but stays fully supported). At most one warning
@@ -45,7 +45,7 @@ object ActivityParameterChecks {
             flat.filterIsInstance<UmlActivityNode>().filter {
                 it.kind != UmlActivityNodeKind.ACTIVITY_PARAMETER && it.parameterRole != null
             }
-        val callFindings = ActivityCallChecks.check(flat) + ActivityPartitionChecks.check(flat)
+        val callFindings = ActivityCallChecks.check(flat) + ActivityPartitionChecks.check(flat) + ActivityRegionChecks.check(flat)
         if (activities.isEmpty() && paramNodes.isEmpty() && strayRoleNodes.isEmpty()) return callFindings
         val buckets = linkedMapOf<String, MutableList<UmlReferenceFinding>>()
 

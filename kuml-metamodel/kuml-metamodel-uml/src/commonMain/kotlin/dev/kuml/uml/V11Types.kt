@@ -126,8 +126,10 @@ public enum class UmlActivityNodeKind {
  * (UML-0083) shows the rake symbol; the activity script renderer
  * writes them as `activity { … }` blocks. The BPMN export writes a top-level frame as
  * a process and turns the parameters into data inputs and outputs of its `ioSpecification` (UML-0088). XMI carries the activity with its nodes, pins
- * and edges (UML-0080). Partitions ([partitions], UML-0082) and the edge `weight` are in the metamodel and in XMI; regions,
- * structured activity nodes, expansion regions and sub-partitions are not (UML-0090). The SVG, LaTeX and Kuiver renderers
+ * and edges (UML-0080). Partitions ([partitions], UML-0082) and the edge `weight` are in the metamodel and in XMI. Interruptible regions ([regions]) and structured
+ * activity nodes ([UmlActivityNode.isStructured]) are in the metamodel, validation, DSL and XMI (UML-0090, wave 54); expansion regions,
+ * sub-partitions and partition `edge`/`represents`/`isDimension`/`isExternal` remain open (UML-0090); drawing of regions and
+ * structured nodes: UML-0093. The SVG, LaTeX and Kuiver renderers
  * draw partitions as swimlanes and `weight` as `{weight = n}` (UML-0091; one frame, direction Down). The SVG renderer draws at most
  * [MAX_PARAMETERS] parameters; further ones are ignored silently.
  */
@@ -147,11 +149,19 @@ data class UmlActivity(
      * [UmlActivityNode.partitionIds]. At most [MAX_PARTITIONS]; a flat list, no sub-partitions (UML-0090).
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val partitions: List<UmlActivityPartition> = emptyList(),
+    /**
+     * Interruptible activity regions of this activity (UML-0090). Membership lives at the node, see
+     * [UmlActivityNode.regionIds]; the interrupting edges live at the region. At most [MAX_REGIONS].
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val regions: List<UmlInterruptibleRegion> = emptyList(),
 ) : UmlNamedElement,
     Stereotypable {
     companion object {
         /** Upper bound of partitions per activity that validation, XMI export and import honour (UML-0082, DoS cap). */
         const val MAX_PARTITIONS: Int = 32
+
+        /** Upper bound of interruptible regions per activity that validation, XMI export and import honour (UML-0090, DoS cap). */
+        const val MAX_REGIONS: Int = 32
 
         /** Upper bound of activities per diagram that validation accepts (UML-0077, DoS cap). */
         const val MAX_PER_DIAGRAM: Int = 64
@@ -209,11 +219,32 @@ data class UmlActivityNode(
      * several partitions (UML `node.inPartition` is 0..*). At most [MAX_PARTITIONS_PER_NODE], no duplicates.
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val partitionIds: List<String> = emptyList(),
+    /**
+     * IDs of the [UmlInterruptibleRegion]s of the owning activity that contain this node (UML-0090). At most
+     * [MAX_REGIONS_PER_NODE], no duplicates.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val regionIds: List<String> = emptyList(),
+    /**
+     * `true` for a structured activity node (UML-0090): a node of kind [UmlActivityNodeKind.ACTION] that owns child nodes
+     * through [parentNodeId]. Renderers and layouts treat it as a plain action (drawing: UML-0093). Only valid on ACTION.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isStructured: Boolean = false,
+    /**
+     * ID of the structured activity node that owns this node (UML-0090); `null` for a top-level node. The owner must be a
+     * node with [isStructured] of the same activity; nesting is at most [MAX_STRUCTURE_DEPTH] levels deep.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val parentNodeId: String? = null,
 ) : UmlNamedElement,
     Stereotypable {
     companion object {
         /** Upper bound of partition memberships of one node (UML-0082, DoS cap). */
         const val MAX_PARTITIONS_PER_NODE: Int = 8
+
+        /** Upper bound of region memberships of one node (UML-0090, DoS cap). */
+        const val MAX_REGIONS_PER_NODE: Int = 8
+
+        /** Upper bound of the nesting depth of structured activity nodes (UML-0090); a top-level node has depth 0. */
+        const val MAX_STRUCTURE_DEPTH: Int = 8
     }
 }
 
@@ -230,6 +261,26 @@ data class UmlActivityPartition(
     companion object {
         /** Upper bound of the name length that import honours (DoS cap). */
         const val MAX_NAME_CHARS: Int = 80
+    }
+}
+
+/**
+ * An interruptible activity region of a [UmlActivity] (UML-0090). Embedded in the activity like a partition. The ID
+ * follows `<activityId>.region.<name>` from the DSL. [interruptingEdgeIds] lists the edges that leave the region and
+ * interrupt it (UML `interruptingEdge`). Not drawn yet (UML-0093).
+ */
+@Serializable
+data class UmlInterruptibleRegion(
+    val id: String,
+    val name: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val interruptingEdgeIds: List<String> = emptyList(),
+) {
+    companion object {
+        /** Upper bound of the name length that import honours (DoS cap). */
+        const val MAX_NAME_CHARS: Int = 80
+
+        /** Upper bound of interrupting edges per region (DoS cap). */
+        const val MAX_INTERRUPTING_EDGES: Int = 64
     }
 }
 

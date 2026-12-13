@@ -225,7 +225,8 @@ class ActivityPartitionXmiRoundtripTest :
             val activity = back.filterIsInstance<UmlActivity>().single()
             activity.partitions.map { it.name } shouldBe listOf("Lane")
             val nodes = back.filterIsInstance<UmlActivityNode>().associateBy { it.name }
-            nodes.keys shouldBe setOf("one", "two")
+            nodes.keys shouldBe setOf("one", "two", "struct") // a plain structured node is imported since wave 54 (UML-0090)
+            nodes.getValue("struct").partitionIds.size shouldBe 1
             nodes.getValue("one").partitionIds.size shouldBe 1
             nodes.getValue("two").partitionIds shouldBe emptyList()
         }

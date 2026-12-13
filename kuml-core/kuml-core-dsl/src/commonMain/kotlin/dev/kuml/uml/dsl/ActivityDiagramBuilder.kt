@@ -18,6 +18,7 @@ import dev.kuml.uml.UmlActivityPartition
 import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommentLink
 import dev.kuml.uml.UmlElement
+import dev.kuml.uml.UmlInterruptibleRegion
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlParameterNodeRole
@@ -183,6 +184,7 @@ public class ActivityDiagramBuilder(
                 parameters = scope.parameters.toList(),
                 ownerActivityId = parentActivityId,
                 partitions = scope.partitions.toList(),
+                regions = scope.regions.toList(),
             )
         elements.add(insertAt, activity)
         return activity
@@ -248,6 +250,9 @@ public class ActivityDiagramBuilder(
         parameterRole: UmlParameterNodeRole? = null,
         calledActivityId: String? = null,
         partitionIds: List<String> = emptyList(),
+        regionIds: List<String> = emptyList(),
+        isStructured: Boolean = false,
+        parentNodeId: String? = null,
     ): UmlActivityNode {
         val idName = if (kind == UmlActivityNodeKind.CALL_BEHAVIOR && name.isBlank()) "call" else name
         val id = UmlIds.disambiguate(candidate = UmlIds.child(parentId = containerId, name = idName), taken = takenIds)
@@ -263,9 +268,42 @@ public class ActivityDiagramBuilder(
                 ownerActivityId = ownerActivityId,
                 calledActivityId = calledActivityId,
                 partitionIds = partitionIds,
+                regionIds = regionIds,
+                isStructured = isStructured,
+                parentNodeId = parentNodeId,
             )
         addNamedElement(n)
         return n
+    }
+
+    /**
+     * Marks [edge] as an interrupting edge of [region] (UML `interruptingEdge`, UML-0090). The edge should start inside
+     * the region and end outside it; validation reports violations (`KUML-UML-E055`). Idempotent: a repeated call with the
+     * same pair changes nothing.
+     *
+     * @throws IllegalArgumentException if [region] belongs to no activity of this diagram, [edge] is not an edge of this
+     *   diagram, or the region already has [UmlInterruptibleRegion.MAX_INTERRUPTING_EDGES] interrupting edges.
+     */
+    public fun interrupts(
+        region: UmlInterruptibleRegion,
+        edge: UmlActivityEdge,
+    ) {
+        require(elements.any { it === edge || (it is UmlActivityEdge && it.id == edge.id) }) { "unknown edge: ${edge.id.take(80)}" }
+        val index = elements.indexOfFirst { it is UmlActivity && it.regions.any { r -> r.id == region.id } }
+        require(index >= 0) { "unknown region: ${region.id.take(80)}" }
+        val activity = elements[index] as UmlActivity
+        val updated =
+            activity.regions.map { r ->
+                if (r.id != region.id || edge.id in r.interruptingEdgeIds) {
+                    r
+                } else {
+                    require(r.interruptingEdgeIds.size < UmlInterruptibleRegion.MAX_INTERRUPTING_EDGES) {
+                        "too many interrupting edges: at most ${UmlInterruptibleRegion.MAX_INTERRUPTING_EDGES} per region"
+                    }
+                    r.copy(interruptingEdgeIds = r.interruptingEdgeIds + edge.id)
+                }
+            }
+        elements[index] = activity.copy(regions = updated)
     }
 
     override fun addAppliedProfile(profile: KumlProfile) {
@@ -366,20 +404,23 @@ public class ActivityScope internal constructor(
     internal val parameters = mutableListOf<UmlParameter>()
     internal val partitions = mutableListOf<UmlActivityPartition>()
     private var currentPartition: String? = null
+    internal val regions = mutableListOf<UmlInterruptibleRegion>()
+    private val currentRegions = ArrayList<String>()
+    private val currentParents = ArrayList<String>()
 
     /**
      * Declares an activity partition (swimlane) named [name] (UML-0082); every node created in [block] is a member. The
      * ID is `"<activityId>.<name>"`, disambiguated for equal names. Partitions are data in the activity; SVG, LaTeX and
      * Kuiver draw them as swimlanes (UML-0091).
      *
-     * @throws IllegalStateException if called inside another `partition` block (sub-partitions, UML-0090) or if the
+     * @throws IllegalStateException if called inside another `partition` block (sub-partitions stay open, UML-0090) or if the
      *   activity already has [UmlActivity.MAX_PARTITIONS] partitions.
      */
     public fun partition(
         name: String,
         block: ActivityScope.() -> Unit,
     ) {
-        check(currentPartition == null) { "nested partitions are not supported (UML-0090)" }
+        check(currentPartition == null) { "nested partitions are not supported (UML-0090, sub-partitions remain open)" }
         check(partitions.size < UmlActivity.MAX_PARTITIONS) {
             "too many partitions: at most ${UmlActivity.MAX_PARTITIONS} per activity"
         }
@@ -391,6 +432,60 @@ public class ActivityScope internal constructor(
         } finally {
             currentPartition = null
         }
+    }
+
+    /**
+     * Declares an interruptible activity region named [name] (UML-0090); every node created in [block] is a member.
+     * `region` blocks may be nested; a node then belongs to all enclosing regions. The ID is
+     * `"<activityId>.region.<name>"`, disambiguated for equal names. Mark the interrupting edge with
+     * [ActivityDiagramBuilder.interrupts]. Regions are data in the activity; they are not drawn yet (UML-0093).
+     *
+     * @return the region, to pass to [ActivityDiagramBuilder.interrupts].
+     * @throws IllegalStateException if the activity already has [UmlActivity.MAX_REGIONS] regions or the nesting is
+     *   deeper than [UmlActivityNode.MAX_REGIONS_PER_NODE].
+     */
+    public fun region(
+        name: String,
+        block: ActivityScope.() -> Unit,
+    ): UmlInterruptibleRegion {
+        check(regions.size < UmlActivity.MAX_REGIONS) { "too many regions: at most ${UmlActivity.MAX_REGIONS} per activity" }
+        check(currentRegions.size < UmlActivityNode.MAX_REGIONS_PER_NODE) {
+            "regions nested too deeply: at most ${UmlActivityNode.MAX_REGIONS_PER_NODE} levels"
+        }
+        val id = UmlIds.disambiguate(candidate = "$activityId.region.$name", taken = regions.mapTo(HashSet()) { it.id })
+        val region = UmlInterruptibleRegion(id = id, name = name)
+        regions += region
+        currentRegions += id
+        try {
+            block()
+        } finally {
+            currentRegions.removeAt(currentRegions.lastIndex)
+        }
+        return region
+    }
+
+    /**
+     * Declares a structured activity node named [name] (UML-0090): an action that owns the nodes created in [block].
+     * Structured nodes may be nested. The node itself belongs to the enclosing partition, regions and structured node.
+     * Renderers draw it as a plain action (UML-0093).
+     *
+     * @throws IllegalStateException if the nesting is deeper than [UmlActivityNode.MAX_STRUCTURE_DEPTH].
+     */
+    public fun structured(
+        name: String,
+        block: ActivityScope.() -> Unit,
+    ): UmlActivityNode {
+        check(currentParents.size < UmlActivityNode.MAX_STRUCTURE_DEPTH) {
+            "structured nodes nested too deeply: at most ${UmlActivityNode.MAX_STRUCTURE_DEPTH} levels"
+        }
+        val node = node(name = name, kind = UmlActivityNodeKind.ACTION, isStructured = true)
+        currentParents += node.id
+        try {
+            block()
+        } finally {
+            currentParents.removeAt(currentParents.lastIndex)
+        }
+        return node
     }
 
     public fun initial(name: String = "initial"): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.INITIAL)
@@ -460,6 +555,7 @@ public class ActivityScope internal constructor(
         kind: UmlActivityNodeKind,
         pinScope: ActionPinScope? = null,
         calledActivityId: String? = null,
+        isStructured: Boolean = false,
     ): UmlActivityNode =
         owner.addNode(
             name = name,
@@ -468,6 +564,9 @@ public class ActivityScope internal constructor(
             ownerActivityId = activityId,
             calledActivityId = calledActivityId,
             partitionIds = listOfNotNull(currentPartition),
+            regionIds = currentRegions.toList(),
+            isStructured = isStructured,
+            parentNodeId = currentParents.lastOrNull(),
         )
 
     /**

@@ -1027,14 +1027,23 @@ public class UmlToEmfConverter {
                     pinOwners = pinOwners,
                     pendingCalls = pendingCalls,
                 )
+                val emfEdges = mutableMapOf<String, org.eclipse.uml2.uml.ActivityEdge>()
                 convertActivityEdges(
                     edges = ownEdges,
                     emfActivity = emfActivity,
                     emfNodes = emfNodes,
                     emfPins = emfPins,
                     pinOwners = pinOwners,
+                    emfEdges = emfEdges,
                 )
                 convertActivityPartitions(activity = activity, members = ownNodes, emfActivity = emfActivity, emfNodes = emfNodes)
+                convertInterruptibleRegions(
+                    activity = activity,
+                    members = ownNodes,
+                    emfActivity = emfActivity,
+                    emfNodes = emfNodes,
+                    emfEdges = emfEdges,
+                )
             }
         }
         for ((emfCall, calledId) in pendingCalls) {
@@ -1097,6 +1106,66 @@ public class UmlToEmfConverter {
         }
     }
 
+    /**
+     * UML-0090: the interruptible regions of [activity], their node membership and interrupting edges. The region owns
+     * the membership in UML (`InterruptibleActivityRegion.node`), so it is set here after nodes and edges exist. An unknown
+     * region or edge ID is left out with a warning.
+     */
+    private fun convertInterruptibleRegions(
+        activity: dev.kuml.uml.UmlActivity,
+        members: List<dev.kuml.uml.UmlActivityNode>,
+        emfActivity: org.eclipse.uml2.uml.Activity,
+        emfNodes: Map<String, org.eclipse.uml2.uml.ActivityNode>,
+        emfEdges: Map<String, org.eclipse.uml2.uml.ActivityEdge>,
+    ) {
+        val limit = dev.kuml.uml.UmlActivity.MAX_REGIONS
+        if (activity.regions.size > limit) {
+            warn("${activity.regions.size - limit} interruptible region(s) beyond the limit of $limit were left out")
+        }
+        val emfRegions = mutableMapOf<String, org.eclipse.uml2.uml.InterruptibleActivityRegion>()
+        for (region in activity.regions.take(limit)) {
+            if (region.id in emfRegions) {
+                warn("Interruptible region '${region.id.take(MAX_WARN_ID)}' repeats an id and was left out")
+                continue
+            }
+            val emfRegion =
+                emfActivity.createOwnedGroup(
+                    region.name.take(dev.kuml.uml.UmlInterruptibleRegion.MAX_NAME_CHARS),
+                    UMLPackage.Literals.INTERRUPTIBLE_ACTIVITY_REGION,
+                ) as org.eclipse.uml2.uml.InterruptibleActivityRegion
+            exportedIds[emfRegion] = region.id
+            emfRegions[region.id] = emfRegion
+            for (eid in region.interruptingEdgeIds.take(dev.kuml.uml.UmlInterruptibleRegion.MAX_INTERRUPTING_EDGES).distinct()) {
+                val emfEdge = emfEdges[eid]
+                if (emfEdge == null) {
+                    warn(
+                        "Interruptible region '${region.id.take(MAX_WARN_ID)}' names interrupting edge '${eid.take(MAX_WARN_ID)}' " +
+                            "of no exported edge; left out",
+                    )
+                } else {
+                    emfRegion.interruptingEdges.add(emfEdge)
+                }
+            }
+        }
+        var warned = 0
+        for (node in members) {
+            val emfNode = emfNodes[node.id] ?: continue
+            for (rid in node.regionIds.take(dev.kuml.uml.UmlActivityNode.MAX_REGIONS_PER_NODE).distinct()) {
+                val emfRegion = emfRegions[rid]
+                if (emfRegion == null) {
+                    if (warned++ < MAX_WARN_NODES) {
+                        warn(
+                            "Activity node '${node.id.take(MAX_WARN_ID)}' names region '${rid.take(MAX_WARN_ID)}' " +
+                                "of no exported region; membership left out",
+                        )
+                    }
+                } else {
+                    emfRegion.nodes.add(emfNode)
+                }
+            }
+        }
+    }
+
     private fun convertActivityNodes(
         nodes: List<dev.kuml.uml.UmlActivityNode>,
         emfActivity: org.eclipse.uml2.uml.Activity,
@@ -1112,48 +1181,97 @@ public class UmlToEmfConverter {
                 "${candidates.size - dev.kuml.uml.UmlActivity.MAX_NODES} activity node(s) beyond the limit of ${dev.kuml.uml.UmlActivity.MAX_NODES} were left out",
             )
         }
-        for (node in candidates.take(dev.kuml.uml.UmlActivity.MAX_NODES)) {
-            if (node.id in emfNodes) {
-                warn("Activity node '${node.id.take(MAX_WARN_ID)}' repeats an id and was left out")
-                continue
-            }
-            val literal =
-                when (node.kind) {
-                    dev.kuml.uml.UmlActivityNodeKind.ACTION -> UMLPackage.Literals.OPAQUE_ACTION
-                    dev.kuml.uml.UmlActivityNodeKind.CALL_BEHAVIOR -> UMLPackage.Literals.CALL_BEHAVIOR_ACTION
-                    dev.kuml.uml.UmlActivityNodeKind.INITIAL -> UMLPackage.Literals.INITIAL_NODE
-                    dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_FINAL -> UMLPackage.Literals.ACTIVITY_FINAL_NODE
-                    dev.kuml.uml.UmlActivityNodeKind.FLOW_FINAL -> UMLPackage.Literals.FLOW_FINAL_NODE
-                    dev.kuml.uml.UmlActivityNodeKind.DECISION -> UMLPackage.Literals.DECISION_NODE
-                    dev.kuml.uml.UmlActivityNodeKind.MERGE -> UMLPackage.Literals.MERGE_NODE
-                    dev.kuml.uml.UmlActivityNodeKind.FORK -> UMLPackage.Literals.FORK_NODE
-                    dev.kuml.uml.UmlActivityNodeKind.JOIN -> UMLPackage.Literals.JOIN_NODE
-                    dev.kuml.uml.UmlActivityNodeKind.OBJECT -> UMLPackage.Literals.CENTRAL_BUFFER_NODE
-                    dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER -> continue
-                }
-            val emfNode = emfActivity.createOwnedNode(node.name, literal)
-            exportedIds[emfNode] = node.id
-            emfNodes[node.id] = emfNode
-            if (emfNode is org.eclipse.uml2.uml.CallBehaviorAction) {
-                val calledId = node.calledActivityId
-                if (calledId.isNullOrBlank()) {
-                    warn("Call behavior action '${node.id.take(MAX_WARN_ID)}' names no activity; behavior left out")
-                } else {
-                    pendingCalls += emfNode to calledId
-                }
-            }
-            if (node.pins.isNotEmpty()) {
-                if (emfNode is org.eclipse.uml2.uml.OpaqueAction || emfNode is org.eclipse.uml2.uml.CallBehaviorAction) {
-                    convertPins(
-                        node = node,
-                        emfAction = emfNode as org.eclipse.uml2.uml.Action,
-                        emfModel = emfModel,
-                        emfPins = emfPins,
-                        pinOwners = pinOwners,
+        // UML-0090: a node inside a structured node is created in its parent, so parents come first. Passes over a
+        // waiting list, at most MAX_STRUCTURE_DEPTH + 1 of them; what is left (cycle, too deep) is exported flat.
+        val pending = candidates.take(dev.kuml.uml.UmlActivity.MAX_NODES).toMutableList()
+        val pendingIds = pending.mapTo(HashSet()) { it.id }
+        var pass = 0
+        while (pending.isNotEmpty()) {
+            val last = pass >= dev.kuml.uml.UmlActivityNode.MAX_STRUCTURE_DEPTH + 1
+            var progressed = false
+            val iterator = pending.iterator()
+            while (iterator.hasNext()) {
+                val node = iterator.next()
+                val parentId = node.parentNodeId
+                val parentEmf = parentId?.let { emfNodes[it] as? org.eclipse.uml2.uml.StructuredActivityNode }
+                val waiting = parentId != null && parentEmf == null && parentId in pendingIds && parentId != node.id
+                if (waiting && !last) continue
+                if (parentId != null && parentEmf == null) {
+                    warn(
+                        "Activity node '${node.id.take(MAX_WARN_ID)}' names parent '${parentId.take(MAX_WARN_ID)}', " +
+                            "which is not an exported structured node; exported flat",
                     )
-                } else {
-                    warn("Pins of activity node '${node.id.take(MAX_WARN_ID)}' were left out: only an action has pins")
                 }
+                iterator.remove()
+                pendingIds.remove(node.id)
+                progressed = true
+                exportActivityNode(
+                    node = node,
+                    emfParent = parentEmf,
+                    emfActivity = emfActivity,
+                    emfModel = emfModel,
+                    emfNodes = emfNodes,
+                    emfPins = emfPins,
+                    pinOwners = pinOwners,
+                    pendingCalls = pendingCalls,
+                )
+            }
+            pass++
+            if (!progressed && !last) pass = dev.kuml.uml.UmlActivityNode.MAX_STRUCTURE_DEPTH + 1
+        }
+    }
+
+    private fun exportActivityNode(
+        node: dev.kuml.uml.UmlActivityNode,
+        emfParent: org.eclipse.uml2.uml.StructuredActivityNode?,
+        emfActivity: org.eclipse.uml2.uml.Activity,
+        emfModel: EmfModel,
+        emfNodes: MutableMap<String, org.eclipse.uml2.uml.ActivityNode>,
+        emfPins: MutableMap<String, org.eclipse.uml2.uml.Pin>,
+        pinOwners: MutableMap<String, String>,
+        pendingCalls: MutableList<Pair<org.eclipse.uml2.uml.CallBehaviorAction, String>>,
+    ) {
+        if (node.id in emfNodes) {
+            warn("Activity node '${node.id.take(MAX_WARN_ID)}' repeats an id and was left out")
+            return
+        }
+        val literal =
+            when (node.kind) {
+                dev.kuml.uml.UmlActivityNodeKind.ACTION ->
+                    if (node.isStructured) UMLPackage.Literals.STRUCTURED_ACTIVITY_NODE else UMLPackage.Literals.OPAQUE_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.CALL_BEHAVIOR -> UMLPackage.Literals.CALL_BEHAVIOR_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.INITIAL -> UMLPackage.Literals.INITIAL_NODE
+                dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_FINAL -> UMLPackage.Literals.ACTIVITY_FINAL_NODE
+                dev.kuml.uml.UmlActivityNodeKind.FLOW_FINAL -> UMLPackage.Literals.FLOW_FINAL_NODE
+                dev.kuml.uml.UmlActivityNodeKind.DECISION -> UMLPackage.Literals.DECISION_NODE
+                dev.kuml.uml.UmlActivityNodeKind.MERGE -> UMLPackage.Literals.MERGE_NODE
+                dev.kuml.uml.UmlActivityNodeKind.FORK -> UMLPackage.Literals.FORK_NODE
+                dev.kuml.uml.UmlActivityNodeKind.JOIN -> UMLPackage.Literals.JOIN_NODE
+                dev.kuml.uml.UmlActivityNodeKind.OBJECT -> UMLPackage.Literals.CENTRAL_BUFFER_NODE
+                dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER -> return
+            }
+        val emfNode = emfParent?.createNode(node.name, literal) ?: emfActivity.createOwnedNode(node.name, literal)
+        exportedIds[emfNode] = node.id
+        emfNodes[node.id] = emfNode
+        if (emfNode is org.eclipse.uml2.uml.CallBehaviorAction) {
+            val calledId = node.calledActivityId
+            if (calledId.isNullOrBlank()) {
+                warn("Call behavior action '${node.id.take(MAX_WARN_ID)}' names no activity; behavior left out")
+            } else {
+                pendingCalls += emfNode to calledId
+            }
+        }
+        if (node.pins.isNotEmpty()) {
+            if (emfNode is org.eclipse.uml2.uml.OpaqueAction || emfNode is org.eclipse.uml2.uml.CallBehaviorAction) {
+                convertPins(
+                    node = node,
+                    emfAction = emfNode as org.eclipse.uml2.uml.Action,
+                    emfModel = emfModel,
+                    emfPins = emfPins,
+                    pinOwners = pinOwners,
+                )
+            } else {
+                warn("Pins of activity node '${node.id.take(MAX_WARN_ID)}' were left out: only an action has pins")
             }
         }
     }
@@ -1225,6 +1343,7 @@ public class UmlToEmfConverter {
         emfNodes: Map<String, org.eclipse.uml2.uml.ActivityNode>,
         emfPins: Map<String, org.eclipse.uml2.uml.Pin>,
         pinOwners: Map<String, String>,
+        emfEdges: MutableMap<String, org.eclipse.uml2.uml.ActivityEdge>,
     ) {
         if (edges.size > dev.kuml.uml.UmlActivity.MAX_EDGES) {
             warn(
@@ -1257,7 +1376,12 @@ public class UmlToEmfConverter {
                 continue
             }
             val literal = if (edge.isObjectFlow) UMLPackage.Literals.OBJECT_FLOW else UMLPackage.Literals.CONTROL_FLOW
-            val emfEdge = emfActivity.createEdge(null, literal)
+            // UML-0090: an edge whose two ends sit in the same structured node is owned by it; any other edge by the activity.
+            val sourceOwner = emfNodes[edge.sourceId]?.eContainer()
+            val owningStructure =
+                (sourceOwner as? org.eclipse.uml2.uml.StructuredActivityNode)
+                    ?.takeIf { it === emfNodes[edge.targetId]?.eContainer() }
+            val emfEdge = owningStructure?.createEdge(null, literal) ?: emfActivity.createEdge(null, literal)
             emfEdge.source = source
             emfEdge.target = target
             edge.guard?.takeIf { it.isNotBlank() }?.let { guard ->
@@ -1281,6 +1405,7 @@ public class UmlToEmfConverter {
                 }
             }
             exportedIds[emfEdge] = edge.id
+            emfEdges.putIfAbsent(edge.id, emfEdge)
         }
     }
 

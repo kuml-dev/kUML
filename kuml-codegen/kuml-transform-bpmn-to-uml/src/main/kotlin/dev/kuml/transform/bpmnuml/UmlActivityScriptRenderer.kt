@@ -98,7 +98,15 @@ internal object UmlActivityScriptRenderer {
         sb: StringBuilder,
         node: UmlActivityNode,
         indent: String,
+        structuredChildren: Map<String, Int> = emptyMap(),
     ) {
+        if (node.isStructured) {
+            // UML-0093: the script cannot nest nodes; the node is a plain action and its children are written flat.
+            sb.appendLine(
+                "$indent// UML-0093: node '${commentText(node.name.take(OMITTED_NAME_CHARS))}' is structured; " +
+                    "it is written as a plain action and its ${structuredChildren[node.id] ?: 0} child node(s) are written flat",
+            )
+        }
         val partitionComment = (node.metadata["uml.partition"] as? dev.kuml.core.model.KumlMetaValue.Text)?.value
         if (partitionComment != null) {
             sb.appendLine("$indent// partition: ${commentText(partitionComment)}")
@@ -253,6 +261,11 @@ internal object UmlActivityScriptRenderer {
     private fun renderWithActivities(model: UmlActivityModel): String {
         val plan = planFrames(model)
         val idToVal = nodeNames(model)
+        val structuredChildren =
+            model.nodes
+                .mapNotNull { it.parentNodeId }
+                .groupingBy { it }
+                .eachCount()
         val lateVars = mutableListOf<String>()
         val body = StringBuilder()
         val visited = HashSet<String>()
@@ -281,10 +294,17 @@ internal object UmlActivityScriptRenderer {
                     "$inner// UML-0091: partition '${commentText(partition.name.take(OMITTED_NAME_CHARS))}' omitted ($members node(s))",
                 )
             }
+            // UML-0093: the script cannot carry interruptible regions either.
+            for (region in activity.regions.take(UmlActivity.MAX_REGIONS)) {
+                val members = model.nodes.count { region.id in it.regionIds }
+                body.appendLine(
+                    "$inner// UML-0093: region '${commentText(region.name.take(OMITTED_NAME_CHARS))}' omitted ($members node(s))",
+                )
+            }
             for (node in plan.ownedNodes[activity.id].orEmpty()) {
                 val valName = idToVal[node.id] ?: continue
                 lateVars += valName
-                appendNodeComments(sb = body, node = node, indent = inner)
+                appendNodeComments(sb = body, node = node, indent = inner, structuredChildren = structuredChildren)
                 body.appendLine("$inner$valName = ${nodeCall(node = node, scoped = true, indent = inner)}")
             }
             for (child in plan.children[activity.id].orEmpty()) writeActivity(activity = child, level = level + 1)
@@ -302,7 +322,7 @@ internal object UmlActivityScriptRenderer {
 
         for (node in plan.freeNodes) {
             val valName = idToVal[node.id] ?: continue
-            appendNodeComments(sb = body, node = node, indent = "    ")
+            appendNodeComments(sb = body, node = node, indent = "    ", structuredChildren = structuredChildren)
             body.appendLine("    val $valName = ${nodeCall(node = node, scoped = false, indent = "    ")}")
         }
 

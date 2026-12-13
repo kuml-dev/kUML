@@ -1513,7 +1513,7 @@ for the SVG font.
 
 | SVG | Frame, parameter nodes, pins
 | LaTeX/TikZ | Frame and parameter nodes; pins are not drawn
-| XMI | `uml:Activity` with its owned parameters, `uml:ActivityParameterNode`, `uml:OpaqueAction` with input and output pins, the control nodes, `uml:CentralBufferNode` for object nodes, and `uml:ControlFlow`/`uml:ObjectFlow` with guard and pin ends. Pin flags (effect, stream, exception) travel as a `kuml:pin-flags` comment, which is not standard UML. Partitions, regions and nested activities are not in the metamodel and not exported (UML-0082)
+| XMI | `uml:Activity` with its owned parameters, `uml:ActivityParameterNode`, `uml:OpaqueAction` with input and output pins, the control nodes, `uml:CentralBufferNode` for object nodes, and `uml:ControlFlow`/`uml:ObjectFlow` with guard and pin ends. Pin flags (effect, stream, exception) travel as a `kuml:pin-flags` comment, which is not standard UML. Partitions (UML-0082), interruptible regions and structured nodes (UML-0090) are exported too; nested activities are exported as child behaviors
 | Kuiver | Frame (rounded rectangle with name and, below it, the parameters without a node) and parameter nodes on the frame edge, placed by the same geometry as SVG and LaTeX. The other activity nodes are drawn too (UML-0087): actions (rounded rectangle with the pins as squares and their labels, an exception pin with the filled triangle), object nodes, the initial, activity final and flow final nodes, the decision/merge diamond (no label) and the fork/join bar. Activity edges have an open arrowhead, object flow is dashed and the guard is shown as `[guard]`. Limits: no stereotypes are drawn (SVG draws none either); an edge bound to a pin ends at the node centre, not at the pin; two edges between the same two nodes are drawn with the style of the first
 | Script renderer | `activity { ... }` blocks with `parameter(...)` and `inoutParameter(...)`, but only when the model has frames. An input node and an output node of one `INOUT` parameter are written as `inoutParameter(...)`; a single node is written as `inoutNodes = COMBINED` and, if it had a role, with a comment that the role is lost (UML-0081, UML-0084)
 | BPMN mapping | The frame is not exported. With frames each parameter becomes a `dataInput` or `dataOutput` in the `ioSpecification` of the process (an `INOUT` parameter gives one of each) and a data association to the neighbouring action; the direction of a combined `INOUT` node follows its edge. See xref:bpmn-uml-bridge.adoc#_activity_frames_and_parameters[BPMN to UML bridge]. Without an `UmlActivity` in the diagram a parameter node is still an object node (UML-0081, UML-0084)
@@ -1672,7 +1672,7 @@ validation:
 | Output | Partitions and weight
 
 | SVG, LaTeX, Kuiver | Partitions are drawn as swimlane columns (UML-0091), the weight as `{weight = n}` at the edge (with the guard: `[ok] {weight = 2}`; `*` stays `*`). Without partitions and weight the output is unchanged.
-| XMI | `uml:ActivityPartition` with the member nodes, and `weight` as `LiteralInteger` (`LiteralUnlimitedNatural` with -1 for `*`). Import reads both back. Sub-partitions, partition edges, `represents` and dimension flags are not imported (UML-0090); members that were not imported are dropped, with a warning
+| XMI | `uml:ActivityPartition` with the member nodes, and `weight` as `LiteralInteger` (`LiteralUnlimitedNatural` with -1 for `*`). Import reads both back. Sub-partitions, partition edges, `represents` and the dimension and external flags are not imported (UML-0090); members that were not imported (for example an expansion region) are dropped, with a warning
 | Script renderer | A comment per partition and per weight (`// UML-0091: ...`); the script does not write them
 |===
 
@@ -1685,9 +1685,59 @@ Swimlanes (SVG, LaTeX, Kuiver, UML-0091):
 * Swimlanes need one activity frame and the layout direction `Down` (the default). With several or nested frames, or another direction, the partitions are not drawn and the layout warns with `KUML-LAYOUT-W016`.
 * LaTeX draws a label only for an edge with a weight; a guard alone is still not drawn there. The script renderer still writes partitions and weight as comments (UML-0092).
 
-Limits: nested partitions (sub-partitions), regions, structured activity nodes and expansion regions are not in the metamodel
-(UML-0090). Partitions belong to an `activity { }` frame; a diagram without one cannot hold partitions.
+Limits: sub-partitions, partition `edge`, `represents`, `isDimension` and `isExternal` are not in the metamodel (UML-0090).
+Partitions belong to an `activity { }` frame; a diagram without one cannot hold partitions.
 
+=== Interruptible regions and structured nodes (UML-0090)
+
+An activity can have interruptible regions and structured activity nodes. Nodes created inside a `region { }` block belong to
+that region (regions may be nested, a node then belongs to all of them). A `structured { }` block creates an action that owns
+the nodes created inside it. `interrupts(region, edge)` on the diagram marks an edge that leaves the region and interrupts it.
+
+[source,kuml]
+----
+activityDiagram(name = "Pay") {
+    lateinit var charge: dev.kuml.uml.UmlActivityNode
+    lateinit var cancel: dev.kuml.uml.UmlActivityNode
+    lateinit var guard: dev.kuml.uml.UmlInterruptibleRegion
+    activity(name = "Pay") {
+        guard =
+            region("Guarded") {
+                structured("Charge card") {
+                    action("Authorize")
+                    charge = action("Capture")
+                }
+            }
+        cancel = action("Cancel order")
+    }
+    interrupts(guard, edge(from = charge, to = cancel))
+}
+----
+
+The region ID is `<activityId>.region.<name>`. A structured node is an action with `isStructured = true`; its children name it
+in `parentNodeId`. Both nest at most 8 levels; an activity has at most 32 regions, a node is in at most 8 regions, a region has
+at most 64 interrupting edges. A hand-built model is checked by validation:
+
+* `KUML-UML-E053` (error): a region ID is used twice, an activity has more than 32 regions, a node names an unknown region or one
+  of another activity (or more than 8, or one twice), or an interrupting edge does not exist.
+* `KUML-UML-E054` (error): `parentNodeId` names an unknown node, a node that is not structured, a node of another activity, the node
+  itself or leads into a cycle, the nesting is deeper than 8 levels, `isStructured` is set on a node that is not an action, or a
+  parameter node has a parent.
+* `KUML-UML-E055` (error): an interrupting edge does not start inside its region, or ends inside it.
+* `KUML-UML-W027` (warning): a region holds no node.
+* `KUML-UML-W028` (warning): a structured node has no child node.
+
+[cols="1,3"]
+|===
+| Output | Regions and structured nodes
+
+| SVG, LaTeX, Kuiver | Not drawn yet (UML-0093). A structured node is drawn like a plain action, its children as ordinary nodes, regions are invisible. The output is byte-identical with and without the new fields
+| XMI | `uml:StructuredActivityNode` with its child nodes; an edge whose two ends are in the same structured node is nested in it (any other edge stays in the activity). `uml:InterruptibleActivityRegion` with the member nodes and the interrupting edges. Import reads both back; the other structured kinds (conditional, loop, sequence node, expansion region) are skipped with a warning. A child whose parent cannot be exported is exported flat, with a warning. Pins of a structured node are not exported (structuredNodeInput and structuredNodeOutput are not modelled)
+| Script renderer | A comment per region and per structured node (`// UML-0093: ...`); the script does not write them, the children are written flat
+| BPMN, token flow | Regions are ignored and structured nodes are handled as plain actions (UML-0093)
+|===
+
+Limits: expansion regions and the other structured node kinds, pins of a structured node and drawing (UML-0093) are open.
 
 == Communication diagrams
 

@@ -833,7 +833,18 @@ public class EmfToUmlConverter {
         val pinOwnerByEmf = IdentityHashMap<org.eclipse.uml2.uml.Pin, String>()
         val nodes = mutableListOf<UmlActivityNode>()
         var skippedNodes = 0
-        for (node in emf.ownedNodes.filterNot { it.eIsProxy() }) {
+        var skippedChildren = 0
+        var tooDeepChildren = 0
+        // UML-0090: iterative preorder over the nodes and the children of structured nodes (no recursion; hostile files).
+        // The top-level order is unchanged, so the IDs of files without structured nodes stay as they were.
+        val importedStructures = mutableListOf<org.eclipse.uml2.uml.StructuredActivityNode>()
+        val work = ArrayDeque<Triple<org.eclipse.uml2.uml.ActivityNode, String?, Int>>()
+        emf.ownedNodes
+            .filterNot { it.eIsProxy() }
+            .asReversed()
+            .forEach { work.addLast(Triple(it, null, 0)) }
+        while (work.isNotEmpty()) {
+            val (node, parentNodeId, depth) = work.removeLast()
             if (nodes.size >= UmlActivity.MAX_NODES) {
                 logger.warn {
                     "Activity '${activityId.take(
@@ -843,6 +854,10 @@ public class EmfToUmlConverter {
                 break
             }
             if (node is org.eclipse.uml2.uml.ActivityParameterNode) {
+                if (parentNodeId != null) {
+                    skippedNodes++
+                    continue
+                }
                 val target = node.parameter?.takeIf { !it.eIsProxy() }
                 val converted = target?.let { t -> parameters.firstOrNull { it.first === t }?.second }
                 if (converted == null) {
@@ -863,8 +878,10 @@ public class EmfToUmlConverter {
             var kind = activityNodeKind(node)
             if (kind == null) {
                 skippedNodes++
+                if (node is org.eclipse.uml2.uml.StructuredActivityNode) skippedChildren += node.nodes.size
                 continue
             }
+            val isStructured = node.eClass() == org.eclipse.uml2.uml.UMLPackage.Literals.STRUCTURED_ACTIVITY_NODE
             // UML-0083: only a call of an activity is a call behavior action; any other behavior (or none) stays a plain action.
             var calledActivityId: String? = null
             if (node is org.eclipse.uml2.uml.CallBehaviorAction) {
@@ -897,17 +914,43 @@ public class EmfToUmlConverter {
                     kind = kind,
                     pins = pins,
                     calledActivityId = calledActivityId,
+                    isStructured = isStructured,
+                    parentNodeId = parentNodeId,
                 )
+            if (isStructured && node is org.eclipse.uml2.uml.StructuredActivityNode) {
+                importedStructures += node
+                if (depth + 1 > UmlActivityNode.MAX_STRUCTURE_DEPTH) {
+                    tooDeepChildren += node.nodes.size
+                } else {
+                    node.nodes
+                        .filterNot { it.eIsProxy() }
+                        .asReversed()
+                        .forEach { work.addLast(Triple(it, id, depth + 1)) }
+                }
+            }
         }
         if (skippedNodes > 0) {
             logger.warn {
                 "Skipped $skippedNodes node(s) of activity '${activityId.take(
                     MAX_LOG_ID,
-                )}' of a kind that is not supported (UML-0090)"
+                )}' of a kind that is not supported (UML-0090: expansion regions and other structured kinds)" +
+                    if (skippedChildren > 0) "; $skippedChildren child node(s) inside were not imported" else ""
+            }
+        }
+        if (tooDeepChildren > 0) {
+            logger.warn {
+                "Activity '${activityId.take(MAX_LOG_ID)}': $tooDeepChildren node(s) nested deeper than " +
+                    "${UmlActivityNode.MAX_STRUCTURE_DEPTH} levels in structured nodes were not imported"
             }
         }
         val edges = mutableListOf<dev.kuml.uml.UmlActivityEdge>()
-        for (edge in emf.edges.filterNot { it.eIsProxy() }) {
+        val edgeIdByEmf = IdentityHashMap<org.eclipse.uml2.uml.ActivityEdge, String>()
+        val edgeSources = IdentityHashMap<org.eclipse.uml2.uml.ActivityEdge, Boolean>()
+        val allEmfEdges = mutableListOf<org.eclipse.uml2.uml.ActivityEdge>()
+        for (candidate in emf.edges + importedStructures.flatMap { it.edges }) {
+            if (!candidate.eIsProxy() && edgeSources.put(candidate, true) == null) allEmfEdges += candidate
+        }
+        for (edge in allEmfEdges) {
             if (edges.size >= UmlActivity.MAX_EDGES) {
                 logger.warn {
                     "Activity '${activityId.take(
@@ -931,9 +974,11 @@ public class EmfToUmlConverter {
                     ?.trim()
                     ?.takeIf { it.isNotEmpty() }
                     ?.take(MAX_TYPE_NAME)
+            val edgeId = freshId(explicitXmiId(edge) ?: "$activityId.edge.${edges.size + 1}")
+            edgeIdByEmf[edge] = edgeId
             edges +=
                 dev.kuml.uml.UmlActivityEdge(
-                    id = freshId(explicitXmiId(edge) ?: "$activityId.edge.${edges.size + 1}"),
+                    id = edgeId,
                     sourceId = source.first,
                     targetId = target.first,
                     guard = guard,
@@ -945,6 +990,15 @@ public class EmfToUmlConverter {
         }
         val partitions =
             importPartitions(emf = emf, activityId = activityId, nodes = nodes, nodeIdByEmf = nodeIdByEmf, freshId = ::freshId)
+        val regions =
+            importRegions(
+                emf = emf,
+                activityId = activityId,
+                nodes = nodes,
+                nodeIdByEmf = nodeIdByEmf,
+                edgeIdByEmf = edgeIdByEmf,
+                freshId = ::freshId,
+            )
         val activity =
             UmlActivity(
                 id = activityId,
@@ -952,6 +1006,7 @@ public class EmfToUmlConverter {
                 visibility = convertVisibility(emf),
                 parameters = parameters.map { it.second },
                 partitions = partitions,
+                regions = regions,
             )
         assignInoutRoles(parameters = parameters.map { it.second }, nodes = nodes, edges = edges)
         return listOf<KumlElement>(activity) + nodes + edges
@@ -961,7 +1016,7 @@ public class EmfToUmlConverter {
      * UML-0082: the partitions of [emf] (at most [UmlActivity.MAX_PARTITIONS]) and, written back into [nodes], the
      * membership of every node that is one of the imported nodes of this activity. The partition owns the membership in
      * XMI (`ActivityPartition.node`). Sub-partitions, `edge`, `represents` and dimension/external flags are not imported
-     * (UML-0090). A member that was not imported (for example a structured activity node) is dropped.
+     * (UML-0090). A member that was not imported (for example an expansion region) is dropped.
      */
     private fun importPartitions(
         emf: org.eclipse.uml2.uml.Activity,
@@ -1012,6 +1067,69 @@ public class EmfToUmlConverter {
             for (i in nodes.indices) {
                 val ids = members[nodes[i].id] ?: continue
                 nodes[i] = nodes[i].copy(partitionIds = ids.distinct().take(UmlActivityNode.MAX_PARTITIONS_PER_NODE))
+            }
+        }
+        return result
+    }
+
+    /**
+     * UML-0090: the interruptible regions of [emf] (at most [UmlActivity.MAX_REGIONS]), written back into [nodes] as
+     * `regionIds`, with their interrupting edges. The region owns the membership in XMI. Members that were not imported are
+     * dropped with one warning; interrupting edges that were not imported are dropped.
+     */
+    private fun importRegions(
+        emf: org.eclipse.uml2.uml.Activity,
+        activityId: String,
+        nodes: MutableList<UmlActivityNode>,
+        nodeIdByEmf: IdentityHashMap<org.eclipse.uml2.uml.ActivityNode, String>,
+        edgeIdByEmf: IdentityHashMap<org.eclipse.uml2.uml.ActivityEdge, String>,
+        freshId: (String) -> String,
+    ): List<dev.kuml.uml.UmlInterruptibleRegion> {
+        val emfRegions =
+            emf.ownedGroups
+                .filterIsInstance<org.eclipse.uml2.uml.InterruptibleActivityRegion>()
+                .filterNot { it.eIsProxy() }
+        if (emfRegions.size > UmlActivity.MAX_REGIONS) {
+            logger.warn {
+                "Activity '${activityId.take(MAX_LOG_ID)}' has more than ${UmlActivity.MAX_REGIONS} regions; the rest were skipped"
+            }
+        }
+        val members = HashMap<String, MutableList<String>>()
+        var unresolved = 0
+        var unresolvedEdges = 0
+        val result = mutableListOf<dev.kuml.uml.UmlInterruptibleRegion>()
+        for (r in emfRegions.take(UmlActivity.MAX_REGIONS)) {
+            val name = (r.name ?: "Region").take(dev.kuml.uml.UmlInterruptibleRegion.MAX_NAME_CHARS)
+            val id = freshId(explicitXmiId(r) ?: "$activityId.region.$name")
+            val interrupting = mutableListOf<String>()
+            for (e in r.interruptingEdges.filterNot { it.eIsProxy() }.take(dev.kuml.uml.UmlInterruptibleRegion.MAX_INTERRUPTING_EDGES)) {
+                val edgeId = edgeIdByEmf[e]
+                if (edgeId == null) unresolvedEdges++ else interrupting += edgeId
+            }
+            result += dev.kuml.uml.UmlInterruptibleRegion(id = id, name = name, interruptingEdgeIds = interrupting.distinct())
+            for (member in r.nodes.filterNot { it.eIsProxy() }.take(UmlActivity.MAX_NODES)) {
+                val nodeId = nodeIdByEmf[member]
+                if (nodeId == null) {
+                    unresolved++
+                } else {
+                    members.getOrPut(nodeId) { mutableListOf() } += id
+                }
+            }
+        }
+        if (unresolved > 0) {
+            logger.warn {
+                "$unresolved region member(s) of activity '${activityId.take(MAX_LOG_ID)}' are not imported nodes and were dropped"
+            }
+        }
+        if (unresolvedEdges > 0) {
+            logger.warn {
+                "$unresolvedEdges interrupting edge(s) of activity '${activityId.take(MAX_LOG_ID)}' are not imported edges and were dropped"
+            }
+        }
+        if (members.isNotEmpty()) {
+            for (i in nodes.indices) {
+                val ids = members[nodes[i].id] ?: continue
+                nodes[i] = nodes[i].copy(regionIds = ids.distinct().take(UmlActivityNode.MAX_REGIONS_PER_NODE))
             }
         }
         return result
@@ -1096,10 +1214,14 @@ public class EmfToUmlConverter {
         }
     }
 
-    /** The node kind of a foreign node, or `null` for a kind kUML does not model (regions, structured nodes ...). */
+    /**
+     * The node kind of a foreign node, or `null` for a kind kUML does not model (expansion regions and the other structured
+     * kinds, UML-0090). A plain `uml:StructuredActivityNode` (exact class) is an action with `isStructured`.
+     */
     private fun activityNodeKind(node: org.eclipse.uml2.uml.ActivityNode): UmlActivityNodeKind? =
         when (node) {
-            is org.eclipse.uml2.uml.StructuredActivityNode -> null
+            is org.eclipse.uml2.uml.StructuredActivityNode ->
+                if (node.eClass() == org.eclipse.uml2.uml.UMLPackage.Literals.STRUCTURED_ACTIVITY_NODE) UmlActivityNodeKind.ACTION else null
             // Before `Action`: a call behavior action is an action too (UML-0083).
             is org.eclipse.uml2.uml.CallBehaviorAction -> UmlActivityNodeKind.CALL_BEHAVIOR
             is org.eclipse.uml2.uml.Action -> UmlActivityNodeKind.ACTION

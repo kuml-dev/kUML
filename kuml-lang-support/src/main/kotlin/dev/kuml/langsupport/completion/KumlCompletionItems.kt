@@ -215,6 +215,20 @@ public object KumlCompletionItems {
                 group = Group.UML,
             ),
             Item(
+                name = "region",
+                insertText = "region(\"\") { }",
+                tail = "(name) { nodes }",
+                description = "UML interruptible activity region inside activity { }; interrupts(region, edge) marks the interrupting edge",
+                group = Group.UML,
+            ),
+            Item(
+                name = "structured",
+                insertText = "structured(\"\") { }",
+                tail = "(name) { nodes }",
+                description = "UML structured activity node inside activity { }; owns the nodes created in the block",
+                group = Group.UML,
+            ),
+            Item(
                 name = "callBehavior",
                 insertText = "callBehavior(\"\")",
                 tail = "(name, activity?)",
