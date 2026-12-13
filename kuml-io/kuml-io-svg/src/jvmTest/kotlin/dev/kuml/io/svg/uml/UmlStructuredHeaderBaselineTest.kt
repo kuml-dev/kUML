@@ -19,6 +19,8 @@ import io.kotest.matchers.shouldBe
 import java.io.File
 
 /**
+ * Wave 56b: `structured-no-hit` was regenerated on purpose, a structured node now has 12 px more room between its header
+ * band and its first child (`STRUCT_BODY_GAP`); `simple` and `region-only` stay byte-identical to wave 55.
  * UML-0094: diagrams without a structured node header hit by an edge are byte-identical to the output before the change
  * (wave 55). The references are text (SVG), so they do not depend on fonts. Set `KUML_WRITE_BASELINE=1` to rewrite them.
  */

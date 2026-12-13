@@ -108,32 +108,28 @@ internal fun UmlStructuredNodeFrame(
                     ),
             horizontalAlignment = structHeaderAlignment(band.labelAlign),
         ) {
-            // UML-0094: the text steps aside where an edge crosses the centre; the knockout fills only the text block.
+            // UML-0094: the text steps aside where an edge crosses the centre; in an emergency each line gets its own box.
             val textBlock =
                 if (band.labelAlign == UmlActivityFrameGeometry.HeaderAlign.CENTER) {
                     Modifier
                 } else {
                     Modifier.padding(horizontal = UmlActivityFrameGeometry.STRUCT_LABEL_INSET.dp)
-                }.let {
-                    if (band.labelKnockout) {
-                        it
-                            .width(
-                                UmlActivityFrameGeometry
-                                    .structLabelRect(band)
-                                    .size.width.dp,
-                            ).background(HEADER_FILL)
-                    } else {
-                        it
-                    }
                 }
+            val lineRects = if (band.labelKnockout) UmlActivityFrameGeometry.structLabelLineRects(band) else emptyList()
+
+            fun lineBox(i: Int): Modifier =
+                lineRects.getOrNull(i)?.let { Modifier.width(it.size.width.dp).background(HEADER_FILL) } ?: Modifier
+
             Column(modifier = textBlock, horizontalAlignment = structHeaderAlignment(band.labelAlign)) {
                 Text(
+                    modifier = lineBox(0),
                     text = UmlActivityFrameGeometry.STRUCT_LABEL,
                     style = theme.typography.small,
                     color = theme.colors.foreground,
                     textAlign = structHeaderTextAlign(band.labelAlign),
                 )
                 Text(
+                    modifier = lineBox(1),
                     text = band.name,
                     style = theme.typography.title,
                     color = theme.colors.foreground,

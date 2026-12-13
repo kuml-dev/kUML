@@ -190,13 +190,15 @@ internal fun renderUmlActivityClusterHeaders(
             name = "g",
             attrs = mapOf("id" to "umlStructuredNodeHeader:${s.id}", "class" to "kuml-structured-node-header"),
         ) {
-            if (s.labelKnockout) {
-                val box = Geo.structLabelRect(s)
+            val lineBg = if (s.labelKnockout) Geo.structLabelLineRects(s) else emptyList()
+
+            fun lineBackground(i: Int) {
+                val box = lineBg.getOrNull(i) ?: return
                 tag(
                     name = "rect",
                     attrs =
                         mapOf(
-                            "class" to "kuml-structured-node-label-knockout",
+                            "class" to "kuml-structured-node-label-line-bg",
                             "x" to fmt2(box.origin.x + padding),
                             "y" to fmt2(box.origin.y + padding),
                             "width" to fmt2(box.size.width),
@@ -206,6 +208,7 @@ internal fun renderUmlActivityClusterHeaders(
                         ),
                 ) {}
             }
+            lineBackground(0)
             tag(
                 name = "text",
                 attrs =
@@ -217,6 +220,7 @@ internal fun renderUmlActivityClusterHeaders(
                         "style" to "font-size:11px",
                     ),
             ) { text(Geo.STRUCT_LABEL) }
+            lineBackground(1)
             tag(
                 name = "text",
                 attrs =

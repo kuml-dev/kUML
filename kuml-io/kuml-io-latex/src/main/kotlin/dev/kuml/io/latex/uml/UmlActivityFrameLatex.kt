@@ -237,11 +237,12 @@ internal object UmlActivityFrameLatex {
                         Triple("north east", "right", UmlActivityFrameGeometry.structLabelX(s))
                 }
             if (s.labelKnockout) {
-                val box = UmlActivityFrameGeometry.structLabelRect(s)
-                out.appendLine(
-                    "$i\\fill[fill=${gray(250)}] (${fmtCoord(box.origin.x)}pt, ${fmtCoord(-box.origin.y)}pt) rectangle " +
-                        "(${fmtCoord(box.origin.x + box.size.width)}pt, ${fmtCoord(-(box.origin.y + box.size.height))}pt);",
-                )
+                for (box in UmlActivityFrameGeometry.structLabelLineRects(s)) {
+                    out.appendLine(
+                        "$i\\fill[fill=${gray(250)}] (${fmtCoord(box.origin.x)}pt, ${fmtCoord(-box.origin.y)}pt) rectangle " +
+                            "(${fmtCoord(box.origin.x + box.size.width)}pt, ${fmtCoord(-(box.origin.y + box.size.height))}pt);",
+                    )
+                }
             }
             out.appendLine(
                 "$i\\node[anchor=$anchor, align=$align, inner sep=0pt, font=\\sffamily\\scriptsize] at " +

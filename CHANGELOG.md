@@ -6,11 +6,13 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
-### UML conformance wave 56: edges no longer cross the header of a structured node (UML-0094)
+### UML conformance wave 56: edges keep running to the child; the header text of a structured node steps aside (UML-0094)
 
-- The header text of a structured node (`<<structured>>` and the name) used to sit in the middle of the frame, where an edge into the first child ran straight through it. The text now steps aside: it moves to the left or right end of the header when an edge would cross the centre (the side with more room to the edges; left on a tie). The edge stays straight, is not rerouted and not cut. SVG, LaTeX/TikZ and Kuiver use the same rule (`UmlActivityFrameGeometry.HeaderAlign`, `structLabelRect`, decided in `UmlActClusterLayout.decideHeader`).
-- Only when no position is free (a narrow frame with edges on both sides), the text gets a filled box (`#FAFAFA`, class `kuml-structured-node-label-knockout` in SVG, a `\fill` in TikZ) at the position with the fewest hits. The frame is never widened. A frame of minimum width around one child (192 px) is such a case for a name of about a dozen characters, so the box is what you will see most often with a single entry child. In Kuiver the box only covers the text block; whether it lies over an edge depends on the drawing order of the Kuiver canvas, so there it can be hidden below the edge.
-- A diagram without a structured node, and a structured node that no edge crosses, give byte-identical output to wave 55 (checked against stored SVG and TikZ references).
+- The header text of a structured node (`<<structured>>` and the name) used to sit in the middle of the frame, where an edge into the first child ran through it. The text now steps aside to the left or right end of the header (the side with more room to the edges; left on a tie). The edge stays straight, continuous up to its arrow head, and is neither rerouted nor cut. The header band is drawn below the edges, the text above them. Same rule in SVG, LaTeX/TikZ and Kuiver (`UmlActivityFrameGeometry.HeaderAlign`, decided in `UmlActClusterLayout.decideHeader`).
+- Frame width: a structured node that an edge enters from outside (or leaves to the outside) gets a minimum width before the layout, wide enough for the text beside a centred edge (`structHeaderSideMinWidth`, capped at 480 px; 232 instead of 192 px for "Process order"). A node without such an edge keeps its width.
+- Spacing: there is now 12 px between the header band and the first child (`STRUCT_BODY_GAP`), so an arrow head ends below the band.
+- Emergency only: when no position is free (edges on both sides of a narrow frame), each of the two text lines gets its own narrow filled box (`kuml-structured-node-label-line-bg` in SVG, a `\fill` per line in TikZ; `structLabelLineRects`) instead of one large box. The old class `kuml-structured-node-label-knockout` is gone.
+- Diagrams without a structured node are byte-identical to wave 55 (checked against stored SVG and TikZ references). A diagram with a structured node moves its content down by 12 px inside that node.
 
 ### UML conformance wave 55: draw interruptible regions, structured nodes and the interrupting edge (UML-0093)
 

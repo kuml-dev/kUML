@@ -20,7 +20,10 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.io.File
 
-/** UML-0094: TikZ output without a hit structured node header is byte-identical to wave 55. `KUML_WRITE_BASELINE=1` rewrites. */
+/**
+ * Wave 56b: `structured-no-hit` was regenerated on purpose (12 px more room below the header band, `STRUCT_BODY_GAP`);
+ * the other cases stay byte-identical to wave 55.
+ * UML-0094: TikZ output without a hit structured node header is byte-identical to wave 55. `KUML_WRITE_BASELINE=1` rewrites. */
 class UmlStructuredHeaderBaselineLatexTest :
     FunSpec(body = {
         fun node(

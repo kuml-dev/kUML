@@ -52,9 +52,10 @@ class UmlStructuredHeaderLatexTest :
             end shouldContain "at (230.000pt, -53.000pt)"
         }
 
-        test("the knockout is a filled rectangle before the text nodes") {
+        test("the emergency is two narrow filled rectangles before the text nodes") {
             val out = header(base.copy(labelAlign = Geo.HeaderAlign.START, labelKnockout = true))
-            val fill = out.indexOf("\\fill[fill={rgb,255:red,250;green,250;blue,250}]")
-            (fill >= 0 && fill < out.indexOf("\\node")) shouldBe true
+            val marker = "\\fill[fill={rgb,255:red,250;green,250;blue,250}]"
+            Regex(Regex.escape(marker)).findAll(out).count() shouldBe 2
+            (out.lastIndexOf(marker) < out.indexOf("\\node")) shouldBe true
         }
     })

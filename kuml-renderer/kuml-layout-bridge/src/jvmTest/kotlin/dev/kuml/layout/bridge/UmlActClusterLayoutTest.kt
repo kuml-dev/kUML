@@ -392,7 +392,7 @@ class UmlActClusterLayoutTest :
 
         fun vertical(x: Float) = EdgeRoute.Direct(source = Point(x = x, y = 60f), target = Point(x = x, y = 160f))
 
-        test("UML-0094: an edge into the first child never runs over the header text unboxed") {
+        test("UML-0094: an edge into the first child makes the frame wider and the text steps aside, unboxed") {
             val d =
                 diagram(
                     UmlActivity(id = "A", name = "A"),
@@ -413,13 +413,78 @@ class UmlActClusterLayoutTest :
                     .single()
                     .structured
                     .single()
-            // The frame is 192 wide (one child) and the text 99: no side is free, so the text is boxed instead (never widened).
-            (band.labelAlign != UmlActivityFrameGeometry.HeaderAlign.CENTER || band.labelKnockout) shouldBe true
-            (
-                band.labelKnockout ||
-                    f.layout.edges.values
-                        .none { headerHit(it, band) }
-            ) shouldBe true
+            (band.rect.size.width >= UmlActivityFrameGeometry.structHeaderSideMinWidth("Process order")) shouldBe true
+            band.labelAlign shouldBe UmlActivityFrameGeometry.HeaderAlign.START
+            band.labelKnockout shouldBe false
+            // No route point meets the text rectangle widened by the clearance (brute-force probe).
+            val box = UmlActivityFrameGeometry.structLabelRect(band)
+            val c = UmlActivityFrameGeometry.STRUCT_LABEL_CLEAR
+            for (route in f.layout.edges.values) {
+                val pts =
+                    when (route) {
+                        is EdgeRoute.Direct -> listOf(route.source, route.target)
+                        is EdgeRoute.OrthogonalRounded -> listOf(route.source) + route.waypoints + route.target
+                        is EdgeRoute.TreeRounded -> listOf(route.source) + route.waypoints + route.target
+                        is EdgeRoute.Bezier -> listOf(route.source) + route.controlPoints + route.target
+                    }
+                for (i in 1 until pts.size) {
+                    for (k in 0..200) {
+                        val t = k / 200f
+                        val x = pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t
+                        val y = pts[i - 1].y + (pts[i].y - pts[i - 1].y) * t
+                        val inside =
+                            x >= box.origin.x - c &&
+                                x <= box.origin.x + box.size.width + c &&
+                                y >= box.origin.y &&
+                                y <= box.origin.y + box.size.height
+                        inside shouldBe false
+                    }
+                }
+            }
+        }
+
+        test("UML-0094: an arrow head into the first child ends below the header band") {
+            val d =
+                diagram(
+                    UmlActivity(id = "A", name = "A"),
+                    node("recv"),
+                    node("s", structured = true).copy(name = "Process order"),
+                    node("pick", parent = "s"),
+                    node("pack", parent = "s"),
+                    edge("recv", "pick"),
+                    edge("pick", "pack"),
+                )
+            val f = fit(d)
+            val band =
+                f.plans
+                    .single()
+                    .structured
+                    .single()
+            val into =
+                f.layout.edges.values
+                    .first { it.source.y < band.rect.origin.y }
+            val bandBottom = band.rect.origin.y + band.headerHeight
+            // The head is about 10 px long; its tip is the route end, the base must still be below the band.
+            (into.target.y - 10f >= bandBottom) shouldBe true
+        }
+
+        test("UML-0094: structHeaderSideMinWidth is 232 for Process order and capped at 480") {
+            UmlActivityFrameGeometry.structHeaderSideMinWidth("Process order") shouldBe 232f
+            UmlActivityFrameGeometry.structHeaderSideMinWidth("x".repeat(500)) shouldBe 480f
+        }
+
+        test("UML-0094: the line rectangles lie in the frame and are narrow") {
+            val narrow = frameBand.copy(rect = Rect(origin = Point(x = 100f, y = 100f), size = Size(width = 160f, height = 120f)))
+            for (align in UmlActivityFrameGeometry.HeaderAlign.entries) {
+                val rects = UmlActivityFrameGeometry.structLabelLineRects(narrow.copy(labelAlign = align))
+                rects.size shouldBe 2
+                val fr = narrow.rect
+                for (r in rects) {
+                    val inX = r.origin.x >= fr.origin.x && r.origin.x + r.size.width <= fr.origin.x + fr.size.width
+                    val inY = r.origin.y >= fr.origin.y && r.origin.y + r.size.height <= fr.origin.y + narrow.headerHeight
+                    (r.size.height <= 17f && inX && inY) shouldBe true
+                }
+            }
         }
 
         test("UML-0094: a structured node whose edges stay inside keeps a centred header") {

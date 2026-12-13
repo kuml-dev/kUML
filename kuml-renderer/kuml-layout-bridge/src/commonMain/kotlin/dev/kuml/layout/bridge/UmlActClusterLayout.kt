@@ -277,7 +277,7 @@ internal object UmlActClusterLayout {
                     parent = containerOf(analysis = analysis, nodeId = id, frameGroupOf = frameGroupOf),
                     padding =
                         Insets(
-                            top = UmlActivityFrameGeometry.STRUCT_HEAD,
+                            top = UmlActivityFrameGeometry.STRUCT_TOP_PAD,
                             right = UmlActivityFrameGeometry.STRUCT_PAD,
                             bottom = UmlActivityFrameGeometry.STRUCT_PAD,
                             left = UmlActivityFrameGeometry.STRUCT_PAD,
@@ -285,7 +285,12 @@ internal object UmlActClusterLayout {
                     layoutAsCompound = true,
                     minSize =
                         Size(
-                            width = maxOf(UmlActivityFrameGeometry.STRUCT_MIN_W, nameWidth(nameOf(id))),
+                            width =
+                                maxOf(
+                                    UmlActivityFrameGeometry.STRUCT_MIN_W,
+                                    nameWidth(nameOf(id)),
+                                    sideMin(id = id, analysis = analysis, name = nameOf(id)),
+                                ),
                             height = UmlActivityFrameGeometry.STRUCT_MIN_H,
                         ),
                 )
@@ -340,6 +345,26 @@ internal object UmlActClusterLayout {
             ?: analysis.parentOf[nodeId]?.let(::GroupId)
             ?: frameGroupOf(nodeId)
 
+    /**
+     * UML-0094: does an edge connect the inside of cluster [id] with the outside (the edges in `remapped` already end at
+     * the entry/exit child)? Such an edge crosses the header strip, so the frame needs room for the text beside it.
+     */
+    private fun needsSideRoom(
+        id: String,
+        analysis: Analysis,
+    ): Boolean {
+        val inside = analysis.descendantsOf(id)
+        return analysis.remapped
+            .filterIsInstance<UmlActivityEdge>()
+            .any { (it.sourceId in inside) != (it.targetId in inside) }
+    }
+
+    private fun sideMin(
+        id: String,
+        analysis: Analysis,
+        name: String,
+    ): Float = if (needsSideRoom(id = id, analysis = analysis)) UmlActivityFrameGeometry.structHeaderSideMinWidth(name) else 0f
+
     private fun nameWidth(name: String): Float = if (name.isBlank()) 0f else minOf(name.length * NAME_CHAR_PX + 24f, NAME_MAX_WIDTH)
 
     // ---- After the layout -----------------------------------------------------------------------------------------
@@ -390,16 +415,21 @@ internal object UmlActClusterLayout {
                         origin =
                             Point(
                                 x = it.origin.x - UmlActivityFrameGeometry.STRUCT_PAD,
-                                y = it.origin.y - UmlActivityFrameGeometry.STRUCT_HEAD,
+                                y = it.origin.y - UmlActivityFrameGeometry.STRUCT_TOP_PAD,
                             ),
                         size =
                             Size(
                                 width = it.size.width + 2 * UmlActivityFrameGeometry.STRUCT_PAD,
-                                height = it.size.height + UmlActivityFrameGeometry.STRUCT_HEAD + UmlActivityFrameGeometry.STRUCT_PAD,
+                                height = it.size.height + UmlActivityFrameGeometry.STRUCT_TOP_PAD + UmlActivityFrameGeometry.STRUCT_PAD,
                             ),
                     )
                 } ?: continue
-            rects[id] = enforceMin(r = raw, nameWidth = nameWidth(names[id].orEmpty()))
+            rects[id] =
+                enforceMin(
+                    r = raw,
+                    nameWidth = nameWidth(names[id].orEmpty()),
+                    sideMin = sideMin(id = id, analysis = analysis, name = names[id].orEmpty()),
+                )
         }
         val regionBands = ArrayList<UmlActivityFrameGeometry.RegionBand>()
         val regionRects = HashMap<String, Rect>()
@@ -563,8 +593,9 @@ internal object UmlActClusterLayout {
     private fun enforceMin(
         r: Rect,
         nameWidth: Float,
+        sideMin: Float,
     ): Rect {
-        val w = maxOf(r.size.width, UmlActivityFrameGeometry.STRUCT_MIN_W, nameWidth)
+        val w = maxOf(r.size.width, UmlActivityFrameGeometry.STRUCT_MIN_W, nameWidth, sideMin)
         val h = maxOf(r.size.height, UmlActivityFrameGeometry.STRUCT_MIN_H)
         if (w == r.size.width && h == r.size.height) return r
         return Rect(origin = Point(x = r.origin.x - (w - r.size.width) / 2f, y = r.origin.y), size = Size(width = w, height = h))
@@ -671,8 +702,9 @@ internal object UmlActClusterLayout {
     /**
      * UML-0094: where the header text of [band] sits so that no edge of [routes] crosses it. The text is centred; when an
      * edge crosses that, it moves to the left or right end (the side with more room to the edges); when both ends are hit as
-     * well, the position with the fewest hits is taken and the text gets a filled box (`labelKnockout`). The edges are
-     * never moved; the frame is never widened.
+     * well, the position with the fewest hits is taken and the two text lines get a narrow filled box each (`labelKnockout`,
+     * the emergency case). The edges are never moved. A frame that an edge enters from outside is made wide enough before
+     * the layout ([structHeaderSideMinWidth]), so the emergency case is rare.
      */
     internal fun decideHeader(
         band: UmlActivityFrameGeometry.StructuredBand,

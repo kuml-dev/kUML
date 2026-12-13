@@ -44,6 +44,7 @@ class UmlStructuredHeaderSvgTest :
             out shouldContain "text-anchor=\"middle\""
             out shouldContain "x=\"${fmt2(40f + 24f + 200f / 2f)}\""
             out shouldNotContain "knockout"
+            out shouldNotContain "label-line-bg"
         }
 
         test("START and END set the anchor and x of both lines alike") {
@@ -56,10 +57,15 @@ class UmlStructuredHeaderSvgTest :
             }
         }
 
-        test("the knockout box comes before the texts and has the header fill") {
+        test("the emergency draws one narrow box per text line, before that line, with the header fill") {
             val out = header(base.copy(labelAlign = Geo.HeaderAlign.START, labelKnockout = true))
-            val box = out.indexOf("kuml-structured-node-label-knockout")
-            (box >= 0 && box < out.indexOf("<text")) shouldBe true
+            out shouldNotContain "label-knockout"
+            Regex("kuml-structured-node-label-line-bg").findAll(out).count() shouldBe 2
+            val first = out.indexOf("kuml-structured-node-label-line-bg")
+            val second = out.indexOf("kuml-structured-node-label-line-bg", first + 1)
+            val t1 = out.indexOf("<text")
+            val t2 = out.indexOf("<text", t1 + 1)
+            (first in 0 until t1 && second in t1 until t2) shouldBe true
             out shouldContain "fill=\"#FAFAFA\""
         }
     })

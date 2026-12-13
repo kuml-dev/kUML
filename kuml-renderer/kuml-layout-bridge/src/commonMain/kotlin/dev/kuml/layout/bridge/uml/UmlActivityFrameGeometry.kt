@@ -73,6 +73,20 @@ public object UmlActivityFrameGeometry {
     public const val STRUCT_STROKE: Float = 1.5f
     public const val STRUCT_HEAD: Float = 36f
     public const val STRUCT_PAD: Float = 16f
+
+    /** Free space between the header band and the first child (UML-0094), so an arrow head ends below the band. */
+    public const val STRUCT_BODY_GAP: Float = 12f
+
+    /** Top padding of a structured node: the band plus the gap. */
+    public const val STRUCT_TOP_PAD: Float = STRUCT_HEAD + STRUCT_BODY_GAP
+
+    /** Upper limit of the width a header text may demand when an edge enters from outside. */
+    public const val STRUCT_SIDE_MAX_W: Float = 480f
+
+    /** Height of the `<<structured>>` text line and of the name line (the rectangles behind them in an emergency). */
+    public const val STRUCT_LABEL_LINE1_H: Float = 13f
+    public const val STRUCT_LABEL_LINE2_H: Float = 15f
+    public const val STRUCT_LINE_BG_PAD: Float = 1f
     public const val STRUCT_MIN_W: Float = 160f
     public const val STRUCT_MIN_H: Float = 80f
     public const val BOLT_PATH: String = "M6 0 L0 9 L4 9 L2 16 L10 6 L6 6 L8 0 Z"
@@ -124,6 +138,40 @@ public object UmlActivityFrameGeometry {
             origin = Point(x = x, y = band.rect.origin.y + 2f),
             size = Size(width = w, height = maxOf(0f, band.headerHeight - 4f)),
         )
+    }
+
+    /**
+     * The width a frame needs so that the header text can step aside to one end and a centred edge into a child still
+     * misses it (UML-0094): twice text, inset and clearance, plus 2 px; capped at [STRUCT_SIDE_MAX_W].
+     */
+    public fun structHeaderSideMinWidth(name: String): Float =
+        kotlin.math
+            .ceil(2f * (STRUCT_LABEL_INSET + structLabelWidth(name) + STRUCT_LABEL_CLEAR) + 2f)
+            .coerceAtMost(STRUCT_SIDE_MAX_W)
+
+    /**
+     * The two narrow boxes behind the text lines (`<<structured>>`, name) of [band]; used instead of one big box when no
+     * side is free. The first line is [STRUCT_LABEL_W] wide, the second as wide as the name, each plus [STRUCT_LINE_BG_PAD].
+     */
+    public fun structLabelLineRects(band: StructuredBand): List<Rect> {
+        val frameW = band.rect.size.width
+        val maxW = maxOf(0f, frameW - 2 * STRUCT_LABEL_INSET)
+        val widths = listOf(STRUCT_LABEL_W.coerceAtMost(maxW), structLabelWidth(band.name).coerceAtMost(maxW))
+        val tops = listOf(band.rect.origin.y + 3f, band.rect.origin.y + 3f + STRUCT_LABEL_LINE1_H)
+        val heights = listOf(STRUCT_LABEL_LINE1_H, STRUCT_LABEL_LINE2_H)
+        return widths.indices.map { i ->
+            val w = widths[i]
+            val x =
+                when (band.labelAlign) {
+                    HeaderAlign.CENTER -> band.rect.origin.x + (frameW - w) / 2f
+                    HeaderAlign.START -> band.rect.origin.x + STRUCT_LABEL_INSET
+                    HeaderAlign.END -> band.rect.origin.x + frameW - STRUCT_LABEL_INSET - w
+                }
+            Rect(
+                origin = Point(x = x - STRUCT_LINE_BG_PAD, y = tops[i] - STRUCT_LINE_BG_PAD),
+                size = Size(width = w + 2 * STRUCT_LINE_BG_PAD, height = heights[i] + 2 * STRUCT_LINE_BG_PAD),
+            )
+        }
     }
 
     /** The corner points of [BOLT_PATH] (a closed polygon of absolute `M`/`L` commands), for renderers without an SVG path. */
@@ -189,7 +237,7 @@ public object UmlActivityFrameGeometry {
         public val headerHeight: Float,
         /** Where the header text sits; `CENTER` unless an edge crosses the centre (UML-0094). */
         public val labelAlign: HeaderAlign = HeaderAlign.CENTER,
-        /** The header text gets a filled box behind it: no side was free of edges (UML-0094). */
+        /** Emergency: no position was free of edges, the two text lines get a narrow filled box each (UML-0094). */
         public val labelKnockout: Boolean = false,
     )
 
