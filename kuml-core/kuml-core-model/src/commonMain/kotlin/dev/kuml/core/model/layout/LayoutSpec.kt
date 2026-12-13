@@ -195,6 +195,20 @@ object LayoutCodes {
      * frames, or its layout direction is not `Down` (UML-0091). The layout is unchanged; the partitions stay in the model.
      */
     const val ACTIVITY_PARTITIONS_NOT_DRAWN = "KUML-LAYOUT-W016"
+
+    /**
+     * An interruptible activity region is drawn as the bounding box of its member nodes, and the box also encloses a node
+     * that is not a member (UML-0093). Happens when the members are not side by side, when a node belongs to two regions or
+     * when the activity has swimlanes. The region is drawn anyway; the layout of the nodes is unchanged.
+     */
+    const val ACTIVITY_REGION_NOT_ENCLOSED = "KUML-LAYOUT-W017"
+
+    /**
+     * A structured activity node is not drawn as a frame around its children, or only in part (UML-0093): the nesting is
+     * deeper than four levels or has a cycle (the node is drawn flat, as an action), or the frame encloses a node that is
+     * not its child, or the node has pins (they are not drawn on the frame). The layout of the nodes is unchanged.
+     */
+    const val ACTIVITY_STRUCTURED_NOT_NESTED = "KUML-LAYOUT-W018"
     const val OUT_OF_RANGE = "KUML-LAYOUT-E001"
 
     /** Informational: a `sameLayer` of groups widens its row beyond the column count (wave 2E-a). Not an error. */

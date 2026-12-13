@@ -14,6 +14,9 @@ import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry
 import dev.kuml.renderer.kuiver.uml.UmlActivityFrameNode
 import dev.kuml.renderer.kuiver.uml.UmlActivityLaneNode
+import dev.kuml.renderer.kuiver.uml.UmlActivityRegionNode
+import dev.kuml.renderer.kuiver.uml.UmlInterruptBoltNode
+import dev.kuml.renderer.kuiver.uml.UmlStructuredNodeFrame
 import dev.kuml.renderer.theme.KumlTheme
 import dev.kuml.renderer.theme.PlainTheme
 import dev.kuml.uml.UmlActivity
@@ -86,6 +89,9 @@ public object KumlKuiverRenderer {
         val frames = frameFit?.plans.orEmpty()
         val frameIndex = remember(frames) { KuiverActivityFrames.index(frames) }
         val laneIndex = remember(frames) { KuiverActivityFrames.laneIndex(frames) }
+        val regionIndex = remember(frames) { KuiverActivityFrames.regionIndex(frames) }
+        val structuredIndex = remember(frames) { KuiverActivityFrames.structuredIndex(frames) }
+        val boltIndex = remember(frames) { KuiverActivityFrames.boltIndex(frames) }
         val activityParameters = remember(diagram) { KuiverActivityFrames.parameters(diagram.elements) }
         // UML-0083: the activities by ID, for the name a call behavior action shows.
         val activitiesById =
@@ -142,6 +148,15 @@ public object KumlKuiverRenderer {
                     UmlActivityFrameNode(plan = framePlan, theme = theme)
                 } else if (lane != null) {
                     UmlActivityLaneNode(lane = lane.lane, theme = theme)
+                } else if (KuiverActivityFrames.lookupRegion(kuiverNodeId = kuiverNode.id, index = regionIndex) != null) {
+                    UmlActivityRegionNode(
+                        region = KuiverActivityFrames.lookupRegion(kuiverNodeId = kuiverNode.id, index = regionIndex)!!,
+                        theme = theme,
+                    )
+                } else if (KuiverActivityFrames.lookupBolt(kuiverNodeId = kuiverNode.id, index = boltIndex) != null) {
+                    UmlInterruptBoltNode()
+                } else if (structuredIndex[kuiverNode.id] != null) {
+                    UmlStructuredNodeFrame(band = structuredIndex.getValue(kuiverNode.id), theme = theme)
                 } else if (element != null) {
                     NodeContentDispatcher.render(
                         element = element,

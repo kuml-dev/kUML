@@ -320,7 +320,14 @@ public object KumlLatexRenderer {
                 for (plan in activityFrames) UmlActivityFrameLatex.appendFrame(plan = plan, options = options, out = this)
                 // UML-0091: swimlanes over the frame, under the nodes.
                 for (plan in activityFrames) UmlActivityFrameLatex.appendLanes(plan = plan, options = options, out = this)
+                // UML-0093: regions and structured nodes, over the lanes and under the nodes; nothing without them.
+                if (UmlActivityFrameLatex.hasClusters(activityFrames)) {
+                    UmlActivityFrameLatex.appendClusterStyles(out = this, indent = options.indent)
+                    for (plan in activityFrames) UmlActivityFrameLatex.appendRegions(plan = plan, options = options, out = this)
+                    for (plan in activityFrames) UmlActivityFrameLatex.appendStructured(plan = plan, options = options, out = this)
+                }
             }
+            val structuredDrawn: Set<String> = activityFrames.flatMap { p -> p.structured.map { it.id } }.toSet()
 
             // UML-0083: the rake style only when a call behavior action is drawn; the activities give the blank-name label.
             val activitiesById =
@@ -370,6 +377,8 @@ public object KumlLatexRenderer {
 
             for ((nodeId, nodeLayout) in layoutResult.nodes) {
                 val element = nodesById[nodeId.value] ?: continue
+                // A structured node drawn as a frame is not drawn again as an action (UML-0093).
+                if (nodeId.value in structuredDrawn) continue
                 if (activityFrames.isNotEmpty() &&
                     element is dev.kuml.uml.UmlActivityNode &&
                     element.kind == dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER
@@ -437,6 +446,10 @@ public object KumlLatexRenderer {
                     NoteTikz.renderAnchorBetween(noteId = link.commentId, targetId = link.annotatedElementId, options = options, out = this)
                 }
             }
+
+            // UML-0093: bolts over the edges, then the names of regions and the headers of structured nodes.
+            for (plan in activityFrames) UmlActivityFrameLatex.appendBolts(plan = plan, options = options, out = this)
+            for (plan in activityFrames) UmlActivityFrameLatex.appendClusterHeaders(plan = plan, options = options, out = this)
 
             appendPictureClose()
 

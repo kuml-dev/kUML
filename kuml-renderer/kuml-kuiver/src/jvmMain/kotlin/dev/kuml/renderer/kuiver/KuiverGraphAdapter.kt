@@ -85,7 +85,22 @@ internal object KuiverGraphAdapter {
                     ),
                 )
             }
-            layoutResult.nodes.forEach { (nodeId, nodeLayout) ->
+            // UML-0093: regions over the lanes; structured nodes are the element nodes themselves (see below).
+            for ((regionId, region) in KuiverActivityFrames.regionIndex(frames)) {
+                val r = region.rect
+                addNode(
+                    KuiverNode(
+                        id = regionId,
+                        dimensions = NodeDimensions(width = r.size.width.dp, height = r.size.height.dp),
+                        position = DpOffset(x = r.origin.x.dp, y = r.origin.y.dp),
+                    ),
+                )
+            }
+            // A structured node is drawn before its children (outer before inner), every other node in layout order.
+            val structuredFirst = KuiverActivityFrames.structuredIndex(frames).keys.toList()
+            val orderedNodes =
+                layoutResult.nodes.entries.sortedBy { e -> structuredFirst.indexOf(e.key.value).let { if (it < 0) Int.MAX_VALUE else it } }
+            orderedNodes.forEach { (nodeId, nodeLayout) ->
                 // UML-0053: the diamond of an n-ary association is not drawn by this renderer (documented limit).
                 if (nodeId.value.endsWith(NARY_NODE_SUFFIX)) return@forEach
                 addNode(
@@ -100,6 +115,24 @@ internal object KuiverGraphAdapter {
                             DpOffset(
                                 x = nodeLayout.bounds.origin.x.dp,
                                 y = nodeLayout.bounds.origin.y.dp,
+                            ),
+                    ),
+                )
+            }
+            // UML-0093: the bolts over the element nodes (bolt size and colour as in the SVG output).
+            for ((boltId, mark) in KuiverActivityFrames.boltIndex(frames)) {
+                addNode(
+                    KuiverNode(
+                        id = boltId,
+                        dimensions =
+                            NodeDimensions(
+                                width = UmlActivityFrameGeometry.BOLT_W.dp,
+                                height = UmlActivityFrameGeometry.BOLT_H.dp,
+                            ),
+                        position =
+                            DpOffset(
+                                x = (mark.center.x - UmlActivityFrameGeometry.BOLT_W / 2f).dp,
+                                y = (mark.center.y - UmlActivityFrameGeometry.BOLT_H / 2f).dp,
                             ),
                     ),
                 )

@@ -244,8 +244,13 @@ public object UmlLayoutBridge {
         sizeProvider: SizeProvider = UmlContentSizeProvider(diagram = diagram),
     ): LayoutGraph {
         // UML-0027: bound-name bindings are titles, not edges; a template that only served them is not a node.
+        // UML-0093: structured activity nodes and interruptible regions become compound groups; edges that end at a
+        // structured node move to its entry/exit child. Empty (and nothing changes) without regions and structured nodes.
+        val bound = UmlBoundNameView.apply(diagram)
+        val clusterAnalysis = UmlActClusterLayout.analyze(bound.elements)
+
         @Suppress("NAME_SHADOWING")
-        val diagram = UmlBoundNameView.apply(diagram)
+        val diagram = if (clusterAnalysis.isEmpty) bound else bound.copy(elements = clusterAnalysis.remapped)
         val nodes = mutableListOf<LayoutNode>()
         val edges = mutableListOf<LayoutEdge>()
         val groups = mutableListOf<LayoutGroup>()
@@ -334,6 +339,16 @@ public object UmlLayoutBridge {
                 )
             }
             for ((nodeId, activityId) in ownership.nodeOwner) framedGroups[nodeId] = GroupId(activityId)
+        }
+        if (!clusterAnalysis.isEmpty) {
+            val clusterNames =
+                diagram.elements
+                    .filterIsInstance<UmlActivityNode>()
+                    .filter { it.id in clusterAnalysis.clusters }
+                    .associate { it.id to it.name }
+            groups.addAll(
+                UmlActClusterLayout.groups(analysis = clusterAnalysis, nameOf = { clusterNames[it].orEmpty() }) { framedGroups[it] },
+            )
         }
 
         // Nacharbeit 39: a sequence diagram keeps notes out of the graph. The lifelines are fixed columns, and a comment node with
@@ -742,14 +757,25 @@ public object UmlLayoutBridge {
                                     height = UmlContentSizeProvider.ACTIVITY_PARAMETER_HEIGHT,
                                 )
                         }
-                    nodes.add(
-                        LayoutNode(
-                            id = NodeId(element.id),
-                            intrinsicSize = size,
-                            hints = HintsReader.read(element.metadata),
-                            groupId = framedGroups[element.id],
-                        ),
-                    )
+                    // UML-0093: a structured node with children is a compound group, not a node.
+                    if (element.id !in clusterAnalysis.clusters) {
+                        nodes.add(
+                            LayoutNode(
+                                id = NodeId(element.id),
+                                intrinsicSize = size,
+                                hints = HintsReader.read(element.metadata),
+                                groupId =
+                                    if (clusterAnalysis.isEmpty) {
+                                        framedGroups[element.id]
+                                    } else {
+                                        UmlActClusterLayout.containerOf(
+                                            analysis = clusterAnalysis,
+                                            nodeId = element.id,
+                                        ) { framedGroups[it] }
+                                    },
+                            ),
+                        )
+                    }
                 }
                 is UmlNode -> {
                     // Deployment diagram node (node / executionEnvironment / device).

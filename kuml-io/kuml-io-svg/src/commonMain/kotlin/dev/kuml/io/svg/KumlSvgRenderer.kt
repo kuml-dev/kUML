@@ -456,6 +456,17 @@ public object KumlSvgRenderer {
                 dev.kuml.io.svg.uml
                     .renderUmlActivityLanes(builder = nodesBuilder, plan = plan, padding = padding)
             }
+            // UML-0093: regions and structured nodes lie over the lanes and below the nodes (nothing without them).
+            for (plan in activityFramePlans) {
+                dev.kuml.io.svg.uml
+                    .renderUmlActivityRegions(builder = nodesBuilder, plan = plan, padding = padding)
+            }
+            for (plan in activityFramePlans) {
+                dev.kuml.io.svg.uml
+                    .renderUmlStructuredNodes(builder = nodesBuilder, plan = plan, padding = padding)
+            }
+            // A structured node drawn as a frame is not drawn again as an action.
+            val structuredDrawnIds: Set<String> = activityFramePlans.flatMap { p -> p.structured.map { it.id } }.toSet()
 
             // Groups FIRST — paint backgrounds before children so node boxes
             // appear on top of the group rectangle.
@@ -572,7 +583,7 @@ public object KumlSvgRenderer {
                     .instancesById(diagram.elements)
             for ((nodeId, nodeLayout) in effectiveLayoutResult.nodes) {
                 val element = elementIndex[nodeId.value]
-                if (element != null) {
+                if (element != null && nodeId.value !in structuredDrawnIds) {
                     val shifted =
                         nodeLayout.copy(
                             bounds =
@@ -953,6 +964,15 @@ public object KumlSvgRenderer {
             for (plan in activityFramePlans) {
                 dev.kuml.io.svg.uml
                     .renderUmlActivityLaneHeaders(builder = edgesBuilder, plan = plan, padding = padding)
+            }
+            // UML-0093: bolts over the edges, then the names of regions and the headers of structured nodes.
+            for (plan in activityFramePlans) {
+                dev.kuml.io.svg.uml
+                    .renderUmlInterruptBolts(builder = edgesBuilder, plan = plan, padding = padding)
+            }
+            for (plan in activityFramePlans) {
+                dev.kuml.io.svg.uml
+                    .renderUmlActivityClusterHeaders(builder = edgesBuilder, plan = plan, padding = padding)
             }
         }
     }

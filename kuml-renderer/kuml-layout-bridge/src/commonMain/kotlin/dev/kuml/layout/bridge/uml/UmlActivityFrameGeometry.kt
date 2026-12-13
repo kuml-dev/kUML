@@ -12,6 +12,7 @@ import dev.kuml.layout.NodeId
 import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
+import dev.kuml.layout.bridge.UmlActClusterLayout
 import dev.kuml.layout.bridge.UmlActLaneLayout
 import dev.kuml.uml.ActivityFrames
 import dev.kuml.uml.UmlActivity
@@ -61,6 +62,47 @@ public object UmlActivityFrameGeometry {
 
     /** Frame drawing constants shared by the SVG and LaTeX renderers. */
     public const val FRAME_CORNER_RADIUS: Float = 12f
+
+    // Interruptible regions and structured nodes (UML-0093). One set of numbers for all renderers.
+    public const val REGION_RADIUS: Float = 10f
+    public const val REGION_PAD: Float = 12f
+    public const val REGION_HEAD: Float = 18f
+    public const val REGION_STROKE: Float = 1.25f
+    public const val REGION_DASH: String = "6 4"
+    public const val STRUCT_RADIUS: Float = 6f
+    public const val STRUCT_STROKE: Float = 1.5f
+    public const val STRUCT_HEAD: Float = 36f
+    public const val STRUCT_PAD: Float = 16f
+    public const val STRUCT_MIN_W: Float = 160f
+    public const val STRUCT_MIN_H: Float = 80f
+    public const val BOLT_PATH: String = "M6 0 L0 9 L4 9 L2 16 L10 6 L6 6 L8 0 Z"
+    public const val BOLT_W: Float = 10f
+    public const val BOLT_H: Float = 16f
+    public const val MAX_STRUCT_DEPTH: Int = 4
+    public const val REGION_COLOR: String = "#666666"
+    public const val STRUCT_COLOR: String = "#555555"
+    public const val BOLT_COLOR: String = "#333333"
+    public const val STRUCT_HEADER_FILL: String = "#FAFAFA"
+    public const val STRUCT_LABEL: String = "\u00ABstructured\u00BB"
+
+    /** The corner points of [BOLT_PATH] (a closed polygon of absolute `M`/`L` commands), for renderers without an SVG path. */
+    public fun boltPoints(): List<Point> =
+        BOLT_PATH
+            .replace("M", "")
+            .replace("L", "")
+            .replace("Z", "")
+            .trim()
+            .split(' ')
+            .map { it.toFloat() }
+            .chunked(2)
+            .map { Point(x = it[0], y = it[1]) }
+
+    /** Lines of a region name wrapped to [widthPx] (at most six, never shortened); the same rule for all renderers. */
+    public fun regionLabelLines(
+        name: String,
+        widthPx: Float,
+    ): List<String> = UmlActLaneLayout.laneTitleLines(title = name, laneWidthPx = widthPx)
+
     public const val TITLE_DX: Float = 8f
     public const val TITLE_DY: Float = 18f
     public const val EXTRA_DX: Float = 8f
@@ -76,6 +118,40 @@ public object UmlActivityFrameGeometry {
         public val extraLine: String?,
         /** Swimlanes of the activity partitions in declaration order (UML-0091); empty without partitions. */
         public val lanes: List<LaneBand> = emptyList(),
+        /** Interruptible regions of the activity (UML-0093), in declaration order; empty without regions. */
+        public val regions: List<RegionBand> = emptyList(),
+        /** Structured activity nodes drawn as frames (UML-0093), outer before inner; empty without structured nodes. */
+        public val structured: List<StructuredBand> = emptyList(),
+        /** Interrupting-edge marks (lightning bolts) of the regions (UML-0093); empty without interrupting edges. */
+        public val interrupts: List<InterruptMark> = emptyList(),
+    )
+
+    /**
+     * One interruptible region (UML-0093) in layout coordinates after the fit: dashed rounded [rect]; the name is shown
+     * wrapped in [labelLines] (empty for an unnamed region, which then has no header room).
+     */
+    public data class RegionBand(
+        public val id: String,
+        public val name: String,
+        public val rect: Rect,
+        public val labelLines: List<String>,
+    )
+
+    /**
+     * One structured activity node (UML-0093) drawn as a frame around its children: [rect] with a header of [headerHeight]
+     * at the top that carries `<<structured>>` and the [name].
+     */
+    public data class StructuredBand(
+        public val id: String,
+        public val name: String,
+        public val rect: Rect,
+        public val headerHeight: Float,
+    )
+
+    /** The point where the lightning bolt of an interrupting edge is drawn (UML-0093), in layout coordinates. */
+    public data class InterruptMark(
+        public val edgeId: String,
+        public val center: Point,
     )
 
     /**
@@ -302,11 +378,36 @@ public object UmlActivityFrameGeometry {
         val legacy = ActivityFrames.mode(elements) == ActivityFrames.Mode.LEGACY
         // UML-0091: partitions become swimlane columns before the frame is fitted around them. A single frame counts even
         // if its nodes name it as owner (the DSL does that), then the frame is fitted like a legacy one.
-        val lanes = UmlActLaneLayout.normalize(elements = elements, layout = layout, spec = layoutSpec)
+        // UML-0093: regions and structured nodes. Empty (nothing below runs, the output is unchanged) without them.
+        val clusters = UmlActClusterLayout.analyze(elements)
+        val lanes =
+            UmlActLaneLayout.normalize(
+                elements = if (clusters.isEmpty) elements else clusters.remapped,
+                layout = layout,
+                spec = layoutSpec,
+            )
         val fitted =
             if (legacy || lanes != null) {
-                val base = lanes?.layout ?: layout
-                val laneRects = lanes?.lanes.orEmpty().mapNotNull { base.groups[GroupId(it.id)]?.bounds }
+                val base =
+                    if (lanes != null && !clusters.isEmpty) {
+                        UmlActClusterLayout.withoutClusterGroups(layout = lanes.layout, analysis = clusters)
+                    } else {
+                        lanes?.layout ?: layout
+                    }
+                // The frames must lie inside the activity frame, so the fit sees them before it runs.
+                val clusterRects =
+                    if (clusters.isEmpty) {
+                        emptyList()
+                    } else {
+                        UmlActClusterLayout
+                            .bands(
+                                analysis = clusters,
+                                elements = elements,
+                                layout = base,
+                                useGroups = lanes == null,
+                            ).rects()
+                    }
+                val laneRects = lanes?.lanes.orEmpty().mapNotNull { base.groups[GroupId(it.id)]?.bounds } + clusterRects
                 fit(
                     layout = base,
                     elements = elements,
@@ -329,6 +430,53 @@ public object UmlActivityFrameGeometry {
                 fitGrouped(layout = layout, elements = elements, padding = padding, frameInsetPx = frameInsetPx, pinCentreY = pinCentreY)
             }
         if (fitted == null) return null
+        return withClusterWarnings(
+            fitted =
+                if (clusters.isEmpty) {
+                    fitted
+                } else {
+                    drawClusters(
+                        fitted = fitted,
+                        clusters = clusters,
+                        elements = elements,
+                        useGroups =
+                            lanes == null,
+                    )
+                },
+            elements = elements,
+            layoutSpec = layoutSpec,
+        )
+    }
+
+    /** Frames of the regions and structured nodes into the plans and the layout (UML-0093). */
+    private fun drawClusters(
+        fitted: FitGrouped,
+        clusters: UmlActClusterLayout.Analysis,
+        elements: List<KumlElement>,
+        useGroups: Boolean,
+    ): FitGrouped {
+        val bands = UmlActClusterLayout.bands(analysis = clusters, elements = elements, layout = fitted.layout, useGroups = useGroups)
+        val only = fitted.plans.size == 1
+        val owner = if (only) emptyMap() else ownership(elements).nodeOwner
+        val regionActivity = clusters.regions.associate { it.id to it.activityId }
+        val edgeRegion = clusters.regions.flatMap { r -> r.interruptingEdgeIds.map { it to r.id } }.toMap()
+        val plans =
+            fitted.plans.mapIndexed { i, plan ->
+                fun mine(activityId: String?): Boolean = only || activityId == plan.activity.id || (activityId == null && i == 0)
+                plan.copy(
+                    regions = bands.regions.filter { mine(regionActivity[it.id]) },
+                    structured = bands.structured.filter { mine(owner[it.id]) },
+                    interrupts = bands.interrupts.filter { mine(edgeRegion[it.edgeId]?.let { r -> regionActivity[r] }) },
+                )
+            }
+        return FitGrouped(layout = bands.layout, plans = plans)
+    }
+
+    private fun withClusterWarnings(
+        fitted: FitGrouped,
+        elements: List<KumlElement>,
+        layoutSpec: LayoutSpec?,
+    ): FitGrouped? {
         val drawn = fitted.plans.any { it.lanes.isNotEmpty() }
         return if (!drawn &&
             UmlActLaneLayout.hasPartitionMembers(elements) &&

@@ -96,6 +96,80 @@ internal object KuiverActivityFrames {
         index: Map<String, LaneEntry>,
     ): LaneEntry? = if (kuiverNodeId.contains(LANE_SUFFIX)) index[kuiverNodeId] else null
 
+    /** Suffix of the synthetic Kuiver node ID of an interruptible region (UML-0093): `"<activityId>#region:<regionId>"`. */
+    internal const val REGION_SUFFIX: String = "#region:"
+
+    /** Suffix of the synthetic Kuiver node ID of the bolt of an interrupting edge (UML-0093): `"<activityId>#bolt:<edgeId>"`. */
+    internal const val BOLT_SUFFIX: String = "#bolt:"
+
+    internal fun regionNodeId(
+        activity: UmlActivity,
+        regionId: String,
+    ): String = activity.id + REGION_SUFFIX + regionId
+
+    internal fun boltNodeId(
+        activity: UmlActivity,
+        edgeId: String,
+    ): String = activity.id + BOLT_SUFFIX + edgeId
+
+    private fun finite(r: dev.kuml.layout.Rect): Boolean =
+        r.origin.x.isFinite() &&
+            r.origin.y.isFinite() &&
+            r.size.width.isFinite() &&
+            r.size.height.isFinite() &&
+            r.size.width > 0f &&
+            r.size.height > 0f
+
+    /** The drawable regions by synthetic node ID, in plan and declaration order, at most [UmlActivity.MAX_REGIONS] per plan. */
+    internal fun regionIndex(plans: List<UmlActivityFrameGeometry.Plan>): Map<String, UmlActivityFrameGeometry.RegionBand> {
+        val result = LinkedHashMap<String, UmlActivityFrameGeometry.RegionBand>()
+        for (plan in plans.take(UmlActivity.MAX_PER_DIAGRAM)) {
+            for (region in plan.regions.take(UmlActivity.MAX_REGIONS)) {
+                if (finite(region.rect)) result.putIfAbsent(regionNodeId(activity = plan.activity, regionId = region.id), region)
+            }
+        }
+        return result
+    }
+
+    /** The drawable structured nodes by the ID of the element (the Kuiver node of the element carries the frame), outer before inner. */
+    internal fun structuredIndex(plans: List<UmlActivityFrameGeometry.Plan>): Map<String, UmlActivityFrameGeometry.StructuredBand> {
+        val result = LinkedHashMap<String, UmlActivityFrameGeometry.StructuredBand>()
+        for (plan in plans.take(UmlActivity.MAX_PER_DIAGRAM)) {
+            for (s in plan.structured.take(MAX_STRUCTURED)) {
+                if (finite(s.rect) && s.headerHeight.isFinite()) result.putIfAbsent(s.id, s)
+            }
+        }
+        return result
+    }
+
+    /** The bolts by synthetic node ID, at most [MAX_BOLTS] per plan; finite centres only. */
+    internal fun boltIndex(plans: List<UmlActivityFrameGeometry.Plan>): Map<String, UmlActivityFrameGeometry.InterruptMark> {
+        val result = LinkedHashMap<String, UmlActivityFrameGeometry.InterruptMark>()
+        for (plan in plans.take(UmlActivity.MAX_PER_DIAGRAM)) {
+            for (m in plan.interrupts.take(MAX_BOLTS)) {
+                if (m.center.x.isFinite() &&
+                    m.center.y.isFinite()
+                ) {
+                    result.putIfAbsent(boltNodeId(activity = plan.activity, edgeId = m.edgeId), m)
+                }
+            }
+        }
+        return result
+    }
+
+    internal fun lookupRegion(
+        kuiverNodeId: String,
+        index: Map<String, UmlActivityFrameGeometry.RegionBand>,
+    ): UmlActivityFrameGeometry.RegionBand? = if (kuiverNodeId.contains(REGION_SUFFIX)) index[kuiverNodeId] else null
+
+    internal fun lookupBolt(
+        kuiverNodeId: String,
+        index: Map<String, UmlActivityFrameGeometry.InterruptMark>,
+    ): UmlActivityFrameGeometry.InterruptMark? = if (kuiverNodeId.contains(BOLT_SUFFIX)) index[kuiverNodeId] else null
+
+    private const val MAX_STRUCTURED: Int = 1024
+    private const val MAX_BOLTS: Int = 1024
+
     /** All parameters of the activities in [elements] by parameter ID (first wins). */
     internal fun parameters(elements: List<KumlElement>): Map<String, UmlParameter> {
         val result = HashMap<String, UmlParameter>()

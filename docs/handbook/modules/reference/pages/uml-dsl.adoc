@@ -1731,13 +1731,22 @@ at most 64 interrupting edges. A hand-built model is checked by validation:
 |===
 | Output | Regions and structured nodes
 
-| SVG, LaTeX, Kuiver | Not drawn yet (UML-0093). A structured node is drawn like a plain action, its children as ordinary nodes, regions are invisible. The output is byte-identical with and without the new fields
+| SVG, LaTeX, Kuiver | Drawn since wave 55 (UML-0093), see below. A diagram without regions and structured nodes gives the same output as before
 | XMI | `uml:StructuredActivityNode` with its child nodes; an edge whose two ends are in the same structured node is nested in it (any other edge stays in the activity). `uml:InterruptibleActivityRegion` with the member nodes and the interrupting edges. Import reads both back; the other structured kinds (conditional, loop, sequence node, expansion region) are skipped with a warning. A child whose parent cannot be exported is exported flat, with a warning. Pins of a structured node are not exported (structuredNodeInput and structuredNodeOutput are not modelled)
 | Script renderer | A comment per region and per structured node (`// UML-0093: ...`); the script does not write them, the children are written flat
 | BPMN, token flow | Regions are ignored and structured nodes are handled as plain actions (UML-0093)
 |===
 
-Limits: expansion regions and the other structured node kinds, pins of a structured node and drawing (UML-0093) are open.
+Limits: expansion regions and the other structured node kinds and pins of a structured node are open.
+
+==== Drawing regions and structured nodes (UML-0093)
+
+* A *region* is a dashed rounded rectangle (`kuml-activity-region`) with its name at the top left, wrapped and never shortened. It lies over the swimlanes and under the nodes. If all members have the same parent, no member is in a second region and the activity has no partitions, the layout engine reserves the room (the region is a compound group); otherwise the region is the bounding box of its members.
+* A *structured node* with children is a frame (`kuml-structured-node`) around its children: outline, a header band with `<<structured>>` and the name, at least 160 x 80. The node itself is not drawn as an action. Frames nest up to four levels; a deeper structure or a cycle in `parentNodeId` is drawn flat, as actions.
+* An edge that ends at a structured node is routed to its first (entry) or last (exit) child and cut at the frame border. An edge between a structured node and its own child is structural and not drawn.
+* An *interrupting edge* gets a lightning bolt where it crosses the region border (otherwise in the middle of its longest segment). The bolt is never rotated.
+* Warnings: `KUML-LAYOUT-W017` (a region drawn as bounding box also encloses a node that is not a member), `KUML-LAYOUT-W018` (structured node drawn flat because of depth or a cycle, its frame encloses a foreign node, or it has pins that are not drawn). The drawing is produced anyway.
+* With swimlanes the lane layout moves the nodes, so frames and regions are the bounding boxes of their children; the frame header can then overlap a lane header. Pins of a structured node, the token-flow meaning of an interruption, BPMN and the script renderer (comments only) are out of scope.
 
 == Communication diagrams
 

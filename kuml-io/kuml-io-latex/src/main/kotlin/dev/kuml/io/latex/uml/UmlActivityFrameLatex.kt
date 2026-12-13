@@ -119,6 +119,125 @@ internal object UmlActivityFrameLatex {
         }
     }
 
+    private const val REGION_STYLE = "kuml-activity-region"
+    private const val STRUCT_STYLE = "kuml-structured-node"
+    private const val BOLT_STYLE = "kuml-interrupt-bolt"
+
+    private fun gray(v: Int) = "{rgb,255:red,$v;green,$v;blue,$v}"
+
+    /** `true` if some plan has a region, a structured node or a bolt (UML-0093): only then the styles below are written. */
+    fun hasClusters(plans: List<UmlActivityFrameGeometry.Plan>): Boolean =
+        plans.any { it.regions.isNotEmpty() || it.structured.isNotEmpty() || it.interrupts.isNotEmpty() }
+
+    /** UML-0093: styles of regions, structured nodes and bolts; written only for a diagram that has them. */
+    fun appendClusterStyles(
+        out: StringBuilder,
+        indent: String,
+    ) {
+        out.appendLine("$indent% kUML interruptible region / structured node styles")
+        out.appendLine("$indent\\tikzset{")
+        out.appendLine(
+            "$indent  $REGION_STYLE/.style={draw=${gray(102)}, fill=none, line width=${fmtCoord(
+                UmlActivityFrameGeometry.REGION_STROKE * 0.75f,
+            )}pt, " +
+                "dash pattern=on 4.5pt off 3pt, rounded corners=${fmtCoord(UmlActivityFrameGeometry.REGION_RADIUS)}pt},",
+        )
+        out.appendLine(
+            "$indent  $STRUCT_STYLE/.style={draw=${gray(85)}, fill=none, line width=${fmtCoord(
+                UmlActivityFrameGeometry.STRUCT_STROKE * 0.75f,
+            )}pt, " +
+                "rounded corners=${fmtCoord(UmlActivityFrameGeometry.STRUCT_RADIUS)}pt},",
+        )
+        out.appendLine("$indent  $BOLT_STYLE/.style={fill=${gray(51)}, draw=white, line width=0.4pt},")
+        out.appendLine("$indent}")
+    }
+
+    /** UML-0093: dashed rounded rectangles of the regions; below the nodes. */
+    fun appendRegions(
+        plan: UmlActivityFrameGeometry.Plan,
+        options: LatexRenderOptions,
+        out: StringBuilder,
+    ) {
+        for (region in plan.regions) {
+            val r = region.rect
+            out.appendLine(
+                "${options.indent}\\draw[$REGION_STYLE] (${fmtCoord(r.origin.x)}pt, ${fmtCoord(-r.origin.y)}pt) rectangle " +
+                    "(${fmtCoord(r.origin.x + r.size.width)}pt, ${fmtCoord(-(r.origin.y + r.size.height))}pt);",
+            )
+        }
+    }
+
+    /** UML-0093: header band, outline and separator of the structured nodes, outer before inner; below the child nodes. */
+    fun appendStructured(
+        plan: UmlActivityFrameGeometry.Plan,
+        options: LatexRenderOptions,
+        out: StringBuilder,
+    ) {
+        val i = options.indent
+        for (s in plan.structured) {
+            val r = s.rect
+            val x0 = r.origin.x
+            val y0 = r.origin.y
+            out.appendLine(
+                "$i\\fill[black!3] (${fmtCoord(x0)}pt, ${fmtCoord(-y0)}pt) rectangle " +
+                    "(${fmtCoord(x0 + r.size.width)}pt, ${fmtCoord(-(y0 + s.headerHeight))}pt);",
+            )
+            out.appendLine(
+                "$i\\draw[$STRUCT_STYLE] (${fmtCoord(x0)}pt, ${fmtCoord(-y0)}pt) rectangle " +
+                    "(${fmtCoord(x0 + r.size.width)}pt, ${fmtCoord(-(y0 + r.size.height))}pt);",
+            )
+            out.appendLine(
+                "$i\\draw[draw=${gray(85)}, line width=0.4pt] (${fmtCoord(x0)}pt, ${fmtCoord(-(y0 + s.headerHeight))}pt) -- " +
+                    "(${fmtCoord(x0 + r.size.width)}pt, ${fmtCoord(-(y0 + s.headerHeight))}pt);",
+            )
+        }
+    }
+
+    /** UML-0093: bolt polygons of the interrupting edges (never rotated); over the edges. */
+    fun appendBolts(
+        plan: UmlActivityFrameGeometry.Plan,
+        options: LatexRenderOptions,
+        out: StringBuilder,
+    ) {
+        val pts = UmlActivityFrameGeometry.boltPoints()
+        for (mark in plan.interrupts) {
+            val ox = mark.center.x - UmlActivityFrameGeometry.BOLT_W / 2f
+            val oy = mark.center.y - UmlActivityFrameGeometry.BOLT_H / 2f
+            val path = pts.joinToString(" -- ") { "(${fmtCoord(ox + it.x)}pt, ${fmtCoord(-(oy + it.y))}pt)" }
+            out.appendLine("${options.indent}\\fill[$BOLT_STYLE] $path -- cycle;")
+        }
+    }
+
+    /** UML-0093: region names and the headers of structured nodes (`<<structured>>` and name); over the edges. */
+    fun appendClusterHeaders(
+        plan: UmlActivityFrameGeometry.Plan,
+        options: LatexRenderOptions,
+        out: StringBuilder,
+    ) {
+        val i = options.indent
+        for (region in plan.regions) {
+            if (region.labelLines.isEmpty()) continue
+            val text = region.labelLines.joinToString("\\\\") { escapeLatex(stripControl(it)) }
+            out.appendLine(
+                "$i\\node[anchor=north west, align=left, inner sep=0pt, font=\\sffamily\\scriptsize\\itshape, text=${gray(102)}] at " +
+                    "(${fmtCoord(
+                        region.rect.origin.x + UmlActivityFrameGeometry.REGION_PAD,
+                    )}pt, ${fmtCoord(-(region.rect.origin.y + 4f))}pt) {$text};",
+            )
+        }
+        for (s in plan.structured) {
+            val cx = s.rect.origin.x + s.rect.size.width / 2f
+            out.appendLine(
+                "$i\\node[anchor=north, align=center, inner sep=0pt, font=\\sffamily\\scriptsize] at " +
+                    "(${fmtCoord(cx)}pt, ${fmtCoord(-(s.rect.origin.y + 3f))}pt) {\$\\ll\$ structured \$\\gg\$};",
+            )
+            out.appendLine(
+                "$i\\node[anchor=north, align=center, inner sep=0pt, font=\\sffamily\\small\\bfseries] at " +
+                    "(${fmtCoord(cx)}pt, ${fmtCoord(-(s.rect.origin.y + 16f))}pt) {${escapeLatex(stripControl(s.name))}};",
+            )
+        }
+    }
+
     fun renderParameterNode(
         label: String,
         nodeId: NodeId,

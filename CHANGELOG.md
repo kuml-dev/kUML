@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 55: draw interruptible regions, structured nodes and the interrupting edge (UML-0093)
+
+- SVG, LaTeX/TikZ and Kuiver now draw regions (dashed rounded frame with name), structured activity nodes (frame with `<<structured>>` header around their children, nested up to four levels) and a lightning bolt on every interrupting edge. Geometry and numbers are shared (`UmlActivityFrameGeometry.Plan.regions/structured/interrupts`).
+- Layout: a structured node with children and a region whose members are side by side become compound groups of the layout graph (new `UmlActClusterLayout`); otherwise a region is the bounding box of its members. Edges to a structured node are routed to its entry/exit child and cut at the frame. Edges between a structured node and its own child are not drawn.
+- New layout warnings `KUML-LAYOUT-W017` (region box encloses a non-member) and `KUML-LAYOUT-W018` (structured node drawn flat, frame encloses a foreign node, or pins not drawn).
+- A diagram without regions and structured nodes is untouched (guarded; no styles, no markup).
+- Limits: with swimlanes the frames are bounding boxes (a frame header can overlap a lane header); no pins on structured nodes; no token-flow semantics, BPMN or script output for regions. The three drift tests of wave 54 were replaced by drawing tests.
+
 ### UML conformance wave 54: interruptible regions and structured activity nodes (UML-0090, part 1)
 
 - Metamodel (UML-0090): new `UmlInterruptibleRegion(id, name, interruptingEdgeIds)`, embedded in `UmlActivity.regions` (not a diagram element). Membership lives at the node: `UmlActivityNode.regionIds`. A structured activity node is an `ACTION` node with `isStructured = true` (no new `UmlActivityNodeKind`, so every renderer, layout and mapper keeps treating it as an action); its children name it in `UmlActivityNode.parentNodeId`. All new fields are left out of the JSON when empty, so the JSON of existing models is byte-identical (frozen-form test). Caps: 32 regions per activity, 8 regions per node, 64 interrupting edges per region, nesting depth 8.

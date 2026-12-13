@@ -1,0 +1,690 @@
+package dev.kuml.layout.bridge
+
+import dev.kuml.core.model.KumlElement
+import dev.kuml.core.model.layout.LayoutCodes
+import dev.kuml.layout.EdgeId
+import dev.kuml.layout.EdgeRoute
+import dev.kuml.layout.GroupId
+import dev.kuml.layout.Insets
+import dev.kuml.layout.LayoutGroup
+import dev.kuml.layout.LayoutResult
+import dev.kuml.layout.LayoutWarning
+import dev.kuml.layout.NodeId
+import dev.kuml.layout.NodeLayout
+import dev.kuml.layout.Point
+import dev.kuml.layout.Rect
+import dev.kuml.layout.Size
+import dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry
+import dev.kuml.uml.UmlActivity
+import dev.kuml.uml.UmlActivityEdge
+import dev.kuml.uml.UmlActivityNode
+import dev.kuml.uml.UmlActivityNodeKind
+
+/**
+ * Interruptible regions and structured activity nodes as frames (UML-0093).
+ *
+ * Two halves that must agree, both driven by one [Analysis]:
+ *
+ * - **Before the layout** (`UmlLayoutBridge.toLayoutGraph`): a structured node with children becomes a compound group
+ *   (ELK lays the children out inside it and reserves the header room); the node itself is no layout node. An edge that
+ *   ends at such a node is moved to the entry or exit child ([Analysis.remapped]). A region becomes a compound group too
+ *   when that is safe (all members have the same parent, no member is in a second region, the activity has no swimlanes);
+ *   otherwise it is drawn later as the bounding box of its members.
+ * - **After the layout** (`UmlActivityFrameGeometry.fitAuto`): [bands] reads the frames from the groups (or computes the
+ *   bounding boxes when the lane pass moved the nodes), cuts the edges that end at a structured node at its frame, inserts
+ *   the frame as the node's bounds and marks the interrupting edges.
+ *
+ * Guard: a diagram without regions and without structured nodes gives [Analysis.EMPTY]; nothing else of this object runs,
+ * so such a diagram stays byte-identical. Every walk is bounded ([MAX_NODES], [MAX_REGIONS_TOTAL], depth
+ * [UmlActivityFrameGeometry.MAX_STRUCT_DEPTH]) and iterative where the input could be hostile.
+ */
+internal object UmlActClusterLayout {
+    private const val MAX_NODES = 5000
+    private const val MAX_REGIONS_TOTAL = 128
+    private const val MAX_AFFECTED = 8
+    private const val NAME_CHAR_PX = 7.2f
+    private const val NAME_MAX_WIDTH = 600f
+    private const val EPS = 0.01f
+
+    class RegionInfo(
+        val id: String,
+        val name: String,
+        val activityId: String,
+        val members: List<String>,
+        val interruptingEdgeIds: List<String>,
+        /** `true` if the region is a compound group of the layout; `false` if it is drawn as a bounding box. */
+        val clustered: Boolean,
+    )
+
+    class Analysis(
+        /** Structured node with at least one child and a valid nesting: its direct children in declaration order. */
+        val clusters: Map<String, List<String>>,
+        /** Nesting level of every cluster, 1 for a top-level one. */
+        val depth: Map<String, Int>,
+        /** Child node to the cluster that owns it (only valid clusters). */
+        val parentOf: Map<String, String>,
+        val regions: List<RegionInfo>,
+        /** Structured nodes that are drawn flat (cycle or deeper than the limit). */
+        val invalid: List<String>,
+        /** Structured nodes (valid or not) that have pins; pins are not drawn on a frame. */
+        val withPins: List<String>,
+        /** The elements with the edges moved to the entry/exit child of a cluster; structural edges are gone. */
+        val remapped: List<KumlElement>,
+    ) {
+        val isEmpty: Boolean get() = clusters.isEmpty() && regions.isEmpty() && invalid.isEmpty()
+
+        /** The clustered region a node belongs to, if any. */
+        val regionOf: Map<String, String> =
+            regions
+                .filter { it.clustered }
+                .flatMap { r -> r.members.map { it to r.id } }
+                .toMap()
+
+        fun descendantsOf(id: String): Set<String> {
+            val out = LinkedHashSet<String>()
+            val stack = ArrayDeque<String>()
+            stack.addLast(id)
+            while (stack.isNotEmpty() && out.size <= MAX_NODES) {
+                val cur = stack.removeLast()
+                for (c in clusters[cur].orEmpty()) if (out.add(c)) stack.addLast(c)
+            }
+            return out
+        }
+    }
+
+    val EMPTY: Analysis =
+        Analysis(
+            clusters = emptyMap(),
+            depth = emptyMap(),
+            parentOf = emptyMap(),
+            regions = emptyList(),
+            invalid = emptyList(),
+            withPins = emptyList(),
+            remapped = emptyList(),
+        )
+
+    /** `true` if the elements hold a region or a structured node: only then something of this pass runs. */
+    fun hasClusters(elements: List<KumlElement>): Boolean =
+        elements.any { (it is UmlActivity && it.regions.isNotEmpty()) || (it is UmlActivityNode && it.isStructured) }
+
+    @Suppress("LongMethod", "CyclomaticComplexMethod")
+    fun analyze(elements: List<KumlElement>): Analysis {
+        if (!hasClusters(elements)) return EMPTY
+        val activities = elements.filterIsInstance<UmlActivity>()
+        val nodes = elements.filterIsInstance<UmlActivityNode>().distinctBy { it.id }.take(MAX_NODES)
+        val byId = nodes.associateBy { it.id }
+        val candidates =
+            nodes.filter { it.isStructured && it.kind == UmlActivityNodeKind.ACTION }.map { it.id }.toSet()
+
+        fun rawParent(n: UmlActivityNode): String? =
+            n.parentNodeId?.takeIf { it != n.id && it in candidates && n.kind != UmlActivityNodeKind.ACTIVITY_PARAMETER }
+
+        // Nesting depth of a candidate; 0 means cycle or too deep (drawn flat).
+        fun chainDepth(id: String): Int {
+            var cur = id
+            var d = 1
+            val seen = HashSet<String>()
+            seen.add(cur)
+            while (true) {
+                val p = byId[cur]?.let(::rawParent) ?: return d
+                if (!seen.add(p)) return 0
+                d++
+                if (d > UmlActivityFrameGeometry.MAX_STRUCT_DEPTH) return 0
+                cur = p
+            }
+        }
+        val depthOf = HashMap<String, Int>()
+        val invalid = ArrayList<String>()
+        for (n in nodes) {
+            if (n.id !in candidates) continue
+            val d = chainDepth(n.id)
+            if (d == 0) invalid += n.id else depthOf[n.id] = d
+        }
+        val childrenOf = LinkedHashMap<String, MutableList<String>>()
+        for (n in nodes) {
+            val p = rawParent(n) ?: continue
+            if (p in depthOf) childrenOf.getOrPut(p) { ArrayList() }.add(n.id)
+        }
+        val clusters = childrenOf.mapValues { it.value.toList() }
+        val clusterDepth = depthOf.filterKeys { it in clusters }
+        val parentOf = HashMap<String, String>()
+        for ((p, kids) in clusters) for (k in kids) parentOf[k] = p
+
+        val withPins = nodes.filter { it.id in candidates && it.pins.isNotEmpty() && (it.id in clusters) }.map { it.id }
+
+        // Regions.
+        val knownRegionIds = activities.flatMap { a -> a.regions.map { it.id } }.toSet()
+        val seenRegions = HashSet<String>()
+        val regions = ArrayList<RegionInfo>()
+        for (a in activities) {
+            for (r in a.regions.take(UmlActivity.MAX_REGIONS)) {
+                if (regions.size >= MAX_REGIONS_TOTAL) break
+                if (!seenRegions.add(r.id)) continue
+                val members =
+                    nodes.filter { r.id in it.regionIds && it.kind != UmlActivityNodeKind.ACTIVITY_PARAMETER }
+                val parents = members.map { parentOf[it.id] }.distinct()
+                val clustered =
+                    members.isNotEmpty() &&
+                        a.partitions.isEmpty() &&
+                        parents.size == 1 &&
+                        members.all { m -> m.regionIds.count { it in knownRegionIds } <= 1 }
+                regions +=
+                    RegionInfo(
+                        id = r.id,
+                        name = r.name,
+                        activityId = a.id,
+                        members = members.map { it.id },
+                        interruptingEdgeIds = r.interruptingEdgeIds.take(dev.kuml.uml.UmlInterruptibleRegion.MAX_INTERRUPTING_EDGES),
+                        clustered = clustered,
+                    )
+            }
+        }
+
+        val analysisNoEdges =
+            Analysis(
+                clusters = clusters,
+                depth = clusterDepth,
+                parentOf = parentOf,
+                regions = regions,
+                invalid = invalid,
+                withPins = withPins,
+                remapped = elements,
+            )
+        return if (clusters.isEmpty()) analysisNoEdges else analysisNoEdges.withEdges(elements = elements, byId = byId)
+    }
+
+    private fun Analysis.withEdges(
+        elements: List<KumlElement>,
+        byId: Map<String, UmlActivityNode>,
+    ): Analysis {
+        val edgesAll = elements.filterIsInstance<UmlActivityEdge>()
+        val descendants = HashMap<String, Set<String>>()
+
+        fun desc(id: String) = descendants.getOrPut(id) { descendantsOf(id) }
+
+        fun entry(
+            id: String,
+            level: Int = 0,
+        ): String {
+            val kids = clusters[id] ?: return id
+            if (level > UmlActivityFrameGeometry.MAX_STRUCT_DEPTH) return id
+            val kidSet = kids.toSet()
+            val hasIncoming = edgesAll.filter { it.targetId in kidSet && it.sourceId in kidSet }.map { it.targetId }.toSet()
+            val pick =
+                kids.firstOrNull { byId[it]?.kind == UmlActivityNodeKind.INITIAL }
+                    ?: kids.firstOrNull { it !in hasIncoming }
+                    ?: kids.first()
+            return entry(pick, level + 1)
+        }
+
+        fun exit(
+            id: String,
+            level: Int = 0,
+        ): String {
+            val kids = clusters[id] ?: return id
+            if (level > UmlActivityFrameGeometry.MAX_STRUCT_DEPTH) return id
+            val kidSet = kids.toSet()
+            val hasOutgoing = edgesAll.filter { it.targetId in kidSet && it.sourceId in kidSet }.map { it.sourceId }.toSet()
+            val pick = kids.lastOrNull { it !in hasOutgoing } ?: kids.last()
+            return exit(pick, level + 1)
+        }
+
+        val out = ArrayList<KumlElement>(elements.size)
+        for (e in elements) {
+            if (e !is UmlActivityEdge || (e.sourceId !in clusters && e.targetId !in clusters)) {
+                out += e
+                continue
+            }
+            // Structural edge: container to its own content, or a loop on the container. Not drawn.
+            val structural =
+                e.sourceId == e.targetId ||
+                    (e.sourceId in clusters && e.targetId in desc(e.sourceId)) ||
+                    (e.targetId in clusters && e.sourceId in desc(e.targetId))
+            if (structural) continue
+            val s = if (e.sourceId in clusters) exit(e.sourceId) else e.sourceId
+            val t = if (e.targetId in clusters) entry(e.targetId) else e.targetId
+            out += e.copy(sourceId = s, targetId = t)
+        }
+        return Analysis(
+            clusters = clusters,
+            depth = depth,
+            parentOf = parentOf,
+            regions = regions,
+            invalid = invalid,
+            withPins = withPins,
+            remapped = out,
+        )
+    }
+
+    // ---- Before the layout ----------------------------------------------------------------------------------------
+
+    /**
+     * The compound groups for the layout graph, outer before inner. [frameGroupOf] is the group of the activity frame
+     * of a node (grouped diagrams only). The group of a node is [containerOf].
+     */
+    fun groups(
+        analysis: Analysis,
+        nameOf: (String) -> String,
+        frameGroupOf: (String) -> GroupId?,
+    ): List<LayoutGroup> {
+        val out = ArrayList<Pair<Int, LayoutGroup>>()
+        for ((id, level) in analysis.depth) {
+            if (id !in analysis.clusters) continue
+            out +=
+                level to
+                LayoutGroup(
+                    id = GroupId(id),
+                    parent = containerOf(analysis = analysis, nodeId = id, frameGroupOf = frameGroupOf),
+                    padding =
+                        Insets(
+                            top = UmlActivityFrameGeometry.STRUCT_HEAD,
+                            right = UmlActivityFrameGeometry.STRUCT_PAD,
+                            bottom = UmlActivityFrameGeometry.STRUCT_PAD,
+                            left = UmlActivityFrameGeometry.STRUCT_PAD,
+                        ),
+                    layoutAsCompound = true,
+                    minSize =
+                        Size(
+                            width = maxOf(UmlActivityFrameGeometry.STRUCT_MIN_W, nameWidth(nameOf(id))),
+                            height = UmlActivityFrameGeometry.STRUCT_MIN_H,
+                        ),
+                )
+        }
+        for (r in analysis.regions) {
+            if (!r.clustered) continue
+            val first = r.members.first()
+            val top =
+                UmlActivityFrameGeometry.REGION_PAD +
+                    if (r.name.isBlank()) 0f else UmlActivityFrameGeometry.REGION_HEAD
+            // Level: below its parent structured group, above the nodes of the region.
+            val level = (analysis.parentOf[first]?.let { analysis.depth[it] } ?: 0) + 1
+            out +=
+                (level * 2 - 1) to
+                LayoutGroup(
+                    id = GroupId(r.id),
+                    parent = analysis.parentOf[first]?.let(::GroupId) ?: frameGroupOf(first),
+                    padding =
+                        Insets(
+                            top = top,
+                            right = UmlActivityFrameGeometry.REGION_PAD,
+                            bottom = UmlActivityFrameGeometry.REGION_PAD,
+                            left = UmlActivityFrameGeometry.REGION_PAD,
+                        ),
+                    layoutAsCompound = true,
+                    minSize = Size(width = nameWidth(r.name), height = top + UmlActivityFrameGeometry.REGION_PAD),
+                )
+        }
+        // Outer before inner: a group whose parent is another new group comes after it.
+        val byId = out.associate { it.second.id to it.second }
+        val ordered = ArrayList<LayoutGroup>()
+        val done = HashSet<GroupId>()
+
+        fun place(g: LayoutGroup) {
+            if (g.id in done) return
+            val p = g.parent
+            if (p != null && p in byId && p != g.id) place(byId.getValue(p))
+            if (done.add(g.id)) ordered += g
+        }
+        // Bounded: nesting is at most four structured levels plus the regions between them.
+        for ((_, g) in out.sortedBy { it.first }) place(g)
+        return ordered
+    }
+
+    /** The group a node (or cluster, or region group) sits in; `null` for the top level. */
+    fun containerOf(
+        analysis: Analysis,
+        nodeId: String,
+        frameGroupOf: (String) -> GroupId?,
+    ): GroupId? =
+        analysis.regionOf[nodeId]?.let(::GroupId)
+            ?: analysis.parentOf[nodeId]?.let(::GroupId)
+            ?: frameGroupOf(nodeId)
+
+    private fun nameWidth(name: String): Float = if (name.isBlank()) 0f else minOf(name.length * NAME_CHAR_PX + 24f, NAME_MAX_WIDTH)
+
+    // ---- After the layout -----------------------------------------------------------------------------------------
+
+    class Bands(
+        val layout: LayoutResult,
+        val regions: List<UmlActivityFrameGeometry.RegionBand>,
+        val structured: List<UmlActivityFrameGeometry.StructuredBand>,
+        val interrupts: List<UmlActivityFrameGeometry.InterruptMark>,
+    ) {
+        /** Every rectangle that has to lie inside the activity frame. */
+        fun rects(): List<Rect> = regions.map { it.rect } + structured.map { it.rect }
+    }
+
+    /**
+     * The frames in [layout] coordinates. [useGroups] is `true` if the groups the engine made for the clusters are valid
+     * (no lane pass moved the nodes since); otherwise the frames are the bounding boxes of the children.
+     */
+    @Suppress("LongMethod", "CyclomaticComplexMethod")
+    fun bands(
+        analysis: Analysis,
+        elements: List<KumlElement>,
+        layout: LayoutResult,
+        useGroups: Boolean,
+    ): Bands {
+        val rects = HashMap<String, Rect>()
+        val nodesLayout = layout.nodes
+        val names = elements.filterIsInstance<UmlActivityNode>().filter { it.id in analysis.clusters }.associate { it.id to it.name }
+
+        fun boundsOf(id: String): Rect? = rects[id] ?: nodesLayout[NodeId(id)]?.bounds
+
+        fun boxOf(ids: List<String>): Rect? {
+            val rs = ids.mapNotNull(::boundsOf)
+            if (rs.isEmpty()) return null
+            val l = rs.minOf { it.origin.x }
+            val t = rs.minOf { it.origin.y }
+            val r = rs.maxOf { it.origin.x + it.size.width }
+            val b = rs.maxOf { it.origin.y + it.size.height }
+            return Rect(origin = Point(x = l, y = t), size = Size(width = r - l, height = b - t))
+        }
+        for ((id, _) in analysis.depth.entries
+            .filter { it.key in analysis.clusters }
+            .sortedByDescending { it.value }) {
+            val fromGroup = if (useGroups) layout.groups[GroupId(id)]?.bounds else null
+            val raw =
+                fromGroup ?: boxOf(analysis.clusters.getValue(id))?.let {
+                    Rect(
+                        origin =
+                            Point(
+                                x = it.origin.x - UmlActivityFrameGeometry.STRUCT_PAD,
+                                y = it.origin.y - UmlActivityFrameGeometry.STRUCT_HEAD,
+                            ),
+                        size =
+                            Size(
+                                width = it.size.width + 2 * UmlActivityFrameGeometry.STRUCT_PAD,
+                                height = it.size.height + UmlActivityFrameGeometry.STRUCT_HEAD + UmlActivityFrameGeometry.STRUCT_PAD,
+                            ),
+                    )
+                } ?: continue
+            rects[id] = enforceMin(r = raw, nameWidth = nameWidth(names[id].orEmpty()))
+        }
+        val regionBands = ArrayList<UmlActivityFrameGeometry.RegionBand>()
+        val regionRects = HashMap<String, Rect>()
+        for (r in analysis.regions) {
+            val named = r.name.isNotBlank()
+            val fromGroup = if (useGroups && r.clustered) layout.groups[GroupId(r.id)]?.bounds else null
+            val rect =
+                fromGroup ?: boxOf(r.members)?.let { b ->
+                    val width = maxOf(b.size.width + 2 * UmlActivityFrameGeometry.REGION_PAD, nameWidth(r.name))
+                    val cx = b.origin.x + b.size.width / 2f
+                    val lines =
+                        if (named) {
+                            UmlActivityFrameGeometry.regionLabelLines(name = r.name, widthPx = width).size.coerceAtLeast(1)
+                        } else {
+                            0
+                        }
+                    val head = UmlActivityFrameGeometry.REGION_HEAD * lines
+                    Rect(
+                        origin = Point(x = cx - width / 2f, y = b.origin.y - UmlActivityFrameGeometry.REGION_PAD - head),
+                        size = Size(width = width, height = b.size.height + 2 * UmlActivityFrameGeometry.REGION_PAD + head),
+                    )
+                } ?: continue
+            regionRects[r.id] = rect
+            regionBands +=
+                UmlActivityFrameGeometry.RegionBand(
+                    id = r.id,
+                    name = r.name,
+                    rect = rect,
+                    labelLines =
+                        if (named) UmlActivityFrameGeometry.regionLabelLines(name = r.name, widthPx = rect.size.width) else emptyList(),
+                )
+        }
+
+        val warnings = ArrayList<LayoutWarning>()
+        val ordered =
+            analysis.depth.entries
+                .filter { it.key in rects }
+                .sortedBy { it.value }
+                .map { it.key }
+        val structuredBands =
+            ordered.map { id ->
+                UmlActivityFrameGeometry.StructuredBand(
+                    id = id,
+                    name = names[id].orEmpty(),
+                    rect = rects.getValue(id),
+                    headerHeight = UmlActivityFrameGeometry.STRUCT_HEAD,
+                )
+            }
+
+        // Warnings: nodes inside a frame that do not belong to it.
+        val placed = nodesLayout.entries.map { it.key.value to it.value.bounds }
+        val paramIds =
+            elements
+                .filterIsInstance<UmlActivityNode>()
+                .filter { it.kind == UmlActivityNodeKind.ACTIVITY_PARAMETER }
+                .map { it.id }
+                .toSet()
+
+        fun foreignIn(
+            rect: Rect,
+            allowed: Set<String>,
+        ): List<String> =
+            placed
+                .filter { (id, b) -> id !in allowed && id !in paramIds && contains(r = rect, p = centre(b)) }
+                .map { it.first }
+
+        for (r in analysis.regions) {
+            val rect = regionRects[r.id] ?: continue
+            val allowed = r.members.toSet() + r.members.flatMap { analysis.descendantsOf(it) } + analysis.clusters.keys
+            val foreign = foreignIn(rect, allowed)
+            if (foreign.isNotEmpty()) {
+                warnings +=
+                    LayoutWarning(
+                        code = LayoutCodes.ACTIVITY_REGION_NOT_ENCLOSED,
+                        message =
+                            "interruptible region '${shortId(r.id)}' is drawn as the bounding box of its members, " +
+                                "and the box also encloses ${foreign.size} node(s) that are not members",
+                        affectedNodes = foreign.take(MAX_AFFECTED).map(::NodeId),
+                    )
+            }
+        }
+        for (id in ordered) {
+            val allowed = analysis.descendantsOf(id) + id
+            val foreign = foreignIn(rects.getValue(id), allowed)
+            if (foreign.isNotEmpty()) {
+                warnings +=
+                    LayoutWarning(
+                        code = LayoutCodes.ACTIVITY_STRUCTURED_NOT_NESTED,
+                        message =
+                            "structured node '${shortId(id)}' is drawn around its children, " +
+                                "and the frame also encloses ${foreign.size} node(s) that are not its children",
+                        affectedNodes = foreign.take(MAX_AFFECTED).map(::NodeId),
+                    )
+            }
+        }
+        if (analysis.invalid.isNotEmpty()) {
+            warnings +=
+                LayoutWarning(
+                    code = LayoutCodes.ACTIVITY_STRUCTURED_NOT_NESTED,
+                    message =
+                        "${analysis.invalid.size} structured node(s) are nested in a cycle or deeper than " +
+                            "${UmlActivityFrameGeometry.MAX_STRUCT_DEPTH} levels and are drawn flat, as actions",
+                    affectedNodes = analysis.invalid.take(MAX_AFFECTED).map(::NodeId),
+                )
+        }
+        val pinned = analysis.withPins.filter { it in rects }
+        if (pinned.isNotEmpty()) {
+            warnings +=
+                LayoutWarning(
+                    code = LayoutCodes.ACTIVITY_STRUCTURED_NOT_NESTED,
+                    message = "${pinned.size} structured node(s) have pins; pins are not drawn on the frame of a structured node",
+                    affectedNodes = pinned.take(MAX_AFFECTED).map(::NodeId),
+                )
+        }
+
+        // New layout: frames as node bounds, cluster and region groups removed (the plan draws them), edges cut.
+        val newNodes = LinkedHashMap(nodesLayout)
+        for ((id, rect) in rects) newNodes[NodeId(id)] = NodeLayout(bounds = rect)
+        val dropGroups = (analysis.clusters.keys + analysis.regions.map { it.id }).map { GroupId(it) }.toSet()
+        val edgeEnds = elements.filterIsInstance<UmlActivityEdge>().associateBy { it.id }
+        val newEdges = LinkedHashMap(layout.edges)
+        for ((eid, route) in layout.edges) {
+            val e = edgeEnds[eid.value] ?: continue
+            var cur = route
+            val tRect = rects[e.targetId]
+            val sRect = rects[e.sourceId]
+            if (tRect != null) cur = cut(route = cur, rect = tRect, atTarget = true)
+            if (sRect != null) cur = cut(route = cur, rect = sRect, atTarget = false)
+            if (cur !== route) newEdges[eid] = cur
+        }
+        val interrupts = ArrayList<UmlActivityFrameGeometry.InterruptMark>()
+        for (r in analysis.regions) {
+            val rect = regionRects[r.id] ?: continue
+            for (eid in r.interruptingEdgeIds) {
+                val route = newEdges[EdgeId(eid)] ?: continue
+                interrupts += UmlActivityFrameGeometry.InterruptMark(edgeId = eid, center = boltCenter(route = route, rect = rect))
+            }
+        }
+        val newLayout =
+            layout.copy(
+                nodes = newNodes,
+                edges = newEdges,
+                groups = layout.groups.filterKeys { it !in dropGroups },
+                warnings = layout.warnings + warnings,
+            )
+        return Bands(layout = newLayout, regions = regionBands, structured = structuredBands, interrupts = interrupts)
+    }
+
+    /** [layout] without the groups the engine made for clusters and regions (stale after the lane pass moved the nodes). */
+    fun withoutClusterGroups(
+        layout: LayoutResult,
+        analysis: Analysis,
+    ): LayoutResult {
+        val drop = (analysis.clusters.keys + analysis.regions.map { it.id }).map { GroupId(it) }.toSet()
+        return layout.copy(groups = layout.groups.filterKeys { it !in drop })
+    }
+
+    private fun enforceMin(
+        r: Rect,
+        nameWidth: Float,
+    ): Rect {
+        val w = maxOf(r.size.width, UmlActivityFrameGeometry.STRUCT_MIN_W, nameWidth)
+        val h = maxOf(r.size.height, UmlActivityFrameGeometry.STRUCT_MIN_H)
+        if (w == r.size.width && h == r.size.height) return r
+        return Rect(origin = Point(x = r.origin.x - (w - r.size.width) / 2f, y = r.origin.y), size = Size(width = w, height = h))
+    }
+
+    private fun shortId(id: String): String = if (id.length > 40) id.take(39) + "…" else id
+
+    private fun centre(r: Rect) = Point(x = r.origin.x + r.size.width / 2f, y = r.origin.y + r.size.height / 2f)
+
+    private fun contains(
+        r: Rect,
+        p: Point,
+    ): Boolean =
+        p.x >= r.origin.x - EPS &&
+            p.x <= r.origin.x + r.size.width + EPS &&
+            p.y >= r.origin.y - EPS &&
+            p.y <= r.origin.y + r.size.height + EPS
+
+    private fun polyline(route: EdgeRoute): List<Point> =
+        when (route) {
+            is EdgeRoute.Direct -> listOf(route.source, route.target)
+            is EdgeRoute.OrthogonalRounded -> listOf(route.source) + route.waypoints + route.target
+            is EdgeRoute.TreeRounded -> listOf(route.source) + route.waypoints + route.target
+            is EdgeRoute.Bezier -> listOf(route.source, route.target)
+        }
+
+    /**
+     * The point where the segment [a]-[b] crosses the border of [rect], when exactly one end is inside; the crossing in the
+     * direction a to b (leaving: exit, entering: entry). `null` otherwise.
+     */
+    internal fun crossing(
+        a: Point,
+        b: Point,
+        rect: Rect,
+    ): Point? {
+        val aIn = contains(r = rect, p = a)
+        val bIn = contains(r = rect, p = b)
+        if (aIn == bIn) return null
+        var tMin = 0f
+        var tMax = 1f
+        var empty = false
+
+        fun slab(
+            from: Float,
+            to: Float,
+            lo: Float,
+            hi: Float,
+        ) {
+            val d = to - from
+            if (d == 0f) {
+                if (from < lo || from > hi) empty = true
+                return
+            }
+            val t1 = (lo - from) / d
+            val t2 = (hi - from) / d
+            tMin = maxOf(tMin, minOf(t1, t2))
+            tMax = minOf(tMax, maxOf(t1, t2))
+        }
+        slab(a.x, b.x, rect.origin.x, rect.origin.x + rect.size.width)
+        slab(a.y, b.y, rect.origin.y, rect.origin.y + rect.size.height)
+        if (empty || tMin > tMax) return null
+        val t = if (aIn) tMax else tMin
+        return Point(x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t)
+    }
+
+    /** Cuts [route] where it enters (at the target) or leaves (at the source) [rect]. Returns [route] itself if it does not. */
+    internal fun cut(
+        route: EdgeRoute,
+        rect: Rect,
+        atTarget: Boolean,
+    ): EdgeRoute {
+        if (route is EdgeRoute.Bezier) return route
+        val pts = if (atTarget) polyline(route) else polyline(route).reversed()
+        if (pts.isEmpty() || contains(r = rect, p = pts.first())) return route
+        var cutAt = -1
+        var p: Point? = null
+        for (i in 1 until pts.size) {
+            val c = crossing(a = pts[i - 1], b = pts[i], rect = rect)
+            if (c != null) {
+                cutAt = i
+                p = c
+                break
+            }
+        }
+        if (p == null) return route
+        val kept = pts.subList(0, cutAt) + p
+        val ordered = if (atTarget) kept else kept.reversed()
+        val src = ordered.first()
+        val tgt = ordered.last()
+        val mid = ordered.subList(1, ordered.size - 1)
+        return when (route) {
+            is EdgeRoute.Direct ->
+                if (mid.isEmpty()) {
+                    route.copy(source = src, target = tgt)
+                } else {
+                    EdgeRoute.OrthogonalRounded(source = src, target = tgt, waypoints = mid, cornerRadiusPx = 0f)
+                }
+            is EdgeRoute.OrthogonalRounded -> route.copy(source = src, target = tgt, waypoints = mid)
+            is EdgeRoute.TreeRounded -> route.copy(source = src, target = tgt, waypoints = mid)
+            is EdgeRoute.Bezier -> route
+        }
+    }
+
+    /** The bolt sits where the route first crosses the region border; else in the middle of its longest segment. */
+    internal fun boltCenter(
+        route: EdgeRoute,
+        rect: Rect,
+    ): Point {
+        val pts = polyline(route)
+        for (i in 1 until pts.size) {
+            crossing(a = pts[i - 1], b = pts[i], rect = rect)?.let { return it }
+        }
+        var best = 0f
+        var at = pts.first()
+        for (i in 1 until pts.size) {
+            val dx = pts[i].x - pts[i - 1].x
+            val dy = pts[i].y - pts[i - 1].y
+            val len = dx * dx + dy * dy
+            if (len > best) {
+                best = len
+                at = Point(x = (pts[i].x + pts[i - 1].x) / 2f, y = (pts[i].y + pts[i - 1].y) / 2f)
+            }
+        }
+        return at
+    }
+}
