@@ -163,6 +163,23 @@ jobs:
         env:
           OUTPUT: CHANGELOG_RELEASE.md
 
+      # GitHub rejects release bodies above 125000 characters. After a long release
+      # cycle the git-cliff output exceeds that (v0.59.0: 154 commits), so fall back
+      # to the Highlights / Known limits / Upgrade note of CHANGELOG.md plus a link.
+      - name: Keep release notes within GitHub's size limit
+        run: |
+          if [ "$(wc -c < CHANGELOG_RELEASE.md)" -le 120000 ]; then
+            exit 0
+          fi
+          VERSION="${GITHUB_REF_NAME#v}"
+          awk -v head="## [$VERSION]" '
+            index($0, head) == 1 { inside = 1; next }
+            inside && (/^### Details/ || /^## \[/) { exit }
+            inside { print }
+          ' CHANGELOG.md | head -c 100000 > CHANGELOG_RELEASE.md
+          printf '\nFull list of changes: %s/%s/blob/%s/CHANGELOG.md\n' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" >> CHANGELOG_RELEASE.md
+
       - name: Create or update GitHub Release (with distZip + universal dist — runtime zips added by matrix jobs)
         # gh CLI ships on all GitHub-hosted runners and uses GITHUB_TOKEN directly,
         # avoiding the "Requires authentication" finalize bug in softprops/action-gh-release@v2.
