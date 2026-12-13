@@ -6,6 +6,30 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.59.0] — 2026-12-13
+
+### Highlights
+
+- **UML conformance, waves 1 to 56.** The UML specification 2.5.1 was re-modelled with kUML and every finding fixed in 56 waves: class diagrams (templates and bindings, classes with parts, association-end ownership and qualifiers, generalization sets, derived and redefined attributes, n-ary associations, parameter sets and methods, inherited members), object diagrams (slot types, instance values, navigable links) and the XMI export and import (round-trip gaps, optional ids on every element, documented dialect).
+- **Activity diagrams.** Pins on actions and edges that end at pins, the activity frame with parameters (several and nested frames, also in LaTeX, XMI, Kuiver and BPMN), call behavior actions, partitions drawn as swimlanes, `{weight = n}` on edges, interruptible regions, structured activity nodes and the interrupting-edge bolt. The header of a structured node steps aside from an incoming edge, which keeps running to the child.
+- **Layout and notes (PAL waves, follow-ups 108 to 133).** Notes, labels and self-loops avoid edges and labels in UML, ERM, C4, SysML 2 (REQ, PKG, STM, IBD, BDD, PAR) and sequence diagrams; edge clearance for STM, IBD connector lanes, free-standing legends, and several diagnosis waves that measured a change and decided not to adopt it.
+- **ERM as LaTeX/TikZ.** Martin, Bachman and IDEF1X notations are exported to LaTeX, including self-references and collision-free edge labels; the web playground shows LaTeX for every supported family.
+- **OKF vocabulary 1.1.** Three new C4 types, aliases for existing types, a CLI repair, a desktop one-click change and an LSP quick fix for alias types.
+- **Validation.** More warnings instead of silent drops: remaining activity degree rules, duplicate C4 relationships, duplicate Service Blueprint step ids, `PAR443` for unknown binding attributes, `KUML-LAYOUT-W014` for `sameLayer`, and new activity codes `KUML-UML-E051` to `E055`, `W024` to `W028`.
+- **Documentation.** SDKMAN! installation is documented (candidate published; the end-to-end `sdk install kuml` has not been run yet).
+
+### Known limits
+
+- Regions and structured nodes: the interrupt semantics in the token flow and the BPMN mapping are not covered. The script renderer writes regions, partitions and the edge weight only as comments. Open: pins on structured nodes, the other structured kinds (conditional, loop, sequence; skipped with a warning on XMI import), sub-partitions, expansion regions, `ActivityPartition.edge`, `represents`, `isDimension`, `isExternal`.
+- Swimlanes are drawn only for one activity frame with direction `Down`; otherwise `KUML-LAYOUT-W016` is reported and the partitions are not drawn. Region and structure frames are bounding boxes, so a frame header can overlap a swimlane header.
+- Partitions in BPMN lanes and the edge weight in the token flow are not covered (UML-0092). A separate OMG XMI namespace is open (UML-0086).
+
+### Upgrade note
+
+- No migration needed. The JSON of existing models stays byte-identical (partitions, regions and weights are written only when used). The drawing can change in detail (layout, notes, class boxes, self-loops, labels), and new warnings can appear, for example `KUML-UML-W025` for `InoutNodes.COMBINED`; the BPMN export of a combined INOUT node changes its direction.
+
+### Details
+
 ### UML conformance wave 56: edges keep running to the child; the header text of a structured node steps aside (UML-0094)
 
 - The header text of a structured node (`<<structured>>` and the name) used to sit in the middle of the frame, where an edge into the first child ran through it. The text now steps aside to the left or right end of the header (the side with more room to the edges; left on a tie). The edge stays straight, continuous up to its arrow head, and is neither rerouted nor cut. The header band is drawn below the edges, the text above them. Same rule in SVG, LaTeX/TikZ and Kuiver (`UmlActivityFrameGeometry.HeaderAlign`, decided in `UmlActClusterLayout.decideHeader`).
