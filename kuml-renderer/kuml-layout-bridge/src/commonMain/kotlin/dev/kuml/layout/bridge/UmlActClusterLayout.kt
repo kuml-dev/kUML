@@ -439,7 +439,7 @@ internal object UmlActClusterLayout {
                 .filter { it.key in rects }
                 .sortedBy { it.value }
                 .map { it.key }
-        val structuredBands =
+        val centredBands =
             ordered.map { id ->
                 UmlActivityFrameGeometry.StructuredBand(
                     id = id,
@@ -530,6 +530,9 @@ internal object UmlActClusterLayout {
             if (sRect != null) cur = cut(route = cur, rect = sRect, atTarget = false)
             if (cur !== route) newEdges[eid] = cur
         }
+        // UML-0094: the header text steps aside where an edge would cross it. Nothing below runs without clusters.
+        val structuredBands =
+            if (analysis.clusters.isEmpty()) centredBands else centredBands.map { decideHeader(band = it, routes = newEdges.values) }
         val interrupts = ArrayList<UmlActivityFrameGeometry.InterruptMark>()
         for (r in analysis.regions) {
             val rect = regionRects[r.id] ?: continue
@@ -663,6 +666,100 @@ internal object UmlActClusterLayout {
             is EdgeRoute.TreeRounded -> route.copy(source = src, target = tgt, waypoints = mid)
             is EdgeRoute.Bezier -> route
         }
+    }
+
+    /**
+     * UML-0094: where the header text of [band] sits so that no edge of [routes] crosses it. The text is centred; when an
+     * edge crosses that, it moves to the left or right end (the side with more room to the edges); when both ends are hit as
+     * well, the position with the fewest hits is taken and the text gets a filled box (`labelKnockout`). The edges are
+     * never moved; the frame is never widened.
+     */
+    internal fun decideHeader(
+        band: UmlActivityFrameGeometry.StructuredBand,
+        routes: Collection<EdgeRoute>,
+    ): UmlActivityFrameGeometry.StructuredBand {
+        val box = UmlActivityFrameGeometry.structLabelRect(band)
+        val y0 = box.origin.y
+        val y1 = box.origin.y + box.size.height
+        val spans = ArrayList<ClosedFloatingPointRange<Float>>()
+        for (route in routes) {
+            val pts = controlPolygon(route)
+            for (i in 1 until pts.size) {
+                clipSegmentToBand(a = pts[i - 1], b = pts[i], y0 = y0, y1 = y1)?.let { spans += it }
+            }
+        }
+        if (spans.isEmpty()) return band
+
+        fun textSpan(align: UmlActivityFrameGeometry.HeaderAlign): ClosedFloatingPointRange<Float> {
+            val r = UmlActivityFrameGeometry.structLabelRect(band.copy(labelAlign = align))
+            return (r.origin.x - UmlActivityFrameGeometry.STRUCT_LABEL_CLEAR)..(
+                r.origin.x + r.size.width + UmlActivityFrameGeometry.STRUCT_LABEL_CLEAR
+            )
+        }
+
+        fun hitCount(align: UmlActivityFrameGeometry.HeaderAlign): Int {
+            val t = textSpan(align)
+            return spans.count { it.start <= t.endInclusive && it.endInclusive >= t.start }
+        }
+
+        fun gap(align: UmlActivityFrameGeometry.HeaderAlign): Float {
+            val t = textSpan(align)
+            return spans.minOf { maxOf(t.start - it.endInclusive, it.start - t.endInclusive) }
+        }
+
+        val order =
+            listOf(
+                UmlActivityFrameGeometry.HeaderAlign.CENTER,
+                UmlActivityFrameGeometry.HeaderAlign.START,
+                UmlActivityFrameGeometry.HeaderAlign.END,
+            )
+        val hits = order.associateWith { hitCount(it) }
+        if (hits.getValue(UmlActivityFrameGeometry.HeaderAlign.CENTER) == 0) return band
+        val start = UmlActivityFrameGeometry.HeaderAlign.START
+        val end = UmlActivityFrameGeometry.HeaderAlign.END
+        val startFree = hits.getValue(start) == 0
+        val endFree = hits.getValue(end) == 0
+        return when {
+            startFree && endFree -> band.copy(labelAlign = if (gap(start) >= gap(end)) start else end)
+            startFree -> band.copy(labelAlign = start)
+            endFree -> band.copy(labelAlign = end)
+            else -> band.copy(labelAlign = order.minByOrNull { hits.getValue(it) } ?: order.first(), labelKnockout = true)
+        }
+    }
+
+    /** The points of [route] as a polygon; a Bezier curve by its control polygon (a safe over-estimate for the hit test). */
+    private fun controlPolygon(route: EdgeRoute): List<Point> =
+        when (route) {
+            is EdgeRoute.Bezier -> listOf(route.source) + route.controlPoints + route.target
+            else -> polyline(route)
+        }
+
+    /**
+     * The x extent of the part of the segment [a]-[b] that lies between the horizontal lines [y0] and [y1]; `null` when
+     * none does, or when a coordinate is not finite. A segment parallel to the lines counts completely if it lies between them.
+     */
+    internal fun clipSegmentToBand(
+        a: Point,
+        b: Point,
+        y0: Float,
+        y1: Float,
+    ): ClosedFloatingPointRange<Float>? {
+        if (!(a.x.isFinite() && a.y.isFinite() && b.x.isFinite() && b.y.isFinite())) return null
+        val dy = b.y - a.y
+        var t0 = 0f
+        var t1 = 1f
+        if (dy == 0f) {
+            if (a.y < y0 || a.y > y1) return null
+        } else {
+            val ta = (y0 - a.y) / dy
+            val tb = (y1 - a.y) / dy
+            t0 = maxOf(t0, minOf(ta, tb))
+            t1 = minOf(t1, maxOf(ta, tb))
+            if (t0 > t1) return null
+        }
+        val xa = a.x + (b.x - a.x) * t0
+        val xb = a.x + (b.x - a.x) * t1
+        return minOf(xa, xb)..maxOf(xa, xb)
     }
 
     /** The bolt sits where the route first crosses the region border; else in the middle of its longest segment. */

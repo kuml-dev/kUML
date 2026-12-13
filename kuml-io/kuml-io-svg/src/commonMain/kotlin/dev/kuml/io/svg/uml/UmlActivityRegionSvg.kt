@@ -176,18 +176,42 @@ internal fun renderUmlActivityClusterHeaders(
     }
     for (s in plan.structured) {
         val r = s.rect
-        val cx = r.origin.x + padding + r.size.width / 2f
+        val centred = s.labelAlign == Geo.HeaderAlign.CENTER
+        // CENTER keeps the exact float expression of the output before UML-0094 (byte-identical).
+        val cx = if (centred) r.origin.x + padding + r.size.width / 2f else Geo.structLabelX(s) + padding
+        val anchor =
+            when (s.labelAlign) {
+                Geo.HeaderAlign.CENTER -> "middle"
+                Geo.HeaderAlign.START -> "start"
+                Geo.HeaderAlign.END -> "end"
+            }
         val y = r.origin.y + padding
         builder.tag(
             name = "g",
             attrs = mapOf("id" to "umlStructuredNodeHeader:${s.id}", "class" to "kuml-structured-node-header"),
         ) {
+            if (s.labelKnockout) {
+                val box = Geo.structLabelRect(s)
+                tag(
+                    name = "rect",
+                    attrs =
+                        mapOf(
+                            "class" to "kuml-structured-node-label-knockout",
+                            "x" to fmt2(box.origin.x + padding),
+                            "y" to fmt2(box.origin.y + padding),
+                            "width" to fmt2(box.size.width),
+                            "height" to fmt2(box.size.height),
+                            "fill" to Geo.STRUCT_HEADER_FILL,
+                            "stroke" to "none",
+                        ),
+                ) {}
+            }
             tag(
                 name = "text",
                 attrs =
                     mapOf(
                         "class" to "kuml-small",
-                        "text-anchor" to "middle",
+                        "text-anchor" to anchor,
                         "x" to fmt2(cx),
                         "y" to fmt2(y + 13f),
                         "style" to "font-size:11px",
@@ -198,7 +222,7 @@ internal fun renderUmlActivityClusterHeaders(
                 attrs =
                     mapOf(
                         "class" to "kuml-title",
-                        "text-anchor" to "middle",
+                        "text-anchor" to anchor,
                         "x" to fmt2(cx),
                         "y" to fmt2(y + 29f),
                         "style" to "font-size:13px;font-weight:600;font-style:normal",

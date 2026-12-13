@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 56: edges no longer cross the header of a structured node (UML-0094)
+
+- The header text of a structured node (`<<structured>>` and the name) used to sit in the middle of the frame, where an edge into the first child ran straight through it. The text now steps aside: it moves to the left or right end of the header when an edge would cross the centre (the side with more room to the edges; left on a tie). The edge stays straight, is not rerouted and not cut. SVG, LaTeX/TikZ and Kuiver use the same rule (`UmlActivityFrameGeometry.HeaderAlign`, `structLabelRect`, decided in `UmlActClusterLayout.decideHeader`).
+- Only when no position is free (a narrow frame with edges on both sides), the text gets a filled box (`#FAFAFA`, class `kuml-structured-node-label-knockout` in SVG, a `\fill` in TikZ) at the position with the fewest hits. The frame is never widened. A frame of minimum width around one child (192 px) is such a case for a name of about a dozen characters, so the box is what you will see most often with a single entry child. In Kuiver the box only covers the text block; whether it lies over an edge depends on the drawing order of the Kuiver canvas, so there it can be hidden below the edge.
+- A diagram without a structured node, and a structured node that no edge crosses, give byte-identical output to wave 55 (checked against stored SVG and TikZ references).
+
 ### UML conformance wave 55: draw interruptible regions, structured nodes and the interrupting edge (UML-0093)
 
 - SVG, LaTeX/TikZ and Kuiver now draw regions (dashed rounded frame with name), structured activity nodes (frame with `<<structured>>` header around their children, nested up to four levels) and a lightning bolt on every interrupting edge. Geometry and numbers are shared (`UmlActivityFrameGeometry.Plan.regions/structured/interrupts`).

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,6 +69,20 @@ internal fun UmlActivityRegionNode(
     }
 }
 
+internal fun structHeaderAlignment(align: UmlActivityFrameGeometry.HeaderAlign): Alignment.Horizontal =
+    when (align) {
+        UmlActivityFrameGeometry.HeaderAlign.CENTER -> Alignment.CenterHorizontally
+        UmlActivityFrameGeometry.HeaderAlign.START -> Alignment.Start
+        UmlActivityFrameGeometry.HeaderAlign.END -> Alignment.End
+    }
+
+internal fun structHeaderTextAlign(align: UmlActivityFrameGeometry.HeaderAlign): TextAlign =
+    when (align) {
+        UmlActivityFrameGeometry.HeaderAlign.CENTER -> TextAlign.Center
+        UmlActivityFrameGeometry.HeaderAlign.START -> TextAlign.Start
+        UmlActivityFrameGeometry.HeaderAlign.END -> TextAlign.End
+    }
+
 /**
  * A structured activity node drawn as a frame around its children (UML-0093): outline, a header band with
  * `<<structured>>` and the name. The body has no fill, so the children (drawn after it) stay visible.
@@ -91,21 +106,41 @@ internal fun UmlStructuredNodeFrame(
                             topEnd = UmlActivityFrameGeometry.STRUCT_RADIUS.dp,
                         ),
                     ),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = structHeaderAlignment(band.labelAlign),
         ) {
-            Text(
-                text = UmlActivityFrameGeometry.STRUCT_LABEL,
-                style = theme.typography.small,
-                color = theme.colors.foreground,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = band.name,
-                style = theme.typography.title,
-                color = theme.colors.foreground,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-            )
+            // UML-0094: the text steps aside where an edge crosses the centre; the knockout fills only the text block.
+            val textBlock =
+                if (band.labelAlign == UmlActivityFrameGeometry.HeaderAlign.CENTER) {
+                    Modifier
+                } else {
+                    Modifier.padding(horizontal = UmlActivityFrameGeometry.STRUCT_LABEL_INSET.dp)
+                }.let {
+                    if (band.labelKnockout) {
+                        it
+                            .width(
+                                UmlActivityFrameGeometry
+                                    .structLabelRect(band)
+                                    .size.width.dp,
+                            ).background(HEADER_FILL)
+                    } else {
+                        it
+                    }
+                }
+            Column(modifier = textBlock, horizontalAlignment = structHeaderAlignment(band.labelAlign)) {
+                Text(
+                    text = UmlActivityFrameGeometry.STRUCT_LABEL,
+                    style = theme.typography.small,
+                    color = theme.colors.foreground,
+                    textAlign = structHeaderTextAlign(band.labelAlign),
+                )
+                Text(
+                    text = band.name,
+                    style = theme.typography.title,
+                    color = theme.colors.foreground,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = structHeaderTextAlign(band.labelAlign),
+                )
+            }
         }
     }
 }

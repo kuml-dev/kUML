@@ -85,6 +85,47 @@ public object UmlActivityFrameGeometry {
     public const val STRUCT_HEADER_FILL: String = "#FAFAFA"
     public const val STRUCT_LABEL: String = "\u00ABstructured\u00BB"
 
+    // The header text of a structured node moves sideways when an edge would cross it (UML-0094).
+
+    /** Width of the `<<structured>>` line at 11 px. */
+    public const val STRUCT_LABEL_W: Float = 72f
+
+    /** Width of one character of the name at 13 px semi-bold. */
+    public const val STRUCT_TITLE_CHAR_PX: Float = 7.6f
+
+    /** Distance of a left or right aligned header text from the frame border. */
+    public const val STRUCT_LABEL_INSET: Float = 10f
+
+    /** Free space around the header text that an edge must keep. */
+    public const val STRUCT_LABEL_CLEAR: Float = 6f
+
+    /** Width of the header text block of a structured node named [name]; never negative, never wider than the frame is meant to carry. */
+    public fun structLabelWidth(name: String): Float = maxOf(STRUCT_LABEL_W, name.length * STRUCT_TITLE_CHAR_PX)
+
+    /** The anchor x of the header text of [band] in layout coordinates (before any renderer padding). */
+    public fun structLabelX(band: StructuredBand): Float =
+        when (band.labelAlign) {
+            HeaderAlign.CENTER -> band.rect.origin.x + band.rect.size.width / 2f
+            HeaderAlign.START -> band.rect.origin.x + STRUCT_LABEL_INSET
+            HeaderAlign.END -> band.rect.origin.x + band.rect.size.width - STRUCT_LABEL_INSET
+        }
+
+    /** The box of the header text of [band] (layout coordinates), clamped into the frame; the area a knockout fills. */
+    public fun structLabelRect(band: StructuredBand): Rect {
+        val frameW = band.rect.size.width
+        val w = structLabelWidth(band.name).coerceAtMost(maxOf(0f, frameW - 2 * STRUCT_LABEL_INSET))
+        val x =
+            when (band.labelAlign) {
+                HeaderAlign.CENTER -> band.rect.origin.x + (frameW - w) / 2f
+                HeaderAlign.START -> band.rect.origin.x + STRUCT_LABEL_INSET
+                HeaderAlign.END -> band.rect.origin.x + frameW - STRUCT_LABEL_INSET - w
+            }
+        return Rect(
+            origin = Point(x = x, y = band.rect.origin.y + 2f),
+            size = Size(width = w, height = maxOf(0f, band.headerHeight - 4f)),
+        )
+    }
+
     /** The corner points of [BOLT_PATH] (a closed polygon of absolute `M`/`L` commands), for renderers without an SVG path. */
     public fun boltPoints(): List<Point> =
         BOLT_PATH
@@ -146,7 +187,14 @@ public object UmlActivityFrameGeometry {
         public val name: String,
         public val rect: Rect,
         public val headerHeight: Float,
+        /** Where the header text sits; `CENTER` unless an edge crosses the centre (UML-0094). */
+        public val labelAlign: HeaderAlign = HeaderAlign.CENTER,
+        /** The header text gets a filled box behind it: no side was free of edges (UML-0094). */
+        public val labelKnockout: Boolean = false,
     )
+
+    /** Horizontal position of the header text of a structured node (UML-0094). */
+    public enum class HeaderAlign { CENTER, START, END }
 
     /** The point where the lightning bolt of an interrupting edge is drawn (UML-0093), in layout coordinates. */
     public data class InterruptMark(

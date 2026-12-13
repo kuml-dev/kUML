@@ -226,13 +226,29 @@ internal object UmlActivityFrameLatex {
             )
         }
         for (s in plan.structured) {
-            val cx = s.rect.origin.x + s.rect.size.width / 2f
+            // CENTER keeps the exact output before UML-0094 (byte-identical).
+            val (anchor, align, cx) =
+                when (s.labelAlign) {
+                    UmlActivityFrameGeometry.HeaderAlign.CENTER ->
+                        Triple("north", "center", s.rect.origin.x + s.rect.size.width / 2f)
+                    UmlActivityFrameGeometry.HeaderAlign.START ->
+                        Triple("north west", "left", UmlActivityFrameGeometry.structLabelX(s))
+                    UmlActivityFrameGeometry.HeaderAlign.END ->
+                        Triple("north east", "right", UmlActivityFrameGeometry.structLabelX(s))
+                }
+            if (s.labelKnockout) {
+                val box = UmlActivityFrameGeometry.structLabelRect(s)
+                out.appendLine(
+                    "$i\\fill[fill=${gray(250)}] (${fmtCoord(box.origin.x)}pt, ${fmtCoord(-box.origin.y)}pt) rectangle " +
+                        "(${fmtCoord(box.origin.x + box.size.width)}pt, ${fmtCoord(-(box.origin.y + box.size.height))}pt);",
+                )
+            }
             out.appendLine(
-                "$i\\node[anchor=north, align=center, inner sep=0pt, font=\\sffamily\\scriptsize] at " +
+                "$i\\node[anchor=$anchor, align=$align, inner sep=0pt, font=\\sffamily\\scriptsize] at " +
                     "(${fmtCoord(cx)}pt, ${fmtCoord(-(s.rect.origin.y + 3f))}pt) {\$\\ll\$ structured \$\\gg\$};",
             )
             out.appendLine(
-                "$i\\node[anchor=north, align=center, inner sep=0pt, font=\\sffamily\\small\\bfseries] at " +
+                "$i\\node[anchor=$anchor, align=$align, inner sep=0pt, font=\\sffamily\\small\\bfseries] at " +
                     "(${fmtCoord(cx)}pt, ${fmtCoord(-(s.rect.origin.y + 16f))}pt) {${escapeLatex(stripControl(s.name))}};",
             )
         }
