@@ -317,7 +317,7 @@ umlModel(name = "Banking system") {
     classDiagram(name = "AccountController internals") {
         classOf("AccountController") {
             attribute("repo", "TransactionRepository")
-            operation("getBalance") { returnType = "Money" }
+            operation("getBalance") { returns(typeName = "Money") }
         }
     }
 }

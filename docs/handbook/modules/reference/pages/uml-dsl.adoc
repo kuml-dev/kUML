@@ -83,7 +83,7 @@ classDiagram(name = "Domain") {
 
     // Interfaces
     val payable = interfaceOf(name = "Payable") {
-        operation(name = "amountDue") { returnType = "BigDecimal" }
+        operation(name = "amountDue") { returns(typeName = "BigDecimal") }
     }
 
     // Classes
@@ -97,7 +97,7 @@ classDiagram(name = "Domain") {
         operation(name = "confirm")
         operation(name = "cancel") {
             visibility = Visibility.Public
-            returnType = "Boolean"
+            returns(typeName = "Boolean")
         }
 
         // OCL invariants
@@ -640,7 +640,7 @@ classDiagram(name = "Inherited members") {
     showInheritedMembers = true
     val a = classOf(name = "ClassA") {
         attribute(name = "size", type = "Area", visibility = Visibility.PROTECTED)
-        operation(name = "area") { returnType = "Area" }
+        operation(name = "area") { returns(typeName = "Area") }
     }
     val b = classOf(name = "ClassB")
     generalization(specific = b, general = a)
