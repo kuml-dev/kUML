@@ -1806,7 +1806,7 @@ at most 64 interrupting edges. A hand-built model is checked by validation:
 | XMI | `uml:StructuredActivityNode` with its child nodes; an edge whose two ends are in the same structured node is nested in it (any other edge stays in the activity). `uml:InterruptibleActivityRegion` with the member nodes and the interrupting edges. Import reads both back; expansion regions are described under <<expansion-regions>>; the other structured kinds (conditional, loop, sequence node) are skipped with a warning. A child whose parent cannot be exported is exported flat, with a warning. Pins of a structured node are not exported (structuredNodeInput and structuredNodeOutput are not modelled)
 | Script renderer | A comment per region and per structured node (`// UML-0093: ...`); the script does not write them, the children are written flat
 | Token flow | An interrupting edge removes all tokens in its region, see xref:simulate.adoc#_interruptible_regions_in_uml_activities_uml_0090[Interruptible regions in UML activities]; structured nodes are plain actions
-| BPMN export | Structured nodes become sub-processes; interruptible regions are only noted (UML-0092, see xref:bpmn-uml-bridge.adoc#_structured_nodes_and_interruptible_regions[Structured nodes and interruptible regions])
+| BPMN export | Structured nodes become sub-processes; interruptible regions are only noted, with members and interrupting edges, and give no boundary event (UML-0092, see xref:bpmn-uml-bridge.adoc#_structured_nodes_and_interruptible_regions[Structured nodes and interruptible regions])
 |===
 
 Limits: the conditional, loop and sequence node kinds and pins of a structured node are open.

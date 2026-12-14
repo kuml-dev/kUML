@@ -17,6 +17,7 @@ dependencies {
     testImplementation(project(":kuml-core:kuml-core-script"))
     testImplementation(project(":kuml-core:kuml-core-dsl"))
     testImplementation(project(":kuml-io:kuml-io-bpmn"))
+    testImplementation(project(":kuml-runtime:kuml-runtime-tokenflow"))
     testImplementation(libs.kotest.runner.junit5)
     testImplementation(libs.kotest.assertions.core)
 }

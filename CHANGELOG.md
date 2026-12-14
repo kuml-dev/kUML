@@ -6,6 +6,13 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 65: interruptible regions and boundary events between UML activities and BPMN (UML-0090)
+
+- UML to BPMN: the notes for an interruptible region now name its members and, in a second line, its interrupting edges (written as plain sequence flows that cancel nothing, or not written). More than 32 regions in one activity are noted instead of being cut silently. No boundary event is created: the UML model names no trigger.
+- BPMN to UML: a boundary event still becomes a plain action, and the script now says what is lost (trigger, interrupting flag, host, following nodes) in a `// UML-0090:` comment per event (at most 64).
+- Upgrade note: no migration needed. Without interruptible regions and boundary events the output is identical.
+- Limits: the sequence flows cancel nothing; the kUML simulator never starts the action of a boundary event, so its handler path is not executed (UML 2.5.1 would enable it at activity start); the UML to BPMN notes are not part of the BPMN XML.
+
 ### UML conformance wave 64: activity partition `isDimension`, `isExternal`, `represents` and `edge` (UML-0090)
 
 - New in the model: `UmlActivityPartition.isDimension`, `isExternal`, `representsId` and `edgeIds` (at most 256); DSL: `partition(name, isDimension, isExternal, represents) { }` now returns the partition, new `inPartition(partition, edge)`; validation `KUML-UML-E051` also reports a dimension below another partition and unusable partition edges, new warning `KUML-UML-W030` for `represents`.

@@ -32,6 +32,7 @@ import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlActivityPartition
+import dev.kuml.uml.UmlInterruptibleRegion
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlParameterNodeRole
 import dev.kuml.uml.effectiveParameterRole
@@ -51,7 +52,10 @@ import dev.kuml.uml.effectiveParameterRole
  *   flow nodes only. Sub-partitions (UML-0090) become flat lanes named by their path (`Company / Sales`), with one note
  *   per process. `isDimension`, `isExternal`, `represents` and `edge` of a partition have no lane counterpart; one note
  *   per activity names the ones it uses (UML-0090).
- * - Interruptible activity regions are not exported.
+ * - Interruptible activity regions are not exported, and no boundary event is made from one: the UML model names no
+ *   trigger (there is no accept event action). Per region one note names its members (at most
+ *   [MAX_LISTED_REGION_ITEMS]) and one its interrupting edges, which stay plain sequence flows that cancel nothing, or
+ *   are reported as not written. The sequence flows themselves are the same as without regions.
  *   Everything that is lost by the last three rules is listed in the process metadata `"uml.conversionNotes"`.
  * - [UmlActivityNodeKind.INITIAL] → [BpmnEvent] (START, CATCHING)
  * - [UmlActivityNodeKind.ACTIVITY_FINAL] / [UmlActivityNodeKind.FLOW_FINAL] → [BpmnEvent] (END, THROWING)
@@ -91,6 +95,7 @@ internal object UmlActivityToBpmnMapper {
     private const val MAX_DROPPED_FLOW_LINES = 100
     private const val MAX_NOTES = 64
     private const val MAX_NOTE_NAME_CHARS = 80
+    private const val MAX_LISTED_REGION_ITEMS = 8
 
     /** A lane of one process; [refs] are BPMN ids of top-level flow nodes. */
     private class LaneSpec(
@@ -542,6 +547,8 @@ internal object UmlActivityToBpmnMapper {
         val sequenceFlows = mutableListOf<SequenceFlow>()
         val dataAssociations = mutableListOf<DataAssociation>()
         val droppedParameterFlows = mutableListOf<String>()
+        // IDs of the UML edges that a sequence flow stands for (UML-0090, interrupting edges).
+        val flowEdgeIds = HashSet<String>()
         val nodeById = activityNodes.associateBy { it.id }
         var flowCounter = 0
         for (edge in activityEdges) {
@@ -628,6 +635,8 @@ internal object UmlActivityToBpmnMapper {
                         "flow ${flowNoteText(edge = edge, nodeById = nodeById)} duplicates another flow on the " +
                             "sub-process boundary; written once"
                     }
+                    // The first flow between these ends stands for this edge too.
+                    flowEdgeIds += edge.id
                     continue
                 }
                 notes.add {
@@ -644,6 +653,7 @@ internal object UmlActivityToBpmnMapper {
                     conditionExpression = edge.guard,
                 )
             sequenceFlows += flow
+            flowEdgeIds += edge.id
             flowsByContainer.getOrPut(candidate.container) { mutableListOf() } += flow
         }
 
@@ -682,7 +692,7 @@ internal object UmlActivityToBpmnMapper {
                 flowNodeIds = enrichedNodes.map { it.id },
                 notes = notes,
             )
-        noteRegions(frames = activities, nodes = activityNodes, notes = notes)
+        noteRegions(frames = activities, nodes = activityNodes, diagram = diagram, flowEdgeIds = flowEdgeIds, notes = notes)
         // UML 2.5.1 16.12: the region becomes a sub-process; BPMN multi-instance is not mapped.
         for (region in activityNodes.filter { it.expansionMode != null }) {
             notes.add { "node '${noteName(region)}': expansion semantics (mode, expansion nodes) not mapped" }
@@ -930,25 +940,90 @@ internal object UmlActivityToBpmnMapper {
         }
     }
 
-    /** Interruptible regions have no BPMN counterpart; one note each. */
+    /** The first [MAX_LISTED_REGION_ITEMS] texts of a region note and how many there are in total. */
+    private class Listed {
+        private val shown = mutableListOf<String>()
+        var total = 0
+            private set
+
+        fun add(text: () -> String) {
+            if (shown.size < MAX_LISTED_REGION_ITEMS) shown += text()
+            total++
+        }
+
+        fun text(): String {
+            val more = total - shown.size
+            return shown.joinToString() + if (more > 0) " and $more more" else ""
+        }
+    }
+
+    /**
+     * UML-0090: interruptible regions have no BPMN counterpart. At most two notes each: the region with its members, and
+     * its interrupting edges, split into those that a sequence flow stands for ([flowEdgeIds]) and those that none does.
+     */
     private fun noteRegions(
         frames: List<UmlActivity>,
         nodes: List<UmlActivityNode>,
+        diagram: KumlDiagram,
+        flowEdgeIds: Set<String>,
         notes: Notes,
     ) {
         if (frames.all { it.regions.isEmpty() }) return
-        val memberCount = HashMap<String, Int>()
+        // Built once, so that no interrupting edge needs a search.
+        val edgesById = HashMap<String, UmlActivityEdge>()
+        val nodeById = HashMap<String, UmlActivityNode>()
+        for (element in diagram.elements) {
+            if (element is UmlActivityEdge) edgesById.putIfAbsent(element.id, element)
+            if (element is UmlActivityNode) nodeById.putIfAbsent(element.id, element)
+        }
+        val members = HashMap<String, Listed>()
         for (node in nodes) {
             for (regionId in node.regionIds.take(UmlActivityNode.MAX_REGIONS_PER_NODE).distinct()) {
-                memberCount[regionId] = (memberCount[regionId] ?: 0) + 1
+                members.getOrPut(regionId) { Listed() }.add { "'${noteName(node)}'" }
             }
         }
         for (frame in frames) {
-            for (region in frame.regions.take(UmlActivity.MAX_REGIONS)) {
+            if (frame.regions.size > UmlActivity.MAX_REGIONS) {
                 notes.add {
-                    "interruptible region '${clip(text = region.name.ifBlank { region.id }, max = MAX_NOTE_NAME_CHARS)}' " +
-                        "(${memberCount[region.id] ?: 0} node(s)) not exported; BPMN has no counterpart, its interrupting " +
-                        "edges are plain sequence flows"
+                    "activity '${clip(text = frame.name.ifBlank { frame.id }, max = MAX_NOTE_NAME_CHARS)}' has more than " +
+                        "${UmlActivity.MAX_REGIONS} interruptible regions; the further ones are not listed"
+                }
+            }
+            for (region in frame.regions.take(UmlActivity.MAX_REGIONS)) {
+                val regionName = clip(text = region.name.ifBlank { region.id }, max = MAX_NOTE_NAME_CHARS)
+                val inRegion = members[region.id]
+                notes.add {
+                    "interruptible region '$regionName' (${inRegion?.total ?: 0} node(s)) not exported; BPMN cancels only " +
+                        "one activity through a boundary event with a trigger, and the UML model names no trigger " +
+                        "(no accept event action)" + inRegion?.let { "; members: ${it.text()}" }.orEmpty()
+                }
+                if (region.interruptingEdgeIds.isEmpty()) continue
+                val written = Listed()
+                val missing = Listed()
+                for (edgeId in region.interruptingEdgeIds.take(UmlInterruptibleRegion.MAX_INTERRUPTING_EDGES).distinct()) {
+                    val edge = edgesById[edgeId]
+                    val text = {
+                        edge?.let { flowNoteText(edge = it, nodeById = nodeById) }
+                            ?: "'${clip(text = edgeId, max = MAX_NOTE_NAME_CHARS)}'"
+                    }
+                    if (edgeId in flowEdgeIds) written.add(text) else missing.add(text)
+                }
+                notes.add {
+                    val head = "interrupting edge(s) of region '$regionName' "
+                    val tail =
+                        if (region.interruptingEdgeIds.size > UmlInterruptibleRegion.MAX_INTERRUPTING_EDGES) {
+                            "; only the first ${UmlInterruptibleRegion.MAX_INTERRUPTING_EDGES} edges are checked"
+                        } else {
+                            ""
+                        }
+                    val body =
+                        when {
+                            written.total == 0 -> "not written as a sequence flow: ${missing.text()}"
+                            else ->
+                                "written as plain sequence flows, they cancel nothing: ${written.text()}" +
+                                    if (missing.total == 0) "" else "; not written as a sequence flow: ${missing.text()}"
+                        }
+                    head + body + tail
                 }
             }
         }

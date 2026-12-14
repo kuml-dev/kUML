@@ -1,5 +1,8 @@
 package dev.kuml.transform.bpmnuml
 
+import dev.kuml.bpmn.constraint.BpmnConstraintChecker
+import dev.kuml.bpmn.constraint.ViolationSeverity
+import dev.kuml.bpmn.model.BpmnEvent
 import dev.kuml.bpmn.model.BpmnFlowNode
 import dev.kuml.bpmn.model.BpmnModel
 import dev.kuml.bpmn.model.BpmnSubProcess
@@ -267,6 +270,116 @@ class UmlActivityStructuredBpmnTest :
             with shouldContain "// UML-0092: interruptible region 'R' (1 node(s)) not exported"
             with.lines().filterNot { it.contains("UML-0092") || it.isBlank() } shouldBe
                 render(emptyList()).lines().filterNot { it.isBlank() }
+        }
+
+        fun regionDiagram(
+            interrupting: List<String>,
+            vararg more: KumlElement,
+        ) = diagram(
+            *(
+                listOf<KumlElement>(
+                    UmlActivity(
+                        id = "a",
+                        name = "A",
+                        regions = listOf(UmlInterruptibleRegion(id = "a.region.r", name = "R", interruptingEdgeIds = interrupting)),
+                    ),
+                ) + more
+            ).toTypedArray(),
+        )
+
+        fun member(
+            id: String,
+            name: String = id,
+        ) = UmlActivityNode(id = id, name = name, kind = UmlActivityNodeKind.ACTION, regionIds = listOf("a.region.r"))
+
+        fun paymentDiagram() =
+            regionDiagram(
+                listOf("e_b_c_null"),
+                member("a"),
+                member("b"),
+                action("c"),
+                edge("a", "b"),
+                edge("b", "c"),
+            )
+
+        test("an interruptible region names its members and its interrupting edges") {
+            val model = checked(paymentDiagram())
+            model.shape() shouldBe "a,b,c;a>b,b>c"
+            model.notes() shouldContain
+                "interruptible region 'R' (2 node(s)) not exported; BPMN cancels only one activity through a boundary " +
+                "event with a trigger, and the UML model names no trigger (no accept event action); members: 'a', 'b'"
+            model.notes() shouldContain
+                "interrupting edge(s) of region 'R' written as plain sequence flows, they cancel nothing: 'b' -> 'c'"
+            model.notes() shouldNotContain "not written as a sequence flow"
+        }
+
+        test("an interruptible region gives no boundary event, also not after XML") {
+            val model = checked(paymentDiagram())
+            model.processes
+                .single()
+                .flowNodes
+                .filterIsInstance<BpmnEvent>()
+                .filter { it.attachedToRef != null }
+                .shouldBeEmpty()
+            BpmnConstraintChecker()
+                .check(model)
+                .filter { it.severity == ViolationSeverity.ERROR }
+                .shouldBeEmpty()
+            val xml = BpmnXmlExporter().export(model)
+            xml shouldNotContain "boundaryEvent"
+            val imported = BpmnXmlImporter().import(xml).processes.single()
+            imported.flowNodes
+                .filterIsInstance<BpmnEvent>()
+                .shouldBeEmpty()
+            imported.sequenceFlows.size shouldBe 2
+        }
+
+        test("interrupting edges without a sequence flow are not called written") {
+            val none = checked(regionDiagram(listOf("nope"), member("a"))).notes()
+            none shouldContain "interrupting edge(s) of region 'R' not written as a sequence flow: 'nope'"
+            none shouldNotContain "written as plain"
+            val mixed =
+                checked(regionDiagram(listOf("e_a_c_null", "nope"), member("a"), action("c"), edge("a", "c"))).notes()
+            mixed shouldContain "they cancel nothing: 'a' -> 'c'; not written as a sequence flow: 'nope'"
+        }
+
+        test("a lifted interrupting edge and its duplicate count as written") {
+            val notes =
+                checked(
+                    regionDiagram(
+                        listOf("e_a_x_null", "e_a_y_null"),
+                        member("a"),
+                        action("s", structured = true),
+                        action("x", parent = "s"),
+                        action("y", parent = "s"),
+                        edge("a", "x"),
+                        edge("a", "y"),
+                    ),
+                ).notes()
+            notes shouldContain "written once"
+            notes shouldContain "they cancel nothing: 'a' -> 'x', 'a' -> 'y'"
+            notes shouldNotContain "not written as a sequence flow"
+        }
+
+        test("long member and edge lists are cut and hostile names stay in the comment") {
+            val targets = (1..10).map { action("t$it") }
+            val members = (1..10).map { member(id = "m$it", name = if (it == 1) "x\nval y\u2028 = 1" else "m$it") }
+            val edges = (1..10).map { edge("m$it", "t$it") }
+            val model = checked(regionDiagram(edges.map { it.id }, *(members + targets + edges).toTypedArray()))
+            val notes = model.notes()
+            notes shouldContain "(10 node(s))"
+            notes shouldContain "members: 'x val y  = 1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8' and 2 more"
+            notes shouldContain "'m8' -> 't8' and 2 more"
+            notes.lines().size shouldBe 2
+        }
+
+        test("more regions than the cap are noted") {
+            val regions = (1..40).map { UmlInterruptibleRegion(id = "a.region.r$it", name = "R$it") }
+            val notes = convert(diagram(UmlActivity(id = "a", name = "A", regions = regions), action("x"))).notes()
+            notes shouldContain "activity 'A' has more than 32 interruptible regions; the further ones are not listed"
+            notes shouldContain "region 'R32' (0 node(s))"
+            notes shouldNotContain "region 'R33'"
+            notes shouldNotContain "members:"
         }
 
         test("inner lanes that differ from the sub-process are noted and hoisted vals work") {

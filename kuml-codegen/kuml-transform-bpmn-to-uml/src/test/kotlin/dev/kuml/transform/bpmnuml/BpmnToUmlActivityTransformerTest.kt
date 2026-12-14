@@ -1,12 +1,20 @@
 package dev.kuml.transform.bpmnuml
 
 import dev.kuml.bpmn.dsl.bpmnModel
+import dev.kuml.bpmn.model.BpmnDataObject
 import dev.kuml.bpmn.model.BpmnLane
+import dev.kuml.bpmn.model.BpmnProcess
 import dev.kuml.bpmn.model.EventDefinition
 import dev.kuml.bpmn.model.GatewayType
 import dev.kuml.codegen.m2m.TransformContext
 import dev.kuml.codegen.m2m.TransformResult
 import dev.kuml.core.model.KumlMetaValue
+import dev.kuml.core.script.EvaluatedScript
+import dev.kuml.core.script.ExtractedDiagram
+import dev.kuml.core.script.ScriptEvaluators
+import dev.kuml.runtime.TraceEntry
+import dev.kuml.runtime.tokenflow.TokenFlowEngine
+import dev.kuml.runtime.tokenflow.adapter.UmlActivityTokenFlowAdapter
 import dev.kuml.uml.UmlActivityNodeKind
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
@@ -14,6 +22,7 @@ import io.kotest.matchers.collections.shouldHaveAtLeastSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 
 class BpmnToUmlActivityTransformerTest :
     FunSpec({
@@ -332,5 +341,164 @@ class BpmnToUmlActivityTransformerTest :
             val model = BpmnToUmlActivityMapper.map(proc)
             model.nodes.count { it.kind == UmlActivityNodeKind.ACTIVITY_FINAL } shouldBe 1
             model.nodes.none { it.kind == UmlActivityNodeKind.FLOW_FINAL } shouldBe true
+        }
+
+        fun script(
+            process: BpmnProcess,
+            lanes: List<BpmnLane> = emptyList(),
+        ) = UmlActivityScriptRenderer.render(BpmnToUmlActivityMapper.map(process = process, lanes = lanes))
+
+        fun String.boundaryLines() = lines().filter { it.startsWith("// UML-0090: boundary event") }
+
+        fun assertEvaluates(script: String) {
+            val result = ScriptEvaluators.forMode(ScriptEvaluators.MODE_IN_PROCESS).evaluate(source = script)
+            check(result is EvaluatedScript.Success) { "script failed: $result\n$script" }
+        }
+
+        fun boundaryProcess(
+            hostName: String = "Charge",
+            eventName: String? = "Timeout",
+            interrupting: Boolean = true,
+            host: String? = null,
+            withData: Boolean = false,
+        ): BpmnProcess {
+            val process =
+                bpmnModel(name = "Boundary") {
+                    process(id = "bp", name = "Boundary") {
+                        val start = startEvent()
+                        val charge = task(name = hostName)
+                        val event =
+                            boundaryEvent(
+                                attachedTo = host ?: charge,
+                                name = eventName,
+                                definition = EventDefinition.TIMER,
+                                interrupting = interrupting,
+                            )
+                        val cancel = task(name = "Cancel")
+                        sequenceFlow(from = start, to = charge)
+                        sequenceFlow(from = event, to = cancel)
+                    }
+                }.processes.first()
+            return if (withData) process.copy(dataObjects = listOf(BpmnDataObject(id = "d", name = "order"))) else process
+        }
+
+        test("an interrupting boundary event is kept as an action and reported in the script") {
+            val content = script(boundaryProcess())
+            content.boundaryLines() shouldBe
+                listOf(
+                    "// UML-0090: boundary event 'Timeout' (TIMER, interrupting) on 'Charge' has no counterpart: written as " +
+                        "a plain action without the attachment, nothing is interrupted; the kUML simulator never starts an " +
+                        "action without an incoming flow (UML 2.5.1 would start it with the activity) (followed by: 'Cancel')",
+                )
+            content shouldContain "Timeout"
+            assertEvaluates(content)
+        }
+
+        test("a non-interrupting boundary event on an unknown activity is reported as such") {
+            val content = script(boundaryProcess(interrupting = false, host = "unknown"))
+            content shouldContain "(TIMER, non-interrupting) on unknown activity 'unknown' has no counterpart"
+            assertEvaluates(content)
+        }
+
+        test("boundary events are also reported with data or lanes") {
+            val withData = script(boundaryProcess(withData = true))
+            withData shouldContain "activity("
+            withData.boundaryLines().size shouldBe 1
+            assertEvaluates(withData)
+            val process = boundaryProcess()
+            val lane = BpmnLane(id = "l", name = "Team", flowNodeRefs = process.flowNodes.map { it.id })
+            val withLanes = script(process = process, lanes = listOf(lane))
+            withLanes shouldContain "partition("
+            withLanes.boundaryLines().size shouldBe 1
+            assertEvaluates(withLanes)
+        }
+
+        test("without boundary events there is no boundary comment") {
+            script(sampleProcess()) shouldNotContain "// UML-0090:"
+            val intermediate =
+                bpmnModel(name = "I") {
+                    process(id = "ip", name = "I") {
+                        val start = startEvent()
+                        val wait = intermediateEvent(name = "Wait", definition = EventDefinition.TIMER)
+                        sequenceFlow(from = start, to = wait)
+                    }
+                }.processes.first()
+            BpmnToUmlActivityMapper.map(intermediate).boundaryWarnings shouldBe emptyList()
+            script(intermediate) shouldNotContain "// UML-0090:"
+        }
+
+        test("hostile names of boundary events cannot leave the comment") {
+            val content =
+                script(boundaryProcess(hostName = "Charge\n}\u2028error(1)", eventName = "T\r\nerror(2)\u0085x"))
+            content.boundaryLines().size shouldBe 1
+            content.boundaryLines().single() shouldContain "(followed by: 'Cancel')"
+            assertEvaluates(content)
+        }
+
+        test("boundary warnings and their target lists are capped") {
+            val process =
+                bpmnModel(name = "Many") {
+                    process(id = "m", name = "Many") {
+                        val host = task(name = "Host")
+                        val first = boundaryEvent(attachedTo = host, name = "E1")
+                        repeat(10) { sequenceFlow(from = first, to = task(name = "T$it")) }
+                        repeat(69) { boundaryEvent(attachedTo = host, name = "E${it + 2}") }
+                    }
+                }.processes.first()
+            val warnings = BpmnToUmlActivityMapper.map(process).boundaryWarnings
+            warnings.size shouldBe 65
+            warnings.first() shouldContain "'T7' and 2 more)"
+            warnings[1].endsWith("(UML 2.5.1 would start it with the activity)") shouldBe true
+            warnings.last() shouldBe "6 further warnings"
+            val content = script(process)
+            content shouldContain "// UML-0090: 6 further warnings"
+            assertEvaluates(content)
+        }
+
+        test("the longest boundary warning is written to the script in full") {
+            fun long(prefix: String) = prefix.padEnd(length = 100, padChar = 'x')
+            val process =
+                bpmnModel(name = "Long") {
+                    process(id = "lp", name = "Long") {
+                        val event =
+                            boundaryEvent(
+                                attachedTo = long("host"),
+                                name = long("event"),
+                                definition = EventDefinition.PARALLEL_MULTIPLE,
+                                interrupting = false,
+                            )
+                        repeat(12) { sequenceFlow(from = event, to = task(name = long("T$it-"))) }
+                    }
+                }.processes.first()
+            val warning = BpmnToUmlActivityMapper.map(process).boundaryWarnings.single()
+            val content = script(process)
+            content.boundaryLines().single() shouldBe "// UML-0090: $warning"
+            content.boundaryLines().single() shouldContain "and 4 more)"
+        }
+
+        test("an oversized boundary warning is cut visibly and between characters") {
+            // The emoji (a surrogate pair) straddles the position of the cut.
+            val warning = "boundary event " + "a".repeat(1578) + "\uD83D\uDE00" + "b".repeat(100)
+            val model = UmlActivityModel(name = "M", nodes = emptyList(), edges = emptyList(), boundaryWarnings = listOf(warning))
+            val line = UmlActivityScriptRenderer.render(model).boundaryLines().single()
+            line shouldBe "// UML-0090: boundary event " + "a".repeat(1578) + " [cut]"
+        }
+
+        test("the simulator does not run the handler path of a boundary event") {
+            val content = script(boundaryProcess())
+            val result = ScriptEvaluators.forMode(ScriptEvaluators.MODE_IN_PROCESS).evaluate(source = content)
+            check(result is EvaluatedScript.Success) { "script failed: $result" }
+            val extracted = result.diagram
+            check(extracted is ExtractedDiagram.Uml)
+            val spec = UmlActivityTokenFlowAdapter.toSpec(extracted.diagram)
+            TokenFlowEngine.sandboxed(spec = spec).use { sandbox ->
+                val started = sandbox.engine.start()
+                val finished = sandbox.engine.run(initial = started.instance)
+                val invoked =
+                    (started.trace + finished.trace)
+                        .filterIsInstance<TraceEntry.ActivityActionInvoked>()
+                        .map { entry -> spec.nodes.getValue(entry.nodeId).name }
+                invoked shouldBe listOf("Charge")
+            }
         }
     })

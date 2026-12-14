@@ -57,6 +57,11 @@ internal object UmlActivityScriptRenderer {
     private const val OMITTED_NAME_CHARS = 80
     private const val MAX_WARNING_LINES = 65
     private const val MAX_WARNING_CHARS = 300
+
+    // Longer than [MAX_WARNING_CHARS]: a boundary event warning ends with the list of the following nodes. The longest
+    // line of the mapper (all names clipped, all target names listed) has about 1200 characters and is never cut.
+    private const val MAX_BOUNDARY_WARNING_CHARS = 1600
+    private const val CUT_MARKER = " [cut]"
     private const val MAX_OTHER_PARTITION_NAMES = 8
     private const val MAX_PARTITION_EDGE_IDS = 8
 
@@ -73,9 +78,23 @@ internal object UmlActivityScriptRenderer {
             sb.appendLine("// UML-0092: ${commentText(warning.take(MAX_WARNING_CHARS))}")
         }
         for (warning in extraWarnings) sb.appendLine("// UML-0090: ${commentText(warning.take(MAX_WARNING_CHARS))}")
+        for (warning in model.boundaryWarnings.take(MAX_WARNING_LINES)) {
+            sb.appendLine("// UML-0090: ${commentText(capped(text = warning, max = MAX_BOUNDARY_WARNING_CHARS))}")
+        }
         sb.appendLine()
         sb.appendLine("""activityDiagram(name = "${escapeString(model.name)}") {""")
         sb.appendLine()
+    }
+
+    /** [text] with at most [max] characters; a cut is marked and never splits a surrogate pair. */
+    private fun capped(
+        text: String,
+        max: Int,
+    ): String {
+        if (text.length <= max) return text
+        var end = max - CUT_MARKER.length
+        if (text[end - 1].isHighSurrogate()) end--
+        return text.substring(0, end) + CUT_MARKER
     }
 
     /** Stable, unique Kotlin identifiers for all nodes of [model]. */

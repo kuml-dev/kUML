@@ -86,7 +86,14 @@ What is **not** preserved:
   `edge`, interruptible regions, and the exact ends of flows that cross a
   structured node (see <<_structured_nodes_and_interruptible_regions>>).
 * BPMN `MessageFlow` between pools — no UML Activity equivalent.
-* Boundary events — not supported by the bridge.
+* Boundary events have no counterpart. From BPMN to UML a boundary event becomes a **plain action**: the attachment to
+  its activity and the `interrupting` flag are lost, and nothing is interrupted. The action has no incoming edge. UML
+  2.5.1 would enable it when the activity starts (not when the trigger occurs), but the **kUML simulator** places
+  tokens only on initial nodes, so it **never starts the action**: what is reachable only from it is not executed, and
+  an AND join that waits for this path blocks. The script says so in one `// UML-0090:` comment per event (trigger,
+  interrupting or not, host, following nodes; at most 64, then a count). Rework these places by hand before you
+  simulate the activity. From UML to BPMN no boundary event is created, see
+  <<_structured_nodes_and_interruptible_regions>>.
 
 [#_lanes_and_partitions]
 == Lanes and partitions
@@ -142,8 +149,62 @@ process level; the BPMN XML export writes each one into its activity.
 * A `parentNodeId` that cannot be used (unknown, not structured, another frame, cycle, more than 8 levels) puts the node
   on the top level.
 * The process view lays out only the first level of sub-process content; nested sub-processes are a limit of the layout.
-* Interruptible activity regions have no BPMN counterpart. They only give a comment; their interrupting edges are plain
-  sequence flows.
+* Interruptible activity regions have no BPMN counterpart, see below.
+
+=== Interruptible regions (UML to BPMN)
+
+No boundary event is made from a region. A boundary event is attached to one activity and needs a trigger. A region is
+not a sub-process (it can have several entries and exits), and the UML model names no trigger: it has no accept event
+action. Instead there are up to two notes per region:
+
+* the region with the number and names of its members;
+* its interrupting edges. They stay plain sequence flows. Edges that no sequence flow stands for (unknown ID, flow not
+  exported, data association) are listed as `not written as a sequence flow`. An edge attached to a sub-process boundary
+  counts as written.
+
+Each list names at most 8 entries, then `and N more`.
+
+Limits:
+
+* The sequence flows **cancel nothing**. A node with an interrupting edge and other outgoing edges branches in BPMN.
+* The notes are in the generated script and in the process metadata `uml.conversionNotes` only, **not in the BPMN XML**.
+
+For example, this activity (`pay.kuml.kts`):
+
+[source,kotlin]
+----
+activityDiagram(name = "Pay") {
+    lateinit var start: dev.kuml.uml.UmlActivityNode
+    lateinit var split: dev.kuml.uml.UmlActivityNode
+    lateinit var charge: dev.kuml.uml.UmlActivityNode
+    lateinit var timeout: dev.kuml.uml.UmlActivityNode
+    lateinit var cancelled: dev.kuml.uml.UmlActivityNode
+    lateinit var guarded: dev.kuml.uml.UmlInterruptibleRegion
+    activity(name = "Pay") {
+        start = initial()
+        guarded =
+            region("Guarded") {
+                split = fork()
+                charge = action("Charge card")
+                timeout = action("Timeout")
+            }
+        cancelled = action("Cancel order")
+    }
+    edge(start, split)
+    edge(split, charge)
+    edge(split, timeout)
+    interrupts(guarded, edge(timeout, cancelled))
+}
+----
+
+converted with `kuml transform pay.kuml.kts --from uml-activity --to bpmn --output out` (`--output` is a directory) has
+these comments at the end of the process in `out/pay-process.kuml.kts`:
+
+[source,kotlin]
+----
+// UML-0092: interruptible region 'Guarded' (3 node(s)) not exported; BPMN cancels only one activity through a boundary event with a trigger, and the UML model names no trigger (no accept event action); members: 'fork', 'Charge card', 'Timeout'
+// UML-0092: interrupting edge(s) of region 'Guarded' written as plain sequence flows, they cancel nothing: 'Timeout' -> 'Cancel order'
+----
 
 [#_activity_frames_and_parameters]
 == Activity frames and parameters

@@ -18,6 +18,8 @@ import dev.kuml.uml.UmlActivityNode
  * @property activities Activity frames in preorder (UML-0081). BPMN→UML creates one frame for a process with data
  *   (UML-0088) or with lanes (UML-0092); without frames the script renderer keeps its frame-less output byte for byte.
  * @property warnings UML-0092: mapping warnings, written as script comments.
+ * @property boundaryWarnings UML-0090: one line per BPMN boundary event, whose attachment the activity cannot express;
+ *   written as script comments.
  */
 internal data class UmlActivityModel(
     val name: String,
@@ -25,4 +27,5 @@ internal data class UmlActivityModel(
     val edges: List<UmlActivityEdge>,
     val activities: List<UmlActivity> = emptyList(),
     val warnings: List<String> = emptyList(),
+    val boundaryWarnings: List<String> = emptyList(),
 )

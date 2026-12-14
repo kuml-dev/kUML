@@ -39,6 +39,10 @@ import dev.kuml.uml.UmlTypeRef
  *   They are mapped to ACTION (the closest structural approximation) and tagged with
  *   metadata `"bpmn.eventPosition" = "INTERMEDIATE"` and `"bpmn.eventDefinition" = <def>`
  *   so downstream tools can recognise and re-specialise them if needed.
+ *   This includes boundary events (UML-0090): the attachment and the interrupting flag have no counterpart, so the
+ *   action has no incoming edge. The kUML simulator (token flow) starts only at initial nodes, so it never runs
+ *   the action, although UML 2.5.1 would enable it at activity start. Each one is reported in
+ *   [UmlActivityModel.boundaryWarnings].
  * - [BpmnGateway] (EXCLUSIVE / INCLUSIVE), diverging → [UmlActivityNodeKind.DECISION]
  * - [BpmnGateway] (EXCLUSIVE / INCLUSIVE), converging → [UmlActivityNodeKind.MERGE]
  * - [BpmnGateway] (PARALLEL), diverging → [UmlActivityNodeKind.FORK]
@@ -73,6 +77,7 @@ internal object BpmnToUmlActivityMapper {
 
     private const val MAX_WARNINGS = 64
     private const val MAX_WARNING_NAME_CHARS = 80
+    private const val MAX_BOUNDARY_TARGET_NAMES = 8
 
     /**
      * Maps a [BpmnProcess] to a [UmlActivityModel] without lane information.
@@ -281,7 +286,46 @@ internal object BpmnToUmlActivityMapper {
                     )
                 else -> UmlActivityModel(name = diagramName, nodes = members, edges = edges)
             }
-        return if (lanePlan.warnings.isEmpty()) model else model.copy(warnings = lanePlan.warnings)
+        val warned = if (lanePlan.warnings.isEmpty()) model else model.copy(warnings = lanePlan.warnings)
+        val boundary = boundaryWarnings(process)
+        return if (boundary.isEmpty()) warned else warned.copy(boundaryWarnings = boundary)
+    }
+
+    /** UML-0090: what is lost per boundary event of [process]; at most [MAX_WARNINGS] lines and one for the rest. */
+    private fun boundaryWarnings(process: BpmnProcess): List<String> {
+        val events = process.flowNodes.filterIsInstance<BpmnEvent>().filter { it.attachedToRef != null }
+        if (events.isEmpty()) return emptyList()
+        // Built once, so that the work stays linear in the size of the process.
+        val nodeById = process.flowNodes.associateBy { it.id }
+        val targetsBySource = process.sequenceFlows.groupBy(keySelector = { it.sourceRef }, valueTransform = { it.targetRef })
+
+        fun shown(id: String): String = clip(text = nodeById[id]?.name?.takeIf { it.isNotBlank() } ?: id, max = MAX_WARNING_NAME_CHARS)
+        val lines =
+            events.take(MAX_WARNINGS).map { event ->
+                val hostId = event.attachedToRef.orEmpty()
+                val host =
+                    if (hostId in nodeById) {
+                        "'${shown(hostId)}'"
+                    } else {
+                        "unknown activity '${clip(text = hostId, max = MAX_WARNING_NAME_CHARS)}'"
+                    }
+                val targets = targetsBySource[event.id].orEmpty()
+                val more = targets.size - MAX_BOUNDARY_TARGET_NAMES
+                val followed =
+                    if (targets.isEmpty()) {
+                        ""
+                    } else {
+                        " (followed by: " + targets.take(MAX_BOUNDARY_TARGET_NAMES).joinToString { "'${shown(it)}'" } +
+                            (if (more > 0) " and $more more" else "") + ")"
+                    }
+                "boundary event '${shown(event.id)}' (${event.definition.name}, " +
+                    "${if (event.interrupting) "interrupting" else "non-interrupting"}) on $host has no counterpart: " +
+                    "written as a plain action without the attachment, nothing is interrupted; " +
+                    "the kUML simulator never starts an action without an incoming flow " +
+                    "(UML 2.5.1 would start it with the activity)$followed"
+            }
+        val further = events.size - MAX_WARNINGS
+        return if (further > 0) lines + "$further further warnings" else lines
     }
 
     private class LanePlan(
