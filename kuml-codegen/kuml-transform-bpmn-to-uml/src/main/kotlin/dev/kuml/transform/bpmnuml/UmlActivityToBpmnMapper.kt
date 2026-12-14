@@ -25,6 +25,7 @@ import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlMetaValue
 import dev.kuml.uml.ActivityFrames
+import dev.kuml.uml.ActivityPartitionTree
 import dev.kuml.uml.ParameterDirection
 import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
@@ -47,7 +48,8 @@ import dev.kuml.uml.effectiveParameterRole
  *   levels) puts the node on the top level.
  * - Activity partitions → lanes of the participant of the process (only via [mapModel]; a lane needs a collaboration,
  *   so one process with lanes gets one too). A node is in the lane of its first known partition; lanes hold top-level
- *   flow nodes only.
+ *   flow nodes only. Sub-partitions (UML-0090) become flat lanes named by their path (`Company / Sales`), with one note
+ *   per process.
  * - Interruptible activity regions are not exported.
  *   Everything that is lost by the last three rules is listed in the process metadata `"uml.conversionNotes"`.
  * - [UmlActivityNodeKind.INITIAL] → [BpmnEvent] (START, CATCHING)
@@ -793,6 +795,9 @@ internal object UmlActivityToBpmnMapper {
         notes: Notes,
     ): List<LaneSpec> {
         val partitions = LinkedHashMap<String, UmlActivityPartition>()
+        // UML-0090: partition ID -> name of its lane, the names of its super partitions first.
+        val laneNames = HashMap<String, String>()
+        var nestedFrame: UmlActivity? = null
         for (frame in frames) {
             if (frame.partitions.size > UmlActivity.MAX_PARTITIONS) {
                 notes.add {
@@ -800,12 +805,18 @@ internal object UmlActivityToBpmnMapper {
                         "${UmlActivity.MAX_PARTITIONS} partitions; the further ones are ignored"
                 }
             }
-            for (partition in frame.partitions.take(UmlActivity.MAX_PARTITIONS)) partitions.putIfAbsent(partition.id, partition)
+            val tree = ActivityPartitionTree.of(frame.partitions)
+            if (tree.isNested && nestedFrame == null) nestedFrame = frame
+            for (partition in tree.preorder) {
+                if (partitions.putIfAbsent(partition.id, partition) == null) {
+                    laneNames[partition.id] = tree.path(partition.id).joinToString(" / ") { it.name.ifBlank { it.id } }
+                }
+            }
         }
         if (partitions.isEmpty()) return emptyList()
         val order = partitions.keys.withIndex().associate { (index, id) -> id to index }
 
-        fun partitionName(id: String): String = clip(text = partitions.getValue(id).name.ifBlank { id }, max = MAX_NOTE_NAME_CHARS)
+        fun partitionName(id: String): String = clip(text = laneNames.getValue(id), max = MAX_NOTE_NAME_CHARS)
 
         // BPMN id -> partition id of its lane.
         val primaryOf = HashMap<String, String>()
@@ -877,8 +888,15 @@ internal object UmlActivityToBpmnMapper {
                     "their nodes have no lane"
             }
         }
+        val nested = nestedFrame
+        if (nested != null && used.isNotEmpty()) {
+            notes.add {
+                "sub-partitions of activity '${clip(text = nested.name.ifBlank { nested.id }, max = MAX_NOTE_NAME_CHARS)}' " +
+                    "mapped as flat lanes with path names"
+            }
+        }
         return used.take(UmlActivity.MAX_PARTITIONS).map { id ->
-            val fullName = partitions.getValue(id).name.ifBlank { id }
+            val fullName = laneNames.getValue(id)
             val name = clip(text = fullName, max = UmlActivityPartition.MAX_NAME_CHARS)
             if (name.length < fullName.length) {
                 notes.add {

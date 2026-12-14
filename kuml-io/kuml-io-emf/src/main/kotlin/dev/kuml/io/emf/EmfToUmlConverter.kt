@@ -1029,8 +1029,9 @@ public class EmfToUmlConverter {
     /**
      * UML-0082: the partitions of [emf] (at most [UmlActivity.MAX_PARTITIONS]) and, written back into [nodes], the
      * membership of every node that is one of the imported nodes of this activity. The partition owns the membership in
-     * XMI (`ActivityPartition.node`). Sub-partitions, `edge`, `represents` and dimension/external flags are not imported
-     * (UML-0090). A member that was not imported (for example a loop node or an expansion node) is dropped.
+     * XMI (`ActivityPartition.node`). Sub-partitions are read in preorder, at most [MAX_IMPORT_PARTITION_DEPTH] levels
+     * deep (validation reports more than the metamodel allows). `edge`, `represents` and dimension/external flags are not
+     * imported (UML-0090). A member that was not imported (for example a loop node or an expansion node) is dropped.
      */
     private fun importPartitions(
         emf: org.eclipse.uml2.uml.Activity,
@@ -1039,22 +1040,43 @@ public class EmfToUmlConverter {
         nodeIdByEmf: IdentityHashMap<org.eclipse.uml2.uml.ActivityNode, String>,
         freshId: (String) -> String,
     ): List<dev.kuml.uml.UmlActivityPartition> {
-        val emfPartitions = emf.partitions.filterNot { it.eIsProxy() }
-        if (emfPartitions.size > UmlActivity.MAX_PARTITIONS) {
-            logger.warn {
-                "Activity '${activityId.take(MAX_LOG_ID)}' has more than ${UmlActivity.MAX_PARTITIONS} partitions; the rest were skipped"
-            }
-        }
         val members = HashMap<String, MutableList<String>>()
         var unresolved = 0
         var unsupported = false
+        var tooDeep = false
+        var tooMany = false
         val result = mutableListOf<dev.kuml.uml.UmlActivityPartition>()
-        for (p in emfPartitions.take(UmlActivity.MAX_PARTITIONS)) {
+        // UML-0090: iterative preorder over the sub-partitions; (partition, ID of its super partition, depth).
+        val stack = ArrayDeque<Triple<org.eclipse.uml2.uml.ActivityPartition, String?, Int>>()
+        val visited = IdentityHashMap<org.eclipse.uml2.uml.ActivityPartition, Boolean>()
+
+        fun push(
+            partitions: List<org.eclipse.uml2.uml.ActivityPartition>,
+            superId: String?,
+            depth: Int,
+        ) {
+            if (partitions.size > UmlActivity.MAX_PARTITIONS) tooMany = true
+            for (p in partitions.take(UmlActivity.MAX_PARTITIONS).asReversed()) stack.addLast(Triple(p, superId, depth))
+        }
+        push(partitions = emf.partitions.filter { !it.eIsProxy() && it.superPartition == null }, superId = null, depth = 0)
+        while (stack.isNotEmpty()) {
+            val (p, superId, depth) = stack.removeLast()
+            if (visited.put(p, true) != null) continue
+            if (result.size >= UmlActivity.MAX_PARTITIONS) {
+                tooMany = true
+                break
+            }
             val name = (p.name ?: "Partition").take(dev.kuml.uml.UmlActivityPartition.MAX_NAME_CHARS)
             val id = freshId(explicitXmiId(p) ?: "$activityId.partition.$name")
-            result += dev.kuml.uml.UmlActivityPartition(id = id, name = name)
-            if (p.subpartitions.isNotEmpty() || p.edges.isNotEmpty() || p.represents != null || p.isDimension || p.isExternal) {
+            result += dev.kuml.uml.UmlActivityPartition(id = id, name = name, superPartitionId = superId)
+            if (p.edges.isNotEmpty() || p.represents != null || p.isDimension || p.isExternal) {
                 unsupported = true
+            }
+            val children = p.subpartitions.filterNot { it.eIsProxy() }
+            if (depth >= MAX_IMPORT_PARTITION_DEPTH) {
+                if (children.isNotEmpty()) tooDeep = true
+            } else {
+                push(partitions = children, superId = id, depth = depth + 1)
             }
             for (member in p.nodes.filterNot { it.eIsProxy() }.take(UmlActivity.MAX_NODES)) {
                 val nodeId = nodeIdByEmf[member]
@@ -1069,7 +1091,7 @@ public class EmfToUmlConverter {
             logger.warn {
                 "Activity '${activityId.take(
                     MAX_LOG_ID,
-                )}' has partition features that are not imported (sub-partitions, edges, represents, dimension; UML-0090)"
+                )}' has partition features that are not imported (edges, represents, dimension; UML-0090)"
             }
         }
         if (unresolved > 0) {
@@ -1081,6 +1103,16 @@ public class EmfToUmlConverter {
             for (i in nodes.indices) {
                 val ids = members[nodes[i].id] ?: continue
                 nodes[i] = nodes[i].copy(partitionIds = ids.distinct().take(UmlActivityNode.MAX_PARTITIONS_PER_NODE))
+            }
+        }
+        if (tooMany) {
+            logger.warn {
+                "Activity '${activityId.take(MAX_LOG_ID)}' has more than ${UmlActivity.MAX_PARTITIONS} partitions; the rest were skipped"
+            }
+        }
+        if (tooDeep) {
+            logger.warn {
+                "Sub-partitions of activity '${activityId.take(MAX_LOG_ID)}' below level $MAX_IMPORT_PARTITION_DEPTH were skipped"
             }
         }
         return result
@@ -1693,6 +1725,7 @@ public class EmfToUmlConverter {
 
 private val logger = KotlinLogging.logger {}
 private const val MAX_LOG_ID = 80
+private const val MAX_IMPORT_PARTITION_DEPTH = 16
 private const val MAX_TYPE_NAME = 200
 
 /** Deepest `deployedInstances` nesting the import builds; deeper instances stay on the top level. */

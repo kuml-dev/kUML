@@ -426,4 +426,32 @@ class UmlActivityPartitionBpmnTest :
             // The UML DSL names an unnamed initial / final node "initial" / "final".
             back.laneMembers() shouldBe listOf("Sales" to listOf("initial", "Quote"), "Warehouse" to listOf("Pack", "final"))
         }
+        test("sub-partitions become flat lanes with path names and one note (UML-0090)") {
+            val activity =
+                UmlActivity(
+                    id = "a",
+                    name = "A",
+                    partitions =
+                        listOf(
+                            UmlActivityPartition(id = "c", name = "Company"),
+                            UmlActivityPartition(id = "s", name = "Sales", superPartitionId = "c"),
+                            UmlActivityPartition(id = "t", name = "Ship", superPartitionId = "c"),
+                        ),
+                )
+            val model =
+                convert(
+                    diagram(
+                        activity,
+                        node("x", partitions = listOf("s"), owner = "a"),
+                        node("y", partitions = listOf("t"), owner = "a"),
+                        node("z", partitions = listOf("c"), owner = "a"),
+                        edge("x", "y"),
+                        edge("y", "z"),
+                    ),
+                )
+            model.laneMembers().map { it.first } shouldBe listOf("Company", "Company / Sales", "Company / Ship")
+            val notes =
+                (model.processes.single().metadata[UmlActivityToBpmnMapper.META_CONVERSION_NOTES] as? KumlMetaValue.Text)?.value.orEmpty()
+            Regex("mapped as flat lanes").findAll(notes).count() shouldBe 1
+        }
     })

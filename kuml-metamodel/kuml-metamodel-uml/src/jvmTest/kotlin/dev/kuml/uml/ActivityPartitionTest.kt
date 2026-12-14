@@ -174,4 +174,83 @@ class ActivityPartitionTest :
             UmlActivityEdge.isValidWeight("*") shouldBe true
             UmlActivityEdge.isValidWeight("0") shouldBe false
         }
+        // ── UML-0090: sub-partitions ────────────────────────────────────────────────────────
+
+        fun sub(
+            id: String,
+            parent: String? = null,
+        ) = UmlActivityPartition(id = id, name = id, superPartitionId = parent)
+
+        fun nested(vararg partitions: UmlActivityPartition) = UmlActivity(id = "x", name = "x", partitions = partitions.toList())
+
+        test("the tree is a preorder with siblings in list order") {
+            val tree =
+                ActivityPartitionTree.of(
+                    listOf(sub("a"), sub("b"), sub("a1", "a"), sub("b1", "b"), sub("a2", "a"), sub("a11", "a1")),
+                )
+            tree.preorder.map { it.id } shouldBe listOf("a", "a1", "a11", "a2", "b", "b1")
+            tree.defects shouldBe emptyMap()
+            tree.isNested shouldBe true
+            tree.depthOf("a11") shouldBe 2
+            tree.path("a11").map { it.id } shouldBe listOf("a", "a1", "a11")
+            tree.parentOf("a2") shouldBe "a"
+            tree.childrenOf("a").map { it.id } shouldBe listOf("a1", "a2")
+        }
+
+        test("a flat list keeps its order and is not nested") {
+            val tree = ActivityPartitionTree.of(listOf(sub("c"), sub("a"), sub("b")))
+            tree.preorder.map { it.id } shouldBe listOf("c", "a", "b")
+            tree.isNested shouldBe false
+        }
+
+        test("self reference and cycles are defects, a partition hanging below a cycle stays a child") {
+            val tree = ActivityPartitionTree.of(listOf(sub("s", "s"), sub("a", "b"), sub("b", "a"), sub("c", "a")))
+            tree.defects shouldBe
+                mapOf("s" to PartitionDefect.CYCLE, "a" to PartitionDefect.CYCLE, "b" to PartitionDefect.CYCLE)
+            tree.parentOf("c") shouldBe "a"
+            tree.preorder.map { it.id } shouldBe listOf("s", "a", "c", "b")
+        }
+
+        test("a third sub-level is too deep and unknown super partitions are ignored") {
+            val tree = ActivityPartitionTree.of(listOf(sub("a"), sub("b", "a"), sub("c", "b"), sub("d", "c"), sub("u", "nowhere")))
+            tree.defects shouldBe mapOf("u" to PartitionDefect.UNKNOWN_PARENT, "d" to PartitionDefect.TOO_DEEP)
+            tree.parentOf("d") shouldBe null
+            tree.parentOf("c") shouldBe "b"
+        }
+
+        test("a super partition beyond the cap counts as unknown") {
+            val many = listOf(sub("child", "late")) + (1..31).map { sub("p$it") } + sub("late")
+            ActivityPartitionTree.of(many).defects shouldBe mapOf("child" to PartitionDefect.UNKNOWN_PARENT)
+        }
+
+        test("E051 names unknown, foreign, cyclic and too deep super partitions") {
+            val findings =
+                run(
+                    nested(sub("u", "nowhere"), sub("f", "y.P"), sub("s", "s"), sub("a"), sub("b", "a"), sub("c", "b"), sub("d", "c")),
+                    UmlActivity(id = "y", name = "y", partitions = listOf(sub("y.P"))),
+                ).code("KUML-UML-E051")
+            findings.map { it.subjectId }.toSet() shouldBe setOf("u", "f", "s", "d")
+            val byId = findings.associate { it.subjectId to it.message }
+            byId.getValue("u").contains("unknown super partition") shouldBe true
+            byId.getValue("f").contains("of another activity") shouldBe true
+            byId.getValue("s").contains("sub-partition cycle") shouldBe true
+            byId.getValue("d").contains("deeper than 2 levels") shouldBe true
+        }
+
+        test("a super partition without own nodes is covered, an empty subtree is reported completely") {
+            val findings =
+                run(
+                    nested(sub("x.C"), sub("x.S", "x.C"), sub("x.I", "x.S"), sub("x.E"), sub("x.F", "x.E")),
+                    node("n", listOf("x.I")),
+                ).code("KUML-UML-W026")
+            findings.map { it.subjectId } shouldBe listOf("x.E", "x.F")
+        }
+
+        test("the super partition is written only for sub-partitions and round-trips") {
+            Json.encodeToString(UmlActivityPartition.serializer(), sub("a")) shouldBe """{"id":"a","name":"a"}"""
+            val nestedActivity = nested(sub("a"), sub("b", "a"))
+            val text = Json.encodeToString(UmlActivity.serializer(), nestedActivity)
+            text.contains("\"superPartitionId\":\"a\"") shouldBe true
+            Json.decodeFromString(UmlActivity.serializer(), text) shouldBe nestedActivity
+        }
     })

@@ -122,4 +122,20 @@ class UmlActivityPartitionLatexTest :
             plain shouldNotContain "weight"
             tex(guard = "ok") shouldContain "[ok]"
         }
+        test("a super partition is drawn as a band over its sub-partitions (UML-0090)") {
+            val out =
+                tex(
+                    partitions =
+                        listOf(
+                            lane("Company"),
+                            UmlActivityPartition(id = "A.S", name = "Sales_1", superPartitionId = "A.Company"),
+                            UmlActivityPartition(id = "A.T", name = "Ship", superPartitionId = "A.Company"),
+                        ),
+                    members = mapOf("a" to listOf("A.S"), "b" to listOf("A.T")),
+                )
+            out shouldContain "{Company};"
+            out shouldContain "{Sales\\_1};"
+            out shouldContain "{Ship};"
+            Regex("""\\fill\[black!6]""").findAll(out).count() shouldBe 3
+        }
     })

@@ -1660,34 +1660,68 @@ activityDiagram(name = "Order") {
 
 The partition ID is `<activityId>.<name>`; a node may be in no partition. `weight` is a positive integer up to 1,000,000;
 `weightAll = true` gives the weight `*` (all tokens). The DSL refuses other values; a hand-built model is checked by
-validation:
+validation (see below).
+
+A `partition { }` inside a `partition { }` is a sub-partition (UML-0090), with up to two sub-levels below a top-level
+partition. Its ID is `<superPartitionId>.<name>`. A node is a member of the innermost block; the super partition contains
+it through the hierarchy.
+
+[source,kuml]
+----
+activityDiagram(name = "Offer") {
+    lateinit var visit: dev.kuml.uml.UmlActivityNode
+    lateinit var call: dev.kuml.uml.UmlActivityNode
+    lateinit var approve: dev.kuml.uml.UmlActivityNode
+    lateinit var ship: dev.kuml.uml.UmlActivityNode
+    activity(name = "Offer") {
+        partition(name = "Company") {
+            partition(name = "Sales") {
+                partition(name = "Inside") { call = action("Call customer") }
+                partition(name = "Field") { visit = action("Visit customer") }
+                approve = action("Approve offer")
+            }
+            partition(name = "Shipping") { ship = action("Ship order") }
+        }
+    }
+    edge(from = call, to = visit)
+    edge(from = visit, to = approve)
+    edge(from = approve, to = ship)
+}
+----
+
+Validation:
 
 * `KUML-UML-E051` (error): a node names a partition that does not exist or belongs to another activity, two partitions have
-  the same ID, an activity has more than 32 partitions, or a node is in more than 8 partitions or names one twice.
+  the same ID, an activity has more than 32 partitions (all levels), a node is in more than 8 partitions or names one twice, or a
+  partition has an unusable super partition: unknown, of another activity, part of a cycle, or more than two sub-levels deep.
+  Such a partition is treated as a top-level partition.
 * `KUML-UML-E052` (error): the weight is neither `*` nor a positive integer up to 1,000,000.
-* `KUML-UML-W026` (warning): an activity has partitions, but a node is in none, or a partition holds no node. Parameter nodes are
-  not reported.
+* `KUML-UML-W026` (warning): an activity has partitions, but a node is in none, or a partition holds no node (the nodes of its
+  sub-partitions count). Parameter nodes are not reported.
 
 [cols="1,3"]
 |===
 | Output | Partitions and weight
 
-| SVG, LaTeX, Kuiver | Partitions are drawn as swimlane columns (UML-0091), the weight as `{weight = n}` at the edge (with the guard: `[ok] {weight = 2}`; `*` stays `*`). Without partitions and weight the output is unchanged.
-| XMI | `uml:ActivityPartition` with the member nodes, and `weight` as `LiteralInteger` (`LiteralUnlimitedNatural` with -1 for `*`). Import reads both back. Sub-partitions, partition edges, `represents` and the dimension and external flags are not imported (UML-0090); members that were not imported (for example a conditional node) are dropped, with a warning
-| Script renderer (BPMN→UML) | `partition(name = "...") { }` blocks and `weight = n` / `weightAll = true` (UML-0092). The DSL gives a node one partition: further ones, and a membership the script cannot express, become `// UML-0092:` comments; an invalid weight is omitted with a comment. `"007"` is written as `7`
-| Token flow (`kuml simulate`) | A weight above 1 is honoured, see xref:simulate.adoc[Simulate]; partitions have no effect
+| SVG, LaTeX, Kuiver | Partitions are drawn as swimlane columns (UML-0091), the weight as `{weight = n}` at the edge (with the guard: `[ok] {weight = 2}`; `*` stays `*`). Sub-partitions are drawn as nested swimlanes. Without partitions and weight the output is unchanged.
+| XMI | `uml:ActivityPartition` with the member nodes, and `weight` as `LiteralInteger` (`LiteralUnlimitedNatural` with -1 for `*`). Sub-partitions are `subpartition` elements. Import reads them back, at most 16 levels deep (validation reports more than two). Partition edges, `represents` and the dimension and external flags are not imported (UML-0090); members that were not imported (for example a conditional node) are dropped, with a warning
+| Script renderer (BPMN→UML) | `partition(name = "...") { }` blocks and `weight = n` / `weightAll = true` (UML-0092). The DSL gives a node one partition: further ones, and a membership the script cannot express, become `// UML-0092:` comments; an invalid weight is omitted with a comment. `"007"` is written as `7`. Sub-partitions are nested blocks (own nodes first); an invalid hierarchy is written flat with a `// UML-0090:` comment
+| BPMN (UML→BPMN) | Lanes are flat. A sub-partition becomes a lane named by its path (`Company / Sales`), with one conversion note per process
+| Token flow (`kuml simulate`) | A weight above 1 is honoured, see xref:simulate.adoc[Simulate]; partitions and sub-partitions have no effect
 |===
 
 Swimlanes (SVG, LaTeX, Kuiver, UML-0091):
 
 * The first ID in a node's partitions decides its lane (in declaration order). An action, call behavior action or object node in further partitions names them in a line above its name, `(B, C)`, and the box grows by that line; the SVG also lists all IDs in `data-kuml-partitions`. A name longer than 24 characters is cut with `…`, at most three names are listed, the rest is `(B, C, D, … (+n))`. A partition without a name shows its ID. Other node kinds (initial, final, decision, merge, fork, join, parameter nodes) and structured nodes drawn as a frame show no line. If the first ID names no partition (`KUML-UML-E051`), it appears nowhere.
 * A node without a partition stands in a column right of all lanes, without header and outline, inside the activity frame.
-* A partition without a node is not drawn (`KUML-UML-W026` reports it). Parameter nodes stay on the frame edge, not in a lane.
+* A partition with sub-partitions that hold nodes is a band with its name over their columns; headers are stacked, one row per level. Its own nodes stand in a first column without a title.
+* A partition without any node, its sub-partitions included, is not drawn (`KUML-UML-W026` reports it). A super partition whose sub-partitions hold no node but that has nodes of its own is a plain lane.
+* The `(B, C)` line names the sub-partition only, not its path. Parameter nodes stay on the frame edge, not in a lane.
 * The lane name is wrapped to the lane width, never shortened. The weight is never shortened either; the guard may be.
 * Swimlanes need one activity frame and the layout direction `Down` (the default). With several or nested frames, or another direction, the partitions are not drawn and the layout warns with `KUML-LAYOUT-W016`.
 * A guard alone is drawn as `[guard]` at the edge in SVG, LaTeX and Kuiver (Kuiver drops a blank guard).
 
-Limits: sub-partitions, partition `edge`, `represents`, `isDimension` and `isExternal` are not in the metamodel (UML-0090).
+Limits: more than two sub-levels, partition `edge`, `represents`, `isDimension` and `isExternal` are not supported (UML-0090).
 Partitions belong to an `activity { }` frame; a diagram without one cannot hold partitions.
 
 === Interruptible regions and structured nodes (UML-0090)

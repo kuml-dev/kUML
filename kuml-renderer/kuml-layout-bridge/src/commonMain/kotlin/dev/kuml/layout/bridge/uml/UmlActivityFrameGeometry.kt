@@ -239,7 +239,10 @@ public object UmlActivityFrameGeometry {
         public val frame: Rect,
         /** Second header line: the parameters without a node, or `null`. */
         public val extraLine: String?,
-        /** Swimlanes of the activity partitions in declaration order (UML-0091); empty without partitions. */
+        /**
+         * Swimlanes of the activity partitions (UML-0091), empty without partitions. With sub-partitions (UML-0090) the
+         * bands of the partitions that have sub-partitions come first (outer before inner), then the columns.
+         */
         public val lanes: List<LaneBand> = emptyList(),
         /** Interruptible regions of the activity (UML-0093), in declaration order; empty without regions. */
         public val regions: List<RegionBand> = emptyList(),
@@ -304,8 +307,10 @@ public object UmlActivityFrameGeometry {
     )
 
     /**
-     * One swimlane (UML-0091) in layout coordinates after the fit: the whole lane [rect] with a header band of
-     * [headerHeight] (the same for every lane) at its top. [title] is shown wrapped, see [laneTitleLines].
+     * One swimlane (UML-0091) or band over sub-partitions (UML-0090) in layout coordinates after the fit: the whole
+     * [rect] with a header band of [headerHeight] at its top. Without sub-partitions all lanes have the same header
+     * height; with them it differs per band. [title] is shown wrapped, see [laneTitleLines]; the column of a super
+     * partition's own nodes has an empty title.
      */
     public data class LaneBand(
         public val id: String,
@@ -542,12 +547,9 @@ public object UmlActivityFrameGeometry {
             )
         val fitted =
             if (legacy || lanes != null) {
-                val base =
-                    if (lanes != null && !clusters.isEmpty) {
-                        UmlActClusterLayout.withoutClusterGroups(layout = lanes.layout, analysis = clusters)
-                    } else {
-                        lanes?.layout ?: layout
-                    }
+                // The lane pass replaced all groups, so no cluster group of the engine is left to drop. (Dropping by ID would
+                // also lose the band of a sub-partition `region` / `x`, whose ID equals that of the region `x`.)
+                val base = lanes?.layout ?: layout
                 // The frames must lie inside the activity frame, so the fit sees them before it runs.
                 val clusterRects =
                     if (clusters.isEmpty) {
@@ -562,7 +564,7 @@ public object UmlActivityFrameGeometry {
                                 snapFlow = expansionSnapFlow,
                             ).rects()
                     }
-                val laneRects = lanes?.lanes.orEmpty().mapNotNull { base.groups[GroupId(it.id)]?.bounds } + clusterRects
+                val laneRects = lanes?.bands.orEmpty().mapNotNull { base.groups[GroupId(it.id)]?.bounds } + clusterRects
                 fit(
                     layout = base,
                     elements = elements,
@@ -572,9 +574,9 @@ public object UmlActivityFrameGeometry {
                     laneRects = laneRects,
                 )?.let { f ->
                     val bands =
-                        lanes?.lanes.orEmpty().mapNotNull { l ->
+                        lanes?.bands.orEmpty().mapNotNull { l ->
                             f.layout.groups[GroupId(l.id)]?.let {
-                                LaneBand(id = l.id, title = l.title, rect = it.bounds, headerHeight = lanes!!.headerHeight)
+                                LaneBand(id = l.id, title = l.title, rect = it.bounds, headerHeight = l.headerHeight)
                             }
                         }
                     // The lane groups are drawn from the plan; the generic group renderer must not draw them again.

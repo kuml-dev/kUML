@@ -4,9 +4,15 @@ import dev.kuml.core.model.KumlElement
 import dev.kuml.core.model.layout.LayoutFlow
 import dev.kuml.core.model.layout.LayoutSpec
 import dev.kuml.layout.EdgeId
+import dev.kuml.layout.GroupId
+import dev.kuml.layout.GroupLayout
 import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.NodeId
+import dev.kuml.layout.Point
+import dev.kuml.layout.Rect
+import dev.kuml.layout.Size
 import dev.kuml.sysml2.ActivityNodeKind
+import dev.kuml.uml.ActivityPartitionTree
 import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
@@ -25,16 +31,42 @@ import dev.kuml.uml.UmlPinDirection
  * sits in a column to the right of all lanes, without header and outline; an empty partition has no lane; parameter
  * nodes are not part of a lane (the frame fit places them on the frame edge).
  *
+ * Sub-partitions (UML-0090): a partition with a used descendant is a group, a band over the columns of its descendants.
+ * Its own nodes stand in a first column without a title. Headers are stacked above y = 0, one row per depth, so all lane
+ * headers end on the same line. A partition without a used descendant is a plain lane if it has nodes of its own.
+ *
  * The only SysML 2 type used is the node kind the shared router needs to decide how an edge leaves and enters a node
  * ([toRouterKind]); the layout itself is generic. A neutral node kind for the router would remove the dependency (UML-0092).
  */
 internal object UmlActLaneLayout {
-    /** The lanes of one normalized layout. [headerHeight] is the common height of all lane headers. */
+    /** A band to draw: a group or a lane with the height of its header. */
+    class ActLaneBandSpec(
+        val id: String,
+        val title: String,
+        val headerHeight: Float,
+    )
+
+    /** A partition with sub-partitions that spans the columns [laneIds]. */
+    class ActLaneGroup(
+        val id: String,
+        val title: String,
+        val laneIds: List<String>,
+        val depth: Int,
+    )
+
+    /**
+     * The lanes of one normalized layout. [layout] holds one group rectangle per band; [bands] lists the groups (by depth,
+     * then preorder) followed by the lanes (columns), [groupRowHeights] the header row per group depth.
+     */
     class Outcome(
         val layout: LayoutResult,
         val lanes: List<ActLane>,
-        val headerHeight: Float,
+        val groups: List<ActLaneGroup>,
+        val groupRowHeights: List<Float>,
+        val bands: List<ActLaneBandSpec>,
     )
+
+    private const val OWN_SUFFIX = "#own"
 
     /**
      * `true` if the diagram has exactly one top-level activity and every node is owned by it or by nobody. The DSL sets
@@ -66,18 +98,46 @@ internal object UmlActLaneLayout {
         if (!singleFrame(elements) || !directionSupported(spec)) return null
         val activity = elements.filterIsInstance<UmlActivity>().firstOrNull() ?: return null
         if (activity.partitions.isEmpty()) return null
-        val partitions = activity.partitions.distinctBy { it.id }.take(UmlActivity.MAX_PARTITIONS)
-        val partitionIds = partitions.map { it.id }.toSet()
+        val tree = ActivityPartitionTree.of(activity.partitions)
+        val partitionIds = tree.preorder.map { it.id }.toSet()
         val members =
             elements
                 .filterIsInstance<UmlActivityNode>()
                 .distinctBy { it.id }
                 .filter { it.kind != UmlActivityNodeKind.ACTIVITY_PARAMETER && NodeId(it.id) in layout.nodes }
 
-        fun laneOf(node: UmlActivityNode): String? = node.partitionIds.firstOrNull()?.takeIf { it in partitionIds }
-        val usedLanes = members.mapNotNull { laneOf(it) }.toSet()
-        if (usedLanes.isEmpty()) return null
-        val lanes = partitions.filter { it.id in usedLanes }.map { ActLane(id = it.id, title = it.name) }
+        fun direct(node: UmlActivityNode): String? = node.partitionIds.firstOrNull()?.takeIf { it in partitionIds }
+        val used = members.mapNotNull { direct(it) }.toSet()
+        if (used.isEmpty()) return null
+        val groupIds = HashSet<String>()
+        for (id in used) {
+            var parent = tree.parentOf(id)
+            while (parent != null) {
+                groupIds += parent
+                parent = tree.parentOf(parent)
+            }
+        }
+        // Columns in preorder: the own column of a group comes before the columns of its sub-partitions.
+        val lanes = ArrayList<ActLane>()
+        val columnOf = HashMap<String, String>()
+        val depthOfColumn = HashMap<String, Int>()
+        val partitionOfColumn = HashMap<String, String>()
+        val taken = HashSet(partitionIds)
+        for (p in tree.preorder) {
+            if (p.id !in used) continue
+            val isGroup = p.id in groupIds
+            var column = p.id
+            if (isGroup) {
+                column = p.id + OWN_SUFFIX
+                while (!taken.add(column)) column += "#"
+            }
+            lanes += ActLane(id = column, title = if (isGroup) "" else p.name)
+            columnOf[p.id] = column
+            depthOfColumn[column] = tree.depthOf(p.id) + if (isGroup) 1 else 0
+            partitionOfColumn[column] = p.id
+        }
+
+        fun laneOf(node: UmlActivityNode): String? = direct(node)?.let { columnOf[it] }
 
         val infos =
             members.map { n ->
@@ -127,7 +187,70 @@ internal object UmlActLaneLayout {
         val laneWidths: Map<String, Float> =
             lanes.associate { it.id to (outcome.laneRects[it.id]?.size?.width ?: ActLaneColumnPass.MIN_LANE_WIDTH) }
         val headerHeight = ActLaneColumnPass.laneHeaderHeight(lanes = lanes, laneWidths = laneWidths)
-        return Outcome(layout = outcome.result.copy(edges = edges), lanes = lanes, headerHeight = headerHeight)
+        val routed = outcome.result.copy(edges = edges)
+        if (groupIds.isEmpty()) {
+            return Outcome(
+                layout = routed,
+                lanes = lanes,
+                groups = emptyList(),
+                groupRowHeights = emptyList(),
+                bands = lanes.map { ActLaneBandSpec(id = it.id, title = it.title, headerHeight = headerHeight) },
+            )
+        }
+
+        // Groups by depth, then preorder (the sort is stable).
+        val groups =
+            tree.preorder
+                .filter { it.id in groupIds }
+                .map { g ->
+                    ActLaneGroup(
+                        id = g.id,
+                        title = g.name,
+                        laneIds = lanes.map { it.id }.filter { c -> tree.path(partitionOfColumn.getValue(c)).any { it.id == g.id } },
+                        depth = tree.depthOf(g.id),
+                    )
+                }.sortedBy { it.depth }
+        val left = HashMap<String, Float>()
+        val right = HashMap<String, Float>()
+        for (g in groups) {
+            val rects = g.laneIds.map { outcome.laneRects.getValue(it) }
+            left[g.id] = rects.minOf { it.origin.x }
+            right[g.id] = rects.maxOf { it.origin.x + it.size.width }
+        }
+        val rowHeights =
+            (0..groups.maxOf { it.depth }).map { depth ->
+                groups
+                    .filter { it.depth == depth }
+                    .maxOf { ActTextWrap.laneHeaderHeight(title = it.title, laneWidthPx = right.getValue(it.id) - left.getValue(it.id)) }
+            }
+
+        fun above(depth: Int): Float = rowHeights.drop(depth).fold(0f) { sum, h -> sum + h }
+        val totalH = outcome.result.canvas.height
+
+        fun band(
+            x: Float,
+            width: Float,
+            depth: Int,
+        ) = GroupLayout(Rect(origin = Point(x = x, y = -above(depth)), size = Size(width = width, height = totalH + above(depth))))
+        val rectsOut = LinkedHashMap<GroupId, GroupLayout>(routed.groups)
+        val bands = ArrayList<ActLaneBandSpec>()
+        for (g in groups) {
+            rectsOut[GroupId(g.id)] = band(x = left.getValue(g.id), width = right.getValue(g.id) - left.getValue(g.id), depth = g.depth)
+            bands += ActLaneBandSpec(id = g.id, title = g.title, headerHeight = rowHeights[g.depth])
+        }
+        for (lane in lanes) {
+            val r = outcome.laneRects.getValue(lane.id)
+            val depth = depthOfColumn.getValue(lane.id)
+            rectsOut[GroupId(lane.id)] = band(x = r.origin.x, width = r.size.width, depth = depth)
+            bands += ActLaneBandSpec(id = lane.id, title = lane.title, headerHeight = headerHeight + above(depth))
+        }
+        return Outcome(
+            layout = routed.copy(groups = rectsOut),
+            lanes = lanes,
+            groups = groups,
+            groupRowHeights = rowHeights,
+            bands = bands,
+        )
     }
 
     /** The router decides the exit and entry side of an edge from the node kind; every other UML kind is a plain box. */

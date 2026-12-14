@@ -163,7 +163,8 @@ public enum class UmlActivityNodeKind {
  * a process and turns the parameters into data inputs and outputs of its `ioSpecification` (UML-0088). XMI carries the activity with its nodes, pins
  * and edges (UML-0080). Partitions ([partitions], UML-0082) and the edge `weight` are in the metamodel and in XMI. Interruptible regions ([regions]) and structured
  * activity nodes ([UmlActivityNode.isStructured]) are in the metamodel, validation, DSL and XMI (UML-0090, wave 54); expansion regions,
- * sub-partitions and partition `edge`/`represents`/`isDimension`/`isExternal` remain open (UML-0090); drawing of regions and
+ * sub-partitions are in the metamodel, validation, DSL, XMI and drawn as nested swimlanes (UML-0090, wave 63); partition
+ * `edge`/`represents`/`isDimension`/`isExternal` remain open (UML-0090); drawing of regions and
  * structured nodes: UML-0093. The SVG, LaTeX and Kuiver renderers
  * draw partitions as swimlanes and `weight` as `{weight = n}` (UML-0091; one frame, direction Down). The SVG renderer draws at most
  * [MAX_PARAMETERS] parameters; further ones are ignored silently.
@@ -181,7 +182,9 @@ data class UmlActivity(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val ownerActivityId: String? = null,
     /**
      * Activity partitions (swimlanes) of this activity (UML-0082). Membership lives at the node, see
-     * [UmlActivityNode.partitionIds]. At most [MAX_PARTITIONS]; a flat list, no sub-partitions (UML-0090).
+     * [UmlActivityNode.partitionIds]. At most [MAX_PARTITIONS] over all levels; sub-partitions are entries of this list
+     * that name their super partition ([UmlActivityPartition.superPartitionId], UML-0090). Read the hierarchy through
+     * [ActivityPartitionTree].
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val partitions: List<UmlActivityPartition> = emptyList(),
     /**
@@ -296,17 +299,26 @@ data class UmlActivityNode(
 
 /**
  * An activity partition (swimlane) of a [UmlActivity] (UML-0082). Embedded in the activity, not a diagram element, so
- * no diagram element list carries it; the renderers read it from the activity. The ID follows `<activityId>.<name>` from the DSL. No sub-partitions,
- * `represents` or dimensions (UML-0090). Drawn as swimlanes by SVG, LaTeX and Kuiver (UML-0091).
+ * no diagram element list carries it; the renderers read it from the activity. The ID follows `<activityId>.<name>` from the DSL,
+ * `<superPartitionId>.<name>` for a sub-partition. No `represents` or dimensions (UML-0090). Drawn as swimlanes by SVG,
+ * LaTeX and Kuiver (UML-0091).
  */
 @Serializable
 data class UmlActivityPartition(
     val id: String,
     val name: String,
+    /**
+     * ID of the partition of the same activity that contains this one (UML `superPartition`, UML-0090); `null` for a
+     * top-level partition. At most [MAX_PARTITION_DEPTH] levels below a top-level partition, see [ActivityPartitionTree].
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val superPartitionId: String? = null,
 ) {
     companion object {
         /** Upper bound of the name length that import honours (DoS cap). */
         const val MAX_NAME_CHARS: Int = 80
+
+        /** Upper bound of sub-partition levels below a top-level partition (UML-0090, DoS cap). */
+        const val MAX_PARTITION_DEPTH: Int = 2
     }
 }
 

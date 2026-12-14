@@ -179,4 +179,20 @@ class UmlActivityPartitionSvgTest :
             render() shouldNotContain "kuml-lane"
             render() shouldNotContain "data-kuml-partitions"
         }
+        test("a super partition is drawn as a band over its sub-partitions (UML-0090)") {
+            val out =
+                render(
+                    partitions =
+                        listOf(
+                            UmlActivityPartition(id = "A.Company", name = "Company"),
+                            UmlActivityPartition(id = "A.Sales", name = "Sales", superPartitionId = "A.Company"),
+                            UmlActivityPartition(id = "A.Ship", name = "Ship", superPartitionId = "A.Company"),
+                        ),
+                    members = mapOf("a" to listOf("A.Sales"), "b" to listOf("A.Ship"), "c" to listOf("A.Company")),
+                )
+            out shouldContain "umlActivityPartition:A.Company\""
+            out shouldContain "umlActivityPartition:A.Company#own\""
+            out shouldContain "umlActivityPartitionHeader:A.Sales\""
+            out shouldContain ">Company<"
+        }
     })

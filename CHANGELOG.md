@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 63: sub-partitions of activity partitions (UML-0090)
+
+- New in the model: `UmlActivityPartition.superPartitionId` (at most two sub-levels, 32 partitions over all levels); DSL: `partition { }` blocks can be nested; validation `KUML-UML-E051` reports unknown, foreign, cyclic and too deep super partitions, `KUML-UML-W026` counts the nodes of sub-partitions.
+- XMI export and import of `subpartition` (import at most 16 levels).
+- SVG, LaTeX and Kuiver draw a super partition as a band over the columns of its sub-partitions; its own nodes stand in a first column without a title.
+- The script renderer writes nested `partition` blocks; UML to BPMN maps sub-partitions to flat lanes with path names (`Company / Sales`) and notes it.
+- Upgrade note: no migration needed; model JSON is only extended. Older versions cannot read JSON that contains `superPartitionId`.
+- Limits: no partition `edge`, `represents`, `isDimension` or `isExternal`; BPMN lanes are flat; the `(B, C)` line names sub-partitions without their path.
+
 ### UML conformance wave 62: activity frame encloses structured, expansion and interruptible frames (UML-0090)
 
 - Fixed: in diagrams whose nodes name their activity as owner (as the DSL does), the activity frame ignored the frames of structured nodes, expansion regions and interruptible regions, so they could stick out over its sides and into its header. The frame now keeps at least 14 px around them (48 px on a side with parameter nodes) and keeps them below the header (SVG, PNG, LaTeX, Kuiver).

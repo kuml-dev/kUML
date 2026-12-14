@@ -189,4 +189,60 @@ class UmlActivityScriptRendererPartitionTest :
             script shouldNotContain "UML-0092"
             script shouldNotContain "partition("
         }
+        // ── UML-0090: sub-partitions ────────────────────────────────────────────────────────
+
+        fun nestedActivity(vararg partitions: Triple<String, String, String?>) =
+            UmlActivity(
+                id = "act",
+                name = "Act",
+                partitions = partitions.map { UmlActivityPartition(id = it.first, name = it.second, superPartitionId = it.third) },
+            )
+
+        test("sub-partitions are written as nested blocks, own nodes first, and evaluate back") {
+            val model =
+                UmlActivityModel(
+                    name = "P",
+                    nodes = listOf(action("a", partitions = listOf("s")), action("b", partitions = listOf("c"))),
+                    edges = listOf(UmlActivityEdge(id = "e", sourceId = "a", targetId = "b")),
+                    activities =
+                        listOf(
+                            nestedActivity(Triple("c", "Company", null), Triple("t", "Ship", null), Triple("s", "Sales", "c")),
+                        ),
+                )
+            val script = UmlActivityScriptRenderer.render(model)
+            val company = script.indexOf("partition(name = \"Company\") {")
+            val own = script.indexOf("action(name = \"b\")")
+            val sales = script.indexOf("partition(name = \"Sales\") {")
+            val ship = script.indexOf("partition(name = \"Ship\") {")
+            (company in 0 until own && own < sales && sales < ship) shouldBe true
+            script shouldNotContain "UML-0090"
+            val diagram = evaluate(script)
+            diagram.membership() shouldBe mapOf("a" to listOf("Sales"), "b" to listOf("Company"))
+            val partitions =
+                diagram.elements
+                    .filterIsInstance<UmlActivity>()
+                    .single()
+                    .partitions
+            val byName = partitions.associateBy { it.name }
+            byName.getValue("Sales").superPartitionId shouldBe byName.getValue("Company").id
+        }
+
+        test("an invalid hierarchy is written flat with a comment that cannot be left") {
+            val model =
+                UmlActivityModel(
+                    name = "P",
+                    nodes = listOf(action("a", partitions = listOf("p"))),
+                    edges = emptyList(),
+                    activities = listOf(nestedActivity(Triple("p", "bad\n\"name\"", "p"))),
+                )
+            val script = UmlActivityScriptRenderer.render(model)
+            script shouldContain "// UML-0090: sub-partition 'bad \"name\"' not nested (invalid hierarchy)"
+            val partitions =
+                evaluate(script)
+                    .elements
+                    .filterIsInstance<UmlActivity>()
+                    .single()
+                    .partitions
+            partitions.single().superPartitionId shouldBe null
+        }
     })

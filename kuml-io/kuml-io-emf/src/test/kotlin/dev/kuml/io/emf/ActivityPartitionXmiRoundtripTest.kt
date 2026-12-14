@@ -14,6 +14,7 @@ import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlActivityPartition
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlTypeRef
+import dev.kuml.uml.constraint.ActivityParameterChecks
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -223,7 +224,7 @@ class ActivityPartitionXmiRoundtripTest :
                 )
             val back = (XmiImporter().import(file).root as KumlDiagram).elements
             val activity = back.filterIsInstance<UmlActivity>().single()
-            activity.partitions.map { it.name } shouldBe listOf("Lane")
+            activity.partitions.map { it.name } shouldBe listOf("Lane", "Sub")
             val nodes = back.filterIsInstance<UmlActivityNode>().associateBy { it.name }
             nodes.keys shouldBe setOf("one", "two", "struct") // a plain structured node is imported since wave 54 (UML-0090)
             nodes.getValue("struct").partitionIds.size shouldBe 1
@@ -283,5 +284,97 @@ class ActivityPartitionXmiRoundtripTest :
             weightOf("""<weight xsi:type="uml:LiteralUnlimitedNatural" value="-1"/>""") shouldBe "*"
             weightOf("""<weight xsi:type="uml:LiteralString" value="lots"/>""") shouldBe null
             weightOf("""<weight xsi:type="uml:LiteralUnlimitedNatural" value="9"/>""") shouldBe "9"
+        }
+        // ── UML-0090: sub-partitions ────────────────────────────────────────────────────────
+
+        test("three levels and a node in the super partition survive the round trip") {
+            val partitions =
+                listOf(
+                    partition("A", "Company"),
+                    UmlActivityPartition(id = "A.Sales", name = "Sales", superPartitionId = "A.Company"),
+                    UmlActivityPartition(id = "A.Inside", name = "Inside", superPartitionId = "A.Sales"),
+                    partition("A", "Ship"),
+                )
+            val file =
+                export(
+                    listOf(
+                        UmlActivity(id = "A", name = "A", partitions = partitions),
+                        node("top", listOf("A.Company")),
+                        node("low", listOf("A.Inside")),
+                    ),
+                )
+            file.readText() shouldContain "<subpartition"
+            val back = (XmiImporter().import(file).root as KumlDiagram).elements
+            val result = back.filterIsInstance<UmlActivity>().single().partitions
+            result.map { it.name } shouldBe listOf("Company", "Sales", "Inside", "Ship")
+            val byName = result.associateBy { it.name }
+            byName.getValue("Company").superPartitionId shouldBe null
+            byName.getValue("Sales").superPartitionId shouldBe byName.getValue("Company").id
+            byName.getValue("Inside").superPartitionId shouldBe byName.getValue("Sales").id
+            byName.getValue("Ship").superPartitionId shouldBe null
+            val nodes = back.filterIsInstance<UmlActivityNode>().associateBy { it.name }
+            nodes.getValue("top").partitionIds shouldBe listOf(byName.getValue("Company").id)
+            nodes.getValue("low").partitionIds shouldBe listOf(byName.getValue("Inside").id)
+        }
+
+        test("an unusable super partition is exported at the top level with a warning") {
+            val exporter = XmiExporter()
+            val file =
+                export(
+                    listOf(
+                        UmlActivity(
+                            id = "A",
+                            name = "A",
+                            partitions = listOf(UmlActivityPartition(id = "A.P", name = "P", superPartitionId = "A.P")),
+                        ),
+                    ),
+                    exporter,
+                )
+            exporter.warnings.any { it.contains("unusable super partition") } shouldBe true
+            (XmiImporter().import(file).root as KumlDiagram)
+                .elements
+                .filterIsInstance<UmlActivity>()
+                .single()
+                .partitions
+                .single()
+                .superPartitionId shouldBe null
+        }
+
+        fun chain(levels: Int): String {
+            var xml = ""
+            for (i in levels downTo 1) {
+                val tag = if (i == 1) "ownedGroup" else "subpartition"
+                xml = """<$tag xmi:type="uml:ActivityPartition" xmi:id="c$i" name="C$i">$xml</$tag>"""
+            }
+            return xml
+        }
+
+        fun importedChain(levels: Int): List<KumlElement> =
+            (XmiImporter().import(foreign(chain(levels), partitionRefs = "c1")).root as KumlDiagram).elements
+
+        test("a foreign hierarchy of four levels keeps the hierarchy and is reported by validation") {
+            val back = importedChain(4)
+            val partitions = back.filterIsInstance<UmlActivity>().single().partitions
+            partitions.map { it.name } shouldBe listOf("C1", "C2", "C3", "C4")
+            partitions.drop(1).map { it.superPartitionId } shouldBe partitions.dropLast(1).map { it.id }
+            ActivityParameterChecks
+                .check(back)
+                .filter { it.code == "KUML-UML-E051" }
+                .map { it.subjectId } shouldBe listOf(partitions.last().id)
+        }
+
+        test("a very deep foreign hierarchy is cut without a stack overflow") {
+            val partitions = importedChain(60).filterIsInstance<UmlActivity>().single().partitions
+            partitions.size shouldBe 17
+        }
+
+        test("foreign sub-partitions count against the cap") {
+            val subs = (1..50).joinToString("") { """<subpartition xmi:type="uml:ActivityPartition" xmi:id="s$it" name="S$it"/>""" }
+            val xml = """<ownedGroup xmi:type="uml:ActivityPartition" xmi:id="g" name="G">$subs</ownedGroup>"""
+            val back = (XmiImporter().import(foreign(xml, partitionRefs = "g")).root as KumlDiagram).elements
+            back
+                .filterIsInstance<UmlActivity>()
+                .single()
+                .partitions.size shouldBe UmlActivity.MAX_PARTITIONS
         }
     })

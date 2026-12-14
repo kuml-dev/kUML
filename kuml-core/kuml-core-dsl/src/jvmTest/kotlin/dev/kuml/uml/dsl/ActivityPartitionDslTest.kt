@@ -52,10 +52,50 @@ class ActivityPartitionDslTest :
             ActivityParameterChecks.check(d.elements).shouldBeEmpty()
         }
 
-        test("nested partition throws, and the scope stays usable") {
+        test("nested partitions: IDs, order, innermost membership and the outer partition after the block") {
+            lateinit var inside: UmlActivityNode
+            lateinit var own: UmlActivityNode
+            lateinit var after: UmlActivityNode
+            lateinit var outside: UmlActivityNode
+            val d =
+                activityDiagram(name = "X") {
+                    activity(name = "Order") {
+                        partition(name = "Company") {
+                            partition(name = "Sales") {
+                                partition(name = "Inside") { inside = action("a") }
+                                own = action("b")
+                            }
+                            partition(name = "Sales") { action("c") }
+                            after = action("d")
+                        }
+                        outside = action("e")
+                    }
+                }
+            val partitions =
+                d.elements
+                    .filterIsInstance<UmlActivity>()
+                    .single()
+                    .partitions
+            partitions.take(3).map { it.id } shouldBe listOf("Order.Company", "Order.Company.Sales", "Order.Company.Sales.Inside")
+            partitions.map { it.name } shouldBe listOf("Company", "Sales", "Inside", "Sales")
+            partitions.map { it.id }.toSet().size shouldBe 4
+            partitions.map { it.superPartitionId } shouldBe
+                listOf(null, "Order.Company", "Order.Company.Sales", "Order.Company")
+            inside.partitionIds shouldBe listOf("Order.Company.Sales.Inside")
+            own.partitionIds shouldBe listOf("Order.Company.Sales")
+            after.partitionIds shouldBe listOf("Order.Company")
+            outside.partitionIds shouldBe emptyList()
+            ActivityParameterChecks.check(d.elements).filter { it.isError }.shouldBeEmpty()
+        }
+
+        test("the partition cap counts all levels") {
             shouldThrow<IllegalStateException> {
                 activityDiagram(name = "X") {
-                    activity(name = "A") { partition(name = "P") { partition(name = "Q") { action("x") } } }
+                    activity(name = "A") {
+                        partition(name = "P") {
+                            repeat(UmlActivity.MAX_PARTITIONS) { partition(name = "Q$it") { action("x$it") } }
+                        }
+                    }
                 }
             }
         }

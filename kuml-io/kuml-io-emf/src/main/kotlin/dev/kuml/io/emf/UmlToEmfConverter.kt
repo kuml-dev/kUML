@@ -1079,13 +1079,25 @@ public class UmlToEmfConverter {
         ) {
             warn("${activity.partitions.size - limit} activity partition(s) beyond the limit of $limit were left out")
         }
-        val emfPartitions = mutableMapOf<String, org.eclipse.uml2.uml.ActivityPartition>()
+        val seen = HashSet<String>()
         for (partition in activity.partitions.take(limit)) {
-            if (partition.id in emfPartitions) {
-                warn("Activity partition '${partition.id.take(MAX_WARN_ID)}' repeats an id and was left out")
-                continue
+            if (!seen.add(partition.id)) warn("Activity partition '${partition.id.take(MAX_WARN_ID)}' repeats an id and was left out")
+        }
+        val emfPartitions = mutableMapOf<String, org.eclipse.uml2.uml.ActivityPartition>()
+        // UML-0090: preorder, so the super partition exists before its sub-partitions.
+        val tree =
+            dev.kuml.uml.ActivityPartitionTree
+                .of(activity.partitions)
+        for (partition in tree.preorder) {
+            if (partition.id in tree.defects) {
+                warn(
+                    "Activity partition '${partition.id.take(MAX_WARN_ID)}' has an unusable super partition and was " +
+                        "exported at the top level",
+                )
             }
-            val emfPartition = emfActivity.createPartition(partition.name.take(dev.kuml.uml.UmlActivityPartition.MAX_NAME_CHARS))
+            val name = partition.name.take(dev.kuml.uml.UmlActivityPartition.MAX_NAME_CHARS)
+            val parent = tree.parentOf(partition.id)?.let { emfPartitions.getValue(it) }
+            val emfPartition = parent?.createSubpartition(name) ?: emfActivity.createPartition(name)
             exportedIds[emfPartition] = partition.id
             emfPartitions[partition.id] = emfPartition
         }

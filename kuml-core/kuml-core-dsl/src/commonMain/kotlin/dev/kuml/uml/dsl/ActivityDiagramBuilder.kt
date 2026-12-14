@@ -423,28 +423,34 @@ public class ActivityScope internal constructor(
     private val currentParents = ArrayList<String>()
 
     /**
-     * Declares an activity partition (swimlane) named [name] (UML-0082); every node created in [block] is a member. The
-     * ID is `"<activityId>.<name>"`, disambiguated for equal names. Partitions are data in the activity; SVG, LaTeX and
-     * Kuiver draw them as swimlanes (UML-0091).
+     * Declares an activity partition (swimlane) named [name] (UML-0082); every node created in [block] is a member of it.
+     * The ID is `"<activityId>.<name>"`, disambiguated for equal names. A `partition` inside a `partition` is a
+     * sub-partition (UML-0090) with the ID `"<superPartitionId>.<name>"`; a node is a member of the innermost one. At most
+     * [dev.kuml.uml.UmlActivityPartition.MAX_PARTITION_DEPTH] sub-levels are valid, deeper ones are reported by
+     * validation (`KUML-UML-E051`). Partitions are data in the activity; SVG, LaTeX and Kuiver draw them as swimlanes
+     * (UML-0091).
      *
-     * @throws IllegalStateException if called inside another `partition` block (sub-partitions stay open, UML-0090) or if the
-     *   activity already has [UmlActivity.MAX_PARTITIONS] partitions.
+     * @throws IllegalStateException if the activity already has [UmlActivity.MAX_PARTITIONS] partitions (all levels).
      */
     public fun partition(
         name: String,
         block: ActivityScope.() -> Unit,
     ) {
-        check(currentPartition == null) { "nested partitions are not supported (UML-0090, sub-partitions remain open)" }
         check(partitions.size < UmlActivity.MAX_PARTITIONS) {
             "too many partitions: at most ${UmlActivity.MAX_PARTITIONS} per activity"
         }
-        val id = UmlIds.disambiguate(candidate = "$activityId.$name", taken = partitions.mapTo(HashSet()) { it.id })
-        partitions += UmlActivityPartition(id = id, name = name)
+        val parent = currentPartition
+        val id =
+            UmlIds.disambiguate(
+                candidate = if (parent == null) "$activityId.$name" else "$parent.$name",
+                taken = partitions.mapTo(HashSet()) { it.id },
+            )
+        partitions += UmlActivityPartition(id = id, name = name, superPartitionId = parent)
         currentPartition = id
         try {
             block()
         } finally {
-            currentPartition = null
+            currentPartition = parent
         }
     }
 

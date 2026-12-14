@@ -211,7 +211,9 @@ public object KumlCompletionItems {
                 name = "partition",
                 insertText = "partition(\"\") { }",
                 tail = "(name) { nodes }",
-                description = "UML activity partition (swimlane) inside activity { }; edge(..., weight = n) sets the edge weight",
+                description =
+                    "UML activity partition (swimlane) inside activity { }, may be nested (two sub-levels); " +
+                        "edge(..., weight = n) sets the edge weight",
                 group = Group.UML,
             ),
             Item(

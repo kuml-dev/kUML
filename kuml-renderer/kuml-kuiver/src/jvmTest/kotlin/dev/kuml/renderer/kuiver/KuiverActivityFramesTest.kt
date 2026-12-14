@@ -367,7 +367,7 @@ class KuiverActivityFramesTest {
         KuiverActivityFrames.laneIndex(listOf(bad)).size shouldBe 0
         KuiverActivityFrames.laneIndex(listOf(lanePlan(lane(id = "x"), lane(id = "x", x = 99f)))).size shouldBe 1
         val many = lanePlan(*(1..100).map { lane(id = "p$it") }.toTypedArray())
-        KuiverActivityFrames.laneIndex(listOf(many)).size shouldBe UmlActivity.MAX_PARTITIONS
+        KuiverActivityFrames.laneIndex(listOf(many)).size shouldBe 2 * UmlActivity.MAX_PARTITIONS
     }
 
     @Test
@@ -391,5 +391,22 @@ class KuiverActivityFramesTest {
             )
         fit.plans[0].lanes.size shouldBe 1
         KuiverGraphAdapter.toKuiver(layoutResult = fit.layout, frames = fit.plans).nodes.containsKey("act#lane:act.L") shouldBe true
+    }
+
+    @Test
+    fun `bands of sub-partitions and their columns all become lane nodes`() {
+        val act =
+            UmlActivity(
+                id = "act",
+                name = "A",
+                partitions =
+                    listOf(
+                        dev.kuml.uml.UmlActivityPartition(id = "act.G", name = "G"),
+                        dev.kuml.uml.UmlActivityPartition(id = "act.K", name = "K", superPartitionId = "act.G"),
+                    ),
+            )
+        val plan = lanePlan(lane(id = "act.G"), lane(id = "act.G#own"), lane(id = "act.K", x = 210f))
+        KuiverActivityFrames.laneIndex(listOf(plan.copy(activity = act))).keys.toList() shouldBe
+            listOf("act#lane:act.G", "act#lane:act.G#own", "act#lane:act.K")
     }
 }

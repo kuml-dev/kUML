@@ -20,6 +20,7 @@ import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlActivityPartition
+import dev.kuml.uml.UmlInterruptibleRegion
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
@@ -375,5 +376,148 @@ class UmlActLaneLayoutTest :
                 val pts = listOf(r.source, r.target) + (if (r is EdgeRoute.OrthogonalRounded) r.waypoints else emptyList<Point>())
                 pts.all { it.x.isFinite() && it.y.isFinite() } shouldBe true
             }
+        }
+        // ── UML-0090: sub-partitions ────────────────────────────────────────────────────────
+
+        fun subPart(
+            name: String,
+            parent: String? = null,
+        ) = UmlActivityPartition(id = "A.$name", name = name, superPartitionId = parent?.let { "A.$it" })
+
+        fun nestedDiagram(
+            partitions: List<UmlActivityPartition>,
+            vararg members: Pair<String, String>,
+        ): KumlDiagram {
+            val nodes = members.map { (id, p) -> node(id, "A.$p") }
+            val edges = members.toList().zipWithNext().map { (a, b) -> edge(a.first, b.first) }
+            return diagram(
+                UmlActivity(id = "A", name = "X", partitions = partitions),
+                *nodes.toTypedArray(),
+                *edges.toTypedArray(),
+            )
+        }
+
+        fun bottom(r: Rect) = r.origin.y + r.size.height
+
+        fun rightOf(r: Rect) = r.origin.x + r.size.width
+
+        val company =
+            listOf(subPart("Company"), subPart("Sales", "Company"), subPart("Inside", "Sales"), subPart("Field", "Sales"), subPart("Ship"))
+
+        val companyDiagram = nestedDiagram(company, "a" to "Inside", "b" to "Field", "c" to "Sales", "d" to "Ship")
+
+        test("groups come first, the own column stands first and the columns of a group are adjacent") {
+            val plan = fit(companyDiagram).plans.single()
+            plan.lanes.map { it.id } shouldBe
+                listOf("A.Company", "A.Sales", "A.Sales#own", "A.Inside", "A.Field", "A.Ship")
+            plan.lanes.first { it.id == "A.Sales#own" }.title shouldBe ""
+            val byId = plan.lanes.associateBy { it.id }
+            val columns = listOf("A.Sales#own", "A.Inside", "A.Field", "A.Ship").map { byId.getValue(it).rect }
+            for ((l, r) in columns.zipWithNext()) (kotlin.math.abs(rightOf(l) - r.origin.x) < 0.01f) shouldBe true
+            val sales = byId.getValue("A.Sales").rect
+            for (id in listOf("A.Sales#own", "A.Inside", "A.Field")) inside(byId.getValue(id).rect, sales) shouldBe true
+            inside(sales, byId.getValue("A.Company").rect) shouldBe true
+            for (lane in plan.lanes) inside(lane.rect, plan.frame) shouldBe true
+        }
+
+        test("headers are stacked without gaps: every child starts where the header of its parent ends") {
+            val plan = fit(companyDiagram).plans.single()
+            val byId = plan.lanes.associateBy { it.id }
+
+            fun headerBottom(id: String) = byId.getValue(id).let { it.rect.origin.y + it.headerHeight }
+            (
+                kotlin.math.abs(
+                    byId
+                        .getValue("A.Sales")
+                        .rect.origin.y - headerBottom("A.Company"),
+                ) < 0.01f
+            ) shouldBe true
+            for (id in listOf("A.Sales#own", "A.Inside", "A.Field")) {
+                (
+                    kotlin.math.abs(
+                        byId
+                            .getValue(id)
+                            .rect.origin.y - headerBottom("A.Sales"),
+                    ) < 0.01f
+                ) shouldBe true
+            }
+            // All columns end their header on the same line and share the bottom edge.
+            val columns = listOf("A.Sales#own", "A.Inside", "A.Field", "A.Ship")
+            columns.map { headerBottom(it) }.distinct().size shouldBe 1
+            plan.lanes
+                .map { bottom(it.rect) }
+                .distinct()
+                .size shouldBe 1
+        }
+
+        test("nodes lie in their column below the headers and the frame header stays above") {
+            val f = fit(companyDiagram)
+            val plan = f.plans.single()
+            val byId = plan.lanes.associateBy { it.id }
+            for ((n, l) in listOf("a" to "A.Inside", "b" to "A.Field", "c" to "A.Sales#own", "d" to "A.Ship")) {
+                val b =
+                    f.layout.nodes
+                        .getValue(NodeId(n))
+                        .bounds
+                val lane = byId.getValue(l)
+                inside(b, lane.rect) shouldBe true
+                (b.origin.y >= lane.rect.origin.y + lane.headerHeight - 0.01f) shouldBe true
+            }
+            (plan.lanes.minOf { it.rect.origin.y } >= plan.frame.origin.y + UmlActivityFrameGeometry.HEADER_ONE_LINE - 0.01f) shouldBe
+                true
+            f.layout.groups.isEmpty() shouldBe true
+        }
+
+        test("a super partition with only own nodes is a plain lane with its name") {
+            val plan =
+                fit(
+                    nestedDiagram(listOf(subPart("Sales"), subPart("Inside", "Sales"), subPart("Ship")), "c" to "Sales", "d" to "Ship"),
+                ).plans.single()
+            plan.lanes.map { it.id to it.title } shouldBe listOf("A.Sales" to "Sales", "A.Ship" to "Ship")
+            plan.lanes.map { it.headerHeight }.toSet() shouldHaveSize 1
+        }
+
+        test("an invalid hierarchy is laid out like a flat list") {
+            val cyclic = listOf(subPart("L", "R"), subPart("R", "L"))
+            val flat = listOf(subPart("L"), subPart("R"))
+            val a = fit(nestedDiagram(cyclic, "x" to "L", "y" to "R"))
+            val b = fit(nestedDiagram(flat, "x" to "L", "y" to "R"))
+            a.plans.single().lanes shouldBe b.plans.single().lanes
+            a.layout.nodes shouldBe b.layout.nodes
+        }
+
+        test("a sub-partition whose ID equals that of a region keeps its band") {
+            val d =
+                diagram(
+                    UmlActivity(
+                        id = "A",
+                        name = "X",
+                        partitions =
+                            listOf(
+                                subPart("region"),
+                                UmlActivityPartition(id = "A.region.x", name = "x", superPartitionId = "A.region"),
+                            ),
+                        regions = listOf(UmlInterruptibleRegion(id = "A.region.x", name = "x")),
+                    ),
+                    UmlActivityNode(
+                        id = "n",
+                        name = "n",
+                        kind = UmlActivityNodeKind.ACTION,
+                        partitionIds = listOf("A.region.x"),
+                        regionIds = listOf("A.region.x"),
+                    ),
+                )
+            fit(d)
+                .plans
+                .single()
+                .lanes
+                .map { it.id } shouldBe listOf("A.region", "A.region.x")
+        }
+
+        test("a partition named like an own column does not collide with it") {
+            val partitions =
+                listOf(subPart("G"), subPart("K", "G"), UmlActivityPartition(id = "A.G#own", name = "trap"))
+            val plan = fit(nestedDiagram(partitions, "x" to "G", "y" to "K", "z" to "G#own")).plans.single()
+            plan.lanes.map { it.id } shouldBe listOf("A.G", "A.G#own#", "A.K", "A.G#own")
         }
     })

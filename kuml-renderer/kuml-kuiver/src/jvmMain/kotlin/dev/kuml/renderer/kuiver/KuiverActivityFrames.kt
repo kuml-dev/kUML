@@ -53,6 +53,9 @@ internal object KuiverActivityFrames {
         partitionId: String,
     ): String = activity.id + LANE_SUFFIX + partitionId
 
+    /** Bands per plan: every partition is one band, a super partition may add a column for its own nodes. */
+    private const val MAX_LANE_BANDS: Int = 2 * UmlActivity.MAX_PARTITIONS
+
     /** `true` if [lane] can be drawn: finite position, finite and positive size and header height. */
     internal fun isDrawable(lane: UmlActivityFrameGeometry.LaneBand): Boolean {
         val r = lane.rect
@@ -72,13 +75,13 @@ internal object KuiverActivityFrames {
     )
 
     /**
-     * The drawable swimlanes by synthetic node ID, in plan and declaration order, at most [UmlActivity.MAX_PARTITIONS] per
-     * plan and [UmlActivity.MAX_PER_DIAGRAM] plans (DoS guard); the first lane wins on a duplicate ID.
+     * The drawable swimlanes by synthetic node ID, in plan and declaration order, at most twice [UmlActivity.MAX_PARTITIONS]
+     * (bands and own columns) per plan and [UmlActivity.MAX_PER_DIAGRAM] plans (DoS guard); the first lane wins on a duplicate ID.
      */
     internal fun laneIndex(plans: List<UmlActivityFrameGeometry.Plan>): Map<String, LaneEntry> {
         val result = LinkedHashMap<String, LaneEntry>()
         for (plan in plans.take(UmlActivity.MAX_PER_DIAGRAM)) {
-            for (lane in plan.lanes.take(UmlActivity.MAX_PARTITIONS)) {
+            for (lane in plan.lanes.take(MAX_LANE_BANDS)) {
                 if (isDrawable(
                         lane,
                     )

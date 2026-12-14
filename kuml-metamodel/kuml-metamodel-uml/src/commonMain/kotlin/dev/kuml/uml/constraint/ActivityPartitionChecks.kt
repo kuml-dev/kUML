@@ -2,19 +2,24 @@ package dev.kuml.uml.constraint
 
 import dev.kuml.core.model.KumlElement
 import dev.kuml.uml.ActivityFrames
+import dev.kuml.uml.ActivityPartitionTree
+import dev.kuml.uml.PartitionDefect
 import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlActivityPartition
 
 /**
  * Checks for activity partitions and edge weight (UML-0082). Codes:
  * `KUML-UML-E051` (partition membership invalid: a node names an unknown partition or one of another activity, two
  * partitions share an ID, more than [UmlActivity.MAX_PARTITIONS] partitions in an activity, more than
- * [UmlActivityNode.MAX_PARTITIONS_PER_NODE] or duplicate IDs at a node),
+ * [UmlActivityNode.MAX_PARTITIONS_PER_NODE] or duplicate IDs at a node, or an unusable super partition: unknown, of
+ * another activity, on a cycle, or deeper than [UmlActivityPartition.MAX_PARTITION_DEPTH] levels, see
+ * [ActivityPartitionTree]),
  * `E052` (edge weight is neither `*` nor a positive integer up to [UmlActivityEdge.MAX_WEIGHT]),
- * `W026` (warning: an activity has partitions, but a node is in none, or a partition holds no node; parameter nodes are
- * not reported). Messages name IDs only, shortened; no raw text longer than 20 characters. Iterative, one pass per kind.
+ * `W026` (warning: an activity has partitions, but a node is in none, or a partition holds no node, its sub-partitions
+ * included; parameter nodes are not reported). Messages name IDs only, shortened; no raw text longer than 20 characters. Iterative, one pass per kind.
  */
 object ActivityPartitionChecks {
     const val PARTITION_INVALID: String = "KUML-UML-E051"
@@ -73,6 +78,30 @@ object ActivityPartitionChecks {
                 }
             }
         }
+        val trees = activities.map { it to ActivityPartitionTree.of(it.partitions) }
+        for ((a, tree) in trees) {
+            if (tree.defects.isEmpty()) continue
+            for (p in tree.preorder) {
+                val defect = tree.defects[p.id] ?: continue
+                val subject = "Partition '${p.id.take(MAX_NAME)}' of activity '${a.id.take(MAX_NAME)}'"
+                val parent = p.superPartitionId.orEmpty()
+                val message =
+                    when (defect) {
+                        PartitionDefect.UNKNOWN_PARENT -> {
+                            val other = partitionOwner[parent]
+                            if (other != null && other != a.id) {
+                                "$subject names super partition '${parent.take(MAX_NAME)}' of another activity."
+                            } else {
+                                "$subject names unknown super partition '${parent.take(MAX_NAME)}'."
+                            }
+                        }
+                        PartitionDefect.CYCLE -> "$subject is part of a sub-partition cycle."
+                        PartitionDefect.TOO_DEEP ->
+                            "$subject is nested deeper than ${UmlActivityPartition.MAX_PARTITION_DEPTH} levels."
+                    }
+                err(p.id, message)
+            }
+        }
         val parameterOwners = ActivityFrames.parameterOwners(activities)
         val legacy = ActivityFrames.mode(flat) == ActivityFrames.Mode.LEGACY
         val singleActivity = if (legacy) activities.firstOrNull()?.id else null
@@ -114,6 +143,17 @@ object ActivityPartitionChecks {
                         message = "Node '${id.take(MAX_NAME)}' is in no partition of activity '${activityId.take(MAX_NAME)}'.",
                         isError = false,
                     )
+            }
+        }
+        // A super partition holds the nodes of its sub-partitions.
+        for ((a, tree) in trees) {
+            for (p in tree.preorder) {
+                if (p.id !in usedPartitions || partitionOwner[p.id] != a.id) continue
+                var parent = tree.parentOf(p.id)
+                while (parent != null) {
+                    usedPartitions += parent
+                    parent = tree.parentOf(parent)
+                }
             }
         }
         for (a in activities) {

@@ -1,11 +1,13 @@
 package dev.kuml.transform.bpmnuml
 
 import dev.kuml.uml.ActivityFrames
+import dev.kuml.uml.ActivityPartitionTree
 import dev.kuml.uml.ParameterDirection
 import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlActivityPartition
 import dev.kuml.uml.UmlExpansionNode
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlParameterNodeRole
@@ -41,10 +43,12 @@ import dev.kuml.uml.multiplicityLabel
  *
  * UML-0092: the partitions of an activity are written as `partition(name = "…") { … }` blocks around their nodes and
  * the edge weight as `weight = n` / `weightAll = true`. The DSL gives a node at most one partition, so a node in several
- * partitions stays in the first one and the others are named in a comment; blocks are not nested and at most
- * [UmlActivity.MAX_PARTITIONS] are written. Because nodes are grouped by partition, their declaration order (and so the
- * disambiguation suffixes of equal names) may differ from the source model. A membership the script cannot express
- * (frame-less node, unknown partition or one of another activity) and an invalid weight become comments.
+ * partitions stays in the first one and the others are named in a comment. Sub-partitions (UML-0090) are written as nested
+ * blocks (a super partition first writes its own nodes); a partition with an unusable super partition is written at the
+ * top level with a comment. At most [UmlActivity.MAX_PARTITIONS] blocks are written. Because nodes are grouped by
+ * partition, their declaration order (and so the disambiguation suffixes of equal names) may differ from the source model.
+ * A membership the script cannot express (frame-less node, unknown partition or one of another activity) and an invalid
+ * weight become comments.
  * For old models, `"uml.partition"` node metadata is still emitted as a comment.
  */
 internal object UmlActivityScriptRenderer {
@@ -352,7 +356,8 @@ internal object UmlActivityScriptRenderer {
             activity: UmlActivity,
             inner: String,
         ) {
-            val partitions = activity.partitions.distinctBy { it.id }.take(UmlActivity.MAX_PARTITIONS)
+            val tree = ActivityPartitionTree.of(activity.partitions)
+            val partitions = tree.preorder
             val nameById = partitions.associate { it.id to it.name }
             val owned = plan.ownedNodes[activity.id].orEmpty().filter { it.id !in inBlock }
             val byPrimary = owned.groupBy { node -> node.partitionIds.firstOrNull { it in nameById } }
@@ -377,10 +382,25 @@ internal object UmlActivityScriptRenderer {
                 writeNode(node = node, indent = indent)
             }
 
+            // Recursion is bounded: the tree nests at most MAX_PARTITION_DEPTH levels.
+            fun writePartition(
+                partition: UmlActivityPartition,
+                indent: String,
+            ) {
+                if (partition.id in tree.defects) {
+                    body.appendLine(
+                        "$indent// UML-0090: sub-partition '${commentText(partition.name.take(OMITTED_NAME_CHARS))}' " +
+                            "not nested (invalid hierarchy)",
+                    )
+                }
+                body.appendLine("""${indent}partition(name = "${escapeString(partition.name)}") {""")
+                for (node in byPrimary[partition.id].orEmpty()) writeMember(node = node, primary = partition.id, indent = "$indent    ")
+                for (child in tree.childrenOf(partition.id)) writePartition(partition = child, indent = "$indent    ")
+                body.appendLine("$indent}")
+            }
+
             for (partition in partitions) {
-                body.appendLine("""${inner}partition(name = "${escapeString(partition.name)}") {""")
-                for (node in byPrimary[partition.id].orEmpty()) writeMember(node = node, primary = partition.id, indent = "$inner    ")
-                body.appendLine("$inner}")
+                if (tree.parentOf(partition.id) == null) writePartition(partition = partition, indent = inner)
             }
             if (activity.partitions.size > partitions.size) {
                 body.appendLine(
