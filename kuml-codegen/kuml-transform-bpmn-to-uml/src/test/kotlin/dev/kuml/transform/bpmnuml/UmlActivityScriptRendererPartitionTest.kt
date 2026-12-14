@@ -245,4 +245,39 @@ class UmlActivityScriptRendererPartitionTest :
                     .partitions
             partitions.single().superPartitionId shouldBe null
         }
+
+        test("UML-0090: flags are written as arguments, represents and edges as a safe comment") {
+            val edges = (1..10).map { "e$it" }
+            val partition =
+                UmlActivityPartition(
+                    id = "p1",
+                    name = "Sales",
+                    isDimension = true,
+                    isExternal = true,
+                    representsId = "C\nprintln(1)",
+                    edgeIds = edges,
+                )
+            val model =
+                UmlActivityModel(
+                    name = "P",
+                    nodes = listOf(action("a", partitions = listOf("p1"))),
+                    edges = emptyList(),
+                    activities = listOf(UmlActivity(id = "act", name = "Act", partitions = listOf(partition))),
+                )
+            val script = UmlActivityScriptRenderer.render(model)
+            script shouldContain "partition(name = \"Sales\", isDimension = true, isExternal = true) {"
+            script shouldContain
+                "// UML-0090: represents C println(1) / edges e1, e2, e3, e4, e5, e6, e7, e8 (+2) not expressed"
+            script shouldContain "// UML-0090: partition represents/edge are not expressed by the script"
+            val back =
+                evaluate(script)
+                    .elements
+                    .filterIsInstance<UmlActivity>()
+                    .single()
+                    .partitions
+                    .single()
+            back.isDimension shouldBe true
+            back.isExternal shouldBe true
+            back.representsId shouldBe null
+        }
     })

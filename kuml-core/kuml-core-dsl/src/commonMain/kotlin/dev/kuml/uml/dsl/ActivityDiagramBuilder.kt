@@ -6,6 +6,7 @@ import dev.kuml.core.model.ActivityDiagramConfig
 import dev.kuml.core.model.ActivityOrientation
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
+import dev.kuml.core.model.KumlElement
 import dev.kuml.core.model.layout.LayoutSpecCollector
 import dev.kuml.profile.KumlProfile
 import dev.kuml.uml.ParameterDirection
@@ -320,6 +321,36 @@ public class ActivityDiagramBuilder(
         elements[index] = activity.copy(regions = updated)
     }
 
+    /**
+     * Adds [edge] to [partition] (UML `ActivityPartition.edge`, UML-0090). Both ends of the edge should be nodes of the
+     * partition's activity; validation reports violations (`KUML-UML-E051`). Idempotent: a repeated call with the same
+     * pair changes nothing. The partition is looked up by its ID, so the handle returned by [ActivityScope.partition] works.
+     *
+     * @throws IllegalArgumentException if [partition] belongs to no activity of this diagram, [edge] is not an edge of
+     *   this diagram, or the partition already has [UmlActivityPartition.MAX_EDGES_PER_PARTITION] edges.
+     */
+    public fun inPartition(
+        partition: UmlActivityPartition,
+        edge: UmlActivityEdge,
+    ) {
+        require(elements.any { it === edge || (it is UmlActivityEdge && it.id == edge.id) }) { "unknown edge: ${edge.id.take(80)}" }
+        val index = elements.indexOfFirst { it is UmlActivity && it.partitions.any { p -> p.id == partition.id } }
+        require(index >= 0) { "unknown partition: ${partition.id.take(80)}" }
+        val activity = elements[index] as UmlActivity
+        val updated =
+            activity.partitions.map { p ->
+                if (p.id != partition.id || edge.id in p.edgeIds) {
+                    p
+                } else {
+                    require(p.edgeIds.size < UmlActivityPartition.MAX_EDGES_PER_PARTITION) {
+                        "too many partition edges: at most ${UmlActivityPartition.MAX_EDGES_PER_PARTITION} per partition"
+                    }
+                    p.copy(edgeIds = p.edgeIds + edge.id)
+                }
+            }
+        elements[index] = activity.copy(partitions = updated)
+    }
+
     override fun addAppliedProfile(profile: KumlProfile) {
         appliedProfilesList += profile
     }
@@ -430,12 +461,21 @@ public class ActivityScope internal constructor(
      * validation (`KUML-UML-E051`). Partitions are data in the activity; SVG, LaTeX and Kuiver draw them as swimlanes
      * (UML-0091).
      *
+     * [isDimension] (UML `isDimension`) marks a top-level partition that groups its sub-partitions, [isExternal] one that
+     * stands for something outside the classifier; SVG and LaTeX draw both. [represents] names the model element the
+     * partition stands for. Only its ID is stored; an element that is not part of the diagram is reported by validation
+     * (`KUML-UML-W030`). Add edges with [ActivityDiagramBuilder.inPartition].
+     *
+     * @return the partition, to pass to [ActivityDiagramBuilder.inPartition] (a snapshot without edge IDs).
      * @throws IllegalStateException if the activity already has [UmlActivity.MAX_PARTITIONS] partitions (all levels).
      */
     public fun partition(
         name: String,
+        isDimension: Boolean = false,
+        isExternal: Boolean = false,
+        represents: KumlElement? = null,
         block: ActivityScope.() -> Unit,
-    ) {
+    ): UmlActivityPartition {
         check(partitions.size < UmlActivity.MAX_PARTITIONS) {
             "too many partitions: at most ${UmlActivity.MAX_PARTITIONS} per activity"
         }
@@ -445,13 +485,23 @@ public class ActivityScope internal constructor(
                 candidate = if (parent == null) "$activityId.$name" else "$parent.$name",
                 taken = partitions.mapTo(HashSet()) { it.id },
             )
-        partitions += UmlActivityPartition(id = id, name = name, superPartitionId = parent)
+        val partition =
+            UmlActivityPartition(
+                id = id,
+                name = name,
+                superPartitionId = parent,
+                isDimension = isDimension,
+                isExternal = isExternal,
+                representsId = represents?.id,
+            )
+        partitions += partition
         currentPartition = id
         try {
             block()
         } finally {
             currentPartition = parent
         }
+        return partition
     }
 
     /**

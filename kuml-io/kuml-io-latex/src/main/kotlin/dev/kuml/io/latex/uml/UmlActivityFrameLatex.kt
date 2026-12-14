@@ -90,7 +90,8 @@ internal object UmlActivityFrameLatex {
     /**
      * UML-0091: the swimlanes of the activity partitions, under the nodes and over the frame: an outline, a light header
      * band and the lane name centred in the header, wrapped to the lane width (never shortened). The name is escaped like
-     * every user text. Writes nothing for a plan without lanes.
+     * every user text. Writes nothing for a plan without lanes. UML-0090: an external partition has `«external»` above
+     * its name, the name of a dimension is italic, and a dimension with sub-partitions has no outline.
      */
     fun appendLanes(
         plan: UmlActivityFrameGeometry.Plan,
@@ -106,12 +107,25 @@ internal object UmlActivityFrameLatex {
                 "$i\\fill[black!6] (${fmtCoord(x0)}pt, ${fmtCoord(-y0)}pt) rectangle " +
                     "(${fmtCoord(x0 + r.size.width)}pt, ${fmtCoord(-(y0 + lane.headerHeight))}pt);",
             )
-            out.appendLine(
-                "$i\\draw[line width=0.4pt] (${fmtCoord(x0)}pt, ${fmtCoord(-y0)}pt) rectangle " +
-                    "(${fmtCoord(x0 + r.size.width)}pt, ${fmtCoord(-(y0 + r.size.height))}pt);",
-            )
-            val lines = UmlActivityFrameGeometry.laneTitleLines(title = lane.title, laneWidthPx = r.size.width)
-            val text = lines.joinToString("\\\\") { escapeLatex(stripControl(it)) }
+            if (!(lane.isDimension && lane.hasSubPartitions)) {
+                out.appendLine(
+                    "$i\\draw[line width=0.4pt] (${fmtCoord(x0)}pt, ${fmtCoord(-y0)}pt) rectangle " +
+                        "(${fmtCoord(x0 + r.size.width)}pt, ${fmtCoord(-(y0 + r.size.height))}pt);",
+                )
+            }
+            val names =
+                UmlActivityFrameGeometry.laneTitleLines(title = lane.title, laneWidthPx = r.size.width).map {
+                    val escaped = escapeLatex(stripControl(it))
+                    // Per line: `\textit{}` must not span a `\\`.
+                    if (lane.isDimension) "\\textit{$escaped}" else escaped
+                }
+            val keyword =
+                if (lane.isExternal) {
+                    listOf("{\\normalfont\\sffamily\\small\\itshape\\guillemotleft{}external\\guillemotright{}}")
+                } else {
+                    emptyList()
+                }
+            val text = (keyword + names).joinToString("\\\\")
             out.appendLine(
                 "$i\\node[font=\\sffamily\\small\\bfseries, align=center, inner sep=0pt, text width=${fmtCoord(r.size.width - 16f)}pt, " +
                     "anchor=north] at (${fmtCoord(x0 + r.size.width / 2f)}pt, ${fmtCoord(-(y0 + 6f))}pt) {$text};",

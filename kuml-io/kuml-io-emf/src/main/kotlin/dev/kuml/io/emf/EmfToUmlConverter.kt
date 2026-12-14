@@ -68,6 +68,7 @@ import org.eclipse.uml2.uml.Substitution
 import org.eclipse.uml2.uml.TemplateParameter
 import org.eclipse.uml2.uml.TemplateableElement
 import org.eclipse.uml2.uml.Type
+import org.eclipse.uml2.uml.UMLPackage
 import org.eclipse.uml2.uml.VisibilityKind
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -328,6 +329,7 @@ public class EmfToUmlConverter {
                     } -> DiagramType.OBJECT
                 else -> DiagramType.CLASS
             }
+        dropDanglingRepresents(elements)
         val diagram =
             KumlDiagram(
                 id = emfModel.name ?: "emf-import",
@@ -344,6 +346,55 @@ public class EmfToUmlConverter {
             level = ModelLevel.PIM,
             name = emfModel.name ?: "EMF Import",
         )
+    }
+
+    /** UML-0090: a `represents` that names no imported element (nor attribute, operation or part) is removed. */
+    private fun dropDanglingRepresents(elements: MutableList<KumlElement>) {
+        if (elements.none { e -> e is UmlActivity && e.partitions.any { it.representsId != null } }) return
+        val known = HashSet<String>()
+        val pending = ArrayDeque<KumlElement>(elements)
+        while (pending.isNotEmpty()) {
+            val element = pending.removeLast()
+            known += element.id
+            when (element) {
+                is UmlClass -> {
+                    element.attributes.forEach { known += it.id }
+                    element.operations.forEach { known += it.id }
+                    element.parts.forEach { known += it.id }
+                }
+                is UmlInterface -> {
+                    element.attributes.forEach { known += it.id }
+                    element.operations.forEach { known += it.id }
+                }
+                is UmlDataType -> {
+                    element.attributes.forEach { known += it.id }
+                    element.operations.forEach { known += it.id }
+                }
+                is UmlCollaboration -> element.roles.forEach { known += it.id }
+                is UmlInstanceSpecification -> pending.addAll(element.deployedInstances)
+                else -> {}
+            }
+        }
+        var dropped = 0
+        for (i in elements.indices) {
+            val activity = elements[i] as? UmlActivity ?: continue
+            if (activity.partitions.none { it.representsId != null && it.representsId !in known }) continue
+            elements[i] =
+                activity.copy(
+                    partitions =
+                        activity.partitions.map { p ->
+                            if (p.representsId == null || p.representsId in known) {
+                                p
+                            } else {
+                                dropped++
+                                p.copy(representsId = null)
+                            }
+                        },
+                )
+        }
+        if (dropped > 0) {
+            logger.warn { "$dropped activity partition(s) represent an element that was not imported; left out" }
+        }
     }
 
     // ── Classifier converters ──────────────────────────────────────────────────
@@ -1003,7 +1054,14 @@ public class EmfToUmlConverter {
                 )
         }
         val partitions =
-            importPartitions(emf = emf, activityId = activityId, nodes = nodes, nodeIdByEmf = nodeIdByEmf, freshId = ::freshId)
+            importPartitions(
+                emf = emf,
+                activityId = activityId,
+                nodes = nodes,
+                nodeIdByEmf = nodeIdByEmf,
+                edgeIdByEmf = edgeIdByEmf,
+                freshId = ::freshId,
+            )
         val regions =
             importRegions(
                 emf = emf,
@@ -1030,19 +1088,23 @@ public class EmfToUmlConverter {
      * UML-0082: the partitions of [emf] (at most [UmlActivity.MAX_PARTITIONS]) and, written back into [nodes], the
      * membership of every node that is one of the imported nodes of this activity. The partition owns the membership in
      * XMI (`ActivityPartition.node`). Sub-partitions are read in preorder, at most [MAX_IMPORT_PARTITION_DEPTH] levels
-     * deep (validation reports more than the metamodel allows). `edge`, `represents` and dimension/external flags are not
-     * imported (UML-0090). A member that was not imported (for example a loop node or an expansion node) is dropped.
+     * deep (validation reports more than the metamodel allows). `edge`, `represents` and the dimension/external flags are
+     * read too (UML-0090); neither an edge nor a `represents` reference is ever resolved if it points outside the file.
+     * A member that was not imported (for example a loop node or an expansion node) is dropped.
      */
     private fun importPartitions(
         emf: org.eclipse.uml2.uml.Activity,
         activityId: String,
         nodes: MutableList<UmlActivityNode>,
         nodeIdByEmf: IdentityHashMap<org.eclipse.uml2.uml.ActivityNode, String>,
+        edgeIdByEmf: IdentityHashMap<org.eclipse.uml2.uml.ActivityEdge, String>,
         freshId: (String) -> String,
     ): List<dev.kuml.uml.UmlActivityPartition> {
         val members = HashMap<String, MutableList<String>>()
         var unresolved = 0
-        var unsupported = false
+        var unresolvedEdges = 0
+        var truncatedEdges = false
+        var externalRepresents = 0
         var tooDeep = false
         var tooMany = false
         val result = mutableListOf<dev.kuml.uml.UmlActivityPartition>()
@@ -1068,10 +1130,41 @@ public class EmfToUmlConverter {
             }
             val name = (p.name ?: "Partition").take(dev.kuml.uml.UmlActivityPartition.MAX_NAME_CHARS)
             val id = freshId(explicitXmiId(p) ?: "$activityId.partition.$name")
-            result += dev.kuml.uml.UmlActivityPartition(id = id, name = name, superPartitionId = superId)
-            if (p.edges.isNotEmpty() || p.represents != null || p.isDimension || p.isExternal) {
-                unsupported = true
+            // UML-0090: `basicList` and `eGet(..., false)` return proxies as they are; resolving one would load whatever
+            // file or URL the foreign XMI names.
+            val edgeIds = LinkedHashSet<String>()
+
+            @Suppress("UNCHECKED_CAST")
+            val rawEdges = (p.edges as org.eclipse.emf.ecore.util.InternalEList<org.eclipse.uml2.uml.ActivityEdge>).basicList()
+            for (edge in rawEdges) {
+                val edgeId = if (edge.eIsProxy()) null else edgeIdByEmf[edge]
+                if (edgeId == null) {
+                    unresolvedEdges++
+                } else if (edgeIds.size < dev.kuml.uml.UmlActivityPartition.MAX_EDGES_PER_PARTITION) {
+                    edgeIds += edgeId
+                } else if (edgeId !in edgeIds) {
+                    truncatedEdges = true
+                }
             }
+            val represented = p.eGet(UMLPackage.Literals.ACTIVITY_PARTITION__REPRESENTS, false) as? EObject
+            var representsId: String? = null
+            if (represented != null) {
+                if (represented.eIsProxy()) {
+                    externalRepresents++
+                } else {
+                    representsId = representedIdOf(element = represented, nodeIdByEmf = nodeIdByEmf)
+                }
+            }
+            result +=
+                dev.kuml.uml.UmlActivityPartition(
+                    id = id,
+                    name = name,
+                    superPartitionId = superId,
+                    isDimension = p.isDimension,
+                    isExternal = p.isExternal,
+                    representsId = representsId,
+                    edgeIds = edgeIds.toList(),
+                )
             val children = p.subpartitions.filterNot { it.eIsProxy() }
             if (depth >= MAX_IMPORT_PARTITION_DEPTH) {
                 if (children.isNotEmpty()) tooDeep = true
@@ -1087,11 +1180,21 @@ public class EmfToUmlConverter {
                 }
             }
         }
-        if (unsupported) {
+        if (unresolvedEdges > 0) {
             logger.warn {
-                "Activity '${activityId.take(
-                    MAX_LOG_ID,
-                )}' has partition features that are not imported (edges, represents, dimension; UML-0090)"
+                "$unresolvedEdges partition edge(s) of activity '${activityId.take(MAX_LOG_ID)}' are not imported edges and were dropped"
+            }
+        }
+        if (truncatedEdges) {
+            logger.warn {
+                "Partitions of activity '${activityId.take(MAX_LOG_ID)}' have more than " +
+                    "${dev.kuml.uml.UmlActivityPartition.MAX_EDGES_PER_PARTITION} edges; the rest were skipped"
+            }
+        }
+        if (externalRepresents > 0) {
+            logger.warn {
+                "$externalRepresents partition(s) of activity '${activityId.take(MAX_LOG_ID)}' represent an element outside " +
+                    "the file; left out"
             }
         }
         if (unresolved > 0) {
@@ -1426,6 +1529,22 @@ public class EmfToUmlConverter {
                         ?: condition.specification?.stringValue()
                 },
         )
+
+    /** The kUML id of the element a partition `represents` (UML-0090), as the importer assigns it; `null` if it has none. */
+    private fun representedIdOf(
+        element: EObject,
+        nodeIdByEmf: IdentityHashMap<org.eclipse.uml2.uml.ActivityNode, String>,
+    ): String? =
+        when {
+            element is InstanceSpecification -> instanceIdByEmf[element]
+            element is Property && element in partProperties -> partIdOf(element)
+            element is Property && element.owner is org.eclipse.uml2.uml.Collaboration -> roleIdOf(element)
+            element is Property -> featureIdOf(element)
+            element is org.eclipse.uml2.uml.Operation -> featureIdOf(element)
+            ImportIds.isIdentified(element) -> idOf(element)
+            element is org.eclipse.uml2.uml.ActivityNode -> nodeIdByEmf[element] ?: explicitXmiId(element)
+            else -> explicitXmiId(element)
+        }
 
     private fun featureIdOf(feature: NamedElement): String = "${ownerIdOf(feature.owner)}.${feature.name ?: "?"}"
 

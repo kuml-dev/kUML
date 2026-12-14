@@ -4,6 +4,7 @@ import dev.kuml.core.dsl.activityDiagram
 import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
+import dev.kuml.uml.UmlActivityPartition
 import dev.kuml.uml.constraint.ActivityParameterChecks
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -148,6 +149,73 @@ class ActivityPartitionDslTest :
                 activityDiagram(name = "W") {
                     val a = action("a")
                     edge(from = a, to = a, weight = 2, weightAll = true)
+                }
+            }
+        }
+
+        test("partition returns the partition with its properties, inPartition adds an edge once") {
+            lateinit var lane: UmlActivityPartition
+            lateinit var a: UmlActivityNode
+            lateinit var b: UmlActivityNode
+            val d =
+                activityDiagram(name = "Lanes") {
+                    val order = action("order")
+                    activity(name = "A") {
+                        lane =
+                            partition(name = "P", isDimension = true, isExternal = true, represents = order) {
+                                a = action("x")
+                                b = action("y")
+                            }
+                    }
+                    val e = edge(from = a, to = b)
+                    inPartition(partition = lane, edge = e)
+                    inPartition(partition = lane, edge = e)
+                }
+            val partition =
+                d.elements
+                    .filterIsInstance<UmlActivity>()
+                    .single()
+                    .partitions
+                    .single()
+            partition.isDimension shouldBe true
+            partition.isExternal shouldBe true
+            partition.representsId shouldBe
+                d.elements
+                    .filterIsInstance<UmlActivityNode>()
+                    .first { it.name == "order" }
+                    .id
+            partition.edgeIds shouldBe
+                listOf(
+                    d.elements
+                        .filterIsInstance<UmlActivityEdge>()
+                        .single()
+                        .id,
+                )
+            lane.edgeIds shouldBe emptyList()
+        }
+
+        test("inPartition refuses an unknown edge, an unknown partition and more than the cap") {
+            shouldThrow<IllegalArgumentException> {
+                activityDiagram(name = "d") {
+                    lateinit var lane: UmlActivityPartition
+                    activity(name = "A") { lane = partition(name = "P") {} }
+                    inPartition(partition = lane, edge = UmlActivityEdge(id = "nope", sourceId = "a", targetId = "b"))
+                }
+            }
+            shouldThrow<IllegalArgumentException> {
+                activityDiagram(name = "d") {
+                    val e = edge(from = action("a"), to = action("b"))
+                    inPartition(partition = UmlActivityPartition(id = "nope", name = "nope"), edge = e)
+                }
+            }
+            shouldThrow<IllegalArgumentException> {
+                activityDiagram(name = "d") {
+                    lateinit var lane: UmlActivityPartition
+                    val a = action("a")
+                    activity(name = "A") { lane = partition(name = "P") {} }
+                    repeat(
+                        UmlActivityPartition.MAX_EDGES_PER_PARTITION + 1,
+                    ) { inPartition(partition = lane, edge = edge(from = a, to = a)) }
                 }
             }
         }

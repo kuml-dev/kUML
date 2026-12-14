@@ -82,7 +82,8 @@ the same `"bpmn.sourceId"` metadata back into the original MIXED gateway.
 What is **not** preserved:
 
 * The nesting of lanes (see <<_lanes_and_partitions>>) and lanes without a mapped node.
-* From UML to BPMN: further partitions of a node, interruptible regions, and the exact ends of flows that cross a
+* From UML to BPMN: further partitions of a node, the partition properties `isDimension`, `isExternal`, `represents` and
+  `edge`, interruptible regions, and the exact ends of flows that cross a
   structured node (see <<_structured_nodes_and_interruptible_regions>>).
 * BPMN `MessageFlow` between pools — no UML Activity equivalent.
 * Boundary events — not supported by the bridge.
@@ -108,6 +109,8 @@ a frame.
 a pool, so a process with lanes always gets a `collaboration` with a pool, also when there is only one frame. The script
 declares nodes that a lane refers to with `var` in the `bpmnModel` block.
 
+* `isDimension`, `isExternal`, `represents` and `edge` of a partition have no lane counterpart. One note per activity
+  names the ones it uses.
 * A node is in the lane of its **first** partition; further ones are noted. Only a partition that is the first one of at
   least one top-level flow node becomes a lane, in the order of the partitions.
 * Limits: 32 partitions per activity and per process, 8 partitions per node, 80 characters per name.

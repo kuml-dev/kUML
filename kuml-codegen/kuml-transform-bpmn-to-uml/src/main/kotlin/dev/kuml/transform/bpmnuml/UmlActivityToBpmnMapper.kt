@@ -49,7 +49,8 @@ import dev.kuml.uml.effectiveParameterRole
  * - Activity partitions → lanes of the participant of the process (only via [mapModel]; a lane needs a collaboration,
  *   so one process with lanes gets one too). A node is in the lane of its first known partition; lanes hold top-level
  *   flow nodes only. Sub-partitions (UML-0090) become flat lanes named by their path (`Company / Sales`), with one note
- *   per process.
+ *   per process. `isDimension`, `isExternal`, `represents` and `edge` of a partition have no lane counterpart; one note
+ *   per activity names the ones it uses (UML-0090).
  * - Interruptible activity regions are not exported.
  *   Everything that is lost by the last three rules is listed in the process metadata `"uml.conversionNotes"`.
  * - [UmlActivityNodeKind.INITIAL] → [BpmnEvent] (START, CATCHING)
@@ -806,6 +807,7 @@ internal object UmlActivityToBpmnMapper {
                 }
             }
             val tree = ActivityPartitionTree.of(frame.partitions)
+            noteLostPartitionProperties(frame = frame, partitions = tree.preorder, notes = notes)
             if (tree.isNested && nestedFrame == null) nestedFrame = frame
             for (partition in tree.preorder) {
                 if (partitions.putIfAbsent(partition.id, partition) == null) {
@@ -905,6 +907,26 @@ internal object UmlActivityToBpmnMapper {
                 }
             }
             LaneSpec(name = name, refs = members.getValue(id))
+        }
+    }
+
+    /** UML-0090: a BPMN lane has a name and members only; one note per activity for the properties that are lost. */
+    private fun noteLostPartitionProperties(
+        frame: UmlActivity,
+        partitions: List<UmlActivityPartition>,
+        notes: Notes,
+    ) {
+        val lost =
+            listOfNotNull(
+                "isExternal".takeIf { partitions.any { it.isExternal } },
+                "isDimension".takeIf { partitions.any { it.isDimension } },
+                "represents".takeIf { partitions.any { it.representsId != null } },
+                "edge".takeIf { partitions.any { it.edgeIds.isNotEmpty() } },
+            )
+        if (lost.isEmpty()) return
+        notes.add {
+            "activity '${clip(text = frame.name.ifBlank { frame.id }, max = MAX_NOTE_NAME_CHARS)}': partition properties " +
+                "not mapped to BPMN (${lost.joinToString()})"
         }
     }
 

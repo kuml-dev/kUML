@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 64: activity partition `isDimension`, `isExternal`, `represents` and `edge` (UML-0090)
+
+- New in the model: `UmlActivityPartition.isDimension`, `isExternal`, `representsId` and `edgeIds` (at most 256); DSL: `partition(name, isDimension, isExternal, represents) { }` now returns the partition, new `inPartition(partition, edge)`; validation `KUML-UML-E051` also reports a dimension below another partition and unusable partition edges, new warning `KUML-UML-W030` for `represents`.
+- XMI export and import of the four properties. References that point outside the imported file are dropped, not followed.
+- SVG and LaTeX draw `«external»`, italic dimension names and no outline around a dimension with sub-partitions.
+- The script renderer writes `isDimension` / `isExternal` and comments `represents` and edges; UML to BPMN notes the properties it cannot map.
+- Upgrade note: no migration needed; model JSON is only extended. Older versions cannot read JSON that contains the new fields. Code that relied on `partition(...)` returning `Unit` still compiles when it is called with a trailing lambda.
+- Limits: `represents` and partition edges are not drawn; Kuiver draws none of the new properties; BPMN has no counterpart; in DSL-written activity diagrams `represents` normally stays unresolved (`KUML-UML-W030`), because they hold no classifiers.
+
 ### UML conformance wave 63: sub-partitions of activity partitions (UML-0090)
 
 - New in the model: `UmlActivityPartition.superPartitionId` (at most two sub-levels, 32 partitions over all levels); DSL: `partition { }` blocks can be nested; validation `KUML-UML-E051` reports unknown, foreign, cyclic and too deep super partitions, `KUML-UML-W026` counts the nodes of sub-partitions.

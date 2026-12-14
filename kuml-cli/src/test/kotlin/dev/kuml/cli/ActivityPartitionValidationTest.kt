@@ -57,4 +57,28 @@ class ActivityPartitionValidationTest :
             codes shouldContain "KUML-UML-E052"
             codes shouldContain "KUML-UML-W026"
         }
+
+        test("UML-0090: E051 for a nested dimension and W030 for an unknown represents reach validation") {
+            val flagged =
+                KumlDiagram(
+                    name = "d",
+                    type = DiagramType.ACTIVITY,
+                    elements =
+                        listOf(
+                            UmlActivity(
+                                id = "A",
+                                name = "A",
+                                partitions =
+                                    listOf(
+                                        UmlActivityPartition(id = "A.T", name = "T", representsId = "nothing"),
+                                        UmlActivityPartition(id = "A.S", name = "S", superPartitionId = "A.T", isDimension = true),
+                                    ),
+                            ),
+                            action("n", listOf("A.S")),
+                        ),
+                )
+            val v = StructuralValidator.validate(flagged)
+            v.single { it.id == "KUML-UML-E051" }.severity shouldBe "error"
+            v.single { it.id == "KUML-UML-W030" }.severity shouldBe "warning"
+        }
     })

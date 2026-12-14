@@ -39,11 +39,14 @@ import dev.kuml.uml.UmlPinDirection
  * ([toRouterKind]); the layout itself is generic. A neutral node kind for the router would remove the dependency (UML-0092).
  */
 internal object UmlActLaneLayout {
-    /** A band to draw: a group or a lane with the height of its header. */
+    /** A band to draw: a group or a lane with the height of its header and the partition properties (UML-0090). */
     class ActLaneBandSpec(
         val id: String,
         val title: String,
         val headerHeight: Float,
+        val isDimension: Boolean = false,
+        val isExternal: Boolean = false,
+        val hasSubPartitions: Boolean = false,
     )
 
     /** A partition with sub-partitions that spans the columns [laneIds]. */
@@ -52,6 +55,8 @@ internal object UmlActLaneLayout {
         val title: String,
         val laneIds: List<String>,
         val depth: Int,
+        val isDimension: Boolean = false,
+        val isExternal: Boolean = false,
     )
 
     /**
@@ -67,6 +72,11 @@ internal object UmlActLaneLayout {
     )
 
     private const val OWN_SUFFIX = "#own"
+
+    /** Extra header height of an external partition, for the `«external»` line. */
+    private const val EXTERNAL_LINE_HEIGHT = 16f
+
+    private fun externalExtra(isExternal: Boolean): Float = if (isExternal) EXTERNAL_LINE_HEIGHT else 0f
 
     /**
      * `true` if the diagram has exactly one top-level activity and every node is owned by it or by nobody. The DSL sets
@@ -186,7 +196,29 @@ internal object UmlActLaneLayout {
 
         val laneWidths: Map<String, Float> =
             lanes.associate { it.id to (outcome.laneRects[it.id]?.size?.width ?: ActLaneColumnPass.MIN_LANE_WIDTH) }
-        val headerHeight = ActLaneColumnPass.laneHeaderHeight(lanes = lanes, laneWidths = laneWidths)
+        // Columns that show a partition of their own; the own column of a group (empty title) has no properties.
+        val partitionById = tree.preorder.associateBy { it.id }
+        val laneProperties =
+            lanes.associate { lane ->
+                lane.id to partitionById[partitionOfColumn.getValue(lane.id)]?.takeIf { it.id == lane.id }
+            }
+        // Without external partitions this is ActLaneColumnPass.laneHeaderHeight, so the output does not change.
+        val headerHeight =
+            lanes.maxOfOrNull { lane ->
+                ActTextWrap.laneHeaderHeight(title = lane.title, laneWidthPx = laneWidths.getValue(lane.id)) +
+                    externalExtra(laneProperties[lane.id]?.isExternal == true)
+            } ?: 0f
+
+        fun laneBand(
+            lane: ActLane,
+            height: Float,
+        ) = ActLaneBandSpec(
+            id = lane.id,
+            title = lane.title,
+            headerHeight = height,
+            isDimension = laneProperties[lane.id]?.isDimension == true,
+            isExternal = laneProperties[lane.id]?.isExternal == true,
+        )
         val routed = outcome.result.copy(edges = edges)
         if (groupIds.isEmpty()) {
             return Outcome(
@@ -194,7 +226,7 @@ internal object UmlActLaneLayout {
                 lanes = lanes,
                 groups = emptyList(),
                 groupRowHeights = emptyList(),
-                bands = lanes.map { ActLaneBandSpec(id = it.id, title = it.title, headerHeight = headerHeight) },
+                bands = lanes.map { laneBand(lane = it, height = headerHeight) },
             )
         }
 
@@ -208,6 +240,8 @@ internal object UmlActLaneLayout {
                         title = g.name,
                         laneIds = lanes.map { it.id }.filter { c -> tree.path(partitionOfColumn.getValue(c)).any { it.id == g.id } },
                         depth = tree.depthOf(g.id),
+                        isDimension = g.isDimension,
+                        isExternal = g.isExternal,
                     )
                 }.sortedBy { it.depth }
         val left = HashMap<String, Float>()
@@ -221,7 +255,10 @@ internal object UmlActLaneLayout {
             (0..groups.maxOf { it.depth }).map { depth ->
                 groups
                     .filter { it.depth == depth }
-                    .maxOf { ActTextWrap.laneHeaderHeight(title = it.title, laneWidthPx = right.getValue(it.id) - left.getValue(it.id)) }
+                    .maxOf {
+                        ActTextWrap.laneHeaderHeight(title = it.title, laneWidthPx = right.getValue(it.id) - left.getValue(it.id)) +
+                            externalExtra(it.isExternal)
+                    }
             }
 
         fun above(depth: Int): Float = rowHeights.drop(depth).fold(0f) { sum, h -> sum + h }
@@ -236,13 +273,21 @@ internal object UmlActLaneLayout {
         val bands = ArrayList<ActLaneBandSpec>()
         for (g in groups) {
             rectsOut[GroupId(g.id)] = band(x = left.getValue(g.id), width = right.getValue(g.id) - left.getValue(g.id), depth = g.depth)
-            bands += ActLaneBandSpec(id = g.id, title = g.title, headerHeight = rowHeights[g.depth])
+            bands +=
+                ActLaneBandSpec(
+                    id = g.id,
+                    title = g.title,
+                    headerHeight = rowHeights[g.depth],
+                    isDimension = g.isDimension,
+                    isExternal = g.isExternal,
+                    hasSubPartitions = true,
+                )
         }
         for (lane in lanes) {
             val r = outcome.laneRects.getValue(lane.id)
             val depth = depthOfColumn.getValue(lane.id)
             rectsOut[GroupId(lane.id)] = band(x = r.origin.x, width = r.size.width, depth = depth)
-            bands += ActLaneBandSpec(id = lane.id, title = lane.title, headerHeight = headerHeight + above(depth))
+            bands += laneBand(lane = lane, height = headerHeight + above(depth))
         }
         return Outcome(
             layout = routed.copy(groups = rectsOut),

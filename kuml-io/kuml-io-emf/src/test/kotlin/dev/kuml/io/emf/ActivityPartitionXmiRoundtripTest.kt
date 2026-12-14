@@ -12,12 +12,17 @@ import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlActivityPartition
+import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlCollaboration
+import dev.kuml.uml.UmlCollaborationRole
 import dev.kuml.uml.UmlParameter
+import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.constraint.ActivityParameterChecks
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import java.io.File
 
 /** UML-0082: activity partitions and edge weight travel through XMI; hostile and foreign input is handled. */
@@ -376,5 +381,161 @@ class ActivityPartitionXmiRoundtripTest :
                 .filterIsInstance<UmlActivity>()
                 .single()
                 .partitions.size shouldBe UmlActivity.MAX_PARTITIONS
+        }
+
+        // ── UML-0090: isDimension, isExternal, represents, edge ────────────────────────
+
+        test("the four properties survive the round trip") {
+            val order = UmlClass(id = "Order", name = "Order")
+            val partitions =
+                listOf(
+                    UmlActivityPartition(id = "A.D", name = "D", isDimension = true),
+                    UmlActivityPartition(
+                        id = "A.S",
+                        name = "S",
+                        superPartitionId = "A.D",
+                        isExternal = true,
+                        representsId = "Order",
+                        edgeIds = listOf("e"),
+                    ),
+                )
+            val back =
+                roundTrip(
+                    listOf(
+                        order,
+                        UmlActivity(id = "A", name = "A", partitions = partitions),
+                        node("a", listOf("A.S")),
+                        node("b", listOf("A.S")),
+                        UmlActivityEdge(id = "e", sourceId = "a", targetId = "b"),
+                    ),
+                )
+            val result =
+                back
+                    .filterIsInstance<UmlActivity>()
+                    .single()
+                    .partitions
+                    .associateBy { it.name }
+            result.getValue("D").isDimension shouldBe true
+            result.getValue("D").isExternal shouldBe false
+            result.getValue("S").isExternal shouldBe true
+            result.getValue("S").representsId shouldBe back.filterIsInstance<UmlClass>().single().id
+            result.getValue("S").edgeIds shouldBe listOf(back.filterIsInstance<UmlActivityEdge>().single().id)
+        }
+
+        test("an attribute as represented element survives the round trip") {
+            val cls =
+                UmlClass(
+                    id = "Order",
+                    name = "Order",
+                    attributes = listOf(UmlProperty(id = "Order.shop", name = "shop", type = UmlTypeRef(name = "Int"))),
+                )
+            val partition = UmlActivityPartition(id = "A.P", name = "P", representsId = "Order.shop")
+            val back = roundTrip(listOf(cls, UmlActivity(id = "A", name = "A", partitions = listOf(partition))))
+            back
+                .filterIsInstance<UmlActivity>()
+                .single()
+                .partitions
+                .single()
+                .representsId shouldBe "Order.shop"
+        }
+
+        test("a collaboration role as represented element survives the round trip") {
+            val auth =
+                UmlCollaboration(
+                    id = "Auth",
+                    name = "Auth",
+                    roles = listOf(UmlCollaborationRole(id = "Auth::client", name = "client", type = UmlTypeRef(name = "User"))),
+                )
+            val partition = UmlActivityPartition(id = "A.P", name = "P", representsId = "Auth::client")
+            val back = roundTrip(listOf(auth, UmlActivity(id = "A", name = "A", partitions = listOf(partition))))
+            back
+                .filterIsInstance<UmlActivity>()
+                .single()
+                .partitions
+                .single()
+                .representsId shouldBe
+                back
+                    .filterIsInstance<UmlCollaboration>()
+                    .single()
+                    .roles
+                    .single()
+                    .id
+        }
+
+        test("a plain partition writes none of the new XMI features") {
+            val text = export(listOf(UmlActivity(id = "A", name = "A", partitions = listOf(partition("A", "P"))), node("n"))).readText()
+            text shouldNotContain "isDimension"
+            text shouldNotContain "isExternal"
+            text shouldNotContain "represents="
+            text.lines().filter { "uml:ActivityPartition" in it }.forEach { it shouldNotContain "edge=" }
+        }
+
+        test("export warns for an unresolved represents and an unknown edge and still saves") {
+            val exporter = XmiExporter()
+            val partition = UmlActivityPartition(id = "A.P", name = "P", representsId = "nothing", edgeIds = listOf("none"))
+            val file = export(listOf(UmlActivity(id = "A", name = "A", partitions = listOf(partition))), exporter)
+            exporter.warnings.any { it.contains("represents 'nothing'") } shouldBe true
+            exporter.warnings.any { it.contains("names edge 'none'") } shouldBe true
+            file.readText() shouldNotContain "represents="
+        }
+
+        fun importedPartition(
+            xml: String,
+            extra: String = "",
+        ): UmlActivityPartition {
+            val file = foreign(extra + xml, partitionRefs = "p")
+            return (XmiImporter().import(file).root as KumlDiagram)
+                .elements
+                .filterIsInstance<UmlActivity>()
+                .single()
+                .partitions
+                .single()
+        }
+
+        test("import drops represents of an element that is not imported and edges of skipped nodes") {
+            // Edge ends are only set when the nodes list `incoming` / `outgoing`.
+            val extra =
+                """<ownedNode xmi:type="uml:OpaqueAction" xmi:id="a" name="a" outgoing="ok bad"/>
+                   <ownedNode xmi:type="uml:OpaqueAction" xmi:id="b" name="b" incoming="ok"/>
+                   <ownedNode xmi:type="uml:LoopNode" xmi:id="loop" name="loop" incoming="bad"/>
+                   <edge xmi:type="uml:ControlFlow" xmi:id="ok" source="a" target="b"/>
+                   <edge xmi:type="uml:ControlFlow" xmi:id="bad" source="a" target="loop"/>
+                   <ownedComment xmi:type="uml:Comment" xmi:id="c"/>"""
+            val result =
+                importedPartition(
+                    """<ownedGroup xmi:type="uml:ActivityPartition" xmi:id="p" name="P" represents="c" edge="ok bad"/>""",
+                    extra = extra,
+                )
+            result.representsId shouldBe null
+            result.edgeIds shouldBe listOf("ok")
+        }
+
+        test("references to another file are dropped and never followed") {
+            val outside = File.createTempFile("kuml-wave64-outside-", ".xmi")
+            outside.deleteOnExit()
+            outside.writeText("not xml at all")
+            val href = outside.toURI().toString()
+            val file =
+                foreign(
+                    """<ownedGroup xmi:type="uml:ActivityPartition" xmi:id="p" name="P">
+                         <represents xmi:type="uml:Class" href="$href#x"/>
+                         <edge xmi:type="uml:ControlFlow" href="$href#y"/>
+                       </ownedGroup>""",
+                    partitionRefs = "p",
+                )
+            val emf = XmiReader().read(file)
+            val back = (EmfToUmlConverter().convert(emf).root as KumlDiagram).elements
+            val result =
+                back
+                    .filterIsInstance<UmlActivity>()
+                    .single()
+                    .partitions
+                    .single()
+            result.representsId shouldBe null
+            result.edgeIds shouldBe emptyList()
+            // Neither reading nor converting loaded the other file.
+            emf
+                .eResource()
+                .resourceSet.resources.size shouldBe 1
         }
     })

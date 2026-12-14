@@ -520,4 +520,58 @@ class UmlActLaneLayoutTest :
             val plan = fit(nestedDiagram(partitions, "x" to "G", "y" to "K", "z" to "G#own")).plans.single()
             plan.lanes.map { it.id } shouldBe listOf("A.G", "A.G#own#", "A.K", "A.G#own")
         }
+
+        // ── UML-0090: external and dimension partitions ────────────────────────────────
+
+        fun flagged(
+            external: Boolean,
+            dimension: Boolean,
+        ) = diagram(
+            UmlActivity(
+                id = "A",
+                name = "X",
+                partitions =
+                    listOf(
+                        UmlActivityPartition(id = "A.D", name = "D", isDimension = dimension, isExternal = external),
+                        UmlActivityPartition(id = "A.S", name = "S", superPartitionId = "A.D"),
+                        UmlActivityPartition(id = "A.O", name = "O", isExternal = external),
+                    ),
+            ),
+            node("n1", "A.S"),
+            node("n2", "A.O"),
+            edge("n1", "n2"),
+        )
+
+        test("an external partition has a header 16 px higher, for a lane and for a group") {
+            val plain =
+                fit(flagged(external = false, dimension = false))
+                    .plans
+                    .single()
+                    .lanes
+                    .associateBy { it.id }
+            val external =
+                fit(flagged(external = true, dimension = false))
+                    .plans
+                    .single()
+                    .lanes
+                    .associateBy { it.id }
+            external.getValue("A.D").headerHeight shouldBe plain.getValue("A.D").headerHeight + 16f
+            external.getValue("A.O").headerHeight shouldBe plain.getValue("A.O").headerHeight + 32f
+            external.getValue("A.O").isExternal shouldBe true
+            external.getValue("A.D").isExternal shouldBe true
+            external.getValue("A.S").isExternal shouldBe false
+        }
+
+        test("the bands carry dimension and sub-partition flags") {
+            val bands =
+                fit(flagged(external = false, dimension = true))
+                    .plans
+                    .single()
+                    .lanes
+                    .associateBy { it.id }
+            bands.getValue("A.D").isDimension shouldBe true
+            bands.getValue("A.D").hasSubPartitions shouldBe true
+            bands.getValue("A.S").hasSubPartitions shouldBe false
+            bands.getValue("A.O").isDimension shouldBe false
+        }
     })

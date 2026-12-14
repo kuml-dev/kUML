@@ -109,6 +109,7 @@ internal fun renderUmlActivityFrame(
 /**
  * Draws the swimlanes of the activity partitions (UML-0091), below the nodes: per lane a 1 px outline and a neutral
  * header band (the classes of the SysML 2 lanes). The names follow in [renderUmlActivityLaneHeaders], after the edges.
+ * A dimension with sub-partitions has no outline, only its header band (UML-0090).
  * Writes nothing for a plan without lanes, so a diagram without partitions stays byte-identical.
  */
 internal fun renderUmlActivityLanes(
@@ -119,17 +120,19 @@ internal fun renderUmlActivityLanes(
     for (lane in plan.lanes) {
         val r = lane.rect
         builder.tag(name = "g", attrs = mapOf("id" to "umlActivityPartition:${lane.id}")) {
-            tag(
-                name = "rect",
-                attrs =
-                    mapOf(
-                        "x" to fmt2(r.origin.x + padding),
-                        "y" to fmt2(r.origin.y + padding),
-                        "width" to fmt2(r.size.width),
-                        "height" to fmt2(r.size.height),
-                        "class" to "kuml-lane",
-                    ),
-            )
+            if (!(lane.isDimension && lane.hasSubPartitions)) {
+                tag(
+                    name = "rect",
+                    attrs =
+                        mapOf(
+                            "x" to fmt2(r.origin.x + padding),
+                            "y" to fmt2(r.origin.y + padding),
+                            "width" to fmt2(r.size.width),
+                            "height" to fmt2(r.size.height),
+                            "class" to "kuml-lane",
+                        ),
+                )
+            }
             tag(
                 name = "rect",
                 attrs =
@@ -148,6 +151,7 @@ internal fun renderUmlActivityLanes(
 /**
  * Draws the lane names (UML-0091) after every edge: wrapped to the lane width, never shortened, centred, 13 px semi-bold.
  * The text goes through [SvgBuilder.text], which escapes it; no escaping before.
+ * UML-0090: an external partition has `«external»` above its name, the name of a dimension is italic.
  */
 internal fun renderUmlActivityLaneHeaders(
     builder: SvgBuilder,
@@ -172,13 +176,26 @@ internal fun renderUmlActivityLaneHeaders(
                     mapOf(
                         "class" to "kuml-title",
                         "text-anchor" to "middle",
-                        "style" to "font-size:13px;font-weight:600;font-style:normal",
+                        "style" to "font-size:13px;font-weight:600;font-style:${if (lane.isDimension) "italic" else "normal"}",
                     ),
             ) {
+                if (lane.isExternal) {
+                    tag(
+                        name = "tspan",
+                        attrs =
+                            mapOf(
+                                "class" to "kuml-keyword",
+                                "style" to "font-size:12px;font-weight:400",
+                                "x" to fmt2(r.size.width / 2f),
+                                "y" to fmt2(18f),
+                            ),
+                    ) { text("«external»") }
+                }
+                val firstLine = if (lane.isExternal) 34f else 18f
                 lines.forEachIndexed { i, line ->
                     tag(
                         name = "tspan",
-                        attrs = mapOf("x" to fmt2(r.size.width / 2f), "y" to fmt2(18f + i * 16f)),
+                        attrs = mapOf("x" to fmt2(r.size.width / 2f), "y" to fmt2(firstLine + i * 16f)),
                     ) { text(line) }
                 }
             }

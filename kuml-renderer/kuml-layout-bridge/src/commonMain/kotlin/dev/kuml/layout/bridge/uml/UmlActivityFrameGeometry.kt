@@ -317,6 +317,12 @@ public object UmlActivityFrameGeometry {
         public val title: String,
         public val rect: Rect,
         public val headerHeight: Float,
+        /** UML `isDimension` (UML-0090): the title is italic; with [hasSubPartitions] the outline is not drawn. */
+        public val isDimension: Boolean = false,
+        /** UML `isExternal` (UML-0090): `«external»` stands above the title. */
+        public val isExternal: Boolean = false,
+        /** `true` for a band over the columns of sub-partitions. */
+        public val hasSubPartitions: Boolean = false,
     )
 
     /** Lines of a lane title wrapped to [laneWidthPx] (at most six, never shortened); the same rule for all renderers. */
@@ -576,7 +582,15 @@ public object UmlActivityFrameGeometry {
                     val bands =
                         lanes?.bands.orEmpty().mapNotNull { l ->
                             f.layout.groups[GroupId(l.id)]?.let {
-                                LaneBand(id = l.id, title = l.title, rect = it.bounds, headerHeight = l.headerHeight)
+                                LaneBand(
+                                    id = l.id,
+                                    title = l.title,
+                                    rect = it.bounds,
+                                    headerHeight = l.headerHeight,
+                                    isDimension = l.isDimension,
+                                    isExternal = l.isExternal,
+                                    hasSubPartitions = l.hasSubPartitions,
+                                )
                             }
                         }
                     // The lane groups are drawn from the plan; the generic group renderer must not draw them again.

@@ -138,4 +138,40 @@ class UmlActivityPartitionLatexTest :
             out shouldContain "{Ship};"
             Regex("""\\fill\[black!6]""").findAll(out).count() shouldBe 3
         }
+
+        // ── UML-0090: isExternal and isDimension ───────────────────────────────────────
+
+        fun outlines(out: String) = Regex("\\\\draw\\[line width=0\\.4pt\\]").findAll(out).count()
+
+        test("external writes the keyword line, a dimension sets each name line in italics") {
+            val out =
+                tex(
+                    partitions = listOf(UmlActivityPartition(id = "A.C", name = "Customer", isExternal = true, isDimension = true)),
+                    members = mapOf("a" to listOf("A.C")),
+                )
+            out shouldContain "\\guillemotleft{}external\\guillemotright{}}\\\\\\textit{Customer}};"
+        }
+
+        test("a hostile name stays escaped inside textit") {
+            val out =
+                tex(
+                    partitions = listOf(UmlActivityPartition(id = "A.C", name = "}\\input{x}", isDimension = true)),
+                    members = mapOf("a" to listOf("A.C")),
+                )
+            out shouldContain "\\textit{"
+            out shouldNotContain "\\input{x}"
+        }
+
+        test("only a dimension with sub-partitions has no outline") {
+            fun nested(dimension: Boolean) =
+                tex(
+                    partitions =
+                        listOf(
+                            UmlActivityPartition(id = "A.T", name = "Top", isDimension = dimension),
+                            UmlActivityPartition(id = "A.S", name = "Sub", superPartitionId = "A.T"),
+                        ),
+                    members = mapOf("a" to listOf("A.S"), "b" to listOf("A.S")),
+                )
+            outlines(nested(dimension = true)) shouldBe outlines(nested(dimension = false)) - 1
+        }
     })

@@ -9,6 +9,9 @@ import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlActivityPartition
+import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlClassifier
+import dev.kuml.uml.UmlCollaboration
 
 /**
  * Checks for activity partitions and edge weight (UML-0082). Codes:
@@ -19,12 +22,18 @@ import dev.kuml.uml.UmlActivityPartition
  * [ActivityPartitionTree]),
  * `E052` (edge weight is neither `*` nor a positive integer up to [UmlActivityEdge.MAX_WEIGHT]),
  * `W026` (warning: an activity has partitions, but a node is in none, or a partition holds no node, its sub-partitions
- * included; parameter nodes are not reported). Messages name IDs only, shortened; no raw text longer than 20 characters. Iterative, one pass per kind.
+ * included; parameter nodes are not reported). Since UML-0090 `E051` also covers a sub-partition with `isDimension` and
+ * the partition edges (duplicate, unknown, an end that is not a node of the activity, more than
+ * [UmlActivityPartition.MAX_EDGES_PER_PARTITION]), and
+ * `W030` (warning: `representsId` names no element, or a sub-partition that is not external represents a classifier
+ * while its super partition does not). Messages name IDs only, shortened; no raw text longer than 20 characters.
+ * Iterative, one pass per kind.
  */
 object ActivityPartitionChecks {
     const val PARTITION_INVALID: String = "KUML-UML-E051"
     const val EDGE_WEIGHT_INVALID: String = "KUML-UML-E052"
     const val PARTITION_COVERAGE: String = "KUML-UML-W026"
+    const val PARTITION_REPRESENTS: String = "KUML-UML-W030"
 
     private const val MAX_NAME = 80
     private const val MAX_RAW = 20
@@ -156,6 +165,26 @@ object ActivityPartitionChecks {
                 }
             }
         }
+        for ((a, _) in trees) {
+            for (p in a.partitions.take(UmlActivity.MAX_PARTITIONS)) {
+                if (p.isDimension && p.superPartitionId != null) {
+                    err(
+                        p.id,
+                        "Partition '${p.id.take(MAX_NAME)}' of activity '${a.id.take(MAX_NAME)}' is a dimension " +
+                            "but has a super partition.",
+                    )
+                }
+            }
+        }
+        checkPartitionEdges(
+            activities = activities,
+            nodes = nodes,
+            edges = edges,
+            parameterOwners = parameterOwners,
+            singleActivity = singleActivity,
+            err = ::err,
+        )
+        val representsWarnings = representsFindings(flat = flat, trees = trees)
         for (a in activities) {
             for (p in a.partitions.take(UmlActivity.MAX_PARTITIONS)) {
                 if (partitionOwner[p.id] == a.id && p.id !in usedPartitions) {
@@ -171,6 +200,97 @@ object ActivityPartitionChecks {
         }
         return UmlReferenceChecks.capped(findings = errors, code = PARTITION_INVALID) +
             UmlReferenceChecks.capped(findings = weightErrors, code = EDGE_WEIGHT_INVALID) +
-            UmlReferenceChecks.capped(findings = warnings, code = PARTITION_COVERAGE)
+            UmlReferenceChecks.capped(findings = warnings, code = PARTITION_COVERAGE) +
+            UmlReferenceChecks.capped(findings = representsWarnings, code = PARTITION_REPRESENTS)
+    }
+
+    /** `E051` for the partition edges (UML `edge`): both ends must be nodes of the partition's activity. */
+    private fun checkPartitionEdges(
+        activities: List<UmlActivity>,
+        nodes: List<UmlActivityNode>,
+        edges: List<UmlActivityEdge>,
+        parameterOwners: Map<String, String>,
+        singleActivity: String?,
+        err: (String, String) -> Unit,
+    ) {
+        if (activities.none { a -> a.partitions.any { it.edgeIds.isNotEmpty() } }) return
+        val edgeById = HashMap<String, UmlActivityEdge>()
+        for (e in edges) if (e.id !in edgeById) edgeById[e.id] = e
+        val nodeOwner = HashMap<String, String?>()
+        for (n in nodes) {
+            if (n.id !in nodeOwner) {
+                nodeOwner[n.id] = singleActivity ?: ActivityFrames.effectiveOwner(node = n, parameterOwners = parameterOwners)
+            }
+        }
+        val max = UmlActivityPartition.MAX_EDGES_PER_PARTITION
+        for (a in activities) {
+            for (p in a.partitions.take(UmlActivity.MAX_PARTITIONS)) {
+                val subject = "Partition '${p.id.take(MAX_NAME)}' of activity '${a.id.take(MAX_NAME)}'"
+                if (p.edgeIds.size > max) err(p.id, "$subject has more than $max edges.")
+                val seen = HashSet<String>()
+                for (edgeId in p.edgeIds.take(max)) {
+                    val shown = "'${edgeId.take(MAX_NAME)}'"
+                    if (!seen.add(edgeId)) {
+                        err(p.id, "$subject names edge $shown twice.")
+                        continue
+                    }
+                    val edge = edgeById[edgeId]
+                    if (edge == null) {
+                        err(p.id, "$subject names unknown edge $shown.")
+                    } else if (nodeOwner[edge.sourceId] != a.id || nodeOwner[edge.targetId] != a.id) {
+                        err(p.id, "$subject names edge $shown, which does not connect two nodes of the activity.")
+                    }
+                }
+            }
+        }
+    }
+
+    /** `W030`: unresolved `represents`, and the classifier rule of UML for sub-partitions. */
+    private fun representsFindings(
+        flat: List<KumlElement>,
+        trees: List<Pair<UmlActivity, ActivityPartitionTree>>,
+    ): List<UmlReferenceFinding> {
+        if (trees.none { (_, tree) -> tree.preorder.any { it.representsId != null } }) return emptyList()
+        val known = HashSet<String>()
+        val classifiers = HashSet<String>()
+        for (element in flat) {
+            known += element.id
+            if (element is UmlCollaboration) element.roles.forEach { known += it.id }
+            if (element !is UmlClassifier) continue
+            classifiers += element.id
+            UmlModelWalk.attributesOf(element).forEach { known += it.id }
+            UmlModelWalk.operationsOf(element).forEach { known += it.id }
+            if (element is UmlClass) element.parts.forEach { known += it.id }
+        }
+        val findings = mutableListOf<UmlReferenceFinding>()
+
+        fun warn(
+            subject: String,
+            message: String,
+        ) {
+            findings +=
+                UmlReferenceFinding(code = PARTITION_REPRESENTS, subjectId = subject, message = message, isError = false)
+        }
+        for ((a, tree) in trees) {
+            val byId = tree.preorder.associateBy { it.id }
+            for (p in tree.preorder) {
+                val represented = p.representsId ?: continue
+                val subject = "Partition '${p.id.take(MAX_NAME)}' of activity '${a.id.take(MAX_NAME)}'"
+                if (represented !in known) {
+                    warn(p.id, "$subject represents unknown element '${represented.take(MAX_NAME)}'.")
+                    continue
+                }
+                if (p.isExternal || represented !in classifiers) continue
+                val parent = tree.parentOf(p.id)?.let { byId[it] } ?: continue
+                val parentRepresents = parent.representsId
+                // An unresolved ID at the super partition is reported there only.
+                if (parentRepresents != null && (parentRepresents !in known || parentRepresents in classifiers)) continue
+                warn(
+                    p.id,
+                    "$subject represents a classifier, but its super partition '${parent.id.take(MAX_NAME)}' does not.",
+                )
+            }
+        }
+        return findings
     }
 }

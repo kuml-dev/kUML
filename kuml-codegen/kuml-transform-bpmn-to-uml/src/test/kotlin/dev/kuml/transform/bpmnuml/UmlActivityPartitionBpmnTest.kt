@@ -454,4 +454,23 @@ class UmlActivityPartitionBpmnTest :
                 (model.processes.single().metadata[UmlActivityToBpmnMapper.META_CONVERSION_NOTES] as? KumlMetaValue.Text)?.value.orEmpty()
             Regex("mapped as flat lanes").findAll(notes).count() shouldBe 1
         }
+
+        test("UML-0090: one note per activity names the partition properties BPMN cannot express") {
+            val partitions =
+                listOf(
+                    UmlActivityPartition(id = "p1", name = "Sales", isExternal = true, edgeIds = listOf("e_a_b")),
+                    UmlActivityPartition(id = "p2", name = "Stock", isExternal = true, representsId = "x"),
+                )
+            val d =
+                diagram(
+                    UmlActivity(id = "a", name = "A", partitions = partitions),
+                    node("n1", partitions = listOf("p1"), owner = "a"),
+                )
+            val notes = convert(d).notes().lines().filter { "partition properties" in it }
+            notes.size shouldBe 1
+            notes.single() shouldContain "activity 'A': partition properties not mapped to BPMN (isExternal, represents, edge)"
+            convert(d).laneMembers() shouldBe listOf("Sales" to listOf("n1"))
+            val plain = diagram(frame("a", "p1" to "Sales"), node("n1", partitions = listOf("p1"), owner = "a"))
+            convert(plain).notes() shouldNotContain "partition properties"
+        }
     })

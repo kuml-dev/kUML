@@ -210,10 +210,17 @@ public object KumlCompletionItems {
             Item(
                 name = "partition",
                 insertText = "partition(\"\") { }",
-                tail = "(name) { nodes }",
+                tail = "(name, isDimension?, isExternal?, represents?) { nodes }",
                 description =
                     "UML activity partition (swimlane) inside activity { }, may be nested (two sub-levels); " +
-                        "edge(..., weight = n) sets the edge weight",
+                        "isDimension, isExternal and represents describe it; edge(..., weight = n) sets the edge weight",
+                group = Group.UML,
+            ),
+            Item(
+                name = "inPartition",
+                insertText = "inPartition(partition = , edge = )",
+                tail = "(partition, edge)",
+                description = "UML: adds an activity edge to a partition of an activity",
                 group = Group.UML,
             ),
             Item(

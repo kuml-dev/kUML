@@ -253,4 +253,107 @@ class ActivityPartitionTest :
             text.contains("\"superPartitionId\":\"a\"") shouldBe true
             Json.decodeFromString(UmlActivity.serializer(), text) shouldBe nestedActivity
         }
+
+        // ── UML-0090: isDimension, isExternal, represents, edge ────────────────────────
+
+        fun prop(
+            id: String,
+            parent: String? = null,
+            dimension: Boolean = false,
+            external: Boolean = false,
+            represents: String? = null,
+            edges: List<String> = emptyList(),
+        ) = UmlActivityPartition(
+            id = id,
+            name = id,
+            superPartitionId = parent,
+            isDimension = dimension,
+            isExternal = external,
+            representsId = represents,
+            edgeIds = edges,
+        )
+
+        fun withPartitions(vararg partitions: UmlActivityPartition) = UmlActivity(id = "x", name = "x", partitions = partitions.toList())
+
+        fun flow(
+            id: String,
+            from: String,
+            to: String,
+        ) = UmlActivityEdge(id = id, sourceId = from, targetId = to)
+
+        fun codes(
+            code: String,
+            vararg elements: KumlElement,
+        ) = ActivityPartitionChecks.check(elements.toList()).code(code)
+
+        test("the four properties are absent from JSON by default and round-trip") {
+            Json.encodeToString(UmlActivityPartition.serializer(), prop("p")) shouldBe """{"id":"p","name":"p"}"""
+            val full = prop("p", dimension = true, external = true, represents = "C", edges = listOf("e1", "e2"))
+            val text = Json.encodeToString(UmlActivityPartition.serializer(), full)
+            text shouldBe
+                """{"id":"p","name":"p","isDimension":true,"isExternal":true,"representsId":"C","edgeIds":["e1","e2"]}"""
+            Json.decodeFromString(UmlActivityPartition.serializer(), text) shouldBe full
+        }
+
+        test("E051: a sub-partition cannot be a dimension, a top-level one can") {
+            codes("KUML-UML-E051", withPartitions(prop("top", dimension = true), prop("sub", parent = "top", dimension = true)))
+                .map { it.subjectId } shouldBe listOf("sub")
+        }
+
+        test("E051: unknown, foreign and repeated partition edges") {
+            val findings =
+                codes(
+                    "KUML-UML-E051",
+                    UmlActivity(id = "x", name = "x", partitions = listOf(prop("p", edges = listOf("ok", "ok", "none", "away")))),
+                    UmlActivity(id = "y", name = "y"),
+                    node("a", owner = "x"),
+                    node("b", owner = "x"),
+                    node("c", owner = "y"),
+                    flow("ok", "a", "b"),
+                    flow("away", "a", "c"),
+                )
+            findings.map { it.subjectId } shouldBe listOf("p", "p", "p")
+            findings[0].message.contains("twice") shouldBe true
+            findings[1].message.contains("unknown edge") shouldBe true
+            findings[2].message.contains("does not connect") shouldBe true
+        }
+
+        test("E051: more than the cap of partition edges is one finding, only the cap is checked") {
+            val edges = (1..257).map { flow("e$it", "a", "b") }
+            val elements =
+                listOf<KumlElement>(withPartitions(prop("p", edges = edges.map { it.id })), node("a", owner = "x"), node("b", owner = "x"))
+            val findings = ActivityPartitionChecks.check(elements + edges).code("KUML-UML-E051")
+            findings.single().message.contains("more than 256 edges") shouldBe true
+        }
+
+        test("partition edges of nodes without owner are fine in the legacy single-frame form") {
+            codes("KUML-UML-E051", withPartitions(prop("p", edges = listOf("e"))), node("a"), node("b"), flow("e", "a", "b"))
+                .size shouldBe 0
+        }
+
+        test("W030: unknown represents, the classifier rule and its exceptions") {
+            val order =
+                UmlClass(
+                    id = "Order",
+                    name = "Order",
+                    attributes = listOf(UmlProperty(id = "Order.id", name = "id", type = UmlTypeRef(name = "Int"))),
+                )
+
+            fun warned(vararg partitions: UmlActivityPartition) =
+                codes("KUML-UML-W030", withPartitions(*partitions), order).map { it.subjectId }
+
+            warned(prop("p", represents = "nothing")) shouldBe listOf("p")
+            warned(prop("p", represents = "Order")) shouldBe emptyList()
+            warned(prop("p", represents = "Order.id")) shouldBe emptyList()
+            warned(prop("top"), prop("sub", parent = "top", represents = "Order")) shouldBe listOf("sub")
+            warned(prop("top", dimension = true), prop("sub", parent = "top", represents = "Order")) shouldBe listOf("sub")
+            warned(prop("top", represents = "Order"), prop("sub", parent = "top", represents = "Order")) shouldBe emptyList()
+            warned(prop("top"), prop("sub", parent = "top", external = true, represents = "Order")) shouldBe emptyList()
+            // only the unresolved super partition is reported
+            warned(prop("top", represents = "nothing"), prop("sub", parent = "top", represents = "Order")) shouldBe listOf("top")
+            codes("KUML-UML-W030", withPartitions(prop("p", represents = "n".repeat(500))), order)
+                .single()
+                .message.length
+                .let { (it < 300) shouldBe true }
+        }
     })

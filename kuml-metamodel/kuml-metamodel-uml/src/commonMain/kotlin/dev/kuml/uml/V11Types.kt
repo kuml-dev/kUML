@@ -164,8 +164,8 @@ public enum class UmlActivityNodeKind {
  * and edges (UML-0080). Partitions ([partitions], UML-0082) and the edge `weight` are in the metamodel and in XMI. Interruptible regions ([regions]) and structured
  * activity nodes ([UmlActivityNode.isStructured]) are in the metamodel, validation, DSL and XMI (UML-0090, wave 54); expansion regions,
  * sub-partitions are in the metamodel, validation, DSL, XMI and drawn as nested swimlanes (UML-0090, wave 63); partition
- * `edge`/`represents`/`isDimension`/`isExternal` remain open (UML-0090); drawing of regions and
- * structured nodes: UML-0093. The SVG, LaTeX and Kuiver renderers
+ * `edge`/`represents`/`isDimension`/`isExternal` are in the metamodel, validation, DSL and XMI (UML-0090, wave 64);
+ * drawing of regions and structured nodes: UML-0093. The SVG, LaTeX and Kuiver renderers
  * draw partitions as swimlanes and `weight` as `{weight = n}` (UML-0091; one frame, direction Down). The SVG renderer draws at most
  * [MAX_PARAMETERS] parameters; further ones are ignored silently.
  */
@@ -300,8 +300,8 @@ data class UmlActivityNode(
 /**
  * An activity partition (swimlane) of a [UmlActivity] (UML-0082). Embedded in the activity, not a diagram element, so
  * no diagram element list carries it; the renderers read it from the activity. The ID follows `<activityId>.<name>` from the DSL,
- * `<superPartitionId>.<name>` for a sub-partition. No `represents` or dimensions (UML-0090). Drawn as swimlanes by SVG,
- * LaTeX and Kuiver (UML-0091).
+ * `<superPartitionId>.<name>` for a sub-partition. Drawn as swimlanes by SVG, LaTeX and Kuiver (UML-0091). SVG and LaTeX
+ * also draw [isExternal] and [isDimension]; [representsId] and [edgeIds] are not drawn (UML-0090).
  */
 @Serializable
 data class UmlActivityPartition(
@@ -312,8 +312,19 @@ data class UmlActivityPartition(
      * top-level partition. At most [MAX_PARTITION_DEPTH] levels below a top-level partition, see [ActivityPartitionTree].
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val superPartitionId: String? = null,
+    /** UML `isDimension` (UML-0090): the partition groups its sub-partitions. Only a top-level partition (`KUML-UML-E051`). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isDimension: Boolean = false,
+    /** UML `isExternal` (UML-0090): the partition stands for something outside the classifier; drawn with `«external»`. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isExternal: Boolean = false,
+    /** ID of the model element this partition represents (UML `represents`, UML-0090); warning `KUML-UML-W030`. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val representsId: String? = null,
+    /** IDs of the activity edges that belong to this partition (UML `edge`, UML-0090). At most [MAX_EDGES_PER_PARTITION]. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val edgeIds: List<String> = emptyList(),
 ) {
     companion object {
+        /** Upper bound of edges per partition that validation, DSL, XMI export and import honour (UML-0090, DoS cap). */
+        const val MAX_EDGES_PER_PARTITION: Int = 256
+
         /** Upper bound of the name length that import honours (DoS cap). */
         const val MAX_NAME_CHARS: Int = 80
 

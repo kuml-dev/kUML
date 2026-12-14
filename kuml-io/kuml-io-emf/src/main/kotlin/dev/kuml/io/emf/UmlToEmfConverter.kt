@@ -973,6 +973,8 @@ public class UmlToEmfConverter {
         val emfActivitiesById = mutableMapOf<String, org.eclipse.uml2.uml.Activity>()
         // UML-0083: a call behavior action may name an activity that is exported later, so `behavior` is set in a second pass.
         val pendingCalls = mutableListOf<Pair<org.eclipse.uml2.uml.CallBehaviorAction, String>>()
+        // UML-0090: `represents` may name an activity or node that is exported later, so it is set in a second pass, too.
+        val pendingRepresents = mutableListOf<Pair<org.eclipse.uml2.uml.ActivityPartition, String>>()
         val nodeOwner =
             nodes.associate {
                 it.id to
@@ -1038,7 +1040,14 @@ public class UmlToEmfConverter {
                     pinOwners = pinOwners,
                     emfEdges = emfEdges,
                 )
-                convertActivityPartitions(activity = activity, members = ownNodes, emfActivity = emfActivity, emfNodes = emfNodes)
+                convertActivityPartitions(
+                    activity = activity,
+                    members = ownNodes,
+                    emfActivity = emfActivity,
+                    emfNodes = emfNodes,
+                    emfEdges = emfEdges,
+                    pendingRepresents = pendingRepresents,
+                )
                 convertInterruptibleRegions(
                     activity = activity,
                     members = ownNodes,
@@ -1060,6 +1069,24 @@ public class UmlToEmfConverter {
                 emfCall.behavior = target
             }
         }
+        var unresolvedRepresents = 0
+        for ((emfPartition, id) in pendingRepresents) {
+            val target =
+                classifierById[id] ?: featureById[id] ?: partProperties[id] ?: roleProperties[id] ?: instanceIndex[id]
+                    ?: emfActivitiesById[id] ?: emfNodes[id]
+            // Only an element that hangs in this model can be referenced, else saving the resource fails.
+            if (target != null &&
+                org.eclipse.emf.ecore.util.EcoreUtil
+                    .getRootContainer(target) === emfModel
+            ) {
+                emfPartition.represents = target
+            } else if (unresolvedRepresents++ < MAX_WARN_NODES) {
+                warn(
+                    "Activity partition '${exportedIds[emfPartition].orEmpty().take(MAX_WARN_ID)}' represents " +
+                        "'${id.take(MAX_WARN_ID)}', which is not an element of the XMI export; left out",
+                )
+            }
+        }
     }
 
     /**
@@ -1072,6 +1099,8 @@ public class UmlToEmfConverter {
         members: List<dev.kuml.uml.UmlActivityNode>,
         emfActivity: org.eclipse.uml2.uml.Activity,
         emfNodes: Map<String, org.eclipse.uml2.uml.ActivityNode>,
+        emfEdges: Map<String, org.eclipse.uml2.uml.ActivityEdge>,
+        pendingRepresents: MutableList<Pair<org.eclipse.uml2.uml.ActivityPartition, String>>,
     ) {
         val limit = dev.kuml.uml.UmlActivity.MAX_PARTITIONS
         if (activity.partitions.size >
@@ -1088,6 +1117,7 @@ public class UmlToEmfConverter {
         val tree =
             dev.kuml.uml.ActivityPartitionTree
                 .of(activity.partitions)
+        var warnedEdges = 0
         for (partition in tree.preorder) {
             if (partition.id in tree.defects) {
                 warn(
@@ -1100,6 +1130,21 @@ public class UmlToEmfConverter {
             val emfPartition = parent?.createSubpartition(name) ?: emfActivity.createPartition(name)
             exportedIds[emfPartition] = partition.id
             emfPartitions[partition.id] = emfPartition
+            // UML-0090: only set what differs from the default, so that a plain partition stays as before.
+            if (partition.isDimension) emfPartition.setIsDimension(true)
+            if (partition.isExternal) emfPartition.setIsExternal(true)
+            partition.representsId?.let { pendingRepresents += emfPartition to it }
+            for (eid in partition.edgeIds.take(dev.kuml.uml.UmlActivityPartition.MAX_EDGES_PER_PARTITION).distinct()) {
+                val emfEdge = emfEdges[eid]
+                if (emfEdge != null) {
+                    emfPartition.edges.add(emfEdge)
+                } else if (warnedEdges++ < MAX_WARN_NODES) {
+                    warn(
+                        "Activity partition '${partition.id.take(MAX_WARN_ID)}' names edge '${eid.take(MAX_WARN_ID)}' " +
+                            "of no exported edge; left out",
+                    )
+                }
+            }
         }
         var warned = 0
         for (node in members) {

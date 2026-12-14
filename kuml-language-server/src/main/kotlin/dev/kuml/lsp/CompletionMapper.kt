@@ -60,6 +60,7 @@ object CompletionMapper {
     /**
      * Converts a plain insertText into LSP snippet syntax:
      *  - each empty string arg  `""`          -> `"$N"`
+     *  - each empty named arg `a = ,` / `a = )` -> `a = $N`
      *  - the empty block body   `{\n    \n}`  -> `{\n    $N\n\}`
      *  - a final `$0` tab stop appended
      *  - literal `$`, `\`, `}` escaped as `\$`, `\\`, `\}` (LSP snippet text grammar)
@@ -77,6 +78,11 @@ object CompletionMapper {
             when {
                 c == '"' && i + 1 < insertText.length && insertText[i + 1] == '"' -> {
                     sb.append("\"$${tab++}\"")
+                    i += 2
+                }
+                // An empty named argument (`name = ,` or `name = )`) is a slot too.
+                c == '=' && (insertText.startsWith("= ,", i) || insertText.startsWith("= )", i)) -> {
+                    sb.append("= $").append(tab++)
                     i += 2
                 }
                 insertText.startsWith(block, i) -> {

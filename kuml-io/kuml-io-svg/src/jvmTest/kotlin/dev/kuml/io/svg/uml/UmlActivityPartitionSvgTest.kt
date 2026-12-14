@@ -195,4 +195,43 @@ class UmlActivityPartitionSvgTest :
             out shouldContain "umlActivityPartitionHeader:A.Sales\""
             out shouldContain ">Company<"
         }
+
+        // ── UML-0090: isExternal and isDimension ───────────────────────────────────────
+
+        fun flagged(
+            dimension: Boolean,
+            external: Boolean,
+            sub: Boolean,
+        ): String {
+            val top = UmlActivityPartition(id = "A.T", name = "Top", isDimension = dimension, isExternal = external)
+            val partitions =
+                if (sub) listOf(top, UmlActivityPartition(id = "A.S", name = "Sub", superPartitionId = "A.T")) else listOf(top)
+            val lane = if (sub) "A.S" else "A.T"
+            return render(partitions = partitions, members = mapOf("a" to listOf(lane), "b" to listOf(lane)))
+        }
+
+        fun outlineCount(svg: String) = Regex("class=\"kuml-lane\"").findAll(svg).count()
+
+        fun header(svg: String) = svg.substringAfter("umlActivityPartitionHeader:A.T").substringBefore("</g>")
+
+        test("an external partition has the keyword above its name") {
+            val text = header(flagged(dimension = false, external = true, sub = false))
+            text shouldContain "class=\"kuml-keyword\""
+            text shouldContain "y=\"18\">«external»<"
+            text shouldContain "y=\"34\">Top<"
+        }
+
+        test("a dimension name is italic, others keep the old style") {
+            header(flagged(dimension = true, external = false, sub = false)) shouldContain "font-style:italic"
+            val plain = header(flagged(dimension = false, external = false, sub = false))
+            plain shouldContain "font-size:13px;font-weight:600;font-style:normal"
+            plain shouldNotContain "kuml-keyword"
+        }
+
+        test("only a dimension with sub-partitions has no outline") {
+            outlineCount(flagged(dimension = false, external = false, sub = true)) shouldBe 2
+            outlineCount(flagged(dimension = true, external = false, sub = true)) shouldBe 1
+            outlineCount(flagged(dimension = true, external = false, sub = false)) shouldBe 1
+            flagged(dimension = true, external = false, sub = true) shouldContain "class=\"kuml-lane-header-band\""
+        }
     })
