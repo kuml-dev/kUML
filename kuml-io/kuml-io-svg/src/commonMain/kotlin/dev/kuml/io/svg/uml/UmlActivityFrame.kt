@@ -5,6 +5,7 @@ import dev.kuml.core.model.layout.LayoutSpec
 import dev.kuml.io.svg.DIAGRAM_FRAME_INSET_PX
 import dev.kuml.io.svg.SvgBuilder
 import dev.kuml.io.svg.fmt2
+import dev.kuml.layout.LayoutDirection
 import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry
 
@@ -41,6 +42,7 @@ internal object UmlActivityFrame {
         elements: List<KumlElement>,
         padding: Float,
         layoutSpec: LayoutSpec? = null,
+        expansionSnapFlow: LayoutDirection? = null,
     ): UmlActivityFrameGeometry.FitGrouped? =
         UmlActivityFrameGeometry.fitAuto(
             layout = layout,
@@ -48,6 +50,7 @@ internal object UmlActivityFrame {
             padding = padding,
             frameInsetPx = DIAGRAM_FRAME_INSET_PX,
             layoutSpec = layoutSpec,
+            expansionSnapFlow = expansionSnapFlow,
             pinCentreY = { node, bounds, pinId, expected ->
                 UmlActivityPinBinding
                     .attachment(node = node, bounds = bounds, pinId = pinId, expected = expected)

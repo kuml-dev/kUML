@@ -233,6 +233,12 @@ Limits: the classic activity engine (`ActivityRuntime`, used by SysML 2 ACT and 
 `kuml trace replay`) knows no regions, BPMN has no counterpart, and older kUML versions cannot read a trace that contains
 `RegionInterrupted`.
 
+== Expansion regions in UML activities (UML-0090)
+
+The simulation does not iterate an expansion region (UML 2.5.1 §16.12) per element. It runs like a plain structured node:
+its children run once, flat, and each expansion node passes exactly one token through. The result is the same for the
+modes `parallel`, `iterative` and `stream`. Each region reports one warning `EXPANSION_REGION_NOT_SIMULATED`.
+
 == Embedding the runtime
 
 To run machines from your own JVM code:

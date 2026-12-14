@@ -209,6 +209,12 @@ object LayoutCodes {
      * not its child, or the node has pins (they are not drawn on the frame). The layout of the nodes is unchanged.
      */
     const val ACTIVITY_STRUCTURED_NOT_NESTED = "KUML-LAYOUT-W018"
+
+    /**
+     * An edge end at an expansion node could not be moved onto its cells (curved or empty route, or the region is drawn
+     * flat because of depth or a cycle). The edge ends at the node or frame.
+     */
+    const val ACTIVITY_EXPANSION_EDGE_NOT_SNAPPED = "KUML-LAYOUT-W019"
     const val OUT_OF_RANGE = "KUML-LAYOUT-E001"
 
     /** Informational: a `sameLayer` of groups widens its row beyond the column count (wave 2E-a). Not an error. */

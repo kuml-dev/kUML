@@ -5,8 +5,11 @@ import dev.kuml.uml.ParameterEffectKind
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlExpansionNode
 import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
+import dev.kuml.uml.expansionNode
+import dev.kuml.uml.isExpansionRegion
 
 /**
  * Checks for the pins of activity actions (UML-0074). Codes: `KUML-UML-E030` (a pin on a node that is no action),
@@ -119,10 +122,14 @@ object ActivityPinChecks {
     ) {
         if (pinId == null) return
         val node = nodeById[nodeId]
+        // UML-0090: an edge may name an expansion node of an expansion region (the direction is checked by W029).
+        if (node?.expansionNode(pinId) != null) return
         val pin = node?.pins?.firstOrNull { it.id == pinId }
         if (pin == null) {
-            val names = node?.pins.orEmpty()
-            val shown = names.take(MAX_LISTED).joinToString(", ") { it.name.take(MAX_NAME) }
+            val expansion =
+                if (node?.isExpansionRegion == true) node.expansionNodes.take(UmlExpansionNode.MAX_EXPANSION_NODES) else emptyList()
+            val names = node?.pins.orEmpty().map { it.name } + expansion.map { it.name }
+            val shown = names.take(MAX_LISTED).joinToString(", ") { it.take(MAX_NAME) }
             val available =
                 if (names.isEmpty()) "none" else "[" + shown + (if (names.size > MAX_LISTED) ", ..." else "") + "]"
             add(

@@ -6,7 +6,11 @@ import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlExpansionNode
 import dev.kuml.uml.UmlInterruptibleRegion
+import dev.kuml.uml.UmlPinDirection
+import dev.kuml.uml.expansionNode
+import dev.kuml.uml.isExpansionRegion
 
 /**
  * Checks for interruptible activity regions and structured activity nodes (UML-0090). Codes:
@@ -19,6 +23,11 @@ import dev.kuml.uml.UmlInterruptibleRegion
  * `isStructured` on a node that is not an action, or `parentNodeId` on a parameter node),
  * `E055` (an interrupting edge starts outside its region or ends inside it),
  * `W027` (warning: a region holds no node), `W028` (warning: a structured node has no child node).
+ * Expansion regions (UML 2.5.1 16.12): `E056` (`expansionMode` on a node that is no structured action), `E057`
+ * (`expansionNodes` without `expansionMode`), `E058` (a region without input expansion node), `E059` (an expansion node
+ * name is empty or repeated, input and output together because the ID is `<regionId>.<name>`), `E060` (more than
+ * [UmlExpansionNode.MAX_EXPANSION_NODES]), `W029` (warning: an edge at an expansion node points the wrong way: an input
+ * node takes edges from outside and feeds the inside, an output node takes edges from inside and feeds the outside).
  * Messages name IDs only, shortened; no raw text longer than 20 characters. Iterative: the parent chains are walked
  * with a step limit, there is no recursion.
  */
@@ -28,6 +37,12 @@ object ActivityRegionChecks {
     const val INTERRUPTING_EDGE_INVALID: String = "KUML-UML-E055"
     const val REGION_EMPTY: String = "KUML-UML-W027"
     const val STRUCTURED_NODE_EMPTY: String = "KUML-UML-W028"
+    const val EXPANSION_REGION_NOT_STRUCTURED: String = "KUML-UML-E056"
+    const val EXPANSION_NODES_WITHOUT_REGION: String = "KUML-UML-E057"
+    const val EXPANSION_REGION_NO_INPUT: String = "KUML-UML-E058"
+    const val EXPANSION_NODE_NAME: String = "KUML-UML-E059"
+    const val EXPANSION_NODES_TOO_MANY: String = "KUML-UML-E060"
+    const val EXPANSION_NODE_FLOW_DIRECTION: String = "KUML-UML-W029"
 
     private const val MAX_NAME = 80
 
@@ -35,7 +50,14 @@ object ActivityRegionChecks {
     fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
         val nodes = flat.filterIsInstance<UmlActivityNode>()
         val activities = flat.filterIsInstance<UmlActivity>()
-        val anyStructure = nodes.any { it.isStructured || it.parentNodeId != null || it.regionIds.isNotEmpty() }
+        val anyStructure =
+            nodes.any {
+                it.isStructured ||
+                    it.parentNodeId != null ||
+                    it.regionIds.isNotEmpty() ||
+                    it.expansionMode != null ||
+                    it.expansionNodes.isNotEmpty()
+            }
         if (!anyStructure && activities.none { it.regions.isNotEmpty() }) return emptyList()
         val edges = flat.filterIsInstance<UmlActivityEdge>()
         val regionErrors = mutableListOf<UmlReferenceFinding>()
@@ -221,10 +243,117 @@ object ActivityRegionChecks {
                     )
             }
         }
-        return UmlReferenceChecks.capped(findings = regionErrors, code = REGION_INVALID) +
+        val expansion = checkExpansion(nodes = nodes, edges = edges, nodesById = nodesById)
+
+        return expansion +
+            UmlReferenceChecks.capped(findings = regionErrors, code = REGION_INVALID) +
             UmlReferenceChecks.capped(findings = structureErrors, code = STRUCTURED_NODE_INVALID) +
             UmlReferenceChecks.capped(findings = interruptErrors, code = INTERRUPTING_EDGE_INVALID) +
             UmlReferenceChecks.capped(findings = warnings, code = REGION_EMPTY) +
             UmlReferenceChecks.capped(findings = emptyStructured, code = STRUCTURED_NODE_EMPTY)
+    }
+
+    /** Expansion region checks `E056`-`E060` and `W029`; iterative, the parent chain walk has a step limit. */
+    private fun checkExpansion(
+        nodes: List<UmlActivityNode>,
+        edges: List<UmlActivityEdge>,
+        nodesById: Map<String, UmlActivityNode>,
+    ): List<UmlReferenceFinding> {
+        val buckets = linkedMapOf<String, MutableList<UmlReferenceFinding>>()
+
+        fun add(
+            code: String,
+            subject: String,
+            message: String,
+            isError: Boolean = true,
+        ) {
+            buckets.getOrPut(code) { mutableListOf() } +=
+                UmlReferenceFinding(code = code, subjectId = subject, message = message, isError = isError)
+        }
+
+        for (n in nodes) {
+            if (n.expansionMode == null && n.expansionNodes.isEmpty()) continue
+            val id = n.id.take(MAX_NAME)
+            if (n.expansionMode == null) {
+                add(EXPANSION_NODES_WITHOUT_REGION, n.id, "Node '$id' has expansion nodes but no expansion mode.")
+                continue
+            }
+            if (!n.isExpansionRegion) {
+                add(EXPANSION_REGION_NOT_STRUCTURED, n.id, "Node '$id' has an expansion mode but is no structured action.")
+            }
+            if (n.expansionNodes.size > UmlExpansionNode.MAX_EXPANSION_NODES) {
+                add(
+                    EXPANSION_NODES_TOO_MANY,
+                    n.id,
+                    "Node '$id' has more than ${UmlExpansionNode.MAX_EXPANSION_NODES} expansion nodes.",
+                )
+            }
+            val considered = n.expansionNodes.take(UmlExpansionNode.MAX_EXPANSION_NODES)
+            if (considered.none { it.direction == UmlPinDirection.IN }) {
+                add(EXPANSION_REGION_NO_INPUT, n.id, "Expansion region '$id' has no input expansion node.")
+            }
+            val names = HashSet<String>()
+            for (x in considered) {
+                if (x.name.isBlank() || !names.add(x.name)) {
+                    add(EXPANSION_NODE_NAME, x.id, "Expansion region '$id' has an empty or repeated expansion node name.")
+                }
+            }
+        }
+
+        /** `true` if [nodeId] lies inside the structured node [regionId] (not the region itself). */
+        fun insideOf(
+            nodeId: String,
+            regionId: String,
+        ): Boolean {
+            val visited = HashSet<String>()
+            var cur = nodesById[nodeId]?.parentNodeId
+            var steps = 0
+            while (cur != null && steps <= UmlActivityNode.MAX_STRUCTURE_DEPTH && visited.add(cur)) {
+                if (cur == regionId) return true
+                cur = nodesById[cur]?.parentNodeId
+                steps++
+            }
+            return false
+        }
+
+        for (e in edges) {
+            val source = nodesById[e.sourceId]?.expansionNode(e.sourcePinId)
+            val target = nodesById[e.targetId]?.expansionNode(e.targetPinId)
+            val bad =
+                (
+                    target != null &&
+                        run {
+                            val fromInside = insideOf(nodeId = e.sourceId, regionId = e.targetId)
+                            // IN takes from outside, OUT from inside (a child or an inner region's node).
+                            if (target.direction == UmlPinDirection.IN) {
+                                fromInside || e.sourceId == e.targetId
+                            } else {
+                                !fromInside
+                            }
+                        }
+                ) ||
+                    (
+                        source != null &&
+                            run {
+                                val toInside = insideOf(nodeId = e.targetId, regionId = e.sourceId)
+                                // IN feeds the inside, OUT the outside.
+                                if (source.direction == UmlPinDirection.IN) {
+                                    !toInside
+                                } else {
+                                    toInside || e.sourceId == e.targetId
+                                }
+                            }
+                    )
+            if (bad) {
+                add(
+                    EXPANSION_NODE_FLOW_DIRECTION,
+                    e.id,
+                    "Edge '${e.id.take(MAX_NAME)}' points the wrong way at an expansion node: an input node is fed from " +
+                        "outside and feeds the inside, an output node is fed from inside and feeds the outside.",
+                    isError = false,
+                )
+            }
+        }
+        return buckets.entries.flatMap { UmlReferenceChecks.capped(findings = it.value, code = it.key) }
     }
 }

@@ -6,9 +6,11 @@ import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlExpansionNode
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlParameterNodeRole
 import dev.kuml.uml.UmlPinDirection
+import dev.kuml.uml.isExpansionRegion
 import dev.kuml.uml.multiplicityLabel
 
 /**
@@ -311,14 +313,38 @@ internal object UmlActivityScriptRenderer {
         val body = StringBuilder()
         val visited = HashSet<String>()
 
+        // UML 2.5.1 16.12: the content of an expansion region is written inside its `expansion { }` block.
+        val blocks = expansionBlocks(model = model, plan = plan)
+        val inBlock = blocks.values.flatten().mapTo(HashSet()) { it.id }
+
         fun writeNode(
             node: UmlActivityNode,
             indent: String,
         ) {
             val valName = idToVal[node.id] ?: return
             lateVars += valName
-            appendNodeComments(sb = body, node = node, indent = indent, structuredChildren = structuredChildren)
-            body.appendLine("$indent$valName = ${nodeCall(node = node, scoped = true, indent = indent)}")
+            val content = blocks[node.id]
+            if (content == null) {
+                appendNodeComments(sb = body, node = node, indent = indent, structuredChildren = structuredChildren)
+                body.appendLine("$indent$valName = ${nodeCall(node = node, scoped = true, indent = indent)}")
+                return
+            }
+            for (expansionNode in node.expansionNodes.take(UmlExpansionNode.MAX_EXPANSION_NODES)) {
+                val type = expansionNode.type ?: continue
+                body.appendLine(
+                    "$indent// type of expansion node '${commentText(expansionNode.name.take(OMITTED_NAME_CHARS))}': " +
+                        "${commentText(type.take(OMITTED_NAME_CHARS))} (not expressible)",
+                )
+            }
+            body.appendLine("$indent$valName = ${expansionCall(node)} {")
+            // Recursion is bounded: expansionBlocks only nests up to MAX_STRUCTURE_DEPTH levels.
+            for (child in content) {
+                if (child.partitionIds.any { it !in node.partitionIds }) {
+                    appendUnrepresentableMembership(sb = body, node = child, indent = "$indent    ")
+                }
+                writeNode(node = child, indent = "$indent    ")
+            }
+            body.appendLine("$indent}")
         }
 
         /** UML-0092: the own nodes of [activity], grouped into its partition blocks; nodes without partition follow. */
@@ -328,7 +354,7 @@ internal object UmlActivityScriptRenderer {
         ) {
             val partitions = activity.partitions.distinctBy { it.id }.take(UmlActivity.MAX_PARTITIONS)
             val nameById = partitions.associate { it.id to it.name }
-            val owned = plan.ownedNodes[activity.id].orEmpty()
+            val owned = plan.ownedNodes[activity.id].orEmpty().filter { it.id !in inBlock }
             val byPrimary = owned.groupBy { node -> node.partitionIds.firstOrNull { it in nameById } }
 
             fun writeMember(
@@ -404,6 +430,13 @@ internal object UmlActivityScriptRenderer {
         if (plan.omitted.isNotEmpty() || plan.topLevel.isNotEmpty()) body.appendLine()
 
         for (node in plan.freeNodes) {
+            if (node.id in inBlock) continue
+            if (node.isExpansionRegion) {
+                body.appendLine(
+                    "    // expansion region '${commentText(node.name.take(OMITTED_NAME_CHARS))}' belongs to no activity; " +
+                        "written as a plain action",
+                )
+            }
             val valName = idToVal[node.id] ?: continue
             if (node.partitionIds.isNotEmpty()) appendUnrepresentableMembership(sb = body, node = node, indent = "    ")
             appendNodeComments(sb = body, node = node, indent = "    ", structuredChildren = structuredChildren)
@@ -420,6 +453,59 @@ internal object UmlActivityScriptRenderer {
         sb.append("}")
         sb.appendLine()
         return sb.toString()
+    }
+
+    /**
+     * The expansion regions that can be written as `expansion { }` blocks, with their direct block content. A region
+     * qualifies when it belongs to an activity and is nested at most [UmlActivityNode.MAX_STRUCTURE_DEPTH] deep; content
+     * of other (plain) structured nodes inside a region is written flat in the region's block. Walks are iterative and
+     * bounded, so parent cycles leave their nodes flat.
+     */
+    private fun expansionBlocks(
+        model: UmlActivityModel,
+        plan: FramePlan,
+    ): Map<String, List<UmlActivityNode>> {
+        val owned = plan.ownedNodes.values.flatten()
+        val byId = owned.associateBy { it.id }
+        val content = LinkedHashMap<String, MutableList<UmlActivityNode>>()
+        for (node in owned) {
+            var parent = node.parentNodeId?.let { byId[it] }
+            var steps = 0
+            val seen = hashSetOf(node.id)
+            while (parent != null && !parent.isExpansionRegion && steps < UmlActivityNode.MAX_STRUCTURE_DEPTH && seen.add(parent.id)) {
+                parent = parent.parentNodeId?.let { byId[it] }
+                steps++
+            }
+            if (parent != null && parent.isExpansionRegion && parent.id != node.id) {
+                content.getOrPut(parent.id) { mutableListOf() } += node
+            }
+        }
+        val nestedIds = content.values.flatten().mapTo(HashSet()) { it.id }
+        val result = LinkedHashMap<String, List<UmlActivityNode>>()
+        var level = owned.filter { it.isExpansionRegion && it.id !in nestedIds }
+        var depth = 0
+        while (level.isNotEmpty() && depth < UmlActivityNode.MAX_STRUCTURE_DEPTH) {
+            for (region in level) result[region.id] = content[region.id].orEmpty()
+            level = level.flatMap { content[it.id].orEmpty() }.filter { it.isExpansionRegion && it.id !in result }
+            depth++
+        }
+        return result
+    }
+
+    /** `expansion(name = …, mode = …, inputs = listOf(…), outputs = listOf(…))` of [node]. */
+    private fun expansionCall(node: UmlActivityNode): String {
+        fun names(direction: UmlPinDirection): String =
+            node.expansionNodes
+                .take(UmlExpansionNode.MAX_EXPANSION_NODES)
+                .filter { it.direction == direction }
+                .joinToString(", ") { "\"${escapeString(it.name)}\"" }
+        val arguments = mutableListOf<String>()
+        if (node.name.isNotBlank()) arguments += "name = \"${escapeString(node.name)}\""
+        arguments += "mode = dev.kuml.uml.UmlExpansionKind.${node.expansionMode?.name}"
+        arguments += "inputs = listOf(${names(UmlPinDirection.IN)})"
+        val outputs = names(UmlPinDirection.OUT)
+        if (outputs.isNotEmpty()) arguments += "outputs = listOf($outputs)"
+        return "expansion(${arguments.joinToString(", ")})"
     }
 
     /**
@@ -509,6 +595,7 @@ internal object UmlActivityScriptRenderer {
         val prefix = node.id + "."
         val name =
             node.pins.firstOrNull { it.id == pinId }?.name
+                ?: node.expansionNodes.firstOrNull { it.id == pinId }?.name
                 ?: pinId.takeIf { it.startsWith(prefix) }?.removePrefix(prefix)?.takeIf { it.isNotEmpty() }
                 ?: return ""
         return ", $parameter = \"${escapeString(name)}\""

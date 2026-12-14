@@ -229,6 +229,13 @@ public object KumlCompletionItems {
                 group = Group.UML,
             ),
             Item(
+                name = "expansion",
+                insertText = "expansion(\"\", inputs = listOf(\"\")) { }",
+                tail = "(name, mode?, inputs, outputs?) { nodes }",
+                description = "UML expansion region inside activity { }; the body runs once per element of the input lists",
+                group = Group.UML,
+            ),
+            Item(
                 name = "callBehavior",
                 insertText = "callBehavior(\"\")",
                 tail = "(name, activity?)",

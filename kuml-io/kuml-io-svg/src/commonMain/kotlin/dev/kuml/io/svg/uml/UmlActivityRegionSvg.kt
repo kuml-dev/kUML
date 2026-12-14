@@ -54,6 +54,32 @@ internal fun renderUmlStructuredNodes(
         val w = r.size.width
         val rad = Geo.STRUCT_RADIUS
         val head = s.headerHeight
+        if (s.isExpansion) {
+            // UML 2.5.1 16.12: a dashed rounded frame, without header band and separator.
+            builder.tag(
+                name = "g",
+                attrs = mapOf("id" to "umlStructuredNode:${s.id}", "class" to "kuml-expansion-region"),
+            ) {
+                tag(
+                    name = "rect",
+                    attrs =
+                        mapOf(
+                            "x" to fmt2(x),
+                            "y" to fmt2(y),
+                            "width" to fmt2(w),
+                            "height" to fmt2(r.size.height),
+                            "rx" to fmt2(Geo.REGION_RADIUS),
+                            "ry" to fmt2(Geo.REGION_RADIUS),
+                            "fill" to "none",
+                            "stroke" to Geo.STRUCT_COLOR,
+                            "stroke-width" to fmt2(Geo.STRUCT_STROKE),
+                            "stroke-dasharray" to Geo.REGION_DASH,
+                            "class" to "kuml-expansion-region-box",
+                        ),
+                )
+            }
+            continue
+        }
         builder.tag(
             name = "g",
             attrs = mapOf("id" to "umlStructuredNode:${s.id}", "class" to "kuml-structured-node"),
@@ -175,6 +201,10 @@ internal fun renderUmlActivityClusterHeaders(
         }
     }
     for (s in plan.structured) {
+        if (s.isExpansion) {
+            renderExpansionHeader(builder = builder, band = s, padding = padding)
+            continue
+        }
         val r = s.rect
         val centred = s.labelAlign == Geo.HeaderAlign.CENTER
         // CENTER keeps the exact float expression of the output before UML-0094 (byte-identical).
@@ -232,6 +262,94 @@ internal fun renderUmlActivityClusterHeaders(
                         "style" to "font-size:13px;font-weight:600;font-style:normal",
                     ),
             ) { text(s.name) }
+        }
+    }
+}
+
+/** `<<mode>>` and, if set, the name of an expansion region, at the top left of its frame. */
+private fun renderExpansionHeader(
+    builder: SvgBuilder,
+    band: Geo.StructuredBand,
+    padding: Float,
+) {
+    val x = band.rect.origin.x + padding + Geo.REGION_PAD
+    val y = band.rect.origin.y + padding
+    builder.tag(
+        name = "g",
+        attrs = mapOf("id" to "umlStructuredNodeHeader:${band.id}", "class" to "kuml-structured-node-header"),
+    ) {
+        tag(
+            name = "text",
+            attrs =
+                mapOf(
+                    "class" to "kuml-small",
+                    "fill" to Geo.STRUCT_COLOR,
+                    "x" to fmt2(x),
+                    "y" to fmt2(y + 17f),
+                    "style" to "font-size:11px",
+                ),
+        ) { text(band.keyword) }
+        if (band.name.isNotBlank()) {
+            tag(
+                name = "text",
+                attrs =
+                    mapOf(
+                        "class" to "kuml-title",
+                        "text-anchor" to "start",
+                        "x" to fmt2(x),
+                        "y" to fmt2(y + 31f),
+                        "style" to "font-size:12px;font-weight:700;font-style:normal",
+                    ),
+            ) { text(band.name) }
+        }
+    }
+}
+
+/** The cell rows of the expansion nodes, over frames and edges; two separator lines make the three cells. */
+internal fun renderUmlExpansionNodes(
+    builder: SvgBuilder,
+    plan: Geo.Plan,
+    padding: Float,
+) {
+    for (s in plan.structured) {
+        for (glyph in s.expansion) {
+            val x = glyph.rect.origin.x + padding
+            val y = glyph.rect.origin.y + padding
+            val w = glyph.rect.size.width
+            val h = glyph.rect.size.height
+            builder.tag(
+                name = "g",
+                attrs = mapOf("id" to "umlExpansionNode:${glyph.id}", "class" to "kuml-expansion-node"),
+            ) {
+                tag(
+                    name = "rect",
+                    attrs =
+                        mapOf(
+                            "x" to fmt2(x),
+                            "y" to fmt2(y),
+                            "width" to fmt2(w),
+                            "height" to fmt2(h),
+                            "fill" to "#ffffff",
+                            "stroke" to Geo.STRUCT_COLOR,
+                            "stroke-width" to "1.25",
+                        ),
+                )
+                for (i in 1 until Geo.EXPANSION_CELLS) {
+                    val offset = i * Geo.EXPANSION_CELL
+                    tag(
+                        name = "line",
+                        attrs =
+                            mapOf(
+                                "x1" to fmt2(if (glyph.vertical) x else x + offset),
+                                "y1" to fmt2(if (glyph.vertical) y + offset else y),
+                                "x2" to fmt2(if (glyph.vertical) x + w else x + offset),
+                                "y2" to fmt2(if (glyph.vertical) y + offset else y + h),
+                                "stroke" to Geo.STRUCT_COLOR,
+                                "stroke-width" to "1.25",
+                            ),
+                    )
+                }
+            }
         }
     }
 }

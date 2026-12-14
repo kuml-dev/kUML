@@ -680,6 +680,10 @@ internal object UmlActivityToBpmnMapper {
                 notes = notes,
             )
         noteRegions(frames = activities, nodes = activityNodes, notes = notes)
+        // UML 2.5.1 16.12: the region becomes a sub-process; BPMN multi-instance is not mapped.
+        for (region in activityNodes.filter { it.expansionMode != null }) {
+            notes.add { "node '${noteName(region)}': expansion semantics (mode, expansion nodes) not mapped" }
+        }
 
         // Nest the nodes into their sub-processes; the depth is bounded by the validation in containersOf.
         val childrenOf = enrichedNodes.groupBy { parentOf[it.id] }

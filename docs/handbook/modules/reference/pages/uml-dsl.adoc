@@ -1673,7 +1673,7 @@ validation:
 | Output | Partitions and weight
 
 | SVG, LaTeX, Kuiver | Partitions are drawn as swimlane columns (UML-0091), the weight as `{weight = n}` at the edge (with the guard: `[ok] {weight = 2}`; `*` stays `*`). Without partitions and weight the output is unchanged.
-| XMI | `uml:ActivityPartition` with the member nodes, and `weight` as `LiteralInteger` (`LiteralUnlimitedNatural` with -1 for `*`). Import reads both back. Sub-partitions, partition edges, `represents` and the dimension and external flags are not imported (UML-0090); members that were not imported (for example an expansion region) are dropped, with a warning
+| XMI | `uml:ActivityPartition` with the member nodes, and `weight` as `LiteralInteger` (`LiteralUnlimitedNatural` with -1 for `*`). Import reads both back. Sub-partitions, partition edges, `represents` and the dimension and external flags are not imported (UML-0090); members that were not imported (for example a conditional node) are dropped, with a warning
 | Script renderer (BPMN→UML) | `partition(name = "...") { }` blocks and `weight = n` / `weightAll = true` (UML-0092). The DSL gives a node one partition: further ones, and a membership the script cannot express, become `// UML-0092:` comments; an invalid weight is omitted with a comment. `"007"` is written as `7`
 | Token flow (`kuml simulate`) | A weight above 1 is honoured, see xref:simulate.adoc[Simulate]; partitions have no effect
 |===
@@ -1734,13 +1734,72 @@ at most 64 interrupting edges. A hand-built model is checked by validation:
 | Output | Regions and structured nodes
 
 | SVG, LaTeX, Kuiver | Drawn since wave 55 (UML-0093), see below. A diagram without regions and structured nodes gives the same output as before
-| XMI | `uml:StructuredActivityNode` with its child nodes; an edge whose two ends are in the same structured node is nested in it (any other edge stays in the activity). `uml:InterruptibleActivityRegion` with the member nodes and the interrupting edges. Import reads both back; the other structured kinds (conditional, loop, sequence node, expansion region) are skipped with a warning. A child whose parent cannot be exported is exported flat, with a warning. Pins of a structured node are not exported (structuredNodeInput and structuredNodeOutput are not modelled)
+| XMI | `uml:StructuredActivityNode` with its child nodes; an edge whose two ends are in the same structured node is nested in it (any other edge stays in the activity). `uml:InterruptibleActivityRegion` with the member nodes and the interrupting edges. Import reads both back; expansion regions are described under <<expansion-regions>>; the other structured kinds (conditional, loop, sequence node) are skipped with a warning. A child whose parent cannot be exported is exported flat, with a warning. Pins of a structured node are not exported (structuredNodeInput and structuredNodeOutput are not modelled)
 | Script renderer | A comment per region and per structured node (`// UML-0093: ...`); the script does not write them, the children are written flat
 | Token flow | An interrupting edge removes all tokens in its region, see xref:simulate.adoc#_interruptible_regions_in_uml_activities_uml_0090[Interruptible regions in UML activities]; structured nodes are plain actions
 | BPMN export | Structured nodes become sub-processes; interruptible regions are only noted (UML-0092, see xref:bpmn-uml-bridge.adoc#_structured_nodes_and_interruptible_regions[Structured nodes and interruptible regions])
 |===
 
-Limits: expansion regions and the other structured node kinds and pins of a structured node are open.
+Limits: the conditional, loop and sequence node kinds and pins of a structured node are open.
+
+[[expansion-regions]]
+=== Expansion regions
+
+An expansion region (UML 2.5.1 §16.12) is a structured node whose body is meant to run once per element of its input
+collections. Declare it with `expansion(name, mode, inputs, outputs) { ... }` inside an `activity { }` block. `mode` is
+`UmlExpansionKind.PARALLEL`, `ITERATIVE` (default) or `STREAM`. `inputs` and `outputs` name the expansion nodes (at most
+eight per region). Edges address them with `toPin` and `fromPin`, as for pins.
+
+[source,kuml]
+----
+activityDiagram(name = "Order check") {
+    lateinit var start: dev.kuml.uml.UmlActivityNode
+    lateinit var region: dev.kuml.uml.UmlActivityNode
+    lateinit var check: dev.kuml.uml.UmlActivityNode
+    lateinit var reserve: dev.kuml.uml.UmlActivityNode
+    lateinit var end: dev.kuml.uml.UmlActivityNode
+
+    activity(name = "Order check") {
+        start = initial()
+        region =
+            expansion(
+                name = "Check order lines",
+                mode = dev.kuml.uml.UmlExpansionKind.PARALLEL,
+                inputs = listOf("lines"),
+                outputs = listOf("checked"),
+            ) {
+                check = action(name = "Check line")
+                reserve = action(name = "Reserve stock")
+            }
+        end = activityFinal()
+    }
+
+    edge(from = start, to = region, toPin = "lines")
+    edge(from = region, to = check, fromPin = "lines")
+    edge(from = check, to = reserve)
+    edge(from = reserve, to = region, toPin = "checked")
+    edge(from = region, to = end, fromPin = "checked")
+}
+----
+
+The SVG output draws a dashed rounded frame with the mode as keyword, and each expansion node as a row of three small
+cells on the frame line: inputs on the side where the flow enters, outputs on the opposite side.
+
+Validation: `KUML-UML-E056` (expansion mode on a node that is not a structured action), `E057` (expansion nodes without
+a mode), `E058` (no input node), `E059` (empty or repeated node name), `E060` (more than eight nodes) and `W029` (an edge
+at an expansion node runs in the wrong direction). The layout warning `KUML-LAYOUT-W019` says that an edge end could not
+be moved onto the cells.
+
+Limits:
+
+* LaTeX and Kuiver draw the region like a structured node with the mode as keyword, without expansion nodes.
+* XMI: `iterative` is the UML default, so it is not written to the file; the import reads it back. An unknown mode is
+  read as `iterative` with a log warning.
+* BPMN: the region becomes a sub-process; mode and expansion nodes are not mapped (a note says so), there is no
+  multi-instance mapping.
+* Simulation: there is no per-element iteration, see xref:simulate.adoc[Simulation]. A child action that is fed by two
+  input nodes runs twice, because the engine has no implicit join.
+* A region nested deeper than four levels is drawn flat, without expansion nodes.
 
 ==== Drawing regions and structured nodes (UML-0093)
 

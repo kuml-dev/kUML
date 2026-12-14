@@ -15,7 +15,9 @@ import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlExpansionNode
 import dev.kuml.uml.UmlInterruptibleRegion
+import dev.kuml.uml.isExpansionRegion
 
 /**
  * Builds a [TokenFlowSpec] from a UML Activity [KumlDiagram] (`type ==
@@ -34,6 +36,10 @@ import dev.kuml.uml.UmlInterruptibleRegion
  * takes its content into the region even when the children carry no `regionIds` of their own (hand-built or imported
  * models). There is no region-in-region relation in UML 2.5.1; nesting comes from the node lists only. A structured node
  * stays a plain action for the token flow.
+ *
+ * Expansion regions (UML 2.5.1 16.12) are not simulated per element. Each expansion node becomes an object node, so a
+ * token flows outside, input node, child, output node, outside; the region itself stays an action for control flows
+ * without a pin. Per region one warning `EXPANSION_REGION_NOT_SIMULATED` says so.
  */
 public object UmlActivityTokenFlowAdapter {
     private const val META_BPMN_GATEWAY_TYPE = "bpmn.gatewayType"
@@ -105,6 +111,7 @@ public object UmlActivityTokenFlowAdapter {
             }
 
         val issues = mutableListOf<TokenFlowIssue>()
+        val expansion = expansionNodes(umlNodes = umlNodes, issues = issues)
         val edges =
             umlEdges.map { e ->
                 val weight = e.weight
@@ -124,8 +131,8 @@ public object UmlActivityTokenFlowAdapter {
                 }
                 TokenFlowEdge(
                     id = e.id,
-                    sourceNodeId = e.sourceId,
-                    targetNodeId = e.targetId,
+                    sourceNodeId = e.sourcePinId?.takeIf { expansion.ownerOf[it] == e.sourceId } ?: e.sourceId,
+                    targetNodeId = e.targetPinId?.takeIf { expansion.ownerOf[it] == e.targetId } ?: e.targetId,
                     guard = e.guard,
                     isObjectFlow = e.isObjectFlow,
                     weight = if (weight == null || weightAll || !valid) 1 else weight.toInt(),
@@ -136,16 +143,66 @@ public object UmlActivityTokenFlowAdapter {
         return TokenFlowSpec.of(
             id = diagram.id,
             name = diagram.name,
-            nodes = nodes,
+            nodes = withoutIdleRegions(nodes = nodes, edges = edges, expansion = expansion) + expansion.nodes,
             edges = edges,
             extraIssues = issues,
-            regions = toRegions(diagram = diagram, umlNodes = umlNodes),
+            regions = toRegions(diagram = diagram, umlNodes = umlNodes, expansionOwner = expansion.ownerOf),
         )
+    }
+
+    /** The token-flow nodes of all expansion nodes, and their ID to the ID of their region. */
+    private class Expansion(
+        val nodes: List<TokenFlowNode>,
+        val ownerOf: Map<String, String>,
+    )
+
+    private fun expansionNodes(
+        umlNodes: List<UmlActivityNode>,
+        issues: MutableList<TokenFlowIssue>,
+    ): Expansion {
+        val nodes = mutableListOf<TokenFlowNode>()
+        val ownerOf = LinkedHashMap<String, String>()
+        val taken = umlNodes.mapTo(HashSet()) { it.id }
+        for (region in umlNodes) {
+            if (!region.isExpansionRegion) continue
+            for (node in region.expansionNodes.take(UmlExpansionNode.MAX_EXPANSION_NODES)) {
+                // A clashing ID is a model error (validation); the edge then stays at the region.
+                if (!taken.add(node.id)) continue
+                nodes += TokenFlowNode(id = node.id, kind = TokenNodeKind.OBJECT_NODE, name = node.name)
+                ownerOf[node.id] = region.id
+            }
+            issues +=
+                TokenFlowIssue(
+                    severity = TokenFlowSeverity.WARNING,
+                    code = "EXPANSION_REGION_NOT_SIMULATED",
+                    message =
+                        "Expansion region '${region.name.take(MAX_ID_CHARS)}' (${region.expansionMode?.name?.lowercase()}) is " +
+                            "simulated as a plain structured node: its children run once, flat; each expansion node passes " +
+                            "exactly one token through, no per-element iteration.",
+                    elementId = region.id,
+                )
+        }
+        return Expansion(nodes = nodes, ownerOf = ownerOf)
+    }
+
+    /**
+     * An expansion region whose edges all sit on expansion nodes takes no part in the token flow itself; it is left out,
+     * so that validation does not report it as unreachable.
+     */
+    private fun withoutIdleRegions(
+        nodes: List<TokenFlowNode>,
+        edges: List<TokenFlowEdge>,
+        expansion: Expansion,
+    ): List<TokenFlowNode> {
+        val regions = expansion.ownerOf.values.toSet()
+        val used = edges.flatMapTo(HashSet()) { listOf(it.sourceNodeId, it.targetNodeId) }
+        return nodes.filter { it.id !in regions || it.id in used }
     }
 
     private fun toRegions(
         diagram: KumlDiagram,
         umlNodes: List<UmlActivityNode>,
+        expansionOwner: Map<String, String>,
     ): List<TokenFlowRegion> {
         val umlRegions =
             diagram.elements
@@ -161,6 +218,11 @@ public object UmlActivityTokenFlowAdapter {
         val membership = umlRegions.associate { it.id to LinkedHashSet<String>() }
         for (node in umlNodes) {
             for (regionId in effectiveRegionIds(node = node, nodesById = nodesById)) membership[regionId]?.add(node.id)
+        }
+        // Expansion nodes are in the interruptible regions of their expansion region, so an interruption clears them.
+        for ((expansionId, ownerId) in expansionOwner) {
+            val owner = nodesById[ownerId] ?: continue
+            for (regionId in effectiveRegionIds(node = owner, nodesById = nodesById)) membership[regionId]?.add(expansionId)
         }
         return umlRegions.map { region ->
             TokenFlowRegion(

@@ -6,6 +6,7 @@ import dev.kuml.layout.EdgeId
 import dev.kuml.layout.EdgeRoute
 import dev.kuml.layout.GroupId
 import dev.kuml.layout.Insets
+import dev.kuml.layout.LayoutDirection
 import dev.kuml.layout.LayoutGroup
 import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.LayoutWarning
@@ -19,6 +20,8 @@ import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlExpansionNode
+import dev.kuml.uml.isExpansionRegion
 
 /**
  * Interruptible regions and structured activity nodes as frames (UML-0093).
@@ -33,6 +36,11 @@ import dev.kuml.uml.UmlActivityNodeKind
  * - **After the layout** (`UmlActivityFrameGeometry.fitAuto`): [bands] reads the frames from the groups (or computes the
  *   bounding boxes when the lane pass moved the nodes), cuts the edges that end at a structured node at its frame, inserts
  *   the frame as the node's bounds and marks the interrupting edges.
+ *
+ * Expansion regions (UML 2.5.1 16.12) are structured nodes with expansion nodes on their frame ([UmlActExpansionLayout]):
+ * an edge between a region and its own content at an expansion node is not given to the engine
+ * ([Analysis.internalEdges]); [bands] synthesises its route. An outer edge at an expansion node is moved to the child that
+ * node feeds (or is fed by).
  *
  * Guard: a diagram without regions and without structured nodes gives [Analysis.EMPTY]; nothing else of this object runs,
  * so such a diagram stays byte-identical. Every walk is bounded ([MAX_NODES], [MAX_REGIONS_TOTAL], depth
@@ -70,8 +78,12 @@ internal object UmlActClusterLayout {
         val withPins: List<String>,
         /** The elements with the edges moved to the entry/exit child of a cluster; structural edges are gone. */
         val remapped: List<KumlElement>,
+        /** Expansion regions drawn as frames (also without children): their expansion nodes. */
+        val expansions: Map<String, List<UmlExpansionNode>> = emptyMap(),
+        /** Edges between an expansion region and its content at an expansion node; routed after the layout. */
+        val internalEdges: List<UmlActivityEdge> = emptyList(),
     ) {
-        val isEmpty: Boolean get() = clusters.isEmpty() && regions.isEmpty() && invalid.isEmpty()
+        val isEmpty: Boolean get() = clusters.isEmpty() && regions.isEmpty() && invalid.isEmpty() && expansions.isEmpty()
 
         /** The clustered region a node belongs to, if any. */
         val regionOf: Map<String, String> =
@@ -146,11 +158,16 @@ internal object UmlActClusterLayout {
             if (p in depthOf) childrenOf.getOrPut(p) { ArrayList() }.add(n.id)
         }
         val clusters = childrenOf.mapValues { it.value.toList() }
-        val clusterDepth = depthOf.filterKeys { it in clusters }
         val parentOf = HashMap<String, String>()
         for ((p, kids) in clusters) for (k in kids) parentOf[k] = p
 
-        val withPins = nodes.filter { it.id in candidates && it.pins.isNotEmpty() && (it.id in clusters) }.map { it.id }
+        val expansions =
+            nodes
+                .filter { it.isExpansionRegion && it.id in depthOf }
+                .associate { it.id to it.expansionNodes.take(UmlExpansionNode.MAX_EXPANSION_NODES) }
+        val frameDepth = depthOf.filterKeys { it in clusters || it in expansions }
+        val withPins =
+            nodes.filter { it.id in candidates && it.pins.isNotEmpty() && (it.id in clusters || it.id in expansions) }.map { it.id }
 
         // Regions.
         val knownRegionIds = activities.flatMap { a -> a.regions.map { it.id } }.toSet()
@@ -183,14 +200,19 @@ internal object UmlActClusterLayout {
         val analysisNoEdges =
             Analysis(
                 clusters = clusters,
-                depth = clusterDepth,
+                depth = frameDepth,
                 parentOf = parentOf,
                 regions = regions,
                 invalid = invalid,
                 withPins = withPins,
                 remapped = elements,
+                expansions = expansions,
             )
-        return if (clusters.isEmpty()) analysisNoEdges else analysisNoEdges.withEdges(elements = elements, byId = byId)
+        return if (clusters.isEmpty() && expansions.isEmpty()) {
+            analysisNoEdges
+        } else {
+            analysisNoEdges.withEdges(elements = elements, byId = byId)
+        }
     }
 
     private fun Analysis.withEdges(
@@ -229,9 +251,44 @@ internal object UmlActClusterLayout {
             return exit(pick, level + 1)
         }
 
+        fun isExpansionPin(
+            nodeId: String,
+            pinId: String?,
+        ): Boolean = pinId != null && expansions[nodeId]?.any { it.id == pinId } == true
+
+        // Expansion node ID -> the first child it feeds (input) or is fed by (output).
+        val partnerOf = HashMap<String, String>()
+        for (e in edgesAll) {
+            if (isExpansionPin(e.sourceId, e.sourcePinId) && e.targetId in desc(e.sourceId)) {
+                partnerOf.getOrPut(e.sourcePinId.orEmpty()) { e.targetId }
+            }
+            if (isExpansionPin(e.targetId, e.targetPinId) && e.sourceId in desc(e.targetId)) {
+                partnerOf.getOrPut(e.targetPinId.orEmpty()) { e.sourceId }
+            }
+        }
+
+        val internal = ArrayList<UmlActivityEdge>()
         val out = ArrayList<KumlElement>(elements.size)
         for (e in elements) {
-            if (e !is UmlActivityEdge || (e.sourceId !in clusters && e.targetId !in clusters)) {
+            if (e !is UmlActivityEdge) {
+                out += e
+                continue
+            }
+            // An edge between a region and itself or its content at an expansion node is routed after the layout.
+            val inner =
+                (
+                    isExpansionPin(e.sourceId, e.sourcePinId) &&
+                        (e.targetId == e.sourceId || e.targetId in desc(e.sourceId))
+                ) ||
+                    (
+                        isExpansionPin(e.targetId, e.targetPinId) &&
+                            (e.sourceId == e.targetId || e.sourceId in desc(e.targetId))
+                    )
+            if (inner) {
+                internal += e
+                continue
+            }
+            if (e.sourceId !in clusters && e.targetId !in clusters) {
                 out += e
                 continue
             }
@@ -241,8 +298,10 @@ internal object UmlActClusterLayout {
                     (e.sourceId in clusters && e.targetId in desc(e.sourceId)) ||
                     (e.targetId in clusters && e.sourceId in desc(e.targetId))
             if (structural) continue
-            val s = if (e.sourceId in clusters) exit(e.sourceId) else e.sourceId
-            val t = if (e.targetId in clusters) entry(e.targetId) else e.targetId
+            val fedBy = e.sourcePinId?.takeIf { isExpansionPin(e.sourceId, it) }?.let { partnerOf[it] }
+            val feeds = e.targetPinId?.takeIf { isExpansionPin(e.targetId, it) }?.let { partnerOf[it] }
+            val s = if (e.sourceId in clusters) exit(fedBy ?: e.sourceId) else e.sourceId
+            val t = if (e.targetId in clusters) entry(feeds ?: e.targetId) else e.targetId
             out += e.copy(sourceId = s, targetId = t)
         }
         return Analysis(
@@ -253,6 +312,8 @@ internal object UmlActClusterLayout {
             invalid = invalid,
             withPins = withPins,
             remapped = out,
+            expansions = expansions,
+            internalEdges = internal,
         )
     }
 
@@ -265,11 +326,17 @@ internal object UmlActClusterLayout {
     fun groups(
         analysis: Analysis,
         nameOf: (String) -> String,
+        flow: LayoutDirection = LayoutDirection.TopToBottom,
         frameGroupOf: (String) -> GroupId?,
     ): List<LayoutGroup> {
         val out = ArrayList<Pair<Int, LayoutGroup>>()
         for ((id, level) in analysis.depth) {
             if (id !in analysis.clusters) continue
+            // Expansion regions need room between the content and the cell rows for the arrow heads.
+            val room = if (id in analysis.expansions) UmlActivityFrameGeometry.EXPANSION_ROOM else 0f
+            val sideways = flow == LayoutDirection.LeftToRight || flow == LayoutDirection.RightToLeft
+            val across = if (sideways) room else 0f
+            val along = if (sideways) 0f else room
             out +=
                 level to
                 LayoutGroup(
@@ -278,21 +345,12 @@ internal object UmlActClusterLayout {
                     padding =
                         Insets(
                             top = UmlActivityFrameGeometry.STRUCT_TOP_PAD,
-                            right = UmlActivityFrameGeometry.STRUCT_PAD,
-                            bottom = UmlActivityFrameGeometry.STRUCT_PAD,
-                            left = UmlActivityFrameGeometry.STRUCT_PAD,
+                            right = UmlActivityFrameGeometry.STRUCT_PAD + across,
+                            bottom = UmlActivityFrameGeometry.STRUCT_PAD + along,
+                            left = UmlActivityFrameGeometry.STRUCT_PAD + across,
                         ),
                     layoutAsCompound = true,
-                    minSize =
-                        Size(
-                            width =
-                                maxOf(
-                                    UmlActivityFrameGeometry.STRUCT_MIN_W,
-                                    nameWidth(nameOf(id)),
-                                    sideMin(id = id, analysis = analysis, name = nameOf(id)),
-                                ),
-                            height = UmlActivityFrameGeometry.STRUCT_MIN_H,
-                        ),
+                    minSize = groupMinSize(id = id, analysis = analysis, name = nameOf(id), flow = flow),
                 )
         }
         for (r in analysis.regions) {
@@ -335,6 +393,25 @@ internal object UmlActClusterLayout {
         return ordered
     }
 
+    private fun groupMinSize(
+        id: String,
+        analysis: Analysis,
+        name: String,
+        flow: LayoutDirection,
+    ): Size {
+        val cells = analysis.expansions[id]?.let { UmlActExpansionLayout.minSize(nodes = it, flow = flow) } ?: Size(width = 0f, height = 0f)
+        return Size(
+            width =
+                maxOf(
+                    UmlActivityFrameGeometry.STRUCT_MIN_W,
+                    nameWidth(name),
+                    sideMin(id = id, analysis = analysis, name = name),
+                    cells.width,
+                ),
+            height = maxOf(UmlActivityFrameGeometry.STRUCT_MIN_H, cells.height),
+        )
+    }
+
     /** The group a node (or cluster, or region group) sits in; `null` for the top level. */
     fun containerOf(
         analysis: Analysis,
@@ -354,8 +431,7 @@ internal object UmlActClusterLayout {
         analysis: Analysis,
     ): Boolean {
         val inside = analysis.descendantsOf(id)
-        return analysis.remapped
-            .filterIsInstance<UmlActivityEdge>()
+        return (analysis.remapped.filterIsInstance<UmlActivityEdge>() + analysis.internalEdges)
             .any { (it.sourceId in inside) != (it.targetId in inside) }
     }
 
@@ -389,10 +465,16 @@ internal object UmlActClusterLayout {
         elements: List<KumlElement>,
         layout: LayoutResult,
         useGroups: Boolean,
+        snapFlow: LayoutDirection? = null,
     ): Bands {
         val rects = HashMap<String, Rect>()
         val nodesLayout = layout.nodes
-        val names = elements.filterIsInstance<UmlActivityNode>().filter { it.id in analysis.clusters }.associate { it.id to it.name }
+        val framed = elements.filterIsInstance<UmlActivityNode>().filter { it.id in analysis.clusters || it.id in analysis.expansions }
+        val names = framed.associate { it.id to it.name }
+        val keywords =
+            framed
+                .filter { it.id in analysis.expansions }
+                .associate { it.id to "\u00AB${it.expansionMode?.name?.lowercase()}\u00BB" }
 
         fun boundsOf(id: String): Rect? = rects[id] ?: nodesLayout[NodeId(id)]?.bounds
 
@@ -405,9 +487,12 @@ internal object UmlActClusterLayout {
             val b = rs.maxOf { it.origin.y + it.size.height }
             return Rect(origin = Point(x = l, y = t), size = Size(width = r - l, height = b - t))
         }
-        for ((id, _) in analysis.depth.entries
-            .filter { it.key in analysis.clusters }
-            .sortedByDescending { it.value }) {
+        for ((id, _) in analysis.depth.entries.sortedByDescending { it.value }) {
+            if (id !in analysis.clusters) {
+                // An expansion region without children is an ordinary layout node; its bounds are the frame.
+                nodesLayout[NodeId(id)]?.let { rects[id] = it.bounds }
+                continue
+            }
             val fromGroup = if (useGroups) layout.groups[GroupId(id)]?.bounds else null
             val raw =
                 fromGroup ?: boxOf(analysis.clusters.getValue(id))?.let {
@@ -429,6 +514,10 @@ internal object UmlActClusterLayout {
                     r = raw,
                     nameWidth = nameWidth(names[id].orEmpty()),
                     sideMin = sideMin(id = id, analysis = analysis, name = names[id].orEmpty()),
+                    cells =
+                        analysis.expansions[id]?.let {
+                            UmlActExpansionLayout.minSize(nodes = it, flow = snapFlow ?: LayoutDirection.TopToBottom)
+                        } ?: Size(width = 0f, height = 0f),
                 )
         }
         val regionBands = ArrayList<UmlActivityFrameGeometry.RegionBand>()
@@ -476,6 +565,18 @@ internal object UmlActClusterLayout {
                     name = names[id].orEmpty(),
                     rect = rects.getValue(id),
                     headerHeight = UmlActivityFrameGeometry.STRUCT_HEAD,
+                    keyword = keywords[id] ?: UmlActivityFrameGeometry.STRUCT_LABEL,
+                    expansion =
+                        analysis.expansions[id]
+                            ?.let { nodes ->
+                                snapFlow?.let { UmlActExpansionLayout.glyphs(frame = rects.getValue(id), nodes = nodes, flow = it) }
+                            }.orEmpty(),
+                    labelAlign =
+                        if (id in analysis.expansions) {
+                            UmlActivityFrameGeometry.HeaderAlign.START
+                        } else {
+                            UmlActivityFrameGeometry.HeaderAlign.CENTER
+                        },
                 )
             }
 
@@ -560,9 +661,64 @@ internal object UmlActClusterLayout {
             if (sRect != null) cur = cut(route = cur, rect = sRect, atTarget = false)
             if (cur !== route) newEdges[eid] = cur
         }
+        // Expansion regions: pull the ends onto the cell rows and route the edges between a frame and its content.
+        val bandById = centredBands.associateBy { it.id }
+        var notSnapped = 0
+        if (snapFlow != null && analysis.expansions.isNotEmpty()) {
+            for ((eid, _) in layout.edges) {
+                val e = edgeEnds[eid.value] ?: continue
+                for (atTarget in listOf(true, false)) {
+                    val nodeId = if (atTarget) e.targetId else e.sourceId
+                    val pinId = (if (atTarget) e.targetPinId else e.sourcePinId) ?: continue
+                    if (analysis.expansions[nodeId] == null && nodeId !in analysis.invalid) continue
+                    val glyph = bandById[nodeId]?.expansion?.firstOrNull { it.id == pinId }
+                    if (glyph == null) {
+                        if (nodeId in analysis.invalid) notSnapped++
+                        continue
+                    }
+                    val side = UmlActExpansionLayout.sideOf(flow = snapFlow, direction = glyph.direction)
+                    val snapped =
+                        UmlActExpansionLayout.snap(
+                            route = newEdges.getValue(eid),
+                            anchor = UmlActExpansionLayout.cellAnchor(glyph = glyph, side = side, outer = true),
+                            side = side,
+                            atTarget = atTarget,
+                        )
+                    if (snapped == null) notSnapped++ else newEdges[eid] = snapped
+                }
+            }
+        }
+        // Memoised: many edges of one region must not walk its content again and again.
+        val descendants = HashMap<String, Set<String>>()
+        for (e in analysis.internalEdges) {
+            val route =
+                internalRoute(
+                    analysis = analysis,
+                    edge = e,
+                    bands = bandById,
+                    rectOf = { boundsOf(it) },
+                    contentOf = { id -> descendants.getOrPut(id) { analysis.descendantsOf(id) } },
+                    snapFlow = snapFlow,
+                )
+            if (route != null) newEdges[EdgeId(e.id)] = route
+        }
+        if (notSnapped > 0) {
+            warnings +=
+                LayoutWarning(
+                    code = LayoutCodes.ACTIVITY_EXPANSION_EDGE_NOT_SNAPPED,
+                    message =
+                        "$notSnapped edge end(s) at an expansion node could not be moved onto its cells and end at the node or frame",
+                    affectedNodes = emptyList(),
+                )
+        }
         // UML-0094: the header text steps aside where an edge would cross it. Nothing below runs without clusters.
         val structuredBands =
-            if (analysis.clusters.isEmpty()) centredBands else centredBands.map { decideHeader(band = it, routes = newEdges.values) }
+            if (analysis.clusters.isEmpty()) {
+                centredBands
+            } else {
+                // An expansion header stays at the left; the frame centre belongs to the expansion nodes.
+                centredBands.map { if (it.id in analysis.expansions) it else decideHeader(band = it, routes = newEdges.values) }
+            }
         val interrupts = ArrayList<UmlActivityFrameGeometry.InterruptMark>()
         for (r in analysis.regions) {
             val rect = regionRects[r.id] ?: continue
@@ -581,6 +737,87 @@ internal object UmlActClusterLayout {
         return Bands(layout = newLayout, regions = regionBands, structured = structuredBands, interrupts = interrupts)
     }
 
+    /**
+     * The route of an edge between an expansion region and itself or its content: from the cell (or border) of one end to
+     * the cell or facing side of the other. Without [snapFlow] (LaTeX, Kuiver) the ends stay on the borders.
+     */
+    private fun internalRoute(
+        analysis: Analysis,
+        edge: UmlActivityEdge,
+        bands: Map<String, UmlActivityFrameGeometry.StructuredBand>,
+        rectOf: (String) -> Rect?,
+        contentOf: (String) -> Set<String>,
+        snapFlow: LayoutDirection?,
+    ): EdgeRoute? {
+        val sourceRect = rectOf(edge.sourceId) ?: return null
+        val targetRect = rectOf(edge.targetId) ?: return null
+
+        fun expansionNode(
+            nodeId: String,
+            pinId: String?,
+        ): UmlExpansionNode? = analysis.expansions[nodeId]?.firstOrNull { it.id == pinId }
+        val sourceNode = expansionNode(edge.sourceId, edge.sourcePinId)
+        val targetNode = expansionNode(edge.targetId, edge.targetPinId)
+
+        if (snapFlow == null) {
+            val a = UmlActExpansionLayout.centre(sourceRect)
+            val b = UmlActExpansionLayout.centre(targetRect)
+            // Without cells: leave the source and enter the target on the sides that face the flow of the pair.
+            val vertical = kotlin.math.abs(b.y - a.y) >= kotlin.math.abs(b.x - a.x)
+
+            fun sideFor(
+                node: UmlExpansionNode?,
+                leaving: Boolean,
+            ): UmlActExpansionLayout.Side {
+                val flowSide =
+                    when {
+                        vertical && b.y >= a.y -> LayoutDirection.TopToBottom
+                        vertical -> LayoutDirection.BottomToTop
+                        b.x >= a.x -> LayoutDirection.LeftToRight
+                        else -> LayoutDirection.RightToLeft
+                    }
+                val direction =
+                    node?.direction
+                        ?: if (leaving) dev.kuml.uml.UmlPinDirection.OUT else dev.kuml.uml.UmlPinDirection.IN
+                return UmlActExpansionLayout.sideOf(flow = flowSide, direction = direction)
+            }
+            val sSide = sideFor(sourceNode, leaving = true)
+            val tSide = sideFor(targetNode, leaving = false)
+            return UmlActExpansionLayout.orthogonal(
+                s = UmlActExpansionLayout.sideMiddle(r = sourceRect, side = sSide),
+                t = UmlActExpansionLayout.sideMiddle(r = targetRect, side = tSide),
+                vertical = sSide.horizontalBorder,
+            )
+        }
+
+        fun side(node: UmlExpansionNode?): UmlActExpansionLayout.Side? =
+            node?.let { UmlActExpansionLayout.sideOf(flow = snapFlow, direction = it.direction) }
+        val sourceSide = side(sourceNode) ?: side(targetNode) ?: return null
+        val targetSide = side(targetNode) ?: sourceSide
+
+        fun end(
+            nodeId: String,
+            pinId: String?,
+            node: UmlExpansionNode?,
+            side: UmlActExpansionLayout.Side,
+            rect: Rect,
+            otherId: String,
+        ): Point {
+            if (node == null) return UmlActExpansionLayout.sideMiddle(r = rect, side = side)
+            val glyph =
+                bands[nodeId]?.expansion?.firstOrNull { it.id == pinId }
+                    ?: return UmlActExpansionLayout.sideMiddle(r = rect, side = side)
+            // Inside the frame when the other end is this region or its content, else outside (an inner region).
+            val outer = otherId != nodeId && otherId !in contentOf(nodeId)
+            return UmlActExpansionLayout.cellAnchor(glyph = glyph, side = side, outer = outer)
+        }
+        return UmlActExpansionLayout.orthogonal(
+            s = end(edge.sourceId, edge.sourcePinId, sourceNode, sourceSide, sourceRect, edge.targetId),
+            t = end(edge.targetId, edge.targetPinId, targetNode, targetSide, targetRect, edge.sourceId),
+            vertical = sourceSide.horizontalBorder,
+        )
+    }
+
     /** [layout] without the groups the engine made for clusters and regions (stale after the lane pass moved the nodes). */
     fun withoutClusterGroups(
         layout: LayoutResult,
@@ -594,9 +831,10 @@ internal object UmlActClusterLayout {
         r: Rect,
         nameWidth: Float,
         sideMin: Float,
+        cells: Size,
     ): Rect {
-        val w = maxOf(r.size.width, UmlActivityFrameGeometry.STRUCT_MIN_W, nameWidth, sideMin)
-        val h = maxOf(r.size.height, UmlActivityFrameGeometry.STRUCT_MIN_H)
+        val w = maxOf(r.size.width, UmlActivityFrameGeometry.STRUCT_MIN_W, nameWidth, sideMin, cells.width)
+        val h = maxOf(r.size.height, UmlActivityFrameGeometry.STRUCT_MIN_H, cells.height)
         if (w == r.size.width && h == r.size.height) return r
         return Rect(origin = Point(x = r.origin.x - (w - r.size.width) / 2f, y = r.origin.y), size = Size(width = w, height = h))
     }

@@ -1,5 +1,7 @@
 package dev.kuml.layout.bridge
 
+import dev.kuml.core.model.ActivityDiagramConfig
+import dev.kuml.core.model.ActivityOrientation
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlMetaValue
 import dev.kuml.core.model.layout.LayoutMetaKeys
@@ -8,9 +10,11 @@ import dev.kuml.layout.EdgeId
 import dev.kuml.layout.EndpointRef
 import dev.kuml.layout.GroupId
 import dev.kuml.layout.Insets
+import dev.kuml.layout.LayoutDirection
 import dev.kuml.layout.LayoutEdge
 import dev.kuml.layout.LayoutGraph
 import dev.kuml.layout.LayoutGroup
+import dev.kuml.layout.LayoutHints
 import dev.kuml.layout.LayoutNode
 import dev.kuml.layout.NodeId
 import dev.kuml.layout.PortId
@@ -218,6 +222,17 @@ public object UmlLayoutBridge {
     }
 
     /**
+     * The layout flow of an activity diagram, derived as [DiagramLayoutSetup] does (`config.orientation`, then the
+     * `layout { }` direction). The SVG renderer passes it to the frame fit so that expansion nodes and edges match.
+     */
+    public fun expansionFlowOf(diagram: KumlDiagram): LayoutDirection {
+        val config = diagram.config as? ActivityDiagramConfig
+        val base =
+            if (config?.orientation == ActivityOrientation.LEFT_RIGHT) LayoutDirection.LeftToRight else LayoutDirection.TopToBottom
+        return LayoutSpecRunner.hintsWith(base = LayoutHints.DEFAULT.copy(direction = base), spec = diagram.layout).direction
+    }
+
+    /**
      * Übersetzt [diagram] in einen [LayoutGraph].
      *
      * Elemente in [KumlDiagram.elements] werden wie folgt verarbeitet:
@@ -239,6 +254,7 @@ public object UmlLayoutBridge {
      *   need a specific [LayoutDirection] for sizing should still pass
      *   `UmlContentSizeProvider(diagram, direction)` explicitly.
      */
+
     public fun toLayoutGraph(
         diagram: KumlDiagram,
         sizeProvider: SizeProvider = UmlContentSizeProvider(diagram = diagram),
@@ -347,7 +363,11 @@ public object UmlLayoutBridge {
                     .filter { it.id in clusterAnalysis.clusters }
                     .associate { it.id to it.name }
             groups.addAll(
-                UmlActClusterLayout.groups(analysis = clusterAnalysis, nameOf = { clusterNames[it].orEmpty() }) { framedGroups[it] },
+                UmlActClusterLayout.groups(
+                    analysis = clusterAnalysis,
+                    nameOf = { clusterNames[it].orEmpty() },
+                    flow = expansionFlowOf(diagram),
+                ) { framedGroups[it] },
             )
         }
 

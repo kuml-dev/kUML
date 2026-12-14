@@ -18,6 +18,8 @@ import dev.kuml.uml.UmlActivityPartition
 import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommentLink
 import dev.kuml.uml.UmlElement
+import dev.kuml.uml.UmlExpansionKind
+import dev.kuml.uml.UmlExpansionNode
 import dev.kuml.uml.UmlInterruptibleRegion
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlParameter
@@ -195,7 +197,8 @@ public class ActivityDiagramBuilder(
      * and/or ends at an input pin of [to], for example `edge(a, b, fromPin = "result", toPin = "input")`. The builder
      * does not check the names; validation reports unknown pins (`KUML-UML-E037`) and wrong directions (`E038`).
      * Object flow is not set automatically, except at a parameter node (UML-0076), where it is always set. A pin name
-     * at a parameter node is not refused here; validation reports it (`E037`).
+     * at a parameter node is not refused here; validation reports it (`E037`). At an expansion region [fromPin] / [toPin]
+     * may name an expansion node, see [ActivityScope.expansion].
      *
      * [weight] (UML-0082) is the edge weight, a positive integer up to [UmlActivityEdge.MAX_WEIGHT]; [weightAll] = `true`
      * sets the weight `*` (all tokens). The edge ID does not depend on the weight.
@@ -253,9 +256,18 @@ public class ActivityDiagramBuilder(
         regionIds: List<String> = emptyList(),
         isStructured: Boolean = false,
         parentNodeId: String? = null,
+        expansionMode: UmlExpansionKind? = null,
+        expansionNodes: List<UmlExpansionNode> = emptyList(),
     ): UmlActivityNode {
-        val idName = if (kind == UmlActivityNodeKind.CALL_BEHAVIOR && name.isBlank()) "call" else name
-        val id = UmlIds.disambiguate(candidate = UmlIds.child(parentId = containerId, name = idName), taken = takenIds)
+        val idName =
+            when {
+                kind == UmlActivityNodeKind.CALL_BEHAVIOR && name.isBlank() -> "call"
+                expansionMode != null && name.isBlank() -> "expansion"
+                else -> name
+            }
+        // A blank expansion region is named after its activity, so that two activities do not fight for "expansion".
+        val idParent = if (expansionMode != null && name.isBlank()) ownerActivityId ?: containerId else containerId
+        val id = UmlIds.disambiguate(candidate = UmlIds.child(parentId = idParent, name = idName), taken = takenIds)
         val pins = pinScope?.pins.orEmpty().map { it.copy(id = "$id.${it.name}") }
         val n =
             UmlActivityNode(
@@ -271,6 +283,8 @@ public class ActivityDiagramBuilder(
                 regionIds = regionIds,
                 isStructured = isStructured,
                 parentNodeId = parentNodeId,
+                expansionMode = expansionMode,
+                expansionNodes = expansionNodes.map { it.copy(id = "$id.${it.name}") },
             )
         addNamedElement(n)
         return n
@@ -474,11 +488,52 @@ public class ActivityScope internal constructor(
     public fun structured(
         name: String,
         block: ActivityScope.() -> Unit,
+    ): UmlActivityNode = container(name = name, block = block)
+
+    /**
+     * Declares an expansion region (UML 2.5.1 16.12): a structured node whose body runs once per element of the input
+     * lists. [inputs] and [outputs] name the expansion nodes; a node gets the ID `"<regionId>.<name>"`, so edges address
+     * it with `toPin` / `fromPin` (`edge(a, region, toPin = "lines")`, `edge(region, b, fromPin = "checked")`). Inside the
+     * region an edge starts at an input node with `edge(region, child, fromPin = "lines")` and ends at an output node with
+     * `edge(child, region, toPin = "checked")`. A blank [name] gives the ID `"<activityId>.expansion"`. Empty or
+     * repeated node names are reported by validation (`KUML-UML-E059`), a region without input by `E058`.
+     *
+     * @throws IllegalArgumentException if there are more than [UmlExpansionNode.MAX_EXPANSION_NODES] expansion nodes.
+     * @throws IllegalStateException if the nesting is deeper than [UmlActivityNode.MAX_STRUCTURE_DEPTH].
+     */
+    public fun expansion(
+        name: String = "",
+        mode: UmlExpansionKind = UmlExpansionKind.ITERATIVE,
+        inputs: List<String>,
+        outputs: List<String> = emptyList(),
+        block: ActivityScope.() -> Unit,
+    ): UmlActivityNode {
+        require(inputs.size + outputs.size <= UmlExpansionNode.MAX_EXPANSION_NODES) {
+            "too many expansion nodes: at most ${UmlExpansionNode.MAX_EXPANSION_NODES} per region"
+        }
+        val nodes =
+            inputs.map { UmlExpansionNode(id = it, name = it, direction = UmlPinDirection.IN) } +
+                outputs.map { UmlExpansionNode(id = it, name = it, direction = UmlPinDirection.OUT) }
+        return container(name = name, expansionMode = mode, expansionNodes = nodes, block = block)
+    }
+
+    private fun container(
+        name: String,
+        expansionMode: UmlExpansionKind? = null,
+        expansionNodes: List<UmlExpansionNode> = emptyList(),
+        block: ActivityScope.() -> Unit,
     ): UmlActivityNode {
         check(currentParents.size < UmlActivityNode.MAX_STRUCTURE_DEPTH) {
             "structured nodes nested too deeply: at most ${UmlActivityNode.MAX_STRUCTURE_DEPTH} levels"
         }
-        val node = node(name = name, kind = UmlActivityNodeKind.ACTION, isStructured = true)
+        val node =
+            node(
+                name = name,
+                kind = UmlActivityNodeKind.ACTION,
+                isStructured = true,
+                expansionMode = expansionMode,
+                expansionNodes = expansionNodes,
+            )
         currentParents += node.id
         try {
             block()
@@ -556,6 +611,8 @@ public class ActivityScope internal constructor(
         pinScope: ActionPinScope? = null,
         calledActivityId: String? = null,
         isStructured: Boolean = false,
+        expansionMode: UmlExpansionKind? = null,
+        expansionNodes: List<UmlExpansionNode> = emptyList(),
     ): UmlActivityNode =
         owner.addNode(
             name = name,
@@ -567,6 +624,8 @@ public class ActivityScope internal constructor(
             regionIds = currentRegions.toList(),
             isStructured = isStructured,
             parentNodeId = currentParents.lastOrNull(),
+            expansionMode = expansionMode,
+            expansionNodes = expansionNodes,
         )
 
     /**

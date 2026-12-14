@@ -177,7 +177,7 @@ class ActivityRegionXmiRoundtripTest :
                 .regions.size shouldBe UmlActivity.MAX_REGIONS
         }
 
-        test("foreign file with a conditional node and an expansion region: warning, the rest stays") {
+        test("foreign file with a conditional node is skipped, an expansion region is imported") {
             val back =
                 import(
                     foreign(
@@ -186,7 +186,7 @@ class ActivityRegionXmiRoundtripTest :
                            <ownedNode xsi:type="uml:ExpansionRegion" xmi:id="x" name="expand"/>""",
                     ),
                 )
-            back.filterIsInstance<UmlActivityNode>().map { it.name } shouldBe listOf("one")
+            back.filterIsInstance<UmlActivityNode>().map { it.name } shouldBe listOf("one", "expand")
         }
 
         test("foreign file with a structured node, children and a region imports") {

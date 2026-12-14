@@ -243,7 +243,15 @@ public object KumlSvgRenderer {
                 // UML-0076: frame and parameter nodes; `null` (no activity) leaves the layout untouched.
                 val frameFit =
                     dev.kuml.io.svg.uml.UmlActivityFrame
-                        .fitAuto(layout = widened, elements = diagram.elements, padding = options.paddingPx, layoutSpec = diagram.layout)
+                        .fitAuto(
+                            layout = widened,
+                            elements = diagram.elements,
+                            padding = options.paddingPx,
+                            layoutSpec = diagram.layout,
+                            expansionSnapFlow =
+                                dev.kuml.layout.bridge.UmlLayoutBridge
+                                    .expansionFlowOf(diagram),
+                        )
                 activityFramePlans = frameFit?.plans.orEmpty()
                 frameFit?.layout ?: widened
             } else if (diagram.type == DiagramType.CLASS || diagram.type == DiagramType.OBJECT) {
@@ -965,7 +973,8 @@ public object KumlSvgRenderer {
                 dev.kuml.io.svg.uml
                     .renderUmlActivityLaneHeaders(builder = edgesBuilder, plan = plan, padding = padding)
             }
-            // UML-0093: bolts over the edges, then the names of regions and the headers of structured nodes.
+            // UML-0093: bolts over the edges, then the names of regions and the headers of structured nodes. The cells of
+            // expansion nodes come last of all, over frames and edges.
             for (plan in activityFramePlans) {
                 dev.kuml.io.svg.uml
                     .renderUmlInterruptBolts(builder = edgesBuilder, plan = plan, padding = padding)
@@ -973,6 +982,10 @@ public object KumlSvgRenderer {
             for (plan in activityFramePlans) {
                 dev.kuml.io.svg.uml
                     .renderUmlActivityClusterHeaders(builder = edgesBuilder, plan = plan, padding = padding)
+            }
+            for (plan in activityFramePlans) {
+                dev.kuml.io.svg.uml
+                    .renderUmlExpansionNodes(builder = edgesBuilder, plan = plan, padding = padding)
             }
         }
     }

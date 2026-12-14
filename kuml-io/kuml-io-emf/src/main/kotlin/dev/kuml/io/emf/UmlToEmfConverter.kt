@@ -31,6 +31,7 @@ import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateInheritance
 import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.Visibility
+import dev.kuml.uml.isExpansionRegion
 import dev.kuml.uml.isUntyped
 import dev.kuml.uml.isValidMultiplicitySymbol
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -960,7 +961,8 @@ public class UmlToEmfConverter {
             .filter { it.kind == dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER && it.parameterId !in exportedParameterIds }
             .forEach { warn("Activity parameter node '${it.id.take(MAX_WARN_ID)}' names no exported parameter and was left out") }
         val emfNodes = mutableMapOf<String, org.eclipse.uml2.uml.ActivityNode>()
-        val emfPins = mutableMapOf<String, org.eclipse.uml2.uml.Pin>()
+        // Pins and (UML-0090) expansion nodes: everything an edge end can name through a pin ID.
+        val emfPins = mutableMapOf<String, org.eclipse.uml2.uml.ActivityNode>()
         val pinOwners = mutableMapOf<String, String>()
         val grouped =
             dev.kuml.uml.ActivityFrames
@@ -1171,7 +1173,7 @@ public class UmlToEmfConverter {
         emfActivity: org.eclipse.uml2.uml.Activity,
         emfModel: EmfModel,
         emfNodes: MutableMap<String, org.eclipse.uml2.uml.ActivityNode>,
-        emfPins: MutableMap<String, org.eclipse.uml2.uml.Pin>,
+        emfPins: MutableMap<String, org.eclipse.uml2.uml.ActivityNode>,
         pinOwners: MutableMap<String, String>,
         pendingCalls: MutableList<Pair<org.eclipse.uml2.uml.CallBehaviorAction, String>>,
     ) {
@@ -1227,7 +1229,7 @@ public class UmlToEmfConverter {
         emfActivity: org.eclipse.uml2.uml.Activity,
         emfModel: EmfModel,
         emfNodes: MutableMap<String, org.eclipse.uml2.uml.ActivityNode>,
-        emfPins: MutableMap<String, org.eclipse.uml2.uml.Pin>,
+        emfPins: MutableMap<String, org.eclipse.uml2.uml.ActivityNode>,
         pinOwners: MutableMap<String, String>,
         pendingCalls: MutableList<Pair<org.eclipse.uml2.uml.CallBehaviorAction, String>>,
     ) {
@@ -1238,7 +1240,11 @@ public class UmlToEmfConverter {
         val literal =
             when (node.kind) {
                 dev.kuml.uml.UmlActivityNodeKind.ACTION ->
-                    if (node.isStructured) UMLPackage.Literals.STRUCTURED_ACTIVITY_NODE else UMLPackage.Literals.OPAQUE_ACTION
+                    when {
+                        node.isExpansionRegion -> UMLPackage.Literals.EXPANSION_REGION
+                        node.isStructured -> UMLPackage.Literals.STRUCTURED_ACTIVITY_NODE
+                        else -> UMLPackage.Literals.OPAQUE_ACTION
+                    }
                 dev.kuml.uml.UmlActivityNodeKind.CALL_BEHAVIOR -> UMLPackage.Literals.CALL_BEHAVIOR_ACTION
                 dev.kuml.uml.UmlActivityNodeKind.INITIAL -> UMLPackage.Literals.INITIAL_NODE
                 dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_FINAL -> UMLPackage.Literals.ACTIVITY_FINAL_NODE
@@ -1261,6 +1267,18 @@ public class UmlToEmfConverter {
                 pendingCalls += emfNode to calledId
             }
         }
+        if (emfNode is org.eclipse.uml2.uml.ExpansionRegion) {
+            convertExpansionNodes(
+                node = node,
+                emfRegion = emfNode,
+                emfActivity = emfActivity,
+                emfModel = emfModel,
+                emfPins = emfPins,
+                pinOwners = pinOwners,
+            )
+        } else if (node.expansionMode != null || node.expansionNodes.isNotEmpty()) {
+            warn("Expansion data of activity node '${node.id.take(MAX_WARN_ID)}' was left out: it is no expansion region")
+        }
         if (node.pins.isNotEmpty()) {
             if (emfNode is org.eclipse.uml2.uml.OpaqueAction || emfNode is org.eclipse.uml2.uml.CallBehaviorAction) {
                 convertPins(
@@ -1276,11 +1294,55 @@ public class UmlToEmfConverter {
         }
     }
 
+    /**
+     * UML-0090: mode and expansion nodes of an expansion region. EMF omits the default mode `iterative` in the file (the
+     * import reads it back as iterative). The expansion nodes are owned by the activity and referenced by the region.
+     */
+    private fun convertExpansionNodes(
+        node: dev.kuml.uml.UmlActivityNode,
+        emfRegion: org.eclipse.uml2.uml.ExpansionRegion,
+        emfActivity: org.eclipse.uml2.uml.Activity,
+        emfModel: EmfModel,
+        emfPins: MutableMap<String, org.eclipse.uml2.uml.ActivityNode>,
+        pinOwners: MutableMap<String, String>,
+    ) {
+        emfRegion.mode =
+            when (node.expansionMode) {
+                dev.kuml.uml.UmlExpansionKind.PARALLEL -> org.eclipse.uml2.uml.ExpansionKind.PARALLEL_LITERAL
+                dev.kuml.uml.UmlExpansionKind.STREAM -> org.eclipse.uml2.uml.ExpansionKind.STREAM_LITERAL
+                else -> org.eclipse.uml2.uml.ExpansionKind.ITERATIVE_LITERAL
+            }
+        val limit = dev.kuml.uml.UmlExpansionNode.MAX_EXPANSION_NODES
+        if (node.expansionNodes.size > limit) {
+            warn("Expansion region '${node.id.take(MAX_WARN_ID)}' has more than $limit expansion nodes; the rest were left out")
+        }
+        for (expansion in node.expansionNodes.take(limit)) {
+            if (expansion.id in emfPins) {
+                warn("Expansion node '${expansion.id.take(MAX_WARN_ID)}' repeats an id and was left out")
+                continue
+            }
+            val emfExpansion =
+                emfActivity.createOwnedNode(expansion.name, UMLPackage.Literals.EXPANSION_NODE) as org.eclipse.uml2.uml.ExpansionNode
+            if (expansion.direction == dev.kuml.uml.UmlPinDirection.IN) {
+                emfExpansion.regionAsInput = emfRegion
+            } else {
+                emfExpansion.regionAsOutput = emfRegion
+            }
+            val typeName = expansion.type.orEmpty()
+            val type = resolveType(typeName = typeName, emfModel = emfModel)
+            if (type != null) emfExpansion.type = type
+            noteUnresolvedType(element = emfExpansion, typeName = typeName, type = type)
+            exportedIds[emfExpansion] = expansion.id
+            emfPins[expansion.id] = emfExpansion
+            pinOwners[expansion.id] = node.id
+        }
+    }
+
     private fun convertPins(
         node: dev.kuml.uml.UmlActivityNode,
         emfAction: org.eclipse.uml2.uml.Action,
         emfModel: EmfModel,
-        emfPins: MutableMap<String, org.eclipse.uml2.uml.Pin>,
+        emfPins: MutableMap<String, org.eclipse.uml2.uml.ActivityNode>,
         pinOwners: MutableMap<String, String>,
     ) {
         if (node.pins.size > dev.kuml.uml.UmlPin.MAX_PER_ACTION) {
@@ -1341,7 +1403,7 @@ public class UmlToEmfConverter {
         edges: List<dev.kuml.uml.UmlActivityEdge>,
         emfActivity: org.eclipse.uml2.uml.Activity,
         emfNodes: Map<String, org.eclipse.uml2.uml.ActivityNode>,
-        emfPins: Map<String, org.eclipse.uml2.uml.Pin>,
+        emfPins: Map<String, org.eclipse.uml2.uml.ActivityNode>,
         pinOwners: Map<String, String>,
         emfEdges: MutableMap<String, org.eclipse.uml2.uml.ActivityEdge>,
     ) {
@@ -1414,7 +1476,7 @@ public class UmlToEmfConverter {
         nodeId: String,
         pinId: String?,
         emfNodes: Map<String, org.eclipse.uml2.uml.ActivityNode>,
-        emfPins: Map<String, org.eclipse.uml2.uml.Pin>,
+        emfPins: Map<String, org.eclipse.uml2.uml.ActivityNode>,
         pinOwners: Map<String, String>,
     ): org.eclipse.uml2.uml.ActivityNode? {
         if (pinId == null) return emfNodes[nodeId]

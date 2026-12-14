@@ -123,7 +123,7 @@ internal fun UmlStructuredNodeFrame(
             Column(modifier = textBlock, horizontalAlignment = structHeaderAlignment(band.labelAlign)) {
                 Text(
                     modifier = lineBox(0),
-                    text = UmlActivityFrameGeometry.STRUCT_LABEL,
+                    text = band.keyword,
                     style = theme.typography.small,
                     color = theme.colors.foreground,
                     textAlign = structHeaderTextAlign(band.labelAlign),

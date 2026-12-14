@@ -6,6 +6,7 @@ import dev.kuml.core.model.layout.LayoutSpec
 import dev.kuml.layout.EdgeRoute
 import dev.kuml.layout.GroupId
 import dev.kuml.layout.Insets
+import dev.kuml.layout.LayoutDirection
 import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.LayoutWarning
 import dev.kuml.layout.NodeId
@@ -98,6 +99,12 @@ public object UmlActivityFrameGeometry {
     public const val BOLT_COLOR: String = "#333333"
     public const val STRUCT_HEADER_FILL: String = "#FAFAFA"
     public const val STRUCT_LABEL: String = "\u00ABstructured\u00BB"
+
+    // Expansion nodes (UML 2.5.1 16.12): a row of small cells on the frame line.
+    public const val EXPANSION_CELL: Float = 10f
+    public const val EXPANSION_CELLS: Int = 3
+    public const val EXPANSION_GAP: Float = 8f
+    public const val EXPANSION_ROOM: Float = 14f
 
     // The header text of a structured node moves sideways when an edge would cross it (UML-0094).
 
@@ -239,6 +246,21 @@ public object UmlActivityFrameGeometry {
         public val labelAlign: HeaderAlign = HeaderAlign.CENTER,
         /** Emergency: no position was free of edges, the two text lines get a narrow filled box each (UML-0094). */
         public val labelKnockout: Boolean = false,
+        /** The first header line: `<<structured>>`, or `<<mode>>` of an expansion region. */
+        public val keyword: String = STRUCT_LABEL,
+        /** Cell rows of the expansion nodes (only with an expansion snap flow, SVG). */
+        public val expansion: List<ExpansionGlyph> = emptyList(),
+    ) {
+        /** `true` for the frame of an expansion region. */
+        public val isExpansion: Boolean get() = keyword != STRUCT_LABEL
+    }
+
+    /** One expansion node drawn as a row of cells; [vertical] rows sit on a left or right frame side. */
+    public data class ExpansionGlyph(
+        public val id: String,
+        public val direction: UmlPinDirection,
+        public val rect: Rect,
+        public val vertical: Boolean,
     )
 
     /** Horizontal position of the header text of a structured node (UML-0094). */
@@ -470,6 +492,11 @@ public object UmlActivityFrameGeometry {
         frameInsetPx: Float,
         pinCentreY: (node: UmlActivityNode?, bounds: Rect, pinId: String?, expected: UmlPinDirection) -> Float? = { _, _, _, _ -> null },
         layoutSpec: LayoutSpec? = null,
+        /**
+         * Layout flow for the expansion nodes of expansion regions (cells and edge ends on them); `null` (LaTeX, Kuiver)
+         * draws no cells and leaves the edges at the frame border.
+         */
+        expansionSnapFlow: LayoutDirection? = null,
     ): FitGrouped? {
         val legacy = ActivityFrames.mode(elements) == ActivityFrames.Mode.LEGACY
         // UML-0091: partitions become swimlane columns before the frame is fitted around them. A single frame counts even
@@ -501,6 +528,7 @@ public object UmlActivityFrameGeometry {
                                 elements = elements,
                                 layout = base,
                                 useGroups = lanes == null,
+                                snapFlow = expansionSnapFlow,
                             ).rects()
                     }
                 val laneRects = lanes?.lanes.orEmpty().mapNotNull { base.groups[GroupId(it.id)]?.bounds } + clusterRects
@@ -537,6 +565,7 @@ public object UmlActivityFrameGeometry {
                         elements = elements,
                         useGroups =
                             lanes == null,
+                        snapFlow = expansionSnapFlow,
                     )
                 },
             elements = elements,
@@ -550,8 +579,16 @@ public object UmlActivityFrameGeometry {
         clusters: UmlActClusterLayout.Analysis,
         elements: List<KumlElement>,
         useGroups: Boolean,
+        snapFlow: LayoutDirection?,
     ): FitGrouped {
-        val bands = UmlActClusterLayout.bands(analysis = clusters, elements = elements, layout = fitted.layout, useGroups = useGroups)
+        val bands =
+            UmlActClusterLayout.bands(
+                analysis = clusters,
+                elements = elements,
+                layout = fitted.layout,
+                useGroups = useGroups,
+                snapFlow = snapFlow,
+            )
         val only = fitted.plans.size == 1
         val owner = if (only) emptyMap() else ownership(elements).nodeOwner
         val regionActivity = clusters.regions.associate { it.id to it.activityId }

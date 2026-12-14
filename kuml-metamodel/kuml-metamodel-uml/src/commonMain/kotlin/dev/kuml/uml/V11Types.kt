@@ -75,6 +75,41 @@ data class UmlStereotype(
 
 // ── Activity ─────────────────────────────────────────────────────────────────
 
+/** Mode of an expansion region (UML 2.5.1 16.12, `ExpansionKind`): how the element executions relate in time. */
+@Serializable
+public enum class UmlExpansionKind { PARALLEL, ITERATIVE, STREAM }
+
+/**
+ * An expansion node of an expansion region (UML 2.5.1 16.12): the element list that goes into the region
+ * ([UmlPinDirection.IN]) or comes out of it ([UmlPinDirection.OUT]). Drawn as a row of small cells on the frame.
+ *
+ * @property type Element type name as text, if any.
+ */
+@Serializable
+data class UmlExpansionNode(
+    val id: String,
+    val name: String,
+    val direction: UmlPinDirection,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val type: String? = null,
+) {
+    companion object {
+        /** Upper bound of expansion nodes of one region that validation, XMI, layout and renderers honour. */
+        const val MAX_EXPANSION_NODES: Int = 8
+    }
+}
+
+/** `true` for an expansion region: a structured action with a mode. Single source for all modules. */
+public val UmlActivityNode.isExpansionRegion: Boolean
+    get() = expansionMode != null && kind == UmlActivityNodeKind.ACTION && isStructured
+
+/** The expansion node with ID [pinId] of this region (only the first [UmlExpansionNode.MAX_EXPANSION_NODES]), or `null`. */
+public fun UmlActivityNode.expansionNode(pinId: String?): UmlExpansionNode? =
+    if (pinId == null || !isExpansionRegion) {
+        null
+    } else {
+        expansionNodes.take(UmlExpansionNode.MAX_EXPANSION_NODES).firstOrNull { it.id == pinId }
+    }
+
 /** Kind discriminator for [UmlActivityNode] variants. */
 @Serializable
 public enum class UmlActivityNodeKind {
@@ -234,6 +269,17 @@ data class UmlActivityNode(
      * node with [isStructured] of the same activity; nesting is at most [MAX_STRUCTURE_DEPTH] levels deep.
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val parentNodeId: String? = null,
+    /**
+     * Mode of an expansion region (UML 2.5.1 16.12, UML-0090). Non-null only on a structured action, see
+     * [isExpansionRegion]; `null` for every other node.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val expansionMode: UmlExpansionKind? = null,
+    /**
+     * Expansion nodes (input and output element lists) of an expansion region, at most
+     * [UmlExpansionNode.MAX_EXPANSION_NODES]. An edge addresses one through [UmlActivityEdge.sourcePinId] or
+     * [UmlActivityEdge.targetPinId] (ID `"<regionId>.<name>"`).
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val expansionNodes: List<UmlExpansionNode> = emptyList(),
 ) : UmlNamedElement,
     Stereotypable {
     companion object {

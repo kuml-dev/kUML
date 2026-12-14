@@ -832,6 +832,8 @@ public class EmfToUmlConverter {
         val pinIdByEmf = IdentityHashMap<org.eclipse.uml2.uml.Pin, String>()
         val pinOwnerByEmf = IdentityHashMap<org.eclipse.uml2.uml.Pin, String>()
         val nodes = mutableListOf<UmlActivityNode>()
+        // UML-0090: expansion node -> (region ID, expansion node ID), filled when its region is imported.
+        val expansionByEmf = IdentityHashMap<org.eclipse.uml2.uml.ActivityNode, Pair<String, String>>()
         var skippedNodes = 0
         var skippedChildren = 0
         var tooDeepChildren = 0
@@ -853,6 +855,8 @@ public class EmfToUmlConverter {
                 }
                 break
             }
+            // Expansion nodes belong to their region (read there); without an imported region they are dropped.
+            if (node is org.eclipse.uml2.uml.ExpansionNode) continue
             if (node is org.eclipse.uml2.uml.ActivityParameterNode) {
                 if (parentNodeId != null) {
                     skippedNodes++
@@ -881,7 +885,7 @@ public class EmfToUmlConverter {
                 if (node is org.eclipse.uml2.uml.StructuredActivityNode) skippedChildren += node.nodes.size
                 continue
             }
-            val isStructured = node.eClass() == org.eclipse.uml2.uml.UMLPackage.Literals.STRUCTURED_ACTIVITY_NODE
+            val isStructured = isImportedStructure(node)
             // UML-0083: only a call of an activity is a call behavior action; any other behavior (or none) stays a plain action.
             var calledActivityId: String? = null
             if (node is org.eclipse.uml2.uml.CallBehaviorAction) {
@@ -917,6 +921,12 @@ public class EmfToUmlConverter {
                     isStructured = isStructured,
                     parentNodeId = parentNodeId,
                 )
+            if (node is org.eclipse.uml2.uml.ExpansionRegion) {
+                val expansionNodes =
+                    convertExpansionNodes(region = node, regionId = id, expansionByEmf = expansionByEmf, freshId = ::freshId)
+                nodes[nodes.lastIndex] =
+                    nodes.last().copy(expansionMode = importExpansionMode(node), expansionNodes = expansionNodes)
+            }
             if (isStructured && node is org.eclipse.uml2.uml.StructuredActivityNode) {
                 importedStructures += node
                 if (depth + 1 > UmlActivityNode.MAX_STRUCTURE_DEPTH) {
@@ -933,7 +943,7 @@ public class EmfToUmlConverter {
             logger.warn {
                 "Skipped $skippedNodes node(s) of activity '${activityId.take(
                     MAX_LOG_ID,
-                )}' of a kind that is not supported (UML-0090: expansion regions and other structured kinds)" +
+                )}' of a kind that is not supported (UML-0090: conditional, loop and sequence nodes)" +
                     if (skippedChildren > 0) "; $skippedChildren child node(s) inside were not imported" else ""
             }
         }
@@ -963,8 +973,12 @@ public class EmfToUmlConverter {
                 logger.warn { "Skipping an edge of '${activityId.take(MAX_LOG_ID)}' that is neither a control nor an object flow" }
                 continue
             }
-            val source = edgeEnd(end = edge.source, nodeIdByEmf = nodeIdByEmf, pinIdByEmf = pinIdByEmf, pinOwnerByEmf = pinOwnerByEmf)
-            val target = edgeEnd(end = edge.target, nodeIdByEmf = nodeIdByEmf, pinIdByEmf = pinIdByEmf, pinOwnerByEmf = pinOwnerByEmf)
+            val source =
+                expansionByEmf[edge.source]
+                    ?: edgeEnd(end = edge.source, nodeIdByEmf = nodeIdByEmf, pinIdByEmf = pinIdByEmf, pinOwnerByEmf = pinOwnerByEmf)
+            val target =
+                expansionByEmf[edge.target]
+                    ?: edgeEnd(end = edge.target, nodeIdByEmf = nodeIdByEmf, pinIdByEmf = pinIdByEmf, pinOwnerByEmf = pinOwnerByEmf)
             if (source == null || target == null) {
                 logger.warn { "Skipping an edge of '${activityId.take(MAX_LOG_ID)}': its source or target is not an imported node or pin" }
                 continue
@@ -1016,7 +1030,7 @@ public class EmfToUmlConverter {
      * UML-0082: the partitions of [emf] (at most [UmlActivity.MAX_PARTITIONS]) and, written back into [nodes], the
      * membership of every node that is one of the imported nodes of this activity. The partition owns the membership in
      * XMI (`ActivityPartition.node`). Sub-partitions, `edge`, `represents` and dimension/external flags are not imported
-     * (UML-0090). A member that was not imported (for example an expansion region) is dropped.
+     * (UML-0090). A member that was not imported (for example a loop node or an expansion node) is dropped.
      */
     private fun importPartitions(
         emf: org.eclipse.uml2.uml.Activity,
@@ -1215,13 +1229,13 @@ public class EmfToUmlConverter {
     }
 
     /**
-     * The node kind of a foreign node, or `null` for a kind kUML does not model (expansion regions and the other structured
-     * kinds, UML-0090). A plain `uml:StructuredActivityNode` (exact class) is an action with `isStructured`.
+     * The node kind of a foreign node, or `null` for a kind kUML does not model (the other structured kinds, UML-0090).
+     * A plain `uml:StructuredActivityNode` (exact class) and a `uml:ExpansionRegion` are actions with `isStructured`.
      */
     private fun activityNodeKind(node: org.eclipse.uml2.uml.ActivityNode): UmlActivityNodeKind? =
         when (node) {
             is org.eclipse.uml2.uml.StructuredActivityNode ->
-                if (node.eClass() == org.eclipse.uml2.uml.UMLPackage.Literals.STRUCTURED_ACTIVITY_NODE) UmlActivityNodeKind.ACTION else null
+                if (isImportedStructure(node)) UmlActivityNodeKind.ACTION else null
             // Before `Action`: a call behavior action is an action too (UML-0083).
             is org.eclipse.uml2.uml.CallBehaviorAction -> UmlActivityNodeKind.CALL_BEHAVIOR
             is org.eclipse.uml2.uml.Action -> UmlActivityNodeKind.ACTION
@@ -1235,6 +1249,49 @@ public class EmfToUmlConverter {
             is org.eclipse.uml2.uml.CentralBufferNode, is org.eclipse.uml2.uml.DataStoreNode -> UmlActivityNodeKind.OBJECT
             else -> null
         }
+
+    private fun isImportedStructure(node: org.eclipse.uml2.uml.ActivityNode): Boolean =
+        node.eClass() == org.eclipse.uml2.uml.UMLPackage.Literals.STRUCTURED_ACTIVITY_NODE ||
+            node.eClass() == org.eclipse.uml2.uml.UMLPackage.Literals.EXPANSION_REGION
+
+    private fun importExpansionMode(region: org.eclipse.uml2.uml.ExpansionRegion): dev.kuml.uml.UmlExpansionKind =
+        when (region.mode) {
+            org.eclipse.uml2.uml.ExpansionKind.PARALLEL_LITERAL -> dev.kuml.uml.UmlExpansionKind.PARALLEL
+            org.eclipse.uml2.uml.ExpansionKind.STREAM_LITERAL -> dev.kuml.uml.UmlExpansionKind.STREAM
+            else -> dev.kuml.uml.UmlExpansionKind.ITERATIVE
+        }
+
+    /** UML-0090: `inputElement` / `outputElement` of a region, at most [dev.kuml.uml.UmlExpansionNode.MAX_EXPANSION_NODES]. */
+    private fun convertExpansionNodes(
+        region: org.eclipse.uml2.uml.ExpansionRegion,
+        regionId: String,
+        expansionByEmf: IdentityHashMap<org.eclipse.uml2.uml.ActivityNode, Pair<String, String>>,
+        freshId: (String) -> String,
+    ): List<dev.kuml.uml.UmlExpansionNode> {
+        val limit = dev.kuml.uml.UmlExpansionNode.MAX_EXPANSION_NODES
+        val all =
+            region.inputElements.filterNot { it.eIsProxy() }.map { it to dev.kuml.uml.UmlPinDirection.IN } +
+                region.outputElements.filterNot { it.eIsProxy() }.map { it to dev.kuml.uml.UmlPinDirection.OUT }
+        if (all.size > limit) {
+            logger.warn { "Expansion region '${regionId.take(MAX_LOG_ID)}' has more than $limit expansion nodes; the rest were skipped" }
+        }
+        val result = mutableListOf<dev.kuml.uml.UmlExpansionNode>()
+        for ((emfExpansion, direction) in all) {
+            if (result.size >= limit) break
+            if (emfExpansion in expansionByEmf) continue
+            val name = (emfExpansion.name ?: "").take(MAX_TYPE_NAME)
+            val id = freshId(explicitXmiId(emfExpansion) ?: "$regionId.$name")
+            expansionByEmf[emfExpansion] = regionId to id
+            result +=
+                dev.kuml.uml.UmlExpansionNode(
+                    id = id,
+                    name = name,
+                    direction = direction,
+                    type = convertTypeRef(type = emfExpansion.type, typed = emfExpansion).name.takeIf { it.isNotEmpty() },
+                )
+        }
+        return result
+    }
 
     private fun convertPins(
         node: org.eclipse.uml2.uml.Action,

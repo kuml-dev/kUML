@@ -246,7 +246,9 @@ internal object UmlActivityFrameLatex {
             }
             out.appendLine(
                 "$i\\node[anchor=$anchor, align=$align, inner sep=0pt, font=\\sffamily\\scriptsize] at " +
-                    "(${fmtCoord(cx)}pt, ${fmtCoord(-(s.rect.origin.y + 3f))}pt) {\$\\ll\$ structured \$\\gg\$};",
+                    "(${fmtCoord(
+                        cx,
+                    )}pt, ${fmtCoord(-(s.rect.origin.y + 3f))}pt) {\$\\ll\$ ${s.keyword.removeSurrounding("\u00AB", "\u00BB")} \$\\gg\$};",
             )
             out.appendLine(
                 "$i\\node[anchor=$anchor, align=$align, inner sep=0pt, font=\\sffamily\\small\\bfseries] at " +

@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 61: expansion regions (UML-0090)
+
+- New in the model: `UmlActivityNode.expansionMode` and `expansionNodes`, DSL `expansion(...)`, validation `KUML-UML-E056` to `E060` and `W029`.
+- XMI export and import of `uml:ExpansionRegion` and `uml:ExpansionNode` (before, such regions were skipped on import).
+- SVG draws the dashed frame, the mode keyword and the expansion nodes; layout warning `KUML-LAYOUT-W019`.
+- The script renderer writes `expansion(...) { }` blocks; the BPMN mapping notes that the expansion semantics are not mapped.
+- Simulation: warning `EXPANSION_REGION_NOT_SIMULATED`; children run once, each expansion node passes one token.
+- Upgrade note: no migration needed; model JSON is only extended. Older versions cannot read JSON that contains the new fields.
+- Limits: LaTeX and Kuiver draw no expansion nodes; the XMI default mode `iterative` is not written; no BPMN multi-instance; no per-element iteration; a child fed by two input nodes runs twice.
+
 ### UML conformance wave 60: interruptible regions interrupt in the token flow (UML-0090)
 
 - A token that passes an interrupting edge now removes all tokens of the region (node tokens, join arrivals, tokens waiting on weighted edges that start inside it), at the end of the firing that sent it. Children of structured nodes belong to the regions of their ancestors.

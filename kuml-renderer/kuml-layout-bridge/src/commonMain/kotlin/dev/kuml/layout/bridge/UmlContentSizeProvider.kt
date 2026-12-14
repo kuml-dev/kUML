@@ -6,6 +6,7 @@ import dev.kuml.core.model.KumlElement
 import dev.kuml.core.model.ObjectDiagramConfig
 import dev.kuml.layout.LayoutDirection
 import dev.kuml.layout.Size
+import dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry
 import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
 import dev.kuml.uml.ActivityFrames
 import dev.kuml.uml.AppliedStereotype
@@ -55,6 +56,7 @@ import dev.kuml.uml.displayName
 import dev.kuml.uml.hasRowParts
 import dev.kuml.uml.headerText
 import dev.kuml.uml.inheritedLine
+import dev.kuml.uml.isExpansionRegion
 import dev.kuml.uml.multiplicityLabel
 import dev.kuml.uml.operationDetailLines
 import dev.kuml.uml.partLabel
@@ -216,7 +218,9 @@ public class UmlContentSizeProvider
                     is UmlActivity -> {}
                     is UmlActivityNode ->
                         when (e.kind) {
-                            UmlActivityNodeKind.ACTION, UmlActivityNodeKind.OBJECT -> out[e.id] = activityActionSize(e)
+                            UmlActivityNodeKind.ACTION, UmlActivityNodeKind.OBJECT ->
+                                out[e.id] =
+                                    if (e.isExpansionRegion) expansionRegionSize(e) else activityActionSize(e)
                             // UML-0083: an action with a rake in the corner; wider, and not lower than the rake needs.
                             UmlActivityNodeKind.CALL_BEHAVIOR -> {
                                 val base = activityActionSize(e)
@@ -721,6 +725,19 @@ public class UmlContentSizeProvider
             val rows = maxOf(inputs.size, outputs.size)
             val high = maxOf(UmlLayoutBridge.ACTIVITY_ACTION_HEIGHT, 2f * UmlPin.EDGE_PAD + (rows - 1) * UmlPin.PITCH)
             return Size(width = wide, height = high + lineH)
+        }
+
+        /**
+         * An expansion region (UML 2.5.1 16.12): at least the frame of a structured node and wide or high enough for the
+         * cell rows on one side. Also used when it has no children and is drawn from its node bounds.
+         */
+        private fun expansionRegionSize(node: UmlActivityNode): Size {
+            val base = activityActionSize(node)
+            val cells = UmlActExpansionLayout.minSize(nodes = node.expansionNodes, flow = layoutDirection)
+            return Size(
+                width = maxOf(base.width, UmlActivityFrameGeometry.STRUCT_MIN_W, cells.width),
+                height = maxOf(base.height, UmlActivityFrameGeometry.STRUCT_MIN_H, cells.height),
+            )
         }
 
         /**
