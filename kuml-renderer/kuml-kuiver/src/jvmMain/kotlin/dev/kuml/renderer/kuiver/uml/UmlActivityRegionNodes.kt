@@ -58,12 +58,20 @@ internal fun UmlActivityRegionNode(
             },
     ) {
         if (region.labelLines.isNotEmpty()) {
+            val atEnd = region.labelAlign == UmlActivityFrameGeometry.HeaderAlign.END
+            val placed =
+                if (atEnd) {
+                    Modifier.align(Alignment.TopEnd).padding(end = UmlActivityFrameGeometry.REGION_PAD.dp, top = 2.dp)
+                } else {
+                    Modifier.padding(start = UmlActivityFrameGeometry.REGION_PAD.dp, top = 2.dp)
+                }
             Text(
                 text = region.labelLines.joinToString("\n"),
                 style = theme.typography.small,
                 color = REGION_COLOR,
                 fontStyle = FontStyle.Italic,
-                modifier = Modifier.padding(start = UmlActivityFrameGeometry.REGION_PAD.dp, top = 2.dp),
+                textAlign = if (atEnd) TextAlign.End else TextAlign.Start,
+                modifier = if (region.labelKnockout) placed.background(Color.White) else placed,
             )
         }
     }

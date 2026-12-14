@@ -4,7 +4,16 @@ import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
 import dev.kuml.io.svg.KumlSvgRenderer
+import dev.kuml.layout.EdgeId
+import dev.kuml.layout.EdgeRoute
+import dev.kuml.layout.LayoutEngineId
 import dev.kuml.layout.LayoutHints
+import dev.kuml.layout.LayoutResult
+import dev.kuml.layout.NodeId
+import dev.kuml.layout.NodeLayout
+import dev.kuml.layout.Point
+import dev.kuml.layout.Rect
+import dev.kuml.layout.Size
 import dev.kuml.layout.bridge.UmlContentSizeProvider
 import dev.kuml.layout.bridge.UmlLayoutBridge
 import dev.kuml.layout.elk.ElkLayoutEngine
@@ -131,6 +140,52 @@ class UmlActivityRegionSvgTest :
             val onV = (abs(cx - reg[0]) < 1.5f || abs(cx - (reg[0] + reg[2])) < 1.5f) && cy >= reg[1] - 1.5f && cy <= reg[1] + reg[3] + 1.5f
             val onH = (abs(cy - reg[1]) < 1.5f || abs(cy - (reg[1] + reg[3])) < 1.5f) && cx >= reg[0] - 1.5f && cx <= reg[0] + reg[2] + 1.5f
             (onV || onH) shouldBe true
+        }
+
+        /** A region around `c`, with vertical edges at the given x positions through its name band. */
+        fun regionSvg(vararg edgeX: Float): String {
+            val elements =
+                listOf<KumlElement>(
+                    UmlActivity(id = "A", name = "A", regions = listOf(UmlInterruptibleRegion(id = "A.region.R", name = "Guarded"))),
+                    node("a"),
+                    node("c", regions = listOf("A.region.R")),
+                ) + edgeX.indices.map { UmlActivityEdge(id = "e$it", sourceId = "a", targetId = "c") }
+
+            fun box(y: Float) = NodeLayout(bounds = Rect(origin = Point(x = 40f, y = y), size = Size(width = 160f, height = 60f)))
+            val layout =
+                LayoutResult(
+                    engineId = LayoutEngineId("test"),
+                    seed = 1L,
+                    canvas = Size(width = 300f, height = 500f),
+                    nodes = mapOf(NodeId("a") to box(40f), NodeId("c") to box(320f)),
+                    edges =
+                        edgeX.withIndex().associate { (i, x) ->
+                            EdgeId("e$i") to EdgeRoute.Direct(source = Point(x = x, y = 100f), target = Point(x = x, y = 320f))
+                        },
+                    groups = emptyMap(),
+                )
+            val d = KumlDiagram(name = "D", type = DiagramType.ACTIVITY, elements = elements)
+            return KumlSvgRenderer.toSvg(diagram = d, layoutResult = layout, theme = PlainTheme())
+        }
+
+        fun nameGroup(svg: String) = svg.substringAfter("id=\"umlActivityRegionName:A.region.R\"").substringBefore("</g>")
+
+        test("the region name stays left and carries no new markup while no edge crosses it") {
+            val out = nameGroup(regionSvg(120f))
+            out shouldNotContain "text-anchor"
+            out shouldNotContain "kuml-activity-region-name-bg"
+        }
+
+        test("the region name moves to the right end when an edge crosses it on the left") {
+            val out = nameGroup(regionSvg(60f))
+            out shouldContain "text-anchor=\"end\""
+            out shouldNotContain "kuml-activity-region-name-bg"
+        }
+
+        test("the region name gets a filled box when edges cross both ends") {
+            val out = nameGroup(regionSvg(60f, 180f))
+            out shouldContain "kuml-activity-region-name-bg"
+            out shouldNotContain "text-anchor"
         }
 
         test("names with markup characters are escaped once") {

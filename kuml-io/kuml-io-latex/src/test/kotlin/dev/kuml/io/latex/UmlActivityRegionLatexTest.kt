@@ -94,6 +94,34 @@ class UmlActivityRegionLatexTest :
             out shouldNotContain "Region <R>"
         }
 
+        test("a region name crossed on the left is anchored at the right") {
+            val elements =
+                listOf<KumlElement>(
+                    UmlActivity(id = "A", name = "A", regions = listOf(UmlInterruptibleRegion(id = "A.region.R", name = "Guarded"))),
+                    node("s"),
+                    node("c1"),
+                    node("c2", regions = listOf("A.region.R")),
+                    node("out"),
+                    UmlActivityEdge(id = "c1-c2", sourceId = "c1", targetId = "c2"),
+                )
+
+            fun render(vararg xs: Float): String {
+                val base = layout()
+                val routes =
+                    xs.withIndex().associate { (i, x) ->
+                        EdgeId(if (i == 0) "c1-c2" else "c2-out") to
+                            EdgeRoute.Direct(source = Point(x = x, y = 240f), target = Point(x = x, y = 320f))
+                    }
+                return KumlLatexRenderer.toLatex(
+                    diagram = KumlDiagram(name = "d", type = DiagramType.ACTIVITY, elements = elements),
+                    layoutResult = base.copy(edges = routes),
+                    options = LatexRenderOptions.DEFAULT,
+                )
+            }
+            render(60f) shouldContain "anchor=north east, align=right"
+            render(60f) shouldNotContain "\\fill[white]"
+        }
+
         test("the structured node is not drawn a second time as a box, and regions come before nodes, bolts after edges") {
             val out = tex(withNew)
             out shouldNotContain "(s) at"

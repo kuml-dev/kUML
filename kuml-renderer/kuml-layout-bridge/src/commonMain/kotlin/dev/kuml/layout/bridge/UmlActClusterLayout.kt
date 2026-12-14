@@ -50,7 +50,7 @@ internal object UmlActClusterLayout {
     private const val MAX_NODES = 5000
     private const val MAX_REGIONS_TOTAL = 128
     private const val MAX_AFFECTED = 8
-    private const val NAME_CHAR_PX = 7.2f
+    internal const val NAME_CHAR_PX = 7.2f
     private const val NAME_MAX_WIDTH = 600f
     private const val EPS = 0.01f
 
@@ -711,6 +711,8 @@ internal object UmlActClusterLayout {
                     affectedNodes = emptyList(),
                 )
         }
+        // UML-0090: a region name steps aside where an edge would cross it.
+        val decidedRegions = regionBands.map { decideRegionLabel(band = it, routes = newEdges.values) }
         // UML-0094: the header text steps aside where an edge would cross it. Nothing below runs without clusters.
         val structuredBands =
             if (analysis.clusters.isEmpty()) {
@@ -734,7 +736,7 @@ internal object UmlActClusterLayout {
                 groups = layout.groups.filterKeys { it !in dropGroups },
                 warnings = layout.warnings + warnings,
             )
-        return Bands(layout = newLayout, regions = regionBands, structured = structuredBands, interrupts = interrupts)
+        return Bands(layout = newLayout, regions = decidedRegions, structured = structuredBands, interrupts = interrupts)
     }
 
     /**
@@ -995,6 +997,37 @@ internal object UmlActClusterLayout {
             endFree -> band.copy(labelAlign = end)
             else -> band.copy(labelAlign = order.minByOrNull { hits.getValue(it) } ?: order.first(), labelKnockout = true)
         }
+    }
+
+    /**
+     * UML-0090: where the name of [band] sits so that no edge of [routes] crosses it: at the left; if an edge crosses it
+     * there, at the right; if both ends are crossed, at the left with a filled box behind each line. Edges are not moved.
+     */
+    internal fun decideRegionLabel(
+        band: UmlActivityFrameGeometry.RegionBand,
+        routes: Collection<EdgeRoute>,
+    ): UmlActivityFrameGeometry.RegionBand {
+        if (band.labelLines.isEmpty()) return band
+        val y0 = band.rect.origin.y
+        val y1 = y0 + UmlActivityFrameGeometry.REGION_HEAD * band.labelLines.size
+        val spans = ArrayList<ClosedFloatingPointRange<Float>>()
+        for (route in routes) {
+            val pts = controlPolygon(route)
+            for (i in 1 until pts.size) {
+                clipSegmentToBand(a = pts[i - 1], b = pts[i], y0 = y0, y1 = y1)?.let { spans += it }
+            }
+        }
+        if (spans.isEmpty()) return band
+
+        fun free(candidate: UmlActivityFrameGeometry.RegionBand): Boolean {
+            val boxes = UmlActivityFrameGeometry.regionLabelLineRects(candidate)
+            val l = boxes.minOf { it.origin.x } - UmlActivityFrameGeometry.STRUCT_LABEL_CLEAR
+            val r = boxes.maxOf { it.origin.x + it.size.width } + UmlActivityFrameGeometry.STRUCT_LABEL_CLEAR
+            return spans.none { it.start <= r && it.endInclusive >= l }
+        }
+        if (free(band)) return band
+        val atEnd = band.copy(labelAlign = UmlActivityFrameGeometry.HeaderAlign.END)
+        return if (free(atEnd)) atEnd else band.copy(labelKnockout = true)
     }
 
     /** The points of [route] as a polygon; a Bezier curve by its control polygon (a safe over-estimate for the hit test). */

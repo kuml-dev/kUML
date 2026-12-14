@@ -1803,7 +1803,7 @@ Limits:
 
 ==== Drawing regions and structured nodes (UML-0093)
 
-* A *region* is a dashed rounded rectangle (`kuml-activity-region`) with its name at the top left, wrapped and never shortened. It lies over the swimlanes and under the nodes. If all members have the same parent, no member is in a second region and the activity has no partitions, the layout engine reserves the room (the region is a compound group); otherwise the region is the bounding box of its members.
+* A *region* is a dashed rounded rectangle (`kuml-activity-region`) with its name at the top left, wrapped and never shortened (where an edge would cross the name, it moves to the top right, or gets a filled box if both ends are crossed). It lies over the swimlanes and under the nodes. If all members have the same parent, no member is in a second region and the activity has no partitions, the layout engine reserves the room (the region is a compound group); otherwise the region is the bounding box of its members.
 * A *structured node* with children is a frame (`kuml-structured-node`) around its children: outline, a header band with `<<structured>>` and the name, at least 160 x 80. The node itself is not drawn as an action. Frames nest up to four levels; a deeper structure or a cycle in `parentNodeId` is drawn flat, as actions.
 * An edge that ends at a structured node is routed to its first (entry) or last (exit) child and cut at the frame border. An edge between a structured node and its own child is structural and not drawn.
 * An *interrupting edge* gets a lightning bolt where it crosses the region border (otherwise in the middle of its longest segment). The bolt is never rotated.

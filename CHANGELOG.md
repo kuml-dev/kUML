@@ -6,6 +6,13 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 62: activity frame encloses structured, expansion and interruptible frames (UML-0090)
+
+- Fixed: in diagrams whose nodes name their activity as owner (as the DSL does), the activity frame ignored the frames of structured nodes, expansion regions and interruptible regions, so they could stick out over its sides and into its header. The frame now keeps at least 14 px around them (48 px on a side with parameter nodes) and keeps them below the header (SVG, PNG, LaTeX, Kuiver).
+- The name of an interruptible region steps aside where an edge would cross it: it moves to the right end, or, if both ends are crossed, gets a filled box.
+- Upgrade note: no migration needed; diagrams without regions and structured nodes are unchanged.
+- Limits: LaTeX and Kuiver still draw no expansion cells.
+
 ### UML conformance wave 61: expansion regions (UML-0090)
 
 - New in the model: `UmlActivityNode.expansionMode` and `expansionNodes`, DSL `expansion(...)`, validation `KUML-UML-E056` to `E060` and `W029`.

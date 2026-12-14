@@ -178,21 +178,44 @@ internal fun renderUmlActivityClusterHeaders(
                     "class" to "kuml-activity-region-name",
                 ),
         ) {
+            if (region.labelKnockout) {
+                for (box in Geo.regionLabelLineRects(region)) {
+                    tag(
+                        name = "rect",
+                        attrs =
+                            mapOf(
+                                "class" to "kuml-activity-region-name-bg",
+                                "x" to fmt2(box.origin.x + padding),
+                                "y" to fmt2(box.origin.y + padding),
+                                "width" to fmt2(box.size.width),
+                                "height" to fmt2(box.size.height),
+                                "fill" to "#ffffff",
+                                "stroke" to "none",
+                            ),
+                    ) {}
+                }
+            }
+            val atEnd = region.labelAlign == Geo.HeaderAlign.END
             tag(
                 name = "text",
                 attrs =
-                    mapOf(
-                        "class" to "kuml-small",
-                        "fill" to Geo.REGION_COLOR,
-                        "style" to "font-size:11px;font-style:italic",
-                    ),
+                    buildMap {
+                        put("class", "kuml-small")
+                        put("fill", Geo.REGION_COLOR)
+                        put("style", "font-size:11px;font-style:italic")
+                        if (atEnd) put("text-anchor", "end")
+                    },
             ) {
                 region.labelLines.forEachIndexed { i, line ->
                     tag(
                         name = "tspan",
                         attrs =
                             mapOf(
-                                "x" to fmt2(r.origin.x + padding + Geo.REGION_PAD),
+                                "x" to
+                                    fmt2(
+                                        // START keeps the exact float expression of earlier output (byte identical).
+                                        if (atEnd) Geo.regionLabelX(region) + padding else r.origin.x + padding + Geo.REGION_PAD,
+                                    ),
                                 "y" to fmt2(r.origin.y + padding + 13f + i * Geo.REGION_HEAD),
                             ),
                     ) { text(line) }

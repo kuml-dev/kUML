@@ -56,6 +56,8 @@ public object UmlActivityFrameGeometry {
     private const val EDGE_CLEAR_TOP = 22f
     private const val EDGE_CLEAR_OTHER = 10f
     private const val NODE_EDGE_PAD = 14f
+    private const val REGION_LABEL_TOP = 3f
+    private const val REGION_LABEL_LINE_H = 13f
     private const val NODE_CLEARANCE = 24f
     private const val TITLE_CHAR_PX = 7.6f
     private const val SMALL_CHAR_PX = 6.2f
@@ -193,6 +195,31 @@ public object UmlActivityFrameGeometry {
             .chunked(2)
             .map { Point(x = it[0], y = it[1]) }
 
+    /** The anchor x of the name of [band] (left end of the text for `START`, right end for `END`). */
+    public fun regionLabelX(band: RegionBand): Float =
+        if (band.labelAlign == HeaderAlign.END) {
+            band.rect.origin.x + band.rect.size.width - REGION_PAD
+        } else {
+            band.rect.origin.x + REGION_PAD
+        }
+
+    /** One narrow box per name line of [band] (layout coordinates); the area a knockout fills. */
+    public fun regionLabelLineRects(band: RegionBand): List<Rect> {
+        val maxW = maxOf(0f, band.rect.size.width - 2 * REGION_PAD)
+        return band.labelLines.mapIndexed { i, line ->
+            val w = (line.length * UmlActClusterLayout.NAME_CHAR_PX).coerceAtMost(maxW)
+            val x = if (band.labelAlign == HeaderAlign.END) regionLabelX(band) - w else regionLabelX(band)
+            Rect(
+                origin =
+                    Point(
+                        x = x - STRUCT_LINE_BG_PAD,
+                        y = band.rect.origin.y + REGION_LABEL_TOP + i * REGION_HEAD - STRUCT_LINE_BG_PAD,
+                    ),
+                size = Size(width = w + 2 * STRUCT_LINE_BG_PAD, height = REGION_LABEL_LINE_H + 2 * STRUCT_LINE_BG_PAD),
+            )
+        }
+    }
+
     /** Lines of a region name wrapped to [widthPx] (at most six, never shortened); the same rule for all renderers. */
     public fun regionLabelLines(
         name: String,
@@ -231,6 +258,10 @@ public object UmlActivityFrameGeometry {
         public val name: String,
         public val rect: Rect,
         public val labelLines: List<String>,
+        /** Where the name sits; `START` unless an edge crosses it there (UML-0090). */
+        public val labelAlign: HeaderAlign = HeaderAlign.START,
+        /** Emergency: neither end is free of edges, every name line gets a narrow filled box (UML-0090). */
+        public val labelKnockout: Boolean = false,
     )
 
     /**
@@ -551,7 +582,26 @@ public object UmlActivityFrameGeometry {
                     FitGrouped(layout = f.layout.copy(groups = groups), plans = listOf(f.plan.copy(lanes = bands)))
                 }
             } else {
-                fitGrouped(layout = layout, elements = elements, padding = padding, frameInsetPx = frameInsetPx, pinCentreY = pinCentreY)
+                // The cluster frames can reach past the node boxes, so the activity frame has to know them (UML-0090).
+                val clusterRects =
+                    if (clusters.isEmpty) {
+                        emptyMap()
+                    } else {
+                        clusterRectsByActivity(
+                            clusters = clusters,
+                            elements = elements,
+                            layout = layout,
+                            snapFlow = expansionSnapFlow,
+                        )
+                    }
+                fitGrouped(
+                    layout = layout,
+                    elements = elements,
+                    padding = padding,
+                    frameInsetPx = frameInsetPx,
+                    pinCentreY = pinCentreY,
+                    clusterRects = clusterRects,
+                )
             }
         if (fitted == null) return null
         return withClusterWarnings(
@@ -571,6 +621,43 @@ public object UmlActivityFrameGeometry {
             elements = elements,
             layoutSpec = layoutSpec,
         )
+    }
+
+    /**
+     * The rectangles of the regions and structured nodes per activity ID, computed as [drawClusters] will draw them and
+     * assigned to the activity by the same rule. Rectangles with a coordinate that is not finite are dropped.
+     */
+    private fun clusterRectsByActivity(
+        clusters: UmlActClusterLayout.Analysis,
+        elements: List<KumlElement>,
+        layout: LayoutResult,
+        snapFlow: LayoutDirection?,
+    ): Map<String, List<Rect>> {
+        val own = ownership(elements)
+        val first = own.activities.firstOrNull()?.id ?: return emptyMap()
+        val bands =
+            UmlActClusterLayout.bands(
+                analysis = clusters,
+                elements = elements,
+                layout = layout,
+                useGroups = true,
+                snapFlow = snapFlow,
+            )
+        val only = own.activities.size == 1
+        val regionActivity = clusters.regions.associate { it.id to it.activityId }
+        val result = HashMap<String, MutableList<Rect>>()
+
+        fun add(
+            activityId: String?,
+            r: Rect,
+        ) {
+            if (!(r.origin.x.isFinite() && r.origin.y.isFinite() && r.size.width.isFinite() && r.size.height.isFinite())) return
+            val target = if (only) first else activityId ?: first
+            result.getOrPut(target) { mutableListOf() } += r
+        }
+        for (s in bands.structured) add(own.nodeOwner[s.id], s.rect)
+        for (r in bands.regions) add(regionActivity[r.id], r.rect)
+        return result
     }
 
     /** Frames of the regions and structured nodes into the plans and the layout (UML-0093). */
@@ -762,6 +849,8 @@ public object UmlActivityFrameGeometry {
         padding: Float,
         frameInsetPx: Float,
         pinCentreY: (node: UmlActivityNode?, bounds: Rect, pinId: String?, expected: UmlPinDirection) -> Float? = { _, _, _, _ -> null },
+        /** Rectangles of regions and structured nodes per activity ID that the activity frame must enclose. */
+        clusterRects: Map<String, List<Rect>> = emptyMap(),
     ): FitGrouped? {
         val own = ownership(elements)
         if (own.activities.isEmpty()) return null
@@ -801,12 +890,15 @@ public object UmlActivityFrameGeometry {
                 mine.filter { it.id !in paramIds }.map { nodes.getValue(NodeId(it.id)).bounds } +
                     innerCover[activity.id].orEmpty()
             val groupBounds = layout.groups[dev.kuml.layout.GroupId(activity.id)]?.bounds
+            val cl = clusterRects[activity.id].orEmpty()
+            // The node box stays node based; only a frame without any node takes the cluster hull instead.
+            val boxSource = contentRects.ifEmpty { cl }
             val box =
-                if (contentRects.isNotEmpty()) {
-                    val l = contentRects.minOf { it.origin.x }
-                    val t = contentRects.minOf { it.origin.y }
-                    val r = contentRects.maxOf { it.origin.x + it.size.width }
-                    val b = contentRects.maxOf { it.origin.y + it.size.height }
+                if (boxSource.isNotEmpty()) {
+                    val l = boxSource.minOf { it.origin.x }
+                    val t = boxSource.minOf { it.origin.y }
+                    val r = boxSource.maxOf { it.origin.x + it.size.width }
+                    val b = boxSource.maxOf { it.origin.y + it.size.height }
                     Rect(origin = Point(x = l, y = t), size = Size(width = r - l, height = b - t))
                 } else {
                     val o = groupBounds?.origin ?: Point(x = 0f, y = 0f)
@@ -825,12 +917,34 @@ public object UmlActivityFrameGeometry {
                 maxOf(SIDE_MARGIN, (paramInfo.filter { it.third }.maxOfOrNull { it.second.size.width } ?: 0f) / 2f + NODE_CLEARANCE)
             val rightMargin =
                 maxOf(SIDE_MARGIN, (paramInfo.filterNot { it.third }.maxOfOrNull { it.second.size.width } ?: 0f) / 2f + NODE_CLEARANCE)
-            val left = box.origin.x - leftMargin
-            val top = box.origin.y - topPad
-            val width = maxOf(box.size.width + leftMargin + rightMargin, minWidth)
-            val right = left + width
-            val lo = top + headerRoom + NODE_EDGE_PAD
+            val left: Float
+            val top: Float
+            val width: Float
             val boxBottom = box.origin.y + box.size.height
+            var clusterBottom = Float.NEGATIVE_INFINITY
+            if (cl.isEmpty()) {
+                // Unchanged float expressions: diagrams without clusters stay byte identical.
+                left = box.origin.x - leftMargin
+                top = box.origin.y - topPad
+                width = maxOf(box.size.width + leftMargin + rightMargin, minWidth)
+            } else {
+                // A cluster is a frame of its own: it keeps NODE_EDGE_PAD, on a parameter side the parameter margin.
+                val leftPad = if (paramInfo.any { it.third }) leftMargin else NODE_EDGE_PAD
+                val rightPad = if (paramInfo.any { !it.third }) rightMargin else NODE_EDGE_PAD
+                val clusterLeft = cl.minOf { it.origin.x } - leftPad
+                val clusterRight = cl.maxOf { it.origin.x + it.size.width } + rightPad
+                val clusterTop = cl.minOf { it.origin.y } - (headerRoom + NODE_EDGE_PAD)
+                clusterBottom = cl.maxOf { it.origin.y + it.size.height } + NODE_EDGE_PAD
+                val hasNodes = contentRects.isNotEmpty()
+                left = if (hasNodes) minOf(box.origin.x - leftMargin, clusterLeft) else clusterLeft
+                top = if (hasNodes) minOf(box.origin.y - topPad, clusterTop) else clusterTop
+                val wantedRight =
+                    if (hasNodes) maxOf(box.origin.x + box.size.width + rightMargin, clusterRight) else clusterRight
+                width = maxOf(wantedRight - left, minWidth)
+            }
+            val right = left + width
+            // Parameter placement stays node based.
+            val lo = (if (cl.isEmpty() || contentRects.isEmpty()) top else box.origin.y - topPad) + headerRoom + NODE_EDGE_PAD
             val boundsOfOthers =
                 mine
                     .filter { it.id !in paramIds }
@@ -859,7 +973,12 @@ public object UmlActivityFrameGeometry {
             }
 
             val placed = mutableMapOf<String, Rect>()
-            var bottom = boxBottom + BOTTOM_MARGIN
+            var bottom =
+                when {
+                    cl.isEmpty() -> boxBottom + BOTTOM_MARGIN
+                    contentRects.isEmpty() -> clusterBottom
+                    else -> maxOf(boxBottom + BOTTOM_MARGIN, clusterBottom)
+                }
             for (side in listOf(true, false)) {
                 val onSide =
                     paramInfo

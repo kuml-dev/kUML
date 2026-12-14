@@ -218,10 +218,21 @@ internal object UmlActivityFrameLatex {
         for (region in plan.regions) {
             if (region.labelLines.isEmpty()) continue
             val text = region.labelLines.joinToString("\\\\") { escapeLatex(stripControl(it)) }
+            if (region.labelKnockout) {
+                for (box in UmlActivityFrameGeometry.regionLabelLineRects(region)) {
+                    out.appendLine(
+                        "$i\\fill[white] (${fmtCoord(box.origin.x)}pt, ${fmtCoord(-box.origin.y)}pt) rectangle " +
+                            "(${fmtCoord(box.origin.x + box.size.width)}pt, ${fmtCoord(-(box.origin.y + box.size.height))}pt);",
+                    )
+                }
+            }
+            val atEnd = region.labelAlign == UmlActivityFrameGeometry.HeaderAlign.END
+            val anchor = if (atEnd) "north east" else "north west"
+            val align = if (atEnd) "right" else "left"
             out.appendLine(
-                "$i\\node[anchor=north west, align=left, inner sep=0pt, font=\\sffamily\\scriptsize\\itshape, text=${gray(102)}] at " +
+                "$i\\node[anchor=$anchor, align=$align, inner sep=0pt, font=\\sffamily\\scriptsize\\itshape, text=${gray(102)}] at " +
                     "(${fmtCoord(
-                        region.rect.origin.x + UmlActivityFrameGeometry.REGION_PAD,
+                        UmlActivityFrameGeometry.regionLabelX(region),
                     )}pt, ${fmtCoord(-(region.rect.origin.y + 4f))}pt) {$text};",
             )
         }
