@@ -860,6 +860,9 @@ fun FrameWindowScope.MainWindow(
                 onClick = { exportLatex() },
             )
             Menu(strings.menuFileExportWorkspace) {
+                // macOS does not open a menu with fewer than three entries, hence the disabled captions
+                // here, under Language and under Open Recent (see MenuMinimumEntriesTest).
+                Item(strings.menuExtra.captionWorkspaceExport, enabled = false, onClick = {})
                 // PDF needs the document tree of a Knowledge workspace. LaTeX works for both kinds: a Knowledge
                 // workspace becomes one document, an Engineering folder one figure per script.
                 val pdfEnabled = state.openWorkspace is OpenWorkspace.Knowledge
@@ -879,6 +882,7 @@ fun FrameWindowScope.MainWindow(
             }
             Separator()
             Menu(strings.menuFileRecent) {
+                Item(strings.menuExtra.captionRecentFiles, enabled = false, onClick = {})
                 if (state.recentFiles.isEmpty()) {
                     Item(strings.menuFileRecentEmpty, enabled = false, onClick = {})
                 } else {
@@ -891,9 +895,13 @@ fun FrameWindowScope.MainWindow(
                             }
                         })
                     }
-                    Separator()
-                    Item(strings.menuFileRecentClear, onClick = { state.recentFiles.clear() })
                 }
+                Separator()
+                Item(
+                    strings.menuFileRecentClear,
+                    enabled = state.recentFiles.isNotEmpty(),
+                    onClick = { state.recentFiles.clear() },
+                )
             }
             Separator()
             Item(strings.menuFileQuit, icon = menuIcon(id = MenuEntryId.FILE_QUIT), onClick = {
@@ -972,6 +980,7 @@ fun FrameWindowScope.MainWindow(
                 // active language is visibly marked -- same pattern as menuViewMode below.
                 // Labels intentionally stay in their own language (not localized via `strings`),
                 // matching the existing convention.
+                Item(strings.menuExtra.captionLanguage, enabled = false, onClick = {})
                 RadioButtonItem("Deutsch", selected = state.language == "de", onClick = { state.language = "de" })
                 RadioButtonItem("English", selected = state.language == "en", onClick = { state.language = "en" })
             }
@@ -1028,15 +1037,12 @@ fun FrameWindowScope.MainWindow(
             Item(
                 strings.menuHelpDocs,
                 icon = menuIcon(id = MenuEntryId.HELP_DOCS),
-                onClick = {
-                    runCatching {
-                        if (java.awt.Desktop.isDesktopSupported()) {
-                            java.awt.Desktop
-                                .getDesktop()
-                                .browse(java.net.URI("https://kuml.dev/docs"))
-                        }
-                    }
-                },
+                onClick = { openInBrowser(DOCS_URL) },
+            )
+            Item(
+                strings.menuExtra.helpReportIssue,
+                icon = menuIcon(id = MenuEntryId.HELP_REPORT_ISSUE),
+                onClick = { openInBrowser(ISSUES_URL) },
             )
             // P6, design review — the About text already existed in Strings; only the
             // dialog to show it was missing.
@@ -1673,5 +1679,19 @@ private fun ViewModeSegment(
             // tooltip above would be hidden by them, to the right it would leave the window.
             tooltipPlacement = tooltipStart(),
         )
+    }
+}
+
+private const val DOCS_URL = "https://kuml.dev/docs"
+private const val ISSUES_URL = "https://github.com/kuml-dev/kUML/issues"
+
+/** Opens one of the fixed Help menu addresses; failures (no browser, headless) are ignored. */
+private fun openInBrowser(url: String) {
+    runCatching {
+        if (java.awt.Desktop.isDesktopSupported()) {
+            java.awt.Desktop
+                .getDesktop()
+                .browse(java.net.URI(url))
+        }
     }
 }

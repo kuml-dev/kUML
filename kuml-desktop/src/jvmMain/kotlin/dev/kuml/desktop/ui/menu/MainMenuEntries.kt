@@ -46,6 +46,7 @@ enum class MenuEntryId {
     VIEW_MODE_SPLIT,
     VIEW_MODE_DIAGRAM,
     HELP_DOCS,
+    HELP_REPORT_ISSUE,
     HELP_ABOUT,
     AI_PROVIDER_SETTINGS,
     AI_PANEL,
@@ -104,6 +105,7 @@ object MainMenuIcons {
             MenuEntryId.VIEW_MODE_SPLIT -> KumlIcons.ViewSplit
             MenuEntryId.VIEW_MODE_DIAGRAM -> KumlIcons.ViewDiagram
             MenuEntryId.HELP_DOCS -> KumlIcons.Help
+            MenuEntryId.HELP_REPORT_ISSUE -> KumlIcons.Warning
             MenuEntryId.HELP_ABOUT -> KumlIcons.Info
             MenuEntryId.AI_PROVIDER_SETTINGS -> KumlIcons.Settings
             MenuEntryId.AI_PANEL -> KumlIcons.Ai

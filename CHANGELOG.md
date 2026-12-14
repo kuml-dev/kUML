@@ -6,6 +6,10 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **kUML Desktop, macOS: short menus did not open.** A menu with only one or two entries was highlighted but never dropped down, which hid the Help menu. Every menu and submenu now has at least three entries: Help gained "Report an Issue…", and Language, Export Workspace and Open Recent gained a disabled caption ("Clear list" is now always shown, disabled while the list is empty). A test guards the rule.
+
 ## [0.59.0] — 2026-12-13
 
 ### Highlights

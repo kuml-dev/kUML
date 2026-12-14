@@ -295,6 +295,7 @@ data class Strings(
     // The Strings constructor is at the JVM parameter limit, so the OKF alias texts live in the nested group.
     val workspaceAliasChangeTo: String get() = pdfExport.previewExport.aliasChangeTo
     val workspaceAliasNoLongerAlias: String get() = pdfExport.previewExport.aliasNoLongerAlias
+    val menuExtra: MenuExtraStrings get() = about.menu
     val latexExport: LatexExportStrings get() = pdfExport.latexExport
     val workspaceLatexExport: WorkspaceLatexExportStrings get() = pdfExport.workspaceLatex
     val aiDialog: AiDialogStrings get() = simulator.aiDialog
@@ -594,6 +595,13 @@ data class Strings(
                     ),
                 about =
                     AboutStrings(
+                        menu =
+                            MenuExtraStrings(
+                                helpReportIssue = "Problem melden…",
+                                captionLanguage = "Oberflächensprache",
+                                captionWorkspaceExport = "Exportformat",
+                                captionRecentFiles = "Zuletzt geöffnete Dateien",
+                            ),
                         title = "Über kUML Desktop",
                         body = "Die native Desktop-App für die kUML-Modellierungssprache.",
                         version = "Version",
@@ -1096,6 +1104,13 @@ data class Strings(
                     ),
                 about =
                     AboutStrings(
+                        menu =
+                            MenuExtraStrings(
+                                helpReportIssue = "Report an Issue…",
+                                captionLanguage = "Interface Language",
+                                captionWorkspaceExport = "Export Format",
+                                captionRecentFiles = "Recently Opened Files",
+                            ),
                         title = "About kUML Desktop",
                         body = "The native desktop app for the kUML modelling language.",
                         version = "Version",
@@ -1596,6 +1611,14 @@ data class WorkspaceLayoutStrings(
     val editorDividerDescription: String,
 )
 
+/** Menu entries added so that no menu has fewer than three entries (macOS does not open shorter ones). */
+data class MenuExtraStrings(
+    val helpReportIssue: String,
+    val captionLanguage: String,
+    val captionWorkspaceExport: String,
+    val captionRecentFiles: String,
+)
+
 /** Texts of the preview toolbar's 1:1, center and fit buttons (see [Strings.previewView]). */
 data class PreviewViewStrings(
     val actualSize: String,
@@ -1623,6 +1646,8 @@ data class McpHintStrings(
 
 /** Texts of the About dialog and its license view (see [Strings.about]). */
 data class AboutStrings(
+    // Nested here because [Strings] has no constructor parameters left.
+    val menu: MenuExtraStrings,
     val title: String,
     val body: String,
     val version: String,
