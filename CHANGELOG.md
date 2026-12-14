@@ -6,6 +6,13 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 58: parameter direction in signatures, further partitions of an activity node, guard labels in LaTeX (UML-0050, UML-0092)
+
+- Operation signatures show `out` and `inout` before the parameter name (SVG, LaTeX, Kuiver, box sizes); `in` is not written.
+- An action, call behavior action or object node in several partitions names the further ones in a line above its name, `(B, C)` (at most three names of 24 characters, then `… (+n)`). Such boxes are 14 px higher and may be wider.
+- LaTeX now draws the label of an activity edge that has only a guard, `[guard]`, as SVG does.
+- Diagrams without these features render unchanged. No migration needed (model, schema and XMI are unchanged).
+
 ### UML conformance wave 57: BPMN lanes become activity partitions, the token flow honours edge weight, the script renderer writes partitions and weight (UML-0092)
 
 - BPMN to UML activity: the lanes of a pool become `UmlActivityPartition`s of one activity frame and each node names its lane in `partitionIds`; the frame is synthesised when the process has no data. Nested lanes are flattened (innermost wins); only lanes with a mapped node become partitions. Limits: 16 levels, 1024 lanes, 32 partitions, 8 per node, 80 characters per name. What is cut is written as `// UML-0092:` comments into the script. The node metadata `uml.partition` is no longer written. Without lanes the script is byte-identical to before.

@@ -23,8 +23,8 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 
 /**
- * UML-0082 / UML-0091: activity partitions are drawn as swimlanes in TikZ, the edge weight as `{weight = n}`. Without
- * partitions and weight the output does not change.
+ * UML-0082 / UML-0091: activity partitions are drawn as swimlanes in TikZ, the edge label as `[guard] {weight = n}`.
+ * Without partitions, guard and weight the output does not change.
  */
 class UmlActivityPartitionLatexTest :
     FunSpec(body = {
@@ -120,6 +120,6 @@ class UmlActivityPartitionLatexTest :
             plain shouldBe tex(partitions = listOf(lane("E1"), lane("E2")))
             plain shouldNotContain "black!6"
             plain shouldNotContain "weight"
-            tex(guard = "ok") shouldBe plain
+            tex(guard = "ok") shouldContain "[ok]"
         }
     })

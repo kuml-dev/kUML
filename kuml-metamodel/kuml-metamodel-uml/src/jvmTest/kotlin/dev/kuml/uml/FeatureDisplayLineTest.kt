@@ -82,4 +82,31 @@ class FeatureDisplayLineTest :
             operation.copy(returnType = none).displayLine(showVisibility = false) shouldBe "run(a: Int, b)"
             operation.displayLine { it.name } shouldBe "+ run(a, b): Int"
         }
+
+        test("the signature form writes out and inout before the name, in and return nothing") {
+            fun parameter(direction: ParameterDirection) = UmlParameter(id = "p", name = "x", type = int, direction = direction)
+            parameter(ParameterDirection.IN).signatureLine() shouldBe "x: Int"
+            parameter(ParameterDirection.OUT).signatureLine() shouldBe "out x: Int"
+            parameter(ParameterDirection.INOUT).signatureLine() shouldBe "inout x: Int"
+            parameter(ParameterDirection.RETURN).signatureLine() shouldBe "x: Int"
+            // The plain form (activity parameter nodes) stays without a direction.
+            parameter(ParameterDirection.OUT).displayLine() shouldBe "x: Int"
+        }
+
+        test("an operation line shows the directions of its parameters") {
+            val operation =
+                UmlOperation(
+                    id = "o",
+                    name = "split",
+                    parameters =
+                        listOf(
+                            UmlParameter(id = "p1", name = "a", type = int),
+                            UmlParameter(id = "p2", name = "b", type = int, direction = ParameterDirection.OUT),
+                            UmlParameter(id = "p3", name = "c", type = int, direction = ParameterDirection.INOUT),
+                            UmlParameter(id = "r", name = "r", type = int, direction = ParameterDirection.RETURN),
+                        ),
+                    returnType = int,
+                )
+            operation.displayLine() shouldBe "+ split(a: Int, out b: Int, inout c: Int): Int"
+        }
     })

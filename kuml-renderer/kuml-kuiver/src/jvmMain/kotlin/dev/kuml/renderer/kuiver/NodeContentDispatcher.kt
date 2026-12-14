@@ -34,6 +34,8 @@ import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlState
 import dev.kuml.uml.UmlUseCase
 import dev.kuml.uml.displayName
+import dev.kuml.uml.partitionLine
+import dev.kuml.uml.partitionNameResolver
 
 /**
  * Routes a [KumlElement] to the matching node Composable.
@@ -113,6 +115,7 @@ internal object NodeContentDispatcher {
                         element = element,
                         description = KuiverActivityNodes.description(node = element, activitiesById = activitiesById),
                         displayName = element.displayName(activitiesById),
+                        partitionLine = element.partitionLine(partitionNameResolver(activitiesById.values)),
                         theme = theme,
                     )
                 }

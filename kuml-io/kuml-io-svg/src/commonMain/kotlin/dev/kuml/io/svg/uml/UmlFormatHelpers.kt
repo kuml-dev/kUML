@@ -5,6 +5,7 @@ import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.displayLine
+import dev.kuml.uml.signatureLine
 
 /** Formatiert eine [UmlProperty], z. B. `+ name: Type [0..1] {readOnly}` (siehe [displayLine]). */
 internal fun UmlProperty.format(showVisibility: Boolean = true): String = displayLine(showVisibility = showVisibility)
@@ -22,15 +23,15 @@ internal fun UmlOperation.format(
 ): String = displayLine(showVisibility = showVisibility) { it.formatParameter(theme) }
 
 /**
- * Formatiert einen einzelnen [UmlParameter] als `name: Type`, optional
- * mit Stereotyp-Präfix `«Stereo» name: Type`.
+ * Formatiert einen einzelnen [UmlParameter] einer Signatur als `name: Type` (bei `out`/`inout` mit Richtung davor),
+ * optional mit Stereotyp-Präfix `«Stereo» out name: Type`.
  *
  * Stereotyp-Präfix wird nur dann eingebaut, wenn:
  *  - der Parameter mindestens eine angewendete Stereotyp-Anwendung hat
  *  - das [theme] `stereotypes.showFeatureStereotypes = true` setzt
  */
 internal fun UmlParameter.formatParameter(theme: KumlTheme): String {
-    val base = displayLine()
+    val base = signatureLine()
     if (!theme.stereotypes.showFeatureStereotypes) return base
     if (appliedStereotypes.isEmpty()) return base
     val joined =

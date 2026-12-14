@@ -20,6 +20,8 @@ import dev.kuml.uml.UmlStereotype
 import dev.kuml.uml.UmlTimingLifeline
 import dev.kuml.uml.displayLabel
 import dev.kuml.uml.displayName
+import dev.kuml.uml.partitionLine
+import dev.kuml.uml.partitionNameResolver
 
 /**
  * V1.1 element renderers — kept compact and aligned with the V1 visual style.
@@ -144,6 +146,8 @@ internal fun renderUmlActivityNode(
         } else {
             emptyMap()
         }
+    // Wave 58: the partitions after the first one, as a line above the name; `null` for almost every node.
+    val partitionLine = element.partitionLine(partitionNameResolver(activitiesById.values))
     builder.tag(
         name = "g",
         attrs = mapOf("id" to xmlEscapeAttr(element.id), "transform" to "translate(${fmt(x)},${fmt(y)})") + callsAttr + partitionAttr,
@@ -154,10 +158,7 @@ internal fun renderUmlActivityNode(
                     name = "rect",
                     attrs = mapOf("width" to fmt(w), "height" to fmt(h), "rx" to "12", "ry" to "12", "class" to "kuml-action"),
                 )
-                tag(
-                    name = "text",
-                    attrs = mapOf("class" to "kuml-title", "x" to fmt(w / 2f), "y" to fmt(h / 2f + 5f), "text-anchor" to "middle"),
-                ) { text(element.displayName(activitiesById)) }
+                activityTitle(title = element.displayName(activitiesById), partitionLine = partitionLine, w = w, h = h)
                 val segments = UmlCallBehaviorGeometry.rakeSegments(w = w, h = h)
                 if (segments.isNotEmpty()) {
                     // The theme colour is set as attributes, so the document style sheet stays unchanged for all other diagrams.
@@ -203,10 +204,7 @@ internal fun renderUmlActivityNode(
                     name = "rect",
                     attrs = mapOf("width" to fmt(w), "height" to fmt(h), "rx" to "12", "ry" to "12", "class" to "kuml-action"),
                 )
-                tag(
-                    name = "text",
-                    attrs = mapOf("class" to "kuml-title", "x" to fmt(w / 2f), "y" to fmt(h / 2f + 5f), "text-anchor" to "middle"),
-                ) { text(element.name) }
+                activityTitle(title = element.name, partitionLine = partitionLine, w = w, h = h)
                 renderUmlActionPins(pins = element.pins.take(UmlPin.MAX_PER_ACTION), w = w, h = h)
             }
             UmlActivityNodeKind.INITIAL ->
@@ -270,13 +268,39 @@ internal fun renderUmlActivityNode(
             }
             UmlActivityNodeKind.OBJECT -> {
                 tag(name = "rect", attrs = mapOf("width" to fmt(w), "height" to fmt(h), "class" to "kuml-class"))
-                tag(
-                    name = "text",
-                    attrs = mapOf("class" to "kuml-title", "x" to fmt(w / 2f), "y" to fmt(h / 2f + 5f), "text-anchor" to "middle"),
-                ) { text(element.name) }
+                activityTitle(title = element.name, partitionLine = partitionLine, w = w, h = h)
             }
         }
     }
+}
+
+/**
+ * The centred name of an action, call behavior action or object node. With a [partitionLine] the line stands above
+ * the name, in the style of a stereotype line; without one the output is the single title element as before.
+ */
+private fun SvgBuilder.activityTitle(
+    title: String,
+    partitionLine: String?,
+    w: Float,
+    h: Float,
+) {
+    if (partitionLine != null) {
+        tag(
+            name = "text",
+            attrs =
+                mapOf(
+                    "class" to "kuml-stereotype kuml-partition-label",
+                    "x" to fmt(w / 2f),
+                    "y" to fmt(h / 2f - 4f),
+                    "text-anchor" to "middle",
+                ),
+        ) { text(partitionLine) }
+    }
+    val titleY = if (partitionLine != null) h / 2f + 12f else h / 2f + 5f
+    tag(
+        name = "text",
+        attrs = mapOf("class" to "kuml-title", "x" to fmt(w / 2f), "y" to fmt(titleY), "text-anchor" to "middle"),
+    ) { text(title) }
 }
 
 /** Gap between a pin square and its label (UML-0074); layout reserves the same room. */

@@ -584,8 +584,9 @@ These rules are errors (`kuml validate` exit code 1):
 *Limits:* not modelled are the redefinition check of `isLeaf`, parameter sets of behaviors (only operations own them)
 and methods other than state machines and interactions (there is no activity container);
 `isOrdered`/`isUnique` are not a `Multiplicity` field and not available at association ends; `subsets` and
-`redefines` are names without resolution; `effect`, `isException` and `isStream` are not drawn at activity pins; the
-parameter direction is not drawn in the operation line. The script interpreter knows the attribute flags
+`redefines` are names without resolution; `effect`, `isException` and `isStream` are not drawn at activity pins.
+In a signature the direction is written before the parameter name, `out x: T` or `inout x: T` (with a parameter
+stereotype: `«S» out x: T`); `in` is the default and is not written. The script interpreter knows the attribute flags
 (`isDerivedUnion`, `isID`, `isOrdered`, `isUnique`, `isLeaf`) and the class properties `isFinalSpecialization` and
 `isLeaf`, and in an operation `parameterSet(...)` and `methodIds = listOf("id")` (not the handle form `method = ...`),
 but not `subsets` and not the other operation and parameter options (`isLeaf`, `isQuery`, `redefines`, parameter
@@ -1679,12 +1680,12 @@ validation:
 
 Swimlanes (SVG, LaTeX, Kuiver, UML-0091):
 
-* The first ID in a node's partitions decides its lane (in declaration order). The other partitions stay in the model; the SVG lists all of them in `data-kuml-partitions`.
+* The first ID in a node's partitions decides its lane (in declaration order). An action, call behavior action or object node in further partitions names them in a line above its name, `(B, C)`, and the box grows by that line; the SVG also lists all IDs in `data-kuml-partitions`. A name longer than 24 characters is cut with `…`, at most three names are listed, the rest is `(B, C, D, … (+n))`. A partition without a name shows its ID. Other node kinds (initial, final, decision, merge, fork, join, parameter nodes) and structured nodes drawn as a frame show no line. If the first ID names no partition (`KUML-UML-E051`), it appears nowhere.
 * A node without a partition stands in a column right of all lanes, without header and outline, inside the activity frame.
 * A partition without a node is not drawn (`KUML-UML-W026` reports it). Parameter nodes stay on the frame edge, not in a lane.
 * The lane name is wrapped to the lane width, never shortened. The weight is never shortened either; the guard may be.
 * Swimlanes need one activity frame and the layout direction `Down` (the default). With several or nested frames, or another direction, the partitions are not drawn and the layout warns with `KUML-LAYOUT-W016`.
-* LaTeX draws a label only for an edge with a weight; a guard alone is still not drawn there.
+* A guard alone is drawn as `[guard]` at the edge in SVG, LaTeX and Kuiver (Kuiver drops a blank guard).
 
 Limits: sub-partitions, partition `edge`, `represents`, `isDimension` and `isExternal` are not in the metamodel (UML-0090).
 Partitions belong to an `activity { }` frame; a diagram without one cannot hold partitions.

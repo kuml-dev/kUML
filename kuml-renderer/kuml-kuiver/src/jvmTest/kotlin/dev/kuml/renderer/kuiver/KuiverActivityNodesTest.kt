@@ -7,9 +7,12 @@ import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlActivityPartition
 import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.UmlState
+import dev.kuml.uml.partitionLine
+import dev.kuml.uml.partitionNameResolver
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
@@ -66,6 +69,19 @@ class KuiverActivityNodesTest {
         KuiverActivityNodes.isFallback(element = member) shouldBe false
         KuiverActivityNodes.isFallback(element = UmlActivityEdge(id = "e", sourceId = "a", targetId = "b", weight = "3")) shouldBe
             KuiverActivityNodes.isFallback(element = UmlActivityEdge(id = "e", sourceId = "a", targetId = "b"))
+    }
+
+    @Test
+    fun `the partition line the composable gets names the further partitions (wave 58)`() {
+        val activity =
+            UmlActivity(
+                id = "A",
+                name = "A",
+                partitions = listOf(UmlActivityPartition(id = "A.a", name = "Shop"), UmlActivityPartition(id = "A.b", name = "Bank")),
+            )
+        val nameOf = partitionNameResolver(mapOf("A" to activity).values)
+        node(kind = UmlActivityNodeKind.ACTION).copy(partitionIds = listOf("A.a", "A.b")).partitionLine(nameOf) shouldBe "(Bank)"
+        node(kind = UmlActivityNodeKind.ACTION).copy(partitionIds = listOf("A.a")).partitionLine(nameOf) shouldBe null
     }
 
     @Test

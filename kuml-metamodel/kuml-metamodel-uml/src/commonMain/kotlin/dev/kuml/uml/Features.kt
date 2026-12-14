@@ -276,11 +276,11 @@ fun UmlProperty.displayLine(showVisibility: Boolean = true): String =
  * The single-line display form of an operation: `[vis ]name(p1, p2)[: Return][ {query, redefines x}]`.
  * Parameters with direction [ParameterDirection.RETURN] are not listed; a blank
  * return type name is omitted. [formatParameter] lets a renderer decorate each
- * parameter (e.g. with stereotype prefixes).
+ * parameter (e.g. with stereotype prefixes); the default is [signatureLine], which writes the direction `out`/`inout`.
  */
 fun UmlOperation.displayLine(
     showVisibility: Boolean = true,
-    formatParameter: (UmlParameter) -> String = UmlParameter::displayLine,
+    formatParameter: (UmlParameter) -> String = UmlParameter::signatureLine,
 ): String =
     buildString {
         if (showVisibility) visibility.displaySymbol().takeIf { it.isNotEmpty() }?.let { append(it).append(' ') }
@@ -346,4 +346,15 @@ fun UmlParameter.displayLine(): String =
                 "exception".takeIf { isException },
             )
         if (modifiers.isNotEmpty()) modifiers.joinTo(this, separator = ", ", prefix = " {", postfix = "}")
+    }
+
+/**
+ * The form of a parameter inside an operation signature: [displayLine] with `out ` or `inout ` before the name
+ * (UML 2.5.1 9.6.4). The direction `in` is the default and is not written.
+ */
+public fun UmlParameter.signatureLine(): String =
+    when (direction) {
+        ParameterDirection.OUT -> "out " + displayLine()
+        ParameterDirection.INOUT -> "inout " + displayLine()
+        ParameterDirection.IN, ParameterDirection.RETURN -> displayLine()
     }

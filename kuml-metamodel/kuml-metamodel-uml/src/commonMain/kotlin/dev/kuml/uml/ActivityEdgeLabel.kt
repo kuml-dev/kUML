@@ -13,8 +13,8 @@ package dev.kuml.uml
  * [UmlActivityEdge.MAX_WEIGHT_CHARS] characters here (defensive, `KUML-UML-E052` rejects it). A blank weight counts as none.
  *
  * @param shorten applied to the bracketed guard `[guard]` only (a renderer may shorten long guards, never the weight).
- * @param skipBlankGuard `true` drops a blank guard (Kuiver); `false` keeps `[]` for an empty guard (SVG, LaTeX), which
- *   is what those renderers drew before.
+ * @param skipBlankGuard `true` drops a blank guard (Kuiver); `false` keeps `[]` for an empty guard (SVG and LaTeX, the
+ *   same text in both).
  */
 fun activityEdgeLabel(
     guard: String?,

@@ -100,6 +100,7 @@ import dev.kuml.uml.UmlRelationship
 import dev.kuml.uml.displayName
 import dev.kuml.uml.navigability
 import dev.kuml.uml.operationDetailLines
+import dev.kuml.uml.partitionLine
 
 /**
  * Renders a kUML diagram + layout result as a LaTeX/TikZ source string.
@@ -348,6 +349,9 @@ public object KumlLatexRenderer {
                 }
             if (hasCallBehavior) UmlCallBehaviorLatex.appendStyle(out = this, indent = options.indent, withPins = hasCallPins)
 
+            // Wave 58: names of the partitions, for the line of a node that is in several of them.
+            val partitionName = dev.kuml.uml.partitionNameResolver(activitiesById.values)
+
             val umlNotes = diagram.elements.filterIsInstance<UmlComment>().filter { NodeId(it.id) in layoutResult.nodes }
             if (umlNotes.isNotEmpty() || extraNotes.isNotEmpty()) {
                 NoteTikz.appendNoteStyles(sb = this, indent = options.indent, kinds = umlNotes.map { it.kind } + extraNotes.map { it.kind })
@@ -400,8 +404,24 @@ public object KumlLatexRenderer {
                         options = options,
                         out = this,
                         pins = element.pins.take(dev.kuml.uml.UmlPin.MAX_PER_ACTION),
+                        partitionLine = element.partitionLine(partitionName),
                     )
                     continue
+                }
+                // Wave 58: an action or object node in several partitions; without the line the generic path is used.
+                if (element is dev.kuml.uml.UmlActivityNode) {
+                    val partitionLine = element.partitionLine(partitionName)
+                    if (partitionLine != null) {
+                        UmlClassLatexRenderer.renderActivityBox(
+                            nodeId = nodeId,
+                            layout = nodeLayout,
+                            options = options,
+                            out = this,
+                            label = element.name,
+                            partitionLine = partitionLine,
+                        )
+                        continue
+                    }
                 }
                 renderNode(
                     element = element,

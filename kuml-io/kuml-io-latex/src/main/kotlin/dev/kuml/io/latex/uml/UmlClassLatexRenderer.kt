@@ -117,6 +117,33 @@ internal object UmlClassLatexRenderer {
     }
 
     /**
+     * Wave 58: the box of [renderFallback] with the line of the further partitions above the name. Both texts are
+     * control-stripped and escaped here.
+     */
+    fun renderActivityBox(
+        nodeId: NodeId,
+        layout: NodeLayout,
+        options: LatexRenderOptions,
+        out: StringBuilder,
+        label: String,
+        partitionLine: String,
+    ) {
+        val (x, y) = topLeft(layout)
+        out.appendLine(
+            "${options.indent}\\node[kuml-class, anchor=north west, " +
+                "minimum width=${fmtCoord(layout.bounds.size.width)}pt, minimum height=${fmtCoord(layout.bounds.size.height)}pt] " +
+                "(${tikzId(nodeId)}) at (${fmtCoord(x)}pt, ${fmtCoord(-y)}pt) {};",
+        )
+        out.appendLine(
+            "${options.indent}\\node[kuml-stereotype] at ([yshift=7pt]${tikzId(nodeId)}.center) " +
+                "{${escapeLatex(stripControl(partitionLine))}};",
+        )
+        out.appendLine(
+            "${options.indent}\\node[kuml-classname] at ([yshift=-7pt]${tikzId(nodeId)}.center) {${escapeLatex(stripControl(label))}};",
+        )
+    }
+
+    /**
      * UML-0073: an instance specification is a box with the underlined header `name : Classifier`, `: Classifier` when
      * anonymous and `name` alone without a classifier name. Slots are not drawn (known limit).
      */

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -26,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
 import dev.kuml.renderer.kuiver.KuiverActivityNodes
 import dev.kuml.renderer.kuiver.KuiverActivityNodes.Shape
@@ -45,12 +47,22 @@ internal fun UmlActivityNodeContent(
     description: String,
     theme: KumlTheme,
     displayName: String = element.name,
+    partitionLine: String? = null,
 ) {
     val shape = KuiverActivityNodes.shapeOf(element.kind)
     val base = Modifier.fillMaxSize().semantics { contentDescription = description }
     when (shape) {
-        Shape.ACTION -> ActionNode(element = element, title = element.name, theme = theme, modifier = base)
-        Shape.CALL_BEHAVIOR -> ActionNode(element = element, title = displayName, theme = theme, modifier = base, rake = true)
+        Shape.ACTION ->
+            ActionNode(element = element, title = element.name, partitionLine = partitionLine, theme = theme, modifier = base)
+        Shape.CALL_BEHAVIOR ->
+            ActionNode(
+                element = element,
+                title = displayName,
+                partitionLine = partitionLine,
+                theme = theme,
+                modifier = base,
+                rake = true,
+            )
         Shape.OBJECT ->
             Box(
                 contentAlignment = Alignment.Center,
@@ -60,10 +72,33 @@ internal fun UmlActivityNodeContent(
                         .border(width = theme.borders.thin, color = theme.colors.border, shape = RectangleShape)
                         .padding(horizontal = 6.dp, vertical = 4.dp),
             ) {
-                NodeTitle(text = element.name, theme = theme)
+                TitleBlock(title = element.name, partitionLine = partitionLine, theme = theme)
             }
         null -> Box(modifier = base)
         else -> Canvas(modifier = base) { drawSymbol(shape = shape, theme = theme) }
+    }
+}
+
+/** The name of a node; with a [partitionLine] the line stands above it in the style of a stereotype line. */
+@Composable
+private fun TitleBlock(
+    title: String,
+    partitionLine: String?,
+    theme: KumlTheme,
+) {
+    if (partitionLine == null) {
+        NodeTitle(text = title, theme = theme)
+    } else {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = partitionLine,
+                style = theme.typography.stereotype.copy(fontSize = 12.sp),
+                color = theme.colors.foreground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            NodeTitle(text = title, theme = theme)
+        }
     }
 }
 
@@ -142,6 +177,7 @@ private fun DrawScope.drawSymbol(
 private fun ActionNode(
     element: UmlActivityNode,
     title: String,
+    partitionLine: String?,
     theme: KumlTheme,
     modifier: Modifier,
     rake: Boolean = false,
@@ -157,7 +193,7 @@ private fun ActionNode(
                     .border(width = theme.borders.thin, color = theme.colors.border, shape = corner)
                     .padding(horizontal = 6.dp, vertical = 4.dp),
         ) {
-            NodeTitle(text = title, theme = theme)
+            TitleBlock(title = title, partitionLine = partitionLine, theme = theme)
         }
         val w = maxWidth.value
         val h = maxHeight.value

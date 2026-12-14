@@ -108,14 +108,11 @@ internal data class UmlEdgeLabels(
                         sourceRole = relationship.sourceRoleName?.takeIf { it.isNotBlank() },
                         targetRole = relationship.targetRoleName?.takeIf { it.isNotBlank() },
                     )
-                // UML-0091: only a weight is drawn (`{weight = n}`, with the guard if there is one). An edge without a weight keeps
-                // its output; the guard alone was never drawn in LaTeX.
+                // UML-0091 / wave 58: `[guard]`, `{weight = n}` or both, the same text as in SVG.
                 is dev.kuml.uml.UmlActivityEdge ->
-                    if (relationship.weight == null) {
-                        NONE
-                    } else {
-                        UmlEdgeLabels(name = dev.kuml.uml.activityEdgeLabel(guard = relationship.guard, weight = relationship.weight))
-                    }
+                    dev.kuml.uml
+                        .activityEdgeLabel(guard = relationship.guard, weight = relationship.weight)
+                        ?.let { UmlEdgeLabels(name = it) } ?: NONE
                 is UmlInclude -> UmlEdgeLabels(stereotypes = listOf("include"))
                 is UmlExtend -> UmlEdgeLabels(stereotypes = listOf("extend"))
                 is UmlTemplateBinding -> UmlEdgeLabels(stereotypes = listOf("bind"), name = relationship.labelLines().getOrNull(1))

@@ -58,6 +58,8 @@ import dev.kuml.uml.inheritedLine
 import dev.kuml.uml.multiplicityLabel
 import dev.kuml.uml.operationDetailLines
 import dev.kuml.uml.partLabel
+import dev.kuml.uml.partitionLine
+import dev.kuml.uml.partitionNameResolver
 
 /**
  * Content-aware [SizeProvider] for UML class diagrams (V2.0.44).
@@ -165,6 +167,9 @@ public class UmlContentSizeProvider
 
         /** UML-0083: the activities by ID, so a call behavior action with a blank name is measured with the name it shows. */
         private val activitiesById: Map<String, UmlActivity> = ActivityFrames.activitiesById(view.elements)
+
+        /** Wave 58: partition names, for the line of a node in several partitions. Declared before [byId]. */
+        private val partitionName: (String) -> String? = partitionNameResolver(activitiesById.values)
 
         private val byId: Map<String, Size> =
             run {
@@ -681,14 +686,23 @@ public class UmlContentSizeProvider
         private fun activityActionSize(node: UmlActivityNode): Size {
             val label = node.displayName(activitiesById)
             val measured = estimateLabelWidth(text = label, charPx = TITLE_CHAR_PX).toFloat() + BOX_H_PADDING
-            val w = maxOf(UmlLayoutBridge.ACTIVITY_ACTION_WIDTH, measured)
+            // Wave 58: the partition line above the name; 0 without one, so the old sizes stay.
+            val line = node.partitionLine(partitionName)
+            val lineW = if (line == null) 0f else estimateLabelWidth(text = line, charPx = STEREO_CHAR_PX).toFloat()
+            val lineH = if (line == null) 0f else ACTIVITY_PARTITION_LINE_HEIGHT
+            val w =
+                maxOf(
+                    UmlLayoutBridge.ACTIVITY_ACTION_WIDTH,
+                    measured,
+                    if (line == null) 0f else lineW + BOX_H_PADDING,
+                )
             val pins =
                 if (node.kind == UmlActivityNodeKind.ACTION || node.kind == UmlActivityNodeKind.CALL_BEHAVIOR) {
                     node.pins.take(UmlPin.MAX_PER_ACTION)
                 } else {
                     emptyList()
                 }
-            if (pins.isEmpty()) return Size(width = w, height = UmlLayoutBridge.ACTIVITY_ACTION_HEIGHT)
+            if (pins.isEmpty()) return Size(width = w, height = UmlLayoutBridge.ACTIVITY_ACTION_HEIGHT + lineH)
             // UML-0074: pins sit on the left (input) and right (output) edge; their labels are drawn inside the box,
             // so the width must hold the title between the two label columns, the height the longer pin column.
             val inputs = pins.filter { it.direction == UmlPinDirection.IN }
@@ -702,11 +716,11 @@ public class UmlContentSizeProvider
                         UmlPin.SIZE / 2f + ACTIVITY_PIN_LABEL_GAP * 2f +
                         (if (side.any { it.isException }) ACTIVITY_PIN_EXCEPTION_ROOM else 0f)
                 }
-            val titleW = estimateLabelWidth(text = label, charPx = TITLE_CHAR_PX).toFloat()
+            val titleW = maxOf(estimateLabelWidth(text = label, charPx = TITLE_CHAR_PX).toFloat(), lineW)
             val wide = maxOf(w, titleW + 2f * maxOf(column(inputs), column(outputs)) + ACTIVITY_PIN_LABEL_GAP * 2f)
             val rows = maxOf(inputs.size, outputs.size)
             val high = maxOf(UmlLayoutBridge.ACTIVITY_ACTION_HEIGHT, 2f * UmlPin.EDGE_PAD + (rows - 1) * UmlPin.PITCH)
-            return Size(width = wide, height = high)
+            return Size(width = wide, height = high + lineH)
         }
 
         /**
@@ -1219,6 +1233,9 @@ public class UmlContentSizeProvider
 
             /** Gap between a pin square and its label, and between a label and the title (UML-0074). */
             private const val ACTIVITY_PIN_LABEL_GAP: Float = 4f
+
+            /** Wave 58: height of the line of further partitions above the name of an activity node. */
+            private const val ACTIVITY_PARTITION_LINE_HEIGHT: Float = 14f
 
             /** Room for the exception triangle next to an output pin (UML-0074). */
             private const val ACTIVITY_PIN_EXCEPTION_ROOM: Float = 12f

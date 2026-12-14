@@ -299,14 +299,26 @@ internal object UmlCallBehaviorLatex {
         options: LatexRenderOptions,
         out: StringBuilder,
         pins: List<UmlPin> = emptyList(),
+        partitionLine: String? = null,
     ) {
-        UmlClassLatexRenderer.renderFallback(
-            nodeId = nodeId,
-            layout = layout,
-            options = options,
-            out = out,
-            label = stripControl(label),
-        )
+        if (partitionLine == null) {
+            UmlClassLatexRenderer.renderFallback(
+                nodeId = nodeId,
+                layout = layout,
+                options = options,
+                out = out,
+                label = stripControl(label),
+            )
+        } else {
+            UmlClassLatexRenderer.renderActivityBox(
+                nodeId = nodeId,
+                layout = layout,
+                options = options,
+                out = out,
+                label = label,
+                partitionLine = partitionLine,
+            )
+        }
         val ox = layout.bounds.origin.x
         val oy = layout.bounds.origin.y
         for ((a, b) in UmlCallBehaviorGeometry.rakeSegments(w = layout.bounds.size.width, h = layout.bounds.size.height)) {
