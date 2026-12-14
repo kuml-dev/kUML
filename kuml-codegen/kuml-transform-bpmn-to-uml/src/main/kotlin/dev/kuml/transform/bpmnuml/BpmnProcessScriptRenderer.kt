@@ -1,18 +1,23 @@
 package dev.kuml.transform.bpmnuml
 
 import dev.kuml.bpmn.model.BpmnEvent
+import dev.kuml.bpmn.model.BpmnFlowNode
 import dev.kuml.bpmn.model.BpmnGateway
+import dev.kuml.bpmn.model.BpmnLane
 import dev.kuml.bpmn.model.BpmnModel
 import dev.kuml.bpmn.model.BpmnProcess
-import dev.kuml.bpmn.model.BpmnTask
+import dev.kuml.bpmn.model.BpmnSubProcess
 import dev.kuml.bpmn.model.EventPosition
 import dev.kuml.bpmn.model.GatewayType
+import dev.kuml.bpmn.model.SequenceFlow
 import dev.kuml.core.model.KumlMetaValue
 
 /**
  * Renders a [BpmnProcess] to a kUML BPMN model script string.
  *
- * The emitted script uses the `bpmnModel { process { … } }` DSL.
+ * The emitted script uses the `bpmnModel { process { … } }` DSL. A sub-process is written with its content as a nested
+ * block; lanes (UML-0092) are written into their pool and add a collaboration diagram. A `val` of a process or sub-process
+ * block is not visible outside of it, so an id that is referenced from outside is declared as `var` in the outer scope.
  */
 internal object BpmnProcessScriptRenderer {
     fun render(process: BpmnProcess): String = render(BpmnModel(name = process.name ?: process.id, processes = listOf(process)))
@@ -24,108 +29,101 @@ internal object BpmnProcessScriptRenderer {
         sb.appendLine("// Source diagram: ${commentText(model.name)}")
         sb.appendLine()
         sb.appendLine("bpmnModel(\"${escapeString(model.name)}\") {")
-        for (process in model.processes) renderProcess(sb = sb, process = process)
+        val participants = model.collaborations.flatMap { it.participants }
+        val lanesByProcess = HashMap<String, List<BpmnLane>>()
+        for (pool in participants) pool.processRef?.let { if (pool.lanes.isNotEmpty()) lanesByProcess[it] = pool.lanes }
+        // Lanes refer to vals of all processes, so then the names must be unique in the whole script.
+        val sharedNames = if (lanesByProcess.isEmpty()) null else mutableSetOf<String>()
+        val valNames = HashMap<String, Map<String, String>>()
+        for (process in model.processes) {
+            valNames[process.id] =
+                renderProcess(
+                    sb = sb,
+                    process = process,
+                    usedNames = sharedNames ?: mutableSetOf(),
+                    laneRefs = lanesByProcess[process.id].orEmpty().flatMapTo(HashSet()) { it.flowNodeRefs },
+                )
+        }
         sb.appendLine()
         for (collab in model.collaborations) {
             sb.appendLine("""    collaboration(name = "${escapeString(collab.name ?: collab.id)}", id = "${escapeString(collab.id)}") {""")
             for (pool in collab.participants) {
                 sb.appendLine("""        pool(name = "${escapeString(pool.name ?: pool.id)}", id = "${escapeString(pool.id)}") {""")
                 pool.processRef?.let { sb.appendLine("""            processRef = "${escapeString(it)}"""") }
+                val idToVal = pool.processRef?.let { valNames[it] }.orEmpty()
+                for (lane in pool.lanes) {
+                    sb.appendLine("""            lane(name = "${escapeString(lane.name ?: lane.id)}") {""")
+                    val refs = lane.flowNodeRefs.mapNotNull { idToVal[it] }
+                    if (refs.isNotEmpty()) sb.appendLine("                contains(${refs.joinToString(", ")})")
+                    sb.appendLine("            }")
+                }
                 sb.appendLine("        }")
             }
             sb.appendLine("    }")
             sb.appendLine()
         }
+        // The first diagram is the one rendered by default: the lanes, unless the content of a sub-process would be hidden.
+        val laneDiagrams =
+            model.collaborations
+                .filter { collab -> collab.participants.any { it.lanes.isNotEmpty() } }
+                .map {
+                    """    collaborationDiagram("${escapeString(it.name ?: it.id)}", collaborationId = "${escapeString(it.id)}")"""
+                }
+        val hasSubProcess = model.processes.any { process -> process.flowNodes.any { it is BpmnSubProcess } }
+        if (!hasSubProcess) laneDiagrams.forEach { sb.appendLine(it) }
         for (process in model.processes) {
             sb.appendLine(
                 """    diagram("${escapeString(process.name ?: process.id)}", processId = "${escapeString(process.id)}")""",
             )
         }
+        if (hasSubProcess) laneDiagrams.forEach { sb.appendLine(it) }
         sb.appendLine("}")
         sb.appendLine()
 
         return sb.toString()
     }
 
+    /** Writes one process and returns the val name of each of its flow nodes. */
     private fun renderProcess(
         sb: StringBuilder,
         process: BpmnProcess,
-    ) {
+        usedNames: MutableSet<String>,
+        laneRefs: Set<String>,
+    ): Map<String, String> {
+        // id → stable val name, also for the content of sub-processes
+        val idToVal = mutableMapOf<String, String>()
+        val innerIds = HashSet<String>()
+
+        fun assignNames(
+            nodes: List<BpmnFlowNode>,
+            inner: Boolean,
+        ) {
+            for (node in nodes) {
+                idToVal[node.id] = uniqueName(id = node.id, usedNames = usedNames)
+                if (inner) innerIds += node.id
+                if (node is BpmnSubProcess) assignNames(nodes = node.flowElementNodes, inner = true)
+            }
+        }
+        assignNames(nodes = process.flowNodes, inner = false)
+
+        // Vals that are referenced outside of their block are declared further out.
+        val modelScope = process.flowNodes.map { it.id }.filter { it in laneRefs }
+        val associated = process.dataAssociations.flatMapTo(HashSet()) { listOf(it.sourceRef, it.targetRef) }
+        val processScope = innerIds.filter { it in associated }.mapNotNull { idToVal[it] }.sorted()
+        for (id in modelScope) sb.appendLine("    var ${idToVal.getValue(id)} = \"\"")
+
         val processId = escapeString(process.id)
         val processName = escapeString(process.name ?: process.id)
         sb.appendLine("""    process(id = "$processId", name = "$processName") {""")
         sb.appendLine()
+        for (valName in processScope) sb.appendLine("        var $valName = \"\"")
 
-        // id → stable val name
-        val idToVal = mutableMapOf<String, String>()
-        val usedNames = mutableSetOf<String>()
-        for (node in process.flowNodes) {
-            var candidate = toKotlinIdent(node.id)
-            if (candidate in usedNames) {
-                var suffix = 2
-                while ("${candidate}_$suffix" in usedNames) suffix++
-                candidate = "${candidate}_$suffix"
-            }
-            idToVal[node.id] = candidate
-            usedNames += candidate
-        }
-
-        // Declare nodes
-        for (node in process.flowNodes) {
-            val valName = idToVal[node.id] ?: continue
-            when (node) {
-                is BpmnTask -> {
-                    val name = node.name?.let { """ "${escapeString(it)}"""" } ?: ""
-                    sb.appendLine("""        val $valName = task(name =$name)""")
-                }
-                is BpmnEvent -> {
-                    when (node.position) {
-                        EventPosition.START -> {
-                            val name = node.name?.let { """ "${escapeString(it)}"""" } ?: ""
-                            sb.appendLine("""        val $valName = startEvent(name =$name)""")
-                        }
-                        EventPosition.END -> {
-                            val name = node.name?.let { """ "${escapeString(it)}"""" } ?: ""
-                            sb.appendLine("""        val $valName = endEvent(name =$name)""")
-                        }
-                        EventPosition.INTERMEDIATE -> {
-                            val name = node.name?.let { """ "${escapeString(it)}"""" } ?: ""
-                            sb.appendLine("""        val $valName = intermediateEvent(name =$name)""")
-                        }
-                    }
-                }
-                is BpmnGateway -> {
-                    val gwFn =
-                        when (node.gatewayType) {
-                            GatewayType.PARALLEL -> "gateway(type = GatewayType.PARALLEL)"
-                            GatewayType.INCLUSIVE -> "gateway(type = GatewayType.INCLUSIVE)"
-                            GatewayType.EVENT_BASED -> "gateway(type = GatewayType.EVENT_BASED)"
-                            GatewayType.COMPLEX -> "gateway(type = GatewayType.COMPLEX)"
-                            else -> "gateway(type = GatewayType.EXCLUSIVE)"
-                        }
-                    sb.appendLine("        val $valName = $gwFn")
-                }
-                else -> {
-                    // BpmnSubProcess, BpmnCallActivity — best-effort as task
-                    val name = node.name?.let { """ "${escapeString(it)}"""" } ?: ""
-                    sb.appendLine("""        val $valName = task(name =$name)""")
-                }
-            }
-        }
+        val hoisted = HashSet<String>(modelScope)
+        hoisted += innerIds.filter { it in associated }
+        renderNodes(sb = sb, nodes = process.flowNodes, idToVal = idToVal, hoisted = hoisted, indent = "        ")
 
         if (process.sequenceFlows.isNotEmpty()) sb.appendLine()
-
-        // Emit sequence flows
-        for (flow in process.sequenceFlows) {
-            val fromVal = idToVal[flow.sourceRef] ?: continue
-            val toVal = idToVal[flow.targetRef] ?: continue
-            val cond = flow.conditionExpression
-            if (cond != null) {
-                sb.appendLine("""        sequenceFlow(from = $fromVal, to = $toVal, condition = "${escapeString(cond)}")""")
-            } else {
-                sb.appendLine("        sequenceFlow(from = $fromVal, to = $toVal)")
-            }
-        }
+        renderFlows(sb = sb, flows = process.sequenceFlows, idToVal = idToVal, indent = "        ")
 
         // UML-0081 / UML-0088: data inputs and outputs (activity parameters) and their associations to tasks.
         val dataVal = mutableMapOf<String, String>()
@@ -135,14 +133,8 @@ internal object BpmnProcessScriptRenderer {
                 io?.dataOutputs.orEmpty().map { Triple(it.id, "dataOutput", it.name to it.collection) }
         if (ioEntries.isNotEmpty()) sb.appendLine()
         for ((id, fn, nameAndCollection) in ioEntries) {
-            var candidate = toKotlinIdent(id)
-            if (candidate in usedNames) {
-                var suffix = 2
-                while ("${candidate}_$suffix" in usedNames) suffix++
-                candidate = "${candidate}_$suffix"
-            }
+            val candidate = uniqueName(id = id, usedNames = usedNames)
             dataVal[id] = candidate
-            usedNames += candidate
             val args =
                 listOfNotNull(
                     nameAndCollection.first?.let { """name = "${escapeString(it)}"""" },
@@ -152,14 +144,8 @@ internal object BpmnProcessScriptRenderer {
         }
         if (process.dataObjects.isNotEmpty()) sb.appendLine()
         for (data in process.dataObjects) {
-            var candidate = toKotlinIdent(data.id)
-            if (candidate in usedNames) {
-                var suffix = 2
-                while ("${candidate}_$suffix" in usedNames) suffix++
-                candidate = "${candidate}_$suffix"
-            }
+            val candidate = uniqueName(id = data.id, usedNames = usedNames)
             dataVal[data.id] = candidate
-            usedNames += candidate
             val args =
                 listOfNotNull(
                     data.name?.let { """name = "${escapeString(it)}"""" },
@@ -190,7 +176,95 @@ internal object BpmnProcessScriptRenderer {
             }
         }
 
+        val notes = (process.metadata[UmlActivityToBpmnMapper.META_CONVERSION_NOTES] as? KumlMetaValue.Text)?.value
+        if (notes != null) {
+            sb.appendLine()
+            for (line in notes.lines()) sb.appendLine("        // UML-0092: ${commentText(line)}")
+        }
+
         sb.appendLine("    }")
+        return idToVal
+    }
+
+    private fun renderNodes(
+        sb: StringBuilder,
+        nodes: List<BpmnFlowNode>,
+        idToVal: Map<String, String>,
+        hoisted: Set<String>,
+        indent: String,
+    ) {
+        for (node in nodes) {
+            val valName = idToVal[node.id] ?: continue
+            val target = if (node.id in hoisted) "$indent$valName" else "${indent}val $valName"
+            val name = node.name?.let { """name = "${escapeString(it)}"""" }
+            val nameArg = name.orEmpty()
+            when (node) {
+                is BpmnEvent -> {
+                    val fn =
+                        when (node.position) {
+                            EventPosition.START -> "startEvent"
+                            EventPosition.END -> "endEvent"
+                            EventPosition.INTERMEDIATE -> "intermediateEvent"
+                        }
+                    sb.appendLine("$target = $fn($nameArg)")
+                }
+                is BpmnGateway -> {
+                    val gwFn =
+                        when (node.gatewayType) {
+                            GatewayType.PARALLEL -> "gateway(type = GatewayType.PARALLEL)"
+                            GatewayType.INCLUSIVE -> "gateway(type = GatewayType.INCLUSIVE)"
+                            GatewayType.EVENT_BASED -> "gateway(type = GatewayType.EVENT_BASED)"
+                            GatewayType.COMPLEX -> "gateway(type = GatewayType.COMPLEX)"
+                            else -> "gateway(type = GatewayType.EXCLUSIVE)"
+                        }
+                    sb.appendLine("$target = $gwFn")
+                }
+                is BpmnSubProcess ->
+                    if (node.flowElementNodes.isEmpty()) {
+                        sb.appendLine("$target = subProcess($nameArg)")
+                    } else {
+                        val args = listOfNotNull(name, "expanded = true").joinToString(", ")
+                        sb.appendLine("$target = subProcess($args) {")
+                        renderNodes(sb = sb, nodes = node.flowElementNodes, idToVal = idToVal, hoisted = hoisted, indent = "$indent    ")
+                        renderFlows(sb = sb, flows = node.innerSequenceFlows, idToVal = idToVal, indent = "$indent    ")
+                        sb.appendLine("$indent}")
+                    }
+                // BpmnTask; BpmnCallActivity — best-effort as task
+                else -> sb.appendLine("$target = task($nameArg)")
+            }
+        }
+    }
+
+    private fun renderFlows(
+        sb: StringBuilder,
+        flows: List<SequenceFlow>,
+        idToVal: Map<String, String>,
+        indent: String,
+    ) {
+        for (flow in flows) {
+            val fromVal = idToVal[flow.sourceRef] ?: continue
+            val toVal = idToVal[flow.targetRef] ?: continue
+            val cond = flow.conditionExpression
+            if (cond != null) {
+                sb.appendLine("""${indent}sequenceFlow(from = $fromVal, to = $toVal, condition = "${escapeString(cond)}")""")
+            } else {
+                sb.appendLine("${indent}sequenceFlow(from = $fromVal, to = $toVal)")
+            }
+        }
+    }
+
+    private fun uniqueName(
+        id: String,
+        usedNames: MutableSet<String>,
+    ): String {
+        var candidate = toKotlinIdent(id)
+        if (candidate in usedNames) {
+            var suffix = 2
+            while ("${candidate}_$suffix" in usedNames) suffix++
+            candidate = "${candidate}_$suffix"
+        }
+        usedNames += candidate
+        return candidate
     }
 
     private fun toKotlinIdent(id: String): String {

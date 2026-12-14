@@ -82,22 +82,29 @@ public class BpmnXmlExporter {
         sb.appendLine(">")
 
         process.ioSpecification?.let { appendProcessIoSpecification(ownerId = process.id, io = it, sb = sb) }
-        // UML-0088: associations at a top-level task / call activity go into the task (BPMN standard form).
-        val taskIds =
-            process.flowNodes
-                .filter { it is BpmnTask || it is BpmnCallActivity }
+        // UML-0088 / UML-0092: associations at a task, call activity or sub-process (at any depth) go into that
+        // activity (BPMN standard form).
+        val nodes = allNodes(process.flowNodes)
+        val activityIds =
+            nodes
+                .filter { it is BpmnTask || it is BpmnCallActivity || it is BpmnSubProcess }
                 .map { it.id }
                 .toSet()
         val inputByTask = mutableMapOf<String, MutableList<DataAssociation>>()
         val outputByTask = mutableMapOf<String, MutableList<DataAssociation>>()
         val processLevel = mutableListOf<DataAssociation>()
-        process.dataAssociations.forEach { da ->
+
+        fun attach(da: DataAssociation): Boolean {
             when {
-                da.targetRef in taskIds -> inputByTask.getOrPut(da.targetRef) { mutableListOf() } += da
-                da.sourceRef in taskIds -> outputByTask.getOrPut(da.sourceRef) { mutableListOf() } += da
-                else -> processLevel += da
+                da.targetRef in activityIds -> inputByTask.getOrPut(da.targetRef) { mutableListOf() } += da
+                da.sourceRef in activityIds -> outputByTask.getOrPut(da.sourceRef) { mutableListOf() } += da
+                else -> return false
             }
+            return true
         }
+        process.dataAssociations.forEach { da -> if (!attach(da)) processLevel += da }
+        // Associations held by a sub-process (XML import): only those with an activity endpoint are written.
+        nodes.filterIsInstance<BpmnSubProcess>().forEach { sp -> sp.innerDataAssociations.forEach { attach(it) } }
         val taskIo = TaskIo(inputs = inputByTask, outputs = outputByTask)
         process.flowNodes.forEach { node -> appendFlowNode(node = node, sb = sb, indent = "    ", taskIo = taskIo) }
         process.sequenceFlows.forEach { flow -> appendSequenceFlow(flow = flow, sb = sb, indent = "    ") }
@@ -120,6 +127,12 @@ public class BpmnXmlExporter {
 
         sb.appendLine("  </process>")
     }
+
+    /** [nodes] and the content of their sub-processes. */
+    private fun allNodes(nodes: List<BpmnFlowNode>): List<BpmnFlowNode> =
+        nodes.flatMap { node ->
+            if (node is BpmnSubProcess) listOf(node) + allNodes(node.flowElementNodes) else listOf(node)
+        }
 
     private class TaskIo(
         val inputs: Map<String, List<DataAssociation>>,
@@ -174,8 +187,7 @@ public class BpmnXmlExporter {
     }
 
     /**
-     * Writes the children of a task / call activity (local ioSpecification plus the
-     * dataInputAssociation / dataOutputAssociation elements) and the closing tag.
+     * Writes the children of a task / call activity and the closing tag.
      * Returns `false` (and writes nothing) when the element has no associations.
      */
     private fun appendTaskIoChildren(
@@ -185,11 +197,27 @@ public class BpmnXmlExporter {
         indent: String,
         taskIo: TaskIo,
     ): Boolean {
+        if (nodeId !in taskIo.inputs && nodeId !in taskIo.outputs) return false
+        sb.appendLine(">")
+        appendActivityIo(nodeId = nodeId, sb = sb, indent = indent, taskIo = taskIo)
+        sb.appendLine("$indent</$tag>")
+        return true
+    }
+
+    /**
+     * Writes the local ioSpecification and the dataInputAssociation / dataOutputAssociation elements of an activity;
+     * nothing when it has no associations. In the BPMN schema they precede the flow elements of a sub-process.
+     */
+    private fun appendActivityIo(
+        nodeId: String,
+        sb: StringBuilder,
+        indent: String,
+        taskIo: TaskIo,
+    ) {
         val ins = taskIo.inputs[nodeId].orEmpty()
         val outs = taskIo.outputs[nodeId].orEmpty()
-        if (ins.isEmpty() && outs.isEmpty()) return false
+        if (ins.isEmpty() && outs.isEmpty()) return
         val c = "$indent  "
-        sb.appendLine(">")
         sb.appendLine("$c<ioSpecification id=" + xmlAttr("${nodeId}_io") + ">")
         ins.forEach { sb.appendLine("$c  <dataInput id=" + xmlAttr(it.id + "_in") + "/>") }
         outs.forEach { sb.appendLine("$c  <dataOutput id=" + xmlAttr(it.id + "_out") + "/>") }
@@ -212,21 +240,19 @@ public class BpmnXmlExporter {
             sb.appendLine("$c  <targetRef>" + xmlText(it.targetRef) + "</targetRef>")
             sb.appendLine("$c</dataOutputAssociation>")
         }
-        sb.appendLine("$indent</$tag>")
-        return true
     }
 
     private fun appendFlowNode(
         node: BpmnFlowNode,
         sb: StringBuilder,
         indent: String,
-        taskIo: TaskIo = TaskIo(inputs = emptyMap(), outputs = emptyMap()),
+        taskIo: TaskIo,
     ) {
         when (node) {
             is BpmnEvent -> appendEvent(event = node, sb = sb, indent = indent)
             is BpmnGateway -> appendGateway(gw = node, sb = sb, indent = indent)
             is BpmnTask -> appendTask(task = node, sb = sb, indent = indent, taskIo = taskIo)
-            is BpmnSubProcess -> appendSubProcess(sp = node, sb = sb, indent = indent)
+            is BpmnSubProcess -> appendSubProcess(sp = node, sb = sb, indent = indent, taskIo = taskIo)
             is BpmnCallActivity -> appendCallActivity(ca = node, sb = sb, indent = indent, taskIo = taskIo)
         }
     }
@@ -343,6 +369,7 @@ public class BpmnXmlExporter {
         sp: BpmnSubProcess,
         sb: StringBuilder,
         indent: String,
+        taskIo: TaskIo,
     ) {
         sb.append("$indent<subProcess id=")
         sb.append(xmlAttr(sp.id))
@@ -353,7 +380,8 @@ public class BpmnXmlExporter {
         if (sp.triggeredByEvent) sb.append(""" triggeredByEvent="true"""")
         sb.appendLine(">")
         val inner = indent + "  "
-        sp.flowElementNodes.forEach { appendFlowNode(node = it, sb = sb, indent = inner) }
+        appendActivityIo(nodeId = sp.id, sb = sb, indent = indent, taskIo = taskIo)
+        sp.flowElementNodes.forEach { appendFlowNode(node = it, sb = sb, indent = inner, taskIo = taskIo) }
         sp.innerSequenceFlows.forEach { appendSequenceFlow(flow = it, sb = sb, indent = inner) }
         sp.innerDataObjects.forEach { appendDataObject(obj = it, sb = sb, indent = inner) }
         sb.appendLine("$indent</subProcess>")

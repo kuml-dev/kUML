@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 59: partitions become BPMN lanes, structured nodes become sub-processes (UML-0092)
+
+- UML activity to BPMN: activity partitions become lanes of the pool (first partition of a node wins; a process with lanes gets a collaboration and a collaboration diagram). Structured nodes become sub-processes; flows across their boundary are attached to the sub-process. Interruptible regions are only noted. What is lost is listed as `// UML-0092:` comments and in the process metadata `uml.conversionNotes`.
+- Fixed: unnamed nodes made the generated BPMN script fail to compile (`task(name =)`).
+- BPMN XML: data associations of tasks and call activities inside a sub-process are written into these activities (standard form), and XML import reads them back. An association with a sub-process as endpoint is written into the `subProcess` element (schema-valid, but not foreseen by the BPMN specification).
+- Limits: the BPMN XML export does not write lanes; the layout shows only the first level of sub-process content; BPMN to UML does not rebuild sub-process structure.
+- No migration needed. Diagrams without partitions, structured nodes and regions give the same script as before.
+
 ### UML conformance wave 58: parameter direction in signatures, further partitions of an activity node, guard labels in LaTeX (UML-0050, UML-0092)
 
 - Operation signatures show `out` and `inout` before the parameter name (SVG, LaTeX, Kuiver, box sizes); `in` is not written.

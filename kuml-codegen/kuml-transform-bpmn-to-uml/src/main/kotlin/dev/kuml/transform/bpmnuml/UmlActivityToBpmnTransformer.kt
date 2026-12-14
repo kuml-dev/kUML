@@ -1,5 +1,8 @@
 package dev.kuml.transform.bpmnuml
 
+import dev.kuml.bpmn.model.BpmnFlowNode
+import dev.kuml.bpmn.model.BpmnSubProcess
+import dev.kuml.bpmn.model.SequenceFlow
 import dev.kuml.codegen.m2m.GeneratedFile
 import dev.kuml.codegen.m2m.KumlTransformer
 import dev.kuml.codegen.m2m.KumlTransformerProvider
@@ -58,14 +61,21 @@ public class UmlActivityToBpmnTransformer : KumlTransformer<KumlDiagram, List<Ge
         val outputPath = "$diagramName-process.kuml.kts"
 
         var trace = TransformTrace()
-        for (process in model.processes) {
-            for (node in process.flowNodes) {
+
+        // Nodes and flows of one level, then of the content of its sub-processes (depth bounded by the mapper).
+        fun record(
+            nodes: List<BpmnFlowNode>,
+            flows: List<SequenceFlow>,
+        ) {
+            for (node in nodes) {
                 trace = trace.plus(TraceabilityLink(sourceElementId = node.id, targetArtifactId = outputPath, ruleId = RULE_NODE))
+                if (node is BpmnSubProcess) record(nodes = node.flowElementNodes, flows = node.innerSequenceFlows)
             }
-            for (flow in process.sequenceFlows) {
+            for (flow in flows) {
                 trace = trace.plus(TraceabilityLink(sourceElementId = flow.id, targetArtifactId = outputPath, ruleId = RULE_FLOW))
             }
         }
+        for (process in model.processes) record(nodes = process.flowNodes, flows = process.sequenceFlows)
 
         val file = GeneratedFile(relativePath = outputPath, content = content)
         return TransformResult.Success(output = listOf(file), trace = trace)

@@ -73,7 +73,7 @@ public class BpmnXmlImporter {
 
         root.childElements().forEach { el ->
             when (el.localName) {
-                "process" -> processes += parseProcess(el)
+                "process" -> processes += parseProcess(el = el)
                 "collaboration" -> collaborations += parseCollaboration(el)
                 "dataStore" -> dataStores += parseDataStore(el)
             }
@@ -87,7 +87,11 @@ public class BpmnXmlImporter {
         )
     }
 
-    private fun parseProcess(el: Element): BpmnProcess {
+    /** Parses a `process`, or the content of a `subProcess` ([isSubProcess]). */
+    private fun parseProcess(
+        el: Element,
+        isSubProcess: Boolean = false,
+    ): BpmnProcess {
         val id = el.getAttribute("id").ifBlank { "process_1" }
         val name = el.getAttribute("name").ifBlank { null }
         val flowNodes = mutableListOf<BpmnFlowNode>()
@@ -116,7 +120,11 @@ public class BpmnXmlImporter {
                     collectTaskAssociations(taskEl = child, taskId = task.id, sink = dataAssociations)
                 }
 
-                "subProcess" -> flowNodes += parseSubProcess(child)
+                "subProcess" -> {
+                    val sp = parseSubProcess(child)
+                    flowNodes += sp
+                    collectTaskAssociations(taskEl = child, taskId = sp.id, sink = dataAssociations)
+                }
                 "callActivity" -> {
                     val ca = parseCallActivity(child)
                     flowNodes += ca
@@ -127,7 +135,10 @@ public class BpmnXmlImporter {
                 "dataObject" -> dataObjects += parseDataObject(child)
                 "dataInputAssociation", "dataOutputAssociation",
                 "dataAssociation",
-                -> dataAssociations += parseDataAssociation(child)
+                -> {
+                    // Those of a sub-process itself belong to its parent level (collectTaskAssociations there).
+                    if (!isSubProcess || child.localName == "dataAssociation") dataAssociations += parseDataAssociation(child)
+                }
                 "textAnnotation" -> annotations += parseTextAnnotation(child)
                 "association" -> rawAssociations += parseRawAssociation(child)
                 // Unknown elements are silently ignored — forward-compatible
@@ -307,7 +318,7 @@ public class BpmnXmlImporter {
     }
 
     private fun parseSubProcess(el: Element): BpmnSubProcess {
-        val innerProcess = parseProcess(el)
+        val innerProcess = parseProcess(el = el, isSubProcess = true)
         return BpmnSubProcess(
             id = el.getAttribute("id").ifBlank { "sp_1" },
             name = el.getAttribute("name").ifBlank { null },
@@ -380,7 +391,7 @@ public class BpmnXmlImporter {
 
     /**
      * Reads the standard-form `dataInputAssociation` / `dataOutputAssociation` children of a
-     * task or call activity (UML-0088). The local dataInput/dataOutput of the task is dropped:
+     * task, call activity or sub-process (UML-0088, UML-0092). The local dataInput/dataOutput of the task is dropped:
      * the task itself becomes the endpoint of the association.
      */
     private fun collectTaskAssociations(

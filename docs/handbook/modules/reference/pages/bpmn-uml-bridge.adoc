@@ -81,8 +81,9 @@ the same `"bpmn.sourceId"` metadata back into the original MIXED gateway.
 
 What is **not** preserved:
 
-* The nesting of lanes (see <<_lanes_and_partitions>>), lanes without a mapped node, and the way back: UML partitions
-  are not turned into BPMN lanes.
+* The nesting of lanes (see <<_lanes_and_partitions>>) and lanes without a mapped node.
+* From UML to BPMN: further partitions of a node, interruptible regions, and the exact ends of flows that cross a
+  structured node (see <<_structured_nodes_and_interruptible_regions>>).
 * BPMN `MessageFlow` between pools — no UML Activity equivalent.
 * Boundary events — not supported by the bridge.
 
@@ -100,6 +101,46 @@ a frame.
 * Limits: 16 levels of nesting, 1024 lanes, 32 partitions, 8 partitions per node, 80 characters per name. What is cut
   is listed as `// UML-0092:` comments in the script.
 * A mixed gateway, which is split into two nodes, puts both into its lane.
+
+=== Way back (partitions to lanes)
+
+`uml-activity-to-bpmn` turns the partitions of the activity frames into lanes of the pool of the process. Lanes belong to
+a pool, so a process with lanes always gets a `collaboration` with a pool, also when there is only one frame. The script
+declares nodes that a lane refers to with `var` in the `bpmnModel` block.
+
+* A node is in the lane of its **first** partition; further ones are noted. Only a partition that is the first one of at
+  least one top-level flow node becomes a lane, in the order of the partitions.
+* Limits: 32 partitions per activity and per process, 8 partitions per node, 80 characters per name.
+* A parameter node is a data input or output in BPMN and cannot be a lane member. If the two halves of a mixed gateway
+  are in different partitions, the first partition wins.
+* The script lists a collaboration diagram before the process diagrams, so the default rendering shows the lanes. When
+  the model has a sub-process, the process diagrams come first, because the collaboration view does not show the content
+  of a sub-process.
+* What cannot be expressed is written as `// UML-0092:` comments at the end of the process (at most 64 lines).
+
+Limits of BPMN output: the BPMN XML export does not write lanes (they are lost in the XML), and the BPMN to UML
+direction does not rebuild sub-process structure.
+
+[#_structured_nodes_and_interruptible_regions]
+== Structured nodes and interruptible regions
+
+A structured activity node (`structured(name = "...") { }`) becomes a BPMN sub-process. With child nodes it is
+expanded and holds them and their flows; without children it is collapsed. In the model, data associations stay on
+process level; the BPMN XML export writes each one into its activity.
+
+* A data association with the sub-process itself as endpoint is written into the `subProcess` element like into a task.
+  This is valid against the BPMN schema, but the specification does not foresee an `ioSpecification` on an embedded
+  sub-process, so other tools may ignore or reject it.
+
+* A flow that crosses the boundary of a structured node is **attached to the sub-process**. This changes its meaning:
+  a flow leaving an inner node now starts when the whole sub-process ends. A flow between a sub-process and its own
+  content is not exported. Duplicates that only arise from attaching are written once. Each case is noted.
+* BPMN lanes hold the top-level nodes only. An inner node in another partition than its outermost sub-process is noted.
+* A `parentNodeId` that cannot be used (unknown, not structured, another frame, cycle, more than 8 levels) puts the node
+  on the top level.
+* The process view lays out only the first level of sub-process content; nested sub-processes are a limit of the layout.
+* Interruptible activity regions have no BPMN counterpart. They only give a comment; their interrupting edges are plain
+  sequence flows.
 
 [#_activity_frames_and_parameters]
 == Activity frames and parameters
@@ -126,9 +167,10 @@ a parameter node, which then becomes a task like an object node.
   the `ioSpecification`).
 * A flow between a parameter node and an action becomes a data association **in the task** (BPMN standard form): an
   input gives a `dataInputAssociation`, an output a `dataOutputAssociation`, each with `sourceRef` / `targetRef` child
-  elements and a local `ioSpecification` of the task. The direction follows the role of the node, not the direction of
-  the UML edge. No sequence flow is written. An association without a task as endpoint (and an association inside a
-  sub-process) is written as the `<dataAssociation>` child of the process, as before.
+  elements and a local `ioSpecification` of the task (also for a task inside a sub-process). The direction follows the
+  role of the node, not the direction of the UML edge. No sequence flow is written. An association of the process without
+  an activity as endpoint is written as the `<dataAssociation>` child of the process, as before; one held by a sub-process
+  without an activity as endpoint is not written.
 * A flow from a parameter to anything but an action (a decision, a fork, another parameter, a parameter above the cap,
   ...) has no BPMN counterpart. It is dropped and listed in the process metadata `uml.droppedParameterFlows`, one
   `source -> target` line each, up to 100; the generated script shows each as a `// UML-0081: flow ... not exported`

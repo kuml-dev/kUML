@@ -168,6 +168,47 @@ class BpmnXmlIoSpecificationTest :
             sp.innerDataAssociations.single().targetRef shouldBe "t"
         }
 
+        test("associations of a sub-process and of its content are written into the activity and read back") {
+            val process =
+                dev.kuml.bpmn.model.BpmnProcess(
+                    id = "p",
+                    flowNodes =
+                        listOf(
+                            dev.kuml.bpmn.model.BpmnSubProcess(
+                                id = "sp",
+                                expanded = true,
+                                flowElements = listOf("t"),
+                                flowElementNodes =
+                                    listOf(
+                                        dev.kuml.bpmn.model
+                                            .BpmnTask(id = "t"),
+                                    ),
+                            ),
+                        ),
+                    dataAssociations =
+                        listOf(
+                            dev.kuml.bpmn.model
+                                .DataAssociation(id = "i", sourceRef = "d", targetRef = "sp"),
+                            dev.kuml.bpmn.model
+                                .DataAssociation(id = "o", sourceRef = "t", targetRef = "r"),
+                        ),
+                )
+            val xml = BpmnXmlExporter().export(model(process))
+            xml shouldNotContain "<dataAssociation "
+            // the sub-process' own association precedes its content, the inner one sits in the task
+            (xml.indexOf("<dataInputAssociation") < xml.indexOf("<task ")) shouldBe true
+            xml.substringAfter("<task ").substringBefore("</task>") shouldContain "<dataOutputAssociation"
+
+            val imported =
+                BpmnXmlImporter()
+                    .import(xml)
+                    .processes
+                    .single()
+            imported.dataAssociations.single().targetRef shouldBe "sp"
+            val sp = imported.flowNodes.single() as dev.kuml.bpmn.model.BpmnSubProcess
+            sp.innerDataAssociations.single().sourceRef shouldBe "t"
+        }
+
         test("import refuses more than the entry limit and still reads the limit") {
             fun xml(n: Int) =
                 buildString {

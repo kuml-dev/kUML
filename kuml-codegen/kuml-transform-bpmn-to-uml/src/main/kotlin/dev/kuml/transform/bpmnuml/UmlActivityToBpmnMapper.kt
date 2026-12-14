@@ -5,11 +5,14 @@ import dev.kuml.bpmn.model.BpmnCollaboration
 import dev.kuml.bpmn.model.BpmnDataInput
 import dev.kuml.bpmn.model.BpmnDataOutput
 import dev.kuml.bpmn.model.BpmnEvent
+import dev.kuml.bpmn.model.BpmnFlowNode
 import dev.kuml.bpmn.model.BpmnGateway
 import dev.kuml.bpmn.model.BpmnInputOutputSpecification
+import dev.kuml.bpmn.model.BpmnLane
 import dev.kuml.bpmn.model.BpmnModel
 import dev.kuml.bpmn.model.BpmnParticipant
 import dev.kuml.bpmn.model.BpmnProcess
+import dev.kuml.bpmn.model.BpmnSubProcess
 import dev.kuml.bpmn.model.BpmnTask
 import dev.kuml.bpmn.model.DataAssociation
 import dev.kuml.bpmn.model.EventBehaviour
@@ -27,6 +30,7 @@ import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlActivityPartition
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlParameterNodeRole
 import dev.kuml.uml.effectiveParameterRole
@@ -35,7 +39,17 @@ import dev.kuml.uml.effectiveParameterRole
  * Reverse mapping from a [KumlDiagram] (type = ACTIVITY) back to a [BpmnProcess].
  *
  * Mapping rules:
- * - [UmlActivityNodeKind.ACTION] → [BpmnTask]
+ * - [UmlActivityNodeKind.ACTION] → [BpmnTask]; a structured node (`isStructured`, UML-0092) → [BpmnSubProcess], expanded
+ *   with its children and their flows (`parentNodeId`), collapsed when it has none. A flow that crosses the boundary of a
+ *   structured node is lifted to the sub-process (a flow between a sub-process and its own content is not exported, and
+ *   duplicates created by lifting are written once). Data associations stay on process level. An unusable
+ *   `parentNodeId` (unknown, not structured, another frame, cycle, more than [UmlActivityNode.MAX_STRUCTURE_DEPTH]
+ *   levels) puts the node on the top level.
+ * - Activity partitions → lanes of the participant of the process (only via [mapModel]; a lane needs a collaboration,
+ *   so one process with lanes gets one too). A node is in the lane of its first known partition; lanes hold top-level
+ *   flow nodes only.
+ * - Interruptible activity regions are not exported.
+ *   Everything that is lost by the last three rules is listed in the process metadata `"uml.conversionNotes"`.
  * - [UmlActivityNodeKind.INITIAL] → [BpmnEvent] (START, CATCHING)
  * - [UmlActivityNodeKind.ACTIVITY_FINAL] / [UmlActivityNodeKind.FLOW_FINAL] → [BpmnEvent] (END, THROWING)
  * - [UmlActivityNodeKind.DECISION] → [BpmnGateway] (EXCLUSIVE, DIVERGING)
@@ -48,7 +62,7 @@ import dev.kuml.uml.effectiveParameterRole
  *   `INOUT` parameter gives both) plus a [DataAssociation] to each neighbouring action (input: data input → task,
  *   output: task → data output); a flow from a parameter to anything but an action is not exported and listed in the
  *   process metadata `"uml.droppedParameterFlows"`.
- * - Each top-level activity frame becomes its own [BpmnProcess] (see [mapModel]; two or more frames are joined by a
+ * - Each top-level activity frame becomes its own [BpmnProcess] (see [mapModel]; two or more frames, or any lanes, give a
  *   [BpmnCollaboration]). A nested frame is not exported as a sub-process: it has no sequence flow to its
  *   surroundings (a frame-to-frame flow is not allowed, E046), so a BPMN sub-process would start in parallel with its
  *   parent. Its nodes and parameters belong to the process of the top-level frame.
@@ -68,7 +82,46 @@ internal object UmlActivityToBpmnMapper {
     /** Process metadata: one `source -> target` line per flow between two top-level frames (not exportable). */
     const val META_DROPPED_CROSS_FRAME_FLOWS = "uml.droppedCrossFrameFlows"
 
+    /** Process metadata: one line per detail that the BPMN process cannot express as in the diagram (UML-0092). */
+    const val META_CONVERSION_NOTES = "uml.conversionNotes"
+
     private const val MAX_DROPPED_FLOW_LINES = 100
+    private const val MAX_NOTES = 64
+    private const val MAX_NOTE_NAME_CHARS = 80
+
+    /** A lane of one process; [refs] are BPMN ids of top-level flow nodes. */
+    private class LaneSpec(
+        val name: String,
+        val refs: List<String>,
+    )
+
+    private class ScopeResult(
+        val process: BpmnProcess,
+        val lanes: List<LaneSpec>,
+    )
+
+    /** Collects the conversion notes of one process; bounded, each line safe for a `//` comment. */
+    private class Notes {
+        private val lines = mutableListOf<String>()
+        private var further = 0
+
+        fun add(line: () -> String) {
+            if (lines.size < MAX_NOTES) lines += ScriptText.commentText(line()) else further++
+        }
+
+        fun text(): String? {
+            if (lines.isEmpty()) return null
+            return (if (further == 0) lines else lines + "$further further notes").joinToString("\n")
+        }
+    }
+
+    private class FlowCandidate(
+        val edge: UmlActivityEdge,
+        val container: String?,
+        val from: String,
+        val to: String,
+        val lifted: Boolean,
+    )
 
     /** What one process is built from; [map] uses the whole diagram, [mapModel] one top-level frame each. */
     private class Scope(
@@ -95,12 +148,13 @@ internal object UmlActivityToBpmnMapper {
                     frames = diagram.elements.filterIsInstance<UmlActivity>(),
                     assocCounter = IntArray(1),
                 ),
-        )
+        ).process
     }
 
     /**
      * Maps the given diagram to a [BpmnModel] (UML-0088): without activity frames one process (as [map]); with frames
-     * one process per top-level frame, joined by a collaboration (without message flows) from two frames on.
+     * one process per top-level frame, joined by a collaboration (without message flows) from two frames on, or
+     * when a process has lanes.
      * Nodes without an owner belong to the first top-level frame; a flow between two top-level frames is dropped and
      * listed in the process metadata `"uml.droppedCrossFrameFlows"`.
      */
@@ -175,7 +229,7 @@ internal object UmlActivityToBpmnMapper {
                 }
             usedIds += processId
             val processName = if (single) diagram.name else frame.name.ifBlank { frame.id }
-            processes +=
+            val result =
                 mapScope(
                     diagram = diagram,
                     scope =
@@ -189,15 +243,21 @@ internal object UmlActivityToBpmnMapper {
                             droppedCrossFrame = droppedByProc[frame.id].orEmpty(),
                         ),
                 )
+            processes += result.process
+            val poolId = "${diagram.id}_pool_${processId.removePrefix("${diagram.id}_")}"
             participants +=
                 BpmnParticipant(
-                    id = "${diagram.id}_pool_${processId.removePrefix("${diagram.id}_")}",
+                    id = poolId,
                     name = processName,
                     processRef = processId,
+                    lanes =
+                        result.lanes.mapIndexed { index, lane ->
+                            BpmnLane(id = "${poolId}_lane_${index + 1}", name = lane.name, flowNodeRefs = lane.refs)
+                        },
                 )
         }
         val collaborations =
-            if (single) {
+            if (single && participants.all { it.lanes.isEmpty() }) {
                 emptyList()
             } else {
                 listOf(BpmnCollaboration(id = "${diagram.id}_collaboration", name = diagram.name, participants = participants))
@@ -208,9 +268,14 @@ internal object UmlActivityToBpmnMapper {
     private fun mapScope(
         diagram: KumlDiagram,
         scope: Scope,
-    ): BpmnProcess {
+    ): ScopeResult {
         val activityNodes = scope.nodes
         val activityEdges = scope.edges
+        val notes = Notes()
+        // With activity frames a parameter node is a data object, not a flow node (UML-0081).
+        val flowUmlNodes =
+            activityNodes.filterNot { scope.frames.isNotEmpty() && it.kind == UmlActivityNodeKind.ACTIVITY_PARAMETER }
+        val umlParentOf = containersOf(nodes = flowUmlNodes, notes = notes)
 
         // Detect DECISION+MERGE (and FORK+JOIN) pairs sharing the same bpmn.sourceId
         // so we can collapse them back into a single MIXED gateway.
@@ -234,7 +299,8 @@ internal object UmlActivityToBpmnMapper {
             if (nodes.size == 2) {
                 val converge = nodes.firstOrNull { it.kind in setOf(UmlActivityNodeKind.MERGE, UmlActivityNodeKind.JOIN) }
                 val diverge = nodes.firstOrNull { it.kind in setOf(UmlActivityNodeKind.DECISION, UmlActivityNodeKind.FORK) }
-                if (converge != null && diverge != null) {
+                // A pair that is split over two containers stays two gateways.
+                if (converge != null && diverge != null && umlParentOf[converge.id] == umlParentOf[diverge.id]) {
                     mixedPairs[srcId] = MixedPair(converge, diverge)
                     collapsedUmlIds += converge.id
                     collapsedUmlIds += diverge.id
@@ -314,8 +380,10 @@ internal object UmlActivityToBpmnMapper {
 
             when (node.kind) {
                 UmlActivityNodeKind.ACTION -> {
-                    val bpmnId = nextId("task")
-                    flowNodes += BpmnTask(id = bpmnId, name = node.name.takeIf { it.isNotBlank() })
+                    val name = node.name.takeIf { it.isNotBlank() }
+                    val bpmnId = nextId(if (node.isStructured) "sub" else "task")
+                    // The content of a sub-process is filled in once all nodes and flows are known.
+                    flowNodes += if (node.isStructured) BpmnSubProcess(id = bpmnId, name = name) else BpmnTask(id = bpmnId, name = name)
                     umlIdToBpmnId[node.id] = bpmnId
                 }
 
@@ -460,6 +528,14 @@ internal object UmlActivityToBpmnMapper {
         val syntheticEdgeTargets = mixedPairs.values.map { it.divergeNode.id }.toSet()
         val syntheticEdgeSources = mixedPairs.values.map { it.convergeNode.id }.toSet()
 
+        // BPMN id of a child -> BPMN id of its sub-process.
+        val parentOf = HashMap<String, String>()
+        for ((child, parent) in umlParentOf) {
+            val childId = umlIdToBpmnId[child] ?: continue
+            parentOf[childId] = umlIdToBpmnId[parent] ?: continue
+        }
+
+        val candidates = mutableListOf<FlowCandidate>()
         val sequenceFlows = mutableListOf<SequenceFlow>()
         val dataAssociations = mutableListOf<DataAssociation>()
         val droppedParameterFlows = mutableListOf<String>()
@@ -525,14 +601,47 @@ internal object UmlActivityToBpmnMapper {
             val srcBpmnId = umlIdToBpmnId[edge.sourceId] ?: continue
             val tgtBpmnId = umlIdToBpmnId[edge.targetId] ?: continue
 
+            val lifted = liftFlow(sourceBpmn = srcBpmnId, targetBpmn = tgtBpmnId, parentOf = parentOf)
+            if (lifted == null) {
+                notes.add {
+                    "flow ${flowNoteText(edge = edge, nodeById = nodeById)} not exported " +
+                        "(it connects a sub-process with its own content)"
+                }
+                continue
+            }
+            val (container, from, to) = lifted
+            candidates +=
+                FlowCandidate(edge = edge, container = container, from = from, to = to, lifted = from != srcBpmnId || to != tgtBpmnId)
+        }
+
+        // Flows created by lifting are written once; unchanged flows are never merged.
+        val writtenKeys = candidates.filterNot { it.lifted }.mapTo(HashSet()) { Triple(it.from, it.to, it.edge.guard) }
+        val flowsByContainer = LinkedHashMap<String?, MutableList<SequenceFlow>>()
+        for (candidate in candidates) {
+            val edge = candidate.edge
+            if (candidate.lifted) {
+                if (!writtenKeys.add(Triple(candidate.from, candidate.to, edge.guard))) {
+                    notes.add {
+                        "flow ${flowNoteText(edge = edge, nodeById = nodeById)} duplicates another flow on the " +
+                            "sub-process boundary; written once"
+                    }
+                    continue
+                }
+                notes.add {
+                    "flow ${flowNoteText(edge = edge, nodeById = nodeById)} crosses a structured node; " +
+                        "attached to the sub-process boundary"
+                }
+            }
             flowCounter++
-            sequenceFlows +=
+            val flow =
                 SequenceFlow(
                     id = "${scope.processId}_flow_$flowCounter",
-                    sourceRef = srcBpmnId,
-                    targetRef = tgtBpmnId,
+                    sourceRef = candidate.from,
+                    targetRef = candidate.to,
                     conditionExpression = edge.guard,
                 )
+            sequenceFlows += flow
+            flowsByContainer.getOrPut(candidate.container) { mutableListOf() } += flow
         }
 
         // Populate incoming/outgoing lists on each flow node by scanning sequence flows
@@ -545,6 +654,7 @@ internal object UmlActivityToBpmnMapper {
                 val out = outgoingFlows[node.id] ?: emptyList()
                 when (node) {
                     is BpmnTask -> node.copy(incoming = inc, outgoing = out)
+                    is BpmnSubProcess -> node.copy(incoming = inc, outgoing = out)
                     is BpmnEvent -> node.copy(incoming = inc, outgoing = out)
                     is BpmnGateway -> {
                         val dir =
@@ -560,6 +670,31 @@ internal object UmlActivityToBpmnMapper {
                 }
             }
 
+        val lanes =
+            planLanes(
+                frames = activities,
+                nodes = activityNodes,
+                umlIdToBpmnId = umlIdToBpmnId,
+                parentOf = parentOf,
+                flowNodeIds = enrichedNodes.map { it.id },
+                notes = notes,
+            )
+        noteRegions(frames = activities, nodes = activityNodes, notes = notes)
+
+        // Nest the nodes into their sub-processes; the depth is bounded by the validation in containersOf.
+        val childrenOf = enrichedNodes.groupBy { parentOf[it.id] }
+
+        fun nest(node: BpmnFlowNode): BpmnFlowNode {
+            if (node !is BpmnSubProcess) return node
+            val children = childrenOf[node.id] ?: return node
+            return node.copy(
+                expanded = true,
+                flowElements = children.map { it.id },
+                flowElementNodes = children.map(::nest),
+                innerSequenceFlows = flowsByContainer[node.id].orEmpty(),
+            )
+        }
+
         val metadata = mutableMapOf<String, KumlMetaValue>()
         if (droppedParameterFlows.isNotEmpty()) {
             metadata[META_DROPPED_PARAMETER_FLOWS] = KumlMetaValue.Text(droppedParameterFlows.joinToString("\n"))
@@ -567,21 +702,234 @@ internal object UmlActivityToBpmnMapper {
         if (scope.droppedCrossFrame.isNotEmpty()) {
             metadata[META_DROPPED_CROSS_FRAME_FLOWS] = KumlMetaValue.Text(scope.droppedCrossFrame.joinToString("\n"))
         }
-        return BpmnProcess(
-            id = scope.processId,
-            name = scope.processName,
-            flowNodes = enrichedNodes,
-            sequenceFlows = sequenceFlows,
-            dataAssociations = dataAssociations,
-            ioSpecification =
-                if (dataInputs.isEmpty() && dataOutputs.isEmpty()) {
-                    null
-                } else {
-                    BpmnInputOutputSpecification(dataInputs = dataInputs, dataOutputs = dataOutputs)
-                },
-            metadata = metadata,
-        )
+        notes.text()?.let { metadata[META_CONVERSION_NOTES] = KumlMetaValue.Text(it) }
+        val process =
+            BpmnProcess(
+                id = scope.processId,
+                name = scope.processName,
+                flowNodes = childrenOf[null].orEmpty().map(::nest),
+                sequenceFlows = flowsByContainer[null].orEmpty(),
+                dataAssociations = dataAssociations,
+                ioSpecification =
+                    if (dataInputs.isEmpty() && dataOutputs.isEmpty()) {
+                        null
+                    } else {
+                        BpmnInputOutputSpecification(dataInputs = dataInputs, dataOutputs = dataOutputs)
+                    },
+                metadata = metadata,
+            )
+        return ScopeResult(process = process, lanes = lanes)
     }
+
+    /**
+     * UML child id -> UML id of its structured node, for the usable `parentNodeId`s only: the parent is a structured
+     * action among [nodes] and the chain up to the top level is acyclic and at most
+     * [UmlActivityNode.MAX_STRUCTURE_DEPTH] long. Every other node stays on the top level (noted).
+     */
+    private fun containersOf(
+        nodes: List<UmlActivityNode>,
+        notes: Notes,
+    ): Map<String, String> {
+        val containers = HashMap<String, UmlActivityNode>()
+        for (node in nodes) if (node.kind == UmlActivityNodeKind.ACTION && node.isStructured) containers[node.id] = node
+        val parents = LinkedHashMap<String, String>()
+        for (node in nodes) {
+            if (node.isStructured && node.kind != UmlActivityNodeKind.ACTION) {
+                notes.add { "node '${noteName(node)}' is marked structured but is not an action; no sub-process" }
+            }
+            val parentId = node.parentNodeId ?: continue
+            var current = containers[parentId]
+            var depth = 0
+            while (current != null && depth <= UmlActivityNode.MAX_STRUCTURE_DEPTH) {
+                depth++
+                current = current.parentNodeId?.let { containers[it] }
+            }
+            if (depth in 1..UmlActivityNode.MAX_STRUCTURE_DEPTH) {
+                parents[node.id] = parentId
+            } else {
+                notes.add { "node '${noteName(node)}' has no usable structured parent node; placed on the top level" }
+            }
+        }
+        return parents
+    }
+
+    /**
+     * Lifts a flow to the direct children of the smallest sub-process that holds both ends. Returns (container or `null`
+     * for the process, source, target), or `null` when lifting turns the flow into a loop (a sub-process and its content).
+     */
+    private fun liftFlow(
+        sourceBpmn: String,
+        targetBpmn: String,
+        parentOf: Map<String, String>,
+    ): Triple<String?, String, String>? {
+        fun chain(id: String): List<String> = generateSequence(id) { parentOf[it] }.take(UmlActivityNode.MAX_STRUCTURE_DEPTH + 2).toList()
+
+        val sourceChain = chain(sourceBpmn)
+        val targetChain = chain(targetBpmn)
+        val sourceAncestors = sourceChain.drop(1).toSet()
+        val container = targetChain.drop(1).firstOrNull { it in sourceAncestors }
+
+        fun childOfContainer(chain: List<String>): String = if (container == null) chain.last() else chain[chain.indexOf(container) - 1]
+        val from = childOfContainer(sourceChain)
+        val to = childOfContainer(targetChain)
+        if (from == to && (from != sourceBpmn || to != targetBpmn)) return null
+        return Triple(container, from, to)
+    }
+
+    /**
+     * UML-0092: the lanes of one process from the partitions of its frames. A top-level flow node is in the lane of its
+     * first known partition; a partition becomes a lane only when it has such a node.
+     */
+    private fun planLanes(
+        frames: List<UmlActivity>,
+        nodes: List<UmlActivityNode>,
+        umlIdToBpmnId: Map<String, String>,
+        parentOf: Map<String, String>,
+        flowNodeIds: List<String>,
+        notes: Notes,
+    ): List<LaneSpec> {
+        val partitions = LinkedHashMap<String, UmlActivityPartition>()
+        for (frame in frames) {
+            if (frame.partitions.size > UmlActivity.MAX_PARTITIONS) {
+                notes.add {
+                    "activity '${clip(text = frame.name.ifBlank { frame.id }, max = MAX_NOTE_NAME_CHARS)}' has more than " +
+                        "${UmlActivity.MAX_PARTITIONS} partitions; the further ones are ignored"
+                }
+            }
+            for (partition in frame.partitions.take(UmlActivity.MAX_PARTITIONS)) partitions.putIfAbsent(partition.id, partition)
+        }
+        if (partitions.isEmpty()) return emptyList()
+        val order = partitions.keys.withIndex().associate { (index, id) -> id to index }
+
+        fun partitionName(id: String): String = clip(text = partitions.getValue(id).name.ifBlank { id }, max = MAX_NOTE_NAME_CHARS)
+
+        // BPMN id -> partition id of its lane.
+        val primaryOf = HashMap<String, String>()
+        for (node in nodes) {
+            if (node.partitionIds.isEmpty()) continue
+            val known =
+                node.partitionIds
+                    .take(UmlActivityNode.MAX_PARTITIONS_PER_NODE)
+                    .filter { it in partitions }
+                    .distinct()
+            val bpmnId = umlIdToBpmnId[node.id]
+            if (bpmnId == null) {
+                if (known.isNotEmpty() && node.kind == UmlActivityNodeKind.ACTIVITY_PARAMETER) {
+                    notes.add { "parameter node '${noteName(node)}' cannot be a member of a lane" }
+                }
+                continue
+            }
+            if (node.partitionIds.size > UmlActivityNode.MAX_PARTITIONS_PER_NODE) {
+                notes.add {
+                    "node '${noteName(node)}' is in more than ${UmlActivityNode.MAX_PARTITIONS_PER_NODE} partitions; " +
+                        "the further ones are ignored"
+                }
+            }
+            val primary = known.firstOrNull() ?: continue
+            if (known.size > 1) {
+                notes.add {
+                    "node '${noteName(node)}' is in several partitions; only lane '${partitionName(primary)}' is used " +
+                        "(also: ${known.drop(1).joinToString { partitionName(it) }})"
+                }
+            }
+            val other = primaryOf[bpmnId]
+            if (other == null) {
+                primaryOf[bpmnId] = primary
+            } else if (other != primary) {
+                // The two halves of a mixed gateway are one BPMN node.
+                val winner = if (order.getValue(primary) < order.getValue(other)) primary else other
+                primaryOf[bpmnId] = winner
+                notes.add {
+                    "gateway '${noteName(node)}' is split over two partitions; only lane '${partitionName(winner)}' is used"
+                }
+            }
+        }
+
+        // BPMN lanes hold top-level nodes; an inner node is where its outermost sub-process is.
+        for (node in nodes) {
+            val bpmnId = umlIdToBpmnId[node.id] ?: continue
+            var outermost = parentOf[bpmnId] ?: continue
+            var steps = 0
+            while (steps++ <= UmlActivityNode.MAX_STRUCTURE_DEPTH) outermost = parentOf[outermost] ?: break
+            val own = primaryOf[bpmnId] ?: continue
+            if (primaryOf[outermost] != own) {
+                notes.add {
+                    "node '${noteName(node)}' is in partition '${partitionName(own)}' but inside a sub-process of " +
+                        "another or no lane; not representable"
+                }
+            }
+        }
+
+        val members = HashMap<String, MutableList<String>>()
+        for (id in flowNodeIds) {
+            if (id in parentOf) continue
+            val partitionId = primaryOf[id] ?: continue
+            members.getOrPut(partitionId) { mutableListOf() } += id
+        }
+        val used = partitions.keys.filter { it in members }
+        if (used.size > UmlActivity.MAX_PARTITIONS) {
+            notes.add {
+                "${used.size - UmlActivity.MAX_PARTITIONS} lane(s) dropped (more than ${UmlActivity.MAX_PARTITIONS}); " +
+                    "their nodes have no lane"
+            }
+        }
+        return used.take(UmlActivity.MAX_PARTITIONS).map { id ->
+            val fullName = partitions.getValue(id).name.ifBlank { id }
+            val name = clip(text = fullName, max = UmlActivityPartition.MAX_NAME_CHARS)
+            if (name.length < fullName.length) {
+                notes.add {
+                    "name of partition '${clip(text = id, max = MAX_NOTE_NAME_CHARS)}' shortened to " +
+                        "${UmlActivityPartition.MAX_NAME_CHARS} characters"
+                }
+            }
+            LaneSpec(name = name, refs = members.getValue(id))
+        }
+    }
+
+    /** Interruptible regions have no BPMN counterpart; one note each. */
+    private fun noteRegions(
+        frames: List<UmlActivity>,
+        nodes: List<UmlActivityNode>,
+        notes: Notes,
+    ) {
+        if (frames.all { it.regions.isEmpty() }) return
+        val memberCount = HashMap<String, Int>()
+        for (node in nodes) {
+            for (regionId in node.regionIds.take(UmlActivityNode.MAX_REGIONS_PER_NODE).distinct()) {
+                memberCount[regionId] = (memberCount[regionId] ?: 0) + 1
+            }
+        }
+        for (frame in frames) {
+            for (region in frame.regions.take(UmlActivity.MAX_REGIONS)) {
+                notes.add {
+                    "interruptible region '${clip(text = region.name.ifBlank { region.id }, max = MAX_NOTE_NAME_CHARS)}' " +
+                        "(${memberCount[region.id] ?: 0} node(s)) not exported; BPMN has no counterpart, its interrupting " +
+                        "edges are plain sequence flows"
+                }
+            }
+        }
+    }
+
+    private fun noteName(node: UmlActivityNode): String = clip(text = node.name.ifBlank { node.id }, max = MAX_NOTE_NAME_CHARS)
+
+    private fun flowNoteText(
+        edge: UmlActivityEdge,
+        nodeById: Map<String, UmlActivityNode>,
+    ): String {
+        fun end(id: String): String = nodeById[id]?.let(::noteName) ?: clip(text = id, max = MAX_NOTE_NAME_CHARS)
+        return "'${end(edge.sourceId)}' -> '${end(edge.targetId)}'"
+    }
+
+    /** At most [max] characters of [text]; a surrogate pair is not cut in half. */
+    private fun clip(
+        text: String,
+        max: Int,
+    ): String =
+        when {
+            text.length <= max -> text
+            text[max - 1].isHighSurrogate() -> text.substring(0, max - 1)
+            else -> text.substring(0, max)
+        }
 
     /** A node as text for a dropped flow: its name (else its id) on one line. */
     private fun flowEndText(
