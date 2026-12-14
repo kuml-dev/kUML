@@ -45,6 +45,14 @@ public data class ActivityInstance(
      * full restriction documented on `dev.kuml.runtime.snapshot.ActivityInstanceSnapshot`.
      */
     val joinEdgeTokens: Map<String, Map<String, Int>> = emptyMap(),
+    /**
+     * Tokens waiting on an edge with a weight greater than 1 (UML-0092): `edgeId → count`. The tokens reach the target
+     * node only when the count reaches the weight. Written exclusively by
+     * `dev.kuml.runtime.tokenflow.TokenFlowEngine`; [ActivityRuntime] never touches it, and
+     * `ActivityRuntime.restoreFrom` rejects a snapshot that has it. No snapshot migration is needed (same reasoning as
+     * for [joinEdgeTokens]).
+     */
+    val edgeTokens: Map<String, Int> = emptyMap(),
 )
 
 // ── Extension helpers ─────────────────────────────────────────────────────────
@@ -68,8 +76,28 @@ public fun ActivityInstance.withoutTokenAt(nodeId: String): ActivityInstance {
 /** Returns a copy with the clock advanced by one. */
 public fun ActivityInstance.incrementClock(): ActivityInstance = copy(clock = clock + 1)
 
-/** Total number of tokens currently held across all nodes (used for the `maxTokens` DoS guard). */
-public val ActivityInstance.totalTokens: Int get() = tokenCounts.values.sum()
+/**
+ * Total number of tokens currently held across all nodes and waiting on weighted edges (used for the `maxTokens` DoS
+ * guard).
+ */
+public val ActivityInstance.totalTokens: Int get() = tokenCounts.values.sum() + edgeTokens.values.sum()
+
+/** Returns a copy with one more token waiting on the edge [edgeId] (see [ActivityInstance.edgeTokens]). */
+public fun ActivityInstance.withEdgeToken(edgeId: String): ActivityInstance =
+    copy(edgeTokens = edgeTokens + (edgeId to edgeTokens.getOrDefault(edgeId, 0) + 1))
+
+/** Returns a copy with up to [n] tokens removed from the edge [edgeId]; an empty edge is removed from the map. */
+public fun ActivityInstance.takeEdgeTokens(
+    edgeId: String,
+    n: Int,
+): ActivityInstance {
+    val current = edgeTokens[edgeId] ?: return this
+    return if (current <= n) {
+        copy(edgeTokens = edgeTokens - edgeId)
+    } else {
+        copy(edgeTokens = edgeTokens + (edgeId to current - n))
+    }
+}
 
 /**
  * Returns a copy recording one more token arrival for [joinId] via [edgeId]

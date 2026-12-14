@@ -170,7 +170,7 @@ class BpmnToUmlActivityTransformerTest :
             success.trace.links shouldHaveAtLeastSize 1
         }
 
-        test("lane membership recorded in uml.partition metadata for real BpmnLane input") {
+        test("lane membership becomes partitions for real BpmnLane input") {
             // Build a process with two tasks that will be assigned to separate lanes.
             // The DSL auto-generates IDs, so capture them from the return values.
             var reviewTaskId = ""
@@ -207,16 +207,20 @@ class BpmnToUmlActivityTransformerTest :
             val reviewNode = model.nodes.first { it.id == reviewTaskId }
             val approveNode = model.nodes.first { it.id == approveTaskId }
 
-            (reviewNode.metadata["uml.partition"] as? KumlMetaValue.Text)?.value shouldBe "Reviewer"
-            (approveNode.metadata["uml.partition"] as? KumlMetaValue.Text)?.value shouldBe "Approver"
+            val names =
+                model.activities
+                    .single()
+                    .partitions
+                    .associate { it.id to it.name }
+            reviewNode.partitionIds.map { names[it] } shouldBe listOf("Reviewer")
+            approveNode.partitionIds.map { names[it] } shouldBe listOf("Approver")
         }
 
-        test("nodes without lane assignment have no uml.partition metadata") {
+        test("without lanes there are no partitions") {
             val proc = sampleProcess()
-            // No lanes supplied → no uml.partition entries
             val model = BpmnToUmlActivityMapper.map(process = proc, lanes = emptyList())
             model.nodes.forEach { node ->
-                node.metadata["uml.partition"] shouldBe null
+                node.partitionIds shouldBe emptyList()
             }
         }
 
@@ -251,7 +255,12 @@ class BpmnToUmlActivityTransformerTest :
 
             val subTaskNode = model.nodes.first { it.id == subTaskId }
             // innermost lane (child) wins
-            (subTaskNode.metadata["uml.partition"] as? KumlMetaValue.Text)?.value shouldBe "Inner Team"
+            val names =
+                model.activities
+                    .single()
+                    .partitions
+                    .associate { it.id to it.name }
+            subTaskNode.partitionIds.map { names[it] } shouldBe listOf("Inner Team")
         }
 
         test("intermediate event maps to ACTION with bpmn.eventPosition metadata") {

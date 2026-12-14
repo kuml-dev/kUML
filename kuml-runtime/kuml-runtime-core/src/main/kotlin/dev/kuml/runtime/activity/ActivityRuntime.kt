@@ -219,6 +219,15 @@ public class ActivityRuntime(
             )
         }
 
+        // UML-0092: same reasoning for edgeTokens: this engine would never release them.
+        if (snapshot.instance.edgeTokens.isNotEmpty()) {
+            throw MigrationException(
+                reason = "snapshot was written by the TokenFlowEngine (edgeTokens populated) and cannot be restored by ActivityRuntime",
+                expected = "edgeTokens empty",
+                actual = "edgeTokens has ${snapshot.instance.edgeTokens.size} edge(s) with waiting tokens",
+            )
+        }
+
         val currentFingerprint =
             fingerprintActivity(
                 nodeIds = spec.nodes.keys,

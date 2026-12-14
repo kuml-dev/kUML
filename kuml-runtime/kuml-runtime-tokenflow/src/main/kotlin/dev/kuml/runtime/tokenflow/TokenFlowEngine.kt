@@ -8,7 +8,9 @@ import dev.kuml.runtime.activity.ActivityInstance
 import dev.kuml.runtime.activity.clearJoinArrivals
 import dev.kuml.runtime.activity.consumeJoinArrivals
 import dev.kuml.runtime.activity.incrementClock
+import dev.kuml.runtime.activity.takeEdgeTokens
 import dev.kuml.runtime.activity.totalTokens
+import dev.kuml.runtime.activity.withEdgeToken
 import dev.kuml.runtime.activity.withJoinArrival
 import dev.kuml.runtime.activity.withTokenAt
 import dev.kuml.runtime.activity.withoutTokenAt
@@ -100,9 +102,19 @@ public class SandboxedTokenFlowEngine internal constructor(
  * A GATEWAY with neither `converging` nor `diverging` set behaves as a plain
  * pass-through (same as EXCLUSIVE converging).
  *
+ * ## Edge weight (UML-0092)
+ *
+ * A token offered to an edge with `weight > 1` waits on the edge ([ActivityInstance.edgeTokens]); no trace entry is
+ * written for that. When `weight` tokens wait, exactly that many are released to the target at once, one `TokenPlaced`
+ * (and, at a converging gateway, one join arrival) each. The target then fires once per token, as for any other token
+ * majority; a guard in front of a weighted edge is evaluated per token. `weightAll` (`*`) behaves like `1`: a source
+ * offers one token per firing, so "all offered tokens" is passed on immediately. Waiting tokens count for
+ * [TokenFlowLimits.maxTokens]. A weight that is never reached ends in [TokenFlowOutcome.Blocked], never in
+ * [TokenFlowOutcome.Terminated]; an OR-join waits while a token waits on an edge upstream of it.
+ *
  * ## Global postcondition
  *
- * If the marking becomes empty after a step without a TERMINATE_FINAL having
+ * If the marking (node tokens and waiting edge tokens) becomes empty after a step without a TERMINATE_FINAL having
  * fired, the activity is considered to have ended normally: `isTerminated`
  * becomes `true` and an `ActivityTerminated` entry is emitted. Without this
  * rule, a BPMN process that ends cleanly at its (non-terminate) end event
@@ -340,7 +352,8 @@ public class TokenFlowEngine internal constructor(
                             trace = trace,
                             outcome =
                                 TokenFlowOutcome.Blocked(
-                                    "No enabled node found and no terminal node reached. Token distribution: ${instance.tokenCounts}.",
+                                    "No enabled node found and no terminal node reached. Token distribution: ${instance.tokenCounts}." +
+                                        waitingEdgeTokens(instance),
                                 ),
                         )
                     } else {
@@ -381,7 +394,21 @@ public class TokenFlowEngine internal constructor(
         return TokenFlowStep(instance = instance, trace = trace, outcome = TokenFlowOutcome.Terminated)
     }
 
+    /** The part of a deadlock message that names the tokens waiting on weighted edges; empty without any. */
+    private fun waitingEdgeTokens(instance: ActivityInstance): String {
+        if (instance.edgeTokens.isEmpty()) return ""
+        val shown =
+            instance.edgeTokens.entries.take(MAX_LISTED_EDGES).joinToString(", ") { (edgeId, count) ->
+                "${edgeId.take(MAX_LISTED_ID_CHARS)}=$count of ${spec.edgeById[edgeId]?.weight}"
+            }
+        val more = instance.edgeTokens.size - MAX_LISTED_EDGES
+        return " Tokens waiting on weighted edges: $shown${if (more > 0) " and $more more" else ""}."
+    }
+
     public companion object {
+        private const val MAX_LISTED_EDGES = 16
+        private const val MAX_LISTED_ID_CHARS = 80
+
         /**
          * The only public construction path for a [TokenFlowEngine]: guard
          * evaluation is unconditionally wrapped in
@@ -444,7 +471,12 @@ public class TokenFlowEngine internal constructor(
                 val arrivals = instance.joinEdgeTokens[nodeId]
                 if (arrivals.isNullOrEmpty()) return false
                 val upstream = spec.inclusiveJoinUpstream[nodeId].orEmpty()
-                instance.tokenCounts.keys.none { it in upstream }
+                // A token waiting on a weighted edge into the join or upstream of it can still arrive (UML-0092).
+                instance.tokenCounts.keys.none { it in upstream } &&
+                    instance.edgeTokens.keys.none { edgeId ->
+                        val target = spec.edgeById[edgeId]?.targetNodeId
+                        target != null && (target == nodeId || target in upstream)
+                    }
             }
         }
     }
@@ -507,7 +539,13 @@ public class TokenFlowEngine internal constructor(
             TokenNodeKind.TERMINATE_FINAL -> {
                 trace += mkTokenConsumed(nodeId = node.id, clock = clock)
                 inst =
-                    inst.copy(tokenCounts = emptyMap(), isTerminated = true, joinTokensReceived = emptyMap(), joinEdgeTokens = emptyMap())
+                    inst.copy(
+                        tokenCounts = emptyMap(),
+                        isTerminated = true,
+                        joinTokensReceived = emptyMap(),
+                        joinEdgeTokens = emptyMap(),
+                        edgeTokens = emptyMap(),
+                    )
                 trace += TraceEntry.ActivityTerminated(seqNo = clock, timestamp = "", clock = clock)
             }
 
@@ -728,7 +766,25 @@ public class TokenFlowEngine internal constructor(
         return result == GuardResult.True
     }
 
+    /**
+     * Offers one token to [edge]. With a weight the token waits on the edge until the weight is reached (UML-0092);
+     * then all of them are delivered. A release of n tokens needs n earlier offers, so it is bounded by
+     * [TokenFlowLimits.maxSteps] and [TokenFlowLimits.maxTokens] whatever the weight is.
+     */
     private fun placeToken(
+        instance: ActivityInstance,
+        edge: TokenFlowEdge,
+        trace: MutableList<TraceEntry>,
+    ): ActivityInstance {
+        if (edge.weight == 1) return deliverToken(instance = instance, edge = edge, trace = trace)
+        var updated = instance.withEdgeToken(edge.id)
+        if (updated.edgeTokens.getValue(edge.id) < edge.weight) return updated
+        updated = updated.takeEdgeTokens(edgeId = edge.id, n = edge.weight)
+        repeat(edge.weight) { updated = deliverToken(instance = updated, edge = edge, trace = trace) }
+        return updated
+    }
+
+    private fun deliverToken(
         instance: ActivityInstance,
         edge: TokenFlowEdge,
         trace: MutableList<TraceEntry>,
@@ -747,7 +803,7 @@ public class TokenFlowEngine internal constructor(
         instance: ActivityInstance,
         trace: MutableList<TraceEntry>,
     ): ActivityInstance {
-        if (instance.tokenCounts.isNotEmpty() || instance.isTerminated) return instance
+        if (instance.tokenCounts.isNotEmpty() || instance.edgeTokens.isNotEmpty() || instance.isTerminated) return instance
         val terminated = instance.copy(isTerminated = true)
         trace += TraceEntry.ActivityTerminated(seqNo = terminated.clock, timestamp = "", clock = terminated.clock)
         return terminated

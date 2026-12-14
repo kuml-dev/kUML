@@ -16,6 +16,7 @@ import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlActivityPartition
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlParameterNodeRole
 import dev.kuml.uml.UmlTypeRef
@@ -55,17 +56,23 @@ import dev.kuml.uml.UmlTypeRef
  * The type is not known and is written as `Object`. At most [UmlActivity.MAX_PARAMETERS] parameters are taken. A data
  * association between a data element and a mapped action becomes an object flow to or from the parameter node.
  *
- * Lane membership (from BpmnCollaboration / BpmnLane) is best-effort only: the
- * lane name is recorded in node metadata under the key `"uml.partition"` and
- * emitted as a comment in the generated script. No partition node is created
- * because the kUML UML Activity metamodel has no PARTITION node kind.
- * To supply lane information, use [map(BpmnProcess, List<BpmnLane>)].
+ * UML-0092: BPMN lanes become [UmlActivityPartition]s of the activity frame and each node names its lane in
+ * [UmlActivityNode.partitionIds]; see [map]. Without lanes (or with no lane that holds a mapped node) the result is
+ * unchanged. A process without data gets the synthetic frame only when there is at least one partition.
  */
 internal object BpmnToUmlActivityMapper {
     private const val META_BPMN_SOURCE_ID = "bpmn.sourceId"
     private const val META_BPMN_EVENT_POSITION = "bpmn.eventPosition"
     private const val META_BPMN_EVENT_DEFINITION = "bpmn.eventDefinition"
-    private const val META_UML_PARTITION = "uml.partition"
+
+    /** Deepest lane nesting that is read (the top level is depth 1). */
+    const val MAX_LANE_DEPTH: Int = 16
+
+    /** Largest number of lanes that is read in total. */
+    const val MAX_LANES_VISITED: Int = 1024
+
+    private const val MAX_WARNINGS = 64
+    private const val MAX_WARNING_NAME_CHARS = 80
 
     /**
      * Maps a [BpmnProcess] to a [UmlActivityModel] without lane information.
@@ -75,16 +82,13 @@ internal object BpmnToUmlActivityMapper {
     fun map(process: BpmnProcess): UmlActivityModel = map(process = process, lanes = emptyList())
 
     /**
-     * Maps a [BpmnProcess] to a [UmlActivityModel], enriching mapped nodes with
-     * lane membership metadata when [lanes] is non-empty.
+     * Maps a [BpmnProcess] to a [UmlActivityModel] and turns [lanes] into activity partitions (UML-0092).
      *
-     * Each flow node ID found in a [BpmnLane.flowNodeRefs] list is annotated with
-     * `"uml.partition" = <lane name>` in the resulting [UmlActivityNode.metadata].
-     * Nested child lanes are also walked recursively — the innermost lane name wins
-     * when a node appears in multiple nesting levels.
-     *
-     * No structural partition node is emitted because the kUML UML Activity metamodel
-     * has no PARTITION node kind.
+     * Nested lanes are flattened: for each node the innermost lanes win (a lane that is an ancestor of another lane of
+     * the node is dropped); a node in two sibling lanes keeps both. Only lanes with at least one mapped member become
+     * a partition, in preorder, so that no empty partition is reported (`KUML-UML-W026`). Caps:
+     * [MAX_LANE_DEPTH], [MAX_LANES_VISITED], [UmlActivity.MAX_PARTITIONS], [UmlActivityNode.MAX_PARTITIONS_PER_NODE]
+     * and [UmlActivityPartition.MAX_NAME_CHARS]; what is cut is listed in [UmlActivityModel.warnings].
      *
      * @param process The BPMN process to transform.
      * @param lanes   All lanes from the enclosing [dev.kuml.bpmn.model.BpmnParticipant]
@@ -94,9 +98,6 @@ internal object BpmnToUmlActivityMapper {
         process: BpmnProcess,
         lanes: List<BpmnLane>,
     ): UmlActivityModel {
-        // Build nodeId → lane name index (innermost lane wins on overlap)
-        val laneIndex = buildLaneIndex(lanes)
-
         val nodes = mutableListOf<UmlActivityNode>()
         val edges = mutableListOf<UmlActivityEdge>()
 
@@ -117,7 +118,7 @@ internal object BpmnToUmlActivityMapper {
         for (node in process.flowNodes) {
             when (node) {
                 is BpmnTask -> {
-                    val meta = buildBaseMeta(nodeId = node.id, laneIndex = laneIndex)
+                    val meta = buildBaseMeta(nodeId = node.id)
                     val umlNode =
                         UmlActivityNode(
                             id = node.id,
@@ -131,7 +132,7 @@ internal object BpmnToUmlActivityMapper {
 
                 is BpmnEvent -> {
                     val (kind, extraMeta) = mapEventKind(position = node.position, definition = node.definition)
-                    val meta = buildBaseMeta(nodeId = node.id, laneIndex = laneIndex) + extraMeta
+                    val meta = buildBaseMeta(nodeId = node.id) + extraMeta
                     val umlNode =
                         UmlActivityNode(
                             id = node.id,
@@ -158,7 +159,7 @@ internal object BpmnToUmlActivityMapper {
                         val mergeId = "${node.id}_merge"
                         val decisionId = "${node.id}_decision"
                         val inclusiveMeta =
-                            buildGatewayMeta(nodeId = node.id, gatewayType = node.gatewayType, laneIndex = laneIndex)
+                            buildGatewayMeta(nodeId = node.id, gatewayType = node.gatewayType)
 
                         nodes +=
                             UmlActivityNode(
@@ -193,7 +194,7 @@ internal object BpmnToUmlActivityMapper {
                                 else ->
                                     if (out > 1) UmlActivityNodeKind.DECISION else UmlActivityNodeKind.MERGE
                             }
-                        val meta = buildGatewayMeta(nodeId = node.id, gatewayType = node.gatewayType, laneIndex = laneIndex)
+                        val meta = buildGatewayMeta(nodeId = node.id, gatewayType = node.gatewayType)
                         nodes +=
                             UmlActivityNode(
                                 id = node.id,
@@ -208,7 +209,7 @@ internal object BpmnToUmlActivityMapper {
                 else -> {
                     // BpmnSubProcess, BpmnCallActivity — map as ACTION (best-effort). A call activity is deliberately not mapped to
                     // CALL_BEHAVIOR (UML-0083): calledElement is a process ID, not the ID of a UML activity of this model.
-                    val meta = buildBaseMeta(nodeId = node.id, laneIndex = laneIndex)
+                    val meta = buildBaseMeta(nodeId = node.id)
                     val umlNode =
                         UmlActivityNode(
                             id = node.id,
@@ -245,10 +246,184 @@ internal object BpmnToUmlActivityMapper {
         }
 
         val diagramName = process.name ?: process.id
-        val frame = mapDataFrame(process = process, nodes = nodes, edges = edges, edgeCounter = edgeCounter)
-        if (frame != null) return frame.copy(name = diagramName)
-        return UmlActivityModel(name = diagramName, nodes = nodes, edges = edges)
+        val frameId = "${process.id}_activity"
+        val lanePlan = planLanes(lanes = lanes, frameId = frameId, mappedBpmnIds = bpmnIdToUmlIds.keys)
+        // Both halves of a split MIXED gateway are members of the lanes of the gateway.
+        val partitionIdsByUmlId = HashMap<String, List<String>>()
+        for ((bpmnId, partitionIds) in lanePlan.membership) {
+            for (umlId in bpmnIdToUmlIds[bpmnId].orEmpty()) partitionIdsByUmlId[umlId] = partitionIds
+        }
+        val members =
+            if (partitionIdsByUmlId.isEmpty()) {
+                nodes
+            } else {
+                nodes.map { n -> partitionIdsByUmlId[n.id]?.let { n.copy(partitionIds = it) } ?: n }
+            }
+        val dataFrame = mapDataFrame(process = process, nodes = members, edges = edges, edgeCounter = edgeCounter)
+        val model =
+            when {
+                dataFrame != null ->
+                    dataFrame.copy(
+                        name = diagramName,
+                        activities =
+                            if (lanePlan.partitions.isEmpty()) {
+                                dataFrame.activities
+                            } else {
+                                dataFrame.activities.map { it.copy(partitions = lanePlan.partitions) }
+                            },
+                    )
+                lanePlan.partitions.isNotEmpty() ->
+                    UmlActivityModel(
+                        name = diagramName,
+                        nodes = members.map { it.copy(ownerActivityId = frameId) },
+                        edges = edges,
+                        activities = listOf(UmlActivity(id = frameId, name = diagramName, partitions = lanePlan.partitions)),
+                    )
+                else -> UmlActivityModel(name = diagramName, nodes = members, edges = edges)
+            }
+        return if (lanePlan.warnings.isEmpty()) model else model.copy(warnings = lanePlan.warnings)
     }
+
+    private class LanePlan(
+        val partitions: List<UmlActivityPartition>,
+        val membership: Map<String, List<String>>,
+        val warnings: List<String>,
+    )
+
+    private class VisitedLane(
+        val lane: BpmnLane,
+        val depth: Int,
+        val parent: Int,
+    )
+
+    /** The lanes in preorder, iterative so that hostile nesting cannot overflow the stack; cut parts go to [warnings]. */
+    private fun visitLanes(
+        lanes: List<BpmnLane>,
+        warnings: MutableList<String>,
+    ): List<VisitedLane> {
+        val visited = ArrayList<VisitedLane>()
+        val stack = ArrayDeque<VisitedLane>()
+        // Never more pending entries than can still be visited.
+        var cut = lanes.size > MAX_LANES_VISITED
+        for (i in minOf(lanes.size, MAX_LANES_VISITED) - 1 downTo 0) {
+            stack.addLast(VisitedLane(lane = lanes[i], depth = 1, parent = -1))
+        }
+        var tooDeep = false
+        while (stack.isNotEmpty()) {
+            if (visited.size >= MAX_LANES_VISITED) {
+                cut = true
+                break
+            }
+            val entry = stack.removeLast()
+            val index = visited.size
+            visited += entry
+            val children = entry.lane.childLanes
+            if (children.isEmpty()) continue
+            if (entry.depth >= MAX_LANE_DEPTH) {
+                tooDeep = true
+                continue
+            }
+            val room = MAX_LANES_VISITED - visited.size
+            if (children.size > room) cut = true
+            for (i in minOf(children.size, room) - 1 downTo 0) {
+                stack.addLast(VisitedLane(lane = children[i], depth = entry.depth + 1, parent = index))
+            }
+        }
+        if (tooDeep) warnings += "lanes nested deeper than $MAX_LANE_DEPTH levels are ignored"
+        if (cut) warnings += "only the first $MAX_LANES_VISITED lanes are read"
+        return visited
+    }
+
+    private fun planLanes(
+        lanes: List<BpmnLane>,
+        frameId: String,
+        mappedBpmnIds: Set<String>,
+    ): LanePlan {
+        val warnings = ArrayList<String>()
+        val visited = visitLanes(lanes = lanes, warnings = warnings)
+
+        // BPMN node id -> indices of the lanes that list it, in preorder.
+        val candidates = LinkedHashMap<String, MutableList<Int>>()
+        for ((index, entry) in visited.withIndex()) {
+            for (ref in entry.lane.flowNodeRefs) {
+                if (ref !in mappedBpmnIds) continue
+                val list = candidates.getOrPut(ref) { mutableListOf() }
+                if (list.lastOrNull() != index) list += index
+            }
+        }
+        // Flatten: the innermost lanes win.
+        val innermost = LinkedHashMap<String, List<Int>>()
+        for ((nodeId, indices) in candidates) {
+            val ancestors = HashSet<Int>()
+            for (index in indices) {
+                var parent = visited[index].parent
+                while (parent >= 0 && ancestors.add(parent)) parent = visited[parent].parent
+            }
+            innermost[nodeId] = indices.filterNot { it in ancestors }
+        }
+
+        val used =
+            innermost.values
+                .flatten()
+                .distinct()
+                .sorted()
+        val kept = used.take(UmlActivity.MAX_PARTITIONS).toHashSet()
+        if (used.size > kept.size) {
+            warnings += "${used.size - kept.size} lane(s) dropped (more than ${UmlActivity.MAX_PARTITIONS} partitions)"
+        }
+        val laneIndicesByNode = LinkedHashMap<String, List<Int>>()
+        for ((nodeId, indices) in innermost) {
+            val inKept = indices.filter { it in kept }
+            if (inKept.size > UmlActivityNode.MAX_PARTITIONS_PER_NODE) {
+                warnings +=
+                    "node '${clip(text = nodeId, max = MAX_WARNING_NAME_CHARS)}' is in more than " +
+                    "${UmlActivityNode.MAX_PARTITIONS_PER_NODE} lanes; the further lanes are ignored"
+            }
+            if (inKept.isNotEmpty()) laneIndicesByNode[nodeId] = inKept.take(UmlActivityNode.MAX_PARTITIONS_PER_NODE)
+        }
+
+        val idByLane = LinkedHashMap<Int, String>()
+        val takenIds = HashSet<String>()
+        val partitions = ArrayList<UmlActivityPartition>()
+        for (index in laneIndicesByNode.values
+            .flatten()
+            .distinct()
+            .sorted()) {
+            val lane = visited[index].lane
+            val base = "$frameId.${lane.id}"
+            var id = base
+            var suffix = 2
+            while (!takenIds.add(id)) id = "${base}_${suffix++}"
+            val fullName = lane.name?.takeIf { it.isNotBlank() } ?: lane.id
+            val name = clip(text = fullName, max = UmlActivityPartition.MAX_NAME_CHARS)
+            if (name.length < fullName.length) {
+                warnings +=
+                    "name of lane '${clip(text = lane.id, max = MAX_WARNING_NAME_CHARS)}' shortened to " +
+                    "${UmlActivityPartition.MAX_NAME_CHARS} characters"
+            }
+            idByLane[index] = id
+            partitions += UmlActivityPartition(id = id, name = name)
+        }
+        val membership = laneIndicesByNode.mapValues { (_, indices) -> indices.mapNotNull { idByLane[it] } }
+        val capped =
+            if (warnings.size > MAX_WARNINGS) {
+                warnings.take(MAX_WARNINGS) + "${warnings.size - MAX_WARNINGS} further warnings"
+            } else {
+                warnings
+            }
+        return LanePlan(partitions = partitions, membership = membership, warnings = capped)
+    }
+
+    /** At most [max] characters of [text]; a surrogate pair is not cut in half. */
+    private fun clip(
+        text: String,
+        max: Int,
+    ): String =
+        when {
+            text.length <= max -> text
+            text[max - 1].isHighSurrogate() -> text.substring(0, max - 1)
+            else -> text.substring(0, max)
+        }
 
     private class ParameterCandidate(
         val name: String,
@@ -441,51 +616,18 @@ internal object BpmnToUmlActivityMapper {
                     )
         }
 
-    /** Base metadata for any node: sourceId + optional partition from lane index. */
-    private fun buildBaseMeta(
-        nodeId: String,
-        laneIndex: Map<String, String>,
-    ): Map<String, KumlMetaValue> {
-        val meta = mutableMapOf<String, KumlMetaValue>(META_BPMN_SOURCE_ID to KumlMetaValue.Text(nodeId))
-        laneIndex[nodeId]?.let { laneName -> meta[META_UML_PARTITION] = KumlMetaValue.Text(laneName) }
-        return meta
-    }
+    /** Base metadata for any node: the BPMN source ID. */
+    private fun buildBaseMeta(nodeId: String): Map<String, KumlMetaValue> = mapOf(META_BPMN_SOURCE_ID to KumlMetaValue.Text(nodeId))
 
-    /** Gateway metadata: sourceId + optional inclusive type + optional partition from lane index. */
+    /** Gateway metadata: sourceId + optional inclusive type. */
     private fun buildGatewayMeta(
         nodeId: String,
         gatewayType: GatewayType,
-        laneIndex: Map<String, String>,
     ): Map<String, KumlMetaValue> {
         val meta = mutableMapOf<String, KumlMetaValue>(META_BPMN_SOURCE_ID to KumlMetaValue.Text(nodeId))
         if (gatewayType == GatewayType.INCLUSIVE) {
             meta["bpmn.gatewayType"] = KumlMetaValue.Text("INCLUSIVE")
         }
-        laneIndex[nodeId]?.let { laneName -> meta[META_UML_PARTITION] = KumlMetaValue.Text(laneName) }
         return meta
-    }
-
-    /**
-     * Builds a map from BPMN flow node ID to the lane name it belongs to.
-     *
-     * Walks lanes recursively. Innermost lane wins when a node appears in multiple
-     * nesting levels (child lanes are processed after parents, overwriting).
-     */
-    private fun buildLaneIndex(lanes: List<BpmnLane>): Map<String, String> {
-        val index = mutableMapOf<String, String>()
-
-        fun walk(lane: BpmnLane) {
-            val laneName = lane.name ?: lane.id
-            for (nodeId in lane.flowNodeRefs) {
-                index[nodeId] = laneName
-            }
-            for (child in lane.childLanes) {
-                walk(child)
-            }
-        }
-        for (lane in lanes) {
-            walk(lane)
-        }
-        return index
     }
 }

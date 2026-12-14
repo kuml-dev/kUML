@@ -1,5 +1,9 @@
 package dev.kuml.transform.bpmnuml
 
+import dev.kuml.core.model.KumlDiagram
+import dev.kuml.core.script.EvaluatedScript
+import dev.kuml.core.script.ExtractedDiagram
+import dev.kuml.core.script.ScriptEvaluators
 import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
@@ -10,63 +14,179 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 
-/** UML-0082 / UML-0091: the script cannot carry partitions and weight; it says so in a comment, nothing else changes. */
+/** UML-0092: the script renderer writes partitions and edge weight as DSL and the script evaluates back. */
 class UmlActivityScriptRendererPartitionTest :
     FunSpec({
         fun action(
             id: String,
-            owner: String? = null,
+            owner: String? = "act",
             partitions: List<String> = emptyList(),
-        ) = UmlActivityNode(id = id, name = id, kind = UmlActivityNodeKind.ACTION, ownerActivityId = owner, partitionIds = partitions)
+            name: String = id,
+        ) = UmlActivityNode(
+            id = id,
+            name = name,
+            kind = UmlActivityNodeKind.ACTION,
+            ownerActivityId = owner,
+            partitionIds = partitions,
+        )
 
-        test("a partition and a weight are written as comments") {
+        fun activity(
+            vararg partitions: Pair<String, String>,
+            name: String = "Act",
+        ) = UmlActivity(id = "act", name = name, partitions = partitions.map { UmlActivityPartition(id = it.first, name = it.second) })
+
+        fun evaluate(script: String): KumlDiagram {
+            val result = ScriptEvaluators.forMode(ScriptEvaluators.MODE_IN_PROCESS).evaluate(source = script)
+            check(result is EvaluatedScript.Success) { "script failed: $result\n$script" }
+            return (result.diagram as ExtractedDiagram.Uml).diagram
+        }
+
+        fun KumlDiagram.membership(): Map<String, List<String>> {
+            val names = elements.filterIsInstance<UmlActivity>().flatMap { it.partitions }.associate { it.id to it.name }
+            return elements.filterIsInstance<UmlActivityNode>().associate { n -> n.name to n.partitionIds.map { names.getValue(it) } }
+        }
+
+        fun KumlDiagram.weights(): List<String?> = elements.filterIsInstance<UmlActivityEdge>().map { it.weight }
+
+        test("partitions and weights are written as DSL and come back") {
             val model =
                 UmlActivityModel(
                     name = "P",
-                    nodes = listOf(action("a", "act", listOf("act.Lane")), action("b", "act")),
+                    nodes = listOf(action("a", partitions = listOf("p1")), action("b", partitions = listOf("p2")), action("c")),
+                    edges =
+                        listOf(
+                            UmlActivityEdge(id = "e1", sourceId = "a", targetId = "b", weight = "3", guard = "x"),
+                            UmlActivityEdge(id = "e2", sourceId = "b", targetId = "c", weight = "*"),
+                            UmlActivityEdge(id = "e3", sourceId = "a", targetId = "c", weight = "007"),
+                        ),
+                    activities = listOf(activity("p1" to "Sales", "p2" to "Stock", "p3" to "Empty")),
+                )
+            val script = UmlActivityScriptRenderer.render(model)
+            script shouldContain "partition(name = \"Sales\") {"
+            script shouldContain "partition(name = \"Empty\") {"
+            script shouldContain ", guard = \"x\", weight = 3)"
+            script shouldContain ", weightAll = true)"
+            script shouldNotContain "UML-009"
+            val diagram = evaluate(script)
+            diagram.membership() shouldBe mapOf("a" to listOf("Sales"), "b" to listOf("Stock"), "c" to emptyList())
+            diagram.weights() shouldBe listOf("3", "*", "7")
+        }
+
+        test("a weight is also written without frames") {
+            val model =
+                UmlActivityModel(
+                    name = "P",
+                    nodes = listOf(action("a", owner = null), action("b", owner = null)),
                     edges = listOf(UmlActivityEdge(id = "e", sourceId = "a", targetId = "b", weight = "3")),
-                    activities =
-                        listOf(
-                            UmlActivity(
-                                id = "act",
-                                name = "Act",
-                                partitions = listOf(UmlActivityPartition(id = "act.Lane", name = "Lane")),
-                            ),
-                        ),
                 )
-            val script = UmlActivityScriptRenderer.render(model)
-            script shouldContain "// UML-0091: partition 'Lane' omitted (1 node(s))"
-            script shouldContain "// UML-0091: weight 3 omitted"
+            evaluate(UmlActivityScriptRenderer.render(model)).weights() shouldBe listOf("3")
         }
 
-        test("a model without partitions and weight is rendered without any UML-0091 comment") {
+        test("an invalid weight becomes a comment and cannot leave it") {
             val model =
                 UmlActivityModel(
                     name = "P",
-                    nodes = listOf(action("a", "act"), action("b", "act")),
-                    edges = listOf(UmlActivityEdge(id = "e", sourceId = "a", targetId = "b")),
-                    activities = listOf(UmlActivity(id = "act", name = "Act")),
-                )
-            UmlActivityScriptRenderer.render(model) shouldNotContain "UML-0091"
-        }
-
-        test("a hostile weight and a line break in a partition name cannot leave the comment") {
-            val model =
-                UmlActivityModel(
-                    name = "P",
-                    nodes = listOf(action("a", "act")),
-                    edges = listOf(UmlActivityEdge(id = "e", sourceId = "a", targetId = "a", weight = "1\nprintln(1)" + "x".repeat(1000))),
-                    activities =
+                    nodes = listOf(action("a"), action("b")),
+                    edges =
                         listOf(
-                            UmlActivity(
-                                id = "act",
-                                name = "Act",
-                                partitions = listOf(UmlActivityPartition(id = "p", name = "L\nprintln(2)")),
-                            ),
+                            UmlActivityEdge(id = "e", sourceId = "a", targetId = "b", weight = "1\nprintln(1)" + "x".repeat(1000)),
                         ),
+                    activities = listOf(activity()),
                 )
             val script = UmlActivityScriptRenderer.render(model)
+            script shouldContain "is not valid (KUML-UML-E052) and is omitted"
             script.lines().none { it.trim().startsWith("println") } shouldBe true
             (script.length < 2000) shouldBe true
+            evaluate(script).weights() shouldBe listOf(null)
+        }
+
+        test("a node in several partitions stays in the first one, the others are named") {
+            val model =
+                UmlActivityModel(
+                    name = "P",
+                    nodes = listOf(action("a", partitions = listOf("p1", "p2"))),
+                    edges = emptyList(),
+                    activities = listOf(activity("p1" to "Sales", "p2" to "Stock")),
+                )
+            val script = UmlActivityScriptRenderer.render(model)
+            script shouldContain "// UML-0092: node 'a' is also in partition(s) 'Stock'"
+            evaluate(script).membership() shouldBe mapOf("a" to listOf("Sales"))
+        }
+
+        test("more than 32 partitions are cut with a comment, the script still evaluates") {
+            val model =
+                UmlActivityModel(
+                    name = "P",
+                    nodes = listOf(action("a", partitions = listOf("p40"))),
+                    edges = emptyList(),
+                    activities = listOf(activity(*(1..40).map { "p$it" to "L$it" }.toTypedArray())),
+                )
+            val script = UmlActivityScriptRenderer.render(model)
+            script shouldContain "// UML-0092: 8 further partition(s) omitted"
+            script shouldContain "// UML-0092: partition membership of node 'a' not representable"
+            evaluate(script).membership() shouldBe mapOf("a" to emptyList())
+        }
+
+        test("a free node with a partition is reported") {
+            val model =
+                UmlActivityModel(
+                    name = "P",
+                    nodes = listOf(action("a", owner = null, partitions = listOf("p1"))),
+                    edges = emptyList(),
+                )
+            UmlActivityScriptRenderer.render(model) shouldContain "partition membership of node 'a' not representable"
+        }
+
+        test("hostile names are restored exactly and cannot inject code") {
+            val hostile =
+                listOf(
+                    "\"",
+                    "\$x",
+                    "\${println(1)}",
+                    "\\",
+                    "a\nprintln(1)",
+                    "a\rprintln(1)",
+                    "\"\"\"",
+                    "a println(1)",
+                    "a println(1)",
+                    "a\u0085println(1)",
+                    "a\u0000b",
+                    "a\tb",
+                    "// x",
+                    "\\u0041",
+                )
+            for (name in hostile) {
+                val model =
+                    UmlActivityModel(
+                        name = name,
+                        nodes = listOf(action("a", partitions = listOf("p1"), name = name)),
+                        edges = emptyList(),
+                        activities = listOf(activity("p1" to name, name = name)),
+                    )
+                val script = UmlActivityScriptRenderer.render(model)
+                script.lines().none { it.trim().startsWith("println") } shouldBe true
+                val diagram = evaluate(script)
+                diagram.name shouldBe name
+                val act = diagram.elements.filterIsInstance<UmlActivity>().single()
+                act.name shouldBe name
+                act.partitions.single().name shouldBe name
+                diagram.elements
+                    .filterIsInstance<UmlActivityNode>()
+                    .single()
+                    .name shouldBe name
+            }
+        }
+
+        test("a model without partitions and weight has no UML-0092 comment") {
+            val model =
+                UmlActivityModel(
+                    name = "P",
+                    nodes = listOf(action("a"), action("b")),
+                    edges = listOf(UmlActivityEdge(id = "e", sourceId = "a", targetId = "b")),
+                    activities = listOf(activity()),
+                )
+            val script = UmlActivityScriptRenderer.render(model)
+            script shouldNotContain "UML-0092"
+            script shouldNotContain "partition("
         }
     })

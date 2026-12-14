@@ -5,7 +5,9 @@ import dev.kuml.core.model.KumlDiagram
 import dev.kuml.runtime.tokenflow.GatewayFamily
 import dev.kuml.runtime.tokenflow.GatewaySpec
 import dev.kuml.runtime.tokenflow.TokenFlowEdge
+import dev.kuml.runtime.tokenflow.TokenFlowIssue
 import dev.kuml.runtime.tokenflow.TokenFlowNode
+import dev.kuml.runtime.tokenflow.TokenFlowSeverity
 import dev.kuml.runtime.tokenflow.TokenFlowSpec
 import dev.kuml.runtime.tokenflow.TokenNodeKind
 import dev.kuml.uml.UmlActivityEdge
@@ -26,6 +28,7 @@ import dev.kuml.uml.UmlActivityNodeKind
  */
 public object UmlActivityTokenFlowAdapter {
     private const val META_BPMN_GATEWAY_TYPE = "bpmn.gatewayType"
+    private const val MAX_ID_CHARS = 80
 
     /** @throws IllegalArgumentException if `diagram.type != DiagramType.ACTIVITY`. */
     public fun toSpec(diagram: KumlDiagram): TokenFlowSpec {
@@ -92,17 +95,35 @@ public object UmlActivityTokenFlowAdapter {
                 }
             }
 
+        val issues = mutableListOf<TokenFlowIssue>()
         val edges =
             umlEdges.map { e ->
+                val weight = e.weight
+                val weightAll = weight == UmlActivityEdge.WEIGHT_ALL
+                val valid = weight == null || UmlActivityEdge.isValidWeight(weight)
+                if (!valid) {
+                    // The raw weight text is never repeated (it comes from the model).
+                    issues +=
+                        TokenFlowIssue(
+                            severity = TokenFlowSeverity.WARNING,
+                            code = "INVALID_EDGE_WEIGHT",
+                            message =
+                                "Edge '${e.id.take(MAX_ID_CHARS)}' has a weight that is not '*' or a positive integer up to " +
+                                    "${UmlActivityEdge.MAX_WEIGHT}; it is treated as 1.",
+                            elementId = e.id,
+                        )
+                }
                 TokenFlowEdge(
                     id = e.id,
                     sourceNodeId = e.sourceId,
                     targetNodeId = e.targetId,
                     guard = e.guard,
                     isObjectFlow = e.isObjectFlow,
+                    weight = if (weight == null || weightAll || !valid) 1 else weight.toInt(),
+                    weightAll = weightAll,
                 )
             }
 
-        return TokenFlowSpec.of(id = diagram.id, name = diagram.name, nodes = nodes, edges = edges)
+        return TokenFlowSpec.of(id = diagram.id, name = diagram.name, nodes = nodes, edges = edges, extraIssues = issues)
     }
 }

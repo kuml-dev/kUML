@@ -1673,7 +1673,8 @@ validation:
 
 | SVG, LaTeX, Kuiver | Partitions are drawn as swimlane columns (UML-0091), the weight as `{weight = n}` at the edge (with the guard: `[ok] {weight = 2}`; `*` stays `*`). Without partitions and weight the output is unchanged.
 | XMI | `uml:ActivityPartition` with the member nodes, and `weight` as `LiteralInteger` (`LiteralUnlimitedNatural` with -1 for `*`). Import reads both back. Sub-partitions, partition edges, `represents` and the dimension and external flags are not imported (UML-0090); members that were not imported (for example an expansion region) are dropped, with a warning
-| Script renderer | A comment per partition and per weight (`// UML-0091: ...`); the script does not write them
+| Script renderer (BPMN→UML) | `partition(name = "...") { }` blocks and `weight = n` / `weightAll = true` (UML-0092). The DSL gives a node one partition: further ones, and a membership the script cannot express, become `// UML-0092:` comments; an invalid weight is omitted with a comment. `"007"` is written as `7`
+| Token flow (`kuml simulate`) | A weight above 1 is honoured, see xref:simulate.adoc[Simulate]; partitions have no effect
 |===
 
 Swimlanes (SVG, LaTeX, Kuiver, UML-0091):
@@ -1683,7 +1684,7 @@ Swimlanes (SVG, LaTeX, Kuiver, UML-0091):
 * A partition without a node is not drawn (`KUML-UML-W026` reports it). Parameter nodes stay on the frame edge, not in a lane.
 * The lane name is wrapped to the lane width, never shortened. The weight is never shortened either; the guard may be.
 * Swimlanes need one activity frame and the layout direction `Down` (the default). With several or nested frames, or another direction, the partitions are not drawn and the layout warns with `KUML-LAYOUT-W016`.
-* LaTeX draws a label only for an edge with a weight; a guard alone is still not drawn there. The script renderer still writes partitions and weight as comments (UML-0092).
+* LaTeX draws a label only for an edge with a weight; a guard alone is still not drawn there.
 
 Limits: sub-partitions, partition `edge`, `represents`, `isDimension` and `isExternal` are not in the metamodel (UML-0090).
 Partitions belong to an `activity { }` frame; a diagram without one cannot hold partitions.

@@ -92,7 +92,21 @@ public data class TokenFlowEdge(
     public val isDefault: Boolean = false,
     public val isObjectFlow: Boolean = false,
     public val objectType: String? = null,
-)
+    /** UML edge weight (UML-0092): the edge releases tokens only in groups of this size; `1` is the default. */
+    public val weight: Int = 1,
+    /** UML weight `*` (all offered tokens); behaves like `1` in the stepwise engine, see [TokenFlowEngine]. */
+    public val weightAll: Boolean = false,
+) {
+    init {
+        require(weight in 1..MAX_WEIGHT) { "weight must be between 1 and $MAX_WEIGHT" }
+        require(!(weightAll && weight != 1)) { "weight and weightAll are mutually exclusive" }
+    }
+
+    public companion object {
+        /** Largest accepted [weight]. */
+        public const val MAX_WEIGHT: Int = 1_000_000
+    }
+}
 
 /** Severity of a [TokenFlowIssue]. */
 public enum class TokenFlowSeverity { ERROR, WARNING }
@@ -125,6 +139,9 @@ public class TokenFlowSpec private constructor(
 ) {
     /** Outgoing edges per node id, in declaration order (deterministic firing — see ADR-0015 SF-15). */
     public val outgoing: Map<String, List<TokenFlowEdge>> = edges.groupBy { it.sourceNodeId }
+
+    /** Edges by id; the first one wins for a duplicate id (which [validate] reports). */
+    internal val edgeById: Map<String, TokenFlowEdge> = edges.asReversed().associateBy { it.id }
 
     /** Incoming edges per node id, in declaration order. */
     public val incoming: Map<String, List<TokenFlowEdge>> = edges.groupBy { it.targetNodeId }

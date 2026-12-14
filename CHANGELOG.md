@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 57: BPMN lanes become activity partitions, the token flow honours edge weight, the script renderer writes partitions and weight (UML-0092)
+
+- BPMN to UML activity: the lanes of a pool become `UmlActivityPartition`s of one activity frame and each node names its lane in `partitionIds`; the frame is synthesised when the process has no data. Nested lanes are flattened (innermost wins); only lanes with a mapped node become partitions. Limits: 16 levels, 1024 lanes, 32 partitions, 8 per node, 80 characters per name. What is cut is written as `// UML-0092:` comments into the script. The node metadata `uml.partition` is no longer written. Without lanes the script is byte-identical to before.
+- Token flow: an activity edge with a weight above 1 releases tokens only in groups of that size (new `TokenFlowEdge.weight`/`weightAll`, `ActivityInstance.edgeTokens`); `*` behaves like 1. A weight that is never reached is a deadlock that names the edges; an OR-join waits for waiting tokens; waiting tokens count for `maxTokens`. An invalid weight counts as 1 with the warning `INVALID_EDGE_WEIGHT` (without repeating the text). `ActivityRuntime.restoreFrom` rejects a snapshot with waiting edge tokens.
+- Script renderer: writes `partition(name = "...") { }` blocks and `weight = n` / `weightAll = true` instead of comments. The DSL gives a node one partition, so further ones become a comment; an invalid weight is omitted with a comment. Nodes are grouped by partition, so their order can differ.
+- Generated scripts escape control characters and Unicode line separators in string literals as `\uXXXX` (activity and BPMN process renderer).
+- Upgrade note: no migration needed (snapshots and model JSON are unchanged when the new fields are empty). BPMN to UML with lanes now gives a script with an activity frame, drawn with swimlanes.
+- Still open (UML-0092): swimlanes for several frames or other directions, the bracket notation for several partitions, the LaTeX guard label, a neutral node kind enum, the interrupt semantics of regions, and partitions back to BPMN lanes.
+
 ### Fixed
 
 - **kUML Desktop, macOS: short menus did not open.** A menu with only one or two entries was highlighted but never dropped down, which hid the Help menu. Every menu and submenu now has at least three entries: Help gained "Report an Issue…", and Language, Export Workspace and Open Recent gained a disabled caption ("Clear list" is now always shown, disabled while the list is empty). A test guards the rule.

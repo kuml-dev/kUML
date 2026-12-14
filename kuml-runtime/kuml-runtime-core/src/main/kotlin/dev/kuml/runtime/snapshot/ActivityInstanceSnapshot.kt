@@ -27,6 +27,7 @@ import kotlinx.serialization.Serializable
  * passed to it) rather than merely documenting it. This is currently unreachable in
  * practice — `TokenFlowEngine` has no snapshot-writing path of its own yet — but the
  * guard exists so that gap does not become a live bug the moment one is added.
+ * The same applies to [ActivityInstance.edgeTokens] (UML-0092, tokens waiting on weighted edges).
  */
 @Serializable
 public data class ActivityInstanceSnapshot(

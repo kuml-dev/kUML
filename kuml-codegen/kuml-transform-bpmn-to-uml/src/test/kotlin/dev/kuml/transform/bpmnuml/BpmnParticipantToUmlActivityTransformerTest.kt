@@ -7,7 +7,6 @@ import dev.kuml.bpmn.model.BpmnModel
 import dev.kuml.bpmn.model.BpmnParticipant
 import dev.kuml.codegen.m2m.TransformContext
 import dev.kuml.codegen.m2m.TransformResult
-import dev.kuml.core.model.KumlMetaValue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -18,7 +17,7 @@ class BpmnParticipantToUmlActivityTransformerTest :
         val transformer = BpmnParticipantToUmlActivityTransformer()
         val ctx = TransformContext()
 
-        test("participant with lanes maps lane membership into uml.partition metadata") {
+        test("participant with lanes maps lane membership into partitions") {
             var reviewTaskId = ""
             var approveTaskId = ""
             val model =
@@ -54,12 +53,18 @@ class BpmnParticipantToUmlActivityTransformerTest :
 
             val reviewNode = umlModel.nodes.first { it.id == reviewTaskId }
             val approveNode = umlModel.nodes.first { it.id == approveTaskId }
-            (reviewNode.metadata["uml.partition"] as? KumlMetaValue.Text)?.value shouldBe "Reviewer"
-            (approveNode.metadata["uml.partition"] as? KumlMetaValue.Text)?.value shouldBe "Approver"
+            val names =
+                umlModel.activities
+                    .single()
+                    .partitions
+                    .associate { it.id to it.name }
+            reviewNode.partitionIds.map { names[it] } shouldBe listOf("Reviewer")
+            approveNode.partitionIds.map { names[it] } shouldBe listOf("Approver")
 
             // Verify the transformer produced a non-empty script
             val content = success.output.first().content
             content.contains("activityDiagram(") shouldBe true
+            content.contains("partition(name = \"Reviewer\") {") shouldBe true
         }
 
         test("participant with no processRef returns Failure") {
@@ -114,7 +119,7 @@ class BpmnParticipantToUmlActivityTransformerTest :
             bundles.all { it.process != null } shouldBe true
         }
 
-        test("lane membership is recorded in generated script as comment") {
+        test("lane membership is written into the generated script as a partition block") {
             var taskId = ""
             val model =
                 bpmnModel(name = "CommentCheck") {
@@ -133,7 +138,6 @@ class BpmnParticipantToUmlActivityTransformerTest :
             val result = transformer.transform(source = bundle, ctx = ctx)
             (result is TransformResult.Success) shouldBe true
             val content = (result as TransformResult.Success).output.first().content
-            // The script renderer emits lane names as comments
-            content.contains("Team Alpha") shouldBe true
+            content.contains("partition(name = \"Team Alpha\") {") shouldBe true
         }
     })

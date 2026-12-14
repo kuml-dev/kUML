@@ -15,12 +15,14 @@ import dev.kuml.uml.UmlActivityNode
  * @property name Human-readable diagram name (derived from [dev.kuml.bpmn.model.BpmnProcess.name]).
  * @property nodes All activity nodes in declaration order.
  * @property edges All activity edges in declaration order.
- * @property activities Activity frames in preorder (UML-0081). Empty for models from BPMN→UML, which never has frames;
- *   the script renderer then keeps its frame-less output byte for byte.
+ * @property activities Activity frames in preorder (UML-0081). BPMN→UML creates one frame for a process with data
+ *   (UML-0088) or with lanes (UML-0092); without frames the script renderer keeps its frame-less output byte for byte.
+ * @property warnings UML-0092: mapping warnings, written as script comments.
  */
 internal data class UmlActivityModel(
     val name: String,
     val nodes: List<UmlActivityNode>,
     val edges: List<UmlActivityEdge>,
     val activities: List<UmlActivity> = emptyList(),
+    val warnings: List<String> = emptyList(),
 )

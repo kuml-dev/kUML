@@ -81,11 +81,25 @@ the same `"bpmn.sourceId"` metadata back into the original MIXED gateway.
 
 What is **not** preserved:
 
-* Pool / Lane → ActivityPartition is best-effort. Lane names are recorded in the node
-  metadata key `"uml.partition"` and emitted as Kotlin comments. The kUML UML Activity
-  metamodel has no PARTITION node kind.
+* The nesting of lanes (see <<_lanes_and_partitions>>), lanes without a mapped node, and the way back: UML partitions
+  are not turned into BPMN lanes.
 * BPMN `MessageFlow` between pools — no UML Activity equivalent.
 * Boundary events — not supported by the bridge.
+
+[#_lanes_and_partitions]
+== Lanes and partitions
+
+`bpmn-participant-to-uml-activity` turns the lanes of a pool into activity partitions (UML-0092). The script then has one
+`activity { }` frame (also for a process without data) with a `partition(name = "...") { }` block per lane, and the
+drawing shows the frame with swimlanes. A participant whose lanes hold no mapped node is converted as before, without
+a frame.
+
+* Nested lanes are flattened: the innermost lane of a node wins. A node in two sibling lanes belongs to both, but the
+  script keeps only the first one (comment).
+* Only a lane with at least one mapped node becomes a partition; empty lanes are left out.
+* Limits: 16 levels of nesting, 1024 lanes, 32 partitions, 8 partitions per node, 80 characters per name. What is cut
+  is listed as `// UML-0092:` comments in the script.
+* A mixed gateway, which is split into two nodes, puts both into its lane.
 
 [#_activity_frames_and_parameters]
 == Activity frames and parameters

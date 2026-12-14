@@ -164,6 +164,20 @@ The nine numbered rules in `OPERATIONAL_SEMANTICS.md`:
 Each rule has a goldfile test in `kuml-runtime-core/src/test/.../*GoldfileTest.kt` — read
 them as worked examples.
 
+== Edge weight in UML activities (UML-0092)
+
+An activity edge with a weight above 1 releases tokens only in groups of that size. A token that arrives at such an edge
+waits on it; when `weight` tokens wait, they all move to the target at once, and the target then runs once per token. A
+guard in front of the edge is evaluated for each token.
+
+* The weight `*` behaves like 1, because a source offers one token per step.
+* A weight that is never reached ends in a deadlock (the message names the edges and the waiting tokens), not in a
+  normal termination. An activity-final node discards waiting tokens.
+* An inclusive join waits while a token waits on a weighted edge upstream of it.
+* Waiting tokens count for the token limit, so a large weight fed by a loop ends in a limit error.
+* A weight that is neither `*` nor an integer from 1 to 1,000,000 is treated as 1 and reported as
+  `INVALID_EDGE_WEIGHT`.
+
 == Embedding the runtime
 
 To run machines from your own JVM code:

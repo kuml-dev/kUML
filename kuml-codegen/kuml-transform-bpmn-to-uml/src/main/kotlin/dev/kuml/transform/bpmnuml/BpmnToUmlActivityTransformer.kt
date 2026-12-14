@@ -19,10 +19,8 @@ import dev.kuml.codegen.m2m.TransformTrace
  * `kuml transform --transformer bpmn-to-uml-activity` or
  * `kuml transform --from bpmn --to uml-activity`.
  *
- * Limitation: Pool / Lane → ActivityPartition is best-effort only.
- * Lane names are recorded in node metadata (`"uml.partition"`) and emitted
- * as script comments because the kUML UML Activity metamodel has no
- * PARTITION node kind.
+ * Pool lanes become `UmlActivityPartition`s of the activity frame (UML-0092);
+ * nested lanes are flattened and limits are reported as script comments.
  */
 public class BpmnToUmlActivityTransformer : KumlTransformer<BpmnProcess, List<GeneratedFile>> {
     override val id: String = "bpmn-to-uml-activity"

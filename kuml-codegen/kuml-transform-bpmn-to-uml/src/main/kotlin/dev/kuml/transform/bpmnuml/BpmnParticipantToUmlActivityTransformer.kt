@@ -12,7 +12,7 @@ import dev.kuml.codegen.m2m.TransformTrace
 
 /**
  * Transforms a [BpmnParticipant] (Pool) into a kUML Activity diagram script
- * (`*-activity.kuml.kts`), fully preserving Lane → `uml.partition` metadata.
+ * (`*-activity.kuml.kts`); lanes become activity partitions (UML-0092).
  *
  * This transformer supersedes [BpmnToUmlActivityTransformer] for collaboration
  * models where lane information must be preserved:
@@ -30,10 +30,10 @@ import dev.kuml.codegen.m2m.TransformTrace
  * For callers that have both the [BpmnModel] and need to resolve
  * `processRef → BpmnProcess`, use the CLI path or [transformBundle] below.
  *
- * Lane membership for each flow node is recorded as `"uml.partition"` in the
- * mapped [dev.kuml.uml.UmlActivityNode.metadata] and emitted as a script comment.
- * No structural partition node is created (the kUML UML Activity metamodel has no
- * PARTITION node kind).
+ * Lanes become [dev.kuml.uml.UmlActivityPartition]s of one activity frame and each node names its lane in
+ * [dev.kuml.uml.UmlActivityNode.partitionIds]; the script writes them as `partition(name = "…") { … }` blocks.
+ * Nesting is flattened and caps apply; see [BpmnToUmlActivityMapper.map]. Mapping warnings are written as
+ * `// UML-0092:` comments into the script.
  */
 public class BpmnParticipantToUmlActivityTransformer : KumlTransformer<BpmnParticipantBundle, List<GeneratedFile>> {
     override val id: String = "bpmn-participant-to-uml-activity"

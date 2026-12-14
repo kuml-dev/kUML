@@ -156,6 +156,33 @@ class UmlActivityTokenFlowAdapterTest :
             spec.edges.size shouldBe 2
         }
 
+        test("edge weight is mapped; invalid texts count as 1 with a warning that hides the text (UML-0092)") {
+            fun specFor(weight: String?) =
+                UmlActivityTokenFlowAdapter.toSpec(
+                    KumlDiagram(
+                        name = "d",
+                        type = DiagramType.ACTIVITY,
+                        elements =
+                            listOf(
+                                n("init", UmlActivityNodeKind.INITIAL),
+                                n("a", UmlActivityNodeKind.ACTION),
+                                UmlActivityEdge(id = "e", sourceId = "init", targetId = "a", weight = weight),
+                            ),
+                    ),
+                )
+            specFor("3").edges.single().weight shouldBe 3
+            specFor("*").edges.single().weightAll shouldBe true
+            specFor(null).edges.single().weight shouldBe 1
+            specFor(null).validate().none { it.code == "INVALID_EDGE_WEIGHT" } shouldBe true
+            for (bad in listOf("0", "abc", "9999999", "1\nx")) {
+                val spec = specFor(bad)
+                spec.edges.single().weight shouldBe 1
+                val issue = spec.validate().single { it.code == "INVALID_EDGE_WEIGHT" }
+                issue.message shouldBe
+                    "Edge 'e' has a weight that is not '*' or a positive integer up to 1000000; it is treated as 1."
+            }
+        }
+
         test("a non-ACTIVITY diagram is rejected") {
             val diagram = KumlDiagram(name = "d", type = DiagramType.CLASS, elements = emptyList())
             shouldThrow<IllegalArgumentException> { UmlActivityTokenFlowAdapter.toSpec(diagram) }
