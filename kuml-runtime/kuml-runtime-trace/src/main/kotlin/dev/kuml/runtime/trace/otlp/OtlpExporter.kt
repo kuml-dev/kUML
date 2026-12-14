@@ -172,7 +172,8 @@ public class OtlpExporter(
                             entry is TraceEntry.JoinReached ||
                             entry is TraceEntry.ActivityActionInvoked ||
                             entry is TraceEntry.FlowFinalConsumed ||
-                            entry is TraceEntry.ActivityTerminated
+                            entry is TraceEntry.ActivityTerminated ||
+                            entry is TraceEntry.RegionInterrupted
 
                     val topSpan = if (isActivityEntry) null else spanStack.lastOrNull()
 
@@ -284,6 +285,9 @@ private fun TraceEntry.timestampNanos(fallbackClock: Long): Long =
     }
 
 // ── TraceEntry → OtlpEvent mapping ───────────────────────────────────────────
+
+/** Upper bound of node ids listed in the attribute of a region interruption. */
+private const val MAX_LISTED_NODE_IDS = 64
 
 private fun TraceEntry.toOtlpEvent(timeUnixNano: Long): OtlpEvent? =
     when (this) {
@@ -437,6 +441,24 @@ private fun TraceEntry.toOtlpEvent(timeUnixNano: Long): OtlpEvent? =
                 name = "kuml.activity.terminated",
                 attributes = listOf(kv(key = "clock", value = clock)),
             )
+
+        is TraceEntry.RegionInterrupted -> {
+            val shown = removedNodeIds.take(MAX_LISTED_NODE_IDS).joinToString(",")
+            OtlpEvent(
+                timeUnixNano = timeUnixNano.toString(),
+                name = "kuml.activity.region.interrupted",
+                attributes =
+                    listOf(
+                        kv(key = "region.id", value = regionId),
+                        kv(key = "edge.id", value = edgeId),
+                        kv(key = "removed.token.count", value = removedTokenCount.toLong()),
+                        kv(
+                            key = "removed.node.ids",
+                            value = if (removedNodeIds.size > MAX_LISTED_NODE_IDS) "$shown,…" else shown,
+                        ),
+                    ),
+            )
+        }
 
         // Wave A2 entries — virtual time, timers, regions
         is TraceEntry.ClockStarted ->

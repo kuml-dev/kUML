@@ -28,6 +28,7 @@ import kotlinx.serialization.Serializable
  * practice — `TokenFlowEngine` has no snapshot-writing path of its own yet — but the
  * guard exists so that gap does not become a live bug the moment one is added.
  * The same applies to [ActivityInstance.edgeTokens] (UML-0092, tokens waiting on weighted edges).
+ * The interruption of a region (UML-0090) is stateless, it adds no field and leaves the snapshot format unchanged.
  */
 @Serializable
 public data class ActivityInstanceSnapshot(

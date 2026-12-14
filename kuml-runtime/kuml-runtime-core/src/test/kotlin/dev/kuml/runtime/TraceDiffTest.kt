@@ -79,4 +79,23 @@ class TraceDiffTest :
             val r = TraceDiff.compare(actual = a, expected = a)
             r.toHumanReadable() shouldContain "match"
         }
+
+        test("RegionInterrupted ignores the timestamp and is described in diffs") {
+            fun entry(
+                ts: String,
+                removed: Int,
+            ) = TraceEntry.RegionInterrupted(
+                seqNo = 1L,
+                timestamp = ts,
+                regionId = "R",
+                edgeId = "e",
+                removedNodeIds = listOf("a"),
+                removedTokenCount = removed,
+                clock = 1L,
+            )
+            TraceDiff.compare(actual = listOf(entry("x", 1)), expected = listOf(entry("y", 1))).isMatch shouldBe true
+            val diff = TraceDiff.compare(actual = listOf(entry("", 1)), expected = listOf(entry("", 2)))
+            diff.isMatch shouldBe false
+            diff.toHumanReadable() shouldContain "RegionInterrupted(R, edge=e, removed=2)"
+        }
     })

@@ -178,6 +178,61 @@ guard in front of the edge is evaluated for each token.
 * A weight that is neither `*` nor an integer from 1 to 1,000,000 is treated as 1 and reported as
   `INVALID_EDGE_WEIGHT`.
 
+== Interruptible regions in UML activities (UML-0090)
+
+An interruptible activity region (UML 2.5.1 §15.6) is cleared when a token leaves it over one of its interrupting edges.
+
+* The interruption starts when the token actually arrives at the target of the edge. With a weight above 1 this is the
+  release; a token that only waits on the edge interrupts nothing.
+* It takes effect at the end of the firing of the node that sent the token: first all outgoing edges of that node are
+  served, then the region is cleared, so the order of the edges does not matter. Members of the region that would run later
+  in the same step no longer run.
+* Removed are the tokens at all members, the arrivals at member joins and the tokens waiting on weighted edges that start
+  inside the region. Tokens waiting on edges from outside into the region stay.
+* Several regions interrupted by one firing are handled in declaration order. A node lists all enclosing regions, so
+  interrupting an outer region also clears inner ones, but not the other way round.
+* Children of a structured node belong to the regions of the structured node.
+* An interrupting edge that is unknown, does not start inside its region or ends inside it is ignored, with the warning
+  `UNKNOWN_INTERRUPTING_EDGE` or `INVALID_INTERRUPTING_EDGE`.
+
+[source,kotlin]
+----
+activityDiagram(name = "Pay") {
+    lateinit var start: dev.kuml.uml.UmlActivityNode
+    lateinit var split: dev.kuml.uml.UmlActivityNode
+    lateinit var charge: dev.kuml.uml.UmlActivityNode
+    lateinit var timeout: dev.kuml.uml.UmlActivityNode
+    lateinit var cancelled: dev.kuml.uml.UmlActivityNode
+    lateinit var guarded: dev.kuml.uml.UmlInterruptibleRegion
+    activity(name = "Pay") {
+        start = initial()
+        guarded =
+            region("Guarded") {
+                split = fork()
+                charge = action("Charge card")
+                timeout = action("Timeout")
+            }
+        cancelled = action("Cancel order")
+    }
+    edge(start, split)
+    edge(split, charge)
+    edge(split, timeout)
+    interrupts(guarded, edge(timeout, cancelled))
+}
+----
+
+The trace records each interruption as `RegionInterrupted` with `regionId`, `edgeId`, `removedNodeIds`,
+`removedTokenCount` and the logical clock, also when nothing had to be removed. `kuml simulate` prints one line per
+interruption (at most 20):
+
+----
+Region 'Pay.region.Guarded' interrupted by edge '...' (0 tokens removed)
+----
+
+Limits: the classic activity engine (`ActivityRuntime`, used by SysML 2 ACT and by the activity replay of
+`kuml trace replay`) knows no regions, BPMN has no counterpart, and older kUML versions cannot read a trace that contains
+`RegionInterrupted`.
+
 == Embedding the runtime
 
 To run machines from your own JVM code:

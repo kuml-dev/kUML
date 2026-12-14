@@ -3,6 +3,7 @@ package dev.kuml.runtime
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -90,5 +91,21 @@ class EventFileTraceFileSerializationTest :
             } finally {
                 tmpDir.deleteRecursively()
             }
+        }
+
+        test("RegionInterrupted survives a TraceFile roundtrip") {
+            val entry =
+                TraceEntry.RegionInterrupted(
+                    seqNo = 3L,
+                    timestamp = "",
+                    regionId = "R",
+                    edgeId = "e",
+                    removedNodeIds = listOf("a", "b"),
+                    removedTokenCount = 2,
+                    clock = 3L,
+                )
+            val text = KumlRuntimeJson.encodeToString(TraceFile.serializer(), TraceFile(modelId = "m", entries = listOf(entry)))
+            text.replace(" ", "") shouldContain "\"type\":\"RegionInterrupted\""
+            KumlRuntimeJson.decodeFromString(TraceFile.serializer(), text).entries shouldBe listOf(entry)
         }
     })

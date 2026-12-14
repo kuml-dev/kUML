@@ -7,12 +7,15 @@ import dev.kuml.runtime.tokenflow.GatewaySpec
 import dev.kuml.runtime.tokenflow.TokenFlowEdge
 import dev.kuml.runtime.tokenflow.TokenFlowIssue
 import dev.kuml.runtime.tokenflow.TokenFlowNode
+import dev.kuml.runtime.tokenflow.TokenFlowRegion
 import dev.kuml.runtime.tokenflow.TokenFlowSeverity
 import dev.kuml.runtime.tokenflow.TokenFlowSpec
 import dev.kuml.runtime.tokenflow.TokenNodeKind
+import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlInterruptibleRegion
 
 /**
  * Builds a [TokenFlowSpec] from a UML Activity [KumlDiagram] (`type ==
@@ -25,6 +28,12 @@ import dev.kuml.uml.UmlActivityNodeKind
  * recover the OR-semantics that the UML metamodel itself cannot express
  * (UML only has Decision/Merge = exclusive, Fork/Join = parallel), so a
  * round-tripped BPMN→UML Activity diagram remains faithfully executable.
+ *
+ * Interruptible activity regions (UML-0090) become [TokenFlowRegion]s. The members of a region are the nodes that name
+ * it in `regionIds`, plus the children of such a node through `parentNodeId` (transitively), so that a structured node
+ * takes its content into the region even when the children carry no `regionIds` of their own (hand-built or imported
+ * models). There is no region-in-region relation in UML 2.5.1; nesting comes from the node lists only. A structured node
+ * stays a plain action for the token flow.
  */
 public object UmlActivityTokenFlowAdapter {
     private const val META_BPMN_GATEWAY_TYPE = "bpmn.gatewayType"
@@ -124,6 +133,59 @@ public object UmlActivityTokenFlowAdapter {
                 )
             }
 
-        return TokenFlowSpec.of(id = diagram.id, name = diagram.name, nodes = nodes, edges = edges, extraIssues = issues)
+        return TokenFlowSpec.of(
+            id = diagram.id,
+            name = diagram.name,
+            nodes = nodes,
+            edges = edges,
+            extraIssues = issues,
+            regions = toRegions(diagram = diagram, umlNodes = umlNodes),
+        )
+    }
+
+    private fun toRegions(
+        diagram: KumlDiagram,
+        umlNodes: List<UmlActivityNode>,
+    ): List<TokenFlowRegion> {
+        val umlRegions =
+            diagram.elements
+                .filterIsInstance<UmlActivity>()
+                .asSequence()
+                .flatMap { it.regions.take(UmlActivity.MAX_REGIONS) }
+                .take(TokenFlowRegion.MAX_REGIONS_TOTAL)
+                .toList()
+        if (umlRegions.isEmpty()) return emptyList()
+
+        val nodesById = HashMap<String, UmlActivityNode>()
+        umlNodes.forEach { nodesById.putIfAbsent(it.id, it) }
+        val membership = umlRegions.associate { it.id to LinkedHashSet<String>() }
+        for (node in umlNodes) {
+            for (regionId in effectiveRegionIds(node = node, nodesById = nodesById)) membership[regionId]?.add(node.id)
+        }
+        return umlRegions.map { region ->
+            TokenFlowRegion(
+                id = region.id,
+                name = region.name,
+                memberNodeIds = membership.getValue(region.id),
+                interruptingEdgeIds = region.interruptingEdgeIds.take(UmlInterruptibleRegion.MAX_INTERRUPTING_EDGES),
+            )
+        }
+    }
+
+    /** Own `regionIds` of [node] plus those of its structured ancestors; safe against cycles and too deep chains. */
+    private fun effectiveRegionIds(
+        node: UmlActivityNode,
+        nodesById: Map<String, UmlActivityNode>,
+    ): Set<String> {
+        val result = LinkedHashSet<String>()
+        val visited = HashSet<String>()
+        var current: UmlActivityNode? = node
+        var steps = 0
+        while (current != null && steps <= UmlActivityNode.MAX_STRUCTURE_DEPTH && visited.add(current.id)) {
+            result += current.regionIds.take(UmlActivityNode.MAX_REGIONS_PER_NODE)
+            current = current.parentNodeId?.let { nodesById[it] }
+            steps++
+        }
+        return result
     }
 }

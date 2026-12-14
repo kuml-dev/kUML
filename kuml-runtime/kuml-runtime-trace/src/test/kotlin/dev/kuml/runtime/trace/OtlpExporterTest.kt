@@ -149,4 +149,39 @@ class OtlpExporterTest :
             val nodeSpan = spans.find { it.name == "activity:n1" }
             nodeSpan shouldNotBe null
         }
+
+        test("RegionInterrupted becomes a root event with a capped node list") {
+            val trace =
+                TraceFile(
+                    modelId = "m",
+                    entries =
+                        listOf(
+                            TraceEntry.RegionInterrupted(
+                                seqNo = 0L,
+                                timestamp = "",
+                                regionId = "R",
+                                edgeId = "e",
+                                removedNodeIds = (1..70).map { "n$it" },
+                                removedTokenCount = 70,
+                                clock = 0L,
+                            ),
+                        ),
+                )
+            val event =
+                OtlpExporter()
+                    .convert(trace)
+                    .resourceSpans
+                    .first()
+                    .scopeSpans
+                    .first()
+                    .spans
+                    .first()
+                    .events
+                    .single()
+            event.name shouldBe "kuml.activity.region.interrupted"
+            event.attributes.map { it.key } shouldBe listOf("region.id", "edge.id", "removed.token.count", "removed.node.ids")
+            val json = OtlpExporter().exportToJson(trace)
+            json shouldContain "n64,…"
+            json shouldNotContain "n65"
+        }
     })

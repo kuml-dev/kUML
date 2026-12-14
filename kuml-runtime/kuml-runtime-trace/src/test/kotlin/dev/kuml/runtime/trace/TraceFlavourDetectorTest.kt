@@ -132,4 +132,25 @@ class TraceFlavourDetectorTest :
 
             TraceFlavourDetector.detect(actEntries) shouldBe TraceFlavour.ACTIVITY
         }
+
+        test("RegionInterrupted is an activity entry, never mixed") {
+            val interrupted =
+                TraceEntry.RegionInterrupted(
+                    seqNo = 1L,
+                    timestamp = "",
+                    regionId = "R",
+                    edgeId = "e",
+                    removedNodeIds = emptyList(),
+                    removedTokenCount = 0,
+                    clock = 1L,
+                )
+            TraceFlavourDetector.detect(listOf(interrupted)) shouldBe TraceFlavour.ACTIVITY
+            TraceFlavourDetector.detect(
+                listOf(
+                    TraceEntry.TokenPlaced(seqNo = 0L, timestamp = "", nodeId = "a", clock = 0L),
+                    interrupted,
+                    TraceEntry.ActivityTerminated(seqNo = 2L, timestamp = "", clock = 2L),
+                ),
+            ) shouldBe TraceFlavour.ACTIVITY
+        }
     })

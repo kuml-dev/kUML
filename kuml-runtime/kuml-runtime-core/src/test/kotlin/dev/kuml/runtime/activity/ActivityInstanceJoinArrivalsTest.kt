@@ -74,4 +74,21 @@ class ActivityInstanceJoinArrivalsTest :
 
             instance.clearJoinArrivals("j").joinEdgeTokens.containsKey("j") shouldBe false
         }
+
+        test("withoutRegionTokens removes node tokens, join arrivals and edge tokens of the region only") {
+            val instance =
+                ActivityInstance(
+                    tokenCounts = mapOf("a" to 2, "j" to 1, "o" to 1),
+                    joinEdgeTokens = mapOf("j" to mapOf("aj" to 1), "o" to mapOf("ao" to 1)),
+                    edgeTokens = mapOf("in" to 2, "out" to 1),
+                )
+            val (cleared, removed) = instance.withoutRegionTokens(nodeIds = setOf("a", "j"), edgeIds = setOf("in"))
+            removed shouldBe 5
+            cleared shouldBe
+                ActivityInstance(
+                    tokenCounts = mapOf("o" to 1),
+                    joinEdgeTokens = mapOf("o" to mapOf("ao" to 1)),
+                    edgeTokens = mapOf("out" to 1),
+                )
+        }
     })

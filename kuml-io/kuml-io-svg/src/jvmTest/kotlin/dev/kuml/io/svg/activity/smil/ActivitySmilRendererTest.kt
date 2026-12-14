@@ -13,6 +13,7 @@ import dev.kuml.layout.NodeLayout
 import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
+import dev.kuml.render.smil.SmilAnimation
 import dev.kuml.render.smil.SpeedFactor
 import dev.kuml.renderer.theme.core.PlainTheme
 import dev.kuml.runtime.TraceEntry
@@ -437,5 +438,31 @@ class ActivitySmilRendererTest :
 
             result.hasAnimation.shouldBeTrue()
             Regex("</svg>").findAll(result.svg).count() shouldBe 1
+        }
+
+        test("a region interruption hides the token of a removed node") {
+            val trace =
+                TraceFile(
+                    entries =
+                        tokenTrace("initial", "actionA").entries +
+                            TraceEntry.RegionInterrupted(
+                                seqNo = 2L,
+                                timestamp = "",
+                                regionId = "R",
+                                edgeId = "e",
+                                removedNodeIds = listOf("actionA"),
+                                removedTokenCount = 1,
+                                clock = 2L,
+                            ),
+                )
+            val (timeline, circles) =
+                ActivityTokenTimelineBuilder.build(
+                    edges = activityEdges,
+                    trace = trace,
+                    edgePaths = activityEdges.associate { it.id to "M 0 0 L 1 1" },
+                    context = ActivityAnimationContext(),
+                )
+            val hides = timeline.animations.filterIsInstance<SmilAnimation.Set>()
+            hides.map { it.elementId to it.to } shouldBe listOf(circles.single().id to "0")
         }
     })

@@ -5,6 +5,7 @@ import dev.kuml.runtime.TraceEntry
 import dev.kuml.runtime.loadTrace
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import java.io.File
 import java.nio.file.Files
 
@@ -49,6 +50,23 @@ class SimulateCommandUmlActivityTest :
                 val trace = loadTrace(out)
                 trace.entries.filterIsInstance<TraceEntry.ActivityActionInvoked>().map { it.body } shouldBe listOf("no")
                 trace.entries.filterIsInstance<TraceEntry.ActivityTerminated>().size shouldBe 1
+            } finally {
+                out.delete()
+            }
+        }
+
+        test("kuml simulate reports and records the interruption of a region") {
+            val region = File("src/test/resources/simulate/uml/activity-region.kuml.kts")
+            val out = Files.createTempFile("kuml-simulate-uml-region-", ".trace.json").toFile()
+            try {
+                val result = KumlCli().test(listOf("simulate", region.absolutePath, "--out", out.absolutePath))
+                result.statusCode shouldBe 0
+                result.stdout shouldContain "interrupted by edge"
+                loadTrace(out).entries.filterIsInstance<TraceEntry.RegionInterrupted>().size shouldBe 1
+
+                val again = KumlCli().test(listOf("simulate", region.absolutePath, "--expected", out.absolutePath))
+                again.statusCode shouldBe 0
+                again.stdout shouldContain "Trace matches expected"
             } finally {
                 out.delete()
             }

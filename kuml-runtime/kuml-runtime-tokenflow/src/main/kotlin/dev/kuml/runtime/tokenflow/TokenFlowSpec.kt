@@ -108,6 +108,21 @@ public data class TokenFlowEdge(
     }
 }
 
+/** Interruptible activity region (UML 2.5.1 §15.6, UML-0090) as seen by the token flow, see [TokenFlowEngine]. */
+public data class TokenFlowRegion(
+    public val id: String,
+    public val name: String? = null,
+    /** Effective member node ids (own regionIds plus those of structured ancestors). */
+    public val memberNodeIds: Set<String>,
+    /** Edges that leave the region and interrupt it, in model order. */
+    public val interruptingEdgeIds: List<String> = emptyList(),
+) {
+    public companion object {
+        /** Upper bound of the regions of one [TokenFlowSpec] (DoS cap). */
+        public const val MAX_REGIONS_TOTAL: Int = 2048
+    }
+}
+
 /** Severity of a [TokenFlowIssue]. */
 public enum class TokenFlowSeverity { ERROR, WARNING }
 
@@ -136,7 +151,15 @@ public class TokenFlowSpec private constructor(
     public val nodes: Map<String, TokenFlowNode>,
     public val edges: List<TokenFlowEdge>,
     private val structuralIssues: List<TokenFlowIssue>,
+    /** Interruptible regions (UML-0090) in declaration order; empty for models without regions. */
+    public val regions: List<TokenFlowRegion>,
 ) {
+    init {
+        require(regions.size <= TokenFlowRegion.MAX_REGIONS_TOTAL) {
+            "too many regions: at most ${TokenFlowRegion.MAX_REGIONS_TOTAL}"
+        }
+    }
+
     /** Outgoing edges per node id, in declaration order (deterministic firing — see ADR-0015 SF-15). */
     public val outgoing: Map<String, List<TokenFlowEdge>> = edges.groupBy { it.sourceNodeId }
 
@@ -154,6 +177,71 @@ public class TokenFlowSpec private constructor(
      * on every check. See [TokenFlowEngine] KDoc for the OR-join algorithm.
      */
     internal val inclusiveJoinUpstream: Map<String, Set<String>> = computeInclusiveJoinUpstream()
+
+    /** [regions] with a distinct id (the first one wins for a duplicate, which [validate] reports). */
+    internal val distinctRegions: List<TokenFlowRegion> = regions.distinctBy { it.id }
+
+    /** Region id to the member node ids that exist in this spec. */
+    internal val regionMembers: Map<String, Set<String>> =
+        distinctRegions.associate { region -> region.id to region.memberNodeIds.filterTo(HashSet()) { it in nodes } }
+
+    private val regionIssues = mutableListOf<TokenFlowIssue>()
+
+    /**
+     * Edge id to the regions it interrupts, in region declaration order. Only valid interrupting edges (known edge,
+     * source inside the region, target outside it) are listed; everything else is reported as a WARNING and ignored.
+     */
+    internal val interruptsByEdge: Map<String, List<TokenFlowRegion>> = computeInterrupts()
+
+    private fun computeInterrupts(): Map<String, List<TokenFlowRegion>> {
+        val seen = HashSet<String>()
+        for (region in regions) {
+            if (!seen.add(region.id)) {
+                regionIssues +=
+                    regionIssue(
+                        code = "DUPLICATE_REGION_ID",
+                        message = "Duplicate region id '${region.id.take(MAX_ID_CHARS)}'; only the first region is used.",
+                        elementId = region.id,
+                    )
+            }
+        }
+        val result = mutableMapOf<String, MutableList<TokenFlowRegion>>()
+        for (region in distinctRegions) {
+            val members = regionMembers.getValue(region.id)
+            val regionName = region.id.take(MAX_ID_CHARS)
+            for (edgeId in region.interruptingEdgeIds.distinct()) {
+                val edge = edgeById[edgeId]
+                when {
+                    edge == null ->
+                        regionIssues +=
+                            regionIssue(
+                                code = "UNKNOWN_INTERRUPTING_EDGE",
+                                message =
+                                    "Region '$regionName' names the unknown interrupting edge " +
+                                        "'${edgeId.take(MAX_ID_CHARS)}'; it is ignored.",
+                                elementId = region.id,
+                            )
+                    edge.sourceNodeId !in members || edge.targetNodeId in members ->
+                        regionIssues +=
+                            regionIssue(
+                                code = "INVALID_INTERRUPTING_EDGE",
+                                message =
+                                    "Interrupting edge '${edgeId.take(MAX_ID_CHARS)}' of region '$regionName' must start " +
+                                        "inside the region and end outside it; it is ignored.",
+                                elementId = edge.id,
+                            )
+                    else -> result.getOrPut(edge.id) { mutableListOf() } += region
+                }
+            }
+        }
+        return result
+    }
+
+    private fun regionIssue(
+        code: String,
+        message: String,
+        elementId: String,
+    ): TokenFlowIssue = TokenFlowIssue(severity = TokenFlowSeverity.WARNING, code = code, message = message, elementId = elementId)
 
     private fun computeInclusiveJoinUpstream(): Map<String, Set<String>> {
         val result = mutableMapOf<String, Set<String>>()
@@ -198,6 +286,7 @@ public class TokenFlowSpec private constructor(
     public fun validate(): List<TokenFlowIssue> {
         val issues = mutableListOf<TokenFlowIssue>()
         issues += structuralIssues
+        issues += regionIssues
 
         if (nodes.values.none { it.kind == TokenNodeKind.INITIAL }) {
             issues +=
@@ -292,6 +381,8 @@ public class TokenFlowSpec private constructor(
     }
 
     public companion object {
+        private const val MAX_ID_CHARS = 80
+
         /**
          * Builds a [TokenFlowSpec]. Duplicate node/edge ids are flagged as
          * ERROR issues (surfaced via [validate]) rather than thrown — callers
@@ -302,6 +393,7 @@ public class TokenFlowSpec private constructor(
          *   building the spec (e.g. an unsupported BPMN gateway type it could
          *   not represent as a [GatewaySpec] at all) — merged into the result
          *   of [validate].
+         * @param regions Interruptible regions (UML-0090), at most [TokenFlowRegion.MAX_REGIONS_TOTAL].
          */
         public fun of(
             id: String,
@@ -309,6 +401,7 @@ public class TokenFlowSpec private constructor(
             nodes: List<TokenFlowNode>,
             edges: List<TokenFlowEdge>,
             extraIssues: List<TokenFlowIssue> = emptyList(),
+            regions: List<TokenFlowRegion> = emptyList(),
         ): TokenFlowSpec {
             val structural = mutableListOf<TokenFlowIssue>()
             structural += extraIssues
@@ -344,6 +437,7 @@ public class TokenFlowSpec private constructor(
                 nodes = nodes.associateBy { it.id },
                 edges = edges,
                 structuralIssues = structural,
+                regions = regions,
             )
         }
     }

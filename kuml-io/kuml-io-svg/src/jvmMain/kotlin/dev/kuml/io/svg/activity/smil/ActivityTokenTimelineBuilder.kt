@@ -26,6 +26,7 @@ internal data class ActivityTokenCircle(
  * - [TraceEntry.ForkSplit]: [SmilAnimation.Fill] highlight on the fork node.
  * - [TraceEntry.JoinReached]: [SmilAnimation.Fill] highlight on the join node.
  * - [TraceEntry.DecisionTaken]: [SmilAnimation.Fill] highlight on the decision node.
+ * - [TraceEntry.RegionInterrupted]: [SmilAnimation.Set] opacity=0 on the tokens of the removed nodes (UML-0090).
  *
  * V3.1.31 — STM + Activity SMIL Renderers
  */
@@ -66,7 +67,8 @@ internal object ActivityTokenTimelineBuilder {
                         it is TraceEntry.TokenConsumed ||
                         it is TraceEntry.ForkSplit ||
                         it is TraceEntry.JoinReached ||
-                        it is TraceEntry.DecisionTaken
+                        it is TraceEntry.DecisionTaken ||
+                        it is TraceEntry.RegionInterrupted
                 }.sortedBy { it.seqNo }
 
         // Guard: cap total animations
@@ -195,6 +197,21 @@ internal object ActivityTokenTimelineBuilder {
                             durationMs = NODE_HIGHLIGHT_MS,
                             fromColor = "white",
                         )
+                    stepIndex++
+                }
+
+                is TraceEntry.RegionInterrupted -> {
+                    for (nodeId in entry.removedNodeIds) {
+                        val circleId = activeTokenCircles.remove(nodeId) ?: continue
+                        animations +=
+                            SmilAnimation.Set(
+                                elementId = circleId,
+                                attribute = "opacity",
+                                to = "0",
+                                beginMs = beginMs,
+                                durationMs = OPACITY_DUR_MS,
+                            )
+                    }
                     stepIndex++
                 }
 

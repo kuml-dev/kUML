@@ -258,6 +258,21 @@ public sealed class TraceEntry {
         public val clock: Long,
     ) : TraceEntry()
 
+    /** UML-0090/§15.6: a token passed an interrupting edge of [regionId]; all tokens inside the region were removed. */
+    @Serializable
+    @SerialName("RegionInterrupted")
+    public data class RegionInterrupted(
+        override val seqNo: Long,
+        override val timestamp: String,
+        public val regionId: String,
+        public val edgeId: String,
+        /** Ids of the nodes whose tokens were removed, sorted, distinct. */
+        public val removedNodeIds: List<String>,
+        /** Number of removed tokens: node tokens plus tokens waiting on edges. */
+        public val removedTokenCount: Int,
+        public val clock: Long,
+    ) : TraceEntry()
+
     // ── Interaction (Sequence Diagram) trace entries (V3.2) ───────────────────
 
     @Serializable

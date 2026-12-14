@@ -43,5 +43,6 @@ public object TraceFlavourDetector {
             e is TraceEntry.JoinReached ||
             e is TraceEntry.ActivityActionInvoked ||
             e is TraceEntry.FlowFinalConsumed ||
-            e is TraceEntry.ActivityTerminated
+            e is TraceEntry.ActivityTerminated ||
+            e is TraceEntry.RegionInterrupted
 }

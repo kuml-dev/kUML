@@ -18,6 +18,7 @@ dependencies {
 
     testImplementation(libs.kotest.runner.junit5)
     testImplementation(libs.kotest.assertions.core)
+    testImplementation(project(":kuml-core:kuml-core-dsl"))
     // Kotlin reflection (visibility of TokenFlowEngine's sole constructor) —
     // JVM bytecode modifiers can't be used for this check: an `internal`
     // Kotlin constructor still compiles to a `public` JVM constructor (no

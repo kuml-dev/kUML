@@ -43,6 +43,7 @@ public data class ActivityInstance(
      * `ActivityRuntime.restoreFrom` enforces this with a hard
      * `dev.kuml.runtime.snapshot.MigrationException` when this field is non-empty; see the
      * full restriction documented on `dev.kuml.runtime.snapshot.ActivityInstanceSnapshot`.
+     * An interrupted region (UML-0090) drops the arrivals of its member joins.
      */
     val joinEdgeTokens: Map<String, Map<String, Int>> = emptyMap(),
     /**
@@ -50,7 +51,7 @@ public data class ActivityInstance(
      * node only when the count reaches the weight. Written exclusively by
      * `dev.kuml.runtime.tokenflow.TokenFlowEngine`; [ActivityRuntime] never touches it, and
      * `ActivityRuntime.restoreFrom` rejects a snapshot that has it. No snapshot migration is needed (same reasoning as
-     * for [joinEdgeTokens]).
+     * for [joinEdgeTokens]). An interrupted region (UML-0090) drops the tokens on edges that start inside it.
      */
     val edgeTokens: Map<String, Int> = emptyMap(),
 )
@@ -97,6 +98,26 @@ public fun ActivityInstance.takeEdgeTokens(
     } else {
         copy(edgeTokens = edgeTokens + (edgeId to current - n))
     }
+}
+
+/**
+ * Removes every token of the nodes [nodeIds], their join arrivals, and the tokens waiting on the edges [edgeIds]
+ * (interruption of a region, UML-0090). Returns the copy and the number of removed node and edge tokens.
+ */
+public fun ActivityInstance.withoutRegionTokens(
+    nodeIds: Set<String>,
+    edgeIds: Set<String>,
+): Pair<ActivityInstance, Int> {
+    val removed =
+        tokenCounts.entries.sumOf { if (it.key in nodeIds) it.value else 0 } +
+            edgeTokens.entries.sumOf { if (it.key in edgeIds) it.value else 0 }
+    val updated =
+        copy(
+            tokenCounts = tokenCounts.filterKeys { it !in nodeIds },
+            joinEdgeTokens = joinEdgeTokens.filterKeys { it !in nodeIds },
+            edgeTokens = edgeTokens.filterKeys { it !in edgeIds },
+        )
+    return updated to removed
 }
 
 /**

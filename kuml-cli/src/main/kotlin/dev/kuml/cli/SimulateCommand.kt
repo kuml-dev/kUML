@@ -31,6 +31,7 @@ import dev.kuml.runtime.StepResult
 import dev.kuml.runtime.StmLimitExceededException
 import dev.kuml.runtime.TimeEvents
 import dev.kuml.runtime.TraceDiff
+import dev.kuml.runtime.TraceEntry
 import dev.kuml.runtime.activity.ActivityDeadlockException
 import dev.kuml.runtime.activity.ActivityGuardEvaluator
 import dev.kuml.runtime.applyTimeEvent
@@ -521,9 +522,9 @@ internal class SimulateCommand : CliktCommand(name = "simulate") {
         // Guard-Exception sind von 'Guard ist false' nicht unterscheidbar"): evaluateEdgeGuard
         // collapses GuardResult.Failed (sandbox timeout OR a genuine exception) to the same
         // boolean as a guard that legitimately evaluated to false — collected here via the
-        // engine's guardResultListener side channel so the CLI can still surface it, without
-        // adding a new TraceEntry variant that would risk `TraceFlavourDetector` reclassifying an
-        // otherwise pure BPMN/ACT trace as MIXED (see the listener's KDoc on TokenFlowEngine).
+        // engine's guardResultListener side channel so the CLI can still surface it without
+        // touching the trace (see the listener's KDoc on TokenFlowEngine). The only engine-specific
+        // trace entry is RegionInterrupted (UML-0090), which is classified as an activity entry.
         val guardFailures = mutableListOf<GuardResult.Failed>()
 
         TokenFlowEngine
@@ -553,6 +554,7 @@ internal class SimulateCommand : CliktCommand(name = "simulate") {
                 val allTrace = start.trace + result.trace
 
                 echo("TokenFlow ${describeOutcome(result.outcome)} after ${result.instance.clock} steps, ${allTrace.size} trace entries")
+                echoRegionInterrupts(allTrace)
 
                 outputTrace?.let {
                     try {
@@ -602,6 +604,27 @@ internal class SimulateCommand : CliktCommand(name = "simulate") {
             }
     }
 
+    private companion object {
+        const val MAX_INTERRUPT_LINES = 20
+        const val MAX_PRINTED_ID_CHARS = 80
+    }
+
+    /** One line per region interruption (UML-0090), at most [MAX_INTERRUPT_LINES]. */
+    private fun echoRegionInterrupts(entries: List<TraceEntry>) {
+        val interrupts = entries.filterIsInstance<TraceEntry.RegionInterrupted>()
+        for (entry in interrupts.take(MAX_INTERRUPT_LINES)) {
+            echo(
+                "Region '${printableId(entry.regionId)}' interrupted by edge '${printableId(entry.edgeId)}' " +
+                    "(${entry.removedTokenCount} tokens removed)",
+            )
+        }
+        val more = interrupts.size - MAX_INTERRUPT_LINES
+        if (more > 0) echo("… and $more more interruptions")
+    }
+
+    /** Model ids for console output: shortened and without control characters. */
+    private fun printableId(id: String): String = id.take(MAX_PRINTED_ID_CHARS).map { if (it.isISOControl()) '?' else it }.joinToString("")
+
     private fun describeOutcome(outcome: TokenFlowOutcome): String =
         when (outcome) {
             TokenFlowOutcome.Terminated -> "terminated"
@@ -622,6 +645,7 @@ internal class SimulateCommand : CliktCommand(name = "simulate") {
         var instance = initial.instance
         var trace = initial.trace
         val variables = mutableMapOf<String, Any?>()
+        echoRegionInterrupts(initial.trace)
 
         while (true) {
             echo("  Tokens: ${instance.tokenCounts}")
@@ -641,12 +665,14 @@ internal class SimulateCommand : CliktCommand(name = "simulate") {
                     instance = stepResult.instance
                     trace = trace + stepResult.trace
                     echo("─ ${describeOutcome(stepResult.outcome)} (+${stepResult.trace.size} trace entries)")
+                    echoRegionInterrupts(stepResult.trace)
                 }
                 line == "run" -> {
                     val runResult = engine.run(initial = instance, context = TokenFlowContext(variables))
                     instance = runResult.instance
                     trace = trace + runResult.trace
                     echo("─ ${describeOutcome(runResult.outcome)}")
+                    echoRegionInterrupts(runResult.trace)
                 }
                 line.startsWith("fire ") -> {
                     val nodeId = line.removePrefix("fire ").trim()
@@ -654,6 +680,7 @@ internal class SimulateCommand : CliktCommand(name = "simulate") {
                     instance = stepResult.instance
                     trace = trace + stepResult.trace
                     echo("─ ${describeOutcome(stepResult.outcome)} (+${stepResult.trace.size} trace entries)")
+                    echoRegionInterrupts(stepResult.trace)
                 }
                 line.startsWith("set ") -> {
                     val assignment = line.removePrefix("set ").trim()

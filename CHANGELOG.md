@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 60: interruptible regions interrupt in the token flow (UML-0090)
+
+- A token that passes an interrupting edge now removes all tokens of the region (node tokens, join arrivals, tokens waiting on weighted edges that start inside it), at the end of the firing that sent it. Children of structured nodes belong to the regions of their ancestors.
+- New trace entry `RegionInterrupted` (region, edge, removed nodes and token count); OTLP event `kuml.activity.region.interrupted`; SMIL animation hides the removed tokens.
+- `kuml simulate` prints `Region '...' interrupted by edge '...' (n tokens removed)`.
+- New warnings `INVALID_INTERRUPTING_EDGE`, `UNKNOWN_INTERRUPTING_EDGE` and `DUPLICATE_REGION_ID`.
+- Upgrade note: no migration needed (snapshots and model JSON are unchanged). Older versions cannot read traces that contain `RegionInterrupted`. Traces without an interruption are unchanged.
+- Limits: the classic activity engine (`ActivityRuntime`, SysML 2 ACT, activity trace replay) knows no regions; BPMN has no counterpart for them.
+
 ### UML conformance wave 59: partitions become BPMN lanes, structured nodes become sub-processes (UML-0092)
 
 - UML activity to BPMN: activity partitions become lanes of the pool (first partition of a node wins; a process with lanes gets a collaboration and a collaboration diagram). Structured nodes become sub-processes; flows across their boundary are attached to the sub-process. Interruptible regions are only noted. What is lost is listed as `// UML-0092:` comments and in the process metadata `uml.conversionNotes`.

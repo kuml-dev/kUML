@@ -13,6 +13,7 @@ import dev.kuml.runtime.activity.totalTokens
 import dev.kuml.runtime.activity.withEdgeToken
 import dev.kuml.runtime.activity.withJoinArrival
 import dev.kuml.runtime.activity.withTokenAt
+import dev.kuml.runtime.activity.withoutRegionTokens
 import dev.kuml.runtime.activity.withoutTokenAt
 import dev.kuml.runtime.sandbox.SandboxPolicy
 import dev.kuml.runtime.sandbox.TimeLimitedGuardEvaluator
@@ -112,6 +113,30 @@ public class SandboxedTokenFlowEngine internal constructor(
  * [TokenFlowLimits.maxTokens]. A weight that is never reached ends in [TokenFlowOutcome.Blocked], never in
  * [TokenFlowOutcome.Terminated]; an OR-join waits while a token waits on an edge upstream of it.
  *
+ * ## Interruptible regions (UML-0090)
+ *
+ * UML 2.5.1 §15.6, for the [TokenFlowSpec.regions]:
+ *
+ * 1. An interruption starts when a token actually passes an interrupting edge, i.e. arrives at its target. With
+ *    `weight > 1` this happens at the release; a token that only waits on the edge interrupts nothing.
+ * 2. It takes effect at the end of the firing of the node whose output passed the edge: first all outgoing edges of the
+ *    firing are served, then the region is cleared. The result does not depend on the order of the edges. Nodes of the
+ *    region that come later in the same step no longer fire.
+ * 3. Removed are the tokens at all member nodes, the arrivals at member joins, and the tokens waiting on edges whose
+ *    source is a member (the offer is still at its source). Edges from outside into the region keep their tokens.
+ * 4. A region is interrupted at most once per firing; several regions in declaration order, each naming the first
+ *    interrupting edge that was passed. An edge listed by several regions interrupts all of them.
+ * 5. Nesting comes from the member lists only: interrupting an outer region also clears the inner members (the DSL lists
+ *    a node in all enclosing regions), interrupting an inner one leaves purely outer members.
+ * 6. Children of structured nodes belong to the regions of their ancestors, see `UmlActivityTokenFlowAdapter`.
+ * 7. Without regions, or without a valid interrupting edge, execution is unchanged.
+ * 8. An interruption only removes tokens. The limits are unchanged, and an empty marking ends the activity as usual.
+ * 9. A firing that terminates the activity applies no interruption.
+ * 10. An interrupting edge that is unknown, does not start inside its region or ends inside it is ignored and reported
+ *     as a WARNING by [TokenFlowSpec.validate].
+ *
+ * Each interruption writes one [TraceEntry.RegionInterrupted], also when no token had to be removed.
+ *
  * ## Global postcondition
  *
  * If the marking (node tokens and waiting edge tokens) becomes empty after a step without a TERMINATE_FINAL having
@@ -141,14 +166,14 @@ public class SandboxedTokenFlowEngine internal constructor(
  *
  * ## Trace-format parity
  *
- * Emits exactly the [TraceEntry] variants [dev.kuml.runtime.activity.ActivityRuntime]
+ * Emits the [TraceEntry] variants [dev.kuml.runtime.activity.ActivityRuntime]
  * already emits (`TokenPlaced`, `TokenConsumed`, `ActivityActionInvoked`,
  * `DecisionTaken`, `ForkSplit`, `JoinReached`, `FlowFinalConsumed`,
- * `ActivityTerminated`) — no new `TraceEntry` subtypes. This keeps
- * `dev.kuml.io.svg.bpmn.smil.BpmnTokenTimelineBuilder` and
- * `dev.kuml.runtime.TraceFlavourDetector` working against this engine's
- * output without any change, and is exercised by the adapter/engine parity
- * tests against `ActivityRuntime`. `seqNo` is set equal to the (not strictly
+ * `ActivityTerminated`) and exactly one further subtype, `RegionInterrupted`, which
+ * only a spec with regions can produce. BPMN and SysML 2 ACT specs have no
+ * regions, so their traces keep the parity with `ActivityRuntime`, which the
+ * adapter/engine parity tests exercise. `TraceFlavourDetector` classifies the
+ * new entry as an activity entry, never as mixed. `seqNo` is set equal to the (not strictly
  * monotone per-entry) logical `clock`, matching the legacy engine's
  * `TraceDiff`-index-based comparison contract — this is a known
  * inconsistency inherited intentionally for parity (see ADR-0015 SF-1), not
@@ -165,9 +190,8 @@ public class TokenFlowEngine internal constructor(
      * Guard-Exception sind von 'Guard ist false' nicht unterscheidbar"): invoked with the raw
      * [GuardResult] every time an edge guard is evaluated during a diverge, *before* it is
      * collapsed to the boolean [evaluateEdgeGuard] returns to the firing logic. Deliberately kept
-     * out of [TraceEntry] / the trace format — [TokenFlowStep.trace] must stay restricted to the
-     * exact variants [dev.kuml.runtime.activity.ActivityRuntime] emits (see "Trace-format parity"
-     * above); adding a new variant would risk `TraceFlavourDetector` reclassifying an otherwise
+     * out of [TraceEntry] / the trace format — guard failures must not add entries to
+     * [TokenFlowStep.trace] (see "Trace-format parity" above); a variant for them would risk `TraceFlavourDetector` reclassifying an otherwise
      * pure BPMN/ACT trace as `MIXED` the moment a guard ever times out, breaking `trace replay`
      * and `--expected` goldfile comparisons. This side channel lets a caller (e.g.
      * `SimulateCommand`) surface a [GuardResult.Failed] as a warning and map a sandbox timeout to
@@ -502,6 +526,8 @@ public class TokenFlowEngine internal constructor(
         val trace = mutableListOf<TraceEntry>()
         var inst = instance
         val clock = inst.clock
+        // Interrupting edges passed during this firing (UML-0090); applied after all outputs have been served.
+        val interrupts = mutableListOf<TokenFlowEdge>()
 
         when (node.kind) {
             TokenNodeKind.INITIAL, TokenNodeKind.ACTION, TokenNodeKind.OBJECT_NODE -> {
@@ -518,7 +544,7 @@ public class TokenFlowEngine internal constructor(
                         )
                 }
                 for (edge in spec.outgoing[node.id].orEmpty()) {
-                    inst = placeToken(instance = inst, edge = edge, trace = trace)
+                    inst = placeToken(instance = inst, edge = edge, trace = trace, interrupts = interrupts)
                 }
             }
 
@@ -557,20 +583,20 @@ public class TokenFlowEngine internal constructor(
                     g.converging && g.diverging -> {
                         inst = consumeConvergence(instance = inst, node = node, g = g, trace = trace)
                         inst =
-                            diverge(instance = inst, node = node, g = g, context = context, trace = trace)
+                            diverge(instance = inst, node = node, g = g, context = context, trace = trace, interrupts = interrupts)
                                 ?: return FireResult.Failed(strictCoverageMessage(node.id))
                     }
                     g.diverging -> {
                         inst = inst.withoutTokenAt(node.id)
                         trace += mkTokenConsumed(nodeId = node.id, clock = clock)
                         inst =
-                            diverge(instance = inst, node = node, g = g, context = context, trace = trace)
+                            diverge(instance = inst, node = node, g = g, context = context, trace = trace, interrupts = interrupts)
                                 ?: return FireResult.Failed(strictCoverageMessage(node.id))
                     }
                     g.converging -> {
                         inst = consumeConvergence(instance = inst, node = node, g = g, trace = trace)
                         for (edge in spec.outgoing[node.id].orEmpty()) {
-                            inst = placeToken(instance = inst, edge = edge, trace = trace)
+                            inst = placeToken(instance = inst, edge = edge, trace = trace, interrupts = interrupts)
                         }
                     }
                     else -> {
@@ -582,11 +608,15 @@ public class TokenFlowEngine internal constructor(
                         inst = inst.withoutTokenAt(node.id)
                         trace += mkTokenConsumed(nodeId = node.id, clock = clock)
                         for (edge in spec.outgoing[node.id].orEmpty()) {
-                            inst = placeToken(instance = inst, edge = edge, trace = trace)
+                            inst = placeToken(instance = inst, edge = edge, trace = trace, interrupts = interrupts)
                         }
                     }
                 }
             }
+        }
+
+        if (interrupts.isNotEmpty() && !inst.isTerminated) {
+            inst = applyInterrupts(instance = inst, passed = interrupts, trace = trace)
         }
 
         return FireResult.Fired(instance = inst, trace = trace)
@@ -656,6 +686,7 @@ public class TokenFlowEngine internal constructor(
         g: GatewaySpec,
         context: TokenFlowContext,
         trace: MutableList<TraceEntry>,
+        interrupts: MutableList<TokenFlowEdge>,
     ): ActivityInstance? {
         val clock = instance.clock
         val outs = spec.outgoing[node.id].orEmpty()
@@ -671,7 +702,7 @@ public class TokenFlowEngine internal constructor(
                         targetNodeIds = outs.map { it.targetNodeId },
                         clock = clock,
                     )
-                for (edge in outs) updated = placeToken(instance = updated, edge = edge, trace = trace)
+                for (edge in outs) updated = placeToken(instance = updated, edge = edge, trace = trace, interrupts = interrupts)
                 updated
             }
             GatewayFamily.EXCLUSIVE -> {
@@ -689,7 +720,7 @@ public class TokenFlowEngine internal constructor(
                                 guard = chosen.guard,
                                 clock = clock,
                             )
-                        placeToken(instance = instance, edge = chosen, trace = trace)
+                        placeToken(instance = instance, edge = chosen, trace = trace, interrupts = interrupts)
                     }
                     options.strictGuardCoverage -> null
                     else -> instance
@@ -724,7 +755,9 @@ public class TokenFlowEngine internal constructor(
                                 )
                         }
                         var updated = instance
-                        for (edge in chosenEdges) updated = placeToken(instance = updated, edge = edge, trace = trace)
+                        for (edge in chosenEdges) {
+                            updated = placeToken(instance = updated, edge = edge, trace = trace, interrupts = interrupts)
+                        }
                         updated
                     }
                     options.strictGuardCoverage -> null
@@ -775,12 +808,13 @@ public class TokenFlowEngine internal constructor(
         instance: ActivityInstance,
         edge: TokenFlowEdge,
         trace: MutableList<TraceEntry>,
+        interrupts: MutableList<TokenFlowEdge>,
     ): ActivityInstance {
-        if (edge.weight == 1) return deliverToken(instance = instance, edge = edge, trace = trace)
+        if (edge.weight == 1) return deliverToken(instance = instance, edge = edge, trace = trace, interrupts = interrupts)
         var updated = instance.withEdgeToken(edge.id)
         if (updated.edgeTokens.getValue(edge.id) < edge.weight) return updated
         updated = updated.takeEdgeTokens(edgeId = edge.id, n = edge.weight)
-        repeat(edge.weight) { updated = deliverToken(instance = updated, edge = edge, trace = trace) }
+        repeat(edge.weight) { updated = deliverToken(instance = updated, edge = edge, trace = trace, interrupts = interrupts) }
         return updated
     }
 
@@ -788,6 +822,7 @@ public class TokenFlowEngine internal constructor(
         instance: ActivityInstance,
         edge: TokenFlowEdge,
         trace: MutableList<TraceEntry>,
+        interrupts: MutableList<TokenFlowEdge>,
     ): ActivityInstance {
         val targetId = edge.targetNodeId
         val targetNode = spec.nodes[targetId]
@@ -795,6 +830,43 @@ public class TokenFlowEngine internal constructor(
         trace += mkTokenPlaced(nodeId = targetId, clock = instance.clock)
         if (targetNode?.kind == TokenNodeKind.GATEWAY && targetNode.gateway?.converging == true) {
             updated = updated.withJoinArrival(joinId = targetId, edgeId = edge.id)
+        }
+        if (spec.interruptsByEdge.containsKey(edge.id)) interrupts += edge
+        return updated
+    }
+
+    /** Clears every region that one of the [passed] edges interrupts, see "Interruptible regions" above. */
+    private fun applyInterrupts(
+        instance: ActivityInstance,
+        passed: List<TokenFlowEdge>,
+        trace: MutableList<TraceEntry>,
+    ): ActivityInstance {
+        val triggers = HashMap<String, String>()
+        for (edge in passed) {
+            for (region in spec.interruptsByEdge[edge.id].orEmpty()) triggers.putIfAbsent(region.id, edge.id)
+        }
+        val clock = instance.clock
+        var updated = instance
+        for (region in spec.distinctRegions) {
+            val edgeId = triggers[region.id] ?: continue
+            val members = spec.regionMembers.getValue(region.id)
+            val removedNodeIds =
+                updated.tokenCounts.keys
+                    .filter { it in members }
+                    .sorted()
+            val waiting = updated.edgeTokens.keys.filterTo(HashSet()) { spec.edgeById[it]?.sourceNodeId in members }
+            val (cleared, removedTokenCount) = updated.withoutRegionTokens(nodeIds = members, edgeIds = waiting)
+            updated = cleared
+            trace +=
+                TraceEntry.RegionInterrupted(
+                    seqNo = clock,
+                    timestamp = "",
+                    regionId = region.id,
+                    edgeId = edgeId,
+                    removedNodeIds = removedNodeIds,
+                    removedTokenCount = removedTokenCount,
+                    clock = clock,
+                )
         }
         return updated
     }

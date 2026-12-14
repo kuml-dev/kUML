@@ -103,6 +103,7 @@ internal fun TraceEntry.withoutTimestamp(): TraceEntry =
         is TraceEntry.ActivityActionInvoked -> copy(timestamp = "")
         is TraceEntry.FlowFinalConsumed -> copy(timestamp = "")
         is TraceEntry.ActivityTerminated -> copy(timestamp = "")
+        is TraceEntry.RegionInterrupted -> copy(timestamp = "")
         // Interaction trace entries (V3.2)
         is TraceEntry.MessageSent -> copy(timestamp = "")
         is TraceEntry.MessageReceived -> copy(timestamp = "")
@@ -143,6 +144,7 @@ internal fun TraceEntry.shortDescr(): String =
         is TraceEntry.ActivityActionInvoked -> "ActivityActionInvoked($nodeId, body='$body')"
         is TraceEntry.FlowFinalConsumed -> "FlowFinalConsumed($nodeId)"
         is TraceEntry.ActivityTerminated -> "ActivityTerminated(clock=$clock)"
+        is TraceEntry.RegionInterrupted -> "RegionInterrupted($regionId, edge=$edgeId, removed=$removedTokenCount)"
         // Interaction trace entries (V3.2)
         is TraceEntry.MessageSent -> "MessageSent(msg=$messageId, from=$fromLifelineId, to=$toLifelineId)"
         is TraceEntry.MessageReceived -> "MessageReceived(msg=$messageId)"

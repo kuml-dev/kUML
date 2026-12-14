@@ -45,6 +45,11 @@ The new engine emits exactly the `TraceEntry` variants `ActivityRuntime` already
 so `BpmnTokenTimelineBuilder` (SMIL animation) and `TraceFlavourDetector` work against
 BPMN-produced traces without any change.
 
+**Amendment (UML-0090, interruptible regions).** The engine emits one further subtype,
+`RegionInterrupted`, when a token passes an interrupting edge of an interruptible activity
+region. Only specs with regions can produce it (BPMN and SysML 2 ACT specs have none), so the
+parity above holds for them; `TraceFlavourDetector` counts it as an activity entry.
+
 ## Referenced sub-decisions
 
 ### SF-1 — `seqNo` equals `clock`, not a strictly-monotone index
