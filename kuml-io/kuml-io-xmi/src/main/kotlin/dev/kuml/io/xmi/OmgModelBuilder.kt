@@ -189,7 +189,12 @@ internal class OmgModelBuilder(
                     ->
                     multiplicity(owner = owner, multiplicity = multiplicity, label = label)
                 },
+                signalNode = { name, label -> machineBuilder.signal(name = name, label = label) },
+                signalEventNode = { name, label -> machineBuilder.signalEvent(text = name, label = label) },
+                timeEventNode = { id, text, label -> machineBuilder.textTimeEvent(id = id, text = text, label = label) },
             )
+        // Wave 79: signals and events created by the activity export go after those of the state machines.
+        val machineEventCount = machineBuilder.events.size
         if (activities.isEmpty()) {
             activityNodes.forEach { _ -> warnings.leftOut("UmlActivityNode") }
             activityEdges.forEach { _ -> warnings.leftOut("UmlActivityEdge") }
@@ -201,6 +206,7 @@ internal class OmgModelBuilder(
                 grouped = ActivityFrames.mode(elements) == ActivityFrames.Mode.GROUPED,
             )
         }
+        machineBuilder.events.drop(machineEventCount).forEach(model::add)
         val interactionBuilder =
             OmgInteractionBuilder(
                 warnings = warnings,

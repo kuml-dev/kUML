@@ -100,6 +100,10 @@ public class UmlToEmfConverter {
 
     private val parentOfInstance = HashMap<String, String>()
     private val instanceIndex = LinkedHashMap<String, InstanceSpecification>()
+
+    /** Wave 79: signals and signal events of the event actions, one per signal name and conversion. */
+    private val signalsByName = HashMap<String, org.eclipse.uml2.uml.Signal>()
+    private val signalEventsByName = HashMap<String, org.eclipse.uml2.uml.SignalEvent>()
     private var deferredDependencies: List<UmlDependency> = emptyList()
 
     private fun warn(message: String) {
@@ -117,6 +121,8 @@ public class UmlToEmfConverter {
         roleProperties.clear()
         instanceIndex.clear()
         parentOfInstance.clear()
+        signalsByName.clear()
+        signalEventsByName.clear()
         templateTypes = emptyMap()
         val emfModel =
             factory.createModel().also { m ->
@@ -1303,6 +1309,10 @@ public class UmlToEmfConverter {
                         else -> UMLPackage.Literals.OPAQUE_ACTION
                     }
                 dev.kuml.uml.UmlActivityNodeKind.CALL_BEHAVIOR -> UMLPackage.Literals.CALL_BEHAVIOR_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.SEND_SIGNAL -> UMLPackage.Literals.SEND_SIGNAL_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.ACCEPT_EVENT,
+                dev.kuml.uml.UmlActivityNodeKind.ACCEPT_TIME_EVENT,
+                -> UMLPackage.Literals.ACCEPT_EVENT_ACTION
                 dev.kuml.uml.UmlActivityNodeKind.INITIAL -> UMLPackage.Literals.INITIAL_NODE
                 dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_FINAL -> UMLPackage.Literals.ACTIVITY_FINAL_NODE
                 dev.kuml.uml.UmlActivityNodeKind.FLOW_FINAL -> UMLPackage.Literals.FLOW_FINAL_NODE
@@ -1323,6 +1333,9 @@ public class UmlToEmfConverter {
             } else {
                 pendingCalls += emfNode to calledId
             }
+        }
+        if (emfNode is org.eclipse.uml2.uml.SendSignalAction || emfNode is org.eclipse.uml2.uml.AcceptEventAction) {
+            convertEventAction(node = node, emfAction = emfNode as org.eclipse.uml2.uml.Action, emfModel = emfModel)
         }
         if (emfNode is org.eclipse.uml2.uml.ExpansionRegion) {
             convertExpansionNodes(
@@ -1348,6 +1361,62 @@ public class UmlToEmfConverter {
             } else {
                 warn("Pins of activity node '${node.id.take(MAX_WARN_ID)}' were left out: only an action has pins")
             }
+        }
+    }
+
+    /**
+     * Wave 79: the signal of a send signal action (plus its required `target` input pin) or the trigger of an accept event
+     * action. Signals and signal events are packaged in the model, one per signal name; a time event gets a time
+     * expression with the text as a literal string. A missing signal or time expression is left out with a warning.
+     */
+    private fun convertEventAction(
+        node: dev.kuml.uml.UmlActivityNode,
+        emfAction: org.eclipse.uml2.uml.Action,
+        emfModel: EmfModel,
+    ) {
+        val max = dev.kuml.uml.UmlActivityNode.MAX_EVENT_TEXT_CHARS
+        val time = node.kind == dev.kuml.uml.UmlActivityNodeKind.ACCEPT_TIME_EVENT
+        val text = (if (time) node.timeExpression else node.signalName)?.trim()?.takeIf { it.isNotEmpty() }?.take(max)
+
+        fun signal(name: String): org.eclipse.uml2.uml.Signal =
+            signalsByName.getOrPut(name) {
+                emfModel.createPackagedElement(name, UMLPackage.Literals.SIGNAL) as org.eclipse.uml2.uml.Signal
+            }
+        when (emfAction) {
+            is org.eclipse.uml2.uml.SendSignalAction -> {
+                if (text == null) {
+                    warn("Send signal action '${node.id.take(MAX_WARN_ID)}' names no signal; signal left out")
+                } else {
+                    emfAction.signal = signal(text)
+                }
+                emfAction.createTarget("target", null)
+            }
+            is org.eclipse.uml2.uml.AcceptEventAction -> {
+                if (text == null) {
+                    warn("Accept event action '${node.id.take(MAX_WARN_ID)}' has no signal or time expression; trigger left out")
+                    return
+                }
+                val event: org.eclipse.uml2.uml.Event =
+                    if (time) {
+                        val timeEvent =
+                            emfModel.createPackagedElement(null, UMLPackage.Literals.TIME_EVENT) as org.eclipse.uml2.uml.TimeEvent
+                        timeEvent.setIsRelative(text.startsWith("after ", ignoreCase = true))
+                        val expression = timeEvent.createWhen(null, null)
+                        val literal =
+                            expression.createExpr(null, null, UMLPackage.Literals.LITERAL_STRING) as org.eclipse.uml2.uml.LiteralString
+                        literal.value = text
+                        timeEvent
+                    } else {
+                        signalEventsByName.getOrPut(text) {
+                            val signalEvent =
+                                emfModel.createPackagedElement(text, UMLPackage.Literals.SIGNAL_EVENT) as org.eclipse.uml2.uml.SignalEvent
+                            signalEvent.signal = signal(text)
+                            signalEvent
+                        }
+                    }
+                emfAction.createTrigger(null).event = event
+            }
+            else -> Unit
         }
     }
 

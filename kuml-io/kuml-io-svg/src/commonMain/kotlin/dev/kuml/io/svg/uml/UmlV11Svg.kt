@@ -6,6 +6,7 @@ import dev.kuml.io.svg.pins.UmlPinLayout
 import dev.kuml.io.svg.xmlEscapeAttr
 import dev.kuml.layout.NodeLayout
 import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
+import dev.kuml.layout.bridge.uml.UmlEventActionGeometry
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
@@ -274,7 +275,95 @@ internal fun renderUmlActivityNode(
                 tag(name = "rect", attrs = mapOf("width" to fmt(w), "height" to fmt(h), "class" to "kuml-class"))
                 activityTitle(title = element.name, partitionLine = partitionLine, w = w, h = h)
             }
+            UmlActivityNodeKind.SEND_SIGNAL, UmlActivityNodeKind.ACCEPT_EVENT ->
+                signalShape(element = element, displayName = element.displayName(activitiesById), w = w, h = h)
+            UmlActivityNodeKind.ACCEPT_TIME_EVENT -> timeEventShape(element = element, w = w)
         }
+    }
+}
+
+/**
+ * Wave 79: a send signal action (convex pentagon, tip on the right) or an accept event action (rectangle with a notch
+ * on the left), UML 2.5.1 figure 16.35. The label is the display name; a signal that differs from the node's own name
+ * follows as a second line. The geometry is shared with layout and Kuiver ([UmlEventActionGeometry]).
+ */
+private fun SvgBuilder.signalShape(
+    element: UmlActivityNode,
+    displayName: String,
+    w: Float,
+    h: Float,
+) {
+    val send = UmlEventActionGeometry.isSend(element.kind)
+    val points = UmlEventActionGeometry.signalOutline(w = w, h = h, send = send).joinToString(" ") { "${fmt(it.x)},${fmt(it.y)}" }
+    tag(
+        name = "polygon",
+        attrs =
+            mapOf(
+                "points" to points,
+                "class" to "kuml-action",
+                "data-kuml-action" to if (send) "send-signal" else "accept-event",
+            ),
+    )
+    val lines = UmlEventActionGeometry.signalLines(node = element, displayName = displayName)
+    val textX = UmlEventActionGeometry.signalTextCentre(w = w, send = send)
+    val firstBaseline = h / 2f - lines.size * UmlEventActionGeometry.SIGNAL_LINE / 2f + 12f
+    val nameLineCount = UmlEventActionGeometry.nameLineCount(displayName)
+    lines.forEachIndexed { i, line ->
+        // The name lines in title style, the signal lines after them in body style.
+        val signalLine = i >= nameLineCount
+        tag(
+            name = "text",
+            attrs =
+                mapOf(
+                    "class" to if (signalLine) "kuml-body" else "kuml-title",
+                    "x" to fmt(textX),
+                    "y" to fmt(firstBaseline + i * UmlEventActionGeometry.SIGNAL_LINE),
+                    "text-anchor" to "middle",
+                ),
+        ) { text(line) }
+    }
+}
+
+/**
+ * Wave 79: an accept time event action, an hourglass of two triangles centred at the top of the node, the name (if
+ * any) and the time expression as 11 px label lines below it.
+ */
+private fun SvgBuilder.timeEventShape(
+    element: UmlActivityNode,
+    w: Float,
+) {
+    val (upper, lower) = UmlEventActionGeometry.hourglass(w)
+    tag(
+        name = "polygon",
+        attrs =
+            mapOf(
+                "points" to upper.joinToString(" ") { "${fmt(it.x)},${fmt(it.y)}" },
+                "class" to "kuml-class",
+                "data-part" to "hourglass-top",
+                "data-kuml-action" to "accept-time-event",
+            ),
+    )
+    tag(
+        name = "polygon",
+        attrs =
+            mapOf(
+                "points" to lower.joinToString(" ") { "${fmt(it.x)},${fmt(it.y)}" },
+                "class" to "kuml-class",
+                "data-part" to "hourglass-bottom",
+            ),
+    )
+    UmlEventActionGeometry.timeLines(element).forEachIndexed { i, line ->
+        tag(
+            name = "text",
+            attrs =
+                mapOf(
+                    "class" to "kuml-body",
+                    "x" to fmt(w / 2f),
+                    "y" to fmt(UmlEventActionGeometry.timeBaseline(i)),
+                    "text-anchor" to "middle",
+                    "font-size" to fmt(UmlEventActionGeometry.TIME_FONT),
+                ),
+        ) { text(line) }
     }
 }
 

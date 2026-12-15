@@ -952,6 +952,18 @@ public class EmfToUmlConverter {
                     }
                 }
             }
+            // Wave 79: the signal of a send signal action, the signal or time expression of the first trigger of an
+            // accept event action. Without one (or with another event kind) the node stays a plain action.
+            val eventText = eventActionText(node)
+            if ((
+                    kind == UmlActivityNodeKind.SEND_SIGNAL ||
+                        kind == UmlActivityNodeKind.ACCEPT_EVENT ||
+                        kind == UmlActivityNodeKind.ACCEPT_TIME_EVENT
+                ) &&
+                eventText == null
+            ) {
+                kind = UmlActivityNodeKind.ACTION
+            }
             val id = freshId(explicitXmiId(node) ?: "$activityId.node.${node.name ?: kind.name.lowercase()}")
             nodeIdByEmf[node] = id
             // UML-0089: an opaque action keeps its pins in inputValue/outputValue, a call behavior action in argument/result
@@ -969,6 +981,8 @@ public class EmfToUmlConverter {
                     kind = kind,
                     pins = pins,
                     calledActivityId = calledActivityId,
+                    signalName = eventText.takeIf { kind == UmlActivityNodeKind.SEND_SIGNAL || kind == UmlActivityNodeKind.ACCEPT_EVENT },
+                    timeExpression = eventText.takeIf { kind == UmlActivityNodeKind.ACCEPT_TIME_EVENT },
                     isStructured = isStructured,
                     parentNodeId = parentNodeId,
                 )
@@ -1373,6 +1387,15 @@ public class EmfToUmlConverter {
                 if (isImportedStructure(node)) UmlActivityNodeKind.ACTION else null
             // Before `Action`: a call behavior action is an action too (UML-0083).
             is org.eclipse.uml2.uml.CallBehaviorAction -> UmlActivityNodeKind.CALL_BEHAVIOR
+            // Wave 79: send signal and accept event actions; an accept call action stays a plain action.
+            is org.eclipse.uml2.uml.SendSignalAction -> UmlActivityNodeKind.SEND_SIGNAL
+            is org.eclipse.uml2.uml.AcceptCallAction -> UmlActivityNodeKind.ACTION
+            is org.eclipse.uml2.uml.AcceptEventAction ->
+                if (node.triggers.firstOrNull()?.event is org.eclipse.uml2.uml.TimeEvent) {
+                    UmlActivityNodeKind.ACCEPT_TIME_EVENT
+                } else {
+                    UmlActivityNodeKind.ACCEPT_EVENT
+                }
             is org.eclipse.uml2.uml.Action -> UmlActivityNodeKind.ACTION
             is org.eclipse.uml2.uml.InitialNode -> UmlActivityNodeKind.INITIAL
             is org.eclipse.uml2.uml.ActivityFinalNode -> UmlActivityNodeKind.ACTIVITY_FINAL
@@ -1384,6 +1407,32 @@ public class EmfToUmlConverter {
             is org.eclipse.uml2.uml.CentralBufferNode, is org.eclipse.uml2.uml.DataStoreNode -> UmlActivityNodeKind.OBJECT
             else -> null
         }
+
+    /**
+     * Wave 79: the signal name of a send signal action, or the signal name or time expression text of the first trigger
+     * of an accept event action, capped at [UmlActivityNode.MAX_EVENT_TEXT_CHARS]; `null` when there is none.
+     */
+    private fun eventActionText(node: org.eclipse.uml2.uml.ActivityNode): String? {
+        val text =
+            when (node) {
+                is org.eclipse.uml2.uml.SendSignalAction -> node.signal?.takeIf { !it.eIsProxy() }?.name
+                is org.eclipse.uml2.uml.AcceptCallAction -> null
+                is org.eclipse.uml2.uml.AcceptEventAction ->
+                    when (
+                        val event =
+                            node.triggers
+                                .firstOrNull()
+                                ?.event
+                                ?.takeIf { !it.eIsProxy() }
+                    ) {
+                        is org.eclipse.uml2.uml.SignalEvent -> event.signal?.takeIf { !it.eIsProxy() }?.name ?: event.name
+                        is org.eclipse.uml2.uml.TimeEvent -> event.`when`?.expr?.stringValue()
+                        else -> null
+                    }
+                else -> null
+            }
+        return text?.trim()?.takeIf { it.isNotEmpty() }?.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS)
+    }
 
     private fun isImportedStructure(node: org.eclipse.uml2.uml.ActivityNode): Boolean =
         node.eClass() == org.eclipse.uml2.uml.UMLPackage.Literals.STRUCTURED_ACTIVITY_NODE ||

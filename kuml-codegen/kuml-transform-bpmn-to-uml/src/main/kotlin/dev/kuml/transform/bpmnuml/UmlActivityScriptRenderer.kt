@@ -238,11 +238,33 @@ internal object UmlActivityScriptRenderer {
                 // UML-0089: pins as a block after the call; without pins the line is unchanged.
                 if (node.pins.isEmpty()) header else pinBlock(header = header, node = node, indent = indent)
             }
+            // Wave 79: event actions; an empty name is left out, as for callBehavior.
+            UmlActivityNodeKind.SEND_SIGNAL ->
+                eventCall(function = "sendSignal", node = node, argument = "signal", value = node.signalName)
+            UmlActivityNodeKind.ACCEPT_EVENT ->
+                eventCall(function = "acceptEvent", node = node, argument = "signal", value = node.signalName)
+            UmlActivityNodeKind.ACCEPT_TIME_EVENT ->
+                eventCall(function = "acceptTimeEvent", node = node, argument = "time", value = node.timeExpression)
             // Without frames (UML-0076) a parameter node becomes an object node.
             UmlActivityNodeKind.OBJECT,
             UmlActivityNodeKind.ACTIVITY_PARAMETER,
             -> """objectNode(name = "${escapeString(node.name)}")"""
         }
+
+    /** `function(name = "…", argument = "…")`, without the name when it is blank (wave 79). */
+    private fun eventCall(
+        function: String,
+        node: UmlActivityNode,
+        argument: String,
+        value: String?,
+    ): String {
+        val v = escapeString(value.orEmpty())
+        return if (node.name.isBlank()) {
+            """$function($argument = "$v")"""
+        } else {
+            """$function(name = "${escapeString(node.name)}", $argument = "$v")"""
+        }
+    }
 
     private fun renderLegacy(model: UmlActivityModel): String {
         val sb = StringBuilder()

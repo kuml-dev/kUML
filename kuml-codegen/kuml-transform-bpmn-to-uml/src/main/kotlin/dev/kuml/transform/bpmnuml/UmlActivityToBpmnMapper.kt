@@ -407,6 +407,24 @@ internal object UmlActivityToBpmnMapper {
                     umlIdToBpmnId[node.id] = bpmnId
                 }
 
+                // Wave 79: event actions become intermediate signal or timer events; the name falls back to the signal or
+                // the time expression (BPMN events here carry no signal reference or timer definition).
+                UmlActivityNodeKind.SEND_SIGNAL, UmlActivityNodeKind.ACCEPT_EVENT, UmlActivityNodeKind.ACCEPT_TIME_EVENT -> {
+                    val bpmnId = nextId("event")
+                    val fallback = if (node.kind == UmlActivityNodeKind.ACCEPT_TIME_EVENT) node.timeExpression else node.signalName
+                    flowNodes +=
+                        BpmnEvent(
+                            id = bpmnId,
+                            name = node.name.takeIf { it.isNotBlank() } ?: fallback?.takeIf { it.isNotBlank() },
+                            position = EventPosition.INTERMEDIATE,
+                            behaviour =
+                                if (node.kind == UmlActivityNodeKind.SEND_SIGNAL) EventBehaviour.THROWING else EventBehaviour.CATCHING,
+                            definition =
+                                if (node.kind == UmlActivityNodeKind.ACCEPT_TIME_EVENT) EventDefinition.TIMER else EventDefinition.SIGNAL,
+                        )
+                    umlIdToBpmnId[node.id] = bpmnId
+                }
+
                 UmlActivityNodeKind.INITIAL -> {
                     val bpmnId = nextId("start")
                     flowNodes +=

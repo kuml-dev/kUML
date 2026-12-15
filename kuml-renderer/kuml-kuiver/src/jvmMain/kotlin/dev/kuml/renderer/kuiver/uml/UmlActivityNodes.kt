@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
+import dev.kuml.layout.bridge.uml.UmlEventActionGeometry
 import dev.kuml.renderer.kuiver.KuiverActivityNodes
 import dev.kuml.renderer.kuiver.KuiverActivityNodes.Shape
 import dev.kuml.renderer.theme.KumlTheme
@@ -74,6 +75,8 @@ internal fun UmlActivityNodeContent(
             ) {
                 TitleBlock(title = element.name, partitionLine = partitionLine, theme = theme)
             }
+        Shape.SEND_SIGNAL, Shape.ACCEPT_EVENT, Shape.ACCEPT_TIME_EVENT ->
+            EventActionNode(element = element, displayName = displayName, shape = shape, theme = theme, modifier = base)
         null -> Box(modifier = base)
         else -> Canvas(modifier = base) { drawSymbol(shape = shape, theme = theme) }
     }
@@ -175,7 +178,7 @@ private fun DrawScope.drawSymbol(
                 drawRect(color = fill, topLeft = Offset(0f, (h - t) / 2f), size = Size(w, t))
             }
         }
-        Shape.ACTION, Shape.CALL_BEHAVIOR, Shape.OBJECT -> Unit
+        Shape.ACTION, Shape.CALL_BEHAVIOR, Shape.OBJECT, Shape.SEND_SIGNAL, Shape.ACCEPT_EVENT, Shape.ACCEPT_TIME_EVENT -> Unit
     }
 }
 
@@ -307,4 +310,91 @@ private fun PinText(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
+}
+
+/**
+ * Wave 79: a send signal action (convex pentagon), an accept event action (notch on the left) or an accept time event
+ * action (hourglass with the label below), with the geometry the SVG renderer uses ([UmlEventActionGeometry]).
+ */
+@Composable
+private fun EventActionNode(
+    element: UmlActivityNode,
+    displayName: String,
+    shape: Shape,
+    theme: KumlTheme,
+    modifier: Modifier,
+) {
+    BoxWithConstraints(modifier = modifier) {
+        val w = maxWidth.value
+        val h = maxHeight.value
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val scale = if (w > 0f) size.width / w else 1f
+            val stroke = theme.borders.regular.toPx()
+
+            fun outline(points: List<dev.kuml.layout.Point>) {
+                if (points.isEmpty()) return
+                val path =
+                    Path().apply {
+                        moveTo(points.first().x * scale, points.first().y * scale)
+                        for (p in points.drop(1)) lineTo(p.x * scale, p.y * scale)
+                        close()
+                    }
+                drawPath(path = path, color = theme.colors.background)
+                drawPath(path = path, color = theme.colors.border, style = Stroke(width = stroke))
+            }
+            if (!w.isFinite() || !h.isFinite() || w <= 0f || h <= 0f) return@Canvas
+            if (shape == Shape.ACCEPT_TIME_EVENT) {
+                val (upper, lower) = UmlEventActionGeometry.hourglass(w)
+                outline(upper)
+                outline(lower)
+            } else {
+                outline(UmlEventActionGeometry.signalOutline(w = w, h = h, send = shape == Shape.SEND_SIGNAL))
+            }
+        }
+        if (shape == Shape.ACCEPT_TIME_EVENT) {
+            Text(
+                text = UmlEventActionGeometry.timeLines(element).joinToString("\n"),
+                style = theme.typography.body.copy(fontSize = UmlEventActionGeometry.TIME_FONT.sp),
+                color = theme.colors.foreground,
+                textAlign = TextAlign.Center,
+                modifier =
+                    Modifier
+                        .offset(y = (UmlEventActionGeometry.HOURGLASS_H + UmlEventActionGeometry.TIME_LABEL_GAP).dp)
+                        .width(maxWidth),
+            )
+        } else {
+            val send = shape == Shape.SEND_SIGNAL
+            val n = minOf(UmlEventActionGeometry.NOTCH, w / 3f)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(start = (if (send) 4f else n + 4f).dp, end = (if (send) n + 4f else 4f).dp),
+            ) {
+                val lines = UmlEventActionGeometry.signalLines(node = element, displayName = displayName)
+                val nameCount = UmlEventActionGeometry.nameLineCount(displayName)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = lines.take(nameCount).joinToString(" "),
+                        style = theme.typography.title,
+                        color = theme.colors.foreground,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (lines.size > nameCount) {
+                        Text(
+                            text = lines.drop(nameCount).joinToString(" "),
+                            style = theme.typography.body,
+                            color = theme.colors.foreground,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

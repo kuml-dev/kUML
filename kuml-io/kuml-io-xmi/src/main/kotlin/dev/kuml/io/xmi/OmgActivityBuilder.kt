@@ -16,6 +16,7 @@ import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
+import dev.kuml.uml.isEventAction
 import dev.kuml.uml.isExpansionRegion
 import dev.kuml.uml.isValidMultiplicitySymbol
 
@@ -46,6 +47,12 @@ internal class OmgActivityBuilder(
     private val parameterNode: (parameter: UmlParameter, ownerLabel: String) -> XNode,
     private val typeByName: (owner: XNode, typeName: String, label: String) -> Unit,
     private val multiplicityNode: (owner: XNode, multiplicity: Multiplicity, label: String) -> Unit,
+    /** Wave 79: the shared `uml:Signal` of this name (see `OmgStateMachineBuilder.signal`). */
+    private val signalNode: (name: String, label: String) -> XNode,
+    /** Wave 79: the shared `uml:SignalEvent` of this signal name (see `OmgStateMachineBuilder.signalEvent`). */
+    private val signalEventNode: (name: String, label: String) -> XNode,
+    /** Wave 79: a new `uml:TimeEvent` with the given time expression (see `OmgStateMachineBuilder.textTimeEvent`). */
+    private val timeEventNode: (id: String, text: String, label: String) -> XNode,
 ) {
     /** An activity found while walking the model: its XML node and the node it hangs in. */
     class Shell(
@@ -274,6 +281,7 @@ internal class OmgActivityBuilder(
                 pendingCalls += xml to calledId
             }
         }
+        if (node.kind.isEventAction) eventAction(node = node, action = xml)
         if (xmiType == EXPANSION_REGION) {
             expansionNodes(node = node, region = xml, activity = activity)
         } else if (node.expansionMode != null || node.expansionNodes.isNotEmpty()) {
@@ -289,6 +297,50 @@ internal class OmgActivityBuilder(
                     warnings.warn("Pins of activity node '${warnings.safe(node.id)}' were left out: only an action has pins")
                 }
             }
+        }
+    }
+
+    /**
+     * Wave 79: the signal of a send signal action (`signal` plus the required `target` input pin, which kUML does not
+     * model and writes untyped with the name `target`), or the trigger of an accept event action (`uml:Trigger` with a
+     * `uml:SignalEvent` or a `uml:TimeEvent`). A missing signal or time expression is reported once per node and left
+     * out; validation reports it as `KUML-UML-E061`.
+     */
+    private fun eventAction(
+        node: UmlActivityNode,
+        action: XNode,
+    ) {
+        val label = "activity node '${warnings.safe(node.name.ifEmpty { node.id })}'"
+        when (node.kind) {
+            UmlActivityNodeKind.SEND_SIGNAL -> {
+                val signal = node.signalName?.trim()?.takeIf { it.isNotEmpty() }
+                if (signal == null) {
+                    limited(
+                        key = "signal",
+                    ) { warnings.warn("Send signal action '${warnings.safe(node.id)}' names no signal; signal left out") }
+                } else {
+                    action.ref(tag = "signal", target = signalNode(cut(text = signal, max = UmlActivityNode.MAX_EVENT_TEXT_CHARS), label))
+                }
+                val target = XNode(tag = "target", xmiType = "uml:InputPin", rawId = "${node.id}::target")
+                setAttribute(target, "name", "target", label)
+                action.add(target)
+            }
+            UmlActivityNodeKind.ACCEPT_EVENT, UmlActivityNodeKind.ACCEPT_TIME_EVENT -> {
+                val time = node.kind == UmlActivityNodeKind.ACCEPT_TIME_EVENT
+                val text = (if (time) node.timeExpression else node.signalName)?.trim()?.takeIf { it.isNotEmpty() }
+                if (text == null) {
+                    limited(key = "trigger") {
+                        warnings.warn("Accept event action '${warnings.safe(node.id)}' has no signal or time expression; trigger left out")
+                    }
+                    return
+                }
+                val value = cut(text = text, max = UmlActivityNode.MAX_EVENT_TEXT_CHARS)
+                val event = if (time) timeEventNode(node.id, value, label) else signalEventNode(value, label)
+                val trigger = XNode(tag = "trigger", xmiType = "uml:Trigger", rawId = "${node.id}::trigger")
+                trigger.ref(tag = "event", target = event)
+                action.add(trigger)
+            }
+            else -> Unit
         }
     }
 
@@ -316,6 +368,8 @@ internal class OmgActivityBuilder(
                     else -> OPAQUE_ACTION
                 }
             UmlActivityNodeKind.CALL_BEHAVIOR -> CALL_BEHAVIOR_ACTION
+            UmlActivityNodeKind.SEND_SIGNAL -> "uml:SendSignalAction"
+            UmlActivityNodeKind.ACCEPT_EVENT, UmlActivityNodeKind.ACCEPT_TIME_EVENT -> "uml:AcceptEventAction"
             UmlActivityNodeKind.INITIAL -> "uml:InitialNode"
             UmlActivityNodeKind.ACTIVITY_FINAL -> "uml:ActivityFinalNode"
             UmlActivityNodeKind.FLOW_FINAL -> "uml:FlowFinalNode"

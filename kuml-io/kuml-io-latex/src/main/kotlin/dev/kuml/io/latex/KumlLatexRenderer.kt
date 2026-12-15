@@ -98,6 +98,7 @@ import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlRelationship
 import dev.kuml.uml.displayName
+import dev.kuml.uml.isEventAction
 import dev.kuml.uml.navigability
 import dev.kuml.uml.operationDetailLines
 import dev.kuml.uml.partitionLine
@@ -405,6 +406,18 @@ public object KumlLatexRenderer {
                         out = this,
                         pins = element.pins.take(dev.kuml.uml.UmlPin.MAX_PER_ACTION),
                         partitionLine = element.partitionLine(partitionName),
+                    )
+                    continue
+                }
+                // Wave 79: send signal, accept event and accept time event actions in their UML shapes.
+                if (element is dev.kuml.uml.UmlActivityNode && element.kind.isEventAction) {
+                    dev.kuml.io.latex.uml.UmlEventActionLatex.render(
+                        node = element,
+                        displayName = element.displayName(activitiesById),
+                        nodeId = nodeId,
+                        layout = nodeLayout,
+                        options = options,
+                        out = this,
                     )
                     continue
                 }

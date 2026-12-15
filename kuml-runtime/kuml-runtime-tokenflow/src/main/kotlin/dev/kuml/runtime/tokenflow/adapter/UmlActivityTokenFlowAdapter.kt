@@ -64,6 +64,11 @@ public object UmlActivityTokenFlowAdapter {
                     // UML-0083: a call behavior action runs like an action; the simulation does not enter the called activity.
                     UmlActivityNodeKind.CALL_BEHAVIOR ->
                         TokenFlowNode(id = n.id, kind = TokenNodeKind.ACTION, name = n.name, actionBody = n.name)
+                    // Wave 79: the simulation has no events; an event action passes the token on like an action.
+                    UmlActivityNodeKind.SEND_SIGNAL,
+                    UmlActivityNodeKind.ACCEPT_EVENT,
+                    UmlActivityNodeKind.ACCEPT_TIME_EVENT,
+                    -> TokenFlowNode(id = n.id, kind = TokenNodeKind.ACTION, name = n.name, actionBody = n.name)
                     UmlActivityNodeKind.ACTIVITY_FINAL -> TokenFlowNode(id = n.id, kind = TokenNodeKind.TERMINATE_FINAL, name = n.name)
                     UmlActivityNodeKind.FLOW_FINAL -> TokenFlowNode(id = n.id, kind = TokenNodeKind.FLOW_FINAL, name = n.name)
                     UmlActivityNodeKind.OBJECT,

@@ -148,6 +148,24 @@ public enum class UmlActivityNodeKind {
      * an action with the rake symbol.
      */
     CALL_BEHAVIOR,
+
+    /**
+     * Send signal action (UML 2.5.1 16.10.3, wave 79): sends the signal named by `signalName`. Drawn as a convex pentagon
+     * pointing right.
+     */
+    SEND_SIGNAL,
+
+    /**
+     * Accept event action (UML 2.5.1 16.10.4, wave 79) with one signal trigger: waits for the signal (signal event)
+     * named by `signalName`. Drawn as a rectangle with a notch on the left (concave pentagon).
+     */
+    ACCEPT_EVENT,
+
+    /**
+     * Accept event action with one time-event trigger (UML 2.5.1 13.3.3/16.10.4, wave 79): waits until the time
+     * expression `timeExpression` holds. Drawn as an hourglass with the label below.
+     */
+    ACCEPT_TIME_EVENT,
 }
 
 /**
@@ -253,6 +271,17 @@ data class UmlActivityNode(
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val calledActivityId: String? = null,
     /**
+     * Name of the signal (wave 79): the signal a [UmlActivityNodeKind.SEND_SIGNAL] node sends, or the signal of the
+     * signal-event trigger of a [UmlActivityNodeKind.ACCEPT_EVENT] node. kUML has no signal classifier in the UML
+     * metamodel yet, so the signal is named, not referenced. `null` for every other node kind.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val signalName: String? = null,
+    /**
+     * Time expression of the time-event trigger of a [UmlActivityNodeKind.ACCEPT_TIME_EVENT] node (wave 79), as text,
+     * for example `after 5 min` or `at 18:00`. `null` for every other node kind.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val timeExpression: String? = null,
+    /**
      * IDs of the [UmlActivityPartition]s of the owning activity that contain this node (UML-0082). A node may be in
      * several partitions (UML `node.inPartition` is 0..*). At most [MAX_PARTITIONS_PER_NODE], no duplicates.
      */
@@ -294,8 +323,18 @@ data class UmlActivityNode(
 
         /** Upper bound of the nesting depth of structured activity nodes (UML-0090); a top-level node has depth 0. */
         const val MAX_STRUCTURE_DEPTH: Int = 8
+
+        /** Upper bound of the length of [signalName] and [timeExpression] that validation and the exports honour (DoS cap). */
+        const val MAX_EVENT_TEXT_CHARS: Int = 200
     }
 }
+
+/** `true` for the event actions of wave 79: send signal, accept event and accept time event. */
+public val UmlActivityNodeKind.isEventAction: Boolean
+    get() =
+        this == UmlActivityNodeKind.SEND_SIGNAL ||
+            this == UmlActivityNodeKind.ACCEPT_EVENT ||
+            this == UmlActivityNodeKind.ACCEPT_TIME_EVENT
 
 /**
  * An activity partition (swimlane) of a [UmlActivity] (UML-0082). Embedded in the activity, not a diagram element, so
@@ -355,13 +394,17 @@ data class UmlInterruptibleRegion(
 
 /**
  * The name to show for this node (UML-0083): for a call behavior action with a blank [UmlActivityNode.name] the name of
- * the called activity from [activitiesById], else the node name. Single source for all renderers.
+ * the called activity from [activitiesById]; for a send signal or accept event action with a blank name the signal name,
+ * for an accept time event action the time expression (wave 79); else the node name. Single source for all renderers.
  */
 public fun UmlActivityNode.displayName(activitiesById: Map<String, UmlActivity>): String =
-    if (kind == UmlActivityNodeKind.CALL_BEHAVIOR && name.isBlank()) {
-        calledActivityId?.let { activitiesById[it]?.name } ?: name
-    } else {
-        name
+    when {
+        name.isNotBlank() -> name
+        kind == UmlActivityNodeKind.CALL_BEHAVIOR -> calledActivityId?.let { activitiesById[it]?.name } ?: name
+        kind == UmlActivityNodeKind.SEND_SIGNAL || kind == UmlActivityNodeKind.ACCEPT_EVENT ->
+            signalName?.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS) ?: name
+        kind == UmlActivityNodeKind.ACCEPT_TIME_EVENT -> timeExpression?.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS) ?: name
+        else -> name
     }
 
 /** Role of an activity parameter node (UML-0078): input nodes sit on the left frame edge, output nodes on the right. */

@@ -351,26 +351,61 @@ internal class OmgStateMachineBuilder(
         owner.add(trigger)
     }
 
-    private fun signalEvent(
+    /**
+     * The `uml:SignalEvent` for the signal named by [text] (the part before a parameter list), created once per name
+     * together with its `uml:Signal`. Shared with the activity export (wave 79), so a state machine trigger and an
+     * accept event action that name the same signal refer to one signal.
+     */
+    fun signalEvent(
         text: String,
         label: String,
     ): XNode {
         val name = text.substringBefore('(').trim().ifEmpty { text }
         return eventBySignalName.getOrPut(name) {
             val index = ++counter
-            val signal =
-                signalByName.getOrPut(name) {
-                    val node = XNode(tag = "packagedElement", xmiType = "uml:Signal", rawId = "signal-$index")
-                    flagName(node = node, name = "name", value = name, label = label)
-                    events += node
-                    node
-                }
+            val signal = signalNode(name = name, label = label, index = index)
             val event = XNode(tag = "packagedElement", xmiType = "uml:SignalEvent", rawId = "signal-event-$index")
             flagName(node = event, name = "name", value = name, label = label)
             event.ref(tag = "signal", target = signal)
             events += event
             event
         }
+    }
+
+    /** The `uml:Signal` named [name], created once per name (wave 79: the signal of a send signal action). */
+    fun signal(
+        name: String,
+        label: String,
+    ): XNode = signalNode(name = name, label = label, index = null)
+
+    private fun signalNode(
+        name: String,
+        label: String,
+        index: Int?,
+    ): XNode =
+        signalByName.getOrPut(name) {
+            val node = XNode(tag = "packagedElement", xmiType = "uml:Signal", rawId = "signal-${index ?: ++counter}")
+            flagName(node = node, name = "name", value = name, label = label)
+            events += node
+            node
+        }
+
+    /**
+     * A `uml:TimeEvent` whose `when` is the free text [text] (wave 79: the trigger of an accept time event action). A
+     * text starting with `after` is relative, as in the UML notation `after 5 min`.
+     */
+    fun textTimeEvent(
+        id: String,
+        text: String,
+        label: String,
+    ): XNode {
+        val event = XNode(tag = "packagedElement", xmiType = "uml:TimeEvent", rawId = "$id::event")
+        if (text.trim().startsWith("after ", ignoreCase = true)) event.attributes += "isRelative" to "true"
+        val whenNode = XNode(tag = "when", xmiType = "uml:TimeExpression", rawId = "$id::when")
+        whenNode.add(opaqueExpression(tag = "expr", rawId = "$id::when::expr", body = text, language = null, label = label))
+        event.add(whenNode)
+        events += event
+        return event
     }
 
     private fun timeEvent(

@@ -19,7 +19,25 @@ import dev.kuml.uml.displayName
  */
 internal object KuiverActivityNodes {
     /** The shape a node kind is drawn with. */
-    internal enum class Shape { ACTION, CALL_BEHAVIOR, OBJECT, INITIAL, ACTIVITY_FINAL, FLOW_FINAL, DIAMOND, BAR }
+    internal enum class Shape {
+        ACTION,
+        CALL_BEHAVIOR,
+        OBJECT,
+        INITIAL,
+        ACTIVITY_FINAL,
+        FLOW_FINAL,
+        DIAMOND,
+        BAR,
+
+        /** Wave 79: convex pentagon. */
+        SEND_SIGNAL,
+
+        /** Wave 79: rectangle with a notch on the left. */
+        ACCEPT_EVENT,
+
+        /** Wave 79: hourglass with the label below. */
+        ACCEPT_TIME_EVENT,
+    }
 
     /** Radius of the initial node disc. */
     internal const val INITIAL_R: Float = 10f
@@ -66,6 +84,9 @@ internal object KuiverActivityNodes {
             UmlActivityNodeKind.DECISION, UmlActivityNodeKind.MERGE -> Shape.DIAMOND
             UmlActivityNodeKind.FORK, UmlActivityNodeKind.JOIN -> Shape.BAR
             UmlActivityNodeKind.ACTIVITY_PARAMETER -> null
+            UmlActivityNodeKind.SEND_SIGNAL -> Shape.SEND_SIGNAL
+            UmlActivityNodeKind.ACCEPT_EVENT -> Shape.ACCEPT_EVENT
+            UmlActivityNodeKind.ACCEPT_TIME_EVENT -> Shape.ACCEPT_TIME_EVENT
         }
 
     /** `true` if [element] is not drawn by one of the activity node composables, that is, would show the placeholder. */
@@ -130,6 +151,9 @@ internal object KuiverActivityNodes {
                 UmlActivityNodeKind.FORK -> "fork node"
                 UmlActivityNodeKind.JOIN -> "join node"
                 UmlActivityNodeKind.ACTIVITY_PARAMETER -> named(prefix = "activity parameter node", name = name)
+                UmlActivityNodeKind.SEND_SIGNAL -> named(prefix = "send signal action", name = name) + signal(node)
+                UmlActivityNodeKind.ACCEPT_EVENT -> named(prefix = "accept event action", name = name) + signal(node)
+                UmlActivityNodeKind.ACCEPT_TIME_EVENT -> named(prefix = "accept time event action", name = name) + time(node)
             }
         return buildString {
             append(phrase)
@@ -148,6 +172,22 @@ internal object KuiverActivityNodes {
             ?.takeIf { it.isNotBlank() }
             ?.let { " calling " + if (it.length > MAX_CALLED_ID_CHARS) it.take(MAX_CALLED_ID_CHARS - 1) + "…" else it }
             .orEmpty()
+
+    /** Wave 79: the signal of a send signal or accept event action, when the node has its own name. */
+    private fun signal(node: UmlActivityNode): String =
+        node.signalName
+            ?.takeIf { it.isNotBlank() && node.name.isNotBlank() && it != node.name }
+            ?.let { " for signal " + shorten(it) }
+            .orEmpty()
+
+    /** Wave 79: the time expression of an accept time event action, when the node has its own name. */
+    private fun time(node: UmlActivityNode): String =
+        node.timeExpression
+            ?.takeIf { it.isNotBlank() && node.name.isNotBlank() && it != node.name }
+            ?.let { " at " + shorten(it) }
+            .orEmpty()
+
+    private fun shorten(text: String): String = if (text.length > MAX_CALLED_ID_CHARS) text.take(MAX_CALLED_ID_CHARS - 1) + "…" else text
 
     /** Longest called activity ID in a description. */
     private const val MAX_CALLED_ID_CHARS: Int = 64

@@ -144,6 +144,34 @@ public class ActivityDiagramBuilder(
         block: ActionPinScope.() -> Unit,
     ): UmlActivityNode = callBehavior(name = name, calls = calls.id, block = block)
 
+    /**
+     * Adds a send signal action (UML 2.5.1 16.10.3, wave 79) that sends the signal named [signal]. An empty [name] shows
+     * the signal name. Drawn as a convex pentagon.
+     */
+    public fun sendSignal(
+        name: String = "",
+        signal: String,
+    ): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.SEND_SIGNAL, signalName = signal)
+
+    /**
+     * Adds an accept event action (UML 2.5.1 16.10.4, wave 79) that waits for the signal named [signal]. An empty [name]
+     * shows the signal name. Drawn as a rectangle with a notch on the left. Place it in an interruptible region and mark
+     * its outgoing edge with `interrupts(...)` to model an interrupting event.
+     */
+    public fun acceptEvent(
+        name: String = "",
+        signal: String,
+    ): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.ACCEPT_EVENT, signalName = signal)
+
+    /**
+     * Adds an accept time event action (wave 79) that waits until the time expression [time] holds, for example
+     * `"after 5 min"`. The parameter name matches the SysML 2 builder. An empty [name] shows the expression. Drawn as an hourglass with the label below.
+     */
+    public fun acceptTimeEvent(
+        name: String = "",
+        time: String,
+    ): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.ACCEPT_TIME_EVENT, timeExpression = time)
+
     public fun decision(name: String = "decision"): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.DECISION)
 
     public fun merge(name: String = "merge"): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.MERGE)
@@ -253,6 +281,8 @@ public class ActivityDiagramBuilder(
         ownerActivityId: String? = null,
         parameterRole: UmlParameterNodeRole? = null,
         calledActivityId: String? = null,
+        signalName: String? = null,
+        timeExpression: String? = null,
         partitionIds: List<String> = emptyList(),
         regionIds: List<String> = emptyList(),
         isStructured: Boolean = false,
@@ -263,6 +293,9 @@ public class ActivityDiagramBuilder(
         val idName =
             when {
                 kind == UmlActivityNodeKind.CALL_BEHAVIOR && name.isBlank() -> "call"
+                kind == UmlActivityNodeKind.SEND_SIGNAL && name.isBlank() -> "send"
+                kind == UmlActivityNodeKind.ACCEPT_EVENT && name.isBlank() -> "accept"
+                kind == UmlActivityNodeKind.ACCEPT_TIME_EVENT && name.isBlank() -> "wait"
                 expansionMode != null && name.isBlank() -> "expansion"
                 else -> name
             }
@@ -280,6 +313,8 @@ public class ActivityDiagramBuilder(
                 parameterRole = parameterRole,
                 ownerActivityId = ownerActivityId,
                 calledActivityId = calledActivityId,
+                signalName = signalName,
+                timeExpression = timeExpression,
                 partitionIds = partitionIds,
                 regionIds = regionIds,
                 isStructured = isStructured,
@@ -645,6 +680,24 @@ public class ActivityScope internal constructor(
         block: ActionPinScope.() -> Unit,
     ): UmlActivityNode = callBehavior(name = name, calls = calls.id, block = block)
 
+    /** A send signal action, as [ActivityDiagramBuilder.sendSignal]; the node belongs to this frame. */
+    public fun sendSignal(
+        name: String = "",
+        signal: String,
+    ): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.SEND_SIGNAL, signalName = signal)
+
+    /** An accept event action, as [ActivityDiagramBuilder.acceptEvent]; the node belongs to this frame. */
+    public fun acceptEvent(
+        name: String = "",
+        signal: String,
+    ): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.ACCEPT_EVENT, signalName = signal)
+
+    /** An accept time event action, as [ActivityDiagramBuilder.acceptTimeEvent]; the node belongs to this frame. */
+    public fun acceptTimeEvent(
+        name: String = "",
+        time: String,
+    ): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.ACCEPT_TIME_EVENT, timeExpression = time)
+
     public fun decision(name: String = "decision"): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.DECISION)
 
     public fun merge(name: String = "merge"): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.MERGE)
@@ -666,6 +719,8 @@ public class ActivityScope internal constructor(
         kind: UmlActivityNodeKind,
         pinScope: ActionPinScope? = null,
         calledActivityId: String? = null,
+        signalName: String? = null,
+        timeExpression: String? = null,
         isStructured: Boolean = false,
         expansionMode: UmlExpansionKind? = null,
         expansionNodes: List<UmlExpansionNode> = emptyList(),
@@ -676,6 +731,8 @@ public class ActivityScope internal constructor(
             pinScope = pinScope,
             ownerActivityId = activityId,
             calledActivityId = calledActivityId,
+            signalName = signalName,
+            timeExpression = timeExpression,
             partitionIds = listOfNotNull(currentPartition),
             regionIds = currentRegions.toList(),
             isStructured = isStructured,

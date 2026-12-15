@@ -8,6 +8,7 @@ import dev.kuml.layout.LayoutDirection
 import dev.kuml.layout.Size
 import dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry
 import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
+import dev.kuml.layout.bridge.uml.UmlEventActionGeometry
 import dev.kuml.uml.ActivityFrames
 import dev.kuml.uml.AppliedStereotype
 import dev.kuml.uml.UmlActivity
@@ -240,6 +241,15 @@ public class UmlContentSizeProvider
                                             },
                                     )
                             }
+                            // Wave 79: send signal and accept event shapes grow with their label lines.
+                            UmlActivityNodeKind.SEND_SIGNAL, UmlActivityNodeKind.ACCEPT_EVENT -> {
+                                val lines = UmlEventActionGeometry.signalLines(node = e, displayName = e.displayName(activitiesById))
+                                val textW = lines.maxOf { estimateLabelWidth(text = it, charPx = TITLE_CHAR_PX).toFloat() }
+                                out[e.id] = UmlEventActionGeometry.signalSize(textWidth = textW, lineCount = lines.size)
+                            }
+                            // Wave 79: the hourglass with its label below.
+                            UmlActivityNodeKind.ACCEPT_TIME_EVENT ->
+                                out[e.id] = UmlEventActionGeometry.timeSize(UmlEventActionGeometry.timeLines(e))
                             // Pseudo-/decision-/sync-nodes are shape-constrained, not
                             // text-constrained — [UmlLayoutBridge] keeps its own
                             // hardcoded sizes for these and never calls [sizeOf] for

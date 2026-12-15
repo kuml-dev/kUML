@@ -1640,6 +1640,70 @@ Limits: the pins are not derived from the parameters of the called activity, and
 or names. Pins of a plain action are still not drawn in LaTeX (only those of a call behavior action are). The Kuiver drawing
 has no automated UI test.
 
+=== Send signal and accept event actions (UML conformance wave 79)
+
+UML 2.5.1 (clause 16.10) defines actions that send a signal and actions that wait for an event. kUML models three of
+them:
+
+[cols="2,3,3"]
+|===
+| DSL | Node kind | Meaning
+
+| `sendSignal(name = "", signal = "...")` | `SEND_SIGNAL` | Sends the signal named `signal` (`uml:SendSignalAction`)
+| `acceptEvent(name = "", signal = "...")` | `ACCEPT_EVENT` | Waits for the signal named `signal` (`uml:AcceptEventAction` with a signal-event trigger)
+| `acceptTimeEvent(name = "", time = "...")` | `ACCEPT_TIME_EVENT` | Waits until the time expression holds, for example `after 5 min` or `at 18:00` (`uml:AcceptEventAction` with a time-event trigger)
+|===
+
+The functions exist on the diagram builder and inside `activity { ... }`, `region { ... }`, `structured { ... }` and
+`expansion { ... }`, with the same parameter names as the SysML 2 builder. An empty name shows the signal name or the
+time expression. kUML has no signal classifier in the UML metamodel yet, so a signal is named by text, not referenced.
+
+An accept event action inside an interruptible region whose outgoing edge interrupts the region is the UML way to model
+an event that cancels a running piece of work (in BPMN: an interrupting boundary event).
+
+[source,kuml]
+----
+activityDiagram(name = "Order") {
+    lateinit var handle: UmlActivityNode
+    lateinit var cancel: UmlActivityNode
+    lateinit var closeIt: UmlActivityNode
+    lateinit var r: UmlInterruptibleRegion
+    activity("Process order") {
+        r = region(name = "R") {
+            handle = action("Handle order")
+            cancel = acceptEvent(signal = "Cancel order")
+        }
+        closeIt = action("Close order")
+        sendSignal(name = "Notify customer", signal = "OrderClosed")
+        acceptTimeEvent(name = "Timeout", time = "after 30 days")
+    }
+    interrupts(region = r, edge = edge(from = cancel, to = closeIt))
+}
+----
+
+Check `KUML-UML-E061` (error) has four messages: a send signal or accept event action without a signal, an accept time
+event action without a time expression, a signal or time expression on a node of another kind, and a text longer than
+200 characters. Pins on these nodes are reported by the pin check (`E030`); kUML does not model the `target` pin of a
+send signal action or the `result` pins of an accept event action.
+
+[cols="1,3"]
+|===
+| Output | Event actions
+
+| SVG | Send signal: convex pentagon with the tip on the right; accept event: rectangle with a notch on the left (both at least 120 by 48 px, growing with the label); accept time event: hourglass (20 by 28 px) with the name and the time expression below it. When the node has its own name and a signal, the signal is a second line. The shapes carry `data-kuml-action="send-signal"`, `"accept-event"` or `"accept-time-event"`. The geometry equals the SysML 2 shapes
+| LaTeX/TikZ | The same outlines as `\draw` paths over an undrawn, named node, so edges attach as before
+| Kuiver | The same outlines from the shared geometry (`UmlEventActionGeometry`); descriptions such as `send signal action Notify for signal Order`. The drawing has no automated UI test
+| XMI (Eclipse) | `uml:SendSignalAction` with `signal` and a `target` input pin; `uml:AcceptEventAction` with a `uml:Trigger` whose event is a `uml:SignalEvent` or a `uml:TimeEvent` (time expression as a `uml:LiteralString`, `isRelative` when the text starts with `after`). Signals and signal events are packaged in the model, one per name. On import an accept event action with another trigger (change or call event) and an `uml:AcceptCallAction` stay plain actions
+| XMI (OMG) | Same elements; signals and signal events are shared with the state machine triggers of the same name; the time expression is a `uml:OpaqueExpression`
+| Script renderer | `sendSignal(...)`, `acceptEvent(...)`, `acceptTimeEvent(...)`; an empty name is left out
+| BPMN export | Intermediate events: send signal is a throwing signal event, accept event a catching signal event, accept time event a catching timer event. The event name falls back to the signal or the time expression; BPMN to UML still maps intermediate and boundary events to actions (wave 80+)
+| Token flow | Behaves as an action; the simulation has no events
+|===
+
+Limits: `isUnmarshall`, the `result` pins of an accept event action and the `target` and argument pins of a send signal
+action are not modelled; the edge clipping treats the signal shapes as rectangles, so in a left-to-right flow an edge
+that enters an accept event action from the left ends at the mouth of the notch.
+
 === Partitions and edge weight (UML-0082)
 
 An activity can have partitions (swimlanes). Nodes created inside a `partition { }` block belong to it. An edge can have a

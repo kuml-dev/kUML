@@ -7687,6 +7687,10 @@ public object KumlSvgRenderer {
                                     )
                                 dev.kuml.uml.UmlActivityNodeKind.ACTION,
                                 dev.kuml.uml.UmlActivityNodeKind.CALL_BEHAVIOR,
+                                // Wave 79: top and bottom of the signal shapes and the hourglass box are straight.
+                                dev.kuml.uml.UmlActivityNodeKind.SEND_SIGNAL,
+                                dev.kuml.uml.UmlActivityNodeKind.ACCEPT_EVENT,
+                                dev.kuml.uml.UmlActivityNodeKind.ACCEPT_TIME_EVENT,
                                 dev.kuml.uml.UmlActivityNodeKind.OBJECT,
                                 dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER,
                                 dev.kuml.uml.UmlActivityNodeKind.FORK,

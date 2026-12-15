@@ -51,7 +51,9 @@ class ActivityParameterTest :
             ActivityParameterChecks.check(elements.toList()).filter { it.isError }.map { it.code }
 
         test("the new kinds are appended, so existing ordinals do not move") {
-            UmlActivityNodeKind.entries.last() shouldBe UmlActivityNodeKind.CALL_BEHAVIOR
+            // Wave 79 appended SEND_SIGNAL, ACCEPT_EVENT and ACCEPT_TIME_EVENT after CALL_BEHAVIOR.
+            UmlActivityNodeKind.entries.last() shouldBe UmlActivityNodeKind.ACCEPT_TIME_EVENT
+            UmlActivityNodeKind.CALL_BEHAVIOR.ordinal shouldBe 10
             UmlActivityNodeKind.ACTIVITY_PARAMETER.ordinal shouldBe 9
             UmlActivityNodeKind.OBJECT.ordinal shouldBe 8
         }
