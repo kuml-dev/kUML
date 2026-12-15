@@ -7,11 +7,13 @@ import dev.kuml.core.model.layout.LayoutCodes
 import dev.kuml.core.model.layout.LayoutFlow
 import dev.kuml.core.model.layout.LayoutSpec
 import dev.kuml.layout.EdgeRoute
+import dev.kuml.layout.LayoutDirection
 import dev.kuml.layout.LayoutHints
 import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.NodeId
 import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
+import dev.kuml.layout.Size
 import dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry
 import dev.kuml.layout.elk.ElkLayoutEngine
 import dev.kuml.uml.ParameterDirection
@@ -20,6 +22,8 @@ import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlActivityPartition
+import dev.kuml.uml.UmlExpansionKind
+import dev.kuml.uml.UmlExpansionNode
 import dev.kuml.uml.UmlInterruptibleRegion
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlPin
@@ -30,6 +34,10 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+
+/** Upper bounds for the lane extent across the flow; a layout that lines the layers up side by side is far wider. */
+private const val CHAIN_LANE_BREADTH = 260f
+private const val BRANCH_LANE_BREADTH = 560f
 
 /** UML-0091: activity partitions become swimlane columns around the nodes; unsupported cases warn and stay unchanged. */
 class UmlActLaneLayoutTest :
@@ -276,7 +284,7 @@ class UmlActLaneLayoutTest :
             f.layout.warnings.map { it.code } shouldBe listOf(LayoutCodes.ACTIVITY_PARTITIONS_NOT_DRAWN)
         }
 
-        test("a direction other than Down warns, Down and none do not") {
+        test("every direction draws the lanes without a warning") {
             fun d(flow: LayoutFlow?) =
                 diagram(
                     UmlActivity(id = "A", name = "X", partitions = listOf(part("L"))),
@@ -285,15 +293,7 @@ class UmlActLaneLayoutTest :
                     edge("n1", "n2"),
                     spec = flow?.let { LayoutSpec(direction = it) },
                 )
-            for (flow in listOf(LayoutFlow.Right, LayoutFlow.Left, LayoutFlow.Up)) {
-                val f = fit(d(flow))
-                f.plans
-                    .single()
-                    .lanes
-                    .shouldBeEmpty()
-                f.layout.warnings.map { it.code } shouldBe listOf(LayoutCodes.ACTIVITY_PARTITIONS_NOT_DRAWN)
-            }
-            for (flow in listOf(LayoutFlow.Down, null)) {
+            for (flow in listOf(LayoutFlow.Down, LayoutFlow.Right, LayoutFlow.Left, LayoutFlow.Up, null)) {
                 val f = fit(d(flow))
                 f.plans.single().lanes shouldHaveSize 1
                 f.layout.warnings.shouldBeEmpty()
@@ -573,5 +573,631 @@ class UmlActLaneLayoutTest :
             bands.getValue("A.D").hasSubPartitions shouldBe true
             bands.getValue("A.S").hasSubPartitions shouldBe false
             bands.getValue("A.O").isDimension shouldBe false
+        }
+
+        // ── UML-0092: the other flow directions ─────────────────────────────────────────
+
+        val others = listOf(LayoutFlow.Right, LayoutFlow.Left, LayoutFlow.Up)
+
+        fun horizontal(flow: LayoutFlow) = flow == LayoutFlow.Right || flow == LayoutFlow.Left
+
+        fun KumlDiagram.flowing(flow: LayoutFlow) = copy(layout = LayoutSpec(direction = flow))
+
+        fun box(
+            f: UmlActivityFrameGeometry.FitGrouped,
+            id: String,
+        ) = f.layout.nodes
+            .getValue(NodeId(id))
+            .bounds
+
+        fun centreY(r: Rect) = r.origin.y + r.size.height / 2f
+
+        /** Position along the flow, growing in flow direction. */
+        fun along(
+            r: Rect,
+            flow: LayoutFlow,
+        ) = when (flow) {
+            LayoutFlow.Right -> centreX(r)
+            LayoutFlow.Left -> -centreX(r)
+            LayoutFlow.Up -> -centreY(r)
+            LayoutFlow.Down -> centreY(r)
+        }
+
+        fun points(r: EdgeRoute): List<Point> =
+            when (r) {
+                is EdgeRoute.Direct -> listOf(r.source, r.target)
+                is EdgeRoute.OrthogonalRounded -> listOf(r.source) + r.waypoints + listOf(r.target)
+                is EdgeRoute.TreeRounded -> listOf(r.source) + r.waypoints + listOf(r.target)
+                is EdgeRoute.Bezier -> listOf(r.source) + r.controlPoints + listOf(r.target)
+            }
+
+        fun onBorder(
+            p: Point,
+            r: Rect,
+        ): Boolean {
+            val right = r.origin.x + r.size.width
+            val low = r.origin.y + r.size.height
+            val within = p.x >= r.origin.x - 0.6f && p.x <= right + 0.6f && p.y >= r.origin.y - 0.6f && p.y <= low + 0.6f
+            val edge =
+                minOf(
+                    kotlin.math.abs(p.x - r.origin.x),
+                    kotlin.math.abs(p.x - right),
+                    kotlin.math.abs(p.y - r.origin.y),
+                    kotlin.math.abs(p.y - low),
+                )
+            return within && edge <= 0.6f
+        }
+
+        fun allFinite(f: UmlActivityFrameGeometry.FitGrouped) {
+            val rects =
+                f.layout.nodes.values
+                    .map { it.bounds } + f.plans.flatMap { p -> listOf(p.frame) + p.lanes.map { it.rect } }
+            for (r in rects) {
+                listOf(r.origin.x, r.origin.y, r.size.width, r.size.height).all { it.isFinite() && it >= 0f } shouldBe true
+            }
+            f.layout.edges.values
+                .flatMap { points(it) }
+                .all { it.x.isFinite() && it.y.isFinite() && it.x >= 0f && it.y >= 0f } shouldBe true
+        }
+
+        for (flow in others) {
+            test("$flow: the lanes are disjoint, in declaration order, equally wide and hold their nodes") {
+                val f = fit(threeLanes.flowing(flow))
+                val plan = f.plans.single()
+                plan.lanes.map { it.id } shouldBe listOf("A.Customer", "A.Shop", "A.Warehouse")
+                val orientation =
+                    if (horizontal(flow)) {
+                        UmlActivityFrameGeometry.LaneOrientation.ROW
+                    } else {
+                        UmlActivityFrameGeometry.LaneOrientation.COLUMN
+                    }
+                plan.lanes.map { it.orientation }.toSet() shouldBe setOf(orientation)
+                for ((l, r) in plan.lanes.zipWithNext()) {
+                    if (horizontal(flow)) {
+                        (l.rect.origin.y + l.rect.size.height <= r.rect.origin.y + 0.01f) shouldBe true
+                        r.rect.size.width shouldBe l.rect.size.width
+                        r.rect.origin.x shouldBe l.rect.origin.x
+                    } else {
+                        (l.rect.origin.x + l.rect.size.width <= r.rect.origin.x + 0.01f) shouldBe true
+                        r.rect.size.height shouldBe l.rect.size.height
+                        r.rect.origin.y shouldBe l.rect.origin.y
+                    }
+                }
+                val laneOf = mapOf("start" to 0, "order" to 0, "check" to 1, "pack" to 2, "reject" to 1, "end" to 2)
+                for ((n, i) in laneOf) {
+                    val lane = plan.lanes[i]
+                    inside(box(f, n), lane.rect) shouldBe true
+                    // behind the header: left of the row, on top of the column
+                    if (horizontal(flow)) {
+                        (box(f, n).origin.x >= lane.rect.origin.x + lane.headerHeight - 0.01f) shouldBe true
+                    } else {
+                        (box(f, n).origin.y >= lane.rect.origin.y + lane.headerHeight - 0.01f) shouldBe true
+                    }
+                }
+                for (lane in plan.lanes) inside(lane.rect, plan.frame) shouldBe true
+                // the node without a partition lies behind all lanes
+                val stray = box(f, "stray")
+                if (horizontal(flow)) {
+                    (stray.origin.y >= plan.lanes.maxOf { it.rect.origin.y + it.rect.size.height } - 0.01f) shouldBe true
+                } else {
+                    (stray.origin.x >= plan.lanes.maxOf { it.rect.origin.x + it.rect.size.width } - 0.01f) shouldBe true
+                }
+                inside(stray, plan.frame) shouldBe true
+                f.layout.groups.isEmpty() shouldBe true
+                f.layout.warnings.shouldBeEmpty()
+                allFinite(f)
+            }
+
+            test("$flow: the flow is monotone and every route starts and ends on the border of its nodes") {
+                val d = threeLanes.flowing(flow)
+                val f = fit(d)
+                for (e in d.elements.filterIsInstance<UmlActivityEdge>()) {
+                    (along(box(f, e.targetId), flow) > along(box(f, e.sourceId), flow)) shouldBe true
+                    val route = f.layout.edges.getValue(dev.kuml.layout.EdgeId(e.id))
+                    onBorder(route.source, box(f, e.sourceId)) shouldBe true
+                    onBorder(route.target, box(f, e.targetId)) shouldBe true
+                }
+                val again = fit(d)
+                again.plans shouldBe f.plans
+                again.layout.edges shouldBe f.layout.edges
+            }
+
+            test("$flow: group bands are nested outside their lanes and headers stack") {
+                val plan = fit(companyDiagram.flowing(flow)).plans.single()
+                val byId = plan.lanes.associateBy { it.id }
+                val columns = listOf("A.Sales#own", "A.Inside", "A.Field", "A.Ship")
+
+                fun headerStart(id: String) = byId.getValue(id).rect.let { if (horizontal(flow)) it.origin.x else it.origin.y }
+
+                fun headerEnd(id: String) = headerStart(id) + byId.getValue(id).headerHeight
+                for (id in listOf("A.Sales#own", "A.Inside", "A.Field")) {
+                    inside(byId.getValue(id).rect, byId.getValue("A.Sales").rect) shouldBe true
+                    (kotlin.math.abs(headerStart(id) - headerEnd("A.Sales")) < 0.01f) shouldBe true
+                }
+                inside(byId.getValue("A.Sales").rect, byId.getValue("A.Company").rect) shouldBe true
+                (kotlin.math.abs(headerStart("A.Sales") - headerEnd("A.Company")) < 0.01f) shouldBe true
+                columns.map { headerEnd(it) }.distinct().size shouldBe 1
+                for (lane in plan.lanes) inside(lane.rect, plan.frame) shouldBe true
+            }
+
+            test("$flow: a back edge stays inside its lane") {
+                val d =
+                    diagram(
+                        UmlActivity(id = "A", name = "X", partitions = listOf(part("L"), part("M"))),
+                        node("n1", "A.L"),
+                        node("n2", "A.L"),
+                        node("n3", "A.M"),
+                        edge("n1", "n2"),
+                        edge("n2", "n3"),
+                        edge("n2", "n1"),
+                        spec = LayoutSpec(direction = flow),
+                    )
+                val f = fit(d)
+                val lane =
+                    f.plans
+                        .single()
+                        .lanes
+                        .first()
+                        .rect
+                for (p in points(f.layout.edges.getValue(dev.kuml.layout.EdgeId("n2-n1")))) {
+                    inside(Rect(origin = p, size = Size(width = 0f, height = 0f)), lane) shouldBe true
+                }
+                allFinite(f)
+            }
+
+            test("$flow: a parameter node keeps its size on the frame edge, frames stay inside the activity") {
+                val d =
+                    diagram(
+                        UmlActivity(
+                            id = "A",
+                            name = "X",
+                            partitions = listOf(part("L")),
+                            parameters =
+                                listOf(
+                                    UmlParameter(id = "A.p", name = "p", type = UmlTypeRef(name = "T"), direction = ParameterDirection.IN),
+                                ),
+                            regions = listOf(UmlInterruptibleRegion(id = "A.region.r", name = "r")),
+                        ),
+                        node("A.p", kind = UmlActivityNodeKind.ACTIVITY_PARAMETER, parameterId = "A.p"),
+                        UmlActivityNode(
+                            id = "n1",
+                            name = "n1",
+                            kind = UmlActivityNodeKind.ACTION,
+                            partitionIds = listOf("A.L"),
+                            regionIds = listOf("A.region.r"),
+                        ),
+                        node("n2", "A.L"),
+                        edge("A.p", "n1"),
+                        edge("n1", "n2"),
+                        spec = LayoutSpec(direction = flow),
+                    )
+                val f = fit(d)
+                val plan = f.plans.single()
+                val p = box(f, "A.p")
+                p.size shouldBe
+                    raw(d)
+                        .nodes
+                        .getValue(NodeId("A.p"))
+                        .bounds.size
+                centreX(p) shouldBe plan.frame.origin.x
+                inside(plan.regions.single().rect, plan.frame) shouldBe true
+            }
+
+            test("$flow: hostile input stays bounded") {
+                val parts = (1..40).map { part("P$it") }
+                val ids = parts.map { it.id }
+                val nodes = (1..60).map { i -> node("n$i", *ids.drop(i % 30).take(12).toTypedArray()) }
+                val edges =
+                    (1 until 60).map { edge("n$it", "n${it + 1}", guard = "g".repeat(5000)) } + edge("n60", "n1") + edge("n3", "n3")
+                val d =
+                    diagram(
+                        UmlActivity(id = "A", name = "X", partitions = parts + parts.first()),
+                        *nodes.toTypedArray(),
+                        *edges.toTypedArray(),
+                        spec = LayoutSpec(direction = flow),
+                    )
+                val f = fit(d)
+                (
+                    f.plans
+                        .single()
+                        .lanes.size <= UmlActivity.MAX_PARTITIONS
+                ) shouldBe true
+                f.layout.nodes.keys.size shouldBe 60
+                f.layout.edges.values
+                    .flatMap { points(it) }
+                    .all { it.x.isFinite() && it.y.isFinite() } shouldBe true
+            }
+        }
+
+        test("Right and Left: pin labels get room along the flow") {
+            val pins =
+                listOf(
+                    UmlPin(id = "n2.i", name = "in", direction = UmlPinDirection.IN),
+                    UmlPin(id = "n2.o", name = "out", direction = UmlPinDirection.OUT),
+                )
+            val d =
+                diagram(
+                    UmlActivity(id = "A", name = "X", partitions = listOf(part("L"))),
+                    node("n1", "A.L"),
+                    node("n2", "A.L", pins = pins),
+                    node("n3", "A.L"),
+                    edge("n1", "n2"),
+                    edge("n2", "n3"),
+                )
+            val r = fit(d.flowing(LayoutFlow.Right))
+            val n1 = box(r, "n1")
+            val n2 = box(r, "n2")
+            val n3 = box(r, "n3")
+            (n2.origin.x - (n1.origin.x + n1.size.width) >= ACT_PIN_LABEL_ROOM) shouldBe true
+            (n3.origin.x - (n2.origin.x + n2.size.width) >= ACT_PIN_LABEL_ROOM) shouldBe true
+            val l = fit(d.flowing(LayoutFlow.Left))
+            // IN pins stay on the left side of the node: room there, towards the successor.
+            (box(l, "n2").origin.x - (box(l, "n3").origin.x + box(l, "n3").size.width) >= ACT_PIN_LABEL_ROOM) shouldBe true
+            (box(l, "n1").origin.x - (box(l, "n2").origin.x + box(l, "n2").size.width) >= ACT_PIN_LABEL_ROOM) shouldBe true
+        }
+
+        test("Right and Left: a long guard fits between the two nodes") {
+            val d =
+                diagram(
+                    UmlActivity(id = "A", name = "X", partitions = listOf(part("L"))),
+                    node("n1", "A.L"),
+                    node("n2", "A.L"),
+                    edge("n1", "n2", guard = "approved by all"),
+                )
+            val needed = "[approved by all]".length * 6.2f
+            val r = fit(d.flowing(LayoutFlow.Right))
+            (box(r, "n2").origin.x - (box(r, "n1").origin.x + box(r, "n1").size.width) >= needed) shouldBe true
+            val l = fit(d.flowing(LayoutFlow.Left))
+            (box(l, "n1").origin.x - (box(l, "n2").origin.x + box(l, "n2").size.width) >= needed) shouldBe true
+        }
+
+        test("fork and join bars stand across the flow") {
+            val d =
+                diagram(
+                    UmlActivity(id = "A", name = "X", partitions = listOf(part("L"), part("M"))),
+                    node("f", "A.L", kind = UmlActivityNodeKind.FORK),
+                    node("a", "A.L"),
+                    node("b", "A.M"),
+                    node("j", "A.M", kind = UmlActivityNodeKind.JOIN),
+                    edge("f", "a"),
+                    edge("f", "b"),
+                    edge("a", "j"),
+                    edge("b", "j", guard = "a long guard"),
+                )
+            for (flow in listOf(LayoutFlow.Right, LayoutFlow.Left)) {
+                val f = fit(d.flowing(flow))
+                for (bar in listOf("f", "j")) {
+                    box(f, bar).size shouldBe Size(width = 12f, height = 120f)
+                }
+                for (e in d.elements.filterIsInstance<UmlActivityEdge>()) {
+                    val route = f.layout.edges.getValue(dev.kuml.layout.EdgeId(e.id))
+                    onBorder(route.source, box(f, e.sourceId)) shouldBe true
+                    onBorder(route.target, box(f, e.targetId)) shouldBe true
+                }
+            }
+            for (flow in listOf(LayoutFlow.Down, LayoutFlow.Up)) {
+                box(fit(d.flowing(flow)), "f").size shouldBe Size(width = 120f, height = 12f)
+            }
+        }
+
+        test("two frames with partitions warn with the text of the frame limit, in every direction") {
+            val d =
+                diagram(
+                    UmlActivity(id = "A", name = "A", partitions = listOf(part("L"))),
+                    UmlActivity(id = "B", name = "B"),
+                    node("n1", "A.L", owner = "A"),
+                    node("n2", owner = "B"),
+                    spec = LayoutSpec(direction = LayoutFlow.Right),
+                )
+            val f = fit(d)
+            f.layout.warnings.map { it.code } shouldBe listOf(LayoutCodes.ACTIVITY_PARTITIONS_NOT_DRAWN)
+            f.layout.warnings
+                .single()
+                .message shouldBe
+                "activity partitions are not drawn: swimlanes need one activity frame (several or nested frames are not supported)"
+        }
+
+        // ── UML-0092: frames and expansion cells in swimlanes ──────────────────────────
+
+        fun frameNode(
+            id: String,
+            parent: String? = null,
+            expansion: Boolean = false,
+            structured: Boolean = expansion,
+            regions: List<String> = emptyList(),
+        ) = UmlActivityNode(
+            id = id,
+            name = id,
+            kind = UmlActivityNodeKind.ACTION,
+            partitionIds = listOf("A.L"),
+            isStructured = structured,
+            parentNodeId = parent,
+            regionIds = regions,
+            expansionMode = if (expansion) UmlExpansionKind.PARALLEL else null,
+            expansionNodes =
+                if (expansion) {
+                    listOf(
+                        UmlExpansionNode(id = "$id.in", name = "in", direction = UmlPinDirection.IN),
+                        UmlExpansionNode(id = "$id.out", name = "out", direction = UmlPinDirection.OUT),
+                    )
+                } else {
+                    emptyList()
+                },
+        )
+
+        fun framedFit(d: KumlDiagram) =
+            UmlActivityFrameGeometry.fitAuto(
+                layout = raw(d),
+                elements = d.elements,
+                padding = 0f,
+                frameInsetPx = 0f,
+                layoutSpec = d.layout,
+                expansionSnapFlow =
+                    when (d.layout?.direction) {
+                        LayoutFlow.Up -> LayoutDirection.BottomToTop
+                        LayoutFlow.Right -> LayoutDirection.LeftToRight
+                        LayoutFlow.Left -> LayoutDirection.RightToLeft
+                        else -> LayoutDirection.TopToBottom
+                    },
+            )!!
+
+        fun overlaps(
+            a: Rect,
+            b: Rect,
+        ) = a.origin.x < b.origin.x + b.size.width - 0.01f &&
+            b.origin.x < a.origin.x + a.size.width - 0.01f &&
+            a.origin.y < b.origin.y + b.size.height - 0.01f &&
+            b.origin.y < a.origin.y + a.size.height - 0.01f
+
+        /** Every frame lies in its lane behind the header; frames and cells keep off foreign nodes and each other. */
+        fun assertFramesClean(
+            f: UmlActivityFrameGeometry.FitGrouped,
+            flow: LayoutFlow,
+            content: Map<String, Set<String>>,
+            nested: Set<Pair<String, String>> = emptySet(),
+        ) {
+            val plan = f.plans.single()
+            val lane = plan.lanes.single()
+            val frames =
+                plan.structured.associate { it.id to it.rect } + plan.regions.associate { it.id to it.rect }
+            frames.keys shouldBe content.keys
+            val body =
+                if (horizontal(flow)) {
+                    Rect(
+                        origin = Point(x = lane.rect.origin.x + lane.headerHeight, y = lane.rect.origin.y),
+                        size = Size(width = lane.rect.size.width - lane.headerHeight, height = lane.rect.size.height),
+                    )
+                } else {
+                    Rect(
+                        origin = Point(x = lane.rect.origin.x, y = lane.rect.origin.y + lane.headerHeight),
+                        size = Size(width = lane.rect.size.width, height = lane.rect.size.height - lane.headerHeight),
+                    )
+                }
+            inside(lane.rect, plan.frame) shouldBe true
+            for ((id, rect) in frames) {
+                (id to inside(rect, body)) shouldBe (id to true)
+                for ((nodeId, layout) in f.layout.nodes) {
+                    val n = nodeId.value
+                    if (n == id || n in content.getValue(id) || n in frames.keys) continue
+                    Triple(id, n, overlaps(rect, layout.bounds)) shouldBe Triple(id, n, false)
+                }
+                for ((other, otherRect) in frames) {
+                    if (other <= id || (id to other) in nested || (other to id) in nested) continue
+                    Triple(id, other, overlaps(rect, otherRect)) shouldBe Triple(id, other, false)
+                }
+            }
+            for (band in plan.structured) {
+                for (glyph in band.expansion) {
+                    inside(glyph.rect, body) shouldBe true
+                    for ((nodeId, layout) in f.layout.nodes) {
+                        val n = nodeId.value
+                        if (n == band.id || n in content.getValue(band.id)) continue
+                        Triple(glyph.id, n, overlaps(glyph.rect, layout.bounds)) shouldBe Triple(glyph.id, n, false)
+                    }
+                }
+            }
+            f.layout.warnings.shouldBeEmpty()
+        }
+
+        for (flow in LayoutFlow.entries) {
+            test("$flow: an expansion region and an interruptible region keep off their neighbours in a lane") {
+                val d =
+                    diagram(
+                        UmlActivity(
+                            id = "A",
+                            name = "X",
+                            partitions = listOf(part("L")),
+                            regions = listOf(UmlInterruptibleRegion(id = "A.region.cancel", name = "Cancel")),
+                        ),
+                        node("a", "A.L"),
+                        frameNode("each", expansion = true),
+                        frameNode("check", parent = "each"),
+                        frameNode("ship", regions = listOf("A.region.cancel")),
+                        UmlActivityEdge(
+                            id = "a-each",
+                            sourceId = "a",
+                            targetId = "each",
+                            targetPinId = "each.in",
+                            guard = "stock available",
+                        ),
+                        UmlActivityEdge(id = "each-ship", sourceId = "each", targetId = "ship", sourcePinId = "each.out"),
+                        spec = LayoutSpec(direction = flow),
+                    )
+                val f = framedFit(d)
+                f.plans
+                    .single()
+                    .structured
+                    .single()
+                    .expansion shouldHaveSize 2
+                assertFramesClean(f, flow, content = mapOf("each" to setOf("check"), "A.region.cancel" to setOf("ship")))
+                // the flow still reaches the border of the node behind the expansion region
+                onBorder(
+                    f.layout.edges
+                        .getValue(dev.kuml.layout.EdgeId("each-ship"))
+                        .target,
+                    box(f, "ship"),
+                ) shouldBe true
+            }
+
+            test("$flow: nested structured nodes fit their lane and keep off their neighbours") {
+                val d =
+                    diagram(
+                        UmlActivity(id = "A", name = "X", partitions = listOf(part("L"))),
+                        node("a", "A.L"),
+                        frameNode("outer", structured = true),
+                        frameNode("inner", parent = "outer", structured = true),
+                        frameNode("c1", parent = "inner"),
+                        frameNode("c2", parent = "inner"),
+                        node("z", "A.L"),
+                        edge("a", "outer"),
+                        edge("c1", "c2"),
+                        edge("outer", "z"),
+                        spec = LayoutSpec(direction = flow),
+                    )
+                assertFramesClean(
+                    framedFit(d),
+                    flow,
+                    content = mapOf("outer" to setOf("inner", "c1", "c2"), "inner" to setOf("c1", "c2")),
+                    nested = setOf("outer" to "inner"),
+                )
+            }
+        }
+
+        for (flow in LayoutFlow.entries) {
+            for (region in listOf(false, true)) {
+                val kind = if (region) "an interruptible region" else "a structured node"
+                test("$flow: a branch beside $kind in the same lane is moved out of the frame") {
+                    val regions = if (region) listOf("A.region.g") else emptyList()
+                    val owner = if (region) null else "grouped"
+                    val d =
+                        diagram(
+                            UmlActivity(
+                                id = "A",
+                                name = "X",
+                                partitions = listOf(part("L")),
+                                regions = if (region) listOf(UmlInterruptibleRegion(id = "A.region.g", name = "Grouped")) else emptyList(),
+                            ),
+                            node("dec", "A.L", kind = UmlActivityNodeKind.DECISION),
+                            *listOfNotNull(if (region) null else frameNode("grouped", structured = true)).toTypedArray(),
+                            frameNode("c1", parent = owner, regions = regions),
+                            frameNode("c2", parent = owner, regions = regions),
+                            node("side", "A.L"),
+                            node("other", "A.L"),
+                            edge("dec", "c1"),
+                            edge("c1", "c2"),
+                            edge("dec", "side"),
+                            edge("dec", "other"),
+                            spec = LayoutSpec(direction = flow),
+                        )
+                    val frame = if (region) "A.region.g" else "grouped"
+                    assertFramesClean(framedFit(d), flow, content = mapOf(frame to setOf("c1", "c2")))
+                }
+            }
+
+            test("$flow: two frames on the two branches of a decision keep off each other") {
+                val d =
+                    diagram(
+                        UmlActivity(id = "A", name = "X", partitions = listOf(part("L"))),
+                        node("dec", "A.L", kind = UmlActivityNodeKind.DECISION),
+                        frameNode("left", structured = true),
+                        frameNode("right", structured = true),
+                        frameNode("l1", parent = "left"),
+                        frameNode("l2", parent = "left"),
+                        frameNode("r1", parent = "right"),
+                        frameNode("r2", parent = "right"),
+                        edge("dec", "l1"),
+                        edge("l1", "l2"),
+                        edge("dec", "r1"),
+                        edge("r1", "r2"),
+                        spec = LayoutSpec(direction = flow),
+                    )
+                assertFramesClean(framedFit(d), flow, content = mapOf("left" to setOf("l1", "l2"), "right" to setOf("r1", "r2")))
+            }
+        }
+
+        /** Extent of the single lane across the flow. */
+        fun laneBreadth(
+            f: UmlActivityFrameGeometry.FitGrouped,
+            flow: LayoutFlow,
+        ): Float {
+            val rect =
+                f.plans
+                    .single()
+                    .lanes
+                    .single()
+                    .rect
+            return if (horizontal(flow)) rect.size.height else rect.size.width
+        }
+
+        // Overlap checks alone also pass when everything is lined up side by side, so pin the compactness as well.
+        for (flow in LayoutFlow.entries) {
+            test("$flow: a linear chain through a frame stays in one straight line") {
+                val d =
+                    diagram(
+                        UmlActivity(id = "A", name = "X", partitions = listOf(part("L"))),
+                        node("dec", "A.L", kind = UmlActivityNodeKind.DECISION),
+                        frameNode("grouped", structured = true),
+                        frameNode("c1", parent = "grouped"),
+                        frameNode("c2", parent = "grouped"),
+                        node("z", "A.L"),
+                        edge("dec", "c1"),
+                        edge("c1", "c2"),
+                        edge("c2", "z"),
+                        spec = LayoutSpec(direction = flow),
+                    )
+                val f = framedFit(d)
+                assertFramesClean(f, flow, content = mapOf("grouped" to setOf("c1", "c2")))
+                val centres =
+                    listOf("dec", "c1", "c2", "z").map {
+                        if (horizontal(flow)) centreY(box(f, it)) else centreX(box(f, it))
+                    }
+                (centres.max() - centres.min() <= 1f) shouldBe true
+                (laneBreadth(f, flow) <= CHAIN_LANE_BREADTH) shouldBe true
+            }
+
+            test("$flow: a branch beside a frame keeps the lane narrow") {
+                val d =
+                    diagram(
+                        UmlActivity(id = "A", name = "X", partitions = listOf(part("L"))),
+                        node("dec", "A.L", kind = UmlActivityNodeKind.DECISION),
+                        frameNode("grouped", structured = true),
+                        frameNode("c1", parent = "grouped"),
+                        frameNode("c2", parent = "grouped"),
+                        node("side", "A.L"),
+                        edge("dec", "c1"),
+                        edge("c1", "c2"),
+                        edge("dec", "side"),
+                        spec = LayoutSpec(direction = flow),
+                    )
+                val f = framedFit(d)
+                assertFramesClean(f, flow, content = mapOf("grouped" to setOf("c1", "c2")))
+                (laneBreadth(f, flow) <= BRANCH_LANE_BREADTH) shouldBe true
+            }
+        }
+
+        test("Right and Left: a back edge and a self loop reserve no label room in front of their target") {
+            fun gap(
+                flow: LayoutFlow,
+                vararg extra: UmlActivityEdge,
+            ): Float {
+                val d =
+                    diagram(
+                        UmlActivity(id = "A", name = "X", partitions = listOf(part("L"))),
+                        node("n1", "A.L"),
+                        node("n2", "A.L"),
+                        node("n3", "A.L"),
+                        edge("n1", "n2"),
+                        edge("n2", "n3"),
+                        *extra,
+                    )
+                val f = fit(d.flowing(flow))
+                val a = box(f, "n1")
+                val b = box(f, "n2")
+                return if (flow == LayoutFlow.Right) b.origin.x - (a.origin.x + a.size.width) else a.origin.x - (b.origin.x + b.size.width)
+            }
+            for (flow in listOf(LayoutFlow.Right, LayoutFlow.Left)) {
+                gap(flow, edge("n3", "n2", guard = "rework needed because of errors")) shouldBe gap(flow, edge("n3", "n2"))
+                gap(flow, edge("n2", "n2", guard = "rework needed because of errors")) shouldBe gap(flow, edge("n2", "n2"))
+            }
         }
     })

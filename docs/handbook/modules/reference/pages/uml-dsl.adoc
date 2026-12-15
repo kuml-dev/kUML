@@ -1736,7 +1736,7 @@ Validation:
 |===
 | Output | Partitions and weight
 
-| SVG, LaTeX, Kuiver | Partitions are drawn as swimlane columns (UML-0091), the weight as `{weight = n}` at the edge (with the guard: `[ok] {weight = 2}`; `*` stays `*`). Sub-partitions are drawn as nested swimlanes. SVG and LaTeX write `«external»` above the name of an external partition, set the name of a dimension in italics and draw no outline around a dimension with sub-partitions (only its header band). Kuiver draws no keyword and no italics and keeps the outline (the header of an external partition is only taller). `represents` and partition edges are not drawn. Without partitions and weight the output is unchanged.
+| SVG, LaTeX, Kuiver | Partitions are drawn as swimlanes (UML-0091): columns for the layout direction `Down` or `Up`, rows for `Right` or `Left` (UML-0092). The weight as `{weight = n}` at the edge (with the guard: `[ok] {weight = 2}`; `*` stays `*`). Sub-partitions are drawn as nested swimlanes. SVG and LaTeX write `«external»` above the name of an external partition, set the name of a dimension in italics and draw no outline around a dimension with sub-partitions (only its header band). Kuiver draws no keyword and no italics and keeps the outline (the header of an external partition is only taller). `represents` and partition edges are not drawn. Without partitions and weight the output is unchanged.
 | XMI | `uml:ActivityPartition` with the member nodes, and `weight` as `LiteralInteger` (`LiteralUnlimitedNatural` with -1 for `*`). Sub-partitions are `subpartition` elements. Import reads them back, at most 16 levels deep (validation reports more than two). `isDimension`, `isExternal`, `represents` and `edge` are exported and imported (UML-0090). A `represents` or edge that is not part of the export, or that points outside the imported file, is left out with a warning; such a reference is not followed. Members that were not imported (for example a conditional node) are dropped, with a warning
 | Script renderer (BPMN→UML) | `partition(name = "...") { }` blocks and `weight = n` / `weightAll = true` (UML-0092). The DSL gives a node one partition: further ones, and a membership the script cannot express, become `// UML-0092:` comments; an invalid weight is omitted with a comment. `"007"` is written as `7`. Sub-partitions are nested blocks (own nodes first); an invalid hierarchy is written flat with a `// UML-0090:` comment. `isDimension` and `isExternal` are written as arguments; `represents` and partition edges become a `// UML-0090:` comment and a header line
 | BPMN (UML→BPMN) | Lanes are flat. A sub-partition becomes a lane named by its path (`Company / Sales`), with one conversion note per process. `isExternal`, `isDimension`, `represents` and `edge` are not mapped; one note per activity names the ones it uses
@@ -1746,18 +1746,58 @@ Validation:
 Swimlanes (SVG, LaTeX, Kuiver, UML-0091):
 
 * The first ID in a node's partitions decides its lane (in declaration order). An action, call behavior action or object node in further partitions names them in a line above its name, `(B, C)`, and the box grows by that line; the SVG also lists all IDs in `data-kuml-partitions`. A name longer than 24 characters is cut with `…`, at most three names are listed, the rest is `(B, C, D, … (+n))`. A partition without a name shows its ID. Other node kinds (initial, final, decision, merge, fork, join, parameter nodes) and structured nodes drawn as a frame show no line. If the first ID names no partition (`KUML-UML-E051`), it appears nowhere.
-* A node without a partition stands in a column right of all lanes, without header and outline, inside the activity frame.
-* A partition with sub-partitions that hold nodes is a band with its name over their columns; headers are stacked, one row per level. Its own nodes stand in a first column without a title.
+* A node without a partition stands in a column right of all lanes (a row below all lanes for `Right`/`Left`), without header and outline, inside the activity frame.
+* A partition with sub-partitions that hold nodes is a band with its name over their columns or beside their rows; headers are stacked, one per level. Its own nodes stand in a first column or row without a title.
 * A partition without any node, its sub-partitions included, is not drawn (`KUML-UML-W026` reports it). A super partition whose sub-partitions hold no node but that has nodes of its own is a plain lane.
 * The `(B, C)` line names the sub-partition only, not its path. Parameter nodes stay on the frame edge, not in a lane.
-* The lane name is wrapped to the lane width, never shortened. The weight is never shortened either; the guard may be.
-* Swimlanes need one activity frame and the layout direction `Down` (the default). With several or nested frames, or another direction, the partitions are not drawn and the layout warns with `KUML-LAYOUT-W016`.
+* The lane name is wrapped to the lane width or row height, never shortened. A row has its header strip at the left side, with the name turned by 90 degrees. The weight is never shortened either; the guard may be.
+* Swimlanes need one activity frame. With several or nested frames the partitions are not drawn and the layout warns with `KUML-LAYOUT-W016`.
+* The layout direction turns the lanes (UML-0092): `Down` (the default) and `Up` give columns, `Right` and `Left` rows. In a row the nodes get extra room for pin labels and for edge labels, and fork and join bars stand upright. A row is at least 160 px high.
 * A guard alone is drawn as `[guard]` at the edge in SVG, LaTeX and Kuiver (Kuiver drops a blank guard).
 
 Limits: more than two sub-levels are not supported; a dimension counts as one level. `represents` and partition edges are
-not drawn (UML-0090). Deleting an edge (for example with an AI patch) leaves its ID at the partition; validation then reports
+not drawn (UML-0090). With `Left`, input pins stay on the left side of a node and output pins on the right, against the flow: a control flow can then end or start next to a pin and share its line. Parameter nodes stay on the left and right frame edge in every direction, as without swimlanes; with `Right` or `Left` their edges are not routed around anything and can cross the header strip and other nodes. Deleting an edge (for example with an AI patch) leaves its ID at the partition; validation then reports
 `KUML-UML-E051`.
 Partitions belong to an `activity { }` frame; a diagram without one cannot hold partitions.
+
+Rows: the same swimlanes with a horizontal flow.
+
+[source,kuml]
+----
+activityDiagram(name = "Claim") {
+    layout { direction = Right }
+    lateinit var start: dev.kuml.uml.UmlActivityNode
+    lateinit var submit: dev.kuml.uml.UmlActivityNode
+    lateinit var check: dev.kuml.uml.UmlActivityNode
+    lateinit var split: dev.kuml.uml.UmlActivityNode
+    lateinit var pay: dev.kuml.uml.UmlActivityNode
+    lateinit var notify: dev.kuml.uml.UmlActivityNode
+    lateinit var sync: dev.kuml.uml.UmlActivityNode
+    lateinit var end: dev.kuml.uml.UmlActivityNode
+    activity(name = "Claim") {
+        partition(name = "Customer", isExternal = true) {
+            start = initial()
+            submit = action("Submit claim") { outputPin("claim") }
+        }
+        partition(name = "Insurer") {
+            partition(name = "Clerk") { check = action("Check claim") { inputPin("claim") } }
+            split = fork()
+            pay = action("Pay")
+            notify = action("Notify")
+            sync = join()
+            end = activityFinal()
+        }
+    }
+    edge(from = start, to = submit)
+    edge(from = submit, to = check, objectFlow = true, fromPin = "claim", toPin = "claim")
+    edge(from = check, to = split, guard = "approved")
+    edge(from = split, to = pay)
+    edge(from = split, to = notify)
+    edge(from = pay, to = sync)
+    edge(from = notify, to = sync)
+    edge(from = sync, to = end)
+}
+----
 
 === Interruptible regions and structured nodes (UML-0090)
 
@@ -1877,7 +1917,7 @@ Limits:
 * An edge that ends at a structured node is routed to its first (entry) or last (exit) child and cut at the frame border. An edge between a structured node and its own child is structural and not drawn.
 * An *interrupting edge* gets a lightning bolt where it crosses the region border (otherwise in the middle of its longest segment). The bolt is never rotated.
 * Warnings: `KUML-LAYOUT-W017` (a region drawn as bounding box also encloses a node that is not a member), `KUML-LAYOUT-W018` (structured node drawn flat because of depth or a cycle, its frame encloses a foreign node, or it has pins that are not drawn). The drawing is produced anyway.
-* With swimlanes the lane layout moves the nodes, so frames and regions are the bounding boxes of their children; the frame header can then overlap a lane header. Pins of a structured node, BPMN regions and the script renderer (comments only) are out of scope; for the token-flow meaning of an interruption see xref:simulate.adoc#_interruptible_regions_in_uml_activities_uml_0090[simulate].
+* With swimlanes the lane layout moves the nodes, so frames and regions are the bounding boxes of their children; the nodes reserve room for these frames in their lane, and nodes and frames beside a frame in the same lane are moved out of it. A frame whose content lies in several lanes, or two frames that share only a part of their content, can still overlap or enclose other nodes (`W017`/`W018` report a node only when its centre lies inside the frame). Edges can cross frames. Pins of a structured node, BPMN regions and the script renderer (comments only) are out of scope; for the token-flow meaning of an interruption see xref:simulate.adoc#_interruptible_regions_in_uml_activities_uml_0090[simulate].
 
 == Communication diagrams
 

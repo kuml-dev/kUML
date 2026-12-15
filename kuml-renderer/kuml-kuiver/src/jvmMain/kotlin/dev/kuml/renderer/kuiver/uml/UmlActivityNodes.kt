@@ -163,11 +163,17 @@ private fun DrawScope.drawSymbol(
             drawPath(path = path, color = line, style = Stroke(width = stroke))
         }
         Shape.BAR -> {
+            // UML-0092: a bar taller than wide stands across a horizontal flow.
+            val upright = h > w
             val t =
                 KuiverActivityNodes.BAR_THICKNESS.dp
                     .toPx()
-                    .coerceAtMost(h)
-            drawRect(color = fill, topLeft = Offset(0f, (h - t) / 2f), size = Size(w, t))
+                    .coerceAtMost(if (upright) w else h)
+            if (upright) {
+                drawRect(color = fill, topLeft = Offset((w - t) / 2f, 0f), size = Size(t, h))
+            } else {
+                drawRect(color = fill, topLeft = Offset(0f, (h - t) / 2f), size = Size(w, t))
+            }
         }
         Shape.ACTION, Shape.CALL_BEHAVIOR, Shape.OBJECT -> Unit
     }

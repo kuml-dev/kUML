@@ -11,21 +11,25 @@ import dev.kuml.layout.NodeId
 import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
-import dev.kuml.sysml2.ActivityNodeKind
+import dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry
 import dev.kuml.uml.ActivityPartitionTree
 import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlPinDirection
+import dev.kuml.uml.activityEdgeLabel
 
 /**
  * Swimlanes for a UML activity (UML-0091): the partitions of the activity become columns, using the same pass as the
  * SysML 2 activity diagram ([ActLaneColumnPass], [ActOrthogonalRouter], [ActCorridorSeparation]).
  *
- * Runs only for a diagram with one activity frame (no owner references), partitions with at least one visible member
- * and a layout direction of `Down` or none. Every other diagram keeps the engine layout unchanged, see
- * `UmlActivityFrameGeometry.fitAuto` for the warning.
+ * Runs only for a diagram with one activity frame (no owner references) and partitions with at least one visible member.
+ * Every other diagram keeps the engine layout unchanged, see `UmlActivityFrameGeometry.fitAuto` for the warning.
+ *
+ * The flow direction (UML-0092): `Down` (the default) gives columns, `Up` the same columns with the flow mirrored,
+ * `Right` and `Left` rows with their headers on the left. The pass runs in one orientation, see `ActLaneOrientation.kt`;
+ * in the transposed space "width" means the real row height and "height" the real length of a row.
  *
  * Rules: the first ID of `partitionIds` decides the lane (in declaration order); a node without a (known) partition
  * sits in a column to the right of all lanes, without header and outline; an empty partition has no lane; parameter
@@ -35,8 +39,8 @@ import dev.kuml.uml.UmlPinDirection
  * Its own nodes stand in a first column without a title. Headers are stacked above y = 0, one row per depth, so all lane
  * headers end on the same line. A partition without a used descendant is a plain lane if it has nodes of its own.
  *
- * The only SysML 2 type used is the node kind the shared router needs to decide how an edge leaves and enters a node
- * ([toRouterKind]); the layout itself is generic. A neutral node kind for the router would remove the dependency (UML-0092).
+ * The shared router only needs to know how an edge leaves and enters a node ([ActRouteNodeKind], see [toRouterKind]),
+ * so nothing here depends on SysML 2 (UML-0092).
  */
 internal object UmlActLaneLayout {
     /** A band to draw: a group or a lane with the height of its header and the partition properties (UML-0090). */
@@ -47,6 +51,7 @@ internal object UmlActLaneLayout {
         val isDimension: Boolean = false,
         val isExternal: Boolean = false,
         val hasSubPartitions: Boolean = false,
+        val orientation: UmlActivityFrameGeometry.LaneOrientation = UmlActivityFrameGeometry.LaneOrientation.COLUMN,
     )
 
     /** A partition with sub-partitions that spans the columns [laneIds]. */
@@ -73,6 +78,11 @@ internal object UmlActLaneLayout {
 
     private const val OWN_SUFFIX = "#own"
 
+    /** Estimate of one character of an edge label and the space around it, for [labelRoom]. */
+    private const val LABEL_CHAR_PX = 6.2f
+    private const val LABEL_PAD = 8f
+    private const val MAX_LABEL_ROOM = 160f
+
     /** Extra header height of an external partition, for the `«external»` line. */
     private const val EXTERNAL_LINE_HEIGHT = 16f
 
@@ -89,9 +99,6 @@ internal object UmlActLaneLayout {
         return elements.filterIsInstance<UmlActivityNode>().all { it.ownerActivityId == null || it.ownerActivityId == only.id }
     }
 
-    /** `true` if the layout direction is the one the lane pass supports: none given, or `Down`. */
-    fun directionSupported(spec: LayoutSpec?): Boolean = spec?.direction.let { it == null || it == LayoutFlow.Down }
-
     /** `true` if some activity node is in a partition that its activity declares: only then something would be drawn. */
     fun hasPartitionMembers(elements: List<KumlElement>): Boolean {
         val known = elements.filterIsInstance<UmlActivity>().flatMap { a -> a.partitions.map { it.id } }.toSet()
@@ -104,8 +111,12 @@ internal object UmlActLaneLayout {
         elements: List<KumlElement>,
         layout: LayoutResult,
         spec: LayoutSpec?,
+        /** Frames of structured nodes, expansion regions and regions (UML-0093): the nodes reserve room for them. */
+        clusters: UmlActClusterLayout.Analysis = UmlActClusterLayout.EMPTY,
     ): Outcome? {
-        if (!singleFrame(elements) || !directionSupported(spec)) return null
+        if (!singleFrame(elements)) return null
+        val flow = spec?.direction ?: LayoutFlow.Down
+        val transposed = flow == LayoutFlow.Right || flow == LayoutFlow.Left
         val activity = elements.filterIsInstance<UmlActivity>().firstOrNull() ?: return null
         if (activity.partitions.isEmpty()) return null
         val tree = ActivityPartitionTree.of(activity.partitions)
@@ -149,34 +160,52 @@ internal object UmlActLaneLayout {
 
         fun laneOf(node: UmlActivityNode): String? = direct(node)?.let { columnOf[it] }
 
+        val rooms = UmlActClusterLayout.laneRooms(analysis = clusters, elements = elements, members = members, layout = layout, flow = flow)
         val infos =
             members.map { n ->
                 val directions = n.pins.map { it.direction }.toSet()
                 ActNodeInfo(
                     id = n.id,
                     laneId = laneOf(n),
-                    leftExtra = if (UmlPinDirection.IN in directions) ACT_PIN_LABEL_ROOM else 0f,
-                    rightExtra = if (UmlPinDirection.OUT in directions) ACT_PIN_LABEL_ROOM else 0f,
+                    leftExtra =
+                        (if (!transposed && UmlPinDirection.IN in directions) ACT_PIN_LABEL_ROOM else 0f) + (rooms[n.id]?.left ?: 0f),
+                    rightExtra =
+                        (if (!transposed && UmlPinDirection.OUT in directions) ACT_PIN_LABEL_ROOM else 0f) + (rooms[n.id]?.right ?: 0f),
                 )
             }
         val ids = members.map { it.id }.toSet()
-        val flows =
+        val activityEdges =
             elements
                 .filterIsInstance<UmlActivityEdge>()
                 .distinctBy { it.id }
                 .filter { it.sourceId in ids && it.targetId in ids }
-                .map { ActFlow(id = it.id, source = it.sourceId, target = it.targetId) }
+        val flows = activityEdges.map { ActFlow(id = it.id, source = it.sourceId, target = it.targetId) }
+        val pads =
+            if (transposed) {
+                axisPads(members = members, edges = activityEdges, flow = flow, rooms = rooms)
+            } else {
+                rooms
+                    .filterValues { it.lead > 0f || it.trail > 0f }
+                    .mapValues { ActAxisPad(lead = it.value.lead, trail = it.value.trail) }
+            }
 
         val outcome =
             ActLaneColumnPass.apply(
-                result = layout,
+                result =
+                    if (transposed) {
+                        transposedInput(layout = layout, members = members, pads = pads)
+                    } else {
+                        paddedInput(layout = layout, pads = pads)
+                    },
                 nodes = infos,
                 flows = flows,
                 lanes = lanes,
                 sameLayerGroups = spec?.sameLayer.orEmpty(),
+                blocks = UmlActClusterLayout.laneBlocks(clusters),
             )
+        val placed = if (pads.isEmpty()) outcome.result else restoreCore(result = outcome.result, pads = pads)
         val rects =
-            outcome.result.nodes.entries
+            placed.nodes.entries
                 .filter { it.key.value in ids }
                 .associate { it.key.value to it.value.bounds }
         val kinds = members.associate { it.id to toRouterKind(it.kind) }
@@ -190,7 +219,7 @@ internal object UmlActLaneLayout {
                 laneOfNode = laneOfNode,
                 corridorX = outcome.corridorX,
             )
-        val edges = LinkedHashMap(outcome.result.edges)
+        val edges = LinkedHashMap(placed.edges)
         val flowEnds = flows.associate { EdgeId(it.id) to setOf(it.source, it.target) }
         for ((id, r) in ActCorridorSeparation.apply(routes = routes, obstacles = rects, endpoints = flowEnds)) edges[id] = r
 
@@ -218,11 +247,27 @@ internal object UmlActLaneLayout {
             headerHeight = height,
             isDimension = laneProperties[lane.id]?.isDimension == true,
             isExternal = laneProperties[lane.id]?.isExternal == true,
+            orientation = orientationOf(transposed),
         )
-        val routed = outcome.result.copy(edges = edges)
+        val routed = placed.copy(edges = edges)
+
+        fun real(result: LayoutResult): LayoutResult =
+            if (flow == LayoutFlow.Down) {
+                result
+            } else {
+                toReal(
+                    result = result,
+                    memberIds = ids,
+                    routedIds = routes.keys,
+                    original = layout,
+                    flow = flow,
+                    mirrorA = outcome.rowTop.getValue(0),
+                    mirrorB = outcome.result.canvas.height - ActLaneColumnPass.BOTTOM_GAP,
+                )
+            }
         if (groupIds.isEmpty()) {
             return Outcome(
-                layout = routed,
+                layout = real(routed),
                 lanes = lanes,
                 groups = emptyList(),
                 groupRowHeights = emptyList(),
@@ -281,6 +326,7 @@ internal object UmlActLaneLayout {
                     isDimension = g.isDimension,
                     isExternal = g.isExternal,
                     hasSubPartitions = true,
+                    orientation = orientationOf(transposed),
                 )
         }
         for (lane in lanes) {
@@ -290,7 +336,7 @@ internal object UmlActLaneLayout {
             bands += laneBand(lane = lane, height = headerHeight + above(depth))
         }
         return Outcome(
-            layout = routed.copy(groups = rectsOut),
+            layout = real(routed.copy(groups = rectsOut)),
             lanes = lanes,
             groups = groups,
             groupRowHeights = rowHeights,
@@ -298,21 +344,64 @@ internal object UmlActLaneLayout {
         )
     }
 
+    private fun orientationOf(transposed: Boolean): UmlActivityFrameGeometry.LaneOrientation =
+        if (transposed) UmlActivityFrameGeometry.LaneOrientation.ROW else UmlActivityFrameGeometry.LaneOrientation.COLUMN
+
+    /**
+     * The room of every node along a horizontal flow: pin labels on the side of their pins (IN left, OUT right), and in
+     * front of the node the estimated width of the widest incoming edge label, which would not fit between two nodes, and
+     * the room of the frames around the node ([rooms]). Back edges and self loops reserve no label room: their label stands
+     * at the loop, not in front of the target.
+     */
+    private fun axisPads(
+        members: List<UmlActivityNode>,
+        edges: List<UmlActivityEdge>,
+        flow: LayoutFlow,
+        rooms: Map<String, UmlActClusterLayout.LaneRoom>,
+    ): Map<String, ActAxisPad> {
+        val backEdges =
+            ActLaneColumnPass.backEdgesOf(
+                order = members.map { it.id },
+                flows = edges.map { ActFlow(id = it.id, source = it.sourceId, target = it.targetId) },
+            )
+        val labelRoom = HashMap<String, Float>()
+        for (e in edges) {
+            if (e.sourceId == e.targetId || e.id in backEdges) continue
+            val label = activityEdgeLabel(guard = e.guard, weight = e.weight) ?: continue
+            val room = (label.length * LABEL_CHAR_PX + LABEL_PAD - ActLaneColumnPass.ROW_GAP).coerceIn(0f, MAX_LABEL_ROOM)
+            labelRoom[e.targetId] = maxOf(labelRoom[e.targetId] ?: 0f, room)
+        }
+        return members.associate { n ->
+            val directions = n.pins.map { it.direction }.toSet()
+            val inRoom = if (UmlPinDirection.IN in directions) ACT_PIN_LABEL_ROOM else 0f
+            val outRoom = if (UmlPinDirection.OUT in directions) ACT_PIN_LABEL_ROOM else 0f
+            // `Left` is mirrored: the side towards the predecessors is the right one.
+            val before = if (flow == LayoutFlow.Right) inRoom else outRoom
+            val after = if (flow == LayoutFlow.Right) outRoom else inRoom
+            val room = rooms[n.id]
+            n.id to
+                ActAxisPad(
+                    lead = before + (labelRoom[n.id] ?: 0f) + (room?.lead ?: 0f),
+                    trail = after + (room?.trail ?: 0f),
+                )
+        }
+    }
+
     /** The router decides the exit and entry side of an edge from the node kind; every other UML kind is a plain box. */
-    internal fun toRouterKind(kind: UmlActivityNodeKind): ActivityNodeKind =
+    internal fun toRouterKind(kind: UmlActivityNodeKind): ActRouteNodeKind =
         when (kind) {
-            UmlActivityNodeKind.INITIAL -> ActivityNodeKind.Initial
-            UmlActivityNodeKind.ACTIVITY_FINAL -> ActivityNodeKind.Final
-            UmlActivityNodeKind.FLOW_FINAL -> ActivityNodeKind.FlowFinal
-            UmlActivityNodeKind.DECISION -> ActivityNodeKind.Decision
-            UmlActivityNodeKind.MERGE -> ActivityNodeKind.Merge
-            UmlActivityNodeKind.FORK -> ActivityNodeKind.Fork
-            UmlActivityNodeKind.JOIN -> ActivityNodeKind.Join
+            UmlActivityNodeKind.DECISION -> ActRouteNodeKind.DECISION
+            UmlActivityNodeKind.MERGE -> ActRouteNodeKind.MERGE
+            UmlActivityNodeKind.ACTIVITY_FINAL -> ActRouteNodeKind.FINAL
+            UmlActivityNodeKind.FLOW_FINAL -> ActRouteNodeKind.FLOW_FINAL
+            UmlActivityNodeKind.INITIAL,
+            UmlActivityNodeKind.FORK,
+            UmlActivityNodeKind.JOIN,
             UmlActivityNodeKind.ACTION,
             UmlActivityNodeKind.OBJECT,
             UmlActivityNodeKind.ACTIVITY_PARAMETER,
             UmlActivityNodeKind.CALL_BEHAVIOR,
-            -> ActivityNodeKind.Action
+            -> ActRouteNodeKind.BOX
         }
 
     /** Lines of a lane title, wrapped to the lane width and never shortened; one rule for all renderers. */

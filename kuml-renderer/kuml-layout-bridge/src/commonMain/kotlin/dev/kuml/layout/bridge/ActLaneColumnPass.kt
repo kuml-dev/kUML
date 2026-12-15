@@ -70,30 +70,17 @@ internal object ActLaneColumnPass {
     ): Float =
         lanes.maxOfOrNull { l -> ActTextWrap.laneHeaderHeight(title = l.title, laneWidthPx = laneWidths[l.id] ?: MIN_LANE_WIDTH) } ?: 0f
 
-    @Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod")
-    fun apply(
-        result: LayoutResult,
-        nodes: List<ActNodeInfo>,
+    /**
+     * The flows that return to a node still on the stack of a depth-first search from the sources in [order] (declaration
+     * order). Self loops are never back edges.
+     */
+    fun backEdgesOf(
+        order: List<String>,
         flows: List<ActFlow>,
-        lanes: List<ActLane>,
-        sameLayerGroups: List<List<String>>,
-        /** Extra x shift per node (lane-local), used by the region displacement. */
-        dx: Map<String, Float> = emptyMap(),
-    ): ActLaneOutcome {
-        val infoById = nodes.associateBy { it.id }
-        val boxes =
-            nodes
-                .mapNotNull { n -> result.nodes[NodeId(n.id)]?.let { n.id to it.bounds } }
-                .toMap(LinkedHashMap())
-        // Back edges and layers come from the flow graph itself, not from the engine: with a cycle the engine may
-        // reverse any edge of it, which would turn the main flow upside down. A depth-first search from the sources
-        // in declaration order marks the edges that return to a node still on the stack as back edges; the layers are
-        // the longest paths over the remaining acyclic graph.
-        val order = boxes.keys.toList()
-        val valid = flows.filter { it.source != it.target && it.source in boxes && it.target in boxes }
+    ): Set<String> {
         val outOf = LinkedHashMap<String, MutableList<ActFlow>>()
-        for (f in valid) outOf.getOrPut(f.source) { ArrayList() } += f
-        val hasIn = valid.map { it.target }.toSet()
+        for (f in flows) if (f.source != f.target) outOf.getOrPut(f.source) { ArrayList() } += f
+        val hasIn = flows.filter { it.source != it.target }.map { it.target }.toSet()
         val state = HashMap<String, Int>()
         val backEdges = LinkedHashSet<String>()
         for (root in order.filter { it !in hasIn } + order) {
@@ -120,6 +107,33 @@ internal object ActLaneColumnPass {
                 }
             }
         }
+        return backEdges
+    }
+
+    @Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod")
+    fun apply(
+        result: LayoutResult,
+        nodes: List<ActNodeInfo>,
+        flows: List<ActFlow>,
+        lanes: List<ActLane>,
+        sameLayerGroups: List<List<String>>,
+        /** Extra x shift per node (lane-local), used by the region displacement. */
+        dx: Map<String, Float> = emptyMap(),
+        /** Node sets of the frames around the nodes; a frame within one lane is kept clear of foreign nodes. */
+        blocks: List<Set<String>> = emptyList(),
+    ): ActLaneOutcome {
+        val infoById = nodes.associateBy { it.id }
+        val boxes =
+            nodes
+                .mapNotNull { n -> result.nodes[NodeId(n.id)]?.let { n.id to it.bounds } }
+                .toMap(LinkedHashMap())
+        // Back edges and layers come from the flow graph itself, not from the engine: with a cycle the engine may
+        // reverse any edge of it, which would turn the main flow upside down. A depth-first search from the sources
+        // in declaration order marks the edges that return to a node still on the stack as back edges; the layers are
+        // the longest paths over the remaining acyclic graph.
+        val order = boxes.keys.toList()
+        val valid = flows.filter { it.source != it.target && it.source in boxes && it.target in boxes }
+        val backEdges = backEdgesOf(order = order, flows = valid)
         val forward = valid.filter { it.id !in backEdges }
         val layer = HashMap<String, Int>()
         run {
@@ -193,7 +207,10 @@ internal object ActLaneColumnPass {
         fun foot(id: String): Float = boxes.getValue(id).size.width + infoById.getValue(id).leftExtra + infoById.getValue(id).rightExtra
         for ((key, ids) in cells.entries.sortedWith(compareBy({ it.key.first }, { it.key.second }))) {
             val total = ids.sumOf { foot(it).toDouble() }.toFloat() + NODE_GAP * (ids.size - 1)
-            var x = -total / 2f
+            // In lanes with frames the boxes are centred, not their room: a frame header on one side of a row (Right,
+            // Left) would otherwise push the framed nodes off the straight line through their neighbours.
+            val skew = if (blocks.isEmpty()) 0f else infoById.getValue(ids.first()).leftExtra - infoById.getValue(ids.last()).rightExtra
+            var x = -(total + skew) / 2f
             val xs = ArrayList<Pair<String, Float>>()
             for (id in ids) {
                 val i = infoById.getValue(id)
@@ -209,6 +226,21 @@ internal object ActLaneColumnPass {
                 val left = maxOf(px, prevRight + NODE_GAP + i.leftExtra)
                 localX[id] = left
                 prevRight = left + w + i.rightExtra
+            }
+        }
+
+        if (blocks.isNotEmpty()) {
+            val present = blocks.map { b -> b.filterTo(LinkedHashSet<String>()) { it in boxes } }.filter { it.isNotEmpty() }
+            val byColumn = present.filter { b -> b.map(::colOf).distinct().size == 1 }.groupBy { colOf(it.first()) }
+            for ((c, own) in byColumn) {
+                ActLaneBlocks.separate(
+                    x = localX,
+                    ids = boxes.keys.filter { colOf(it) == c },
+                    blocks = own,
+                    layerOf = layer,
+                    left = { -infoById.getValue(it).leftExtra },
+                    right = { boxes.getValue(it).size.width + infoById.getValue(it).rightExtra },
+                )
             }
         }
 

@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 66: activity swimlanes for every flow direction (UML-0092)
+
+- Activity partitions are now drawn for every layout direction: `Down` and `Up` give columns, `Right` and `Left` rows with their header strip at the left and the name turned by 90 degrees (SVG, LaTeX, Kuiver). Sub-partitions, pins, regions, structured nodes and parameter nodes work in rows too. A row is at least 160 px high.
+- In a row the nodes get extra room along the flow for pin labels and for edge labels (at most 160 px per label), and fork and join bars stand upright (SVG, Kuiver).
+- With swimlanes the nodes now reserve room for the frames of structured nodes, expansion regions and interruptible regions, so these frames and the expansion cells stay inside their lane, and nodes and frames beside a frame in the same lane (for example another branch) are moved out of it. This also fixes overlaps that `Down` had before.
+- `KUML-LAYOUT-W016` now only reports several or nested activity frames; its message changed.
+- The activity router no longer depends on the SysML 2 node kind (internal).
+- Upgrade note: no migration needed. Diagrams with partitions and the direction `Right`, `Left` or `Up` change their output (swimlanes instead of a warning). `Down` changes only for diagrams with partitions that also hold structured nodes, expansion regions or interruptible regions (more space around the frames); diagrams without partitions are unchanged.
+- Limits: with `Left` input pins stay on the left side and output pins on the right, so a control flow can share its line with a pin's edge; parameter nodes stay on the left and right frame edge and their edges are not routed around nodes, so with `Right` or `Left` they can cross the header strip and other nodes; LaTeX draws fork and join as before (a box, here upright); BPMN is not changed. A frame whose content lies in several lanes, or two frames that share only a part of their content, can still overlap or enclose other nodes, and edges can cross frames.
+
 ### UML conformance wave 65: interruptible regions and boundary events between UML activities and BPMN (UML-0090)
 
 - UML to BPMN: the notes for an interruptible region now name its members and, in a second line, its interrupting edges (written as plain sequence flows that cancel nothing, or not written). More than 32 regions in one activity are noted instead of being cut silently. No boundary event is created: the UML model names no trigger.

@@ -323,7 +323,21 @@ public object UmlActivityFrameGeometry {
         public val isExternal: Boolean = false,
         /** `true` for a band over the columns of sub-partitions. */
         public val hasSubPartitions: Boolean = false,
+        /** [LaneOrientation.ROW] for a horizontal flow (UML-0092). */
+        public val orientation: LaneOrientation = LaneOrientation.COLUMN,
     )
+
+    /** How a swimlane lies (UML-0092). */
+    public enum class LaneOrientation {
+        /** A column for the flow `Down` or `Up`; [LaneBand.headerHeight] is the height of the header band at the top. */
+        COLUMN,
+
+        /**
+         * A row for the flow `Right` or `Left`; [LaneBand.headerHeight] is the thickness of the header strip at the left
+         * side, the title runs from bottom to top and is wrapped to the row height.
+         */
+        ROW,
+    }
 
     /** Lines of a lane title wrapped to [laneWidthPx] (at most six, never shortened); the same rule for all renderers. */
     public fun laneTitleLines(
@@ -550,6 +564,7 @@ public object UmlActivityFrameGeometry {
                 elements = if (clusters.isEmpty) elements else clusters.remapped,
                 layout = layout,
                 spec = layoutSpec,
+                clusters = clusters,
             )
         val fitted =
             if (legacy || lanes != null) {
@@ -590,6 +605,7 @@ public object UmlActivityFrameGeometry {
                                     isDimension = l.isDimension,
                                     isExternal = l.isExternal,
                                     hasSubPartitions = l.hasSubPartitions,
+                                    orientation = l.orientation,
                                 )
                             }
                         }
@@ -635,7 +651,6 @@ public object UmlActivityFrameGeometry {
                     )
                 },
             elements = elements,
-            layoutSpec = layoutSpec,
         )
     }
 
@@ -711,19 +726,15 @@ public object UmlActivityFrameGeometry {
     private fun withClusterWarnings(
         fitted: FitGrouped,
         elements: List<KumlElement>,
-        layoutSpec: LayoutSpec?,
     ): FitGrouped? {
         val drawn = fitted.plans.any { it.lanes.isNotEmpty() }
-        return if (!drawn &&
-            UmlActLaneLayout.hasPartitionMembers(elements) &&
-            (!UmlActLaneLayout.singleFrame(elements) || !UmlActLaneLayout.directionSupported(layoutSpec))
-        ) {
+        return if (!drawn && UmlActLaneLayout.hasPartitionMembers(elements) && !UmlActLaneLayout.singleFrame(elements)) {
             val warning =
                 LayoutWarning(
                     code = LayoutCodes.ACTIVITY_PARTITIONS_NOT_DRAWN,
                     message =
-                        "activity partitions are not drawn: swimlanes need one activity frame and a layout direction of Down " +
-                            "(several or nested frames and the other directions are not supported)",
+                        "activity partitions are not drawn: swimlanes need one activity frame " +
+                            "(several or nested frames are not supported)",
                     affectedNodes = emptyList(),
                 )
             FitGrouped(layout = fitted.layout.copy(warnings = fitted.layout.warnings + warning), plans = fitted.plans)

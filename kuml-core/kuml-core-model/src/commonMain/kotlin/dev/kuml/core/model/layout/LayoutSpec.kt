@@ -192,7 +192,7 @@ object LayoutCodes {
 
     /**
      * An activity diagram declares partitions (swimlanes) that are not drawn: the diagram uses several or nested activity
-     * frames, or its layout direction is not `Down` (UML-0091). The layout is unchanged; the partitions stay in the model.
+     * frames (UML-0091). The layout is unchanged; the partitions stay in the model.
      */
     const val ACTIVITY_PARTITIONS_NOT_DRAWN = "KUML-LAYOUT-W016"
 

@@ -5,7 +5,6 @@ import dev.kuml.layout.EdgeRoute
 import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
-import dev.kuml.sysml2.ActivityNodeKind
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
@@ -31,7 +30,7 @@ class ActMergeInputOrderTest :
         ): Map<EdgeId, EdgeRoute> =
             ActOrthogonalRouter.routeAll(
                 nodes = nodes,
-                kinds = nodes.keys.associateWith { if (it == "M") ActivityNodeKind.Merge else ActivityNodeKind.Action },
+                kinds = nodes.keys.associateWith { if (it == "M") ActRouteNodeKind.MERGE else ActRouteNodeKind.BOX },
                 edges = flows.mapIndexed { i, (s, t) -> ActEdgeEnds(id = "e$i", source = s, target = t) },
                 backEdges = emptySet(),
                 laneOfNode = emptyMap(),

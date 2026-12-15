@@ -8,6 +8,7 @@ import dev.kuml.layout.NodeId
 import dev.kuml.layout.Rect
 import dev.kuml.sysml2.ActDiagram
 import dev.kuml.sysml2.ActionDefinition
+import dev.kuml.sysml2.ActivityNodeKind
 import dev.kuml.sysml2.ActivityPartitionDefinition
 import dev.kuml.sysml2.ControlFlowUsage
 import dev.kuml.sysml2.ExceptionHandlerUsage
@@ -116,7 +117,7 @@ public fun Sysml2LayoutBridge.normalizeActLayout(
     val nodeRects =
         outcome.result.nodes.entries
             .associate { it.key.value to it.value.bounds }
-    val kinds = actions.associate { it.id to it.kind }
+    val kinds = actions.associate { it.id to it.kind.toRouteKind() }
     val laneOfNode = infos.mapNotNull { i -> i.laneId?.let { i.id to it } }.toMap()
     val routes =
         ActOrthogonalRouter.routeAll(
@@ -192,3 +193,21 @@ private fun regionViolations(
     }
     return out
 }
+
+/** The router only distinguishes decision, merge and the two final kinds; every other SysML 2 node is a plain box. */
+private fun ActivityNodeKind.toRouteKind(): ActRouteNodeKind =
+    when (this) {
+        ActivityNodeKind.Decision -> ActRouteNodeKind.DECISION
+        ActivityNodeKind.Merge -> ActRouteNodeKind.MERGE
+        ActivityNodeKind.Final -> ActRouteNodeKind.FINAL
+        ActivityNodeKind.FlowFinal -> ActRouteNodeKind.FLOW_FINAL
+        ActivityNodeKind.Action,
+        ActivityNodeKind.Initial,
+        ActivityNodeKind.Fork,
+        ActivityNodeKind.Join,
+        ActivityNodeKind.SendSignal,
+        ActivityNodeKind.AcceptEvent,
+        ActivityNodeKind.AcceptTimeEvent,
+        ActivityNodeKind.CallBehavior,
+        -> ActRouteNodeKind.BOX
+    }

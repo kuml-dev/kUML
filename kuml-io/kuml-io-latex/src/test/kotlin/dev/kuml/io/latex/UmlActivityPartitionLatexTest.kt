@@ -3,6 +3,8 @@ package dev.kuml.io.latex
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
+import dev.kuml.core.model.layout.LayoutFlow
+import dev.kuml.core.model.layout.LayoutSpec
 import dev.kuml.layout.EdgeId
 import dev.kuml.layout.EdgeRoute
 import dev.kuml.layout.LayoutEngineId
@@ -33,6 +35,7 @@ class UmlActivityPartitionLatexTest :
             members: Map<String, List<String>> = emptyMap(),
             weight: String? = null,
             guard: String? = null,
+            direction: LayoutFlow? = null,
         ): String {
             val ids = listOf("a", "b")
             val elements: List<KumlElement> =
@@ -62,7 +65,13 @@ class UmlActivityPartitionLatexTest :
                     groups = emptyMap(),
                 )
             return KumlLatexRenderer.toLatex(
-                diagram = KumlDiagram(name = "d", type = DiagramType.ACTIVITY, elements = elements),
+                diagram =
+                    KumlDiagram(
+                        name = "d",
+                        type = DiagramType.ACTIVITY,
+                        elements = elements,
+                        layout = direction?.let { LayoutSpec(direction = it) },
+                    ),
                 layoutResult = layout,
                 options = LatexRenderOptions.DEFAULT,
             )
@@ -173,5 +182,18 @@ class UmlActivityPartitionLatexTest :
                     members = mapOf("a" to listOf("A.S"), "b" to listOf("A.S")),
                 )
             outlines(nested(dimension = true)) shouldBe outlines(nested(dimension = false)) - 1
+        }
+
+        test("a row turns its name by 90 degrees and keeps escaping and keyword (UML-0092)") {
+            val partitions = listOf(UmlActivityPartition(id = "A.C", name = "R_D & \\input{x}", isExternal = true))
+            val inC = mapOf("a" to listOf("A.C"), "b" to listOf("A.C"))
+            for (flow in listOf(LayoutFlow.Right, LayoutFlow.Left)) {
+                val out = tex(partitions = partitions, members = inC, direction = flow)
+                out shouldContain "\\node[rotate=90, font="
+                out shouldContain "\\guillemotleft{}external\\guillemotright{}"
+                out shouldContain "R\\_D \\&"
+                out shouldNotContain "\\input{x}"
+            }
+            tex(partitions = partitions, members = inC) shouldNotContain "rotate="
         }
     })

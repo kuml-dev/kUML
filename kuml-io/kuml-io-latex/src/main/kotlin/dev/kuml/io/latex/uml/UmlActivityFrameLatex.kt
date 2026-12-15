@@ -91,7 +91,8 @@ internal object UmlActivityFrameLatex {
      * UML-0091: the swimlanes of the activity partitions, under the nodes and over the frame: an outline, a light header
      * band and the lane name centred in the header, wrapped to the lane width (never shortened). The name is escaped like
      * every user text. Writes nothing for a plan without lanes. UML-0090: an external partition has `«external»` above
-     * its name, the name of a dimension is italic, and a dimension with sub-partitions has no outline.
+     * its name, the name of a dimension is italic, and a dimension with sub-partitions has no outline. UML-0092: a row
+     * has its header strip at the left side, with the name turned by 90 degrees and wrapped to the row height.
      */
     fun appendLanes(
         plan: UmlActivityFrameGeometry.Plan,
@@ -103,9 +104,14 @@ internal object UmlActivityFrameLatex {
             val r = lane.rect
             val x0 = r.origin.x
             val y0 = r.origin.y
+            val row = lane.orientation == UmlActivityFrameGeometry.LaneOrientation.ROW
+            // The length of the header the title runs along.
+            val along = if (row) r.size.height else r.size.width
+            val bandX = if (row) x0 + lane.headerHeight else x0 + r.size.width
+            val bandY = if (row) y0 + r.size.height else y0 + lane.headerHeight
             out.appendLine(
                 "$i\\fill[black!6] (${fmtCoord(x0)}pt, ${fmtCoord(-y0)}pt) rectangle " +
-                    "(${fmtCoord(x0 + r.size.width)}pt, ${fmtCoord(-(y0 + lane.headerHeight))}pt);",
+                    "(${fmtCoord(bandX)}pt, ${fmtCoord(-bandY)}pt);",
             )
             if (!(lane.isDimension && lane.hasSubPartitions)) {
                 out.appendLine(
@@ -114,7 +120,7 @@ internal object UmlActivityFrameLatex {
                 )
             }
             val names =
-                UmlActivityFrameGeometry.laneTitleLines(title = lane.title, laneWidthPx = r.size.width).map {
+                UmlActivityFrameGeometry.laneTitleLines(title = lane.title, laneWidthPx = along).map {
                     val escaped = escapeLatex(stripControl(it))
                     // Per line: `\textit{}` must not span a `\\`.
                     if (lane.isDimension) "\\textit{$escaped}" else escaped
@@ -126,9 +132,16 @@ internal object UmlActivityFrameLatex {
                     emptyList()
                 }
             val text = (keyword + names).joinToString("\\\\")
+            val rotate = if (row) "rotate=90, " else ""
+            val at =
+                if (row) {
+                    "(${fmtCoord(x0 + 6f)}pt, ${fmtCoord(-(y0 + r.size.height / 2f))}pt)"
+                } else {
+                    "(${fmtCoord(x0 + r.size.width / 2f)}pt, ${fmtCoord(-(y0 + 6f))}pt)"
+                }
             out.appendLine(
-                "$i\\node[font=\\sffamily\\small\\bfseries, align=center, inner sep=0pt, text width=${fmtCoord(r.size.width - 16f)}pt, " +
-                    "anchor=north] at (${fmtCoord(x0 + r.size.width / 2f)}pt, ${fmtCoord(-(y0 + 6f))}pt) {$text};",
+                "$i\\node[${rotate}font=\\sffamily\\small\\bfseries, align=center, inner sep=0pt, text width=${fmtCoord(along - 16f)}pt, " +
+                    "anchor=north] at $at {$text};",
             )
         }
     }

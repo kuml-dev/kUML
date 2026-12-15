@@ -5,7 +5,6 @@ import dev.kuml.layout.EdgeRoute
 import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.bridge.port.IbdObstacleRouter
-import dev.kuml.sysml2.ActivityNodeKind
 
 /** Public facade over the obstacle router for callers outside this module (the SVG renderer's pin routing). */
 public object ActObstacleRouting {
@@ -59,7 +58,7 @@ internal object ActOrthogonalRouter {
 
     fun routeAll(
         nodes: Map<String, Rect>,
-        kinds: Map<String, ActivityNodeKind>,
+        kinds: Map<String, ActRouteNodeKind>,
         edges: List<ActEdgeEnds>,
         backEdges: Set<String>,
         laneOfNode: Map<String, String>,
@@ -79,7 +78,7 @@ internal object ActOrthogonalRouter {
             val r = nodes.getValue(s)
             val sorted = list.sortedWith(compareBy({ cx(it.target) }, { it.id }))
             val bottom = r.origin.y + r.size.height
-            val diamond = kinds[s] == ActivityNodeKind.Decision || kinds[s] == ActivityNodeKind.Merge
+            val diamond = kinds[s] == ActRouteNodeKind.DECISION || kinds[s] == ActRouteNodeKind.MERGE
             if (diamond && sorted.size >= 2) {
                 val cy = r.origin.y + r.size.height / 2f
                 val mid = sorted.drop(1).dropLast(1)
@@ -184,7 +183,7 @@ internal object ActOrthogonalRouter {
      */
     private fun reorderMergeInputs(
         nodes: Map<String, Rect>,
-        kinds: Map<String, ActivityNodeKind>,
+        kinds: Map<String, ActRouteNodeKind>,
         inBy: Map<String, List<ActEdgeEnds>>,
         sideEntries: Map<String, Pair<Point, Point>>,
         start: Map<String, Pair<Point, Point>>,
@@ -193,7 +192,7 @@ internal object ActOrthogonalRouter {
         cx: (String) -> Float,
     ) {
         for ((t, list) in inBy.entries.take(MAX_MERGES)) {
-            if (kinds[t] != ActivityNodeKind.Merge) continue
+            if (kinds[t] != ActRouteNodeKind.MERGE) continue
             val inputs = list.filter { it.id !in sideEntries }.take(MAX_MERGE_INPUTS)
             if (inputs.size < 2) continue
             val r = nodes.getValue(t)
@@ -281,7 +280,7 @@ internal object ActOrthogonalRouter {
      */
     private fun assignFinalSideEntries(
         nodes: Map<String, Rect>,
-        kinds: Map<String, ActivityNodeKind>,
+        kinds: Map<String, ActRouteNodeKind>,
         inBy: Map<String, List<ActEdgeEnds>>,
         start: Map<String, Pair<Point, Point>>,
         cx: (String) -> Float,
@@ -289,7 +288,7 @@ internal object ActOrthogonalRouter {
         val result = HashMap<String, Pair<Point, Point>>()
         for ((t, list) in inBy) {
             val kind = kinds[t]
-            if ((kind != ActivityNodeKind.Final && kind != ActivityNodeKind.FlowFinal) || list.size < 2) continue
+            if ((kind != ActRouteNodeKind.FINAL && kind != ActRouteNodeKind.FLOW_FINAL) || list.size < 2) continue
             val r = nodes.getValue(t)
             val cy = r.origin.y + r.size.height / 2f
             val left = r.origin.x

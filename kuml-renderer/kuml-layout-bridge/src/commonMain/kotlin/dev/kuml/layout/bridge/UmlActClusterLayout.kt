@@ -2,6 +2,7 @@ package dev.kuml.layout.bridge
 
 import dev.kuml.core.model.KumlElement
 import dev.kuml.core.model.layout.LayoutCodes
+import dev.kuml.core.model.layout.LayoutFlow
 import dev.kuml.layout.EdgeId
 import dev.kuml.layout.EdgeRoute
 import dev.kuml.layout.GroupId
@@ -442,6 +443,152 @@ internal object UmlActClusterLayout {
     ): Float = if (needsSideRoom(id = id, analysis = analysis)) UmlActivityFrameGeometry.structHeaderSideMinWidth(name) else 0f
 
     private fun nameWidth(name: String): Float = if (name.isBlank()) 0f else minOf(name.length * NAME_CHAR_PX + 24f, NAME_MAX_WIDTH)
+
+    // ---- With swimlanes ---------------------------------------------------------------------------------------------
+
+    /**
+     * The room a node reserves for the frames around it in the lane pass, in its orientation: [lead] and [trail] along the
+     * flow (towards the predecessors and successors), [left] and [right] across it (real top and bottom for rows).
+     */
+    class LaneRoom(
+        val lead: Float,
+        val trail: Float,
+        val left: Float,
+        val right: Float,
+    )
+
+    /** The node sets of all frames: the content of every structured node and region. */
+    fun laneBlocks(analysis: Analysis): List<Set<String>> =
+        if (analysis.isEmpty) {
+            emptyList()
+        } else {
+            analysis.clusters.keys.map { analysis.descendantsOf(it) } +
+                analysis.regions.map { r -> r.members.toSet() + r.members.flatMap { analysis.descendantsOf(it) } }
+        }
+
+    /** Real paddings and minimum width of one frame around its [content]. */
+    private class FrameRoom(
+        val content: Set<String>,
+        val top: Float,
+        val bottom: Float,
+        /** Padding at the left and right; [cells] is the extra room there or at top and bottom, on the flow sides. */
+        val side: Float,
+        val cells: Float,
+        val minWidth: Float,
+        val minHeight: Float,
+    )
+
+    /**
+     * The lane pass places single nodes and knows no frames, so every node of a frame reserves the padding of that frame:
+     * the first nodes of its inner flow in front, the last ones behind, all of them across. Nested frames add up. A frame
+     * that is wider or higher than its content (name, minimum size) reserves the difference too. Only [members] get room.
+     */
+    fun laneRooms(
+        analysis: Analysis,
+        elements: List<KumlElement>,
+        members: List<UmlActivityNode>,
+        layout: LayoutResult,
+        flow: LayoutFlow,
+    ): Map<String, LaneRoom> {
+        if (analysis.isEmpty) return emptyMap()
+        val rows = flow == LayoutFlow.Right || flow == LayoutFlow.Left
+        val sizes = members.mapNotNull { n -> layout.nodes[NodeId(n.id)]?.let { n.id to it.bounds.size } }.toMap()
+        val names = elements.filterIsInstance<UmlActivityNode>().associate { it.id to it.name }
+        val flows = analysis.remapped.filterIsInstance<UmlActivityEdge>().filter { it.sourceId != it.targetId }
+        val engineFlow =
+            when (flow) {
+                LayoutFlow.Down -> LayoutDirection.TopToBottom
+                LayoutFlow.Up -> LayoutDirection.BottomToTop
+                LayoutFlow.Right -> LayoutDirection.LeftToRight
+                LayoutFlow.Left -> LayoutDirection.RightToLeft
+            }
+        val frames = ArrayList<FrameRoom>()
+        for (id in analysis.clusters.keys) {
+            val name = names[id].orEmpty()
+            val cells = analysis.expansions[id]?.let { UmlActExpansionLayout.minSize(nodes = it, flow = engineFlow) }
+            frames +=
+                FrameRoom(
+                    content = analysis.descendantsOf(id),
+                    top = UmlActivityFrameGeometry.STRUCT_TOP_PAD,
+                    bottom = UmlActivityFrameGeometry.STRUCT_PAD,
+                    side = UmlActivityFrameGeometry.STRUCT_PAD,
+                    cells = if (cells != null) UmlActivityFrameGeometry.EXPANSION_ROOM else 0f,
+                    minWidth =
+                        maxOf(
+                            UmlActivityFrameGeometry.STRUCT_MIN_W,
+                            nameWidth(name),
+                            sideMin(id = id, analysis = analysis, name = name),
+                            cells?.width ?: 0f,
+                        ),
+                    minHeight = maxOf(UmlActivityFrameGeometry.STRUCT_MIN_H, cells?.height ?: 0f),
+                )
+        }
+        for (r in analysis.regions) {
+            frames +=
+                FrameRoom(
+                    content = r.members.toSet() + r.members.flatMap { analysis.descendantsOf(it) },
+                    top =
+                        UmlActivityFrameGeometry.REGION_PAD +
+                            if (r.name.isBlank()) 0f else UmlActivityFrameGeometry.REGION_HEAD,
+                    bottom = UmlActivityFrameGeometry.REGION_PAD,
+                    side = UmlActivityFrameGeometry.REGION_PAD,
+                    cells = 0f,
+                    minWidth = nameWidth(r.name),
+                    minHeight = 0f,
+                )
+        }
+
+        val lead = HashMap<String, Float>()
+        val trail = HashMap<String, Float>()
+        val left = HashMap<String, Float>()
+        val right = HashMap<String, Float>()
+
+        fun HashMap<String, Float>.add(
+            id: String,
+            v: Float,
+        ) {
+            if (v > 0f) this[id] = (this[id] ?: 0f) + v
+        }
+        for (f in frames) {
+            val inner = f.content.filter { it in sizes }.toSet()
+            if (inner.isEmpty()) continue
+            val innerFlows = flows.filter { it.sourceId in inner && it.targetId in inner }
+            val targets = innerFlows.map { it.targetId }.toSet()
+            val sources = innerFlows.map { it.sourceId }.toSet()
+            val entries = inner.filter { it !in targets }
+            val exits = inner.filter { it !in sources }
+            val widest = inner.maxOf { sizes.getValue(it).width }
+            // Lower bound of the content width: in a row two connected nodes stand side by side.
+            val width =
+                if (rows && innerFlows.isNotEmpty()) {
+                    2 * inner.minOf { sizes.getValue(it).width } + ActLaneColumnPass.ROW_GAP
+                } else {
+                    widest
+                }
+            val extraW = maxOf(0f, (f.minWidth - width - 2 * f.side) / 2f)
+            val extraH = maxOf(0f, f.minHeight - inner.maxOf { sizes.getValue(it).height } - f.top - f.bottom)
+            if (rows) {
+                for (id in entries) lead.add(id = id, v = f.side + f.cells + extraW)
+                for (id in exits) trail.add(id = id, v = f.side + f.cells + extraW)
+                for (id in inner) {
+                    left.add(id = id, v = f.top)
+                    // a frame grows downwards to its minimum height
+                    right.add(id = id, v = f.bottom + extraH)
+                }
+            } else {
+                val up = flow == LayoutFlow.Up
+                for (id in entries) lead.add(id = id, v = (if (up) f.bottom + extraH else f.top) + f.cells)
+                for (id in exits) trail.add(id = id, v = (if (up) f.top else f.bottom + extraH) + f.cells)
+                for (id in inner) {
+                    left.add(id = id, v = f.side + extraW)
+                    right.add(id = id, v = f.side + extraW)
+                }
+            }
+        }
+        return (lead.keys + trail.keys + left.keys + right.keys).associateWith {
+            LaneRoom(lead = lead[it] ?: 0f, trail = trail[it] ?: 0f, left = left[it] ?: 0f, right = right[it] ?: 0f)
+        }
+    }
 
     // ---- After the layout -----------------------------------------------------------------------------------------
 

@@ -3,6 +3,8 @@ package dev.kuml.io.svg.uml
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
+import dev.kuml.core.model.layout.LayoutFlow
+import dev.kuml.core.model.layout.LayoutSpec
 import dev.kuml.io.svg.KumlSvgRenderer
 import dev.kuml.layout.EdgeId
 import dev.kuml.layout.EdgeRoute
@@ -67,6 +69,8 @@ class UmlActivityPartitionSvgTest :
             weights: Map<String, String> = emptyMap(),
             guards: Map<String, String> = emptyMap(),
             ids: List<String> = listOf("a", "b", "c"),
+            direction: LayoutFlow? = null,
+            kinds: Map<String, UmlActivityNodeKind> = emptyMap(),
         ): String {
             val elements: List<KumlElement> =
                 listOf<KumlElement>(UmlActivity(id = "A", name = "A", partitions = partitions)) +
@@ -74,7 +78,7 @@ class UmlActivityPartitionSvgTest :
                         UmlActivityNode(
                             id = it,
                             name = it,
-                            kind = UmlActivityNodeKind.ACTION,
+                            kind = kinds[it] ?: UmlActivityNodeKind.ACTION,
                             partitionIds = members[it].orEmpty(),
                         )
                     } +
@@ -83,7 +87,13 @@ class UmlActivityPartitionSvgTest :
                     }
             val svg =
                 KumlSvgRenderer.toSvg(
-                    diagram = KumlDiagram(name = "D", type = DiagramType.ACTIVITY, elements = elements),
+                    diagram =
+                        KumlDiagram(
+                            name = "D",
+                            type = DiagramType.ACTIVITY,
+                            elements = elements,
+                            layout = direction?.let { LayoutSpec(direction = it) },
+                        ),
                     layoutResult = layoutOf(ids),
                     theme = PlainTheme(),
                 )
@@ -233,5 +243,44 @@ class UmlActivityPartitionSvgTest :
             outlineCount(flagged(dimension = true, external = false, sub = true)) shouldBe 1
             outlineCount(flagged(dimension = true, external = false, sub = false)) shouldBe 1
             flagged(dimension = true, external = false, sub = true) shouldContain "class=\"kuml-lane-header-band\""
+        }
+
+        // ── UML-0092: rows ─────────────────────────────────────────────────────────────
+
+        test("Right and Left turn the lane names, keep keyword and italics, and Down does not turn anything") {
+            val flagged = listOf(UmlActivityPartition(id = "A.T", name = "Top", isDimension = true, isExternal = true))
+            val inTop = mapOf("a" to listOf("A.T"), "b" to listOf("A.T"))
+            for (flow in listOf(LayoutFlow.Right, LayoutFlow.Left)) {
+                val svg = render(partitions = flagged, members = inTop, direction = flow)
+                val header = svg.substringAfter("umlActivityPartitionHeader:A.T").substringBefore("</g>")
+                header shouldContain "rotate(-90)"
+                header shouldContain "y=\"18\">«external»<"
+                header shouldContain "y=\"34\">Top<"
+                header shouldContain "font-style:italic"
+                // the header band is a strip at the left: as high as the lane
+                val band = Regex("<rect[^>]*class=\"kuml-lane-header-band\"[^>]*>").find(svg)!!.value
+                val outline = Regex("<rect[^>]*class=\"kuml-lane\"[^>]*>").find(svg)!!.value
+
+                fun attr(
+                    tag: String,
+                    name: String,
+                ) = tag
+                    .substringAfter(" $name=\"")
+                    .substringBefore('"')
+                    .toFloat()
+                attr(band, "height") shouldBe attr(outline, "height")
+                (attr(band, "width") < attr(outline, "width")) shouldBe true
+            }
+            render(partitions = flagged, members = inTop, direction = LayoutFlow.Down) shouldNotContain "rotate("
+            render(partitions = flagged, members = inTop) shouldNotContain "rotate("
+        }
+
+        test("a fork bar stands upright in a horizontal flow") {
+            val fork = mapOf("b" to UmlActivityNodeKind.FORK)
+            val upright = render(partitions = lanes, members = members, direction = LayoutFlow.Right, kinds = fork)
+            val bar = Regex("<rect[^>]*class=\"kuml-fork-bar\"[^>]*>").find(upright)!!.value
+            bar shouldContain "width=\"8\""
+            val flat = render(partitions = lanes, members = members, kinds = fork)
+            Regex("<rect[^>]*class=\"kuml-fork-bar\"[^>]*>").find(flat)!!.value shouldContain "height=\"8\""
         }
     })

@@ -409,4 +409,28 @@ class KuiverActivityFramesTest {
         KuiverActivityFrames.laneIndex(listOf(plan.copy(activity = act))).keys.toList() shouldBe
             listOf("act#lane:act.G", "act#lane:act.G#own", "act#lane:act.K")
     }
+
+    @Test
+    fun `a horizontal flow gives drawable rows that the adapter turns into nodes`() {
+        val act = UmlActivity(id = "act", name = "A", partitions = listOf(dev.kuml.uml.UmlActivityPartition(id = "act.L", name = "L")))
+        val fit =
+            UmlActivityFrameGeometry.fitAuto(
+                layout = layoutOf("a" to box(x = 0f), "b" to box(x = 300f)),
+                elements =
+                    listOf(
+                        act,
+                        action(id = "a").copy(partitionIds = listOf("act.L")),
+                        action(id = "b").copy(partitionIds = listOf("act.L")),
+                    ),
+                padding = 0f,
+                frameInsetPx = 0f,
+                layoutSpec =
+                    dev.kuml.core.model.layout
+                        .LayoutSpec(direction = dev.kuml.core.model.layout.LayoutFlow.Right),
+            )!!
+        val band = fit.plans[0].lanes.single()
+        band.orientation shouldBe UmlActivityFrameGeometry.LaneOrientation.ROW
+        KuiverActivityFrames.isDrawable(band) shouldBe true
+        KuiverGraphAdapter.toKuiver(layoutResult = fit.layout, frames = fit.plans).nodes.containsKey("act#lane:act.L") shouldBe true
+    }
 }

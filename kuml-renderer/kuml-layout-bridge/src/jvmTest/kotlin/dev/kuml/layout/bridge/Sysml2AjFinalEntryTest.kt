@@ -6,7 +6,6 @@ import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
 import dev.kuml.layout.bridge.port.IbdObstacleRouter
-import dev.kuml.sysml2.ActivityNodeKind
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlin.math.abs
@@ -39,7 +38,7 @@ class Sysml2AjFinalEntryTest :
             if (withForeign) nodes["C"] = c
             if (withBlocker) nodes["X"] = blocker
             val kinds =
-                nodes.keys.associateWith { if (it == "F") ActivityNodeKind.Final else ActivityNodeKind.Action }
+                nodes.keys.associateWith { if (it == "F") ActRouteNodeKind.FINAL else ActRouteNodeKind.BOX }
             val routes =
                 ActOrthogonalRouter.routeAll(
                     nodes = nodes,
@@ -110,7 +109,7 @@ class Sysml2AjFinalEntryTest :
             val routes =
                 ActOrthogonalRouter.routeAll(
                     nodes = mapOf("B" to b, "F" to fin),
-                    kinds = mapOf("B" to ActivityNodeKind.Action, "F" to ActivityNodeKind.Final),
+                    kinds = mapOf("B" to ActRouteNodeKind.BOX, "F" to ActRouteNodeKind.FINAL),
                     edges = listOf(ActEdgeEnds(id = "bf", source = "B", target = "F")),
                     backEdges = emptySet(),
                     laneOfNode = emptyMap(),

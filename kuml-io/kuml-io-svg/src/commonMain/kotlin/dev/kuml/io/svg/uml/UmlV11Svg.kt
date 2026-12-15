@@ -261,10 +261,14 @@ internal fun renderUmlActivityNode(
                 )
             }
             UmlActivityNodeKind.FORK, UmlActivityNodeKind.JOIN -> {
-                tag(
-                    name = "rect",
-                    attrs = mapOf("x" to "0", "y" to fmt(h / 2f - 4f), "width" to fmt(w), "height" to "8", "class" to "kuml-fork-bar"),
-                )
+                // UML-0092: a bar taller than wide stands across a horizontal flow.
+                val attrs =
+                    if (h > w) {
+                        mapOf("x" to fmt(w / 2f - 4f), "y" to "0", "width" to "8", "height" to fmt(h), "class" to "kuml-fork-bar")
+                    } else {
+                        mapOf("x" to "0", "y" to fmt(h / 2f - 4f), "width" to fmt(w), "height" to "8", "class" to "kuml-fork-bar")
+                    }
+                tag(name = "rect", attrs = attrs)
             }
             UmlActivityNodeKind.OBJECT -> {
                 tag(name = "rect", attrs = mapOf("width" to fmt(w), "height" to fmt(h), "class" to "kuml-class"))
