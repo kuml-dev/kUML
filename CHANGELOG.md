@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 68: OMG XMI 2.5.1 export for the static structure (UML-0086, UML-0067)
+
+- New: `kuml export --format xmi --xmi-dialect omg` writes XMI with the OMG namespaces (UML `http://www.omg.org/spec/UML/20161101`, XMI 2.5.1), `xmi:type` and `xmi:id` on every element and `xmi:idref` references, in UTF-8. The writer is the new module `kuml-io-xmi`, without EMF.
+- Covered: model, packages (also nested), classes, interfaces, enumerations, data types, primitive types (UML standard types via `PrimitiveTypes.xmi`), properties, operations, parameters, generalizations, interface realizations, associations with ends, multiplicities and aggregation, dependencies, comments.
+- Everything else is named in a warning (for example stereotypes, templates, constraints, generalization sets, association classes, behaviour); a diagram with nothing exportable is rejected with exit code 3.
+- Upgrade note: no migration. Without `--xmi-dialect omg` the XMI output is unchanged (Eclipse UML2 dialect). `--xmi-dialect` with another format is a usage error.
+- Limits: export only, no import of the OMG dialect; no diagram interchange; not validated against an XSD; interoperability with Papyrus, Enterprise Architect, Cameo and StarUML was not tested. In the OMG dialect the aggregation sits on the end typed by the part (UML 2.5.1), in the Eclipse dialect on the source end.
+
 ### UML conformance wave 67: swimlanes for activity frames side by side (UML-0092)
 
 - Swimlanes for several activity frames side by side (UML-0092): each activity gets its own lanes in SVG/PNG, LaTeX

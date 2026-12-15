@@ -14,6 +14,8 @@ import dev.kuml.core.model.KumlModel
 import dev.kuml.core.script.DiagramExtractor
 import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.core.script.KumlScriptHost
+import dev.kuml.io.xmi.OmgXmiExporter
+import dev.kuml.io.xmi.OmgXmiUnsupportedModelException
 import dev.kuml.profile.KumlProfile
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlPackage
@@ -31,13 +33,15 @@ import kotlin.script.experimental.api.ScriptDiagnostic
  * - `--format structurizr` (V1.1): exports C4 models to Structurizr DSL.
  * - `--format xmi` (V3.0.17): exports UML models to XMI via EMF (JVM distributions only).
  * - `--xmi-ids` (with `--format xmi`): writes an `xmi:id` on every element (Eclipse UML2 XMI dialect, not the OMG namespace).
+ * - `--xmi-dialect eclipse|omg` (with `--format xmi`): `eclipse` (default) is the Eclipse UML2 XMI above; `omg`
+ *   writes OMG XMI 2.5.1 with the UML 2.5.1 namespaces (static structure only, no EMF).
  * - `--format arxml` (V3.1.36): exports UML/AUTOSAR models to ARXML (JVM distributions only).
  * - `--format profile-uml` (V3.1.41): exports a KumlProfile to Eclipse UML2 `.profile.uml`
  *   XMI format (JVM distributions only). The script must return a [KumlProfile] as its last expression.
  *
  * Usage:
  *   kuml export --format structurizr <script> [-o output.dsl]
- *   kuml export --format xmi <script> [-o output.xmi]
+ *   kuml export --format xmi [--xmi-ids] [--xmi-dialect eclipse|omg] <script> [-o output.xmi]
  *   kuml export --format arxml <script> [-o output.arxml]
  *   kuml export --format profile-uml <script> [-o output.profile.uml]
  *
@@ -51,14 +55,22 @@ internal class ExportCommand : CliktCommand(name = "export") {
     private val input by argument(help = "Path to a *.kuml.kts script")
         .file(mustExist = true, canBeDir = false)
 
-    private val format by option("--format", help = "Target format (xmi: Eclipse UML2 XMI dialect, not the OMG namespace)")
-        .choice("structurizr", "xmi", "arxml", "profile-uml")
+    private val format by option(
+        "--format",
+        help = "Target format (xmi: Eclipse UML2 XMI by default; --xmi-dialect omg for OMG XMI 2.5.1)",
+    ).choice("structurizr", "xmi", "arxml", "profile-uml")
         .default("structurizr")
 
     private val xmiIds by option(
         "--xmi-ids",
         help = "xmi only: write an xmi:id on every element, derived from the element ids",
     ).flag()
+
+    // Nullable on purpose: only an explicitly given dialect is a usage error with another format.
+    private val xmiDialect by option(
+        "--xmi-dialect",
+        help = "xmi only: eclipse (default, Eclipse UML2 5.0.0) or omg (OMG UML 2.5.1 / XMI 2.5.1, static structure only)",
+    ).choice("eclipse", "omg")
 
     private val output by option(
         "-o",
@@ -73,6 +85,10 @@ internal class ExportCommand : CliktCommand(name = "export") {
         val scriptFile = input
         if (xmiIds && format != "xmi") {
             System.err.println("--xmi-ids only applies to --format xmi (got --format $format).")
+            throw ProgramResult(ExitCodes.USAGE)
+        }
+        if (xmiDialect != null && format != "xmi") {
+            System.err.println("--xmi-dialect only applies to --format xmi (got --format $format).")
             throw ProgramResult(ExitCodes.USAGE)
         }
         val outputFile = output ?: deriveOutputFile(inputFile = scriptFile, format = format)
@@ -111,7 +127,13 @@ internal class ExportCommand : CliktCommand(name = "export") {
 
         when (format) {
             "structurizr" -> exportStructurizr(extracted = extracted, scriptFile = scriptFile, outputFile = outputFile)
-            "xmi" -> exportXmi(extracted = extracted, scriptFile = scriptFile, outputFile = outputFile, allIds = xmiIds)
+            "xmi" ->
+                if (xmiDialect == "omg") {
+                    // --xmi-ids has no effect here: the OMG dialect writes an xmi:id on every element anyway.
+                    exportOmgXmi(extracted = extracted, scriptFile = scriptFile, outputFile = outputFile)
+                } else {
+                    exportXmi(extracted = extracted, scriptFile = scriptFile, outputFile = outputFile, allIds = xmiIds)
+                }
             "arxml" -> exportArxml(extracted = extracted, scriptFile = scriptFile, outputFile = outputFile)
             else -> {
                 System.err.println("Unknown format: $format")
@@ -174,62 +196,86 @@ internal class ExportCommand : CliktCommand(name = "export") {
         echo("Exported: ${scriptFile.name} → ${outputFile.path}")
     }
 
+    /** The UML model both XMI dialects export; any other language is a script error. */
+    private fun umlKumlModelOrFail(
+        extracted: ExtractedDiagram,
+        scriptFile: File,
+    ): KumlModel =
+        when (extracted) {
+            is ExtractedDiagram.Uml -> {
+                KumlModel(
+                    root = extracted.diagram,
+                    language = dev.kuml.core.model.ModelingLanguage.UML,
+                    level = dev.kuml.core.model.ModelLevel.PIM,
+                    name = scriptFile.nameWithoutExtension,
+                )
+            }
+            is ExtractedDiagram.C4 -> {
+                System.err.println(
+                    "kuml export --format xmi supports UML models only — " +
+                        "the script '${scriptFile.name}' produces a C4 model. " +
+                        "Use `kuml export --format structurizr` for C4 models.",
+                )
+                throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+            }
+            is ExtractedDiagram.Sysml2 -> {
+                System.err.println(
+                    "kuml export --format xmi supports UML models only — " +
+                        "the script '${scriptFile.name}' produces a SysML 2 model.",
+                )
+                throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+            }
+            is ExtractedDiagram.Bpmn -> {
+                System.err.println(
+                    "kuml export --format xmi supports UML models only — " +
+                        "the script '${scriptFile.name}' produces a BPMN model. " +
+                        "Use `kuml render --format svg|png` for BPMN diagrams.",
+                )
+                throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+            }
+            is ExtractedDiagram.Blueprint -> {
+                System.err.println(
+                    "kuml export --format xmi supports UML models only — " +
+                        "the script '${scriptFile.name}' produces a Blueprint/Journey-Map. " +
+                        "Use `kuml render --format svg|png` for Blueprint diagrams.",
+                )
+                throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+            }
+            is ExtractedDiagram.Erm -> {
+                System.err.println(
+                    "kuml export --format xmi supports UML models only — " +
+                        "the script '${scriptFile.name}' produces an ERM model. " +
+                        "Use `kuml validate` for ERM scripts (rendering/export land in kUML V3.4.2+).",
+                )
+                throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+            }
+        }
+
+    private fun exportOmgXmi(
+        extracted: ExtractedDiagram,
+        scriptFile: File,
+        outputFile: File,
+    ) {
+        val model = umlKumlModelOrFail(extracted = extracted, scriptFile = scriptFile)
+        val result =
+            try {
+                OmgXmiExporter().export(model)
+            } catch (e: OmgXmiUnsupportedModelException) {
+                System.err.println(e.message)
+                throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+            }
+        result.warnings.forEach { System.err.println("warning: $it") }
+        writeOutput(outputFile = outputFile, content = result.xml)
+        echo("Exported XMI (OMG UML 2.5.1): ${scriptFile.name} → ${outputFile.path}")
+    }
+
     private fun exportXmi(
         extracted: ExtractedDiagram,
         scriptFile: File,
         outputFile: File,
         allIds: Boolean,
     ) {
-        val kumlModel =
-            when (extracted) {
-                is ExtractedDiagram.Uml -> {
-                    KumlModel(
-                        root = extracted.diagram,
-                        language = dev.kuml.core.model.ModelingLanguage.UML,
-                        level = dev.kuml.core.model.ModelLevel.PIM,
-                        name = scriptFile.nameWithoutExtension,
-                    )
-                }
-                is ExtractedDiagram.C4 -> {
-                    System.err.println(
-                        "kuml export --format xmi supports UML models only — " +
-                            "the script '${scriptFile.name}' produces a C4 model. " +
-                            "Use `kuml export --format structurizr` for C4 models.",
-                    )
-                    throw ProgramResult(ExitCodes.SCRIPT_ERROR)
-                }
-                is ExtractedDiagram.Sysml2 -> {
-                    System.err.println(
-                        "kuml export --format xmi supports UML models only — " +
-                            "the script '${scriptFile.name}' produces a SysML 2 model.",
-                    )
-                    throw ProgramResult(ExitCodes.SCRIPT_ERROR)
-                }
-                is ExtractedDiagram.Bpmn -> {
-                    System.err.println(
-                        "kuml export --format xmi supports UML models only — " +
-                            "the script '${scriptFile.name}' produces a BPMN model. " +
-                            "Use `kuml render --format svg|png` for BPMN diagrams.",
-                    )
-                    throw ProgramResult(ExitCodes.SCRIPT_ERROR)
-                }
-                is ExtractedDiagram.Blueprint -> {
-                    System.err.println(
-                        "kuml export --format xmi supports UML models only — " +
-                            "the script '${scriptFile.name}' produces a Blueprint/Journey-Map. " +
-                            "Use `kuml render --format svg|png` for Blueprint diagrams.",
-                    )
-                    throw ProgramResult(ExitCodes.SCRIPT_ERROR)
-                }
-                is ExtractedDiagram.Erm -> {
-                    System.err.println(
-                        "kuml export --format xmi supports UML models only — " +
-                            "the script '${scriptFile.name}' produces an ERM model. " +
-                            "Use `kuml validate` for ERM scripts (rendering/export land in kUML V3.4.2+).",
-                    )
-                    throw ProgramResult(ExitCodes.SCRIPT_ERROR)
-                }
-            }
+        val kumlModel = umlKumlModelOrFail(extracted = extracted, scriptFile = scriptFile)
 
         // Load XmiExporter via reflection — kuml-io-emf is JVM-only: shipped as runtimeOnly in every
         // JVM distribution, absent from the (experimental) native image. See JvmOnlyFormat.
@@ -264,7 +310,7 @@ internal class ExportCommand : CliktCommand(name = "export") {
     ) {
         try {
             outputFile.parentFile?.mkdirs()
-            outputFile.writeText(content)
+            outputFile.writeText(content, Charsets.UTF_8)
         } catch (e: IOException) {
             System.err.println("I/O error writing '${outputFile.path}': ${e.message}")
             throw ProgramResult(ExitCodes.IO_ERROR)

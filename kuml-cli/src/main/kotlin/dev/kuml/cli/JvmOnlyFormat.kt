@@ -5,7 +5,7 @@ import java.lang.reflect.InvocationTargetException
 
 /**
  * Shared handling for CLI formats that live in JVM-only modules and are therefore reached via
- * reflection (`xmi`, `profile-uml` → `kuml-io-emf`; `arxml` → `kuml-io-arxml`; `chain-evm` →
+ * reflection (`xmi`, `profile-uml` → `kuml-io-emf` (for `xmi`: the Eclipse dialect); `arxml` → `kuml-io-arxml`; `chain-evm` →
  * `kuml-runtime-chain-evm`).
  *
  * All JVM distributions (installDist/distTar, runtime zip, Docker, jpackage installers and the

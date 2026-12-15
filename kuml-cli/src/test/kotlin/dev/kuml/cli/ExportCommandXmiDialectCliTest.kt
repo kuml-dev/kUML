@@ -1,0 +1,140 @@
+package dev.kuml.cli
+
+import com.github.ajalt.clikt.testing.test
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import java.io.File
+import java.nio.file.Files
+
+class ExportCommandXmiDialectCliTest :
+    FunSpec({
+        val emfAvailable =
+            try {
+                Class.forName("dev.kuml.io.emf.XmiExporter")
+                true
+            } catch (_: ClassNotFoundException) {
+                false
+            }
+
+        val classScript =
+            """
+            classDiagram("Test") {
+                classOf("Foo") {
+                    attribute("bar", "String")
+                    attribute("odd", "Mystery")
+                }
+            }
+            """.trimIndent()
+
+        fun script(source: String = classScript): File =
+            Files
+                .createTempDirectory("kuml-xmi-dialect-")
+                .toFile()
+                .resolve("m.kuml.kts")
+                .apply { writeText(source) }
+
+        fun export(
+            input: File,
+            vararg options: String,
+        ): Pair<com.github.ajalt.clikt.testing.CliktCommandTestResult, File> {
+            val out = input.parentFile.resolve("o${System.nanoTime()}.xmi")
+            val args = listOf("export") + options + listOf(input.absolutePath, "-o", out.absolutePath)
+            return KumlCli().test(args) to out
+        }
+
+        /** The CLI writes warnings to the process stderr, which Clikt's test result does not capture. */
+        fun captureStderr(block: () -> Unit): String {
+            val original = System.err
+            val buffer = java.io.ByteArrayOutputStream()
+            System.setErr(java.io.PrintStream(buffer, true, Charsets.UTF_8))
+            try {
+                block()
+            } finally {
+                System.setErr(original)
+            }
+            return buffer.toString(Charsets.UTF_8)
+        }
+
+        test("--xmi-dialect omg writes the OMG namespace and warns about an unresolved type") {
+            var written: Pair<Int, String>? = null
+            val stderr =
+                captureStderr {
+                    val (result, out) = export(script(), "--format", "xmi", "--xmi-dialect", "omg")
+                    written = result.statusCode to out.readText()
+                }
+            written!!.first shouldBe 0
+            written.second shouldContain "http://www.omg.org/spec/UML/20161101"
+            stderr shouldContain "warning: type 'Mystery'"
+        }
+
+        test("the eclipse dialect is byte-identical with and without the option") {
+            if (!emfAvailable) return@test
+            val input = script()
+            val (_, plain) = export(input, "--format", "xmi")
+            val (result, explicit) = export(input, "--format", "xmi", "--xmi-dialect", "eclipse")
+            result.statusCode shouldBe 0
+            explicit.readBytes().contentEquals(plain.readBytes()) shouldBe true
+            plain.readText() shouldContain "eclipse.org/uml2/5.0.0"
+        }
+
+        test("--xmi-dialect with another format is a usage error") {
+            listOf("omg", "eclipse").forEach { dialect ->
+                val (result, out) = export(script(), "--format", "arxml", "--xmi-dialect", dialect)
+                result.statusCode shouldBe ExitCodes.USAGE
+                out.exists() shouldBe false
+            }
+        }
+
+        test("--xmi-ids is accepted with the omg dialect") {
+            val (result, _) = export(script(), "--format", "xmi", "--xmi-dialect", "omg", "--xmi-ids")
+            result.statusCode shouldBe 0
+        }
+
+        test("a diagram with nothing exportable is a script error and writes no file") {
+            val input =
+                script(
+                    """
+                    stateDiagram(name = "S") {
+                        val start = initialState()
+                        val a = state(name = "A")
+                        transition(source = start, target = a)
+                    }
+                    """.trimIndent(),
+                )
+            var status = 0
+            var exists = true
+            val stderr =
+                captureStderr {
+                    val (result, out) = export(input, "--format", "xmi", "--xmi-dialect", "omg")
+                    status = result.statusCode
+                    exists = out.exists()
+                }
+            status shouldBe ExitCodes.SCRIPT_ERROR
+            exists shouldBe false
+            stderr shouldContain "nothing to write"
+        }
+
+        test("a C4 script is rejected like in the eclipse dialect") {
+            val input =
+                script(
+                    """
+                    c4Model(name = "c") {
+                        val user = person(name = "User")
+                        systemContextDiagram(name = "ctx") { include(user) }
+                    }
+                    """.trimIndent(),
+                )
+            var status = 0
+            val stderr =
+                captureStderr {
+                    status = export(input, "--format", "xmi", "--xmi-dialect", "omg").first.statusCode
+                }
+            status shouldBe ExitCodes.SCRIPT_ERROR
+            stderr shouldContain "supports UML models only"
+        }
+
+        test("help lists --xmi-dialect") {
+            KumlCli().test(listOf("export", "--help")).output shouldContain "--xmi-dialect"
+        }
+    })

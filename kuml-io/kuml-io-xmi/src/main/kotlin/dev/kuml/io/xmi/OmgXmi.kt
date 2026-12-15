@@ -1,0 +1,53 @@
+package dev.kuml.io.xmi
+
+/** Constants of the OMG XMI output. */
+internal object OmgXmi {
+    const val XMI_NS = "http://www.omg.org/spec/XMI/20131001"
+    const val UML_NS = "http://www.omg.org/spec/UML/20161101"
+    const val PRIMITIVE_TYPES = "http://www.omg.org/spec/UML/20161101/PrimitiveTypes.xmi#"
+
+    /** The primitive types of the UML standard library; they are referenced by `href`. */
+    val STANDARD_PRIMITIVES = setOf("Boolean", "Integer", "Real", "String", "UnlimitedNatural")
+
+    /**
+     * Type names that become a local `uml:PrimitiveType`. A copy of `BUILT_IN_PRIMITIVES` in
+     * `kuml-io-emf` (`UmlToEmfConverter`) without the five standard types, so both exports know the same names.
+     */
+    val LOCAL_PRIMITIVES: Set<String> =
+        setOf(
+            "Int",
+            "Long",
+            "Double",
+            "Float",
+            "Byte",
+            "Short",
+            "Char",
+            "Any",
+            "Unit",
+            "Void",
+            "Number",
+            "Nothing",
+            "Object",
+            "Date",
+            "LocalDate",
+            "LocalDateTime",
+            "Instant",
+            "UUID",
+            "BigDecimal",
+            "BigInteger",
+            "string",
+            "int",
+            "integer",
+            "long",
+            "double",
+            "float",
+            "boolean",
+            "bool",
+            "void",
+            "char",
+            "byte",
+            "short",
+        )
+
+    const val MAX_PACKAGE_DEPTH = 256
+}

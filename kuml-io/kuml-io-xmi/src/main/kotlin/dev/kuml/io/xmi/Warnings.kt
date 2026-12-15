@@ -1,0 +1,51 @@
+package dev.kuml.io.xmi
+
+/** Collects warnings; details are capped, left-out element types are counted and summarised in one line. */
+internal class Warnings(
+    private val max: Int,
+) {
+    private val details = mutableListOf<String>()
+    private var suppressed = 0
+    private val leftOutCounts = LinkedHashMap<String, Int>()
+
+    fun warn(message: String) {
+        if (details.size < max) details += message else suppressed++
+    }
+
+    /** An element of a type this export does not cover. */
+    fun leftOut(kind: String) {
+        leftOutCounts.merge(kind, 1, Int::plus)
+    }
+
+    /** A model string that may appear in a message: shortened, without control, format and line break characters. */
+    fun safe(text: String): String {
+        val shortened = if (text.length > MAX_ECHO) text.take(MAX_ECHO) else text
+        val cleaned = StringBuilder(shortened.length)
+        // By code point: valid pairs (emoji) stay, a lone surrogate (also one cut by the shortening) goes.
+        shortened.codePoints().forEach { cp -> if (isPrintable(cp)) cleaned.appendCodePoint(cp) }
+        return if (text.length > MAX_ECHO) "$cleaned…" else cleaned.toString()
+    }
+
+    private fun isPrintable(cp: Int): Boolean {
+        val type = Character.getType(cp).toByte()
+        return !Character.isISOControl(cp) &&
+            type != Character.FORMAT &&
+            type != Character.LINE_SEPARATOR &&
+            type != Character.PARAGRAPH_SEPARATOR &&
+            type != Character.SURROGATE
+    }
+
+    fun result(): List<String> =
+        buildList {
+            addAll(details)
+            if (suppressed > 0) add("… and $suppressed more warning(s)")
+            if (leftOutCounts.isNotEmpty()) {
+                val list = leftOutCounts.entries.joinToString(", ") { (kind, n) -> "$n x $kind" }
+                add("OMG XMI export (static structure only) left out ${leftOutCounts.values.sum()} element(s): $list")
+            }
+        }
+
+    private companion object {
+        const val MAX_ECHO = 80
+    }
+}

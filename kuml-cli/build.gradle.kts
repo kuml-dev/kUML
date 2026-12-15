@@ -98,6 +98,7 @@ dependencies {
     implementation(project(path = ":kuml-io:kuml-io-png"))
     implementation(project(path = ":kuml-io:kuml-io-anim")) // V3.2 — Animated APNG/WebP export (Fat-JAR only)
     implementation(project(path = ":kuml-io:kuml-io-latex")) // V2.0.2 — TikZ/LaTeX-Export
+    implementation(project(path = ":kuml-io:kuml-io-xmi")) // UML wave 68 — OMG XMI writer (EMF-free, also native)
     implementation(project(path = ":kuml-metamodel:kuml-metamodel-uml"))
     implementation(project(path = ":kuml-metamodel:kuml-metamodel-c4"))
     implementation(project(path = ":kuml-metamodel:kuml-metamodel-bpmn")) // V3.1.6 — BPMN CLI-Integration

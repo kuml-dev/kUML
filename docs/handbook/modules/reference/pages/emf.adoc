@@ -84,11 +84,12 @@ as `classifierName`.
 
 === XMI dialect (UML-0067)
 
-The file is the serialisation of Eclipse UML2, *not* OMG XMI. The differences:
+By default the file is the serialisation of Eclipse UML2, *not* OMG XMI; `--xmi-dialect omg` writes the OMG form (below).
+The differences:
 
 [cols="2,3,3"]
 |===
-| | kUML export (Eclipse UML2) | OMG XMI for UML 2.5.1
+| | kUML export (Eclipse UML2, default) | kUML export `--xmi-dialect omg`
 
 | UML namespace
 | `http://www.eclipse.org/uml2/5.0.0/UML` (`UMLPackage.eNS_URI`)
@@ -96,7 +97,7 @@ The file is the serialisation of Eclipse UML2, *not* OMG XMI. The differences:
 
 | XMI version
 | 2.0 (`xmlns:xmi="http://www.omg.org/XMI"`)
-| 2.5.1
+| 2.5.1 (given by the namespace URI, no `xmi:version` attribute)
 
 | Element kind
 | `xsi:type`
@@ -122,8 +123,43 @@ to read it, because it is the Eclipse UML2 serialisation, but this was not teste
 MagicDraw/Cameo, StarUML and Modelio were not checked. The files `ea-minimal.xmi` and `papyrus-minimal.xmi` in the
 test resources are import examples, not evidence that other tools read the export.
 
-The OMG namespace (XMI 2.5.1, `xmi:idref`) is *not* written: that needs a serializer of its own, because Eclipse UML2
-cannot produce it (finding UML-0086). The profile export (`profile-uml`) is not affected by `--xmi-ids`.
+The profile export (`profile-uml`) is not affected by `--xmi-ids` or `--xmi-dialect`.
+
+==== OMG dialect (`--xmi-dialect omg`, UML-0086)
+
+`kuml export --format xmi --xmi-dialect omg` writes the static structure of a UML model in UTF-8 with the namespaces
+`http://www.omg.org/spec/XMI/20131001` (`xmi`) and `http://www.omg.org/spec/UML/20161101` (`uml`). It uses its own
+writer (module `kuml-io-xmi`), not Eclipse EMF. Export only: there is no import of this form, no diagram interchange,
+and the output is not validated against an XSD.
+*Interop with Papyrus, Enterprise Architect, Cameo/MagicDraw, StarUML was not tested.*
+
+* The root is `xmi:XMI` with one `uml:Model`. Every element has `xmi:type` and `xmi:id`.
+* References inside the document are child elements with `xmi:idref` (for example `<type xmi:idref="Engine"/>`), never
+  attributes or paths. The types `Boolean`, `Integer`, `Real`, `String` and `UnlimitedNatural` are `href` references to
+  `http://www.omg.org/spec/UML/20161101/PrimitiveTypes.xmi`. Other known type names (`Int`, `Long`, `Date`, `int` …) become
+  a local `uml:PrimitiveType` of that name; they are not mapped to the UML types.
+* The id is the kUML id with `::` written as `.`, other characters than `A-Z a-z 0-9 . _ -` as `_`, a leading `_` where
+  needed, and a suffix `-2`, `-3` … if two ids would be equal. It is the same for the same input.
+
+[cols="2,3"]
+|===
+| kUML | XMI
+
+| package (nested up to 256 levels) | `packagedElement uml:Package`
+| class, interface, data type, enumeration | `uml:Class`, `uml:Interface`, `uml:DataType`, `uml:Enumeration` with `ownedLiteral`
+| attribute, operation, parameter | `ownedAttribute`, `ownedOperation`, `ownedParameter`; a `returnType` is a parameter with `direction="return"`
+| multiplicity, default value | `lowerValue`, `upperValue`, `defaultValue` (`uml:OpaqueExpression` for symbolic bounds and default texts)
+| generalization, interface realization | inside the specific or implementing classifier
+| association | `uml:Association` with `memberEnd`; an end owned by a classifier is its `ownedAttribute`, else `ownedEnd` (and `navigableOwnedEnd` if navigable)
+| aggregation | on the end typed by the part, the second end (UML 2.5.1); the default dialect puts it on the first end
+| dependency | `uml:Dependency` with `client` and `supplier`
+| comment and its anchors | `ownedComment` of the model with `body` and `annotatedElement`
+|===
+
+Everything else is named in a warning and left out: stereotypes, templates, constraints, generalization sets,
+association classes, behaviour (activities, state machines, interactions), use cases, components, nodes, instances and
+so on, as well as kUML metadata and note kind or placement. A diagram with nothing exportable is rejected with exit code
+`3`. Characters that XML 1.0 cannot hold are replaced by U+FFFD with a warning.
 
 ==== Ids on every element (`--xmi-ids`)
 
@@ -171,7 +207,8 @@ diagram name is kept in a `kuml:diagramName=<name>` comment on the model (not wr
 === Limits
 
 * Not imported or exported: the `sharedTarget` and label of a generalization set (a layout
-  matter, not part of the metamodel), the operation or property type of a template parameter, and OMG-conformant XMI.
+  matter, not part of the metamodel), the operation or property type of a template parameter. OMG XMI is written only for
+  the static structure (`--xmi-dialect omg`) and is not imported.
 * A connector is exported only between parts of one class; ports, and connectors between ports, are left out (with a
   warning).
 * An instance diagram imports its classes only through the instances; a classifier that has operations, generalizations
