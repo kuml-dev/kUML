@@ -49,5 +49,11 @@ internal object OmgXmi {
             "short",
         )
 
+    /** Attribute types whose slot values become a `uml:LiteralInteger`. A copy of the set in `kuml-io-emf`. */
+    val INTEGER_TYPES = setOf("Integer", "Int", "Long", "Short", "Byte", "int", "integer", "long", "short", "byte", "UnlimitedNatural")
+
+    /** Attribute types whose slot values become a `uml:LiteralBoolean`. A copy of the set in `kuml-io-emf`. */
+    val BOOLEAN_TYPES = setOf("Boolean", "boolean", "bool")
+
     const val MAX_PACKAGE_DEPTH = 256
 }

@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 70: OMG XMI export covers instances, slots and links (UML-0086)
+
+- New: `--xmi-dialect omg` now writes instance specifications with their classifiers, slots (defining feature and values as `LiteralString`, `LiteralInteger`, `LiteralBoolean`, `LiteralNull` or `InstanceValue`), the instance specification value, and links (an instance of the association with one slot per end).
+- Changed: the summary warning now reads "static structure and instances".
+- Still named in a warning: stereotypes, redefinitions, parts and collaboration uses, deployment instances, behaviour. An instance whose classifier is not exported is written without it; a slot without an exported defining attribute and a link without an exported association are left out.
+- Upgrade note: no migration. The Eclipse dialect and the OMG output for models without instances are unchanged (golden test).
+- Limits: export only; not validated against an XSD; interoperability with Papyrus, Enterprise Architect, Cameo and StarUML was not tested.
+
 ### UML conformance wave 69: OMG XMI export covers templates, generalization sets, association classes and constraints (UML-0086)
 
 - New: `--xmi-dialect omg` now writes template signatures and parameters (classes, interfaces, data types, enumerations, association classes, operations), template bindings with their substitutions, generalization sets (also from packages), association classes (`uml:AssociationClass`) and constraints (invariants as `ownedRule`; preconditions, postconditions and body conditions on the operation, with an `OpaqueExpression` specification).

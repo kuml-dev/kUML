@@ -25,7 +25,7 @@ class OmgXmiUnsupportedTest :
                     UmlActivity(id = "a", name = "a"),
                 )
             result.warnings shouldContain
-                "OMG XMI export (static structure only) left out 2 element(s): 1 x UmlStateMachine, 1 x UmlActivity"
+                "OMG XMI export (static structure and instances) left out 2 element(s): 1 x UmlStateMachine, 1 x UmlActivity"
         }
 
         test("only stereotypes of a class are named; constraints and templates are written") {

@@ -14,7 +14,6 @@ import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlGeneralizationSet
 import dev.kuml.uml.UmlInterface
-import dev.kuml.uml.UmlLink
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlProperty
@@ -369,9 +368,7 @@ class OmgXmiStructureRestTest :
                 export(
                     cls(id = "A"),
                     UmlStateMachine(id = "s", name = "s"),
-                    UmlLink(id = "lk", associationId = "x", sourceInstanceId = "i1", targetInstanceId = "i2"),
                 )
-            result.warnings.single { it.startsWith("OMG XMI export") } shouldContain "UmlLink"
             result.warnings.single { it.startsWith("OMG XMI export") } shouldContain "UmlStateMachine"
         }
     })

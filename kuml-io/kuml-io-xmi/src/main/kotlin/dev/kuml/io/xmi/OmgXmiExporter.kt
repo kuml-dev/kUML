@@ -6,11 +6,11 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 private val logger = KotlinLogging.logger {}
 
 /**
- * Writes the static structure of a UML model as OMG XMI 2.5.1 with the UML 2.5.1 namespaces (finding UML-0086).
+ * Writes the static structure and the instances of a UML model as OMG XMI 2.5.1 with the UML 2.5.1 namespaces (finding UML-0086).
  *
  * Export only. The output is not validated against an XSD, and interoperability with other tools was not tested.
  * Every element gets `xmi:type` and `xmi:id`; references inside the document are `xmi:idref` child elements.
- * Elements outside the static structure are left out and named in [OmgXmiResult.warnings].
+ * Elements outside the static structure and the instances are left out and named in [OmgXmiResult.warnings].
  *
  * @param maxWarnings upper bound for the number of detail warnings.
  */

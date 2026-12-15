@@ -127,7 +127,7 @@ The profile export (`profile-uml`) is not affected by `--xmi-ids` or `--xmi-dial
 
 ==== OMG dialect (`--xmi-dialect omg`, UML-0086)
 
-`kuml export --format xmi --xmi-dialect omg` writes the static structure of a UML model in UTF-8 with the namespaces
+`kuml export --format xmi --xmi-dialect omg` writes the static structure and the instances of a UML model in UTF-8 with the namespaces
 `http://www.omg.org/spec/XMI/20131001` (`xmi`) and `http://www.omg.org/spec/UML/20161101` (`uml`). It uses its own
 writer (module `kuml-io-xmi`), not Eclipse EMF. Export only: there is no import of this form, no diagram interchange,
 and the output is not validated against an XSD.
@@ -159,16 +159,23 @@ and the output is not validated against an XSD.
 | generalization set | `uml:GeneralizationSet` of the model (also when it stood in a package) with `isCovering`, `isDisjoint`, `generalization` and `powertype`
 | association class | `uml:AssociationClass` with its attributes, operations and the ends of an association; with fewer than two resolvable ends it is written as `uml:Class` and a warning says so
 | constraint of a class, interface, data type or association class | invariants as `ownedRule`; preconditions, postconditions and the first body condition of an operation as `precondition`, `postcondition`, `bodyCondition` of that operation; `constrainedElement` and a `uml:OpaqueExpression` `specification` with `language` and `body`
+| instance with slots and values | `uml:InstanceSpecification` with `classifier`, `slot` (`uml:Slot` with `definingFeature` and `value`: `uml:LiteralString`, `uml:LiteralInteger`, `uml:LiteralBoolean`, `uml:LiteralNull` or `uml:InstanceValue`) and `specification`; the literal type follows the type of the attribute, as in the Eclipse dialect
+| link | `uml:InstanceSpecification` with the association as `classifier` and one `uml:Slot` per end (UML 2.5.1 has no link element); the `definingFeature` is the member end, the value an `uml:InstanceValue`
 | comment and its anchors | `ownedComment` of the model with `body` and `annotatedElement`; constraints, generalization sets, association classes and template bindings can be anchors
 |===
 
 Everything else is named in a warning and left out: stereotypes, redefinitions (classifiers, properties, operations),
-parts and collaboration uses, constraints that stand alone in a diagram, constraints of kind `Definition`, links,
-instances, behaviour (activities, state machines, interactions), use cases, components, nodes and so on, as well as
+parts and collaboration uses, constraints that stand alone in a diagram, constraints of kind `Definition`,
+deployment instances (`deploymentKind`, `deployedInstances`), behaviour (activities, state machines, interactions), use cases, components, nodes and so on, as well as
 kUML metadata and note kind or placement. Further limits: the parameter type of a template parameter and a default
 that names no exported classifier are not written; the position of a generalization set in a package is lost; an
 actual of a template binding must be an exported classifier or a primitive type name, not a type expression; a
-generalization that stands in a package is not exported, so a set cannot name it. A diagram with nothing exportable is rejected with exit code
+generalization that stands in a package is not exported, so a set cannot name it. Limits of instances: an instance whose classifier is not exported (a
+pure object diagram) is written without `classifier`; a slot with no exported defining attribute (a `uml:Property` found by
+id or by name among the attributes of the exported classifiers, not inherited ones) is left out, because UML 2.5.1
+requires `definingFeature`; a link whose association is not exported is left out; link role names and navigability
+are written only in the association. Slot literals are the formatted texts of the model, so a string keeps its quotes.
+A diagram with nothing exportable is rejected with exit code
 `3`. Characters that XML 1.0 cannot hold are replaced by U+FFFD with a warning.
 
 ==== Ids on every element (`--xmi-ids`)

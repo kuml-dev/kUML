@@ -26,8 +26,11 @@ import dev.kuml.uml.UmlElement
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlGeneralizationSet
+import dev.kuml.uml.UmlInstanceSpecification
+import dev.kuml.uml.UmlInstanceValue
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlInterfaceRealization
+import dev.kuml.uml.UmlLink
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPackage
@@ -44,9 +47,10 @@ private const val CLASS = "uml:Class"
 private const val INTERFACE = "uml:Interface"
 private const val PRIMITIVE = "uml:PrimitiveType"
 private const val ASSOCIATION_CLASS = "uml:AssociationClass"
+private const val INSTANCE = "uml:InstanceSpecification"
 
 /**
- * Maps the static structure of a kUML model to the [XNode] tree. One instance per export.
+ * Maps the static structure and the instances of a kUML model to the [XNode] tree. One instance per export.
  *
  * Order matters: all classifiers (also in packages) are indexed before any feature or relationship is mapped,
  * so that a type or an end may name a classifier declared later.
@@ -70,6 +74,11 @@ internal class OmgModelBuilder(
     private val formalsByOwnerId = HashMap<String, Map<String, XNode>>()
     private val generalizationNodeById = HashMap<String, XNode>()
     private val associationClasses = mutableListOf<Pair<UmlAssociationClass, XNode>>()
+    private val instances = mutableListOf<Pair<UmlInstanceSpecification, XNode>>()
+    private val instanceById = HashMap<String, XNode>()
+
+    /** Association id to its member end properties, each with the node of its type. */
+    private val endsByAssociationId = HashMap<String, List<Pair<XNode, XNode>>>()
 
     private val seenIds = HashSet<String>()
     private val classifiers = mutableListOf<Pair<UmlClassifier, XNode>>()
@@ -89,6 +98,8 @@ internal class OmgModelBuilder(
         elements.filterIsInstance<UmlInterfaceRealization>().forEach(::interfaceRealization)
         elements.filterIsInstance<UmlDependency>().forEach(::dependency)
         elements.filterIsInstance<UmlTemplateBinding>().forEach(::templateBinding)
+        instances.forEach { (instance, node) -> fillInstance(instance = instance, node = node) }
+        elements.filterIsInstance<UmlLink>().forEach(::link)
         comments(comments = elements.filterIsInstance<UmlComment>(), links = elements.filterIsInstance<UmlCommentLink>())
 
         if (model.children.isEmpty() && elements.isNotEmpty()) throw nothingToWrite(elements)
@@ -110,7 +121,7 @@ internal class OmgModelBuilder(
         val list = types.entries.joinToString(", ") { (kind, n) -> "$n x $kind" }
         return OmgXmiUnsupportedModelException(
             message =
-                "OMG XMI export (static structure only) has nothing to write: $list. " +
+                "OMG XMI export (static structure and instances) has nothing to write: $list. " +
                     "Export a class or package diagram, or use --xmi-dialect eclipse.",
             unsupported = types,
         )
@@ -132,11 +143,12 @@ internal class OmgModelBuilder(
             is UmlAssociationClass ->
                 associationClasses +=
                     element to shell(classifier = element, xmiType = ASSOCIATION_CLASS, parent = parent)
+            is UmlInstanceSpecification -> instanceShell(instance = element, parent = parent)
             // Found by GeneralizationSets.setsOf, also inside packages.
             is UmlGeneralizationSet -> Unit
             // Mapped later, from the diagram level.
             is UmlAssociation, is UmlGeneralization, is UmlInterfaceRealization, is UmlDependency,
-            is UmlComment, is UmlCommentLink, is UmlTemplateBinding,
+            is UmlComment, is UmlCommentLink, is UmlTemplateBinding, is UmlLink,
             -> if (depth > 0) warnings.leftOut(element::class.simpleName ?: "element")
             else -> warnings.leftOut(element::class.simpleName ?: "element")
         }
@@ -708,6 +720,7 @@ internal class OmgModelBuilder(
             notWritten(label = label, what = "ownership of an n-ary end by a classifier", present = !binary && end.ownedByClassifier)
             notWritten(label = label, what = "qualifiers", present = end.qualifiers.isNotEmpty())
         }
+        endsByAssociationId[assocId] = memberEnds.zip(types.map { checkNotNull(it) })
         memberEnds.forEach { node.ref(tag = "memberEnd", target = it) }
         ownedEnds.forEach(node::add)
         navigableEnds.forEach { node.ref(tag = "navigableOwnedEnd", target = it) }
@@ -894,6 +907,168 @@ internal class OmgModelBuilder(
             warnings.warn("note kind and note placement are not written")
         }
     }
+
+    // ── Instances and links ────────────────────────────────────────────────────
+
+    private fun instanceShell(
+        instance: UmlInstanceSpecification,
+        parent: XNode,
+    ) {
+        val node = XNode(tag = "packagedElement", xmiType = INSTANCE, rawId = instance.id)
+        val label = label(kind = "instance", name = instance.name.ifBlank { instance.id })
+        register(id = instance.id, node = node)
+        named(node = node, element = instance, label = label)
+        instanceById.putIfAbsent(instance.id, node)
+        stereotypes(label = label, names = instance.stereotypes, applied = instance.appliedStereotypes)
+        notWritten(
+            label = label,
+            what = "deployment kind and deployed instances",
+            present = instance.deploymentKind != null || instance.deployedInstances.isNotEmpty(),
+        )
+        instances += instance to node
+        parent.add(node)
+    }
+
+    private fun fillInstance(
+        instance: UmlInstanceSpecification,
+        node: XNode,
+    ) {
+        val label = label(kind = "instance", name = instance.name.ifBlank { instance.id })
+        val classifierNodes = mutableListOf<XNode>()
+        val count = maxOf(instance.classifierIds.size, instance.classifierNames.size)
+        for (i in 0 until count) {
+            val id = instance.classifierIds.getOrNull(i).orEmpty()
+            val name = instance.classifierNames.getOrNull(i).orEmpty()
+            if (id.isBlank() && name.isBlank()) continue
+            val target = classifierById[id] ?: classifierByName[name]
+            if (target == null) {
+                warnings.warn("classifier '${warnings.safe(name.ifBlank { id })}' of $label is not exported; written without it")
+            } else if (target !in classifierNodes) {
+                classifierNodes += target
+                node.ref(tag = "classifier", target = target)
+            }
+        }
+        var droppedSlots = 0
+        instance.slots.forEachIndexed { index, slot ->
+            val feature =
+                elementById[slot.definingFeatureId]?.takeIf { it.xmiType == "uml:Property" }
+                    ?: classifierNodes.firstNotNullOfOrNull { findAttribute(classifier = it, name = slot.featureName) }
+            val slotNode = XNode(tag = "slot", xmiType = "uml:Slot", rawId = "${instance.id}::slot$index")
+            val values =
+                slot.values.mapIndexedNotNull { v, value ->
+                    valueNode(
+                        tag = "value",
+                        rawId = "${instance.id}::slot$index::value$v",
+                        value = value,
+                        featureType = slot.featureType,
+                        label = label,
+                    )
+                }
+            if (feature == null || values.isEmpty()) {
+                droppedSlots++
+                return@forEachIndexed
+            }
+            slotNode.ref(tag = "definingFeature", target = feature)
+            values.forEach(slotNode::add)
+            node.add(slotNode)
+        }
+        if (droppedSlots > 0) {
+            warnings.warn("$droppedSlots slot(s) of $label left out: no exported defining attribute or no value")
+        }
+        instance.specification?.let { spec ->
+            valueNode(tag = "specification", rawId = "${instance.id}::specification", value = spec, featureType = null, label = label)
+                ?.let(node::add)
+        }
+    }
+
+    /** An `ownedAttribute` of the classifier node with this name; inherited attributes are not searched. */
+    private fun findAttribute(
+        classifier: XNode,
+        name: String,
+    ): XNode? =
+        if (name.isBlank()) {
+            null
+        } else {
+            classifier.children
+                .filterIsInstance<XChild.Element>()
+                .map { it.node }
+                .firstOrNull { it.tag == "ownedAttribute" && it.attributes.any { (k, v) -> k == "name" && v == name } }
+        }
+
+    private fun valueNode(
+        tag: String,
+        rawId: String,
+        value: UmlInstanceValue,
+        featureType: String?,
+        label: String,
+    ): XNode? =
+        when (value) {
+            is UmlInstanceValue.Literal -> {
+                val integer = value.text.toIntOrNull()?.takeIf { it.toString() == value.text }
+                when {
+                    featureType in OmgXmi.INTEGER_TYPES && integer != null ->
+                        literal(tag = tag, xmiType = "uml:LiteralInteger", rawId = rawId, value = value.text, label = label)
+                    featureType in OmgXmi.BOOLEAN_TYPES && (value.text == "true" || value.text == "false") ->
+                        literal(tag = tag, xmiType = "uml:LiteralBoolean", rawId = rawId, value = value.text, label = label)
+                    else -> literal(tag = tag, xmiType = "uml:LiteralString", rawId = rawId, value = value.text, label = label)
+                }
+            }
+            UmlInstanceValue.Null -> XNode(tag = tag, xmiType = "uml:LiteralNull", rawId = rawId)
+            is UmlInstanceValue.InstanceRef -> {
+                val target = instanceById[value.instanceId]
+                if (target == null) {
+                    warnings.warn("$label refers to unknown instance '${warnings.safe(value.instanceId)}'; value left out")
+                    null
+                } else {
+                    XNode(tag = tag, xmiType = "uml:InstanceValue", rawId = rawId).also { it.ref(tag = "instance", target = target) }
+                }
+            }
+        }
+
+    /** UML 2.5.1 has no link element: a link is an instance specification of the association with one slot per end. */
+    private fun link(link: UmlLink) {
+        countMetadata(link.metadata)
+        val label = label(kind = "link", name = link.id)
+        val source = instanceById[link.sourceInstanceId]
+        val target = instanceById[link.targetInstanceId]
+        if (source == null || target == null) {
+            warnings.warn("$label was left out: an end is not an exported instance")
+            return
+        }
+        val association = elementById[link.associationId]
+        val ends = endsByAssociationId[link.associationId]
+        if (association == null || ends == null || ends.size < 2) {
+            warnings.warn("$label was left out: its association is not exported")
+            return
+        }
+        val sourceTypes = classifierNodesOf(source)
+        val targetTypes = classifierNodesOf(target)
+        val sourceEnd = ends.firstOrNull { it.second in sourceTypes } ?: ends[0]
+        val targetEnd = ends.firstOrNull { it !== sourceEnd && it.second in targetTypes } ?: ends.first { it !== sourceEnd }
+        val node = XNode(tag = "packagedElement", xmiType = INSTANCE, rawId = link.id)
+        register(id = link.id, node = node, isNamed = false)
+        node.ref(tag = "classifier", target = association)
+        listOf(sourceEnd to source, targetEnd to target).forEachIndexed { index, (end, instance) ->
+            val slot = XNode(tag = "slot", xmiType = "uml:Slot", rawId = "${link.id}::slot$index")
+            slot.ref(tag = "definingFeature", target = end.first)
+            val value = XNode(tag = "value", xmiType = "uml:InstanceValue", rawId = "${link.id}::slot$index::value")
+            value.ref(tag = "instance", target = instance)
+            slot.add(value)
+            node.add(slot)
+        }
+        notWritten(
+            label = label,
+            what = "role names and navigability (they belong to the association)",
+            present = !link.sourceRoleName.isNullOrBlank() || !link.targetRoleName.isNullOrBlank() || link.navigable,
+        )
+        model.add(node)
+    }
+
+    private fun classifierNodesOf(instance: XNode): Set<XNode> =
+        instance.children
+            .filterIsInstance<XChild.Ref>()
+            .filter { it.tag == "classifier" }
+            .mapTo(HashSet()) { it.target }
 
     // ── Helpers ────────────────────────────────────────────────────────────────
 
