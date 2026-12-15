@@ -184,6 +184,55 @@ class UmlActivityPartitionLatexTest :
             outlines(nested(dimension = true)) shouldBe outlines(nested(dimension = false)) - 1
         }
 
+        test("two frames side by side write a lane header for every lane of both (UML-0092)") {
+            val elements = mutableListOf<KumlElement>()
+            val nodes = mutableMapOf<NodeId, NodeLayout>()
+            for ((column, activity) in listOf("A", "B").withIndex()) {
+                val partitions =
+                    listOf("$activity.K", "$activity.L").take(if (activity == "A") 2 else 1).map {
+                        UmlActivityPartition(id = it, name = "Lane $it")
+                    }
+                elements += UmlActivity(id = activity, name = activity, partitions = partitions)
+                for ((row, p) in partitions.withIndex()) {
+                    val id = "$activity$row"
+                    elements +=
+                        UmlActivityNode(
+                            id = id,
+                            name = id,
+                            kind = UmlActivityNodeKind.ACTION,
+                            partitionIds = listOf(p.id),
+                            ownerActivityId = activity,
+                        )
+                    nodes[NodeId(id)] =
+                        NodeLayout(
+                            bounds =
+                                Rect(
+                                    origin = Point(x = 40f + 500f * column + 200f * row, y = 80f),
+                                    size = Size(width = 160f, height = 60f),
+                                ),
+                        )
+                }
+            }
+            val out =
+                KumlLatexRenderer.toLatex(
+                    diagram = KumlDiagram(name = "d", type = DiagramType.ACTIVITY, elements = elements),
+                    layoutResult =
+                        LayoutResult(
+                            engineId = LayoutEngineId("test"),
+                            seed = 1L,
+                            canvas = Size(width = 900f, height = 300f),
+                            nodes = nodes,
+                            edges = emptyMap(),
+                            groups = emptyMap(),
+                        ),
+                    options = LatexRenderOptions.DEFAULT,
+                )
+            // One title node per lane: two of the first frame, one of the second.
+            Regex("\\{Lane [AB]\\.[KL]\\};").findAll(out).count() shouldBe 3
+            out shouldContain "{Lane B.K};"
+            out shouldNotContain "W016"
+        }
+
         test("a row turns its name by 90 degrees and keeps escaping and keyword (UML-0092)") {
             val partitions = listOf(UmlActivityPartition(id = "A.C", name = "R_D & \\input{x}", isExternal = true))
             val inC = mapOf("a" to listOf("A.C"), "b" to listOf("A.C"))

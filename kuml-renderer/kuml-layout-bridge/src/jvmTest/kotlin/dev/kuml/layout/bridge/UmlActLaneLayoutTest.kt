@@ -271,7 +271,7 @@ class UmlActLaneLayoutTest :
             f.layout.warnings.shouldBeEmpty()
         }
 
-        test("grouped mode with partitions warns and draws no lane") {
+        test("two frames side by side draw the lanes of their own partitions without a warning") {
             val d =
                 diagram(
                     UmlActivity(id = "A", name = "A", partitions = listOf(part("L"))),
@@ -280,8 +280,8 @@ class UmlActLaneLayoutTest :
                     node("n2", owner = "B"),
                 )
             val f = fit(d)
-            f.plans.all { it.lanes.isEmpty() } shouldBe true
-            f.layout.warnings.map { it.code } shouldBe listOf(LayoutCodes.ACTIVITY_PARTITIONS_NOT_DRAWN)
+            f.plans.map { it.lanes.size } shouldBe listOf(1, 0)
+            f.layout.warnings.shouldBeEmpty()
         }
 
         test("every direction draws the lanes without a warning") {
@@ -880,21 +880,24 @@ class UmlActLaneLayoutTest :
             }
         }
 
-        test("two frames with partitions warn with the text of the frame limit, in every direction") {
+        test("nested frames with partitions warn with the text of the frame limit, in every direction") {
             val d =
                 diagram(
                     UmlActivity(id = "A", name = "A", partitions = listOf(part("L"))),
-                    UmlActivity(id = "B", name = "B"),
+                    UmlActivity(id = "B", name = "B", ownerActivityId = "A"),
                     node("n1", "A.L", owner = "A"),
                     node("n2", owner = "B"),
-                    spec = LayoutSpec(direction = LayoutFlow.Right),
                 )
-            val f = fit(d)
-            f.layout.warnings.map { it.code } shouldBe listOf(LayoutCodes.ACTIVITY_PARTITIONS_NOT_DRAWN)
-            f.layout.warnings
-                .single()
-                .message shouldBe
-                "activity partitions are not drawn: swimlanes need one activity frame (several or nested frames are not supported)"
+            for (flow in listOf(LayoutFlow.Down, LayoutFlow.Right, LayoutFlow.Left, LayoutFlow.Up)) {
+                val f = fit(d.copy(layout = LayoutSpec(direction = flow)))
+                f.plans.all { it.lanes.isEmpty() } shouldBe true
+                f.layout.warnings.map { it.code } shouldBe listOf(LayoutCodes.ACTIVITY_PARTITIONS_NOT_DRAWN)
+                f.layout.warnings
+                    .single()
+                    .message shouldBe
+                    "activity partitions are not drawn: swimlanes need activity frames side by side " +
+                    "(nested frames, flows between frames or other elements in the diagram are not supported)"
+            }
         }
 
         // ── UML-0092: frames and expansion cells in swimlanes ──────────────────────────

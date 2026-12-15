@@ -24,8 +24,9 @@ import dev.kuml.uml.activityEdgeLabel
  * Swimlanes for a UML activity (UML-0091): the partitions of the activity become columns, using the same pass as the
  * SysML 2 activity diagram ([ActLaneColumnPass], [ActOrthogonalRouter], [ActCorridorSeparation]).
  *
- * Runs only for a diagram with one activity frame (no owner references) and partitions with at least one visible member.
- * Every other diagram keeps the engine layout unchanged, see `UmlActivityFrameGeometry.fitAuto` for the warning.
+ * Runs per activity frame with partitions with at least one visible member: for one frame directly, for several
+ * top-level frames side by side once per frame (UML-0092), see `UmlActivityFrameGeometry.fitAuto`. Every other diagram
+ * keeps the engine layout unchanged; `fitAuto` then warns.
  *
  * The flow direction (UML-0092): `Down` (the default) gives columns, `Up` the same columns with the flow mirrored,
  * `Right` and `Left` rows with their headers on the left. The pass runs in one orientation, see `ActLaneOrientation.kt`;

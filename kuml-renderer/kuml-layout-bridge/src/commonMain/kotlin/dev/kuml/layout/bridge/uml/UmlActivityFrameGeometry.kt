@@ -2,14 +2,18 @@ package dev.kuml.layout.bridge.uml
 
 import dev.kuml.core.model.KumlElement
 import dev.kuml.core.model.layout.LayoutCodes
+import dev.kuml.core.model.layout.LayoutFlow
 import dev.kuml.core.model.layout.LayoutSpec
+import dev.kuml.layout.EdgeId
 import dev.kuml.layout.EdgeRoute
 import dev.kuml.layout.GroupId
+import dev.kuml.layout.GroupLayout
 import dev.kuml.layout.Insets
 import dev.kuml.layout.LayoutDirection
 import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.LayoutWarning
 import dev.kuml.layout.NodeId
+import dev.kuml.layout.NodeLayout
 import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
@@ -51,6 +55,9 @@ public object UmlActivityFrameGeometry {
     public const val BOTTOM_MARGIN: Float = 24f
     public const val MIN_NODE_PITCH: Float = 36f
     public const val MIN_FRAME_WIDTH: Float = 160f
+
+    /** Distance between the hulls of activity frames that stand side by side with swimlanes (UML-0092), like [SIDE_MARGIN]. */
+    public const val FRAME_GAP: Float = 48f
     public const val MAX_EXTRA_HEADER_CHARS: Int = 120
     private const val EDGE_CLEAR_LEFT = 10f
     private const val EDGE_CLEAR_TOP = 22f
@@ -540,6 +547,12 @@ public object UmlActivityFrameGeometry {
     /**
      * The fit for any diagram (UML-0077): the legacy [fit] for at most one frame without owner references, else
      * [fitGrouped]. The plans are outer before inner. `null` when [elements] hold no activity.
+     *
+     * Several top-level frames with activity partitions (UML-0092) are fitted one by one, like a single frame each, and
+     * then stand side by side ([FRAME_GAP] apart): left to right for the flow `Down`/`Up`, top to bottom for
+     * `Right`/`Left`, in declaration order and aligned at their headers. Lane IDs are then `<activityId>::<partitionId>`.
+     * This needs a diagram of top-level activities, their nodes and the edges within one activity; every other diagram is
+     * fitted as a whole and warns with `KUML-LAYOUT-W016` if its partitions are not drawn.
      */
     public fun fitAuto(
         layout: LayoutResult,
@@ -552,6 +565,43 @@ public object UmlActivityFrameGeometry {
          * Layout flow for the expansion nodes of expansion regions (cells and edge ends on them); `null` (LaTeX, Kuiver)
          * draws no cells and leaves the edges at the frame border.
          */
+        expansionSnapFlow: LayoutDirection? = null,
+    ): FitGrouped? {
+        val sideBySide =
+            sideBySideFrames(elements = elements, layout = layout)?.let {
+                fitSideBySide(
+                    frames = it,
+                    layout = layout,
+                    padding = padding,
+                    frameInsetPx = frameInsetPx,
+                    pinCentreY = pinCentreY,
+                    layoutSpec = layoutSpec,
+                    expansionSnapFlow = expansionSnapFlow,
+                )
+            }
+        val fitted =
+            sideBySide
+                ?: fitOne(
+                    layout = layout,
+                    elements = elements,
+                    padding = padding,
+                    frameInsetPx = frameInsetPx,
+                    pinCentreY = pinCentreY,
+                    layoutSpec = layoutSpec,
+                    expansionSnapFlow = expansionSnapFlow,
+                )
+                ?: return null
+        return withClusterWarnings(fitted = fitted, elements = elements)
+    }
+
+    /** The fit of one diagram as a whole (without the partition warning of [fitAuto]); `internal` for the tests. */
+    internal fun fitOne(
+        layout: LayoutResult,
+        elements: List<KumlElement>,
+        padding: Float,
+        frameInsetPx: Float,
+        pinCentreY: (node: UmlActivityNode?, bounds: Rect, pinId: String?, expected: UmlPinDirection) -> Float? = { _, _, _, _ -> null },
+        layoutSpec: LayoutSpec? = null,
         expansionSnapFlow: LayoutDirection? = null,
     ): FitGrouped? {
         val legacy = ActivityFrames.mode(elements) == ActivityFrames.Mode.LEGACY
@@ -636,21 +686,248 @@ public object UmlActivityFrameGeometry {
                 )
             }
         if (fitted == null) return null
-        return withClusterWarnings(
-            fitted =
-                if (clusters.isEmpty) {
-                    fitted
-                } else {
-                    drawClusters(
-                        fitted = fitted,
-                        clusters = clusters,
-                        elements = elements,
-                        useGroups =
-                            lanes == null,
-                        snapFlow = expansionSnapFlow,
+        return if (clusters.isEmpty) {
+            fitted
+        } else {
+            drawClusters(
+                fitted = fitted,
+                clusters = clusters,
+                elements = elements,
+                useGroups = lanes == null,
+                snapFlow = expansionSnapFlow,
+            )
+        }
+    }
+
+    /** The diagram split into one part per activity frame (UML-0092): the elements and the engine layout of each. */
+    private class SideBySide(
+        val activities: List<UmlActivity>,
+        val elements: List<List<KumlElement>>,
+        val layouts: List<LayoutResult>,
+    )
+
+    /**
+     * The parts of a diagram whose frames can stand side by side with their own swimlanes, else `null`: at least two
+     * top-level activities, nothing but activities, nodes and edges, every node in a frame, every edge inside one frame,
+     * every partition of a node declared by its own activity, and every node and edge of [layout] in exactly one part.
+     * Hostile input (duplicate IDs, unknown owners, more frames than [UmlActivity.MAX_PER_DIAGRAM]) gives `null`.
+     */
+    private fun sideBySideFrames(
+        elements: List<KumlElement>,
+        layout: LayoutResult,
+    ): SideBySide? {
+        if (!UmlActLaneLayout.hasPartitionMembers(elements)) return null
+        if (elements.any { it !is UmlActivity && it !is UmlActivityNode && it !is UmlActivityEdge }) return null
+        val activities = elements.filterIsInstance<UmlActivity>()
+        if (activities.size < 2 || activities.any { it.ownerActivityId != null }) return null
+        val own = ownership(elements)
+        // Fails for duplicate activity IDs and for more activities than the limit.
+        if (own.activities.size != activities.size || own.parentOf.isNotEmpty()) return null
+
+        val nodes = elements.filterIsInstance<UmlActivityNode>()
+        val edges = elements.filterIsInstance<UmlActivityEdge>()
+        val nodeIds = nodes.mapTo(HashSet()) { it.id }
+        val edgeIds = edges.mapTo(HashSet()) { it.id }
+        if (nodeIds.size != nodes.size || edgeIds.size != edges.size) return null
+        if (layout.nodes.keys.any { it.value !in nodeIds } || layout.edges.keys.any { it.value !in edgeIds }) return null
+
+        val partitionsOf = own.activities.associate { a -> a.id to a.partitions.mapTo(HashSet()) { it.id } }
+        val knownPartitions = partitionsOf.values.flatMapTo(HashSet()) { it }
+        for (n in nodes) {
+            val owner = own.nodeOwner[n.id] ?: return null
+            val partition = n.partitionIds.firstOrNull() ?: continue
+            if (partition in knownPartitions && partition !in partitionsOf.getValue(owner)) return null
+        }
+        val edgeOwner = HashMap<String, String>()
+        for (e in edges) {
+            val owner = own.nodeOwner[e.sourceId] ?: return null
+            if (own.nodeOwner[e.targetId] != owner) return null
+            edgeOwner[e.id] = owner
+        }
+
+        val elementsByActivity = HashMap<String, MutableList<KumlElement>>()
+        for (element in elements) {
+            val owner =
+                when (element) {
+                    is UmlActivity -> element.id
+                    is UmlActivityNode -> own.nodeOwner.getValue(element.id)
+                    else -> edgeOwner.getValue(element.id)
+                }
+            elementsByActivity.getOrPut(owner) { mutableListOf() } += element
+        }
+        val parts = own.activities.map { elementsByActivity.getValue(it.id) }
+        val layouts =
+            own.activities.mapIndexed { i, activity ->
+                val analysis = UmlActClusterLayout.analyze(parts[i])
+                val groupIds =
+                    analysis.clusters.keys + analysis.regions.map { it.id } + analysis.expansions.keys + activity.id
+                layout.copy(
+                    nodes = layout.nodes.filterKeys { own.nodeOwner[it.value] == activity.id },
+                    edges = layout.edges.filterKeys { edgeOwner[it.value] == activity.id },
+                    groups = layout.groups.filterKeys { it.value in groupIds },
+                )
+            }
+        return SideBySide(activities = own.activities, elements = parts, layouts = layouts)
+    }
+
+    /**
+     * Fits every part of [frames] like a single frame and places the results side by side (UML-0092). `null` if a part
+     * cannot be fitted, has a coordinate that is not finite, or no part draws a swimlane: then the whole diagram is
+     * fitted as before.
+     */
+    @Suppress("LongMethod")
+    private fun fitSideBySide(
+        frames: SideBySide,
+        layout: LayoutResult,
+        padding: Float,
+        frameInsetPx: Float,
+        pinCentreY: (node: UmlActivityNode?, bounds: Rect, pinId: String?, expected: UmlPinDirection) -> Float?,
+        layoutSpec: LayoutSpec?,
+        expansionSnapFlow: LayoutDirection?,
+    ): FitGrouped? {
+        val fits =
+            frames.layouts.indices.map { i ->
+                val fit =
+                    fitOne(
+                        layout = frames.layouts[i],
+                        elements = frames.elements[i],
+                        padding = padding,
+                        frameInsetPx = frameInsetPx,
+                        pinCentreY = pinCentreY,
+                        layoutSpec = layoutSpec,
+                        expansionSnapFlow = expansionSnapFlow,
+                    ) ?: return null
+                val plan = fit.plans.singleOrNull() ?: return null
+                // Two activities may use the same partition ID or name: the lane IDs carry the activity.
+                val lanes = plan.lanes.map { it.copy(id = "${frames.activities[i].id}::${it.id}") }
+                FitGrouped(layout = fit.layout, plans = listOf(plan.copy(lanes = lanes)))
+            }
+        if (fits.all {
+                it.plans
+                    .single()
+                    .lanes
+                    .isEmpty()
+            }
+        ) {
+            return null
+        }
+        val hulls = fits.map { hull(it) ?: return null }
+
+        // `Down`/`Up`: a row of frames with a common top edge; `Right`/`Left`: a column with a common left edge.
+        val row = layoutSpec?.direction != LayoutFlow.Right && layoutSpec?.direction != LayoutFlow.Left
+
+        fun main(r: Rect): Float = if (row) r.origin.x else r.origin.y
+
+        fun cross(r: Rect): Float = if (row) r.origin.y else r.origin.x
+
+        fun mainEnd(r: Rect): Float = if (row) r.origin.x + r.size.width else r.origin.y + r.size.height
+
+        val leftLimit = maxOf(0f, EDGE_CLEAR_LEFT + frameInsetPx - padding)
+        val topLimit = maxOf(0f, EDGE_CLEAR_TOP - padding)
+        val mainStart = maxOf(if (row) leftLimit else topLimit, hulls.minOf { main(it) })
+        val crossStart = maxOf(if (row) topLimit else leftLimit, hulls.minOf { cross(it) })
+        // The common position of the frame edges: no hull may reach in front of crossStart.
+        val frameCross =
+            fits.indices.maxOf { i -> crossStart + (cross(fits[i].plans.single().frame) - cross(hulls[i])) }
+
+        var next = mainStart
+        var maxRight = 0f
+        var maxBottom = 0f
+        val nodes = HashMap<NodeId, NodeLayout>()
+        val edges = HashMap<EdgeId, EdgeRoute>()
+        val groups = LinkedHashMap<GroupId, GroupLayout>()
+        val warnings = LinkedHashSet<LayoutWarning>()
+        val plans = ArrayList<Plan>()
+        for ((i, fit) in fits.withIndex()) {
+            val dMain = next - main(hulls[i])
+            val dCross = frameCross - cross(fit.plans.single().frame)
+            val dx = if (row) dMain else dCross
+            val dy = if (row) dCross else dMain
+            val moved = shift(layout = fit.layout, dx = dx, dy = dy)
+            nodes += moved.nodes
+            edges += moved.edges
+            groups += moved.groups
+            warnings += moved.warnings.filter { it !in layout.warnings }
+            plans += shiftPlan(plan = fit.plans.single(), dx = dx, dy = dy)
+            maxRight = maxOf(maxRight, hulls[i].origin.x + hulls[i].size.width + dx)
+            maxBottom = maxOf(maxBottom, hulls[i].origin.y + hulls[i].size.height + dy)
+            next = mainEnd(hulls[i]) + dMain + FRAME_GAP
+        }
+        val canvas =
+            Size(
+                width = maxRight + maxOf(0f, EDGE_CLEAR_OTHER + frameInsetPx - padding),
+                height = maxBottom + maxOf(0f, EDGE_CLEAR_OTHER - padding),
+            )
+        // The engine order of nodes and edges is kept: the renderers draw in map order.
+        val merged =
+            layout.copy(
+                canvas = canvas,
+                nodes = layout.nodes.keys.associateWith { nodes.getValue(it) },
+                edges = layout.edges.keys.associateWith { edges.getValue(it) },
+                groups = groups,
+                warnings = layout.warnings + warnings,
+            )
+        return FitGrouped(layout = merged, plans = plans)
+    }
+
+    /** The box around everything [fit] draws except edge labels; `null` if a coordinate is not finite. */
+    private fun hull(fit: FitGrouped): Rect? {
+        val rects = ArrayList<Rect>()
+
+        fun point(p: Point) {
+            rects += Rect(origin = p, size = Size(width = 0f, height = 0f))
+        }
+        for (plan in fit.plans) {
+            rects += plan.frame
+            plan.lanes.forEach { rects += it.rect }
+            plan.regions.forEach { rects += it.rect }
+            for (s in plan.structured) {
+                rects += s.rect
+                s.expansion.forEach { rects += it.rect }
+            }
+            for (mark in plan.interrupts) {
+                rects +=
+                    Rect(
+                        origin = Point(x = mark.center.x - BOLT_W / 2f, y = mark.center.y - BOLT_H / 2f),
+                        size = Size(width = BOLT_W, height = BOLT_H),
                     )
+            }
+        }
+        fit.layout.nodes.values
+            .forEach { rects += it.bounds }
+        fit.layout.groups.values
+            .forEach { rects += it.bounds }
+        for (route in fit.layout.edges.values) {
+            point(route.source)
+            point(route.target)
+            routePoints(route).forEach(::point)
+        }
+        val finite =
+            rects.all { it.origin.x.isFinite() && it.origin.y.isFinite() && it.size.width.isFinite() && it.size.height.isFinite() }
+        if (!finite) return null
+        val left = rects.minOf { it.origin.x }
+        val top = rects.minOf { it.origin.y }
+        val right = rects.maxOf { it.origin.x + it.size.width }
+        val bottom = rects.maxOf { it.origin.y + it.size.height }
+        return Rect(origin = Point(x = left, y = top), size = Size(width = right - left, height = bottom - top))
+    }
+
+    /** [plan] moved by ([dx], [dy]); for renderers that move a fitted layout. */
+    public fun shiftPlan(
+        plan: Plan,
+        dx: Float,
+        dy: Float,
+    ): Plan {
+        fun Rect.s() = copy(origin = Point(x = origin.x + dx, y = origin.y + dy))
+        return plan.copy(
+            frame = plan.frame.s(),
+            lanes = plan.lanes.map { it.copy(rect = it.rect.s()) },
+            regions = plan.regions.map { it.copy(rect = it.rect.s()) },
+            structured =
+                plan.structured.map { band ->
+                    band.copy(rect = band.rect.s(), expansion = band.expansion.map { it.copy(rect = it.rect.s()) })
                 },
-            elements = elements,
+            interrupts = plan.interrupts.map { it.copy(center = Point(x = it.center.x + dx, y = it.center.y + dy)) },
         )
     }
 
@@ -733,8 +1010,8 @@ public object UmlActivityFrameGeometry {
                 LayoutWarning(
                     code = LayoutCodes.ACTIVITY_PARTITIONS_NOT_DRAWN,
                     message =
-                        "activity partitions are not drawn: swimlanes need one activity frame " +
-                            "(several or nested frames are not supported)",
+                        "activity partitions are not drawn: swimlanes need activity frames side by side " +
+                            "(nested frames, flows between frames or other elements in the diagram are not supported)",
                     affectedNodes = emptyList(),
                 )
             FitGrouped(layout = fitted.layout.copy(warnings = fitted.layout.warnings + warning), plans = fitted.plans)

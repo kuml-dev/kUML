@@ -240,11 +240,12 @@ public object KumlSvgRenderer {
             } else if (diagram.type == DiagramType.ACTIVITY) {
                 val widened =
                     umlActivityWidenForGuardOverhang(layoutResult = layoutResult, elements = diagram.elements, padding = options.paddingPx)
+
                 // UML-0076: frame and parameter nodes; `null` (no activity) leaves the layout untouched.
-                val frameFit =
+                fun fitFrames(input: LayoutResult) =
                     dev.kuml.io.svg.uml.UmlActivityFrame
                         .fitAuto(
-                            layout = widened,
+                            layout = input,
                             elements = diagram.elements,
                             padding = options.paddingPx,
                             layoutSpec = diagram.layout,
@@ -252,6 +253,14 @@ public object KumlSvgRenderer {
                                 dev.kuml.layout.bridge.UmlLayoutBridge
                                     .expansionFlowOf(diagram),
                         )
+                var frameFit = fitFrames(widened)
+                // UML-0092: frames side by side get a canvas fitted to the frames, which drops the room for long guards.
+                if (frameFit != null && frameFit.plans.size > 1 && frameFit.plans.any { it.lanes.isNotEmpty() }) {
+                    frameFit =
+                        fitFrames(layoutResult)?.let {
+                            umlActivityWidenFramesForGuardOverhang(fit = it, elements = diagram.elements, padding = options.paddingPx)
+                        }
+                }
                 activityFramePlans = frameFit?.plans.orEmpty()
                 frameFit?.layout ?: widened
             } else if (diagram.type == DiagramType.CLASS || diagram.type == DiagramType.OBJECT) {
@@ -1771,8 +1780,37 @@ public object KumlSvgRenderer {
         elements: List<KumlElement>,
         padding: Float,
     ): LayoutResult {
+        val (left, right) = umlActivityGuardOverhang(layoutResult = layoutResult, elements = elements, padding = padding)
+        if (left <= 0f && right <= 0f) return layoutResult
+        return sysml2ShiftLayoutX(layoutResult = layoutResult, dx = left, growW = left + right)
+    }
+
+    /** [umlActivityWidenForGuardOverhang] on fitted frames (UML-0092): the frame plans move with the layout. */
+    private fun umlActivityWidenFramesForGuardOverhang(
+        fit: dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry.FitGrouped,
+        elements: List<KumlElement>,
+        padding: Float,
+    ): dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry.FitGrouped {
+        val (left, right) = umlActivityGuardOverhang(layoutResult = fit.layout, elements = elements, padding = padding)
+        if (left <= 0f && right <= 0f) return fit
+        return dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry.FitGrouped(
+            layout = sysml2ShiftLayoutX(layoutResult = fit.layout, dx = left, growW = left + right),
+            plans =
+                fit.plans.map {
+                    dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry
+                        .shiftPlan(plan = it, dx = left, dy = 0f)
+                },
+        )
+    }
+
+    /** How far the guard labels reach past the left and the right side of the diagram frame. */
+    private fun umlActivityGuardOverhang(
+        layoutResult: LayoutResult,
+        elements: List<KumlElement>,
+        padding: Float,
+    ): Pair<Float, Float> {
         val edgeIndex = elements.filterIsInstance<dev.kuml.uml.UmlActivityEdge>().associateBy { it.id }
-        if (edgeIndex.isEmpty()) return layoutResult
+        if (edgeIndex.isEmpty()) return 0f to 0f
 
         val canvasW = layoutResult.canvas.width + 2 * padding
         val frameLeft = DIAGRAM_FRAME_INSET_PX
@@ -1793,9 +1831,7 @@ public object KumlSvgRenderer {
             leftOverhang = maxOf(leftOverhang, (frameLeft + STM_LABEL_FRAME_CLEARANCE_PX) - (mx - halfWidth))
             rightOverhang = maxOf(rightOverhang, (mx + halfWidth) - (frameRight - STM_LABEL_FRAME_CLEARANCE_PX))
         }
-        if (leftOverhang <= 0f && rightOverhang <= 0f) return layoutResult
-
-        return sysml2ShiftLayoutX(layoutResult = layoutResult, dx = leftOverhang, growW = leftOverhang + rightOverhang)
+        return leftOverhang to rightOverhang
     }
 
     /** Shifts every node, edge and group by [dx] and grows the canvas width by [growW]. */

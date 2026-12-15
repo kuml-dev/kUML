@@ -106,6 +106,104 @@ class UmlActivityPartitionSvgTest :
         val lanes = listOf(lane("Customer"), lane("Shop"))
         val members = mapOf("a" to listOf("A.Customer"), "b" to listOf("A.Shop"), "c" to listOf("A.Shop", "A.Customer"))
 
+        fun twoFrames(
+            direction: LayoutFlow? = null,
+            guard: String? = null,
+            nodeWidth: Float = 160f,
+            secondHasLane: Boolean = true,
+        ): String {
+            val elements = mutableListOf<KumlElement>()
+            val nodes = mutableMapOf<NodeId, NodeLayout>()
+            val edges = mutableMapOf<EdgeId, EdgeRoute>()
+            for ((column, activity) in listOf("A", "B").withIndex()) {
+                elements +=
+                    UmlActivity(
+                        id = activity,
+                        name = activity,
+                        partitions =
+                            listOf(UmlActivityPartition(id = "$activity::K", name = "Customer"))
+                                .filter { activity == "A" || secondHasLane },
+                    )
+                val x = 40f + 400f * column
+                for ((row, n) in listOf("${activity}1", "${activity}2").withIndex()) {
+                    elements +=
+                        UmlActivityNode(
+                            id = n,
+                            name = n,
+                            kind = UmlActivityNodeKind.ACTION,
+                            partitionIds = listOf("$activity::K").filter { activity == "A" || secondHasLane },
+                            ownerActivityId = activity,
+                        )
+                    nodes[NodeId(n)] =
+                        NodeLayout(bounds = Rect(origin = Point(x = x, y = 80f + 140f * row), size = Size(width = nodeWidth, height = 60f)))
+                }
+                elements +=
+                    UmlActivityEdge(
+                        id = "$activity-e",
+                        sourceId = "${activity}1",
+                        targetId = "${activity}2",
+                        guard = guard?.takeIf { activity == "B" },
+                    )
+                edges[EdgeId("$activity-e")] =
+                    EdgeRoute.Direct(
+                        source = Point(x = x + nodeWidth / 2f, y = 140f),
+                        target = Point(x = x + nodeWidth / 2f, y = 220f),
+                    )
+            }
+            return KumlSvgRenderer.toSvg(
+                diagram =
+                    KumlDiagram(
+                        name = "D",
+                        type = DiagramType.ACTIVITY,
+                        elements = elements,
+                        layout = direction?.let { LayoutSpec(direction = it) },
+                    ),
+                layoutResult =
+                    LayoutResult(
+                        engineId = LayoutEngineId("test"),
+                        seed = null,
+                        canvas = Size(width = 700f, height = 400f),
+                        nodes = nodes,
+                        edges = edges,
+                        groups = emptyMap(),
+                    ),
+                theme = PlainTheme(),
+            )
+        }
+
+        test("two frames side by side have unique lane IDs and every lane inside the view box (UML-0092)") {
+            for (flow in listOf(LayoutFlow.Down, LayoutFlow.Up, LayoutFlow.Right, LayoutFlow.Left)) {
+                val svg = twoFrames(direction = flow)
+                svg shouldContain "id=\"umlActivityPartition:A::A::K\""
+                svg shouldContain "id=\"umlActivityPartition:B::B::K\""
+                val ids = Regex("\\sid=\"([^\"]*)\"").findAll(svg).map { it.groupValues[1] }.toList()
+                ids.size shouldBe ids.toSet().size
+                val box = Regex("viewBox=\"0 0 ([0-9.]+) ([0-9.]+)\"").find(svg)!!.groupValues
+                val lanes =
+                    Regex("<rect[^>]*class=\"kuml-lane\"[^>]*>").findAll(svg).map { it.value }.toList()
+                lanes.size shouldBe 2
+                for (rect in lanes) {
+                    fun attr(name: String) = Regex("\\s$name=\"([0-9.\\-]+)\"").find(rect)!!.groupValues[1].toFloat()
+                    (attr("x") >= 0f && attr("y") >= 0f) shouldBe true
+                    (attr("x") + attr("width") <= box[1].toFloat()) shouldBe true
+                    (attr("y") + attr("height") <= box[2].toFloat()) shouldBe true
+                }
+            }
+        }
+
+        test("a guard wider than the last of two frames stays inside the view box") {
+            // At most 40 characters: the width estimate of the guard overhang wraps longer texts, as for a single frame.
+            val guard = "the order is above the approval limit!"
+            // A second frame without lanes is narrow, so the guard reaches past it.
+            val svg = twoFrames(guard = guard, nodeWidth = 40f, secondHasLane = false)
+            val width = Regex("viewBox=\"0 0 ([0-9.]+) ").find(svg)!!.groupValues[1].toFloat()
+            val text = Regex("<text[^>]*\\sx=\"([0-9.]+)\"[^>]*>\\s*\\[$guard]").find(svg)!!
+            val x = text.groupValues[1].toFloat()
+            // 6.2 px per character is the width estimate of the guard overhang itself.
+            guard.length + 2 shouldBe 40
+            (x + (guard.length + 2) * 6.2f / 2f <= width) shouldBe true
+        }
+
         test("each partition gets a lane with an outline, a header band and its name") {
             val svg = render(partitions = lanes, members = members)
             svg shouldContain "umlActivityPartition:A.Customer"

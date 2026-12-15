@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 67: swimlanes for activity frames side by side (UML-0092)
+
+- Swimlanes for several activity frames side by side (UML-0092): each activity gets its own lanes in SVG/PNG, LaTeX
+  and Kuiver for all four flow directions; nested frames still report `KUML-LAYOUT-W016`.
+- Frames stand in declaration order, aligned at their headers, 48 px apart. The lane IDs of such a diagram are
+  `<activityId>::<partitionId>`.
+- The message of `KUML-LAYOUT-W016` changed; it now names nested frames, flows between frames and other elements.
+- Upgrade note: no migration. Diagrams with several top-level frames and partitions change their output (lanes instead
+  of the warning, frames rearranged, also frames without partitions); all other diagrams and SysML 2 are unchanged.
+- Limits: nested frames, flows between two frames and other elements (comments, constraints) are not supported.
+
 ### UML conformance wave 66: activity swimlanes for every flow direction (UML-0092)
 
 - Activity partitions are now drawn for every layout direction: `Down` and `Up` give columns, `Right` and `Left` rows with their header strip at the left and the name turned by 90 degrees (SVG, LaTeX, Kuiver). Sub-partitions, pins, regions, structured nodes and parameter nodes work in rows too. A row is at least 160 px high.

@@ -1751,7 +1751,7 @@ Swimlanes (SVG, LaTeX, Kuiver, UML-0091):
 * A partition without any node, its sub-partitions included, is not drawn (`KUML-UML-W026` reports it). A super partition whose sub-partitions hold no node but that has nodes of its own is a plain lane.
 * The `(B, C)` line names the sub-partition only, not its path. Parameter nodes stay on the frame edge, not in a lane.
 * The lane name is wrapped to the lane width or row height, never shortened. A row has its header strip at the left side, with the name turned by 90 degrees. The weight is never shortened either; the guard may be.
-* Swimlanes need one activity frame. With several or nested frames the partitions are not drawn and the layout warns with `KUML-LAYOUT-W016`.
+* Several activity frames side by side each get their own swimlanes (UML-0092): the frames stand left to right for `Down`/`Up` and top to bottom for `Right`/`Left`, in declaration order, aligned at their headers. Partitions are local to their activity; two partitions with the same name in two activities are two lanes. Nested frames, flows between two frames and other elements in the diagram (comments, constraints) are not supported: the partitions are then not drawn and the layout warns with `KUML-LAYOUT-W016`. A very long guard can reach over the neighbouring frame.
 * The layout direction turns the lanes (UML-0092): `Down` (the default) and `Up` give columns, `Right` and `Left` rows. In a row the nodes get extra room for pin labels and for edge labels, and fork and join bars stand upright. A row is at least 160 px high.
 * A guard alone is drawn as `[guard]` at the edge in SVG, LaTeX and Kuiver (Kuiver drops a blank guard).
 
@@ -1759,6 +1759,48 @@ Limits: more than two sub-levels are not supported; a dimension counts as one le
 not drawn (UML-0090). With `Left`, input pins stay on the left side of a node and output pins on the right, against the flow: a control flow can then end or start next to a pin and share its line. Parameter nodes stay on the left and right frame edge in every direction, as without swimlanes; with `Right` or `Left` their edges are not routed around anything and can cross the header strip and other nodes. Deleting an edge (for example with an AI patch) leaves its ID at the partition; validation then reports
 `KUML-UML-E051`.
 Partitions belong to an `activity { }` frame; a diagram without one cannot hold partitions.
+
+Several frames: each activity has its own swimlanes. With `layout { direction = Right }` the lanes become rows and the frames stand one below the other.
+
+[source,kuml]
+----
+activityDiagram(name = "Order to shipping") {
+    lateinit var received: dev.kuml.uml.UmlActivityNode
+    lateinit var check: dev.kuml.uml.UmlActivityNode
+    lateinit var confirm: dev.kuml.uml.UmlActivityNode
+    lateinit var accepted: dev.kuml.uml.UmlActivityNode
+    lateinit var requested: dev.kuml.uml.UmlActivityNode
+    lateinit var pick: dev.kuml.uml.UmlActivityNode
+    lateinit var deliver: dev.kuml.uml.UmlActivityNode
+    lateinit var done: dev.kuml.uml.UmlActivityNode
+    activity(name = "Order") {
+        partition(name = "Customer") {
+            received = initial()
+            check = action("Place order")
+        }
+        partition(name = "Sales") {
+            confirm = action("Confirm order")
+            accepted = activityFinal()
+        }
+    }
+    activity(name = "Shipping") {
+        partition(name = "Warehouse") {
+            requested = initial()
+            pick = action("Pick goods")
+        }
+        partition(name = "Carrier") {
+            deliver = action("Deliver")
+            done = activityFinal()
+        }
+    }
+    edge(from = received, to = check)
+    edge(from = check, to = confirm)
+    edge(from = confirm, to = accepted)
+    edge(from = requested, to = pick)
+    edge(from = pick, to = deliver)
+    edge(from = deliver, to = done)
+}
+----
 
 Rows: the same swimlanes with a horizontal flow.
 

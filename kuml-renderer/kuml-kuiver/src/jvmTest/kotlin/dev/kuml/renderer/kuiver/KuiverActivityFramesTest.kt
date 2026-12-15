@@ -394,6 +394,29 @@ class KuiverActivityFramesTest {
     }
 
     @Test
+    fun `two frames side by side index the lanes of both with unique keys`() {
+        fun activity(id: String) =
+            UmlActivity(
+                id = id,
+                name = id,
+                partitions = listOf(dev.kuml.uml.UmlActivityPartition(id = "K", name = "K")),
+            )
+        val fit =
+            fit(
+                // Without the synthetic edge of layoutOf: every layout entry must belong to a frame.
+                layout = layoutOf("a" to box(x = 0f), "b" to box(x = 500f)).copy(edges = emptyMap()),
+                activity("p"),
+                activity("q"),
+                action(id = "a", owner = "p").copy(partitionIds = listOf("K")),
+                action(id = "b", owner = "q").copy(partitionIds = listOf("K")),
+            )
+        fit.plans.map { it.lanes.size } shouldBe listOf(1, 1)
+        KuiverActivityFrames.laneIndex(fit.plans).keys.toList() shouldBe listOf("p#lane:p::K", "q#lane:q::K")
+        val kuiver = KuiverGraphAdapter.toKuiver(layoutResult = fit.layout, frames = fit.plans)
+        kuiver.nodes.keys.containsAll(listOf("p#lane:p::K", "q#lane:q::K", "a", "b")) shouldBe true
+    }
+
+    @Test
     fun `bands of sub-partitions and their columns all become lane nodes`() {
         val act =
             UmlActivity(
