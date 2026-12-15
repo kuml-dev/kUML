@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 74: OMG XMI export covers activities (UML-0086)
+
+- New: `--xmi-dialect omg` writes activities as `uml:Activity` (also inside packages) with `ownedParameter`, `node`, `edge`, `partition` and `group`. Nodes become `uml:OpaqueAction`, `uml:CallBehaviorAction` (with `behavior`), `uml:InitialNode`, `uml:ActivityFinalNode`, `uml:FlowFinalNode`, `uml:DecisionNode`, `uml:MergeNode`, `uml:ForkNode`, `uml:JoinNode`, `uml:CentralBufferNode` and `uml:ActivityParameterNode`; structured nodes and expansion regions own their children and inner edges; pins are written as input and output pins of the action, expansion nodes as nodes of the activity.
+- New: edges are `uml:ControlFlow` or `uml:ObjectFlow` with `source`, `target`, `guard` and `weight`, also between pins; partitions (nested as `subpartition`, `isDimension`, `isExternal`, `represents`) and interruptible regions (`node`, `interruptingEdge`) are written; with several or nested activities each one owns its nodes and an inner activity is an `ownedBehavior` of the outer one.
+- Changed: the summary warning now reads "static structure, instances, state machines and activities". A diagram that holds only an activity is no longer rejected. Nodes and edges without an activity are counted as before.
+- Still named in a warning: interactions, parts and collaboration components; the pin flags `effect`, `isStream` and `isException`; a node outside every activity frame; nodes and edges beyond the caps.
+- Upgrade note: no migration. The Eclipse dialect and the OMG output without activities are unchanged (golden test).
+- Limits: export only; not validated against an XSD; interoperability with Papyrus, Enterprise Architect, Cameo and StarUML was not tested. Property names follow the UML 2.5.1 text (`node`, `edge`, `partition`, `group`), not the EMF names. An object node is written as a `uml:CentralBufferNode`; there is no `DataStoreNode`, as the model has none. Stereotypes are applied with the concrete metaclass of a node.
+
 ### UML conformance wave 73: OMG XMI export covers state machines (UML-0086)
 
 - New: `--xmi-dialect omg` writes state machines as `uml:StateMachine` (also inside packages) with `uml:Region`, `uml:State` (entry, exit and do activity as `uml:OpaqueBehavior`, state invariant, composite states through `substates` and orthogonal states through `regions`), `uml:FinalState` and `uml:Pseudostate` (all seven kinds), and `uml:Transition` in the innermost region that holds source and target, with `trigger`, `guard` and `effect`. Stereotype applications on machines, states and transitions are written.

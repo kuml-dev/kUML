@@ -4,6 +4,7 @@ import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
 import dev.kuml.core.model.KumlModel
 import dev.kuml.core.model.note.NoteKind
+import dev.kuml.uml.ActivityFrames
 import dev.kuml.uml.AggregationKind
 import dev.kuml.uml.AppliedStereotype
 import dev.kuml.uml.CallConcurrencyKind
@@ -11,6 +12,9 @@ import dev.kuml.uml.GeneralizationSets
 import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.ParameterDirection
 import dev.kuml.uml.Stereotypable
+import dev.kuml.uml.UmlActivity
+import dev.kuml.uml.UmlActivityEdge
+import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlAssociationEnd
@@ -86,6 +90,9 @@ internal class OmgModelBuilder(
     private val seenIds = HashSet<String>()
     private val classifiers = mutableListOf<Pair<UmlClassifier, XNode>>()
     private val stateMachines = mutableListOf<Triple<UmlStateMachine, XNode, Int>>()
+    private val activities = mutableListOf<OmgActivityBuilder.Shell>()
+    private val activityNodes = mutableListOf<UmlActivityNode>()
+    private val activityEdges = mutableListOf<UmlActivityEdge>()
     private val localPrimitives = LinkedHashMap<String, XNode>()
     private var withMetadata = 0
 
@@ -128,6 +135,45 @@ internal class OmgModelBuilder(
             )
         stateMachines.forEach { (machine, node, depth) -> machineBuilder.fill(machine = machine, node = node, depth = depth) }
         machineBuilder.events.forEach(model::add)
+        val activityBuilder =
+            OmgActivityBuilder(
+                warnings = warnings,
+                registerNode = { id, node, isNamed -> register(id = id, node = node, isNamed = isNamed) },
+                nameNode = { node, element, label -> named(node = node, element = element, label = label) },
+                sanitizeText = ::sanitize,
+                applyStereotypes = { label, names, applied, node, metaclass ->
+                    stereotypes(label = label, names = names, applied = applied, node = node, metaclass = metaclass)
+                },
+                countMetadata = ::countMetadata,
+                setAttribute = { node, name, value, label -> set(node = node, name = name, value = value, label = label) },
+                parameterNode = {
+                    parameter,
+                    ownerLabel,
+                    ->
+                    parameter(parameter = parameter, operationLabel = ownerLabel, templates = emptyMap())
+                },
+                typeByName = { owner, typeName, label ->
+                    type(owner = owner, type = UmlTypeRef(name = typeName), label = label, templates = emptyMap())
+                },
+                multiplicityNode = {
+                    owner,
+                    multiplicity,
+                    label,
+                    ->
+                    multiplicity(owner = owner, multiplicity = multiplicity, label = label)
+                },
+            )
+        if (activities.isEmpty()) {
+            activityNodes.forEach { _ -> warnings.leftOut("UmlActivityNode") }
+            activityEdges.forEach { _ -> warnings.leftOut("UmlActivityEdge") }
+        } else {
+            activityBuilder.fill(
+                shells = activities,
+                nodes = activityNodes,
+                edges = activityEdges,
+                grouped = ActivityFrames.mode(elements) == ActivityFrames.Mode.GROUPED,
+            )
+        }
         elements.filterIsInstance<UmlAssociation>().forEach(::association)
         associationClasses.forEach { (associationClass, node) -> associationClass(associationClass = associationClass, node = node) }
         elements.filterIsInstance<UmlGeneralization>().forEach(::generalization)
@@ -139,6 +185,7 @@ internal class OmgModelBuilder(
         instances.forEach { (instance, node) -> fillInstance(instance = instance, node = node) }
         elements.filterIsInstance<UmlLink>().forEach(::link)
         comments(comments = elements.filterIsInstance<UmlComment>(), links = elements.filterIsInstance<UmlCommentLink>())
+        activityBuilder.resolveRepresents { elementById[it] }
         val profiles =
             OmgProfileBuilder(
                 warnings = warnings,
@@ -167,7 +214,7 @@ internal class OmgModelBuilder(
         val list = types.entries.joinToString(", ") { (kind, n) -> "$n x $kind" }
         return OmgXmiUnsupportedModelException(
             message =
-                "OMG XMI export (static structure, instances and state machines) has nothing to write: $list. " +
+                "OMG XMI export (static structure, instances, state machines and activities) has nothing to write: $list. " +
                     "Export a class or package diagram, or use --xmi-dialect eclipse.",
             unsupported = types,
         )
@@ -192,6 +239,9 @@ internal class OmgModelBuilder(
             is UmlInstanceSpecification -> instanceShell(instance = element, parent = parent)
             is UmlStereotype -> stereotypeDefinitions += element
             is UmlStateMachine -> stateMachineShell(machine = element, parent = parent, depth = depth)
+            is UmlActivity -> activityShell(activity = element, parent = parent)
+            is UmlActivityNode -> activityNodes += element
+            is UmlActivityEdge -> activityEdges += element
             // Found by GeneralizationSets.setsOf, also inside packages.
             is UmlGeneralizationSet -> Unit
             // Mapped later, from the diagram level.
@@ -240,6 +290,19 @@ internal class OmgModelBuilder(
         )
         parent.add(node)
         stateMachines += Triple(machine, node, depth + 1)
+    }
+
+    private fun activityShell(
+        activity: UmlActivity,
+        parent: XNode,
+    ) {
+        val node = XNode(tag = "packagedElement", xmiType = "uml:Activity", rawId = activity.id)
+        val label = label(kind = "activity", name = activity.name)
+        register(id = activity.id, node = node)
+        named(node = node, element = activity, label = label)
+        stereotypes(label = label, names = activity.stereotypes, applied = activity.appliedStereotypes, node = node, metaclass = "Activity")
+        parent.add(node)
+        activities += OmgActivityBuilder.Shell(activity = activity, node = node, parent = parent)
     }
 
     private fun shell(

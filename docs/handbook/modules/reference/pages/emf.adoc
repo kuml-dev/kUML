@@ -128,7 +128,7 @@ The profile export (`profile-uml`) is not affected by `--xmi-ids` or `--xmi-dial
 
 ==== OMG dialect (`--xmi-dialect omg`, UML-0086)
 
-`kuml export --format xmi --xmi-dialect omg` writes the static structure, the instances and the state machines of a UML model in UTF-8 with the namespaces
+`kuml export --format xmi --xmi-dialect omg` writes the static structure, the instances, the state machines and the activities of a UML model in UTF-8 with the namespaces
 `http://www.omg.org/spec/XMI/20131001` (`xmi`) and `http://www.omg.org/spec/UML/20161101` (`uml`). It uses its own
 writer (module `kuml-io-xmi`), not Eclipse EMF. Export only: there is no import of this form, no diagram interchange,
 and the output is not validated against an XSD.
@@ -168,12 +168,17 @@ and the output is not validated against an XSD.
 | state, final state, pseudostate | `subvertex` `uml:State`, `uml:FinalState`, `uml:Pseudostate` with `kind` (`initial`, `choice`, `fork`, `join`, `junction`, `shallowHistory`, `deepHistory`); the `substates` of a state are its first `region`, every kUML region another `region` (two or more make the state orthogonal); `entry`, `exit` and `doActivity` are `uml:OpaqueBehavior` with a `body`, an invariant is a `stateInvariant` (`uml:Constraint`)
 | transition | `transition` (`uml:Transition`, `source`, `target`) in the innermost region that holds source and target; a `guard` (`uml:Constraint`, `uml:OpaqueExpression` `specification`; a prose guard has `language="natural language"`), an `effect` (`uml:OpaqueBehavior`) and a `trigger` (`uml:Trigger`, named by the trigger text)
 | trigger text, timer | a trigger text becomes a `uml:SignalEvent` on a synthetic `uml:Signal` of the same name (without the argument list), one per name, both in the model root; it is not typed against the operations or signals of the model. A timer becomes a `uml:TimeEvent` (`isRelative="true"` for `after`) with a `uml:TimeExpression` whose `uml:OpaqueExpression` reads `<n> ms` or the epoch milliseconds (the unit texts are the writer's choice)
+| activity | `packagedElement uml:Activity` (also inside packages) with `ownedParameter`, `node`, `edge`, `partition` and `group`; the property names are the ones of the UML 2.5.1 text, not the EMF names `ownedNode` and `ownedEdge`. With several activities each one writes the nodes it owns and the edges that start at them; an inner activity is an `ownedBehavior` of its outer activity (a cycle or more than four levels stays at the top)
+| activity node | `uml:OpaqueAction`, `uml:CallBehaviorAction` (`behavior`), `uml:InitialNode`, `uml:ActivityFinalNode`, `uml:FlowFinalNode`, `uml:DecisionNode`, `uml:MergeNode`, `uml:ForkNode`, `uml:JoinNode`, `uml:CentralBufferNode` (an object node; `ObjectNode` is abstract) and `uml:ActivityParameterNode` (`parameter`). A structured node is a `uml:StructuredActivityNode` whose children and inner edges are its own `node` and `edge`; an expansion region is a `uml:ExpansionRegion` with `mode` and `inputElement`/`outputElement` that refer to its `uml:ExpansionNode`s (nodes of the activity)
+| pin | `inputValue`/`outputValue` of an opaque action, `argument`/`result` of a call behavior action (`uml:InputPin`, `uml:OutputPin`) with `type` and `lowerValue`/`upperValue`; an edge may end at a pin or an expansion node of its node. The pin flags `effect`, `isStream` and `isException` have no place on a pin and are named in a warning
+| activity edge | `uml:ControlFlow` or `uml:ObjectFlow` with `source`, `target`, a `guard` (`uml:OpaqueExpression`) and a `weight` (`uml:LiteralInteger`, or `uml:LiteralUnlimitedNatural` `*`); an edge whose two ends lie in the same structured node belongs to it
+| partition, interruptible region | `partition` (nested ones as `subpartition`; `isDimension`, `isExternal`, and references `node`, `edge`, `represents`) and a `group` of `uml:InterruptibleActivityRegion` with the references `node` and `interruptingEdge`
 | comment and its anchors | `ownedComment` of the model with `body` and `annotatedElement`; constraints, generalization sets, association classes and template bindings can be anchors
 |===
 
 Everything else is named in a warning and left out: stereotypes on enumeration literals, constraints and generalization sets, redefinitions (classifiers, properties, operations),
 parts and collaboration uses, constraints that stand alone in a diagram, constraints of kind `Definition`,
-deployment instances (`deploymentKind`, `deployedInstances`), behaviour (activities, interactions), entry and exit points, terminate pseudostates, submachine states, connection point references, internal and local transitions (the kUML model has none of them), stereotypes on final states and pseudostates, use cases, components, nodes and so on, as well as
+deployment instances (`deploymentKind`, `deployedInstances`), interactions, entry and exit points, terminate pseudostates, submachine states, connection point references, internal and local transitions (the kUML model has none of them), stereotypes on final states and pseudostates, use cases, components, nodes and so on, as well as
 kUML metadata and note kind or placement. Further limits: the parameter type of a template parameter and a default
 that names no exported classifier are not written; the position of a generalization set in a package is lost; an
 actual of a template binding must be an exported classifier or a primitive type name, not a type expression; a
@@ -188,6 +193,7 @@ link between such instances is left out. A slot with no exported defining attrib
 id or by name among the attributes of the exported classifiers, not inherited ones) is left out, because UML 2.5.1
 requires `definingFeature`; link role names and navigability of a declared association are written only there.
 Slot literals are the formatted texts of the model, so a string keeps its quotes.
+Limits of activities: no `DataStoreNode` and no send or accept actions (the model has none); an object node is written as a `uml:CentralBufferNode`; a node that stands in no activity frame, a node or edge beyond the caps (2000 nodes, 4000 edges, 32 partitions and regions per activity) and every edge end that names no exported node or pin are named in a warning and left out; the `represents` of a partition must name an element of the export. Stereotypes are applied with the concrete metaclass of the node (for example `OpaqueAction`), so a stereotype that extends only `Action` is not written there.
 Limits of profiles: the only definitions are the `UmlStereotype` elements of the diagram; a stereotype that is applied but not defined is rebuilt from its applications (comment, warning, tags typed from their values). A `UmlStereotype` has no namespace, so it goes into the profile named by the `profileNamespace` of its first application, or into a profile named like the model (with a warning). The namespace URIs (`http://kuml.dev/profiles/<prefix>`) are placeholders, not published; prefixes, stereotype and tag names are reduced to NCNames (`A-Z a-z 0-9 _ -`, at most 64 characters, collisions get a suffix, a warning names every change). An application of a stereotype on a metaclass it does not extend, or a second application of the same stereotype on one element, is not written. The profile application sits on the model, not on the package where the stereotype was applied. An enumeration tag value keeps only its value name, not its type. Not written: profile inheritance, profile versions and descriptions, OCL constraints and icons of a profile, default values of tags from the profile registry, `isRequired` of an extension. The `href` fragments (`UML.xmi#Class`) follow the specification text and were not checked against a real `UML.xmi`.
 A diagram with nothing exportable is rejected with exit code
 `3`. Characters that XML 1.0 cannot hold are replaced by U+FFFD with a warning.
@@ -255,7 +261,7 @@ diagram name is kept in a `kuml:diagramName=<name>` comment on the model (not wr
 * A parameter set becomes an `ownedParameterSet` of the operation with its parameters and its conditions (as
   `OpaqueExpression` bodies) and comes back with the same parameters. The ids of an operation's methods are exported as one
   `kuml:method=<id>` comment per method (in order) and read back; the behaviors themselves (`ownedBehavior`,
-  `specification`) are not exported, because the export writes no state machines, interactions or activities, so the
+  `specification`) are not exported, because the export writes no interactions, so the
   export still reports a warning and another tool sees only the comments.
 
 === Library API

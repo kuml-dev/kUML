@@ -1,0 +1,698 @@
+package dev.kuml.io.xmi
+
+import dev.kuml.uml.ActivityFrames
+import dev.kuml.uml.ActivityPartitionTree
+import dev.kuml.uml.AppliedStereotype
+import dev.kuml.uml.Multiplicity
+import dev.kuml.uml.UmlActivity
+import dev.kuml.uml.UmlActivityEdge
+import dev.kuml.uml.UmlActivityNode
+import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.UmlActivityPartition
+import dev.kuml.uml.UmlExpansionKind
+import dev.kuml.uml.UmlExpansionNode
+import dev.kuml.uml.UmlInterruptibleRegion
+import dev.kuml.uml.UmlNamedElement
+import dev.kuml.uml.UmlParameter
+import dev.kuml.uml.UmlPin
+import dev.kuml.uml.UmlPinDirection
+import dev.kuml.uml.isExpansionRegion
+import dev.kuml.uml.isValidMultiplicitySymbol
+
+/**
+ * Maps the activities of a kUML model to UML 2.5.1 `Activity` nodes (UML-0086): parameters, nodes with pins and
+ * expansion nodes, edges, partitions and interruptible regions. The property names are the ones of the specification
+ * text (`node`, `edge`, `partition`, `subpartition`, `group`), not the EMF names. The builder borrows the services of
+ * [OmgModelBuilder] (registration, naming, sanitising, stereotypes, types), so ids and stereotypes keep working.
+ *
+ * Ownership and caps follow the Eclipse export (`UmlToEmfConverter`): with one activity and no owner reference it owns
+ * every node and edge; with several or nested frames an activity owns the nodes whose owner it is and the edges that start
+ * at such a node. All loops over model input are iterative and bounded.
+ */
+internal class OmgActivityBuilder(
+    private val warnings: Warnings,
+    private val registerNode: (id: String, node: XNode, isNamed: Boolean) -> Unit,
+    private val nameNode: (node: XNode, element: UmlNamedElement, label: String) -> Unit,
+    private val sanitizeText: (value: String, label: String) -> String,
+    private val applyStereotypes: (
+        label: String,
+        names: List<String>,
+        applied: List<AppliedStereotype>,
+        node: XNode?,
+        metaclass: String?,
+    ) -> Unit,
+    private val countMetadata: (Map<String, *>) -> Unit,
+    private val setAttribute: (node: XNode, name: String, value: String, label: String) -> Unit,
+    private val parameterNode: (parameter: UmlParameter, ownerLabel: String) -> XNode,
+    private val typeByName: (owner: XNode, typeName: String, label: String) -> Unit,
+    private val multiplicityNode: (owner: XNode, multiplicity: Multiplicity, label: String) -> Unit,
+) {
+    /** An activity found while walking the model: its XML node and the node it hangs in. */
+    class Shell(
+        val activity: UmlActivity,
+        val node: XNode,
+        val parent: XNode,
+    )
+
+    private val nodeXml = HashMap<String, XNode>()
+    private val nodeContainer = HashMap<String, XNode>()
+    private val structuredContainers = HashSet<XNode>()
+    private val pinXml = HashMap<String, XNode>()
+    private val pinOwner = HashMap<String, String>()
+    private val edgeXml = HashMap<String, XNode>()
+    private val activityXml = HashMap<String, XNode>()
+    private val pendingCalls = mutableListOf<Pair<XNode, String>>()
+    private val pendingRepresents = mutableListOf<Triple<XNode, String, String>>()
+    private val warned = HashMap<String, Int>()
+
+    private class Content(
+        val shell: Shell,
+        val nodes: List<UmlActivityNode>,
+        val edges: List<UmlActivityEdge>,
+    )
+
+    fun fill(
+        shells: List<Shell>,
+        nodes: List<UmlActivityNode>,
+        edges: List<UmlActivityEdge>,
+        grouped: Boolean,
+    ) {
+        val activities = shells.map { it.activity }
+        for (shell in shells) activityXml.putIfAbsent(shell.activity.id, shell.node)
+        val parameterOwners = ActivityFrames.parameterOwners(activities)
+        val nodeOwner = nodes.associate { it.id to ActivityFrames.effectiveOwner(node = it, parameterOwners = parameterOwners) }
+        val exportedParameterIds = activities.flatMapTo(HashSet()) { a -> a.parameters.take(UmlActivity.MAX_PARAMETERS).map { it.id } }
+        nodes
+            .filter { it.kind == UmlActivityNodeKind.ACTIVITY_PARAMETER && it.parameterId !in exportedParameterIds }
+            .forEach {
+                limited(
+                    key = "param",
+                ) { warnings.warn("Activity parameter node '${warnings.safe(it.id)}' names no exported parameter and was left out") }
+            }
+        if (grouped) {
+            nodes
+                .filter { nodeOwner[it.id] == null }
+                .forEach {
+                    limited(
+                        key = "frame",
+                    ) { warnings.warn("Activity node '${warnings.safe(it.id)}' belongs to no activity frame and was left out") }
+                }
+        }
+        val contents = contents(shells = shells, nodes = nodes, edges = edges, grouped = grouped, nodeOwner = nodeOwner)
+        // Nodes of every activity first, so that an edge may end at a node of another activity.
+        val parameterNodesById =
+            nodes
+                .withIndex()
+                .filter {
+                    it.value.kind == UmlActivityNodeKind.ACTIVITY_PARAMETER
+                }.groupBy { it.value.parameterId }
+        for (shell in shells) parametersAndParameterNodes(shell = shell, parameterNodesById = parameterNodesById)
+        for (content in contents) activityNodes(content = content)
+        for (content in contents) activityEdges(content = content)
+        for (content in contents) {
+            partitions(content = content)
+            regions(content = content)
+        }
+        resolveCalls()
+        nest(shells = shells, grouped = grouped)
+    }
+
+    /** `represents` may name any element of the export, so it is set last; [resolve] knows the elements by id. */
+    fun resolveRepresents(resolve: (String) -> XNode?) {
+        for ((partition, partitionId, targetId) in pendingRepresents) {
+            val target = resolve(targetId)
+            if (target != null) {
+                partition.ref(tag = "represents", target = target)
+            } else {
+                limited(key = "represents") {
+                    warnings.warn(
+                        "Activity partition '${warnings.safe(partitionId)}' represents '${warnings.safe(targetId)}', " +
+                            "which is not an element of the XMI export; left out",
+                    )
+                }
+            }
+        }
+        pendingRepresents.clear()
+    }
+
+    private fun contents(
+        shells: List<Shell>,
+        nodes: List<UmlActivityNode>,
+        edges: List<UmlActivityEdge>,
+        grouped: Boolean,
+        nodeOwner: Map<String, String?>,
+    ): List<Content> {
+        if (!grouped) {
+            shells.drop(1).forEach { shell ->
+                limited(key = "extra") {
+                    warnings.warn(
+                        "Activity '${warnings.safe(shell.activity.name)}': nodes and edges are written into the first activity only",
+                    )
+                }
+            }
+            return shells.take(1).map { Content(shell = it, nodes = nodes, edges = edges) }
+        }
+        val nodesByOwner = nodes.groupBy { nodeOwner[it.id] }
+        val edgesByOwner = edges.groupBy { nodeOwner[it.sourceId] }
+        return shells.map { shell ->
+            Content(
+                shell = shell,
+                nodes = nodesByOwner[shell.activity.id].orEmpty(),
+                edges = edgesByOwner[shell.activity.id].orEmpty(),
+            )
+        }
+    }
+
+    // ── Parameters ──────────────────────────────────────────────────────────────
+
+    private fun parametersAndParameterNodes(
+        shell: Shell,
+        parameterNodesById: Map<String?, List<IndexedValue<UmlActivityNode>>>,
+    ) {
+        val activity = shell.activity
+        val label = "activity '${warnings.safe(activity.name)}'"
+        val parameters = LinkedHashMap<String, XNode>()
+        for (parameter in activity.parameters.take(UmlActivity.MAX_PARAMETERS)) {
+            val xml = parameterNode(parameter, label)
+            shell.node.add(xml)
+            parameters.putIfAbsent(parameter.id, xml)
+        }
+        parameters.entries
+            .flatMap { (id, xml) -> parameterNodesById[id].orEmpty().map { it to xml } }
+            .sortedBy { it.first.index }
+            .forEach { (indexed, parameter) ->
+                val node = indexed.value
+                if (node.id in nodeXml) {
+                    limited(key = "dup") { warnings.warn("Activity node '${warnings.safe(node.id)}' repeats an id and was left out") }
+                    return@forEach
+                }
+                val xml = XNode(tag = "node", xmiType = "uml:ActivityParameterNode", rawId = node.id)
+                finishNode(node = node, xml = xml, container = shell.node)
+                xml.ref(tag = "parameter", target = parameter)
+            }
+    }
+
+    // ── Nodes ───────────────────────────────────────────────────────────────────
+
+    private fun activityNodes(content: Content) {
+        val candidates = content.nodes.filter { it.kind != UmlActivityNodeKind.ACTIVITY_PARAMETER }
+        if (candidates.size > UmlActivity.MAX_NODES) {
+            warnings.warn(
+                "${candidates.size - UmlActivity.MAX_NODES} activity node(s) beyond the limit of ${UmlActivity.MAX_NODES} were left out",
+            )
+        }
+        // A node inside a structured node hangs in its parent, so parents come first: passes over a waiting list, at most
+        // MAX_STRUCTURE_DEPTH + 1 of them; what is left (cycle, too deep) is exported flat.
+        var pending = candidates.take(UmlActivity.MAX_NODES)
+        val pendingIds = pending.mapTo(HashSet()) { it.id }
+        var pass = 0
+        while (pending.isNotEmpty()) {
+            val last = pass >= UmlActivityNode.MAX_STRUCTURE_DEPTH + 1
+            val waiting = ArrayList<UmlActivityNode>()
+            var progressed = false
+            for (node in pending) {
+                val parentId = node.parentNodeId
+                val parentXml = parentId?.let { nodeXml[it] }?.takeIf { it in structuredContainers }
+                val mustWait = parentId != null && parentXml == null && parentId in pendingIds && parentId != node.id
+                if (mustWait && !last) {
+                    waiting += node
+                    continue
+                }
+                if (parentId != null && parentXml == null) {
+                    limited(key = "parent") {
+                        warnings.warn(
+                            "Activity node '${warnings.safe(node.id)}' names parent '${warnings.safe(parentId)}', " +
+                                "which is not an exported structured node; exported flat",
+                        )
+                    }
+                }
+                pendingIds.remove(node.id)
+                progressed = true
+                exportNode(node = node, parent = parentXml, activity = content.shell.node)
+            }
+            pending = waiting
+            pass++
+            if (!progressed && !last) pass = UmlActivityNode.MAX_STRUCTURE_DEPTH + 1
+        }
+    }
+
+    private fun exportNode(
+        node: UmlActivityNode,
+        parent: XNode?,
+        activity: XNode,
+    ) {
+        if (node.id in nodeXml) {
+            limited(key = "dup") { warnings.warn("Activity node '${warnings.safe(node.id)}' repeats an id and was left out") }
+            return
+        }
+        val xmiType = xmiType(node) ?: return
+        val xml = XNode(tag = "node", xmiType = xmiType, rawId = node.id)
+        val container = parent ?: activity
+        finishNode(node = node, xml = xml, container = container)
+        if (xmiType == STRUCTURED || xmiType == EXPANSION_REGION) structuredContainers += xml
+        if (node.kind == UmlActivityNodeKind.CALL_BEHAVIOR) {
+            val calledId = node.calledActivityId
+            if (calledId.isNullOrBlank()) {
+                limited(
+                    key = "call",
+                ) { warnings.warn("Call behavior action '${warnings.safe(node.id)}' names no activity; behavior left out") }
+            } else {
+                pendingCalls += xml to calledId
+            }
+        }
+        if (xmiType == EXPANSION_REGION) {
+            expansionNodes(node = node, region = xml, activity = activity)
+        } else if (node.expansionMode != null || node.expansionNodes.isNotEmpty()) {
+            limited(key = "expansion") {
+                warnings.warn("Expansion data of activity node '${warnings.safe(node.id)}' was left out: it is no expansion region")
+            }
+        }
+        if (node.pins.isNotEmpty()) {
+            if (xmiType == OPAQUE_ACTION || xmiType == CALL_BEHAVIOR_ACTION) {
+                pins(node = node, action = xml)
+            } else {
+                limited(key = "pins") {
+                    warnings.warn("Pins of activity node '${warnings.safe(node.id)}' were left out: only an action has pins")
+                }
+            }
+        }
+    }
+
+    /** Names, registers, stereotypes and placement shared by all nodes. */
+    private fun finishNode(
+        node: UmlActivityNode,
+        xml: XNode,
+        container: XNode,
+    ) {
+        val label = "activity node '${warnings.safe(node.name.ifEmpty { node.id })}'"
+        registerNode(node.id, xml, true)
+        nameNode(xml, node, label)
+        applyStereotypes(label, node.stereotypes, node.appliedStereotypes, xml, xml.xmiType.removePrefix("uml:"))
+        container.add(xml)
+        nodeXml[node.id] = xml
+        nodeContainer[node.id] = container
+    }
+
+    private fun xmiType(node: UmlActivityNode): String? =
+        when (node.kind) {
+            UmlActivityNodeKind.ACTION ->
+                when {
+                    node.isExpansionRegion -> EXPANSION_REGION
+                    node.isStructured -> STRUCTURED
+                    else -> OPAQUE_ACTION
+                }
+            UmlActivityNodeKind.CALL_BEHAVIOR -> CALL_BEHAVIOR_ACTION
+            UmlActivityNodeKind.INITIAL -> "uml:InitialNode"
+            UmlActivityNodeKind.ACTIVITY_FINAL -> "uml:ActivityFinalNode"
+            UmlActivityNodeKind.FLOW_FINAL -> "uml:FlowFinalNode"
+            UmlActivityNodeKind.DECISION -> "uml:DecisionNode"
+            UmlActivityNodeKind.MERGE -> "uml:MergeNode"
+            UmlActivityNodeKind.FORK -> "uml:ForkNode"
+            UmlActivityNodeKind.JOIN -> "uml:JoinNode"
+            // ObjectNode is abstract; a central buffer is the plain object node.
+            UmlActivityNodeKind.OBJECT -> "uml:CentralBufferNode"
+            UmlActivityNodeKind.ACTIVITY_PARAMETER -> null
+        }
+
+    /** Mode and expansion nodes of an expansion region. The expansion nodes are nodes of the activity; the region refers to them. */
+    private fun expansionNodes(
+        node: UmlActivityNode,
+        region: XNode,
+        activity: XNode,
+    ) {
+        val mode =
+            when (node.expansionMode) {
+                UmlExpansionKind.PARALLEL -> "parallel"
+                UmlExpansionKind.STREAM -> "stream"
+                else -> "iterative"
+            }
+        region.attributes += "mode" to mode
+        val limit = UmlExpansionNode.MAX_EXPANSION_NODES
+        if (node.expansionNodes.size > limit) {
+            warnings.warn("Expansion region '${warnings.safe(node.id)}' has more than $limit expansion nodes; the rest were left out")
+        }
+        for (expansion in node.expansionNodes.take(limit)) {
+            if (expansion.id in pinXml) {
+                warnings.warn("Expansion node '${warnings.safe(expansion.id)}' repeats an id and was left out")
+                continue
+            }
+            val xml = XNode(tag = "node", xmiType = "uml:ExpansionNode", rawId = expansion.id)
+            val label = "expansion node '${warnings.safe(expansion.name.ifEmpty { expansion.id })}'"
+            registerNode(expansion.id, xml, true)
+            if (expansion.name.isNotEmpty()) setAttribute(xml, "name", expansion.name, label)
+            expansion.type?.takeIf { it.isNotBlank() }?.let { typeByName(xml, it, label) }
+            activity.add(xml)
+            region.ref(tag = if (expansion.direction == UmlPinDirection.IN) "inputElement" else "outputElement", target = xml)
+            pinXml[expansion.id] = xml
+            pinOwner[expansion.id] = node.id
+        }
+    }
+
+    private fun pins(
+        node: UmlActivityNode,
+        action: XNode,
+    ) {
+        val call = action.xmiType == CALL_BEHAVIOR_ACTION
+        if (node.pins.size > UmlPin.MAX_PER_ACTION) {
+            warnings.warn("Action '${warnings.safe(node.id)}' has more than ${UmlPin.MAX_PER_ACTION} pins; the rest were left out")
+        }
+        for (pin in node.pins.take(UmlPin.MAX_PER_ACTION)) {
+            if (pin.id in pinXml) {
+                warnings.warn("Pin '${warnings.safe(pin.id)}' repeats an id and was left out")
+                continue
+            }
+            val isInput = pin.direction == UmlPinDirection.IN
+            // A call behavior action holds its pins in argument/result, an opaque action in inputValue/outputValue.
+            val tag = if (call) (if (isInput) "argument" else "result") else (if (isInput) "inputValue" else "outputValue")
+            val xml = XNode(tag = tag, xmiType = if (isInput) "uml:InputPin" else "uml:OutputPin", rawId = pin.id)
+            val label = "pin '${warnings.safe(pin.name.ifEmpty { pin.id })}'"
+            registerNode(pin.id, xml, true)
+            if (pin.name.isNotEmpty()) setAttribute(xml, "name", pin.name, label)
+            pin.type?.takeIf { it.isNotBlank() }?.let { typeByName(xml, it, label) }
+            pin.multiplicity?.let { spec ->
+                val multiplicity = parsePinMultiplicity(spec)
+                if (multiplicity == null) {
+                    warnings.warn("Multiplicity of $label is not valid and was left out")
+                } else {
+                    multiplicityNode(xml, multiplicity, label)
+                }
+            }
+            if (pin.effect != null || pin.isStream || pin.isException) {
+                warnings.warn("$label: effect, stream and exception flags are not written")
+            }
+            action.add(xml)
+            pinXml[pin.id] = xml
+            pinOwner[pin.id] = node.id
+        }
+    }
+
+    /** `null` for text that is not a multiplicity. A copy of `parsePinMultiplicity` in `kuml-io-emf` (`UmlToEmfConverter`). */
+    private fun parsePinMultiplicity(spec: String): Multiplicity? {
+        val s = spec.trim()
+        if (s == "*") return Multiplicity(lower = 0, upper = null, starShorthand = true)
+        val parts = s.split("..")
+        if (parts.size > 2 || parts.any { it.isBlank() }) return null
+        val low = parts[0].trim()
+        val lowInt = low.toIntOrNull()
+        if (lowInt == null && !isValidMultiplicitySymbol(low)) return null
+        if (parts.size == 1) {
+            return if (lowInt != null) Multiplicity(lower = lowInt, upper = lowInt) else Multiplicity(lowerSymbol = low, upperSymbol = low)
+        }
+        val up = parts[1].trim()
+        val upInt = up.toIntOrNull()
+        if (up != "*" && upInt == null && !isValidMultiplicitySymbol(up)) return null
+        if (lowInt != null && lowInt < 0 || upInt != null && upInt < 0) return null
+        return Multiplicity(
+            lower = lowInt ?: 0,
+            upper = if (up == "*") null else upInt,
+            lowerSymbol = if (lowInt == null) low else null,
+            upperSymbol = if (up != "*" && upInt == null) up else null,
+        )
+    }
+
+    // ── Edges ───────────────────────────────────────────────────────────────────
+
+    private fun activityEdges(content: Content) {
+        val edges = content.edges
+        if (edges.size > UmlActivity.MAX_EDGES) {
+            warnings.warn(
+                "${edges.size - UmlActivity.MAX_EDGES} activity edge(s) beyond the limit of ${UmlActivity.MAX_EDGES} were left out",
+            )
+        }
+        for (edge in edges.take(UmlActivity.MAX_EDGES)) {
+            val label = "activity edge '${warnings.safe(edge.id)}'"
+            if (edge.id in edgeXml) {
+                limited(key = "dup") { warnings.warn("Activity edge '${warnings.safe(edge.id)}' repeats an id and was left out") }
+                continue
+            }
+            val source = resolveEnd(nodeId = edge.sourceId, pinId = edge.sourcePinId)
+            val target = resolveEnd(nodeId = edge.targetId, pinId = edge.targetPinId)
+            if (source == null || target == null) {
+                limited(key = "end") {
+                    warnings.warn(
+                        "Activity edge '${warnings.safe(
+                            edge.id,
+                        )}' was left out: its ${if (source == null) "source" else "target"} is not exported",
+                    )
+                }
+                continue
+            }
+            // An edge whose two ends hang in the same structured node belongs to it; any other edge to the activity.
+            val sourceContainer = nodeContainer[edge.sourceId]
+            val owner =
+                sourceContainer?.takeIf { it in structuredContainers && it === nodeContainer[edge.targetId] } ?: content.shell.node
+            val xml = XNode(tag = "edge", xmiType = if (edge.isObjectFlow) "uml:ObjectFlow" else "uml:ControlFlow", rawId = edge.id)
+            registerNode(edge.id, xml, true)
+            countMetadata(edge.metadata)
+            xml.ref(tag = "source", target = source)
+            xml.ref(tag = "target", target = target)
+            edge.guard?.takeIf { it.isNotBlank() }?.let { guard ->
+                val expression = XNode(tag = "guard", xmiType = "uml:OpaqueExpression", rawId = "${edge.id}::guard")
+                expression.children += XChild.Text(tag = "body", value = sanitizeText(guard, label))
+                xml.add(expression)
+            }
+            edge.weight?.let { weight ->
+                if (UmlActivityEdge.isValidWeight(weight)) {
+                    val all = weight == UmlActivityEdge.WEIGHT_ALL
+                    val literal =
+                        XNode(
+                            tag = "weight",
+                            xmiType = if (all) "uml:LiteralUnlimitedNatural" else "uml:LiteralInteger",
+                            rawId = "${edge.id}::weight",
+                        )
+                    literal.attributes += "value" to weight
+                    xml.add(literal)
+                } else {
+                    warnings.warn("$label has an invalid weight; weight left out")
+                }
+            }
+            owner.add(xml)
+            edgeXml[edge.id] = xml
+        }
+    }
+
+    /** The node or pin an edge end names; a pin must belong to the named node. */
+    private fun resolveEnd(
+        nodeId: String,
+        pinId: String?,
+    ): XNode? {
+        if (pinId == null) return nodeXml[nodeId]
+        if (pinOwner[pinId] != nodeId) return null
+        return pinXml[pinId]
+    }
+
+    // ── Partitions and regions ──────────────────────────────────────────────────
+
+    private fun partitions(content: Content) {
+        val activity = content.shell.activity
+        val limit = UmlActivity.MAX_PARTITIONS
+        if (activity.partitions.size > limit) {
+            warnings.warn("${activity.partitions.size - limit} activity partition(s) beyond the limit of $limit were left out")
+        }
+        val seen = HashSet<String>()
+        for (partition in activity.partitions.take(limit)) {
+            if (!seen.add(partition.id)) warnings.warn("Activity partition '${warnings.safe(partition.id)}' repeats an id and was left out")
+        }
+        val tree = ActivityPartitionTree.of(activity.partitions)
+        val xmlById = HashMap<String, XNode>()
+        val memberIds = HashMap<String, HashSet<String>>()
+        for (partition in tree.preorder) {
+            if (partition.id in tree.defects) {
+                warnings.warn(
+                    "Activity partition '${warnings.safe(partition.id)}' has an unusable super partition and was exported at the top level",
+                )
+            }
+            val parent = tree.parentOf(partition.id)?.let { xmlById[it] }
+            val xml =
+                XNode(
+                    tag =
+                        if (parent ==
+                            null
+                        ) {
+                            "partition"
+                        } else {
+                            "subpartition"
+                        },
+                    xmiType = "uml:ActivityPartition",
+                    rawId = partition.id,
+                )
+            val label = "activity partition '${warnings.safe(partition.name.ifEmpty { partition.id })}'"
+            registerNode(partition.id, xml, true)
+            if (partition.name.isNotEmpty()) {
+                setAttribute(
+                    xml,
+                    "name",
+                    cut(text = partition.name, max = UmlActivityPartition.MAX_NAME_CHARS),
+                    label,
+                )
+            }
+            if (partition.isDimension) xml.attributes += "isDimension" to "true"
+            if (partition.isExternal) xml.attributes += "isExternal" to "true"
+            (parent ?: content.shell.node).add(xml)
+            xmlById[partition.id] = xml
+            partition.representsId?.let { pendingRepresents += Triple(xml, partition.id, it) }
+            for (edgeId in partition.edgeIds.take(UmlActivityPartition.MAX_EDGES_PER_PARTITION).distinct()) {
+                val edge = edgeXml[edgeId]
+                if (edge != null) {
+                    xml.ref(tag = "edge", target = edge)
+                } else {
+                    limited(key = "partitionEdge") {
+                        warnings.warn(
+                            "Activity partition '${warnings.safe(
+                                partition.id,
+                            )}' names edge '${warnings.safe(edgeId)}' of no exported edge; left out",
+                        )
+                    }
+                }
+            }
+        }
+        for (node in content.nodes) {
+            val xml = nodeXml[node.id] ?: continue
+            for (pid in node.partitionIds.take(UmlActivityNode.MAX_PARTITIONS_PER_NODE).distinct()) {
+                val partition = xmlById[pid]
+                if (partition == null) {
+                    limited(key = "member") {
+                        warnings.warn(
+                            "Activity node '${warnings.safe(
+                                node.id,
+                            )}' names partition '${warnings.safe(pid)}' of no exported partition; membership left out",
+                        )
+                    }
+                } else if (memberIds.getOrPut(pid) { HashSet() }.add(node.id)) {
+                    partition.ref(tag = "node", target = xml)
+                }
+            }
+        }
+    }
+
+    private fun regions(content: Content) {
+        val activity = content.shell.activity
+        val limit = UmlActivity.MAX_REGIONS
+        if (activity.regions.size > limit) {
+            warnings.warn("${activity.regions.size - limit} interruptible region(s) beyond the limit of $limit were left out")
+        }
+        val xmlById = HashMap<String, XNode>()
+        val memberIds = HashMap<String, HashSet<String>>()
+        for (region in activity.regions.take(limit)) {
+            if (region.id in xmlById) {
+                warnings.warn("Interruptible region '${warnings.safe(region.id)}' repeats an id and was left out")
+                continue
+            }
+            val xml = XNode(tag = "group", xmiType = "uml:InterruptibleActivityRegion", rawId = region.id)
+            val label = "interruptible region '${warnings.safe(region.name.ifEmpty { region.id })}'"
+            registerNode(region.id, xml, true)
+            if (region.name.isNotEmpty()) {
+                setAttribute(
+                    xml,
+                    "name",
+                    cut(text = region.name, max = UmlInterruptibleRegion.MAX_NAME_CHARS),
+                    label,
+                )
+            }
+            content.shell.node.add(xml)
+            xmlById[region.id] = xml
+            for (edgeId in region.interruptingEdgeIds.take(UmlInterruptibleRegion.MAX_INTERRUPTING_EDGES).distinct()) {
+                val edge = edgeXml[edgeId]
+                if (edge == null) {
+                    limited(key = "interrupting") {
+                        warnings.warn(
+                            "Interruptible region '${warnings.safe(
+                                region.id,
+                            )}' names interrupting edge '${warnings.safe(edgeId)}' of no exported edge; left out",
+                        )
+                    }
+                } else {
+                    xml.ref(tag = "interruptingEdge", target = edge)
+                }
+            }
+        }
+        for (node in content.nodes) {
+            val xml = nodeXml[node.id] ?: continue
+            for (rid in node.regionIds.take(UmlActivityNode.MAX_REGIONS_PER_NODE).distinct()) {
+                val region = xmlById[rid]
+                if (region == null) {
+                    limited(key = "regionMember") {
+                        warnings.warn(
+                            "Activity node '${warnings.safe(
+                                node.id,
+                            )}' names region '${warnings.safe(rid)}' of no exported region; membership left out",
+                        )
+                    }
+                } else if (memberIds.getOrPut(rid) { HashSet() }.add(node.id)) {
+                    region.ref(tag = "node", target = xml)
+                }
+            }
+        }
+    }
+
+    // ── Behaviors and nesting ───────────────────────────────────────────────────
+
+    private fun resolveCalls() {
+        for ((call, calledId) in pendingCalls) {
+            val target = activityXml[calledId]
+            if (target == null) {
+                limited(key = "callTarget") {
+                    warnings.warn("Call behavior action '${warnings.safe(call.rawId)}' names no exported activity; behavior left out")
+                }
+            } else {
+                call.ref(tag = "behavior", target = target)
+            }
+        }
+        pendingCalls.clear()
+    }
+
+    /** An inner activity becomes an `ownedBehavior` of its outer activity; a cycle or a too deep chain stays at the top. */
+    private fun nest(
+        shells: List<Shell>,
+        grouped: Boolean,
+    ) {
+        if (!grouped) return
+        val byId = ActivityFrames.activitiesById(shells.map { it.activity })
+        for (shell in shells) {
+            val ownerId = shell.activity.ownerActivityId ?: continue
+            val outer = activityXml[ownerId]
+            if (outer == null) {
+                warnings.warn("Activity '${warnings.safe(shell.activity.name)}' names an unknown outer activity; exported at the top level")
+                continue
+            }
+            if (outer === shell.node || ActivityFrames.depth(activity = shell.activity, byId = byId) > UmlActivity.MAX_NESTING_DEPTH) {
+                warnings.warn(
+                    "Activity '${warnings.safe(shell.activity.name)}' is nested in a cycle or too deeply; exported at the top level",
+                )
+                continue
+            }
+            shell.parent.children.remove(XChild.Element(shell.node))
+            shell.node.tag = "ownedBehavior"
+            outer.add(shell.node)
+        }
+    }
+
+    // ── Helpers ─────────────────────────────────────────────────────────────────
+
+    /** At most [MAX_PER_KIND] warnings per [key]; Warnings caps the total anyway, this saves building the text. */
+    private inline fun limited(
+        key: String,
+        warn: () -> Unit,
+    ) {
+        val n = warned.merge(key, 1, Int::plus) ?: 1
+        if (n <= MAX_PER_KIND) warn()
+    }
+
+    /** Shortens to [max] characters without cutting a surrogate pair. */
+    private fun cut(
+        text: String,
+        max: Int,
+    ): String {
+        if (text.length <= max) return text
+        val end = if (Character.isHighSurrogate(text[max - 1])) max - 1 else max
+        return text.substring(0, end)
+    }
+
+    private companion object {
+        const val MAX_PER_KIND = 20
+        const val OPAQUE_ACTION = "uml:OpaqueAction"
+        const val CALL_BEHAVIOR_ACTION = "uml:CallBehaviorAction"
+        const val STRUCTURED = "uml:StructuredActivityNode"
+        const val EXPANSION_REGION = "uml:ExpansionRegion"
+    }
+}

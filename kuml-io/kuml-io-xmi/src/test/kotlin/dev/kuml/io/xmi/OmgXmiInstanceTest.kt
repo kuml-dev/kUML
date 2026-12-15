@@ -1,6 +1,5 @@
 package dev.kuml.io.xmi
 
-import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlAssociationEnd
@@ -8,6 +7,7 @@ import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlDeploymentInstanceKind
 import dev.kuml.uml.UmlInstanceSpecification
 import dev.kuml.uml.UmlInstanceValue
+import dev.kuml.uml.UmlInteraction
 import dev.kuml.uml.UmlLink
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlProperty
@@ -350,8 +350,8 @@ class OmgXmiInstanceTest :
                     export(UmlLink(id = "l", associationId = "a", sourceInstanceId = "x", targetInstanceId = "y"))
                 }
             failure.message shouldContain "UmlLink"
-            result.warnings.none { it.contains("UmlActivity") } shouldBe true
-            export(UmlActivity(id = "s", name = "s"), inst(id = "x")).warnings.any { it.contains("UmlActivity") } shouldBe true
+            result.warnings.none { it.contains("UmlInteraction") } shouldBe true
+            export(UmlInteraction(id = "s", name = "s"), inst(id = "x")).warnings.any { it.contains("UmlInteraction") } shouldBe true
         }
     })
 

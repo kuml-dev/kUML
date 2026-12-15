@@ -1,8 +1,8 @@
 package dev.kuml.io.xmi
 
 import dev.kuml.core.model.KumlElement
-import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlConstraint
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlInteraction
@@ -22,10 +22,10 @@ class OmgXmiUnsupportedTest :
                 export(
                     UmlClass(id = "A", name = "A"),
                     UmlInteraction(id = "s", name = "s"),
-                    UmlActivity(id = "a", name = "a"),
+                    UmlComponent(id = "a", name = "a"),
                 )
             result.warnings shouldContain
-                "OMG XMI export (static structure, instances and state machines) left out 2 element(s): 1 x UmlInteraction, 1 x UmlActivity"
+                "OMG XMI export (static structure, instances, state machines and activities) left out 2 element(s): 1 x UmlInteraction, 1 x UmlComponent"
         }
 
         test("only stereotypes of a class are named; constraints and templates are written") {
@@ -49,10 +49,10 @@ class OmgXmiUnsupportedTest :
         test("nothing exportable is rejected") {
             val error =
                 shouldThrow<OmgXmiUnsupportedModelException> {
-                    export(UmlActivity(id = "s", name = "s"))
+                    export(UmlInteraction(id = "s", name = "s"))
                 }
-            error.unsupported shouldBe mapOf("UmlActivity" to 1)
-            error.message!! shouldContain "1 x UmlActivity"
+            error.unsupported shouldBe mapOf("UmlInteraction" to 1)
+            error.message!! shouldContain "1 x UmlInteraction"
         }
 
         test("an empty diagram gives an empty model") {

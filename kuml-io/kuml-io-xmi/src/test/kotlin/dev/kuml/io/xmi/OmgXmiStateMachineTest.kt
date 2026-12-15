@@ -5,9 +5,9 @@ package dev.kuml.io.xmi
 import dev.kuml.uml.AppliedStereotype
 import dev.kuml.uml.PseudostateKind
 import dev.kuml.uml.TagValue
-import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlFinalState
+import dev.kuml.uml.UmlInteraction
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlPseudostate
 import dev.kuml.uml.UmlRegion
@@ -340,10 +340,10 @@ class OmgXmiStateMachineTest :
             with.attributes.length shouldBe without.attributes.length
         }
 
-        test("activities stay named; output is reproducible") {
-            val a = export(machine(listOf(st("a"))), UmlActivity(id = "act", name = "act"))
+        test("interactions stay named; output is reproducible") {
+            val a = export(machine(listOf(st("a"))), UmlInteraction(id = "act", name = "act"))
             a.warnings.single { it.startsWith("OMG XMI export") } shouldBe
-                "OMG XMI export (static structure, instances and state machines) left out 1 element(s): 1 x UmlActivity"
+                "OMG XMI export (static structure, instances, state machines and activities) left out 1 element(s): 1 x UmlInteraction"
             val m = machine(listOf(st("a"), st("b")), listOf(tr("t", "a", "b", trigger = "go")))
             export(m).xml shouldBe export(m).xml
         }

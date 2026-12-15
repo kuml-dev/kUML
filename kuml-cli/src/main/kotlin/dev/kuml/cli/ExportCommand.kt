@@ -34,7 +34,8 @@ import kotlin.script.experimental.api.ScriptDiagnostic
  * - `--format xmi` (V3.0.17): exports UML models to XMI via EMF (JVM distributions only).
  * - `--xmi-ids` (with `--format xmi`): writes an `xmi:id` on every element (Eclipse UML2 XMI dialect, not the OMG namespace).
  * - `--xmi-dialect eclipse|omg` (with `--format xmi`): `eclipse` (default) is the Eclipse UML2 XMI above; `omg`
- *   writes OMG XMI 2.5.1 with the UML 2.5.1 namespaces (static structure, instances and state machines, no EMF).
+ *   writes OMG XMI 2.5.1 with the UML 2.5.1 namespaces (static structure, instances, state machines and
+ *   activities, no EMF).
  * - `--format arxml` (V3.1.36): exports UML/AUTOSAR models to ARXML (JVM distributions only).
  * - `--format profile-uml` (V3.1.41): exports a KumlProfile to Eclipse UML2 `.profile.uml`
  *   XMI format (JVM distributions only). The script must return a [KumlProfile] as its last expression.
@@ -71,7 +72,7 @@ internal class ExportCommand : CliktCommand(name = "export") {
         "--xmi-dialect",
         help =
             "xmi only: eclipse (default, Eclipse UML2 5.0.0) or omg " +
-                "(OMG UML 2.5.1 / XMI 2.5.1, static structure, instances and state machines)",
+                "(OMG UML 2.5.1 / XMI 2.5.1, static structure, instances, state machines and activities)",
     ).choice("eclipse", "omg")
 
     private val output by option(

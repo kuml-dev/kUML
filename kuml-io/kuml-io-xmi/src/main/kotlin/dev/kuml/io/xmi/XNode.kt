@@ -5,10 +5,14 @@ package dev.kuml.io.xmi
  * An empty [xmiType] writes no `xmi:type` (a stereotype application has none).
  */
 internal class XNode(
-    val tag: String,
+    tag: String,
     xmiType: String,
     val rawId: String,
 ) {
+    /** Only the builder changes it (an inner activity moves from `packagedElement` to `ownedBehavior`), before the id assigner. */
+    var tag: String = tag
+        internal set
+
     /** Only the builder changes it, before the tree is handed to the id assigner. */
     var xmiType: String = xmiType
         internal set
