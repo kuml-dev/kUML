@@ -6,6 +6,18 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 75: OMG XMI export covers interactions (UML-0086)
+
+- New: `--xmi-dialect omg` writes interactions as `uml:Interaction` (also inside packages) with `lifeline`, `message` and `fragment`. A message is a `uml:Message` with `messageSort` (`synchCall`, `asynchCall`, `reply`, `createMessage`, `deleteMessage`), `sendEvent` and `receiveEvent`; both ends are `uml:MessageOccurrenceSpecification` (a `uml:DestructionOccurrenceSpecification` at the receiving end of a delete message) that `covered` a lifeline, and every lifeline lists them as `coveredBy`.
+- New: combined fragments are `uml:CombinedFragment` with `interactionOperator` (`alt`, `opt`, `loop`, `par`, `break`), `covered` and `operand` (`uml:InteractionOperand`); an operand owns the occurrences of its messages and its nested fragments, and a guard is a `uml:InteractionConstraint` with an `uml:OpaqueExpression` (one pair of outer brackets is dropped). Fragments and occurrences are ordered by `sequence`.
+- New: a lifeline whose type is an exported classifier gets a synthesized `uml:Property` of the interaction (typed by that classifier) as `represents`, because UML requires a connectable element there.
+- Changed: the summary warning now reads "static structure, instances, state machines, activities and interactions". A diagram that holds only an interaction is no longer rejected. A top-level lifeline or message is still counted as left out.
+- Changed: in the OMG dialect an activity edge that starts at a node without an activity frame, or at an unknown node, is now named in its own warning (it was left out silently before).
+- Still named in a warning: components, parts and ports, deployment; the actor flag of a lifeline; a lifeline that represents a type that is not an exported classifier; a message with an end that is no exported lifeline; entries beyond the caps (500 lifelines, 10000 messages, 2000 combined fragments, 64 operands per fragment); an operand entry that names an unknown or already placed message or fragment; an operator with a wrong number of operands (written as is).
+- Not in the model, so not written: execution specifications, state invariants, interaction uses and general orderings, and any `coveredBy` data beyond the derived data.
+- Upgrade note: no migration. The Eclipse dialect and the OMG output without interactions are unchanged (golden test).
+- Limits: export only; not validated against an XSD; interoperability with Papyrus, Enterprise Architect, Cameo and StarUML was not tested. A message signature is not written (the label is the `name`). The synthesized `represents` property is an assumption. A combined fragment has no position in the model, so it is placed at the smallest `sequence` of the messages it holds. Fragment nesting deeper than 256 levels is rejected like package nesting.
+
 ### UML conformance wave 74: OMG XMI export covers activities (UML-0086)
 
 - New: `--xmi-dialect omg` writes activities as `uml:Activity` (also inside packages) with `ownedParameter`, `node`, `edge`, `partition` and `group`. Nodes become `uml:OpaqueAction`, `uml:CallBehaviorAction` (with `behavior`), `uml:InitialNode`, `uml:ActivityFinalNode`, `uml:FlowFinalNode`, `uml:DecisionNode`, `uml:MergeNode`, `uml:ForkNode`, `uml:JoinNode`, `uml:CentralBufferNode` and `uml:ActivityParameterNode`; structured nodes and expansion regions own their children and inner edges; pins are written as input and output pins of the action, expansion nodes as nodes of the activity.

@@ -97,6 +97,20 @@ internal class OmgActivityBuilder(
                         key = "frame",
                     ) { warnings.warn("Activity node '${warnings.safe(it.id)}' belongs to no activity frame and was left out") }
                 }
+            val frameIds = shells.mapTo(HashSet()) { it.activity.id }
+            edges
+                .filter { nodeOwner[it.sourceId] !in frameIds }
+                .forEach {
+                    limited(
+                        key = "edge-frame",
+                    ) {
+                        warnings.warn(
+                            "Activity edge '${warnings.safe(
+                                it.id,
+                            )}' starts at a node that belongs to no activity frame (or is unknown) and was left out",
+                        )
+                    }
+                }
         }
         val contents = contents(shells = shells, nodes = nodes, edges = edges, grouped = grouped, nodeOwner = nodeOwner)
         // Nodes of every activity first, so that an edge may end at a node of another activity.

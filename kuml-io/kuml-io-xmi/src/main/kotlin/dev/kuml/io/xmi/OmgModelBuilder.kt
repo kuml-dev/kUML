@@ -32,6 +32,7 @@ import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlGeneralizationSet
 import dev.kuml.uml.UmlInstanceSpecification
 import dev.kuml.uml.UmlInstanceValue
+import dev.kuml.uml.UmlInteraction
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlLink
@@ -93,6 +94,7 @@ internal class OmgModelBuilder(
     private val activities = mutableListOf<OmgActivityBuilder.Shell>()
     private val activityNodes = mutableListOf<UmlActivityNode>()
     private val activityEdges = mutableListOf<UmlActivityEdge>()
+    private val interactions = mutableListOf<OmgInteractionBuilder.Shell>()
     private val localPrimitives = LinkedHashMap<String, XNode>()
     private var withMetadata = 0
 
@@ -174,6 +176,20 @@ internal class OmgModelBuilder(
                 grouped = ActivityFrames.mode(elements) == ActivityFrames.Mode.GROUPED,
             )
         }
+        val interactionBuilder =
+            OmgInteractionBuilder(
+                warnings = warnings,
+                registerNode = { id, node, isNamed -> register(id = id, node = node, isNamed = isNamed) },
+                nameNode = { node, element, label -> named(node = node, element = element, label = label) },
+                sanitizeText = ::sanitize,
+                applyStereotypes = { label, names, applied, node, metaclass ->
+                    stereotypes(label = label, names = names, applied = applied, node = node, metaclass = metaclass)
+                },
+                countMetadata = ::countMetadata,
+                setAttribute = { node, name, value, label -> set(node = node, name = name, value = value, label = label) },
+                classifierOf = { ref -> ref.referencedId?.let(classifierById::get) ?: classifierByName[ref.name] },
+            )
+        interactions.forEach(interactionBuilder::fill)
         elements.filterIsInstance<UmlAssociation>().forEach(::association)
         associationClasses.forEach { (associationClass, node) -> associationClass(associationClass = associationClass, node = node) }
         elements.filterIsInstance<UmlGeneralization>().forEach(::generalization)
@@ -214,7 +230,7 @@ internal class OmgModelBuilder(
         val list = types.entries.joinToString(", ") { (kind, n) -> "$n x $kind" }
         return OmgXmiUnsupportedModelException(
             message =
-                "OMG XMI export (static structure, instances, state machines and activities) has nothing to write: $list. " +
+                "OMG XMI export (static structure, instances, state machines, activities and interactions) has nothing to write: $list. " +
                     "Export a class or package diagram, or use --xmi-dialect eclipse.",
             unsupported = types,
         )
@@ -242,6 +258,7 @@ internal class OmgModelBuilder(
             is UmlActivity -> activityShell(activity = element, parent = parent)
             is UmlActivityNode -> activityNodes += element
             is UmlActivityEdge -> activityEdges += element
+            is UmlInteraction -> interactionShell(interaction = element, parent = parent)
             // Found by GeneralizationSets.setsOf, also inside packages.
             is UmlGeneralizationSet -> Unit
             // Mapped later, from the diagram level.
@@ -303,6 +320,19 @@ internal class OmgModelBuilder(
         stereotypes(label = label, names = activity.stereotypes, applied = activity.appliedStereotypes, node = node, metaclass = "Activity")
         parent.add(node)
         activities += OmgActivityBuilder.Shell(activity = activity, node = node, parent = parent)
+    }
+
+    private fun interactionShell(
+        interaction: UmlInteraction,
+        parent: XNode,
+    ) {
+        val node = XNode(tag = "packagedElement", xmiType = "uml:Interaction", rawId = interaction.id)
+        val label = label(kind = "interaction", name = interaction.name)
+        register(id = interaction.id, node = node)
+        named(node = node, element = interaction, label = label)
+        stereotypes(label = label, names = interaction.stereotypes, applied = emptyList(), node = node, metaclass = "Interaction")
+        parent.add(node)
+        interactions += OmgInteractionBuilder.Shell(interaction = interaction, node = node, parent = parent)
     }
 
     private fun shell(

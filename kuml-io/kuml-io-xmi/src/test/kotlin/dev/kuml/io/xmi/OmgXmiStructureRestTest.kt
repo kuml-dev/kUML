@@ -6,6 +6,7 @@ import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommentLink
+import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlConstraint
 import dev.kuml.uml.UmlConstraintKind
 import dev.kuml.uml.UmlDataType
@@ -13,7 +14,6 @@ import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlGeneralizationSet
-import dev.kuml.uml.UmlInteraction
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPackage
@@ -367,9 +367,9 @@ class OmgXmiStructureRestTest :
             val result =
                 export(
                     cls(id = "A"),
-                    UmlInteraction(id = "s", name = "s"),
+                    UmlComponent(id = "s", name = "s"),
                 )
-            result.warnings.single { it.startsWith("OMG XMI export") } shouldContain "UmlInteraction"
+            result.warnings.single { it.startsWith("OMG XMI export") } shouldContain "UmlComponent"
         }
     })
 

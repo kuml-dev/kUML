@@ -431,6 +431,29 @@ class OmgXmiActivityTest :
             result.warnings.any { it.contains("'orphan' belongs to no activity frame") } shouldBe true
         }
 
+        test("grouped mode names an edge that starts at a node without a frame, or at an unknown node") {
+            val framed = UmlActivityNode(id = "f1", name = "f1", kind = UmlActivityNodeKind.ACTION, ownerActivityId = "A")
+            val framedTarget = UmlActivityNode(id = "f2", name = "f2", kind = UmlActivityNodeKind.ACTION, ownerActivityId = "A")
+            val result =
+                export(
+                    act("A"),
+                    act("B"),
+                    framed,
+                    framedTarget,
+                    node("orphan"),
+                    flow("fromOrphan", "orphan", "f1"),
+                    flow("fromUnknown", "nowhere", "f1"),
+                    flow("ok", "f1", "f2"),
+                )
+            val doc = parse(result.xml)
+            assertWellFormed(doc)
+            result.warnings.any { it.contains("edge 'fromOrphan' starts at a node that belongs to no activity frame") } shouldBe true
+            result.warnings.any { it.contains("edge 'fromUnknown' starts at a node that belongs to no activity frame") } shouldBe true
+            result.warnings.none { it.contains("edge 'ok' starts at") } shouldBe true
+            result.warnings.any { it.contains("'orphan' belongs to no activity frame") } shouldBe true
+            doc.allElements().filter { it.tagName == "edge" }.map { it.xmiId() } shouldBe listOf("ok")
+        }
+
         test("a nesting cycle or a chain that is too deep stays at the top") {
             val result =
                 export(
@@ -492,7 +515,7 @@ class OmgXmiActivityTest :
             error.unsupported shouldBe mapOf("UmlActivityNode" to 1, "UmlActivityEdge" to 1)
             val result = export(UmlClass(id = "C", name = "C"), node("a"), flow("e", "a", "a"))
             result.warnings.single { it.startsWith("OMG XMI export") } shouldBe
-                "OMG XMI export (static structure, instances, state machines and activities) left out 2 element(s): " +
+                "OMG XMI export (static structure, instances, state machines, activities and interactions) left out 2 element(s): " +
                 "1 x UmlActivityNode, 1 x UmlActivityEdge"
         }
 

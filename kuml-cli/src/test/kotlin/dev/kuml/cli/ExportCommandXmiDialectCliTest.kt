@@ -120,10 +120,8 @@ class ExportCommandXmiDialectCliTest :
             val input =
                 script(
                     """
-                    sequenceDiagram(name = "S") {
-                        val a = lifeline(name = "A")
-                        val b = lifeline(name = "B")
-                        message(from = a, to = b, label = "go()")
+                    componentDiagram(name = "S") {
+                        component("A") { }
                     }
                     """.trimIndent(),
                 )
