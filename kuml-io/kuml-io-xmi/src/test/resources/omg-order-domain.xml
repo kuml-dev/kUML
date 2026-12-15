@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmlns:xmi="http://www.omg.org/spec/XMI/20131001" xmlns:uml="http://www.omg.org/spec/UML/20161101">
+  <uml:Model xmi:type="uml:Model" xmi:id="model" name="orders">
+    <packagedElement xmi:type="uml:Enumeration" xmi:id="Status" name="Status" visibility="public">
+      <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="Status.DRAFT" name="DRAFT" visibility="public"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Interface" xmi:id="Payable" name="Payable" visibility="public">
+      <ownedOperation xmi:type="uml:Operation" xmi:id="Payable.pay____Boolean__" name="pay(): Boolean" visibility="public"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="Order" name="Order" visibility="public">
+      <ownedAttribute xmi:type="uml:Property" xmi:id="Order.id" name="id" visibility="private">
+        <type xmi:idref="primitive.UUID"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="Order.status" name="status" visibility="private">
+        <type xmi:idref="Status"/>
+      </ownedAttribute>
+      <interfaceRealization xmi:type="uml:InterfaceRealization" xmi:id="real.Order..__Payable">
+        <client xmi:idref="Order"/>
+        <supplier xmi:idref="Payable"/>
+        <contract xmi:idref="Payable"/>
+      </interfaceRealization>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="Item" name="Item" visibility="public">
+      <ownedAttribute xmi:type="uml:Property" xmi:id="Item.quantity" name="quantity" visibility="private">
+        <type xmi:idref="primitive.Int"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="Subscription" name="Subscription" visibility="public">
+      <generalization xmi:type="uml:Generalization" xmi:id="gen.Subscription-__Order">
+        <general xmi:idref="Order"/>
+      </generalization>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc.Order--_Item">
+      <memberEnd xmi:idref="assoc.Order--_Item.end0"/>
+      <memberEnd xmi:idref="assoc.Order--_Item.end1"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc.Order--_Item.end0">
+        <type xmi:idref="Order"/>
+      </ownedEnd>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc.Order--_Item.end1" name="items" aggregation="composite">
+        <type xmi:idref="Item"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="assoc.Order--_Item.end1.lower" value="1"/>
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="assoc.Order--_Item.end1.upper" value="*"/>
+      </ownedEnd>
+      <navigableOwnedEnd xmi:idref="assoc.Order--_Item.end0"/>
+      <navigableOwnedEnd xmi:idref="assoc.Order--_Item.end1"/>
+    </packagedElement>
+    <ownedComment xmi:type="uml:Comment" xmi:id="root.note.14">
+      <body>aggregate root</body>
+      <annotatedElement xmi:idref="Order"/>
+    </ownedComment>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="primitive.UUID" name="UUID"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="primitive.Int" name="Int"/>
+  </uml:Model>
+</xmi:XMI>

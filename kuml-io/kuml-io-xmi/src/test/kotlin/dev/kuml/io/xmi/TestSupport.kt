@@ -61,3 +61,19 @@ internal fun Document.byName(
 ): Element = allElements().single { it.xmiType() == xmiType && it.getAttribute("name") == name }
 
 internal fun Document.ofType(xmiType: String): List<Element> = allElements().filter { it.xmiType() == xmiType }
+
+/** Every `xmi:id` is unique, every `xmi:idref` resolves, every element but references has `xmi:type` and `xmi:id`. */
+internal fun assertWellFormed(doc: Document) {
+    val all = doc.allElements().filter { it !== doc.documentElement }
+    val ids = all.map { it.xmiId() }.filter { it.isNotEmpty() }
+    check(ids.size == ids.toSet().size) { "duplicate xmi:id: ${ids.groupingBy { it }.eachCount().filterValues { it > 1 }.keys}" }
+    val known = ids.toSet()
+    all.filter { it.idref().isNotEmpty() }.forEach { check(it.idref() in known) { "dangling idref ${it.idref()} in ${it.tagName}" } }
+    all
+        .filter { it.idref().isEmpty() && !it.hasAttribute("href") && it.childElements().isEmpty() && it.xmiType().isEmpty() }
+        .filter { it.tagName != "body" && it.tagName != "language" }
+        .forEach { check(it.xmiId().isNotEmpty() || it.xmiType().isNotEmpty()) { "untyped element ${it.tagName}" } }
+    all
+        .filter { it.idref().isEmpty() && !it.hasAttribute("href") && it.tagName != "body" && it.tagName != "language" }
+        .forEach { check(it.xmiType().isNotEmpty() && it.xmiId().isNotEmpty()) { "element ${it.tagName} lacks xmi:type or xmi:id" } }
+}

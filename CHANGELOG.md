@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 69: OMG XMI export covers templates, generalization sets, association classes and constraints (UML-0086)
+
+- New: `--xmi-dialect omg` now writes template signatures and parameters (classes, interfaces, data types, enumerations, association classes, operations), template bindings with their substitutions, generalization sets (also from packages), association classes (`uml:AssociationClass`) and constraints (invariants as `ownedRule`; preconditions, postconditions and body conditions on the operation, with an `OpaqueExpression` specification).
+- Covered: comments can now annotate constraints, generalization sets, association classes and template bindings.
+- Changed: an attribute or parameter typed by a template parameter used to be written without a type (with a warning); it now points to the `ownedParameteredElement` of the signature.
+- Still named in a warning: stereotypes, redefinitions, parts and collaboration uses, constraints of kind `Definition`, stand-alone constraints, instances and links, behaviour. An association class without two resolvable ends is written as a class; an unresolvable template binding or substitution is left out.
+- Upgrade note: no migration. The Eclipse dialect and the OMG output for elements that were already supported are unchanged (checked byte for byte on a sample).
+- Limits: export only; not validated against an XSD; interoperability with Papyrus, Enterprise Architect, Cameo and StarUML was not tested.
+
 ### UML conformance wave 68: OMG XMI 2.5.1 export for the static structure (UML-0086, UML-0067)
 
 - New: `kuml export --format xmi --xmi-dialect omg` writes XMI with the OMG namespaces (UML `http://www.omg.org/spec/UML/20161101`, XMI 2.5.1), `xmi:type` and `xmi:id` on every element and `xmi:idref` references, in UTF-8. The writer is the new module `kuml-io-xmi`, without EMF.

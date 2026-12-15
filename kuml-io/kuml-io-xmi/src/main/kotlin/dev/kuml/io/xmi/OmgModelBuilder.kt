@@ -7,19 +7,25 @@ import dev.kuml.core.model.note.NoteKind
 import dev.kuml.uml.AggregationKind
 import dev.kuml.uml.AppliedStereotype
 import dev.kuml.uml.CallConcurrencyKind
+import dev.kuml.uml.GeneralizationSets
 import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.ParameterDirection
+import dev.kuml.uml.Stereotypable
 import dev.kuml.uml.UmlAssociation
+import dev.kuml.uml.UmlAssociationClass
+import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommentLink
 import dev.kuml.uml.UmlConstraint
+import dev.kuml.uml.UmlConstraintKind
 import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlElement
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
+import dev.kuml.uml.UmlGeneralizationSet
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlNamedElement
@@ -27,6 +33,9 @@ import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlProperty
+import dev.kuml.uml.UmlTemplateBinding
+import dev.kuml.uml.UmlTemplateParameter
+import dev.kuml.uml.UmlTemplateParameterKind
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
 import dev.kuml.uml.isUntyped
@@ -34,6 +43,7 @@ import dev.kuml.uml.isUntyped
 private const val CLASS = "uml:Class"
 private const val INTERFACE = "uml:Interface"
 private const val PRIMITIVE = "uml:PrimitiveType"
+private const val ASSOCIATION_CLASS = "uml:AssociationClass"
 
 /**
  * Maps the static structure of a kUML model to the [XNode] tree. One instance per export.
@@ -55,6 +65,12 @@ internal class OmgModelBuilder(
     /** Everything a comment may annotate (UML `Element`). */
     private val elementById = HashMap<String, XNode>()
 
+    /** Owner id to its template signature node, and to the formal parameters of that signature by name. */
+    private val signatureByOwnerId = HashMap<String, XNode>()
+    private val formalsByOwnerId = HashMap<String, Map<String, XNode>>()
+    private val generalizationNodeById = HashMap<String, XNode>()
+    private val associationClasses = mutableListOf<Pair<UmlAssociationClass, XNode>>()
+
     private val seenIds = HashSet<String>()
     private val classifiers = mutableListOf<Pair<UmlClassifier, XNode>>()
     private val localPrimitives = LinkedHashMap<String, XNode>()
@@ -67,9 +83,12 @@ internal class OmgModelBuilder(
         elements.forEach { walk(element = it, parent = model, depth = 0) }
         classifiers.forEach { (classifier, node) -> fill(classifier = classifier, node = node) }
         elements.filterIsInstance<UmlAssociation>().forEach(::association)
+        associationClasses.forEach { (associationClass, node) -> associationClass(associationClass = associationClass, node = node) }
         elements.filterIsInstance<UmlGeneralization>().forEach(::generalization)
+        GeneralizationSets.setsOf(elements).forEach(::generalizationSet)
         elements.filterIsInstance<UmlInterfaceRealization>().forEach(::interfaceRealization)
         elements.filterIsInstance<UmlDependency>().forEach(::dependency)
+        elements.filterIsInstance<UmlTemplateBinding>().forEach(::templateBinding)
         comments(comments = elements.filterIsInstance<UmlComment>(), links = elements.filterIsInstance<UmlCommentLink>())
 
         if (model.children.isEmpty() && elements.isNotEmpty()) throw nothingToWrite(elements)
@@ -110,9 +129,14 @@ internal class OmgModelBuilder(
             is UmlInterface -> shell(classifier = element, xmiType = INTERFACE, parent = parent)
             is UmlDataType -> shell(classifier = element, xmiType = "uml:DataType", parent = parent)
             is UmlEnumeration -> shell(classifier = element, xmiType = "uml:Enumeration", parent = parent)
+            is UmlAssociationClass ->
+                associationClasses +=
+                    element to shell(classifier = element, xmiType = ASSOCIATION_CLASS, parent = parent)
+            // Found by GeneralizationSets.setsOf, also inside packages.
+            is UmlGeneralizationSet -> Unit
             // Mapped later, from the diagram level.
             is UmlAssociation, is UmlGeneralization, is UmlInterfaceRealization, is UmlDependency,
-            is UmlComment, is UmlCommentLink,
+            is UmlComment, is UmlCommentLink, is UmlTemplateBinding,
             -> if (depth > 0) warnings.leftOut(element::class.simpleName ?: "element")
             else -> warnings.leftOut(element::class.simpleName ?: "element")
         }
@@ -142,9 +166,9 @@ internal class OmgModelBuilder(
         classifier: UmlClassifier,
         xmiType: String,
         parent: XNode,
-    ) {
+    ): XNode {
         val node = XNode(tag = "packagedElement", xmiType = xmiType, rawId = classifier.id)
-        val label = label(kind = xmiType.removePrefix("uml:").lowercase(), name = classifier.name)
+        val label = classifierLabel(node = node, name = classifier.name)
         register(id = classifier.id, node = node)
         named(node = node, element = classifier, label = label)
         flag(node = node, name = "isAbstract", value = classifier.isAbstract)
@@ -154,7 +178,24 @@ internal class OmgModelBuilder(
         classifierByName.putIfAbsent(classifier.name, node)
         classifiers += classifier to node
         parent.add(node)
+        return node
     }
+
+    private fun classifierLabel(
+        node: XNode,
+        name: String,
+    ): String =
+        label(
+            kind =
+                if (node.xmiType ==
+                    ASSOCIATION_CLASS
+                ) {
+                    "association class"
+                } else {
+                    node.xmiType.removePrefix("uml:").lowercase()
+                },
+            name = name,
+        )
 
     // ── Phase 2: features ──────────────────────────────────────────────────────
 
@@ -162,65 +203,67 @@ internal class OmgModelBuilder(
         classifier: UmlClassifier,
         node: XNode,
     ) {
-        val label = label(kind = node.xmiType.removePrefix("uml:").lowercase(), name = classifier.name)
+        val label = classifierLabel(node = node, name = classifier.name)
         when (classifier) {
             is UmlClass -> {
-                val templates = classifier.templateParameters.mapTo(HashSet()) { it.name }
-                features(
-                    owner = node,
-                    ownerLabel = label,
+                structured(
+                    node = node,
+                    label = label,
+                    classifier = classifier,
                     attributes = classifier.attributes,
                     operations = classifier.operations,
-                    templates = templates,
-                )
-                classifierExtras(
-                    label = label,
                     constraints = classifier.constraints,
                     templateParameters = classifier.templateParameters,
-                    redefinedClassifierIds = classifier.redefinedClassifierIds,
                 )
-                stereotypes(label = label, names = classifier.stereotypes, applied = classifier.appliedStereotypes)
+                notWritten(label = label, what = "redefined classifiers", present = classifier.redefinedClassifierIds.isNotEmpty())
                 notWritten(label = label, what = "parts", present = classifier.parts.isNotEmpty())
                 notWritten(label = label, what = "collaboration uses", present = classifier.collaborationUses.isNotEmpty())
                 notWritten(label = label, what = "representation", present = classifier.representationId != null)
             }
             is UmlInterface -> {
-                val templates = classifier.templateParameters.mapTo(HashSet()) { it.name }
-                features(
-                    owner = node,
-                    ownerLabel = label,
+                structured(
+                    node = node,
+                    label = label,
+                    classifier = classifier,
                     attributes = classifier.attributes,
                     operations = classifier.operations,
-                    templates = templates,
-                )
-                classifierExtras(
-                    label = label,
                     constraints = classifier.constraints,
                     templateParameters = classifier.templateParameters,
-                    redefinedClassifierIds = classifier.redefinedClassifierIds,
                 )
-                stereotypes(label = label, names = classifier.stereotypes, applied = classifier.appliedStereotypes)
+                notWritten(label = label, what = "redefined classifiers", present = classifier.redefinedClassifierIds.isNotEmpty())
                 notWritten(label = label, what = "collaboration uses", present = classifier.collaborationUses.isNotEmpty())
                 notWritten(label = label, what = "representation", present = classifier.representationId != null)
             }
             is UmlDataType -> {
-                val templates = classifier.templateParameters.mapTo(HashSet()) { it.name }
-                features(
-                    owner = node,
-                    ownerLabel = label,
+                structured(
+                    node = node,
+                    label = label,
+                    classifier = classifier,
                     attributes = classifier.attributes,
                     operations = classifier.operations,
-                    templates = templates,
-                )
-                classifierExtras(
-                    label = label,
                     constraints = classifier.constraints,
                     templateParameters = classifier.templateParameters,
-                    redefinedClassifierIds = classifier.redefinedClassifierIds,
                 )
-                stereotypes(label = label, names = classifier.stereotypes, applied = classifier.appliedStereotypes)
+                notWritten(label = label, what = "redefined classifiers", present = classifier.redefinedClassifierIds.isNotEmpty())
             }
+            is UmlAssociationClass ->
+                structured(
+                    node = node,
+                    label = label,
+                    classifier = classifier,
+                    attributes = classifier.attributes,
+                    operations = classifier.operations,
+                    constraints = classifier.constraints,
+                    templateParameters = classifier.templateParameters,
+                )
             is UmlEnumeration -> {
+                templateSignature(
+                    owner = node,
+                    ownerId = classifier.id,
+                    params = classifier.templateParameters,
+                    operation = false,
+                    label = label,
+                )
                 classifier.literals.forEach { literal ->
                     val child = XNode(tag = "ownedLiteral", xmiType = "uml:EnumerationLiteral", rawId = literal.id)
                     val literalLabel = label(kind = "literal", name = literal.name)
@@ -229,39 +272,174 @@ internal class OmgModelBuilder(
                     stereotypes(label = literalLabel, names = literal.stereotypes, applied = emptyList())
                     node.add(child)
                 }
-                notWritten(label = label, what = "template parameters", present = classifier.templateParameters.isNotEmpty())
                 stereotypes(label = label, names = classifier.stereotypes, applied = classifier.appliedStereotypes)
             }
             else -> Unit
         }
     }
 
-    private fun classifierExtras(
+    /** Template signature, features, constraints and stereotype warning of a class, interface, data type or association class. */
+    private fun structured(
+        node: XNode,
         label: String,
+        classifier: UmlClassifier,
+        attributes: List<UmlProperty>,
+        operations: List<UmlOperation>,
         constraints: List<UmlConstraint>,
-        templateParameters: List<*>,
-        redefinedClassifierIds: List<String>,
+        templateParameters: List<UmlTemplateParameter>,
     ) {
-        notWritten(label = label, what = "constraints", present = constraints.isNotEmpty())
-        notWritten(label = label, what = "template parameters", present = templateParameters.isNotEmpty())
-        notWritten(label = label, what = "redefined classifiers", present = redefinedClassifierIds.isNotEmpty())
+        val templates =
+            templateSignature(owner = node, ownerId = classifier.id, params = templateParameters, operation = false, label = label)
+        val operationNodes =
+            features(owner = node, ownerLabel = label, attributes = attributes, operations = operations, templates = templates)
+        constraints(owner = node, ownerLabel = label, constraints = constraints, operationNodes = operationNodes)
+        stereotypes(label = label, names = classifier.stereotypes, applied = (classifier as? Stereotypable)?.appliedStereotypes.orEmpty())
     }
 
+    /**
+     * Writes `ownedTemplateSignature` with one `ownedParameter` per template parameter. Returns the parameter names;
+     * a classifier parameter maps to its `ownedParameteredElement`, so that a type can point to it.
+     */
+    private fun templateSignature(
+        owner: XNode,
+        ownerId: String,
+        params: List<UmlTemplateParameter>,
+        operation: Boolean,
+        label: String,
+    ): Map<String, XNode?> {
+        if (params.isEmpty()) return emptyMap()
+        val signatureType = if (operation) "uml:TemplateSignature" else "uml:RedefinableTemplateSignature"
+        val signature = XNode(tag = "ownedTemplateSignature", xmiType = signatureType, rawId = "$ownerId::signature")
+        val elements = LinkedHashMap<String, XNode?>()
+        val formals = LinkedHashMap<String, XNode>()
+        params.forEachIndexed { index, param ->
+            val paramLabel = "template parameter '${warnings.safe(param.name)}' of $label"
+            val isOperation = param.kind == UmlTemplateParameterKind.OPERATION
+            val parameter =
+                XNode(
+                    tag = "ownedParameter",
+                    xmiType = if (isOperation) "uml:OperationTemplateParameter" else "uml:ClassifierTemplateParameter",
+                    rawId = "$ownerId::tp$index",
+                )
+            var element: XNode? = null
+            if (isOperation) {
+                val target = param.parameteredElementId?.let { elementById[it] }
+                if (target != null && target.xmiType == "uml:Operation") {
+                    parameter.ref(tag = "parameteredElement", target = target)
+                } else {
+                    warnings.warn("$paramLabel names no exported operation; written without a parametered element")
+                }
+            } else {
+                if (!param.allowSubstitutable) parameter.attributes += "allowSubstitutable" to "false"
+                element = XNode(tag = "ownedParameteredElement", xmiType = CLASS, rawId = "$ownerId::tp$index.element")
+                setName(node = element, name = param.name, label = paramLabel)
+                parameter.add(element)
+                param.constrainingClassifierIds.forEach { id ->
+                    val target = classifierById[id]
+                    if (target != null) {
+                        parameter.ref(tag = "constrainingClassifier", target = target)
+                    } else {
+                        warnings.warn("$paramLabel: constraining classifier '${warnings.safe(id)}' is not exported")
+                    }
+                }
+                notWritten(
+                    label = paramLabel,
+                    what = "constraining type",
+                    present = !param.constrainingType.isNullOrBlank() && param.constrainingClassifierIds.isEmpty(),
+                )
+            }
+            param.default?.takeIf { it.isNotBlank() }?.let { default ->
+                val target = classifierByName[default]
+                if (target != null) {
+                    parameter.ref(tag = "default", target = target)
+                } else {
+                    warnings.warn("default '${warnings.safe(default)}' of $paramLabel is no exported classifier; not written")
+                }
+            }
+            notWritten(label = paramLabel, what = "parameter type", present = !param.parameterType.isNullOrBlank())
+            if (param.name !in elements) {
+                elements[param.name] = element
+                formals[param.name] = parameter
+            }
+            signature.add(parameter)
+        }
+        signatureByOwnerId.putIfAbsent(ownerId, signature)
+        formalsByOwnerId.putIfAbsent(ownerId, formals)
+        owner.add(signature)
+        return elements
+    }
+
+    /** Returns the operation nodes by name (first one wins). */
     private fun features(
         owner: XNode,
         ownerLabel: String,
         attributes: List<UmlProperty>,
         operations: List<UmlOperation>,
-        templates: Set<String>,
-    ) {
+        templates: Map<String, XNode?>,
+    ): Map<String, XNode> {
         attributes.forEach { owner.add(property(property = it, ownerLabel = ownerLabel, templates = templates)) }
-        operations.forEach { owner.add(operation(operation = it, ownerLabel = ownerLabel, classifierTemplates = templates)) }
+        val operationNodes = LinkedHashMap<String, XNode>()
+        operations.forEach {
+            val node = operation(operation = it, ownerLabel = ownerLabel, classifierTemplates = templates)
+            owner.add(node)
+            operationNodes.putIfAbsent(it.name, node)
+        }
+        return operationNodes
+    }
+
+    private fun constraints(
+        owner: XNode,
+        ownerLabel: String,
+        constraints: List<UmlConstraint>,
+        operationNodes: Map<String, XNode>,
+    ) {
+        val bodyTaken = HashSet<XNode>()
+        constraints.forEach { constraint ->
+            val label = "constraint '${warnings.safe(constraint.name)}' of $ownerLabel"
+            var context = owner
+            var tag = "ownedRule"
+            val operationKind =
+                constraint.kind == UmlConstraintKind.Precondition ||
+                    constraint.kind == UmlConstraintKind.Postcondition ||
+                    constraint.kind == UmlConstraintKind.Body
+            if (operationKind) {
+                val operationNode = constraint.contextOperation?.let { operationNodes[it] }
+                when {
+                    operationNode == null ->
+                        warnings.warn("$label: its operation is not found; written as an owned rule of the owner")
+                    constraint.kind == UmlConstraintKind.Body && !bodyTaken.add(operationNode) ->
+                        warnings.warn("$label: the operation already has a body condition; written as an owned rule of the owner")
+                    else -> {
+                        context = operationNode
+                        tag =
+                            when (constraint.kind) {
+                                UmlConstraintKind.Precondition -> "precondition"
+                                UmlConstraintKind.Postcondition -> "postcondition"
+                                else -> "bodyCondition"
+                            }
+                    }
+                }
+            }
+            notWritten(label = label, what = "kind 'Definition'", present = constraint.kind == UmlConstraintKind.Definition)
+            val node = XNode(tag = tag, xmiType = "uml:Constraint", rawId = constraint.id)
+            register(id = constraint.id, node = node)
+            named(node = node, element = constraint, label = label)
+            stereotypes(label = label, names = constraint.stereotypes, applied = emptyList())
+            node.ref(tag = "constrainedElement", target = context)
+            val specification = XNode(tag = "specification", xmiType = "uml:OpaqueExpression", rawId = "${constraint.id}::specification")
+            if (constraint.language.isNotBlank()) {
+                specification.children += XChild.Text(tag = "language", value = sanitize(value = constraint.language, label = label))
+            }
+            specification.children += XChild.Text(tag = "body", value = sanitize(value = constraint.body, label = label))
+            node.add(specification)
+            context.add(node)
+        }
     }
 
     private fun property(
         property: UmlProperty,
         ownerLabel: String,
-        templates: Set<String>,
+        templates: Map<String, XNode?>,
     ): XNode {
         val node = XNode(tag = "ownedAttribute", xmiType = "uml:Property", rawId = property.id)
         val label = "attribute '${warnings.safe(property.name)}' of $ownerLabel"
@@ -292,13 +470,21 @@ internal class OmgModelBuilder(
     private fun operation(
         operation: UmlOperation,
         ownerLabel: String,
-        classifierTemplates: Set<String>,
+        classifierTemplates: Map<String, XNode?>,
     ): XNode {
         val node = XNode(tag = "ownedOperation", xmiType = "uml:Operation", rawId = operation.id)
         val label = "operation '${warnings.safe(operation.name)}' of $ownerLabel"
-        val templates = classifierTemplates + operation.templateParameters.map { it.name }
         register(id = operation.id, node = node)
         named(node = node, element = operation, label = label)
+        val templates =
+            classifierTemplates +
+                templateSignature(
+                    owner = node,
+                    ownerId = operation.id,
+                    params = operation.templateParameters,
+                    operation = true,
+                    label = label,
+                )
         flag(node = node, name = "isAbstract", value = operation.isAbstract)
         flag(node = node, name = "isStatic", value = operation.isStatic)
         flag(node = node, name = "isQuery", value = operation.isQuery)
@@ -315,7 +501,6 @@ internal class OmgModelBuilder(
             present =
                 operation.redefinedOperations.isNotEmpty() || operation.redefinedOperationIds.isNotEmpty(),
         )
-        notWritten(label = label, what = "template parameters", present = operation.templateParameters.isNotEmpty())
         notWritten(label = label, what = "parameter sets", present = operation.parameterSets.isNotEmpty())
         notWritten(label = label, what = "methods", present = operation.methodIds.isNotEmpty())
         stereotypes(label = label, names = operation.stereotypes, applied = operation.appliedStereotypes)
@@ -327,7 +512,7 @@ internal class OmgModelBuilder(
         node: XNode,
         operation: UmlOperation,
         label: String,
-        templates: Set<String>,
+        templates: Map<String, XNode?>,
     ) {
         val returnType = operation.returnType ?: return
         val declared = operation.parameters.firstOrNull { it.direction == ParameterDirection.RETURN }
@@ -344,7 +529,7 @@ internal class OmgModelBuilder(
     private fun parameter(
         parameter: UmlParameter,
         operationLabel: String,
-        templates: Set<String>,
+        templates: Map<String, XNode?>,
     ): XNode {
         val node = XNode(tag = "ownedParameter", xmiType = "uml:Parameter", rawId = parameter.id)
         val label = "parameter '${warnings.safe(parameter.name)}' of $operationLabel"
@@ -374,14 +559,16 @@ internal class OmgModelBuilder(
         owner: XNode,
         type: UmlTypeRef,
         label: String,
-        templates: Set<String>,
+        templates: Map<String, XNode?>,
     ) {
         if (type.isUntyped) return
         val byId = type.referencedId?.let { classifierById[it] }
         val isTemplateParameter = byId == null && type.name in templates
         val classifier = byId ?: if (isTemplateParameter) null else classifierByName[type.name]
+        val parameterElement = if (isTemplateParameter) templates[type.name] else null
         when {
             classifier != null -> owner.ref(tag = "type", target = classifier)
+            parameterElement != null -> owner.ref(tag = "type", target = parameterElement)
             !isTemplateParameter && type.name in OmgXmi.STANDARD_PRIMITIVES ->
                 owner.children += XChild.Href(tag = "type", xmiType = PRIMITIVE, href = OmgXmi.PRIMITIVE_TYPES + type.name)
             !isTemplateParameter && type.name in OmgXmi.LOCAL_PRIMITIVES -> owner.ref(tag = "type", target = localPrimitive(type.name))
@@ -466,22 +653,34 @@ internal class OmgModelBuilder(
         val label = label(kind = "association", name = association.name ?: association.id)
         countMetadata(association.metadata)
         val ends = association.ends
-        val types = ends.map { classifierById[it.typeId] ?: classifierByName[it.typeId] }
+        val types = endTypes(ends)
         if (ends.size < 2 || types.any { it == null }) {
             val reason = if (ends.size < 2) "it has fewer than two ends" else "an end type is no exported classifier"
             warnings.warn("$label was left out: $reason")
             return
         }
-        val binary = ends.size == 2
         val node = XNode(tag = "packagedElement", xmiType = "uml:Association", rawId = association.id)
         register(id = association.id, node = node)
         association.name?.takeIf { it.isNotBlank() }?.let { setName(node = node, name = it, label = label) }
-        notWritten(
-            label = label,
-            what = "aggregation of an n-ary association",
-            present =
-                !binary && association.aggregation != AggregationKind.NONE,
-        )
+        writeEnds(node = node, assocId = association.id, ends = ends, types = types, aggregation = association.aggregation, label = label)
+        stereotypes(label = label, names = association.stereotypes, applied = association.appliedStereotypes)
+        model.add(node)
+    }
+
+    private fun endTypes(ends: List<UmlAssociationEnd>): List<XNode?> =
+        ends.map { classifierById[it.typeId] ?: classifierByName[it.typeId] }
+
+    /** Member ends, owned ends and navigable ends of an association or an association class. */
+    private fun writeEnds(
+        node: XNode,
+        assocId: String,
+        ends: List<UmlAssociationEnd>,
+        types: List<XNode?>,
+        aggregation: AggregationKind,
+        label: String,
+    ) {
+        val binary = ends.size == 2
+        notWritten(label = label, what = "aggregation of an n-ary association", present = !binary && aggregation != AggregationKind.NONE)
 
         val memberEnds = mutableListOf<XNode>()
         val ownedEnds = mutableListOf<XNode>()
@@ -489,11 +688,11 @@ internal class OmgModelBuilder(
         ends.forEachIndexed { index, end ->
             val owner = if (binary && end.ownedByClassifier) types[1 - index] else null
             val tag = if (owner != null) "ownedAttribute" else "ownedEnd"
-            val property = XNode(tag = tag, xmiType = "uml:Property", rawId = "${association.id}::end$index")
+            val property = XNode(tag = tag, xmiType = "uml:Property", rawId = "$assocId::end$index")
             end.role?.takeIf { it.isNotBlank() }?.let { setName(node = property, name = it, label = label) }
             // UML 2.5.1: the aggregation belongs to the property typed by the part, which is the second end.
-            if (binary && index == 1 && association.aggregation != AggregationKind.NONE) {
-                set(node = property, name = "aggregation", value = association.aggregation.name.lowercase(), label = label)
+            if (binary && index == 1 && aggregation != AggregationKind.NONE) {
+                set(node = property, name = "aggregation", value = aggregation.name.lowercase(), label = label)
             }
             property.ref(tag = "type", target = checkNotNull(types[index]))
             multiplicity(owner = property, multiplicity = end.multiplicity, label = label)
@@ -512,8 +711,30 @@ internal class OmgModelBuilder(
         memberEnds.forEach { node.ref(tag = "memberEnd", target = it) }
         ownedEnds.forEach(node::add)
         navigableEnds.forEach { node.ref(tag = "navigableOwnedEnd", target = it) }
-        stereotypes(label = label, names = association.stereotypes, applied = association.appliedStereotypes)
-        model.add(node)
+    }
+
+    /** The ends of an association class; without two resolvable ends it is written as a plain class. */
+    private fun associationClass(
+        associationClass: UmlAssociationClass,
+        node: XNode,
+    ) {
+        val label = classifierLabel(node = node, name = associationClass.name)
+        val ends = associationClass.ends
+        val types = endTypes(ends)
+        if (ends.size < 2 || types.any { it == null }) {
+            val reason = if (ends.size < 2) "it has fewer than two ends" else "an end type is no exported classifier"
+            warnings.warn("$label was written as a class: $reason")
+            node.xmiType = CLASS
+            return
+        }
+        writeEnds(
+            node = node,
+            assocId = associationClass.id,
+            ends = ends,
+            types = types,
+            aggregation = associationClass.aggregation,
+            label = label,
+        )
     }
 
     private fun generalization(generalization: UmlGeneralization) {
@@ -530,7 +751,74 @@ internal class OmgModelBuilder(
         if (!generalization.isSubstitutable) set(node = node, name = "isSubstitutable", value = "false", label = label)
         node.ref(tag = "general", target = general)
         stereotypes(label = label, names = emptyList(), applied = generalization.appliedStereotypes)
+        generalizationNodeById[generalization.id] = node
         specific.add(node)
+    }
+
+    private fun generalizationSet(set: UmlGeneralizationSet) {
+        val label = label(kind = "generalization set", name = set.name.ifEmpty { set.id })
+        val node = XNode(tag = "packagedElement", xmiType = "uml:GeneralizationSet", rawId = set.id)
+        register(id = set.id, node = node)
+        named(node = node, element = set, label = label)
+        flag(node = node, name = "isCovering", value = set.isCovering)
+        flag(node = node, name = "isDisjoint", value = set.isDisjoint)
+        stereotypes(label = label, names = set.stereotypes, applied = emptyList())
+        set.generalizationIds.forEach { id ->
+            val member = generalizationNodeById[id]
+            if (member != null) {
+                node.ref(tag = "generalization", target = member)
+            } else {
+                warnings.warn("$label: generalization '${warnings.safe(id)}' is not exported")
+            }
+        }
+        set.powertypeId?.let { id ->
+            val powertype = classifierById[id]
+            if (powertype != null) {
+                node.ref(tag = "powertype", target = powertype)
+            } else {
+                warnings.warn("$label: powertype '${warnings.safe(id)}' is not exported")
+            }
+        }
+        model.add(node)
+    }
+
+    private fun templateBinding(binding: UmlTemplateBinding) {
+        countMetadata(binding.metadata)
+        val label = label(kind = "template binding", name = binding.id)
+        val bound = classifierById[binding.boundId]
+        val signature = signatureByOwnerId[binding.templateId]
+        if (bound == null || signature == null) {
+            warnings.warn("$label was left out: the bound element or the template signature is not exported")
+            return
+        }
+        val node = XNode(tag = "templateBinding", xmiType = "uml:TemplateBinding", rawId = binding.id)
+        register(id = binding.id, node = node, isNamed = false)
+        node.ref(tag = "signature", target = signature)
+        val formals = formalsByOwnerId[binding.templateId].orEmpty()
+        binding.substitutions.forEachIndexed { index, substitution ->
+            val formal = formals[substitution.formal]
+            if (formal == null) {
+                warnings.warn("$label: '${warnings.safe(substitution.formal)}' is no parameter of the template; substitution left out")
+                return@forEachIndexed
+            }
+            val actual = substitution.actual
+            val substitutionNode =
+                XNode(tag = "parameterSubstitution", xmiType = "uml:TemplateParameterSubstitution", rawId = "${binding.id}::sub$index")
+            substitutionNode.ref(tag = "formal", target = formal)
+            val actualNode = classifierByName[actual] ?: classifierById[actual]
+            when {
+                actualNode != null -> substitutionNode.ref(tag = "actual", target = actualNode)
+                actual in OmgXmi.STANDARD_PRIMITIVES ->
+                    substitutionNode.children += XChild.Href(tag = "actual", xmiType = PRIMITIVE, href = OmgXmi.PRIMITIVE_TYPES + actual)
+                actual in OmgXmi.LOCAL_PRIMITIVES -> substitutionNode.ref(tag = "actual", target = localPrimitive(actual))
+                else -> {
+                    warnings.warn("$label: actual '${warnings.safe(actual)}' resolves to no exported classifier; substitution left out")
+                    return@forEachIndexed
+                }
+            }
+            node.add(substitutionNode)
+        }
+        bound.add(node)
     }
 
     private fun interfaceRealization(realization: UmlInterfaceRealization) {

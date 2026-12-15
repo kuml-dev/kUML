@@ -18,7 +18,7 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.string.shouldStartWith
 
-private fun sample() =
+internal fun sample() =
     classDiagram(name = "Order Domain") {
         val status = enumOf(name = "Status") { literal(name = "DRAFT") }
         val payable = interfaceOf(name = "Payable") { operation(name = "pay(): Boolean") }

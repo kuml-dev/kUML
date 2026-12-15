@@ -28,7 +28,7 @@ class OmgXmiUnsupportedTest :
                 "OMG XMI export (static structure only) left out 2 element(s): 1 x UmlStateMachine, 1 x UmlActivity"
         }
 
-        test("stereotypes, constraints and templates of a class are named") {
+        test("only stereotypes of a class are named; constraints and templates are written") {
             val result =
                 export(
                     UmlClass(
@@ -40,8 +40,10 @@ class OmgXmiUnsupportedTest :
                     ),
                 )
             result.warnings shouldContain "class 'A': stereotypes not written"
-            result.warnings shouldContain "class 'A': constraints not written"
-            result.warnings shouldContain "class 'A': template parameters not written"
+            result.warnings.none { it.contains("constraints not written") } shouldBe true
+            result.warnings.none { it.contains("template parameters not written") } shouldBe true
+            result.xml shouldContain "uml:RedefinableTemplateSignature"
+            result.xml shouldContain "uml:Constraint"
         }
 
         test("nothing exportable is rejected") {

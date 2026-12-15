@@ -3,9 +3,13 @@ package dev.kuml.io.xmi
 /** Intermediate XML element. References point to nodes, so they resolve by construction. */
 internal class XNode(
     val tag: String,
-    val xmiType: String,
+    xmiType: String,
     val rawId: String,
 ) {
+    /** Only the builder changes it, before the tree is handed to the id assigner. */
+    var xmiType: String = xmiType
+        internal set
+
     /** Assigned by [XmiIdAssigner]. */
     var xmiId: String = ""
 

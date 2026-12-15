@@ -78,6 +78,31 @@ class ExportCommandXmiDialectCliTest :
             plain.readText() shouldContain "eclipse.org/uml2/5.0.0"
         }
 
+        test("--xmi-dialect omg writes templates, constraints and generalization sets") {
+            val input =
+                script(
+                    """
+                    classDiagram("Test") {
+                        val animal = classOf("Animal")
+                        val cat = classOf("Cat")
+                        val link = generalization(specific = cat, general = animal)
+                        classOf("Box") {
+                            templateParameter(name = "T")
+                            attribute("item", "T")
+                            invariant(name = "ok", body = "true")
+                        }
+                        generalizationSet(name = "kind", isDisjoint = true) { include(generalization = link) }
+                    }
+                    """.trimIndent(),
+                )
+            val (result, out) = export(input, "--format", "xmi", "--xmi-dialect", "omg")
+            result.statusCode shouldBe 0
+            val xml = out.readText()
+            xml shouldContain "uml:GeneralizationSet"
+            xml shouldContain "uml:RedefinableTemplateSignature"
+            xml shouldContain "uml:Constraint"
+        }
+
         test("--xmi-dialect with another format is a usage error") {
             listOf("omg", "eclipse").forEach { dialect ->
                 val (result, out) = export(script(), "--format", "arxml", "--xmi-dialect", dialect)

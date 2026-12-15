@@ -153,12 +153,22 @@ and the output is not validated against an XSD.
 | association | `uml:Association` with `memberEnd`; an end owned by a classifier is its `ownedAttribute`, else `ownedEnd` (and `navigableOwnedEnd` if navigable)
 | aggregation | on the end typed by the part, the second end (UML 2.5.1); the default dialect puts it on the first end
 | dependency | `uml:Dependency` with `client` and `supplier`
-| comment and its anchors | `ownedComment` of the model with `body` and `annotatedElement`
+| template parameters of a class, interface, data type, enumeration, association class | `ownedTemplateSignature` (`uml:RedefinableTemplateSignature`) with one `ownedParameter` (`uml:ClassifierTemplateParameter`, `ownedParameteredElement`, `constrainingClassifier`, `default`); a type that names a template parameter points to its `ownedParameteredElement`
+| template parameters of an operation | `ownedTemplateSignature` (`uml:TemplateSignature`); a parameter of kind operation is a `uml:OperationTemplateParameter` with `parameteredElement`
+| template binding | `templateBinding` inside the bound classifier with `signature` and one `parameterSubstitution` (`formal`, `actual`) per substitution
+| generalization set | `uml:GeneralizationSet` of the model (also when it stood in a package) with `isCovering`, `isDisjoint`, `generalization` and `powertype`
+| association class | `uml:AssociationClass` with its attributes, operations and the ends of an association; with fewer than two resolvable ends it is written as `uml:Class` and a warning says so
+| constraint of a class, interface, data type or association class | invariants as `ownedRule`; preconditions, postconditions and the first body condition of an operation as `precondition`, `postcondition`, `bodyCondition` of that operation; `constrainedElement` and a `uml:OpaqueExpression` `specification` with `language` and `body`
+| comment and its anchors | `ownedComment` of the model with `body` and `annotatedElement`; constraints, generalization sets, association classes and template bindings can be anchors
 |===
 
-Everything else is named in a warning and left out: stereotypes, templates, constraints, generalization sets,
-association classes, behaviour (activities, state machines, interactions), use cases, components, nodes, instances and
-so on, as well as kUML metadata and note kind or placement. A diagram with nothing exportable is rejected with exit code
+Everything else is named in a warning and left out: stereotypes, redefinitions (classifiers, properties, operations),
+parts and collaboration uses, constraints that stand alone in a diagram, constraints of kind `Definition`, links,
+instances, behaviour (activities, state machines, interactions), use cases, components, nodes and so on, as well as
+kUML metadata and note kind or placement. Further limits: the parameter type of a template parameter and a default
+that names no exported classifier are not written; the position of a generalization set in a package is lost; an
+actual of a template binding must be an exported classifier or a primitive type name, not a type expression; a
+generalization that stands in a package is not exported, so a set cannot name it. A diagram with nothing exportable is rejected with exit code
 `3`. Characters that XML 1.0 cannot hold are replaced by U+FFFD with a warning.
 
 ==== Ids on every element (`--xmi-ids`)
