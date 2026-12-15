@@ -1,8 +1,12 @@
 package dev.kuml.cli.chain
 
 import com.sun.net.httpserver.HttpServer
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.nio.charset.StandardCharsets
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 /**
  * Leichtgewichtiger in-process JSON-RPC-Mock-Server auf Basis von
@@ -14,9 +18,10 @@ import java.nio.charset.StandardCharsets
  * reiner JDK-Code ohne schützenswerte Logik.
  */
 internal class MockRpcServer {
-    private val handlers = mutableMapOf<String, (String) -> String>()
+    private val handlers = ConcurrentHashMap<String, (String) -> String>()
 
     private lateinit var server: HttpServer
+    private lateinit var pool: ExecutorService
 
     fun onMethod(
         method: String,
@@ -26,24 +31,38 @@ internal class MockRpcServer {
     }
 
     fun start() {
-        server = HttpServer.create(InetSocketAddress(0), 0)
+        server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
         server.createContext("/") { exchange ->
-            val body = exchange.requestBody.use { it.readBytes().toString(StandardCharsets.UTF_8) }
-            val method = extractMethod(body)
-            val handler = handlers[method]
-            val response =
-                handler?.invoke(body)
-                    ?: """{"jsonrpc":"2.0","id":1,"error":{"code":-32601,"message":"Method not found: $method"}}"""
-            val responseBytes = response.toByteArray(StandardCharsets.UTF_8)
-            exchange.sendResponseHeaders(200, responseBytes.size.toLong())
-            exchange.responseBody.use { it.write(responseBytes) }
+            try {
+                val body = exchange.requestBody.use { it.readBytes().toString(StandardCharsets.UTF_8) }
+                val method = extractMethod(body)
+                val handler = handlers[method]
+                val response =
+                    handler?.invoke(body)
+                        ?: """{"jsonrpc":"2.0","id":1,"error":{"code":-32601,"message":"Method not found: $method"}}"""
+                val responseBytes = response.toByteArray(StandardCharsets.UTF_8)
+                // No keep-alive reuse: every request gets a fresh connection (avoids stale-connection races).
+                exchange.responseHeaders.add("Connection", "close")
+                exchange.sendResponseHeaders(200, responseBytes.size.toLong())
+                exchange.responseBody.use { it.write(responseBytes) }
+            } catch (e: Exception) {
+                runCatching { exchange.sendResponseHeaders(500, -1) }
+            } finally {
+                exchange.close()
+            }
         }
-        server.executor = null
+        // A dedicated pool instead of the single dispatcher thread (executor = null).
+        pool =
+            Executors.newFixedThreadPool(4) { r ->
+                Thread(r, "mock-rpc-server").apply { isDaemon = true }
+            }
+        server.executor = pool
         server.start()
     }
 
     fun stop() {
         server.stop(0)
+        pool.shutdownNow()
     }
 
     fun baseUrl(): String = "http://127.0.0.1:${server.address.port}"

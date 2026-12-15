@@ -183,21 +183,32 @@ class AcpStallTest :
         test("agent requests: flooding while all slots are busy ends the connection") {
             runBlocking {
                 withTimeout(60.seconds) {
+                    val handler = BlockingPermissionHandler()
+                    var gated: GatedOutputStream? = null
                     Harness(
                         root = tempWorkspace(),
-                        limits = AcpLimits(maxConcurrentAgentRequests = 1, permissionTimeout = 30.seconds),
+                        limits = AcpLimits(maxConcurrentAgentRequests = 1, permissionTimeout = 30.seconds, writeTimeout = 50.seconds),
+                        permissionHandler = handler,
+                        clientOutputWrapper = { GatedOutputStream(it).also { g -> gated = g } },
                     ).use { h ->
-                        h.session()
-                        // The first permission request occupies the only slot (nobody answers it within the test).
-                        h.agent.agentRequest(
-                            method = "session/request_permission",
-                            params = buildJsonObject { put("sessionId", "sess-1") },
-                        )
-                        repeat(
-                            100,
-                        ) { h.agent.agentRequest(method = "fs/read_text_file", params = buildJsonObject { put("sessionId", "sess-1") }) }
-                        val e = shouldThrow<Exception> { h.client.updates.first() }
-                        (e is AcpProtocolException) shouldBe true
+                        try {
+                            h.session()
+                            // The first permission request occupies the only slot until handler.gate is completed.
+                            h.agent.agentRequest(
+                                method = "session/request_permission",
+                                params = buildJsonObject { put("sessionId", "sess-1") },
+                            )
+                            handler.entered.await()
+                            // Hold client writes so "busy" replies pile up instead of completing in microseconds.
+                            gated!!.block()
+                            repeat(40) {
+                                h.agent.agentRequest(method = "fs/read_text_file", params = buildJsonObject { put("sessionId", "sess-1") })
+                            }
+                            shouldThrow<AcpProtocolException> { withTimeout(10.seconds) { h.client.updates.first() } }
+                        } finally {
+                            handler.gate.complete(Unit)
+                            gated?.release()
+                        }
                     }
                 }
             }

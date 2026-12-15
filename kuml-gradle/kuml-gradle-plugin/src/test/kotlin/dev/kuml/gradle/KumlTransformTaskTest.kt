@@ -1,5 +1,6 @@
 package dev.kuml.gradle
 
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -100,7 +101,9 @@ private fun runner(
     .create()
     .withProjectDir(project)
     .withPluginClasspath()
-    .withArguments(args + "--stacktrace")
+    // File-system watching is disabled: the tests mutate inputs/outputs outside Gradle between builds, and a delayed
+    // watcher event in the reused daemon (under load) would report UP_TO_DATE instead of re-executing.
+    .withArguments(args + listOf("--stacktrace", "--no-watch-fs", "-Dorg.gradle.vfs.watch=false"))
 
 private fun File.contents(): Map<String, String> =
     walkTopDown().filter { it.isFile }.associate { it.relativeTo(this).invariantSeparatorsPath to it.readText() }
@@ -136,7 +139,7 @@ class KumlTransformTaskTest :
                 // Removing the tag script removes its stale outputs (TagTable, junction table).
                 split.resolve("kuml/20-tags.kuml.kts").delete()
                 val r3 = runner(project = split, args = listOf("kumlTransform")).build()
-                r3.task(":kumlTransform")?.outcome shouldBe TaskOutcome.SUCCESS
+                withClue(r3.output) { r3.task(":kumlTransform")?.outcome shouldBe TaskOutcome.SUCCESS }
                 split
                     .resolve("build/kuml/transform")
                     .contents()
@@ -162,7 +165,7 @@ class KumlTransformTaskTest :
                     TaskOutcome.SUCCESS
                 project.resolve("build").deleteRecursively()
                 val cached = runner(project = project, args = listOf("kumlTransform", "--build-cache")).build()
-                cached.task(":kumlTransform")?.outcome shouldBe TaskOutcome.FROM_CACHE
+                withClue(cached.output) { cached.task(":kumlTransform")?.outcome shouldBe TaskOutcome.FROM_CACHE }
                 project.resolve("build/kuml/transform").contents().size shouldBe 4
 
                 project.resolve("build").deleteRecursively()

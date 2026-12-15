@@ -304,12 +304,62 @@ class FakeAgent(
         received.lastOrNull { it["method"]?.jsonPrimitive?.contentOrNull == method }?.get("params")?.jsonObject
 }
 
+/** Permission handler that signals [entered] and then blocks until [gate] is completed (deterministic busy slot). */
+class BlockingPermissionHandler : AcpPermissionHandler {
+    val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+    val entered = kotlinx.coroutines.CompletableDeferred<Unit>()
+
+    override suspend fun decide(request: AcpPermissionRequest): AcpPermissionDecision {
+        entered.complete(Unit)
+        gate.await()
+        return AcpPermissionDecision.Deny
+    }
+}
+
+/** Output stream whose writes block while [blocked] is set, until [release] is called. */
+class GatedOutputStream(
+    private val delegate: OutputStream,
+) : OutputStream() {
+    @Volatile private var latch: java.util.concurrent.CountDownLatch? = null
+
+    fun block() {
+        latch = java.util.concurrent.CountDownLatch(1)
+    }
+
+    fun release() {
+        latch?.countDown()
+    }
+
+    private fun await() {
+        latch?.await()
+    }
+
+    override fun write(b: Int) {
+        await()
+        delegate.write(b)
+    }
+
+    override fun write(
+        b: ByteArray,
+        off: Int,
+        len: Int,
+    ) {
+        await()
+        delegate.write(b, off, len)
+    }
+
+    override fun flush() = delegate.flush()
+
+    override fun close() = delegate.close()
+}
+
 /** In-process client + fake agent. */
 class Harness(
     val root: Path,
     limits: AcpLimits = AcpLimits(),
     permissionHandler: AcpPermissionHandler = DenyAllPermissionHandler,
     writeSink: AcpWriteProposalSink = RejectAllWriteSink,
+    clientOutputWrapper: (OutputStream) -> OutputStream = { it },
 ) : AutoCloseable {
     private val clientToAgent = TestPipe()
     private val agentToClient = TestPipe()
@@ -318,7 +368,7 @@ class Harness(
     val client =
         AcpClient.overStreams(
             input = agentToClient.input,
-            output = clientToAgent.output,
+            output = clientOutputWrapper(clientToAgent.output),
             workspaceRoot = root,
             limits = limits,
             permissionHandler = permissionHandler,

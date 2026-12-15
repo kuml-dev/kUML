@@ -4,12 +4,16 @@ import com.github.ajalt.clikt.testing.test
 import dev.kuml.runtime.chain.KumlChainAdapter
 import dev.kuml.runtime.chain.ModelHasher
 import dev.kuml.runtime.chain.evm.EvmChainAdapter
+import dev.kuml.runtime.chain.evm.EvmJsonRpcClient
 import dev.kuml.runtime.chain.evm.RpcUrlValidator
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import java.net.http.HttpClient
 import java.nio.file.Files
+import java.time.Duration
 
 /** Gültige Test-Contract-Adresse (0x + 40 Hex-Zeichen). */
 private const val TEST_CONTRACT = "0x1234567890abcdef1234567890abcdef12345678"
@@ -24,6 +28,18 @@ private fun testAdapterFactory(): () -> KumlChainAdapter =
             urlValidator = RpcUrlValidator.NoOp,
             pollIntervalMillis = 10L,
             logPageSize = 2_000L,
+            // HTTP/1.1 only, no h2c upgrade attempt against the plain-HTTP mock.
+            clientFactory = { url ->
+                EvmJsonRpcClient(
+                    rpcUrl = url,
+                    httpClient =
+                        HttpClient
+                            .newBuilder()
+                            .version(HttpClient.Version.HTTP_1_1)
+                            .connectTimeout(Duration.ofSeconds(10))
+                            .build(),
+                )
+            },
         )
     }
 
@@ -79,7 +95,7 @@ class ChainCommandTest :
                     ChainCommand(testAdapterFactory()).test(
                         "connect --rpc ${server.baseUrl()} --contract $TEST_CONTRACT",
                     )
-                result.statusCode shouldBe 0
+                withClue("stdout=${result.stdout} stderr=${result.stderr}") { result.statusCode shouldBe 0 }
                 result.output shouldContain TEST_CONTRACT
                 result.output shouldContain "ipfs://QmTest"
                 result.output shouldContain "schemaVersion: 3"
@@ -100,7 +116,7 @@ class ChainCommandTest :
                     ChainCommand(testAdapterFactory()).test(
                         "connect --rpc ${server.baseUrl()} --contract $TEST_CONTRACT",
                     )
-                result.statusCode shouldBe 0
+                withClue("stdout=${result.stdout} stderr=${result.stderr}") { result.statusCode shouldBe 0 }
                 result.output shouldContain distinctHashHex
             } finally {
                 server.stop()
@@ -181,7 +197,7 @@ class ChainCommandTest :
                             modelFile.absolutePath,
                         ),
                     )
-                result.statusCode shouldBe 0
+                withClue("stdout=${result.stdout} stderr=${result.stderr}") { result.statusCode shouldBe 0 }
                 result.output shouldContain "MATCH"
             } finally {
                 server.stop()
@@ -251,7 +267,7 @@ class ChainCommandTest :
                             modelFile.absolutePath,
                         ),
                     )
-                result.statusCode shouldBe 0
+                withClue("stdout=${result.stdout} stderr=${result.stderr}") { result.statusCode shouldBe 0 }
                 result.output shouldContain "Local hash:"
                 result.output shouldContain "On-chain hash:"
             } finally {
@@ -281,7 +297,7 @@ class ChainCommandTest :
                     ChainCommand(testAdapterFactory()).test(
                         "events --rpc ${server.baseUrl()} --contract $TEST_CONTRACT --limit 3",
                     )
-                result.statusCode shouldBe 0
+                withClue("stdout=${result.stdout} stderr=${result.stderr}") { result.statusCode shouldBe 0 }
                 result.output shouldContain "block 1"
                 result.output shouldContain "block 2"
                 result.output shouldContain "block 3"
@@ -309,7 +325,7 @@ class ChainCommandTest :
                     ChainCommand(testAdapterFactory()).test(
                         "events --rpc ${server.baseUrl()} --contract $TEST_CONTRACT --from-block 5 --limit 10",
                     )
-                result.statusCode shouldBe 0
+                withClue("stdout=${result.stdout} stderr=${result.stderr}") { result.statusCode shouldBe 0 }
                 result.output shouldContain "block 5"
                 result.output shouldNotContain "block 1"
             } finally {
@@ -327,7 +343,7 @@ class ChainCommandTest :
                     ChainCommand(testAdapterFactory()).test(
                         "events --rpc ${server.baseUrl()} --contract $TEST_CONTRACT --limit 0",
                     )
-                result.statusCode shouldBe 0
+                withClue("stdout=${result.stdout} stderr=${result.stderr}") { result.statusCode shouldBe 0 }
                 result.output shouldContain "(no events)"
             } finally {
                 server.stop()
@@ -353,7 +369,7 @@ class ChainCommandTest :
                     ChainCommand(testAdapterFactory()).test(
                         "events --rpc ${server.baseUrl()} --contract $TEST_CONTRACT",
                     )
-                result.statusCode shouldBe 0
+                withClue("stdout=${result.stdout} stderr=${result.stderr}") { result.statusCode shouldBe 0 }
                 result.output shouldContain "(no events)"
             } finally {
                 server.stop()

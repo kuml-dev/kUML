@@ -77,8 +77,10 @@ jobs:
       - name: Install bubblewrap (Linux OS sandbox test dependency)
         run: sudo apt-get update && sudo apt-get install -y bubblewrap
 
+      # Network failures (HTTP 429, failed downloads) are retried; real test failures are not.
       - name: Build (excluding live LLM tests)
-        run: ./gradlew build -DexcludeTags=live
+        shell: bash
+        run: bash scripts/ci/gradle-retry.sh gradle-build.log build -DexcludeTags=live
 
       - name: Disk usage after build
         if: always()
@@ -170,24 +172,10 @@ jobs:
       - name: Run the pdflatex tests (strict, TeX required)
         shell: bash
         run: |
-          set -o pipefail
-          attempt=1
-          while true; do
-            if ./gradlew clean \
-              :kuml-io:kuml-io-latex:test :kuml-docs:kuml-workspace-latex:test :kuml-cli:test \
-              -Pkuml.latex.require=true -Pkuml.latex.only=true \
-              --no-build-cache --continue -DexcludeTags=live 2>&1 | tee gradle-latex.log; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ] && grep -qE "Too Many Requests|Could not (resolve|download|get|find)|Connection (reset|timed out)|Read timed out" gradle-latex.log \
-               && ! grep -qE "tests completed|There were failing tests" gradle-latex.log; then
-              attempt=$((attempt + 1))
-              echo "::warning::Network failure while resolving dependencies; retrying (attempt $attempt of 3) in 60 s"
-              sleep 60
-              continue
-            fi
-            exit 1
-          done
+          bash scripts/ci/gradle-retry.sh gradle-latex.log clean \
+            :kuml-io:kuml-io-latex:test :kuml-docs:kuml-workspace-latex:test :kuml-cli:test \
+            -Pkuml.latex.require=true -Pkuml.latex.only=true \
+            --no-build-cache --continue -DexcludeTags=live
 
       - name: Skip guard
         if: always()
