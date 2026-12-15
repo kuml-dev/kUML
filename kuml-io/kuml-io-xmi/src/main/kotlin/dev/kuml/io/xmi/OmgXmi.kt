@@ -4,6 +4,9 @@ package dev.kuml.io.xmi
 internal object OmgXmi {
     const val XMI_NS = "http://www.omg.org/spec/XMI/20131001"
     const val UML_NS = "http://www.omg.org/spec/UML/20161101"
+
+    /** The UML metamodel document that profiles refer to for metaclasses (`UML.xmi#Class`). Not checked against a real file. */
+    const val UML_METAMODEL = "http://www.omg.org/spec/UML/20161101/UML.xmi"
     const val PRIMITIVE_TYPES = "http://www.omg.org/spec/UML/20161101/PrimitiveTypes.xmi#"
 
     /** The primitive types of the UML standard library; they are referenced by `href`. */
@@ -56,4 +59,7 @@ internal object OmgXmi {
     val BOOLEAN_TYPES = setOf("Boolean", "boolean", "bool")
 
     const val MAX_PACKAGE_DEPTH = 256
+
+    /** Longest NCName written from a stereotype, profile or tag name. */
+    const val MAX_NAME_LENGTH = 64
 }

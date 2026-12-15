@@ -23,13 +23,21 @@ public class OmgXmiExporter(
      */
     public fun export(model: KumlModel): OmgXmiResult {
         val warnings = Warnings(maxWarnings)
-        val root = OmgModelBuilder(warnings).build(model)
-        XmiIdAssigner.assign(root)
-        val result = OmgXmiResult(xml = XmlEmitter.emit(root), warnings = warnings.result())
+        val document = OmgModelBuilder(warnings).build(model)
+        XmiIdAssigner.assign(listOf(document.model) + document.applications)
+        val result = OmgXmiResult(xml = XmlEmitter.emit(document), warnings = warnings.result())
         logger.debug { "OMG XMI export: ${result.xml.length} characters, ${result.warnings.size} warning(s)" }
         return result
     }
 }
+
+/** What the builder hands over: the model, the stereotype applications (siblings of the model) and their namespaces. */
+internal class OmgDocument(
+    val model: XNode,
+    val applications: List<XNode>,
+    /** Prefix and namespace URI, in profile order. */
+    val namespaces: List<Pair<String, String>>,
+)
 
 /** The XML document (to be written as UTF-8) and what could not be written. */
 public data class OmgXmiResult(

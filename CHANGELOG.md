@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 72: OMG XMI export covers profiles and stereotypes (UML-0086)
+
+- New: `--xmi-dialect omg` writes the `UmlStereotype` elements of a diagram as a `uml:Profile` with `uml:Stereotype` (base properties typed by `href` to `UML.xmi#<Metaclass>`, tag definitions as attributes), `uml:Extension`/`uml:ExtensionEnd` and `metaclassReference`, plus a `profileApplication` on the model. Stereotype applications are written as top-level siblings of `uml:Model` (`<prefix>:<Stereotype base_Class="…" tag="…"/>`, no `xmi:type`) with `xmlns:<prefix>` in the head, on packages, classifiers, properties, operations, parameters, associations, generalizations, interface realizations, dependencies and instance specifications.
+- New: a stereotype that is applied but not defined is rebuilt from its applications (comment, warning, tags typed from their values).
+- Changed: a diagram that holds only stereotype definitions is no longer rejected. The warning "stereotypes not written" now only names legacy stereotype names without an application of that name.
+- Still named in a warning: stereotypes on enumeration literals, constraints and generalization sets (the model has no applications there), profile inheritance, versions, OCL constraints and icons, tag defaults from the profile registry, behaviour, parts and collaboration uses. An application on a metaclass the stereotype does not extend, or a second application of the same stereotype on one element, is not written.
+- Upgrade note: no migration. The Eclipse dialect and the OMG output without stereotypes are unchanged (golden test).
+- Limits: export only; not validated against an XSD; interoperability with Papyrus, Enterprise Architect, Cameo and StarUML was not tested. Namespace URIs are placeholders derived from the profile name; names are reduced to NCNames; the profile application sits on the model, and an enumeration tag keeps only its value name.
+
 ### UML conformance wave 71: OMG XMI export reconstructs the classes of a pure object diagram (UML-0086)
 
 - New: `--xmi-dialect omg` rebuilds a classifier that instances name but the diagram does not declare as a `uml:Class` (one per classifier id, or per name when there is no id), with an `ownedComment` that marks it as reconstructed, one attribute per slot that has a value (typed from the slot's `featureType` when it is a known primitive type) and a warning per class. A link whose association is not declared gets a reconstructed `uml:Association` (one per pair of classes, role names and navigability) with both ends, so the link is written as an instance of it and its role names and navigability now appear.

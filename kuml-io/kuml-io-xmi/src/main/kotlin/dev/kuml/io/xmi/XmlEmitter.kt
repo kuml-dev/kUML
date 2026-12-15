@@ -5,12 +5,22 @@ package dev.kuml.io.xmi
  * escaped attribute values or element text. There is never a DOCTYPE, an entity or a CDATA section.
  */
 internal object XmlEmitter {
-    fun emit(root: XNode): String {
+    fun emit(document: OmgDocument): String {
         val out = StringBuilder()
         out.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
         out.append("<xmi:XMI xmlns:xmi=\"").append(OmgXmi.XMI_NS)
-        out.append("\" xmlns:uml=\"").append(OmgXmi.UML_NS).append("\">\n")
-        element(out = out, node = root, depth = 1)
+        out.append("\" xmlns:uml=\"").append(OmgXmi.UML_NS)
+        // Prefixes are sanitised NCNames (see XmlNames), URIs are derived from them: no raw model text in the head.
+        for ((prefix, uri) in document.namespaces) {
+            out
+                .append("\" xmlns:")
+                .append(prefix)
+                .append("=\"")
+                .append(XmlEscaping.attr(uri))
+        }
+        out.append("\">\n")
+        element(out = out, node = document.model, depth = 1)
+        document.applications.forEach { element(out = out, node = it, depth = 1) }
         out.append("</xmi:XMI>\n")
         return out.toString()
     }
@@ -22,8 +32,9 @@ internal object XmlEmitter {
     ) {
         indent(out = out, depth = depth)
         out.append('<').append(node.tag)
-        attribute(out = out, name = "xmi:type", value = node.xmiType)
+        if (node.xmiType.isNotEmpty()) attribute(out = out, name = "xmi:type", value = node.xmiType)
         attribute(out = out, name = "xmi:id", value = node.xmiId)
+        for ((name, target) in node.refAttributes) attribute(out = out, name = name, value = target.xmiId)
         for ((name, value) in node.attributes) attribute(out = out, name = name, value = value)
         if (node.children.isEmpty()) {
             out.append("/>\n")

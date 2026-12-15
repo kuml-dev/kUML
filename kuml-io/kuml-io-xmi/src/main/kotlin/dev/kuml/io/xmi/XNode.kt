@@ -1,6 +1,9 @@
 package dev.kuml.io.xmi
 
-/** Intermediate XML element. References point to nodes, so they resolve by construction. */
+/**
+ * Intermediate XML element. References point to nodes, so they resolve by construction.
+ * An empty [xmiType] writes no `xmi:type` (a stereotype application has none).
+ */
 internal class XNode(
     val tag: String,
     xmiType: String,
@@ -15,6 +18,12 @@ internal class XNode(
 
     /** Attributes besides `xmi:type` and `xmi:id`, in insertion order. Values are raw (the emitter escapes). */
     val attributes: MutableList<Pair<String, String>> = mutableListOf()
+
+    /**
+     * Attributes whose value is the `xmi:id` of another node (stereotype applications: `base_Class="…"`).
+     * Written before [attributes]. Names are constants or sanitised NCNames, never raw model text.
+     */
+    val refAttributes: MutableList<Pair<String, XNode>> = mutableListOf()
     val children: MutableList<XChild> = mutableListOf()
 
     fun add(node: XNode) {

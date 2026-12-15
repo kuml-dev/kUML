@@ -2,17 +2,22 @@ package dev.kuml.io.xmi
 
 /** Gives every node a unique `xmi:id` (an NCName) derived from its raw id, in pre-order. */
 internal object XmiIdAssigner {
-    fun assign(root: XNode) {
+    fun assign(root: XNode) = assign(listOf(root))
+
+    /** Several roots share one id space (the model first, then the stereotype applications). */
+    fun assign(roots: List<XNode>) {
         val used = HashSet<String>()
         val nextSuffix = HashMap<String, Int>()
-        val pending = ArrayDeque<XNode>()
-        pending.addLast(root)
-        while (pending.isNotEmpty()) {
-            val node = pending.removeLast()
-            node.xmiId = unique(base = toNcName(node.rawId), used = used, nextSuffix = nextSuffix)
-            for (index in node.children.indices.reversed()) {
-                val child = node.children[index]
-                if (child is XChild.Element) pending.addLast(child.node)
+        for (root in roots) {
+            val pending = ArrayDeque<XNode>()
+            pending.addLast(root)
+            while (pending.isNotEmpty()) {
+                val node = pending.removeLast()
+                node.xmiId = unique(base = toNcName(node.rawId), used = used, nextSuffix = nextSuffix)
+                for (index in node.children.indices.reversed()) {
+                    val child = node.children[index]
+                    if (child is XChild.Element) pending.addLast(child.node)
+                }
             }
         }
     }

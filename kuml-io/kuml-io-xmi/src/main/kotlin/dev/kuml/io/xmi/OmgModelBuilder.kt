@@ -36,6 +36,7 @@ import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlProperty
+import dev.kuml.uml.UmlStereotype
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.UmlTemplateParameterKind
@@ -101,7 +102,11 @@ internal class OmgModelBuilder(
         val navigable: Boolean,
     )
 
-    fun build(source: KumlModel): XNode {
+    /** Stereotype definitions and the applications on mapped elements, collected while mapping (UML-0086, profiles). */
+    private val stereotypeDefinitions = mutableListOf<UmlStereotype>()
+    private val pendingApplications = mutableListOf<PendingApplication>()
+
+    fun build(source: KumlModel): OmgDocument {
         setName(node = model, name = source.name, label = "the model")
         val elements = rootElements(source.root)
 
@@ -118,12 +123,20 @@ internal class OmgModelBuilder(
         instances.forEach { (instance, node) -> fillInstance(instance = instance, node = node) }
         elements.filterIsInstance<UmlLink>().forEach(::link)
         comments(comments = elements.filterIsInstance<UmlComment>(), links = elements.filterIsInstance<UmlCommentLink>())
+        val profiles =
+            OmgProfileBuilder(
+                warnings = warnings,
+                modelName = source.name,
+                writeTag = { tag, label -> property(property = tag, ownerLabel = label, templates = emptyMap()) },
+                sanitize = ::sanitize,
+            ).build(definitions = stereotypeDefinitions, pending = pendingApplications)
+        profiles.modelChildren.forEach(model::add)
 
         if (model.children.isEmpty() && elements.isNotEmpty()) throw nothingToWrite(elements)
 
         localPrimitives.values.forEach(model::add)
         if (withMetadata > 0) warnings.warn("kUML metadata of $withMetadata element(s) is not written")
-        return model
+        return OmgDocument(model = model, applications = profiles.applications, namespaces = profiles.namespaces)
     }
 
     private fun rootElements(root: KumlElement): List<KumlElement> =
@@ -161,6 +174,7 @@ internal class OmgModelBuilder(
                 associationClasses +=
                     element to shell(classifier = element, xmiType = ASSOCIATION_CLASS, parent = parent)
             is UmlInstanceSpecification -> instanceShell(instance = element, parent = parent)
+            is UmlStereotype -> stereotypeDefinitions += element
             // Found by GeneralizationSets.setsOf, also inside packages.
             is UmlGeneralizationSet -> Unit
             // Mapped later, from the diagram level.
@@ -186,7 +200,7 @@ internal class OmgModelBuilder(
         val label = label(kind = "package", name = pkg.name)
         register(id = pkg.id, node = node)
         named(node = node, element = pkg, label = label)
-        stereotypes(label = label, names = pkg.stereotypes, applied = pkg.appliedStereotypes)
+        stereotypes(label = label, names = pkg.stereotypes, applied = pkg.appliedStereotypes, node = node, metaclass = "Package")
         parent.add(node)
         pkg.members.forEach { walk(element = it, parent = node, depth = depth) }
     }
@@ -209,6 +223,16 @@ internal class OmgModelBuilder(
         parent.add(node)
         return node
     }
+
+    private fun metaclassOf(classifier: UmlClassifier): String? =
+        when (classifier) {
+            is UmlAssociationClass -> "AssociationClass"
+            is UmlClass -> "Class"
+            is UmlInterface -> "Interface"
+            is UmlDataType -> "DataType"
+            is UmlEnumeration -> "Enumeration"
+            else -> null
+        }
 
     private fun classifierLabel(
         node: XNode,
@@ -301,7 +325,13 @@ internal class OmgModelBuilder(
                     stereotypes(label = literalLabel, names = literal.stereotypes, applied = emptyList())
                     node.add(child)
                 }
-                stereotypes(label = label, names = classifier.stereotypes, applied = classifier.appliedStereotypes)
+                stereotypes(
+                    label = label,
+                    names = classifier.stereotypes,
+                    applied = classifier.appliedStereotypes,
+                    node = node,
+                    metaclass = "Enumeration",
+                )
             }
             else -> Unit
         }
@@ -322,7 +352,13 @@ internal class OmgModelBuilder(
         val operationNodes =
             features(owner = node, ownerLabel = label, attributes = attributes, operations = operations, templates = templates)
         constraints(owner = node, ownerLabel = label, constraints = constraints, operationNodes = operationNodes)
-        stereotypes(label = label, names = classifier.stereotypes, applied = (classifier as? Stereotypable)?.appliedStereotypes.orEmpty())
+        stereotypes(
+            label = label,
+            names = classifier.stereotypes,
+            applied = (classifier as? Stereotypable)?.appliedStereotypes.orEmpty(),
+            node = node,
+            metaclass = metaclassOf(classifier),
+        )
     }
 
     /**
@@ -492,7 +528,7 @@ internal class OmgModelBuilder(
                 property.redefinedProperty != null || property.redefinedPropertyId != null,
         )
         notWritten(label = label, what = "subsetted properties", present = property.subsettedProperties.isNotEmpty())
-        stereotypes(label = label, names = property.stereotypes, applied = property.appliedStereotypes)
+        stereotypes(label = label, names = property.stereotypes, applied = property.appliedStereotypes, node = node, metaclass = "Property")
         return node
     }
 
@@ -532,7 +568,13 @@ internal class OmgModelBuilder(
         )
         notWritten(label = label, what = "parameter sets", present = operation.parameterSets.isNotEmpty())
         notWritten(label = label, what = "methods", present = operation.methodIds.isNotEmpty())
-        stereotypes(label = label, names = operation.stereotypes, applied = operation.appliedStereotypes)
+        stereotypes(
+            label = label,
+            names = operation.stereotypes,
+            applied = operation.appliedStereotypes,
+            node = node,
+            metaclass = "Operation",
+        )
         return node
     }
 
@@ -579,7 +621,13 @@ internal class OmgModelBuilder(
         type(owner = node, type = parameter.type, label = label, templates = templates)
         multiplicity(owner = node, multiplicity = parameter.multiplicity, label = label)
         parameter.defaultValue?.let { defaultValue(owner = node, value = it, label = label) }
-        stereotypes(label = label, names = parameter.stereotypes, applied = parameter.appliedStereotypes)
+        stereotypes(
+            label = label,
+            names = parameter.stereotypes,
+            applied = parameter.appliedStereotypes,
+            node = node,
+            metaclass = "Parameter",
+        )
         return node
     }
 
@@ -692,7 +740,13 @@ internal class OmgModelBuilder(
         register(id = association.id, node = node)
         association.name?.takeIf { it.isNotBlank() }?.let { setName(node = node, name = it, label = label) }
         writeEnds(node = node, assocId = association.id, ends = ends, types = types, aggregation = association.aggregation, label = label)
-        stereotypes(label = label, names = association.stereotypes, applied = association.appliedStereotypes)
+        stereotypes(
+            label = label,
+            names = association.stereotypes,
+            applied = association.appliedStereotypes,
+            node = node,
+            metaclass = "Association",
+        )
         model.add(node)
     }
 
@@ -780,7 +834,13 @@ internal class OmgModelBuilder(
         register(id = generalization.id, node = node, isNamed = false)
         if (!generalization.isSubstitutable) set(node = node, name = "isSubstitutable", value = "false", label = label)
         node.ref(tag = "general", target = general)
-        stereotypes(label = label, names = emptyList(), applied = generalization.appliedStereotypes)
+        stereotypes(
+            label = label,
+            names = emptyList(),
+            applied = generalization.appliedStereotypes,
+            node = node,
+            metaclass = "Generalization",
+        )
         generalizationNodeById[generalization.id] = node
         specific.add(node)
     }
@@ -865,7 +925,13 @@ internal class OmgModelBuilder(
         node.ref(tag = "client", target = implementing)
         node.ref(tag = "supplier", target = contract)
         node.ref(tag = "contract", target = contract)
-        stereotypes(label = label, names = emptyList(), applied = realization.appliedStereotypes)
+        stereotypes(
+            label = label,
+            names = emptyList(),
+            applied = realization.appliedStereotypes,
+            node = node,
+            metaclass = "InterfaceRealization",
+        )
         implementing.add(node)
     }
 
@@ -883,7 +949,7 @@ internal class OmgModelBuilder(
         dependency.name?.takeIf { it.isNotBlank() }?.let { setName(node = node, name = it, label = label) }
         node.ref(tag = "client", target = client)
         node.ref(tag = "supplier", target = supplier)
-        stereotypes(label = label, names = emptyList(), applied = dependency.appliedStereotypes)
+        stereotypes(label = label, names = emptyList(), applied = dependency.appliedStereotypes, node = node, metaclass = "Dependency")
         model.add(node)
     }
 
@@ -936,7 +1002,13 @@ internal class OmgModelBuilder(
         register(id = instance.id, node = node)
         named(node = node, element = instance, label = label)
         instanceById.putIfAbsent(instance.id, node)
-        stereotypes(label = label, names = instance.stereotypes, applied = instance.appliedStereotypes)
+        stereotypes(
+            label = label,
+            names = instance.stereotypes,
+            applied = instance.appliedStereotypes,
+            node = node,
+            metaclass = "InstanceSpecification",
+        )
         notWritten(
             label = label,
             what = "deployment kind and deployed instances",
@@ -1303,12 +1375,23 @@ internal class OmgModelBuilder(
         if (metadata.isNotEmpty()) withMetadata++
     }
 
+    /**
+     * Records the stereotype applications of the element written as [node] (a UML [metaclass]); they are written later, by
+     * [OmgProfileBuilder]. Legacy stereotype names without an application of the same name stay a warning.
+     */
     private fun stereotypes(
         label: String,
         names: List<String>,
         applied: List<AppliedStereotype>,
+        node: XNode? = null,
+        metaclass: String? = null,
     ) {
-        notWritten(label = label, what = "stereotypes", present = names.isNotEmpty() || applied.isNotEmpty())
+        if (node != null && metaclass != null) {
+            applied.forEach { pendingApplications += PendingApplication(node = node, metaclass = metaclass, applied = it, label = label) }
+        }
+        val written = if (node != null && metaclass != null) applied.mapTo(HashSet()) { it.stereotypeName } else emptySet()
+        val unwritten = names.any { it !in written } || (applied.isNotEmpty() && (node == null || metaclass == null))
+        notWritten(label = label, what = "stereotypes", present = unwritten)
     }
 
     private fun notWritten(
