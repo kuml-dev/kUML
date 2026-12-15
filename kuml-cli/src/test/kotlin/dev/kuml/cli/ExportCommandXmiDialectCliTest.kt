@@ -4,6 +4,7 @@ import com.github.ajalt.clikt.testing.test
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import java.io.File
 import java.nio.file.Files
 
@@ -120,8 +121,8 @@ class ExportCommandXmiDialectCliTest :
             val input =
                 script(
                     """
-                    componentDiagram(name = "S") {
-                        component("A") { }
+                    deploymentDiagram(name = "S") {
+                        node(name = "Server")
                     }
                     """.trimIndent(),
                 )
@@ -157,7 +158,33 @@ class ExportCommandXmiDialectCliTest :
             stderr shouldContain "supports UML models only"
         }
 
-        test("help lists --xmi-dialect") {
-            KumlCli().test(listOf("export", "--help")).output shouldContain "--xmi-dialect"
+        test("a component with a port is exported without a left-out warning") {
+            val input =
+                script(
+                    """
+                    componentDiagram(name = "S") {
+                        component("A") { port("p") }
+                    }
+                    """.trimIndent(),
+                )
+            var written = ""
+            var status = -1
+            val stderr =
+                captureStderr {
+                    val (result, out) = export(input, "--format", "xmi", "--xmi-dialect", "omg")
+                    status = result.statusCode
+                    written = out.readText()
+                }
+            status shouldBe 0
+            written shouldContain "uml:Component"
+            written shouldContain "uml:Port"
+            stderr shouldNotContain "UmlComponent"
+        }
+
+        test("help lists --xmi-dialect and the scope of the omg dialect") {
+            val output = KumlCli().test(listOf("export", "--help")).output
+            output shouldContain "--xmi-dialect"
+            // The help text is wrapped by the terminal width.
+            output.replace(Regex("\\s+"), " ") shouldContain "components and composite structures"
         }
     })

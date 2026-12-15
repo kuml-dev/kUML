@@ -8,12 +8,12 @@ import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlCombinedFragment
 import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommentLink
-import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlInteraction
 import dev.kuml.uml.UmlInteractionOperand
 import dev.kuml.uml.UmlLifeline
 import dev.kuml.uml.UmlMessage
+import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlTypeRef
 import io.kotest.assertions.throwables.shouldThrow
@@ -424,9 +424,9 @@ class OmgXmiInteractionTest :
 
         test("summary line, interaction-only diagrams and the fall-through") {
             checked(export(inter()))
-            val result = export(inter(), UmlComponent(id = "k", name = "k"))
+            val result = export(inter(), UmlNode(id = "k", name = "k"))
             result.warnings.single { it.startsWith("OMG XMI export") } shouldBe
-                "OMG XMI export (static structure, instances, state machines, activities and interactions) left out 1 element(s): 1 x UmlComponent"
+                "OMG XMI export (${OmgXmi.SCOPE_TEXT}) left out 1 element(s): 1 x UmlNode"
             val top = export(UmlClass(id = "C", name = "C"), ll("x"), msg("m", "x", "x", 1))
             top.warnings.single { it.startsWith("OMG XMI export") } shouldContain "1 x UmlLifeline"
             top.warnings.single { it.startsWith("OMG XMI export") } shouldContain "1 x UmlMessage"

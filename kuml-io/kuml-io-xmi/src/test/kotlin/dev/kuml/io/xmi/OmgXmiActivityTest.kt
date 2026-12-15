@@ -515,8 +515,8 @@ class OmgXmiActivityTest :
             error.unsupported shouldBe mapOf("UmlActivityNode" to 1, "UmlActivityEdge" to 1)
             val result = export(UmlClass(id = "C", name = "C"), node("a"), flow("e", "a", "a"))
             result.warnings.single { it.startsWith("OMG XMI export") } shouldBe
-                "OMG XMI export (static structure, instances, state machines, activities and interactions) left out 2 element(s): " +
-                "1 x UmlActivityNode, 1 x UmlActivityEdge"
+                "OMG XMI export (${OmgXmi.SCOPE_TEXT}) " +
+                "left out 2 element(s): 1 x UmlActivityNode, 1 x UmlActivityEdge"
         }
 
         test("activities in a package are exported there; nodes in the diagram belong to the first activity") {

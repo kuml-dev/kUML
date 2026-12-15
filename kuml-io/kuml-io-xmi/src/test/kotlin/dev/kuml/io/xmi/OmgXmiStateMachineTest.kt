@@ -6,8 +6,8 @@ import dev.kuml.uml.AppliedStereotype
 import dev.kuml.uml.PseudostateKind
 import dev.kuml.uml.TagValue
 import dev.kuml.uml.UmlClass
-import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlFinalState
+import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlPseudostate
 import dev.kuml.uml.UmlRegion
@@ -341,9 +341,9 @@ class OmgXmiStateMachineTest :
         }
 
         test("components stay named; output is reproducible") {
-            val a = export(machine(listOf(st("a"))), UmlComponent(id = "act", name = "act"))
+            val a = export(machine(listOf(st("a"))), UmlNode(id = "act", name = "act"))
             a.warnings.single { it.startsWith("OMG XMI export") } shouldBe
-                "OMG XMI export (static structure, instances, state machines, activities and interactions) left out 1 element(s): 1 x UmlComponent"
+                "OMG XMI export (${OmgXmi.SCOPE_TEXT}) left out 1 element(s): 1 x UmlNode"
             val m = machine(listOf(st("a"), st("b")), listOf(tr("t", "a", "b", trigger = "go")))
             export(m).xml shouldBe export(m).xml
         }

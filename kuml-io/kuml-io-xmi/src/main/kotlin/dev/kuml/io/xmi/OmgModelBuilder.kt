@@ -20,8 +20,11 @@ import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlClassifier
+import dev.kuml.uml.UmlCollaboration
 import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommentLink
+import dev.kuml.uml.UmlComponent
+import dev.kuml.uml.UmlConnector
 import dev.kuml.uml.UmlConstraint
 import dev.kuml.uml.UmlConstraintKind
 import dev.kuml.uml.UmlDataType
@@ -52,6 +55,7 @@ import dev.kuml.uml.isUntyped
 
 private const val CLASS = "uml:Class"
 private const val INTERFACE = "uml:Interface"
+private const val COMPONENT = "uml:Component"
 private const val PRIMITIVE = "uml:PrimitiveType"
 private const val ASSOCIATION_CLASS = "uml:AssociationClass"
 private const val INSTANCE = "uml:InstanceSpecification"
@@ -97,6 +101,25 @@ internal class OmgModelBuilder(
     private val interactions = mutableListOf<OmgInteractionBuilder.Shell>()
     private val localPrimitives = LinkedHashMap<String, XNode>()
     private var withMetadata = 0
+    private var componentCount = 0
+
+    /** Nested component id to the id of the component that holds it (first one wins). */
+    private val componentParents = HashMap<String, String>()
+    private val components =
+        OmgComponentBuilder(
+            warnings = warnings,
+            registerNode = { id, node, isNamed -> register(id = id, node = node, isNamed = isNamed) },
+            nameNode = { node, element, label -> named(node = node, element = element, label = label) },
+            applyStereotypes = { label, names, applied, node, metaclass ->
+                stereotypes(label = label, names = names, applied = applied, node = node, metaclass = metaclass)
+            },
+            countMetadata = ::countMetadata,
+            setAttribute = { node, name, value, label -> set(node = node, name = name, value = value, label = label) },
+            typeNode = { owner, type, label -> type(owner = owner, type = type, label = label, templates = emptyMap()) },
+            multiplicityNode = { owner, multiplicity, label -> multiplicity(owner = owner, multiplicity = multiplicity, label = label) },
+            classifierNodeOf = { classifierById[it] },
+            elementNodeOf = { elementById[it] },
+        )
 
     /** Classes rebuilt from instance data, by classifier id or, without an id, by name (UML-0086). */
     private val synthesizedClassifiers = LinkedHashMap<String, XNode>()
@@ -121,6 +144,8 @@ internal class OmgModelBuilder(
         setName(node = model, name = source.name, label = "the model")
         val elements = rootElements(source.root)
 
+        components.explicitRealizations =
+            elements.filterIsInstance<UmlInterfaceRealization>().mapTo(HashSet()) { it.implementingId to it.interfaceId }
         elements.forEach { walk(element = it, parent = model, depth = 0) }
         classifiers.forEach { (classifier, node) -> fill(classifier = classifier, node = node) }
         val machineBuilder =
@@ -190,6 +215,8 @@ internal class OmgModelBuilder(
                 classifierOf = { ref -> ref.referencedId?.let(classifierById::get) ?: classifierByName[ref.name] },
             )
         interactions.forEach(interactionBuilder::fill)
+        components.finish(elements.filterIsInstance<UmlConnector>())
+        components.modelChildren.forEach(model::add)
         elements.filterIsInstance<UmlAssociation>().forEach(::association)
         associationClasses.forEach { (associationClass, node) -> associationClass(associationClass = associationClass, node = node) }
         elements.filterIsInstance<UmlGeneralization>().forEach(::generalization)
@@ -230,7 +257,7 @@ internal class OmgModelBuilder(
         val list = types.entries.joinToString(", ") { (kind, n) -> "$n x $kind" }
         return OmgXmiUnsupportedModelException(
             message =
-                "OMG XMI export (static structure, instances, state machines, activities and interactions) has nothing to write: $list. " +
+                "OMG XMI export (${OmgXmi.SCOPE_TEXT}) has nothing to write: $list. " +
                     "Export a class or package diagram, or use --xmi-dialect eclipse.",
             unsupported = types,
         )
@@ -259,11 +286,13 @@ internal class OmgModelBuilder(
             is UmlActivityNode -> activityNodes += element
             is UmlActivityEdge -> activityEdges += element
             is UmlInteraction -> interactionShell(interaction = element, parent = parent)
+            is UmlComponent -> componentShell(component = element, parent = parent, depth = depth + 1, parentId = null)
+            is UmlCollaboration -> shell(classifier = element, xmiType = "uml:Collaboration", parent = parent)
             // Found by GeneralizationSets.setsOf, also inside packages.
             is UmlGeneralizationSet -> Unit
             // Mapped later, from the diagram level.
             is UmlAssociation, is UmlGeneralization, is UmlInterfaceRealization, is UmlDependency,
-            is UmlComment, is UmlCommentLink, is UmlTemplateBinding, is UmlLink,
+            is UmlComment, is UmlCommentLink, is UmlTemplateBinding, is UmlLink, is UmlConnector,
             -> if (depth > 0) warnings.leftOut(element::class.simpleName ?: "element")
             else -> warnings.leftOut(element::class.simpleName ?: "element")
         }
@@ -335,6 +364,32 @@ internal class OmgModelBuilder(
         interactions += OmgInteractionBuilder.Shell(interaction = interaction, node = node, parent = parent)
     }
 
+    private fun componentShell(
+        component: UmlComponent,
+        parent: XNode,
+        depth: Int,
+        parentId: String?,
+    ) {
+        if (depth > OmgXmi.MAX_PACKAGE_DEPTH) {
+            throw OmgXmiUnsupportedModelException(
+                message = "Components are nested deeper than ${OmgXmi.MAX_PACKAGE_DEPTH} levels.",
+                unsupported = emptyMap(),
+            )
+        }
+        if (componentCount >= OmgComponentBuilder.MAX_COMPONENTS) {
+            if (componentCount == OmgComponentBuilder.MAX_COMPONENTS) {
+                warnings.warn("more than ${OmgComponentBuilder.MAX_COMPONENTS} components; the rest is left out")
+            }
+            componentCount++
+            warnings.leftOut("UmlComponent")
+            return
+        }
+        componentCount++
+        val node = shell(classifier = component, xmiType = "uml:Component", parent = parent)
+        if (parentId != null) componentParents.putIfAbsent(component.id, parentId)
+        component.nestedComponents.forEach { componentShell(component = it, parent = node, depth = depth + 1, parentId = component.id) }
+    }
+
     private fun shell(
         classifier: UmlClassifier,
         xmiType: String,
@@ -358,6 +413,8 @@ internal class OmgModelBuilder(
         when (classifier) {
             is UmlAssociationClass -> "AssociationClass"
             is UmlClass -> "Class"
+            is UmlComponent -> "Component"
+            is UmlCollaboration -> "Collaboration"
             is UmlInterface -> "Interface"
             is UmlDataType -> "DataType"
             is UmlEnumeration -> "Enumeration"
@@ -399,9 +456,25 @@ internal class OmgModelBuilder(
                     templateParameters = classifier.templateParameters,
                 )
                 notWritten(label = label, what = "redefined classifiers", present = classifier.redefinedClassifierIds.isNotEmpty())
-                notWritten(label = label, what = "parts", present = classifier.parts.isNotEmpty())
-                notWritten(label = label, what = "collaboration uses", present = classifier.collaborationUses.isNotEmpty())
-                notWritten(label = label, what = "representation", present = classifier.representationId != null)
+                components.fillParts(owner = classifier, node = node, ownerLabel = label)
+                components.queueUses(owner = classifier, node = node, label = label)
+            }
+            is UmlComponent -> {
+                structured(
+                    node = node,
+                    label = label,
+                    classifier = classifier,
+                    attributes = classifier.attributes,
+                    operations = classifier.operations,
+                    constraints = emptyList(),
+                    templateParameters = classifier.templateParameters,
+                )
+                components.fillComponent(component = classifier, node = node, parentId = componentParents[classifier.id])
+                components.queueUses(owner = classifier, node = node, label = label)
+            }
+            is UmlCollaboration -> {
+                components.fillCollaboration(collaboration = classifier, node = node)
+                components.queueUses(owner = classifier, node = node, label = label)
             }
             is UmlInterface -> {
                 structured(
@@ -414,8 +487,7 @@ internal class OmgModelBuilder(
                     templateParameters = classifier.templateParameters,
                 )
                 notWritten(label = label, what = "redefined classifiers", present = classifier.redefinedClassifierIds.isNotEmpty())
-                notWritten(label = label, what = "collaboration uses", present = classifier.collaborationUses.isNotEmpty())
-                notWritten(label = label, what = "representation", present = classifier.representationId != null)
+                components.queueUses(owner = classifier, node = node, label = label)
             }
             is UmlDataType -> {
                 structured(
@@ -1046,8 +1118,8 @@ internal class OmgModelBuilder(
         val implementing = classifierById[realization.implementingId]
         val contract = classifierById[realization.interfaceId]
         val label = label(kind = "interface realization", name = realization.id)
-        if (implementing?.xmiType != CLASS || contract?.xmiType != INTERFACE) {
-            warnings.warn("$label was left out: it needs an exported class and an exported interface")
+        if ((implementing?.xmiType != CLASS && implementing?.xmiType != COMPONENT) || contract?.xmiType != INTERFACE) {
+            warnings.warn("$label was left out: it needs an exported class or component and an exported interface")
             return
         }
         val node = XNode(tag = "interfaceRealization", xmiType = "uml:InterfaceRealization", rawId = realization.id)

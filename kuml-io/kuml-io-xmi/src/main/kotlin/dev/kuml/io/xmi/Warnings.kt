@@ -42,7 +42,7 @@ internal class Warnings(
             if (leftOutCounts.isNotEmpty()) {
                 val list = leftOutCounts.entries.joinToString(", ") { (kind, n) -> "$n x $kind" }
                 add(
-                    "OMG XMI export (static structure, instances, state machines, activities and interactions) left out ${leftOutCounts.values.sum()} element(s): $list",
+                    "OMG XMI export (${OmgXmi.SCOPE_TEXT}) left out ${leftOutCounts.values.sum()} element(s): $list",
                 )
             }
         }
