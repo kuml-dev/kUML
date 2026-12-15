@@ -14,6 +14,7 @@ import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
+import dev.kuml.uml.UmlManifestation
 import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateable
@@ -128,6 +129,10 @@ public object DescribeTool : McpTool {
             is UmlSubstitution -> {
                 sb.appendLine("Substitution: ${element.id}")
                 sb.appendLine("  client: ${element.clientId}  →  supplier: ${element.supplierId}")
+            }
+            is UmlManifestation -> {
+                sb.appendLine("Manifestation: ${element.id}")
+                sb.appendLine("  artifact: ${element.artifactId}  →  element: ${element.utilizedElementId}")
             }
             is UmlTemplateBinding -> {
                 sb.appendLine("TemplateBinding: ${element.id}")

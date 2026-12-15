@@ -151,6 +151,7 @@ public object UmlNotePlacement {
                     is UmlExtend -> listOf("«extend»")
                     is dev.kuml.uml.UmlTemplateBinding -> el.labelLines()
                     is dev.kuml.uml.UmlSubstitution -> listOfNotNull(header(el), "«substitute»")
+                    is dev.kuml.uml.UmlManifestation -> listOfNotNull(header(el), "«manifest»", el.name)
                     else -> emptyList()
                 }.filter { it.isNotBlank() }
             if (lines.isNotEmpty()) out[el.id] = lines

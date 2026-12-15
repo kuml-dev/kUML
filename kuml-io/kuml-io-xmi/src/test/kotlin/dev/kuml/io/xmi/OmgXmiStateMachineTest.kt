@@ -7,7 +7,6 @@ import dev.kuml.uml.PseudostateKind
 import dev.kuml.uml.TagValue
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlFinalState
-import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlPseudostate
 import dev.kuml.uml.UmlRegion
@@ -16,6 +15,7 @@ import dev.kuml.uml.UmlStateMachine
 import dev.kuml.uml.UmlStereotype
 import dev.kuml.uml.UmlTimer
 import dev.kuml.uml.UmlTransition
+import dev.kuml.uml.UmlUseCase
 import dev.kuml.uml.UmlVertex
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -341,9 +341,9 @@ class OmgXmiStateMachineTest :
         }
 
         test("components stay named; output is reproducible") {
-            val a = export(machine(listOf(st("a"))), UmlNode(id = "act", name = "act"))
+            val a = export(machine(listOf(st("a"))), UmlUseCase(id = "act", name = "act"))
             a.warnings.single { it.startsWith("OMG XMI export") } shouldBe
-                "OMG XMI export (${OmgXmi.SCOPE_TEXT}) left out 1 element(s): 1 x UmlNode"
+                "OMG XMI export (${OmgXmi.SCOPE_TEXT}) left out 1 element(s): 1 x UmlUseCase"
             val m = machine(listOf(st("a"), st("b")), listOf(tr("t", "a", "b", trigger = "go")))
             export(m).xml shouldBe export(m).xml
         }

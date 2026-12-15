@@ -137,7 +137,7 @@ editor, MCP server and the AI assistant sit on top.
 | XMI import/export through Eclipse EMF/UML2 (JVM only).
 
 | `kuml-io-xmi`
-| OMG XMI 2.5.1 export of the UML static structure, instances, state machines, activities, interactions, components and composite structures (`--xmi-dialect omg`), without EMF.
+| OMG XMI 2.5.1 export of the UML static structure, instances, state machines, activities, interactions, components, composite structures and deployments (`--xmi-dialect omg`), without EMF.
 
 | `kuml-io-arxml`
 | AUTOSAR ARXML import and export.

@@ -14,7 +14,6 @@ import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlGeneralizationSet
 import dev.kuml.uml.UmlInterface
-import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlProperty
@@ -23,6 +22,7 @@ import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.UmlTemplateParameterKind
 import dev.kuml.uml.UmlTemplateSubstitution
 import dev.kuml.uml.UmlTypeRef
+import dev.kuml.uml.UmlUseCase
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
@@ -367,9 +367,9 @@ class OmgXmiStructureRestTest :
             val result =
                 export(
                     cls(id = "A"),
-                    UmlNode(id = "s", name = "s"),
+                    UmlUseCase(id = "s", name = "s"),
                 )
-            result.warnings.single { it.startsWith("OMG XMI export") } shouldContain "UmlNode"
+            result.warnings.single { it.startsWith("OMG XMI export") } shouldContain "UmlUseCase"
         }
     })
 

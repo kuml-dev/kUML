@@ -17,6 +17,7 @@ import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
+import dev.kuml.uml.UmlManifestation
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlRelationship
 import dev.kuml.uml.UmlSubstitution
@@ -118,6 +119,7 @@ internal object ModelMutationRouter {
                                     is UmlAssociation -> rel.ends.none { it.typeId == patch.elementId }
                                     is UmlGeneralization -> rel.specificId != patch.elementId && rel.generalId != patch.elementId
                                     is UmlSubstitution -> rel.clientId != patch.elementId && rel.supplierId != patch.elementId
+                                    is UmlManifestation -> rel.artifactId != patch.elementId && rel.utilizedElementId != patch.elementId
                                     else -> true
                                 }
                         }

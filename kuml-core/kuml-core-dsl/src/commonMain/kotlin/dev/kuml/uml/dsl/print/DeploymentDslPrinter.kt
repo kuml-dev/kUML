@@ -3,10 +3,12 @@ package dev.kuml.uml.dsl.print
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.uml.UmlArtifact
 import dev.kuml.uml.UmlCommunicationPath
+import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlDeploymentInstanceKind
 import dev.kuml.uml.UmlInstanceSpecification
 import dev.kuml.uml.UmlInstanceValue
+import dev.kuml.uml.UmlManifestation
 import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlSlot
 import dev.kuml.uml.dsl.print.UmlModelDslPrinter.quote
@@ -32,8 +34,13 @@ internal object DeploymentDslPrinter {
         private val elements = diagram.elements
         private val dependencies = elements.filterIsInstance<UmlDependency>()
         private val paths = elements.filterIsInstance<UmlCommunicationPath>()
+        private val manifestations = elements.filterIsInstance<UmlManifestation>()
         private val referenced: Set<String> =
-            (dependencies.flatMap { listOf(it.clientId, it.supplierId) } + paths.flatMap { listOf(it.end1Id, it.end2Id) }).toSet()
+            (
+                dependencies.flatMap { listOf(it.clientId, it.supplierId) } +
+                    paths.flatMap { listOf(it.end1Id, it.end2Id) } +
+                    manifestations.flatMap { listOf(it.artifactId, it.utilizedElementId) }
+            ).toSet()
         private val vars = linkedMapOf<String, String>()
         private val nestedVars = mutableSetOf<String>()
         private val typeVars = linkedMapOf<Pair<String, String>, String>()
@@ -59,11 +66,14 @@ internal object DeploymentDslPrinter {
             top.forEach { scanInstance(instance = it, nested = false) }
             elements.filterIsInstance<UmlNode>().forEach { scanNode(node = it, nested = false) }
             elements.filterIsInstance<UmlArtifact>().forEach { typeLevelIds += it.id }
+            elements.filterIsInstance<UmlComponent>().forEach { typeLevelIds += it.id }
             for (id in nestedVars) sb.appendLine("    var ${varOf(id)}: ${nestedType(id)}? = null")
             for (element in elements) {
                 when (element) {
                     is UmlNode -> printNode(node = element, indent = "    ")
                     is UmlArtifact -> printArtifact(artifact = element, indent = "    ")
+                    is UmlComponent ->
+                        sb.appendLine("    ${assign(element.id)}component(name = ${quote(element.name)}, id = ${quote(element.id)})")
                     is UmlInstanceSpecification -> printInstance(instance = element, indent = "    ")
                     else -> Unit
                 }
@@ -224,6 +234,14 @@ internal object DeploymentDslPrinter {
                             "    deploy(artifact = ${ref(id = d.clientId)}, node = ${ref(id = d.supplierId)})",
                         )
                     else -> UmlModelDslPrinter.printDependency(sb = sb, d = d)
+                }
+            }
+            for (m in manifestations) {
+                if (m.artifactId in typeLevelIds && m.utilizedElementId in typeLevelIds) {
+                    val name = m.name?.let { ", name = ${quote(it)}" } ?: ""
+                    sb.appendLine("    manifest(artifact = ${ref(id = m.artifactId)}, element = ${ref(id = m.utilizedElementId)}$name)")
+                } else {
+                    sb.appendLine("    // TODO: manifestation '${m.id}' not represented")
                 }
             }
             for (p in paths) {

@@ -6,6 +6,7 @@ import dev.kuml.core.script.EvaluatedScript
 import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.core.script.InProcessScriptEvaluator
 import dev.kuml.uml.dsl.artifactType
+import dev.kuml.uml.dsl.component
 import dev.kuml.uml.dsl.deviceType
 import dev.kuml.uml.dsl.literal
 import dev.kuml.uml.dsl.nodeType
@@ -57,6 +58,23 @@ class DeploymentInstancePrinterRoundTripTest :
                     communicationPath(end1 = n1, end2 = dev, name = "lan")
                 }
             val (_, back) = roundTrip(original)
+            back shouldBe original
+        }
+
+        "wave 80: manifest, a component and an executionEnvironment with a nested artifact round-trip" {
+            val original =
+                deploymentDiagram(name = "M") {
+                    val dev = device(name = "Gateway")
+                    val env = executionEnvironment(name = "JVM") { artifact(name = "inner.jar") }
+                    val jar = artifact(name = "app.jar", fileName = "app.jar")
+                    val svc = component(name = "Service")
+                    deploy(artifact = jar, node = env)
+                    manifest(artifact = jar, element = svc)
+                    manifest(artifact = jar, element = dev, name = "runs on")
+                }
+            val (printed, back) = roundTrip(original)
+            printed shouldContain "manifest(artifact = "
+            printed shouldContain "name = \"runs on\""
             back shouldBe original
         }
 

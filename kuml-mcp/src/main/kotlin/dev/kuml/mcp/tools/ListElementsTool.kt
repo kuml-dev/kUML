@@ -15,6 +15,7 @@ import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
+import dev.kuml.uml.UmlManifestation
 import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateable
@@ -69,7 +70,11 @@ public object ListElementsTool : McpTool {
             }
         val relationships =
             diagram.elements.filter {
-                it is UmlAssociation || it is UmlGeneralization || it is UmlTemplateBinding || it is UmlSubstitution
+                it is UmlAssociation ||
+                    it is UmlGeneralization ||
+                    it is UmlTemplateBinding ||
+                    it is UmlSubstitution ||
+                    it is UmlManifestation
             }
         val other = diagram.elements.filter { it !in classifiers && it !in relationships }
 
@@ -115,6 +120,7 @@ public object ListElementsTool : McpTool {
                     when (el) {
                         is UmlTemplateBinding -> " ${el.boundId} -> ${el.templateId} «bind»"
                         is UmlSubstitution -> " ${el.clientId} -> ${el.supplierId} «substitute»"
+                        is UmlManifestation -> " ${el.artifactId} -> ${el.utilizedElementId} «manifest»"
                         else -> ""
                     }
                 sb.appendLine("  [$type] id: ${el.id}$detail")

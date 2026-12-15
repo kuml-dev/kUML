@@ -173,6 +173,16 @@ object UmlIds {
     ): String = "subst$SEP$clientId..>$supplierId"
 
     /**
+     * ID for a [dev.kuml.uml.UmlManifestation].
+     *
+     * `"manifest::Jar-->Component"`
+     */
+    fun manifestation(
+        artifactId: String,
+        elementId: String,
+    ): String = "manifest$SEP$artifactId-->$elementId"
+
+    /**
      * ID for a [dev.kuml.uml.UmlInclude] relationship.
      *
      * `"include::Checkout..>ValidateCart"`

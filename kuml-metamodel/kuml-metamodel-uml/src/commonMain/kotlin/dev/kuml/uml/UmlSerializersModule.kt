@@ -95,6 +95,7 @@ public val UmlSerializersModule: SerializersModule =
             subclass(UmlTemplateBinding::class, UmlTemplateBinding.serializer())
             subclass(UmlSubstitution::class, UmlSubstitution.serializer())
             subclass(UmlRealization::class, UmlRealization.serializer())
+            subclass(UmlManifestation::class, UmlManifestation.serializer())
             subclass(UmlCommunicationPath::class, UmlCommunicationPath.serializer())
 
             // Comments (V0.23.1)

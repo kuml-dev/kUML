@@ -121,8 +121,8 @@ class ExportCommandXmiDialectCliTest :
             val input =
                 script(
                     """
-                    deploymentDiagram(name = "S") {
-                        node(name = "Server")
+                    useCaseDiagram(name = "S") {
+                        useCase(name = "Login")
                     }
                     """.trimIndent(),
                 )
@@ -185,6 +185,6 @@ class ExportCommandXmiDialectCliTest :
             val output = KumlCli().test(listOf("export", "--help")).output
             output shouldContain "--xmi-dialect"
             // The help text is wrapped by the terminal width.
-            output.replace(Regex("\\s+"), " ") shouldContain "components and composite structures"
+            output.replace(Regex("\\s+"), " ") shouldContain "components, composite structures and deployments"
         }
     })

@@ -102,6 +102,19 @@ internal object EdgeContentDispatcher {
                     target = target,
                     theme = theme,
                 )
+            is dev.kuml.uml.UmlManifestation ->
+                DependencyEdge(
+                    relationship =
+                        UmlDependency(
+                            id = relationship.id,
+                            clientId = relationship.artifactId,
+                            supplierId = relationship.utilizedElementId,
+                            name = relationship.name?.takeIf { it.isNotBlank() }?.let { "«manifest» $it" } ?: "«manifest»",
+                        ),
+                    source = source,
+                    target = target,
+                    theme = theme,
+                )
             is dev.kuml.uml.UmlTemplateBinding ->
                 DependencyEdge(
                     relationship =

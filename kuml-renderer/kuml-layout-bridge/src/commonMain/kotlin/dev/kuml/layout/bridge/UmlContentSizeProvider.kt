@@ -346,6 +346,10 @@ public class UmlContentSizeProvider
                         bump(e.clientId)
                         bump(e.supplierId)
                     }
+                    is dev.kuml.uml.UmlManifestation -> {
+                        bump(e.artifactId)
+                        bump(e.utilizedElementId)
+                    }
                     is UmlTemplateBinding -> {
                         bump(e.boundId)
                         bump(e.templateId)

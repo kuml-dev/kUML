@@ -1083,6 +1083,7 @@ public object UmlLayoutBridge {
                 is UmlExtend -> listOf("«extend»")
                 is dev.kuml.uml.UmlTemplateBinding -> rel.labelLines()
                 is dev.kuml.uml.UmlSubstitution -> listOf("«substitute»")
+                is dev.kuml.uml.UmlManifestation -> listOf(rel.name?.takeIf { it.isNotBlank() }?.let { "«manifest» $it" } ?: "«manifest»")
                 else -> return null
             }.toMutableList()
         if (rel is dev.kuml.uml.Stereotypable && rel.appliedStereotypes.isNotEmpty()) lines += "«stereotype»"

@@ -22,7 +22,8 @@ import kotlinx.serialization.Serializable
  * "Cluster" node containing several "Pod" nodes).
  *
  * @property nodeKind `"node"` for hardware, `"executionEnvironment"` for a
- *  software container (renders with the `«executionEnvironment»` stereotype).
+ *  software container (renders with the `«executionEnvironment»` stereotype), `"device"` for a
+ *  physical device; see [UmlNodeKinds].
  */
 @Serializable
 data class UmlNode(
@@ -37,6 +38,14 @@ data class UmlNode(
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
 ) : UmlNamedElement,
     Stereotypable
+
+/** The node kinds the exporters and the validator know (`KUML-UML-W031` for any other value). */
+object UmlNodeKinds {
+    const val NODE: String = "node"
+    const val EXECUTION_ENVIRONMENT: String = "executionEnvironment"
+    const val DEVICE: String = "device"
+    val ALL: Set<String> = setOf(NODE, EXECUTION_ENVIRONMENT, DEVICE)
+}
 
 /**
  * A UML 2.x artifact — a physical piece of information that can be deployed

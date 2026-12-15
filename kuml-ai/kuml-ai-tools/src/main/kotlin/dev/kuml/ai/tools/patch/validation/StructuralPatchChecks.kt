@@ -12,6 +12,7 @@ import dev.kuml.uml.UmlCommunicationPath
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlGeneralization
+import dev.kuml.uml.UmlManifestation
 import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlSubstitution
@@ -19,6 +20,7 @@ import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.constraint.ActivityParameterChecks
 import dev.kuml.uml.constraint.ActivityPinChecks
 import dev.kuml.uml.constraint.CollaborationUseChecks
+import dev.kuml.uml.constraint.DeploymentChecks
 import dev.kuml.uml.constraint.InstanceDeploymentChecks
 import dev.kuml.uml.constraint.ParameterSetChecks
 import dev.kuml.uml.constraint.TemplateChecks
@@ -77,6 +79,12 @@ internal object StructuralPatchChecks {
                         .filter { it.isError }
                         .map { ValidationError(code = it.code, message = it.message, locationHint = it.subjectId) }
                 warnings.addAll(instanceFindings.filterNot { it.isError }.map { it.message })
+                val deploymentFindings = DeploymentChecks.check(model.elements + model.relationships)
+                errors +=
+                    deploymentFindings
+                        .filter { it.isError }
+                        .map { ValidationError(code = it.code, message = it.message, locationHint = it.subjectId) }
+                warnings.addAll(deploymentFindings.filterNot { it.isError }.map { it.message })
                 val parameterSetFindings = ParameterSetChecks.check(model.elements + model.relationships)
                 errors +=
                     parameterSetFindings
@@ -295,6 +303,14 @@ internal object StructuralPatchChecks {
                     }
                     if (rel.templateId !in knownIds) {
                         warningMessages.add("Template binding '${rel.id}' has unknown template '${rel.templateId}'.")
+                    }
+                }
+                is UmlManifestation -> {
+                    if (rel.artifactId !in knownIds) {
+                        warningMessages.add("Manifestation '${rel.id}' has unknown artifact '${rel.artifactId}'.")
+                    }
+                    if (rel.utilizedElementId !in knownIds) {
+                        warningMessages.add("Manifestation '${rel.id}' has unknown element '${rel.utilizedElementId}'.")
                     }
                 }
                 is UmlCommunicationPath -> {

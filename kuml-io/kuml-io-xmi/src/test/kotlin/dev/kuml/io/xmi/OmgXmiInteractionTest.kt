@@ -13,9 +13,9 @@ import dev.kuml.uml.UmlInteraction
 import dev.kuml.uml.UmlInteractionOperand
 import dev.kuml.uml.UmlLifeline
 import dev.kuml.uml.UmlMessage
-import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlTypeRef
+import dev.kuml.uml.UmlUseCase
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
@@ -424,9 +424,9 @@ class OmgXmiInteractionTest :
 
         test("summary line, interaction-only diagrams and the fall-through") {
             checked(export(inter()))
-            val result = export(inter(), UmlNode(id = "k", name = "k"))
+            val result = export(inter(), UmlUseCase(id = "k", name = "k"))
             result.warnings.single { it.startsWith("OMG XMI export") } shouldBe
-                "OMG XMI export (${OmgXmi.SCOPE_TEXT}) left out 1 element(s): 1 x UmlNode"
+                "OMG XMI export (${OmgXmi.SCOPE_TEXT}) left out 1 element(s): 1 x UmlUseCase"
             val top = export(UmlClass(id = "C", name = "C"), ll("x"), msg("m", "x", "x", 1))
             top.warnings.single { it.startsWith("OMG XMI export") } shouldContain "1 x UmlLifeline"
             top.warnings.single { it.startsWith("OMG XMI export") } shouldContain "1 x UmlMessage"

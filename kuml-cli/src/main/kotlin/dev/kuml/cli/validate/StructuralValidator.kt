@@ -9,6 +9,7 @@ import dev.kuml.uml.UmlCommunicationPath
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlGeneralization
+import dev.kuml.uml.UmlManifestation
 import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlSubstitution
@@ -16,6 +17,7 @@ import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.constraint.ActivityParameterChecks
 import dev.kuml.uml.constraint.ActivityPinChecks
 import dev.kuml.uml.constraint.CollaborationUseChecks
+import dev.kuml.uml.constraint.DeploymentChecks
 import dev.kuml.uml.constraint.InstanceDeploymentChecks
 import dev.kuml.uml.constraint.ParameterSetChecks
 import dev.kuml.uml.constraint.QualifierChecks
@@ -104,6 +106,15 @@ internal object StructuralValidator {
             }
         violations +=
             InstanceDeploymentChecks.check(diagram.elements).map {
+                StructuralViolation(
+                    id = it.code,
+                    severity = if (it.isError) "error" else "warning",
+                    message = it.message,
+                    location = it.subjectId,
+                )
+            }
+        violations +=
+            DeploymentChecks.check(diagram.elements).map {
                 StructuralViolation(
                     id = it.code,
                     severity = if (it.isError) "error" else "warning",
@@ -393,6 +404,20 @@ internal object StructuralValidator {
                                     id = "DANGLING_REFERENCE",
                                     severity = "warning",
                                     message = "Template binding '${element.id}' has unknown $label '$endId'.",
+                                    location = element.id,
+                                ),
+                            )
+                        }
+                    }
+                }
+                is UmlManifestation -> {
+                    for ((label, endId) in listOf("artifact" to element.artifactId, "element" to element.utilizedElementId)) {
+                        if (endId !in knownIds) {
+                            violations.add(
+                                StructuralViolation(
+                                    id = "DANGLING_REFERENCE",
+                                    severity = "warning",
+                                    message = "Manifestation '${element.id}' has unknown $label '$endId'.",
                                     location = element.id,
                                 ),
                             )

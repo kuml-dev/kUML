@@ -11,9 +11,11 @@ import dev.kuml.uml.UmlArtifact
 import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommentLink
 import dev.kuml.uml.UmlCommunicationPath
+import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlElement
 import dev.kuml.uml.UmlInstanceSpecification
+import dev.kuml.uml.UmlManifestation
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlRelationship
@@ -29,6 +31,7 @@ import dev.kuml.uml.isDeploymentTarget
  *  - [artifact] — an artifact (e.g. JAR, image)
  *  - [deploy] — a `«deploy»` dependency from an artifact to a node
  *  - [communicationPath] — a connection between two nodes
+ *  - [manifest] — an artifact manifests a model element, for example a component (wave 80)
  */
 @KumlDsl
 public class DeploymentDiagramBuilder(
@@ -47,7 +50,7 @@ public class DeploymentDiagramBuilder(
 
     override fun addNamedElement(element: UmlNamedElement) {
         when (element) {
-            is UmlNode, is UmlArtifact -> {}
+            is UmlNode, is UmlArtifact, is UmlComponent -> {}
             is UmlInstanceSpecification ->
                 require(element.deploymentKind != null) {
                     "[$name] an instance in a deployment diagram must be a node or artifact instance " +
@@ -64,7 +67,7 @@ public class DeploymentDiagramBuilder(
 
     override fun addRelationship(relationship: UmlRelationship) {
         when (relationship) {
-            is UmlDependency, is UmlCommunicationPath, is UmlCommentLink -> {}
+            is UmlDependency, is UmlCommunicationPath, is UmlManifestation, is UmlCommentLink -> {}
             else ->
                 require(false) {
                     "[$name] ${relationship::class.simpleName} is not a valid relationship for a deployment diagram."
@@ -191,6 +194,22 @@ public class DeploymentDiagramBuilder(
         val d = UmlDependency(id = id, clientId = artifact.id, supplierId = target.id, name = "«deploy»")
         addRelationship(d)
         return d
+    }
+
+    /**
+     * Adds a manifestation (UML 2.5.1, 19.3.3): [artifact] physically embodies [element], for example a
+     * component. Drawn as a dashed line with an open arrowhead at [element], labelled `«manifest»`
+     * (followed by [name] when given).
+     */
+    public fun manifest(
+        artifact: UmlArtifact,
+        element: UmlNamedElement,
+        name: String? = null,
+    ): UmlManifestation {
+        val id = UmlIds.disambiguate(candidate = UmlIds.manifestation(artifactId = artifact.id, elementId = element.id), taken = takenIds)
+        val m = UmlManifestation(id = id, artifactId = artifact.id, utilizedElementId = element.id, name = name)
+        addRelationship(m)
+        return m
     }
 
     /**

@@ -15,6 +15,7 @@ import dev.kuml.uml.Stereotypable
 import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
+import dev.kuml.uml.UmlArtifact
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlAssociationEnd
@@ -23,6 +24,7 @@ import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlCollaboration
 import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommentLink
+import dev.kuml.uml.UmlCommunicationPath
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlConnector
 import dev.kuml.uml.UmlConstraint
@@ -39,7 +41,9 @@ import dev.kuml.uml.UmlInteraction
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlLink
+import dev.kuml.uml.UmlManifestation
 import dev.kuml.uml.UmlNamedElement
+import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlParameter
@@ -119,6 +123,21 @@ internal class OmgModelBuilder(
             multiplicityNode = { owner, multiplicity, label -> multiplicity(owner = owner, multiplicity = multiplicity, label = label) },
             classifierNodeOf = { classifierById[it] },
             elementNodeOf = { elementById[it] },
+        )
+
+    private val deployment =
+        OmgDeploymentBuilder(
+            warnings = warnings,
+            model = model,
+            registerNode = { id, node, isNamed -> register(id = id, node = node, isNamed = isNamed) },
+            nameNode = { node, element, label -> named(node = node, element = element, label = label) },
+            applyStereotypes = { label, names, applied, node, metaclass ->
+                stereotypes(label = label, names = names, applied = applied, node = node, metaclass = metaclass)
+            },
+            countMetadata = ::countMetadata,
+            setAttribute = { node, name, value, label -> set(node = node, name = name, value = value, label = label) },
+            elementNodeOf = { elementById[it] },
+            nestedClassifier = ::nestedClassifier,
         )
 
     /** Classes rebuilt from instance data, by classifier id or, without an id, by name (UML-0086). */
@@ -229,6 +248,9 @@ internal class OmgModelBuilder(
         GeneralizationSets.setsOf(elements).forEach(::generalizationSet)
         elements.filterIsInstance<UmlInterfaceRealization>().forEach(::interfaceRealization)
         elements.filterIsInstance<UmlDependency>().forEach(::dependency)
+        elements.filterIsInstance<UmlManifestation>().forEach(deployment::manifestation)
+        elements.filterIsInstance<UmlCommunicationPath>().forEach(deployment::communicationPath)
+        deployment.finish()
         elements.filterIsInstance<UmlTemplateBinding>().forEach(::templateBinding)
         reconstructInstanceClassifiers()
         instances.forEach { (instance, node) -> fillInstance(instance = instance, node = node) }
@@ -294,11 +316,14 @@ internal class OmgModelBuilder(
             is UmlInteraction -> interactionShell(interaction = element, parent = parent)
             is UmlComponent -> componentShell(component = element, parent = parent, depth = depth + 1, parentId = null)
             is UmlCollaboration -> shell(classifier = element, xmiType = "uml:Collaboration", parent = parent)
+            is UmlNode -> deployment.nodeShell(root = element, parent = parent)
+            is UmlArtifact -> deployment.artifactShell(artifact = element, parent = parent)
             // Found by GeneralizationSets.setsOf, also inside packages.
             is UmlGeneralizationSet -> Unit
             // Mapped later, from the diagram level.
             is UmlAssociation, is UmlGeneralization, is UmlInterfaceRealization, is UmlDependency,
             is UmlComment, is UmlCommentLink, is UmlTemplateBinding, is UmlLink, is UmlConnector,
+            is UmlManifestation, is UmlCommunicationPath,
             -> if (depth > 0) warnings.leftOut(element::class.simpleName ?: "element")
             else -> warnings.leftOut(element::class.simpleName ?: "element")
         }
@@ -1143,7 +1168,21 @@ internal class OmgModelBuilder(
         implementing.add(node)
     }
 
+    /** A class or component nested in a node: written as `nestedClassifier` of the node instead of `packagedElement`. */
+    private fun nestedClassifier(
+        element: UmlClassifier,
+        owner: XNode,
+    ) {
+        val before = owner.children.size
+        walk(element = element, parent = owner, depth = 0)
+        for (index in before until owner.children.size) {
+            val child = owner.children[index]
+            if (child is XChild.Element && child.node.tag == "packagedElement") child.node.tag = "nestedClassifier"
+        }
+    }
+
     private fun dependency(dependency: UmlDependency) {
+        if (deployment.dependency(dependency)) return
         countMetadata(dependency.metadata)
         val client = namedById[dependency.clientId]
         val supplier = namedById[dependency.supplierId]

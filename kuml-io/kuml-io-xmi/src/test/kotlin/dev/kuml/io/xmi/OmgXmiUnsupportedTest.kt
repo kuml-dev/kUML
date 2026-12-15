@@ -4,9 +4,9 @@ import dev.kuml.core.model.KumlElement
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlConstraint
 import dev.kuml.uml.UmlDependency
-import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlTemplateParameter
+import dev.kuml.uml.UmlUseCase
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
@@ -20,10 +20,10 @@ class OmgXmiUnsupportedTest :
             val result =
                 export(
                     UmlClass(id = "A", name = "A"),
-                    UmlNode(id = "a", name = "a"),
+                    UmlUseCase(id = "a", name = "a"),
                 )
             result.warnings shouldContain
-                "OMG XMI export (${OmgXmi.SCOPE_TEXT}) left out 1 element(s): 1 x UmlNode"
+                "OMG XMI export (${OmgXmi.SCOPE_TEXT}) left out 1 element(s): 1 x UmlUseCase"
         }
 
         test("only stereotypes of a class are named; constraints and templates are written") {
@@ -47,10 +47,10 @@ class OmgXmiUnsupportedTest :
         test("nothing exportable is rejected") {
             val error =
                 shouldThrow<OmgXmiUnsupportedModelException> {
-                    export(UmlNode(id = "s", name = "s"))
+                    export(UmlUseCase(id = "s", name = "s"))
                 }
-            error.unsupported shouldBe mapOf("UmlNode" to 1)
-            error.message!! shouldContain "1 x UmlNode"
+            error.unsupported shouldBe mapOf("UmlUseCase" to 1)
+            error.message!! shouldContain "1 x UmlUseCase"
         }
 
         test("an empty diagram gives an empty model") {

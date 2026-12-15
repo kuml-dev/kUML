@@ -8,11 +8,11 @@ import dev.kuml.uml.UmlDeploymentInstanceKind
 import dev.kuml.uml.UmlInstanceSpecification
 import dev.kuml.uml.UmlInstanceValue
 import dev.kuml.uml.UmlLink
-import dev.kuml.uml.UmlNode
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlSlot
 import dev.kuml.uml.UmlTypeRef
+import dev.kuml.uml.UmlUseCase
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
@@ -350,8 +350,8 @@ class OmgXmiInstanceTest :
                     export(UmlLink(id = "l", associationId = "a", sourceInstanceId = "x", targetInstanceId = "y"))
                 }
             failure.message shouldContain "UmlLink"
-            result.warnings.none { it.contains("UmlNode") } shouldBe true
-            export(UmlNode(id = "s", name = "s"), inst(id = "x")).warnings.any { it.contains("UmlNode") } shouldBe true
+            result.warnings.none { it.contains("UmlUseCase") } shouldBe true
+            export(UmlUseCase(id = "s", name = "s"), inst(id = "x")).warnings.any { it.contains("UmlUseCase") } shouldBe true
         }
     })
 

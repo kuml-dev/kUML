@@ -172,6 +172,32 @@ data class UmlSubstitution(
 ) : UmlRelationship,
     Stereotypable
 
+// ── Manifestation ─────────────────────────────────────────────────────────────
+
+/**
+ * A UML manifestation (UML 2.5.1, 19.3.3, wave 80): an [UmlArtifact] ([artifactId]) physically embodies
+ * a model element ([utilizedElementId], for example a component). Drawn as a dashed line with an open
+ * arrowhead at the utilized element, labelled `«manifest»`.
+ *
+ * Deployment of an artifact stays a [UmlDependency] named `«deploy»` (a legacy shape kept so the JSON of
+ * existing models does not change); the manifestation is a dedicated type.
+ *
+ * @property artifactId [UmlElement.id] of the artifact that manifests the element.
+ * @property utilizedElementId [UmlElement.id] of the manifested element.
+ * @property name Optional label, drawn after `«manifest»`.
+ */
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+data class UmlManifestation(
+    override val id: String,
+    val artifactId: String,
+    val utilizedElementId: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val name: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val metadata: Map<String, KumlMetaValue> = emptyMap(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+) : UmlRelationship,
+    Stereotypable
+
 // ── Communication Path ────────────────────────────────────────────────────────
 
 /**

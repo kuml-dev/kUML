@@ -606,6 +606,43 @@ internal fun renderUmlSubstitution(
 }
 
 /**
+ * UML Manifestation (wave 80): dashed line with open arrowhead from the artifact to the manifested element,
+ * labelled `«manifest»` (followed by the name when set); applied stereotypes are shown above it.
+ */
+internal fun renderUmlManifestation(
+    rel: dev.kuml.uml.UmlManifestation,
+    route: EdgeRoute,
+    theme: KumlTheme,
+    builder: SvgBuilder,
+    placed: Map<String, PlacedLabel>? = null,
+) {
+    val (tag, attrs) = EdgePathBuilder.build(route)
+    builder.tag(name = tag, attrs = attrs + mapOf("class" to "kuml-edge-dashed"))
+    val (arrowFrom, arrowTip) = route.arrowDirection()
+    renderInlineArrow(from = arrowFrom, tip = arrowTip, style = ArrowStyle.OPEN_MUTED, theme = theme, builder = builder)
+    val label = manifestationLabel(rel)
+    if (renderPlacedCenter(
+            placed = placed,
+            stereotypable = rel,
+            fixedLabel = label,
+            name = null,
+            theme = theme,
+            builder = builder,
+        )
+    ) {
+        return
+    }
+    val (mx, my) = routeLabelMid(route)
+    val hadStereo = StereotypeHelper.renderEdgeStereotype(element = rel, theme = theme, builder = builder, midX = mx, midY = my)
+    val labelY = if (hadStereo) my + (theme.stereotypes.headerFontSize + 3f) else null
+    renderEdgeLabel(label = label, route = route, theme = theme, builder = builder, overrideY = labelY)
+}
+
+/** The label of a manifestation: `«manifest»`, followed by the name when one is set. */
+internal fun manifestationLabel(rel: dev.kuml.uml.UmlManifestation): String =
+    rel.name?.takeIf { it.isNotBlank() }?.let { "«manifest» $it" } ?: "«manifest»"
+
+/**
  * UML TemplateBinding (UML-0003): dashed line with open arrowhead from the bound element to the template, labelled
  * `«bind»` and, in a second line, the substitutions.
  */

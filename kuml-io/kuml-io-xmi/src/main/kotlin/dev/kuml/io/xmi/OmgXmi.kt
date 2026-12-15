@@ -61,7 +61,8 @@ internal object OmgXmi {
     const val MAX_PACKAGE_DEPTH = 256
 
     /** What the OMG export covers; the same words stand in the summary warning, the CLI help and the handbook. */
-    const val SCOPE_TEXT = "static structure, instances, state machines, activities, interactions, components and composite structures"
+    const val SCOPE_TEXT =
+        "static structure, instances, state machines, activities, interactions, components, composite structures and deployments"
 
     /** Longest NCName written from a stereotype, profile or tag name. */
     const val MAX_NAME_LENGTH = 64

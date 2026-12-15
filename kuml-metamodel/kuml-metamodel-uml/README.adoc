@@ -42,7 +42,7 @@ UmlElement (sealed)
 │   ├── UmlInteraction
 │   ├── UmlUseCaseSubject
 │   ├── UmlInstanceSpecification          ← V1.1 (object diagram)
-│   ├── UmlNode                            ← V1.1 (deployment)
+│   ├── UmlNode                            ← V1.1 (deployment; nodeKind per UmlNodeKinds: node, executionEnvironment, device)
 │   ├── UmlArtifact                        ← V1.1 (deployment)
 │   ├── UmlStereotype                      ← V1.1 (profile)
 │   ├── UmlActivityNode                    ← V1.1 (activity, enum-kinded)
@@ -52,7 +52,9 @@ UmlElement (sealed)
     ├── UmlAssociation
     ├── UmlGeneralization
     ├── UmlInterfaceRealization
-    ├── UmlDependency
+    ├── UmlDependency                       (a «deploy» dependency stays a dependency)
+    ├── UmlManifestation                    ← wave 80 (deployment: artifact manifests an element)
+    ├── UmlCommunicationPath                (deployment)
     ├── UmlInclude
     ├── UmlExtend
     ├── UmlConnector

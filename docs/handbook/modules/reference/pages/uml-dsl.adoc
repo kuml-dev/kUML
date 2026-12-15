@@ -1400,6 +1400,28 @@ model the hardware/container hierarchy; `artifact` places software inside a node
 `«communicationPath»` label; only an explicit `name` is drawn. It is a `UmlCommunicationPath` (older models stored it as a
 dependency named `«communicationPath»`; those are still read and drawn as before).
 
+The node kinds are `node` (plain, hardware or virtual), `executionEnvironment` (a software container, drawn with the
+`«executionEnvironment»` stereotype) and `device` (a physical device, `«device»`); any other `nodeKind` in a model file
+is a warning (`KUML-UML-W031`) and is drawn and exported as a plain node.
+
+`manifest(artifact, element, name = null)` (wave 80) states that an artifact physically embodies a model element, for
+example a component: a dashed line with an open arrowhead at the element, labelled `«manifest»` (followed by the `name`
+when one is given). It is a `UmlManifestation`. A component may stand in a deployment diagram so that it can be the target.
+`deploy(artifact, node)` stays a `«deploy»` dependency from the artifact to the node. The validator reports a manifestation
+whose artifact is no artifact or whose element does not exist (`KUML-UML-E062`), a `«deploy»` between a node and an
+artifact in the wrong direction (`E063`), and a repeated ID or a nesting deeper than 256 levels inside a node (`E064`).
+
+[source,kuml]
+----
+deploymentDiagram(name = "Manifestation") {
+    val runtime = executionEnvironment(name = "JVM")
+    val service = component(name = "OrderService")
+    val jar = artifact(name = "orders.jar", fileName = "orders.jar")
+    deploy(artifact = jar, node = runtime)
+    manifest(artifact = jar, element = service)
+}
+----
+
 [source,kuml]
 ----
 deploymentDiagram(name = "Production Cloud Stack") {

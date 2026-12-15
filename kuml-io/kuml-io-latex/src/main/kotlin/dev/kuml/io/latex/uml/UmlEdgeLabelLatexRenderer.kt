@@ -102,6 +102,12 @@ internal data class UmlEdgeLabels(
                         name = null,
                         ends = emptyList(),
                     )
+                is dev.kuml.uml.UmlManifestation ->
+                    build(
+                        stereotypes = listOf("manifest") + relationship.appliedStereotypes.map { it.stereotypeName },
+                        name = relationship.name,
+                        ends = emptyList(),
+                    )
                 // UML-0073: a link of an object diagram carries only its two role names.
                 is dev.kuml.uml.UmlLink ->
                     UmlEdgeLabels(

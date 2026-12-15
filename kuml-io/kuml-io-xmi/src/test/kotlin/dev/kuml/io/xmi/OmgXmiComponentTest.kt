@@ -442,17 +442,15 @@ class OmgXmiComponentTest :
                 .xmiType() shouldBe "uml:CollaborationUse"
         }
 
-        test("the scope text names components and composite structures") {
+        test("the scope text names components, composite structures and deployments") {
             OmgXmi.SCOPE_TEXT shouldBe
-                "static structure, instances, state machines, activities, interactions, components and composite structures"
+                "static structure, instances, state machines, activities, interactions, components, composite structures and deployments"
         }
 
-        test("deployment elements stay named as left out") {
+        test("deployment elements are written beside components, not left out") {
             val result = export(comp("A"), UmlNode(id = "n", name = "n"), UmlArtifact(id = "a", name = "a"))
             checked(result)
-            result.summary() shouldBe
-                "OMG XMI export (${OmgXmi.SCOPE_TEXT}) " +
-                "left out 2 element(s): 1 x UmlNode, 1 x UmlArtifact"
+            result.warnings.none { it.startsWith("OMG XMI export") } shouldBe true
         }
 
         test("components in a package are written there; orphan ports are not exported") {

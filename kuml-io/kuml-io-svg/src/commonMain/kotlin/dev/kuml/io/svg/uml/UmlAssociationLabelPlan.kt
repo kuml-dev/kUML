@@ -216,6 +216,8 @@ public object UmlAssociationLabelPlan {
                 is dev.kuml.uml.UmlTemplateBinding -> lines = el.labelLines()
                 is dev.kuml.uml.UmlSubstitution ->
                     lines = listOfNotNull(StereotypeHelper.headerLabel(element = el, theme = theme.stereotypes), "«substitute»")
+                is dev.kuml.uml.UmlManifestation ->
+                    lines = listOfNotNull(StereotypeHelper.headerLabel(element = el, theme = theme.stereotypes), manifestationLabel(el))
                 is dev.kuml.uml.UmlActivityEdge -> {
                     // Wave 78: only a guard whose usual spot is blocked is planned; every other one is drawn as before.
                     val text = dev.kuml.uml.activityEdgeLabel(guard = el.guard, weight = el.weight)

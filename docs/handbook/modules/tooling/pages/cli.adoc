@@ -321,7 +321,7 @@ Options:
 * `--xmi-ids` — only with `--format xmi`: write an `xmi:id` on every element (default: ids on classifiers, associations and a few more, paths for the rest); with another format it is a usage error (exit code `2`)
 * `--xmi-dialect eclipse|omg` — only with `--format xmi` (with another format it is a usage error, exit code `2`). `eclipse`
   (default) is the Eclipse UML2 serialisation; `omg` writes OMG XMI 2.5.1 with the UML 2.5.1 namespaces for the static
-  structure, instances, state machines, activities, interactions, components and composite structures (see xref:reference:emf.adoc#_omg_dialect_xmi_dialect_omg_uml_0086[OMG dialect]). With `omg`,
+  structure, instances, state machines, activities, interactions, components, composite structures and deployments (see xref:reference:emf.adoc#_omg_dialect_xmi_dialect_omg_uml_0086[OMG dialect]). With `omg`,
   `--xmi-ids` is accepted and has no effect (every element has an `xmi:id`); a diagram with nothing exportable is rejected with exit code `3`.
   The OMG dialect does not need `kuml-io-emf`.
 * `--output <path>` — output file (default: the input name with the format's extension)
