@@ -180,7 +180,8 @@ internal object EdgeRendererDispatcher {
                         sourceStackIndex = sourceStackIndex,
                         targetStackIndex = targetStackIndex,
                     )
-                is UmlActivityEdge -> renderUmlActivityEdge(rel = relationship, route = route, theme = theme, builder = this)
+                is UmlActivityEdge ->
+                    renderUmlActivityEdge(rel = relationship, route = route, theme = theme, builder = this, placed = placedLabels)
                 is UmlCommentLink -> renderUmlCommentLink(route = route, builder = this)
                 is Sysml2CommentLink ->
                     renderNoteAnchor(

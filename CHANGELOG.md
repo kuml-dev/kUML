@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 78: decision exits without hooks, long guard labels clear of neighbouring edges
+
+- Fixed: in swimlane activity layouts, a decision diamond whose targets lie below each other no longer sends two exits out of one side. When an exit would turn back near the tip or run along a sibling exit, the exits are re-assigned (each tip carries at most one edge, the bottom takes the rest) if that is strictly better by hooks, collisions, crossings and bends. Clean decisions keep their routes unchanged. All four flow directions and the lane layout are covered (the router runs transposed).
+- Fixed: a `[guard]` label whose usual spot on the edge touches a node, a foreign edge or another guard is placed beside its edge by the shared label placer. A guard wider than 160 px that still does not fit, or would reach out of the drawing, is wrapped (never shortened). Labels with a free usual spot are drawn as before. The canvas grows for planned guards.
+- Not changed: LaTeX and Kuiver guard labels, the ELK routing of activities without lanes (only its guard labels are planned now), the lane separator lines (they are no label obstacle, so a wrapped guard may cross one).
+
 ### UML conformance wave 76: OMG XMI export covers components and composite structures (UML-0086)
 
 - New: `--xmi-dialect omg` writes components as `uml:Component` (also inside packages; nested components as `packagedElement` of their parent) with attributes, operations and ports (`uml:Port` with `type`, visibility and `isConjugated`). A provided interface is an `interfaceRealization`, a required interface a `uml:Usage` of the component; a realization the diagram declares itself is not written twice. An explicit interface realization may now have a component as implementing element.

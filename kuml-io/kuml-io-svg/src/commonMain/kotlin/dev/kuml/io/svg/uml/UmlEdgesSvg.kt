@@ -957,6 +957,7 @@ internal fun renderUmlActivityEdge(
     route: EdgeRoute,
     theme: KumlTheme,
     builder: SvgBuilder,
+    placed: Map<String, PlacedLabel>? = null,
 ) {
     val (tag, attrs) = EdgePathBuilder.build(route)
     val cls = if (rel.isObjectFlow) "kuml-edge kuml-edge-dashed" else "kuml-edge"
@@ -971,7 +972,22 @@ internal fun renderUmlActivityEdge(
     renderInlineArrow(from = arrowFrom, tip = arrowTip, style = ArrowStyle.OPEN, theme = theme, builder = builder)
     // UML-0091: `[guard]`, `{weight = n}` or both; the old text for an edge without a weight.
     dev.kuml.uml.activityEdgeLabel(guard = rel.guard, weight = rel.weight)?.let { label ->
-        renderEdgeLabel(label = label, route = route, theme = theme, builder = builder)
+        val spot = placed?.get(UmlLabelKeys.CENTER)
+        if (spot == null) {
+            renderEdgeLabel(label = label, route = route, theme = theme, builder = builder)
+        } else {
+            // Wave 78: the usual spot was blocked; the text sits in the planned rectangle (wrapped when it is taller than a line).
+            val r = spot.rect
+            val lines = if (r.size.height > CENTER_LINE_STEP + 1f) UmlAssociationLabelPlan.wrapGuard(label) else listOf(label)
+            lines.forEachIndexed { i, line ->
+                builder.renderEdgeLabelWithHalo(
+                    label = line,
+                    x = r.origin.x + r.size.width / 2f,
+                    y = r.origin.y + CENTER_FIRST_BASELINE + i * CENTER_LINE_STEP,
+                    textAnchor = "middle",
+                )
+            }
+        }
     }
 }
 

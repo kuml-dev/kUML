@@ -48,6 +48,8 @@ public object UmlAssociationLabelPlan {
     private const val CENTER_CHAR_PX = 6.6f
     private const val CENTER_LINE_PX = 15f
     private const val CENTER_PAD_PX = 8f
+    private const val GUARD_WRAP_PX = 160f
+    private const val GUARD_OVERFLOW_PX = 20f
     private const val SMALL_CHAR_PX = 6f
     private const val SMALL_H_PX = 13f
     private const val SMALL_PAD_PX = 6f
@@ -171,14 +173,20 @@ public object UmlAssociationLabelPlan {
                     applied.route
                 }
             }
-        val index = ObstacleIndex()
-        for ((owner, rect) in qualifierBoxes) index.addRect(kind = ObstacleKind.ROLE, r = rect, ownerId = owner)
-        for ((id, r) in nodes.entries.sortedBy { it.key }) index.addRect(kind = ObstacleKind.NODE, r = r, ownerId = id)
-        for ((i, rect) in fixedObstacles.withIndex()) index.addRect(kind = ObstacleKind.ROLE, r = rect, ownerId = "fixed#$i")
         val polylines = routes.entries.sortedBy { it.key }.associate { it.key to polylineOf(it.value) }
-        for ((id, pts) in polylines) index.addPolyline(kind = ObstacleKind.EDGE, pts = pts, ownerId = id)
-        addOwnedDotObstacles(index = index, routes = routes, elements = elements)
 
+        fun newIndex(): ObstacleIndex {
+            val index = ObstacleIndex()
+            for ((owner, rect) in qualifierBoxes) index.addRect(kind = ObstacleKind.ROLE, r = rect, ownerId = owner)
+            for ((id, r) in nodes.entries.sortedBy { it.key }) index.addRect(kind = ObstacleKind.NODE, r = r, ownerId = id)
+            for ((i, rect) in fixedObstacles.withIndex()) index.addRect(kind = ObstacleKind.ROLE, r = rect, ownerId = "fixed#$i")
+            for ((id, pts) in polylines) index.addPolyline(kind = ObstacleKind.EDGE, pts = pts, ownerId = id)
+            addOwnedDotObstacles(index = index, routes = routes, elements = elements)
+            return index
+        }
+
+        val blockedGuards = blockedActivityGuards(routes = routes, nodes = nodes, elements = elements)
+        val activityGuards = LinkedHashMap<String, String>()
         val requests = ArrayList<LabelRequest>()
         for ((edgeId, pts) in polylines) {
             if (pts.size < 2) continue
@@ -208,6 +216,12 @@ public object UmlAssociationLabelPlan {
                 is dev.kuml.uml.UmlTemplateBinding -> lines = el.labelLines()
                 is dev.kuml.uml.UmlSubstitution ->
                     lines = listOfNotNull(StereotypeHelper.headerLabel(element = el, theme = theme.stereotypes), "«substitute»")
+                is dev.kuml.uml.UmlActivityEdge -> {
+                    // Wave 78: only a guard whose usual spot is blocked is planned; every other one is drawn as before.
+                    val text = dev.kuml.uml.activityEdgeLabel(guard = el.guard, weight = el.weight)
+                    if (text != null && edgeId in blockedGuards) activityGuards[edgeId] = text
+                    continue
+                }
                 else -> continue
             }
             if (lines.isNotEmpty()) {
@@ -233,14 +247,195 @@ public object UmlAssociationLabelPlan {
                     endRequests(edgeId = edgeId, end = ends[1], side = LabelEnd.TARGET, pts = pts, outsideX = if (vertical) 1 else null)
             }
         }
-        if (requests.isEmpty()) return emptyMap()
-        val placed = LabelPlacer.place(requests = requests, index = index)
+        val guardRequests =
+            activityGuards.map { (edgeId, text) ->
+                guardRequest(edgeId = edgeId, lines = listOf(text), pts = polylines.getValue(edgeId))
+            }
+        if (requests.isEmpty() && guardRequests.isEmpty()) return emptyMap()
+        var placed = LabelPlacer.place(requests = requests + guardRequests, index = newIndex())
+        // A wide guard that stays unclean, or that reaches out of the drawing, is wrapped (never shortened); adopted only
+        // if the wrapped text is clean and stays inside the drawing.
+        val xs = nodes.values.flatMap { listOf(it.origin.x, it.origin.x + it.size.width) } + polylines.values.flatten().map { it.x }
+        val ys = nodes.values.flatMap { listOf(it.origin.y, it.origin.y + it.size.height) } + polylines.values.flatten().map { it.y }
+        val drawing =
+            if (xs.isEmpty()) {
+                null
+            } else {
+                Rect(
+                    origin = Point(x = xs.min() - GUARD_OVERFLOW_PX, y = ys.min() - GUARD_OVERFLOW_PX),
+                    size = Size(width = xs.max() - xs.min() + 2 * GUARD_OVERFLOW_PX, height = ys.max() - ys.min() + 2 * GUARD_OVERFLOW_PX),
+                )
+            }
+
+        fun inside(rect: Rect) =
+            drawing == null ||
+                (
+                    rect.origin.x >= drawing.origin.x &&
+                        rect.origin.y >= drawing.origin.y &&
+                        rect.origin.x + rect.size.width <= drawing.origin.x + drawing.size.width &&
+                        rect.origin.y + rect.size.height <= drawing.origin.y + drawing.size.height
+                )
+        val wideUnclean =
+            activityGuards.filter { (edgeId, text) ->
+                val p = placed["$edgeId#${UmlLabelKeys.CENTER}"]
+                text.length * CENTER_CHAR_PX > GUARD_WRAP_PX && p != null && (!p.clean || p.onLine || !inside(p.rect))
+            }
+        if (wideUnclean.isNotEmpty() && drawing != null) {
+            val outside = outsideOf(drawing)
+            val wrapped =
+                guardRequests.map { req ->
+                    val edgeId = req.ownerId
+                    val text = wideUnclean[edgeId] ?: return@map req
+                    guardRequest(edgeId = edgeId, lines = wrapGuard(text), pts = polylines.getValue(edgeId)).copy(avoid = outside)
+                }
+            val second = LabelPlacer.place(requests = requests + wrapped, index = newIndex())
+            val wrappedClean =
+                wideUnclean.keys.all { second["$it#${UmlLabelKeys.CENTER}"]?.let { p -> p.clean && !p.onLine && inside(p.rect) } == true }
+            if (wrappedClean && second.values.count { !it.clean } <= placed.values.count { !it.clean }) placed = second
+        }
+        // An on-line guard spot is no improvement over the usual position: drop it and draw as before.
+        placed = placed.filter { (id, label) -> !(label.onLine && id.substringBefore('#') in activityGuards) }
         val byEdge = LinkedHashMap<String, MutableMap<String, PlacedLabel>>()
         for ((id, label) in placed) {
             val (edgeId, key) = id.split('#', limit = 2).let { it[0] to it[1] }
             byEdge.getOrPut(edgeId) { LinkedHashMap() }[key] = label
         }
         return byEdge
+    }
+
+    /** Lines of a guard text wrapped at [GUARD_WRAP_PX]; the renderer calls the same function. */
+    internal fun wrapGuard(text: String): List<String> =
+        dev.kuml.layout.bridge.ActTextWrap
+            .wrap(text = text, maxWidthPx = GUARD_WRAP_PX, maxLines = 4, charPx = CENTER_CHAR_PX)
+            .lines
+
+    /** Four large rectangles around [drawing]: everything outside of it. */
+    private fun outsideOf(drawing: Rect): List<Rect> {
+        val big = 100_000f
+        val x0 = drawing.origin.x
+        val y0 = drawing.origin.y
+        val x1 = x0 + drawing.size.width
+        val y1 = y0 + drawing.size.height
+        return listOf(
+            Rect(origin = Point(x = x0 - big, y = y0 - big), size = Size(width = big, height = 2 * big)),
+            Rect(origin = Point(x = x1, y = y0 - big), size = Size(width = big, height = 2 * big)),
+            Rect(origin = Point(x = x0, y = y0 - big), size = Size(width = x1 - x0, height = big)),
+            Rect(origin = Point(x = x0, y = y1), size = Size(width = x1 - x0, height = big)),
+        )
+    }
+
+    private fun guardRequest(
+        edgeId: String,
+        lines: List<String>,
+        pts: List<Point>,
+    ) = LabelRequest(
+        id = "$edgeId#${UmlLabelKeys.CENTER}",
+        role = LabelRole.EDGE_CENTER,
+        ownerId = edgeId,
+        size = Size(width = lines.maxOf { it.length } * CENTER_CHAR_PX + CENTER_PAD_PX, height = lines.size * CENTER_LINE_PX),
+        polyline = pts,
+    )
+
+    /**
+     * Ids of the activity edges whose guard text, drawn at its usual spot (centred on the route's label point, baseline
+     * 4 px above it), would touch a node, a foreign edge (1 px tolerance) or the usual spot of another guard.
+     */
+    private fun blockedActivityGuards(
+        routes: Map<String, EdgeRoute>,
+        nodes: Map<String, Rect>,
+        elements: Map<String, KumlElement>,
+    ): Set<String> {
+        val usual = LinkedHashMap<String, Rect>()
+        for ((edgeId, route) in routes.entries.sortedBy { it.key }) {
+            val el = elements[edgeId] as? dev.kuml.uml.UmlActivityEdge ?: continue
+            val text = dev.kuml.uml.activityEdgeLabel(guard = el.guard, weight = el.weight) ?: continue
+            val (mx, baseline) = routeLabelMid(route)
+            val w = text.length * CENTER_CHAR_PX + CENTER_PAD_PX
+            usual[edgeId] = Rect(origin = Point(x = mx - w / 2f, y = baseline - 11f), size = Size(width = w, height = CENTER_LINE_PX))
+        }
+        val blocked = LinkedHashSet<String>()
+        val ids = usual.keys.toList()
+        for ((edgeId, box) in usual) {
+            val core =
+                Rect(
+                    origin = Point(x = box.origin.x + 1f, y = box.origin.y + 1f),
+                    size =
+                        Size(
+                            width = box.size.width - 2f,
+                            height =
+                                box.size.height - 2f,
+                        ),
+                )
+            val hitsNode = nodes.values.any { overlaps(a = core, b = it) }
+            val own = polylineOf(routes.getValue(edgeId))
+            // An edge that runs on the very same line as this one is no foreign edge for its label.
+            val hitsEdge =
+                routes.entries.any { (otherId, route) ->
+                    val pts = polylineOf(route)
+                    otherId != edgeId &&
+                        !pts.all { onPolyline(p = it, line = own) } &&
+                        pts.zipWithNext().any { (a, b) -> segmentHitsRect(a = a, b = b, r = core) }
+                }
+            // Guards of edges that run on one and the same line stay where they are: no position beside the line separates them.
+            val hitsLabel =
+                ids.any {
+                    it != edgeId &&
+                        overlaps(a = core, b = usual.getValue(it)) &&
+                        !polylineOf(routes.getValue(it)).all { p -> onPolyline(p = p, line = own) }
+                }
+            if (hitsNode || hitsEdge || hitsLabel) blocked += edgeId
+        }
+        return blocked
+    }
+
+    private fun onPolyline(
+        p: Point,
+        line: List<Point>,
+    ): Boolean =
+        line.zipWithNext().any { (a, b) ->
+            p.x >= minOf(a.x, b.x) - 1f &&
+                p.x <= maxOf(a.x, b.x) + 1f &&
+                p.y >= minOf(a.y, b.y) - 1f &&
+                p.y <= maxOf(a.y, b.y) + 1f &&
+                (kotlin.math.abs(a.x - b.x) <= 1f || kotlin.math.abs(a.y - b.y) <= 1f)
+        }
+
+    private fun overlaps(
+        a: Rect,
+        b: Rect,
+    ): Boolean =
+        a.origin.x < b.origin.x + b.size.width &&
+            b.origin.x < a.origin.x + a.size.width &&
+            a.origin.y < b.origin.y + b.size.height &&
+            b.origin.y < a.origin.y + a.size.height
+
+    /** `true` when the segment a-b passes through the interior of [r] (Liang-Barsky). */
+    private fun segmentHitsRect(
+        a: Point,
+        b: Point,
+        r: Rect,
+    ): Boolean {
+        var t0 = 0f
+        var t1 = 1f
+        val dx = b.x - a.x
+        val dy = b.y - a.y
+        val p = floatArrayOf(-dx, dx, -dy, dy)
+        val q = floatArrayOf(a.x - r.origin.x, r.origin.x + r.size.width - a.x, a.y - r.origin.y, r.origin.y + r.size.height - a.y)
+        for (i in 0..3) {
+            if (p[i] == 0f) {
+                if (q[i] <= 0f) return false
+            } else {
+                val t = q[i] / p[i]
+                if (p[i] < 0f) {
+                    if (t > t1) return false
+                    if (t > t0) t0 = t
+                } else {
+                    if (t < t0) return false
+                    if (t < t1) t1 = t
+                }
+            }
+        }
+        return t0 < t1
     }
 
     /** The ends of a binary association or association class whose element may carry qualifiers; empty otherwise. */

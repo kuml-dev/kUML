@@ -51,6 +51,13 @@ internal object ActOrthogonalRouter {
     private const val MAX_MERGES = 64
     private const val MAX_MERGE_INPUTS = 16
     private const val MAX_PERMUTED_INPUTS = 4
+    private const val MAX_DECISION_OUTS_PERMUTED = 4
+    private const val MAX_DECISIONS = 64
+    private const val HOOK_SEGMENTS = 3
+    private const val HOOK_REACH = 3 * STUB
+    private const val MIN_HOOK_LENGTH = 1f
+    private const val MIN_OVERLAP = 4f
+    private const val AXIS_EPS = 0.5f
     private val DOWN = Point(x = 0f, y = 1f)
     private val UP = Point(x = 0f, y = -1f)
     private val LEFT = Point(x = -1f, y = 0f)
@@ -121,6 +128,8 @@ internal object ActOrthogonalRouter {
             out[EdgeId(e.id)] = toRoute(routeEdge(nodes = nodes, e = e, p0 = p0, d0 = d0, p1 = p1, d1 = d1))
         }
 
+        repairDecisionExits(nodes = nodes, kinds = kinds, outBy = outBy, start = start, end = end, out = out, cx = ::cx)
+
         reorderMergeInputs(
             nodes = nodes,
             kinds = kinds,
@@ -173,6 +182,205 @@ internal object ActOrthogonalRouter {
                 )
         }
         return out
+    }
+
+    private enum class Spike { LEFT, RIGHT, BOTTOM }
+
+    /**
+     * Wave 78: decision exits without hooks. The usual assignment (left tip, bottom, right tip by the x of the targets)
+     * can send two targets that lie below each other out of one side, so a route first leaves the tip, turns back, or
+     * runs on the line of a sibling. Only when such a defect exists, the exits are re-assigned: each tip carries at
+     * most one edge, the bottom takes the rest. The best assignment (hooks and overlaps, collisions with boxes,
+     * crossings, bends; lexicographic) is adopted only if it is strictly better, so clean decisions stay byte-identical.
+     * Candidates are tried in a fixed order (fewest right-tip exits, then by edge id), ties keep the first.
+     */
+    private fun repairDecisionExits(
+        nodes: Map<String, Rect>,
+        kinds: Map<String, ActRouteNodeKind>,
+        outBy: Map<String, List<ActEdgeEnds>>,
+        start: MutableMap<String, Pair<Point, Point>>,
+        end: Map<String, Pair<Point, Point>>,
+        out: MutableMap<EdgeId, EdgeRoute>,
+        cx: (String) -> Float,
+    ) {
+        val decisions =
+            outBy.entries
+                .filter { kinds[it.key] == ActRouteNodeKind.DECISION && it.value.size >= 2 }
+                .sortedBy { it.key }
+                .take(MAX_DECISIONS)
+        for ((s, list) in decisions) {
+            val r = nodes.getValue(s)
+            val edges = list.sortedWith(compareBy({ cx(it.target) }, { it.id }))
+            val ids = edges.map { it.id }
+            val cy = r.origin.y + r.size.height / 2f
+            val bottom = r.origin.y + r.size.height
+
+            fun pts(id: String): List<Point> = polylinePoints(out.getValue(EdgeId(id))) ?: emptyList()
+
+            fun scoreOf(
+                routes: Map<String, List<Point>>,
+                dirs: Map<String, Point>,
+            ): List<Int> {
+                var defects = 0
+                var collisions = 0
+                var bends = 0
+                for ((id, p) in routes) {
+                    val sibs = routes.filterKeys { it != id }.values.toList()
+                    defects += hookScore(route = p, exitDirection = dirs.getValue(id), siblings = sibs)
+                    val target = edges.first { it.id == id }.target
+                    collisions +=
+                        IbdObstacleRouter.collisions(path = p, obstacles = nodes.filterKeys { k -> k != s && k != target }.values.toList())
+                    bends += maxOf(0, p.size - 2)
+                }
+                val all =
+                    out.entries.filter { it.key.value !in routes }.mapNotNull { polylinePoints(it.value) } + routes.values
+                return listOf(defects, collisions, countCrossings(all), bends)
+            }
+
+            val current = ids.associateWith { pts(it) }
+            val currentScore = scoreOf(routes = current, dirs = ids.associateWith { start.getValue(it).second })
+            if (currentScore[0] == 0) continue
+
+            val memo = HashMap<String, List<Point>>()
+
+            fun route(
+                e: ActEdgeEnds,
+                p0: Point,
+                d0: Point,
+            ): List<Point> =
+                memo.getOrPut("${e.id}|${p0.x}|${p0.y}") {
+                    val (p1, d1) = end.getValue(e.id)
+                    routeEdge(nodes = nodes, e = e, p0 = p0, d0 = d0, p1 = p1, d1 = d1)
+                }
+
+            val assignments: List<List<Spike>> =
+                if (edges.size <= MAX_DECISION_OUTS_PERMUTED) {
+                    allAssignments(edges.size)
+                        .filter { a -> a.count { it == Spike.LEFT } <= 1 && a.count { it == Spike.RIGHT } <= 1 }
+                        .sortedWith(
+                            compareBy({ a -> a.count { it == Spike.RIGHT } }, { a -> a.joinToString("") { it.ordinal.toString() } }),
+                        )
+                } else {
+                    listOf(positionRule(edges = edges, r = r, cx = cx))
+                }
+            var bestScore = currentScore
+            var best: Pair<Map<String, List<Point>>, Map<String, Pair<Point, Point>>>? = null
+            for (a in assignments) {
+                val m = a.count { it == Spike.BOTTOM }
+                var bi = 0
+                val starts = HashMap<String, Pair<Point, Point>>()
+                edges.forEachIndexed { i, e ->
+                    starts[e.id] =
+                        when (a[i]) {
+                            Spike.LEFT -> Point(x = r.origin.x, y = cy) to LEFT
+                            Spike.RIGHT -> Point(x = r.origin.x + r.size.width, y = cy) to RIGHT
+                            Spike.BOTTOM -> Point(x = spread(r = r, i = bi++, n = m, wide = false), y = bottom) to DOWN
+                        }
+                }
+                val routes =
+                    edges.associate { e ->
+                        e.id to
+                            route(e = e, p0 = starts.getValue(e.id).first, d0 = starts.getValue(e.id).second)
+                    }
+                val score = scoreOf(routes = routes, dirs = starts.mapValues { it.value.second })
+                if (lexLess(a = score, b = bestScore)) {
+                    bestScore = score
+                    best = routes to starts
+                }
+            }
+            best?.let { (routes, starts) ->
+                for ((id, p) in routes) out[EdgeId(id)] = toRoute(p)
+                start.putAll(starts)
+            }
+        }
+    }
+
+    private fun lexLess(
+        a: List<Int>,
+        b: List<Int>,
+    ): Boolean {
+        for (i in a.indices) {
+            if (a[i] != b[i]) return a[i] < b[i]
+        }
+        return false
+    }
+
+    private fun allAssignments(n: Int): List<List<Spike>> =
+        if (n == 0) listOf(emptyList()) else allAssignments(n - 1).flatMap { rest -> Spike.entries.map { rest + it } }
+
+    /** More than four exits: by the position of the target relative to the diamond; one edge per tip, the rest at the bottom. */
+    private fun positionRule(
+        edges: List<ActEdgeEnds>,
+        r: Rect,
+        cx: (String) -> Float,
+    ): List<Spike> {
+        val mid = r.origin.x + r.size.width / 2f
+        val side = edges.map { e -> cx(e.target) - mid }
+        val spikes = MutableList(edges.size) { Spike.BOTTOM }
+        for ((dir, spike) in listOf(-1f to Spike.LEFT, 1f to Spike.RIGHT)) {
+            val far =
+                edges.indices
+                    .filter { kotlin.math.abs(side[it]) > r.size.width / 2f && (side[it] < 0f) == (dir < 0f) }
+                    .maxWithOrNull(compareBy({ kotlin.math.abs(side[it]) }, { -it }))
+            if (far != null) spikes[far] = spike
+        }
+        return spikes
+    }
+
+    /**
+     * Number of defects of an exit route: segments that run against [exitDirection] among the first three segments
+     * (longer than 1 px) within 12 px of path length from the tip, plus segments lying on the line of a sibling route for at least 4 px.
+     */
+    internal fun hookScore(
+        route: List<Point>,
+        exitDirection: Point,
+        siblings: List<List<Point>>,
+    ): Int {
+        var defects = 0
+        var travelled = 0f
+        for ((a, b) in route.zipWithNext().take(HOOK_SEGMENTS)) {
+            val dx = b.x - a.x
+            val dy = b.y - a.y
+            val len = kotlin.math.abs(dx) + kotlin.math.abs(dy)
+            // A turn-back far away from the tip is an ordinary approach to the target, not a hook.
+            if (len > MIN_HOOK_LENGTH && dx * exitDirection.x + dy * exitDirection.y < 0f && travelled <= HOOK_REACH) defects++
+            travelled += len
+        }
+        for ((a, b) in route.zipWithNext()) {
+            if (siblings.any { sib ->
+                    sib.zipWithNext().any { (c, d) -> collinearOverlap(a = a, b = b, c = c, d = d) >= MIN_OVERLAP }
+                }
+            ) {
+                defects++
+            }
+        }
+        return defects
+    }
+
+    /** `true` when [route] has a hook or runs along a sibling route. */
+    internal fun hasHook(
+        route: List<Point>,
+        exitDirection: Point,
+        siblings: List<List<Point>>,
+    ): Boolean = hookScore(route = route, exitDirection = exitDirection, siblings = siblings) > 0
+
+    private fun collinearOverlap(
+        a: Point,
+        b: Point,
+        c: Point,
+        d: Point,
+    ): Float {
+        val ah = kotlin.math.abs(a.y - b.y) <= AXIS_EPS
+        val ch = kotlin.math.abs(c.y - d.y) <= AXIS_EPS
+        val av = kotlin.math.abs(a.x - b.x) <= AXIS_EPS
+        val cv = kotlin.math.abs(c.x - d.x) <= AXIS_EPS
+        return when {
+            ah && ch && kotlin.math.abs(a.y - c.y) <= AXIS_EPS ->
+                minOf(maxOf(a.x, b.x), maxOf(c.x, d.x)) - maxOf(minOf(a.x, b.x), minOf(c.x, d.x))
+            av && cv && kotlin.math.abs(a.x - c.x) <= AXIS_EPS ->
+                minOf(maxOf(a.y, b.y), maxOf(c.y, d.y)) - maxOf(minOf(a.y, b.y), minOf(c.y, d.y))
+            else -> 0f
+        }
     }
 
     /**

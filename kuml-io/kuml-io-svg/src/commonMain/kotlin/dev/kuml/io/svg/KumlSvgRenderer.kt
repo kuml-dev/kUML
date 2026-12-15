@@ -239,7 +239,12 @@ public object KumlSvgRenderer {
                 snapPackageEdgesToBodyBoundary(elementIndex = elementIndex, layoutResult = layoutResult)
             } else if (diagram.type == DiagramType.ACTIVITY) {
                 val widened =
-                    umlActivityWidenForGuardOverhang(layoutResult = layoutResult, elements = diagram.elements, padding = options.paddingPx)
+                    umlActivityWidenForGuardOverhang(
+                        layoutResult = layoutResult,
+                        elements = diagram.elements,
+                        padding = options.paddingPx,
+                        theme = theme,
+                    )
 
                 // UML-0076: frame and parameter nodes; `null` (no activity) leaves the layout untouched.
                 fun fitFrames(input: LayoutResult) =
@@ -258,11 +263,34 @@ public object KumlSvgRenderer {
                 if (frameFit != null && frameFit.plans.size > 1 && frameFit.plans.any { it.lanes.isNotEmpty() }) {
                     frameFit =
                         fitFrames(layoutResult)?.let {
-                            umlActivityWidenFramesForGuardOverhang(fit = it, elements = diagram.elements, padding = options.paddingPx)
+                            umlActivityWidenFramesForGuardOverhang(
+                                fit = it,
+                                elements = diagram.elements,
+                                padding = options.paddingPx,
+                                theme = theme,
+                            )
                         }
                 }
-                activityFramePlans = frameFit?.plans.orEmpty()
-                frameFit?.layout ?: widened
+                // Wave 78: guards planned away from their blocked usual spot may reach past the fitted canvas.
+                val guardFit =
+                    frameFit?.let {
+                        umlActivityWidenFramesForGuardOverhang(
+                            fit = it,
+                            elements = diagram.elements,
+                            padding = options.paddingPx,
+                            theme = theme,
+                            plannedOnly = true,
+                        )
+                    }
+                activityFramePlans = guardFit?.plans.orEmpty()
+                guardFit?.layout
+                    ?: umlActivityWidenForGuardOverhang(
+                        layoutResult = widened,
+                        elements = diagram.elements,
+                        padding = options.paddingPx,
+                        theme = theme,
+                        plannedOnly = true,
+                    )
             } else if (diagram.type == DiagramType.CLASS || diagram.type == DiagramType.OBJECT) {
                 // UML-0013: package frames are drawn here too, so a dependency between two packages
                 // has to end on the package body, not in the notch beside the folder tab.
@@ -1779,8 +1807,17 @@ public object KumlSvgRenderer {
         layoutResult: LayoutResult,
         elements: List<KumlElement>,
         padding: Float,
+        theme: KumlTheme,
+        plannedOnly: Boolean = false,
     ): LayoutResult {
-        val (left, right) = umlActivityGuardOverhang(layoutResult = layoutResult, elements = elements, padding = padding)
+        val (left, right) =
+            umlActivityGuardOverhang(
+                layoutResult = layoutResult,
+                elements = elements,
+                padding = padding,
+                theme = theme,
+                plannedOnly = plannedOnly,
+            )
         if (left <= 0f && right <= 0f) return layoutResult
         return sysml2ShiftLayoutX(layoutResult = layoutResult, dx = left, growW = left + right)
     }
@@ -1790,8 +1827,17 @@ public object KumlSvgRenderer {
         fit: dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry.FitGrouped,
         elements: List<KumlElement>,
         padding: Float,
+        theme: KumlTheme,
+        plannedOnly: Boolean = false,
     ): dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry.FitGrouped {
-        val (left, right) = umlActivityGuardOverhang(layoutResult = fit.layout, elements = elements, padding = padding)
+        val (left, right) =
+            umlActivityGuardOverhang(
+                layoutResult = fit.layout,
+                elements = elements,
+                padding = padding,
+                theme = theme,
+                plannedOnly = plannedOnly,
+            )
         if (left <= 0f && right <= 0f) return fit
         return dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry.FitGrouped(
             layout = sysml2ShiftLayoutX(layoutResult = fit.layout, dx = left, growW = left + right),
@@ -1808,9 +1854,15 @@ public object KumlSvgRenderer {
         layoutResult: LayoutResult,
         elements: List<KumlElement>,
         padding: Float,
+        theme: KumlTheme,
+        plannedOnly: Boolean = false,
     ): Pair<Float, Float> {
         val edgeIndex = elements.filterIsInstance<dev.kuml.uml.UmlActivityEdge>().associateBy { it.id }
         if (edgeIndex.isEmpty()) return 0f to 0f
+        // Wave 78: a guard whose usual spot is blocked is planned elsewhere; its planned rectangle counts, not the usual spot.
+        val planned =
+            dev.kuml.io.svg.uml.UmlAssociationLabelPlan
+                .planFor(layout = layoutResult, elements = buildKumlElementIndex(elements), theme = theme, padding = padding)
 
         val canvasW = layoutResult.canvas.width + 2 * padding
         val frameLeft = DIAGRAM_FRAME_INSET_PX
@@ -1822,6 +1874,13 @@ public object KumlSvgRenderer {
             val edge = edgeIndex[edgeId.value] ?: continue
             val guard = edge.guard ?: continue
             val label = "[$guard]"
+            val spot = planned[edgeId.value]?.get(dev.kuml.io.svg.uml.UmlLabelKeys.CENTER)?.rect
+            if (spot != null) {
+                leftOverhang = maxOf(leftOverhang, (frameLeft + STM_LABEL_FRAME_CLEARANCE_PX) - spot.origin.x)
+                rightOverhang = maxOf(rightOverhang, (spot.origin.x + spot.size.width) - (frameRight - STM_LABEL_FRAME_CLEARANCE_PX))
+                continue
+            }
+            if (plannedOnly) continue
             val (mx, _) =
                 dev.kuml.io.svg.uml
                     .routeLabelMid(shiftRoute(route = route, dx = padding))
