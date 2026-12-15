@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 71: OMG XMI export reconstructs the classes of a pure object diagram (UML-0086)
+
+- New: `--xmi-dialect omg` rebuilds a classifier that instances name but the diagram does not declare as a `uml:Class` (one per classifier id, or per name when there is no id), with an `ownedComment` that marks it as reconstructed, one attribute per slot that has a value (typed from the slot's `featureType` when it is a known primitive type) and a warning per class. A link whose association is not declared gets a reconstructed `uml:Association` (one per pair of classes, role names and navigability) with both ends, so the link is written as an instance of it and its role names and navigability now appear.
+- Changed: the warning "classifier ... is not exported; written without it" and the "association is not exported" omission no longer occur for these cases. Deployment instances (UML-0055) whose type is not declared now also get a reconstructed class, as in the Eclipse dialect.
+- Still: an instance without any classifier is written without one, and a link between such instances is left out; a slot whose attribute cannot be resolved on a declared class is left out. Reconstructed types are assumptions (no inheritance, no multiplicities) and stand in the model root.
+- Upgrade note: no migration. The Eclipse dialect and the OMG output of models whose classifiers are all declared are unchanged (golden test).
+- Limits: export only; not validated against an XSD; interoperability with Papyrus, Enterprise Architect, Cameo and StarUML was not tested.
+
 ### UML conformance wave 70: OMG XMI export covers instances, slots and links (UML-0086)
 
 - New: `--xmi-dialect omg` now writes instance specifications with their classifiers, slots (defining feature and values as `LiteralString`, `LiteralInteger`, `LiteralBoolean`, `LiteralNull` or `InstanceValue`), the instance specification value, and links (an instance of the association with one slot per end).

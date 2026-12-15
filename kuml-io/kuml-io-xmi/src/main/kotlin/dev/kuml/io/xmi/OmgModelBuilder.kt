@@ -48,6 +48,7 @@ private const val INTERFACE = "uml:Interface"
 private const val PRIMITIVE = "uml:PrimitiveType"
 private const val ASSOCIATION_CLASS = "uml:AssociationClass"
 private const val INSTANCE = "uml:InstanceSpecification"
+private const val RECONSTRUCTED_NOTE = "Reconstructed by kUML from instance data; not declared in the diagram."
 
 /**
  * Maps the static structure and the instances of a kUML model to the [XNode] tree. One instance per export.
@@ -85,6 +86,21 @@ internal class OmgModelBuilder(
     private val localPrimitives = LinkedHashMap<String, XNode>()
     private var withMetadata = 0
 
+    /** Classes rebuilt from instance data, by classifier id or, without an id, by name (UML-0086). */
+    private val synthesizedClassifiers = LinkedHashMap<String, XNode>()
+
+    /** Associations rebuilt for links whose association is not declared, by their two classes, role names and navigability. */
+    private val linkAssociationCache = HashMap<LinkAssociationKey, XNode>()
+    private var linkAssociationCounter = 0
+
+    private data class LinkAssociationKey(
+        val source: XNode,
+        val target: XNode,
+        val sourceRole: String?,
+        val targetRole: String?,
+        val navigable: Boolean,
+    )
+
     fun build(source: KumlModel): XNode {
         setName(node = model, name = source.name, label = "the model")
         val elements = rootElements(source.root)
@@ -98,6 +114,7 @@ internal class OmgModelBuilder(
         elements.filterIsInstance<UmlInterfaceRealization>().forEach(::interfaceRealization)
         elements.filterIsInstance<UmlDependency>().forEach(::dependency)
         elements.filterIsInstance<UmlTemplateBinding>().forEach(::templateBinding)
+        reconstructInstanceClassifiers()
         instances.forEach { (instance, node) -> fillInstance(instance = instance, node = node) }
         elements.filterIsInstance<UmlLink>().forEach(::link)
         comments(comments = elements.filterIsInstance<UmlComment>(), links = elements.filterIsInstance<UmlCommentLink>())
@@ -1035,8 +1052,18 @@ internal class OmgModelBuilder(
             warnings.warn("$label was left out: an end is not an exported instance")
             return
         }
-        val association = elementById[link.associationId]
-        val ends = endsByAssociationId[link.associationId]
+        var association = elementById[link.associationId]
+        var ends = endsByAssociationId[link.associationId]
+        var reconstructed = false
+        if (association == null) {
+            val sourceClass = firstClassifierOf(source)
+            val targetClass = firstClassifierOf(target)
+            if (sourceClass != null && targetClass != null) {
+                association = linkAssociation(link = link, sourceClass = sourceClass, targetClass = targetClass)
+                ends = endsByAssociationId[association.rawId]
+                reconstructed = true
+            }
+        }
         if (association == null || ends == null || ends.size < 2) {
             warnings.warn("$label was left out: its association is not exported")
             return
@@ -1059,9 +1086,140 @@ internal class OmgModelBuilder(
         notWritten(
             label = label,
             what = "role names and navigability (they belong to the association)",
-            present = !link.sourceRoleName.isNullOrBlank() || !link.targetRoleName.isNullOrBlank() || link.navigable,
+            present = !reconstructed && (!link.sourceRoleName.isNullOrBlank() || !link.targetRoleName.isNullOrBlank() || link.navigable),
         )
         model.add(node)
+    }
+
+    // ── Reconstruction of classifiers and associations from instance data (UML-0086) ──
+
+    private fun resolveClassifier(
+        id: String,
+        name: String,
+    ): XNode? = classifierById[id] ?: classifierByName[name]
+
+    /**
+     * An instance may name a classifier that the diagram does not declare (a pure object diagram). Such a classifier
+     * becomes a `uml:Class` carrying a note that it was reconstructed, with one attribute per slot that has no declared
+     * defining attribute. Declared classifiers always win, so nothing is duplicated.
+     */
+    private fun reconstructInstanceClassifiers() {
+        instances.forEach { (instance, _) ->
+            val count = maxOf(instance.classifierIds.size, instance.classifierNames.size)
+            for (i in 0 until count) {
+                val id = instance.classifierIds.getOrNull(i).orEmpty()
+                val name = instance.classifierNames.getOrNull(i).orEmpty()
+                if (id.isBlank() && name.isBlank()) continue
+                val resolved = resolveClassifier(id = id, name = name)
+                // A rebuilt class is shared by id only: another id with the same name is another classifier.
+                val ownsId = id.isBlank() || classifierById[id] === resolved
+                if (resolved != null && (ownsId || resolved !in synthesizedClassifiers.values)) continue
+                val key = id.ifBlank { name }
+                if (key !in synthesizedClassifiers) {
+                    synthesizeClass(key = key, id = id, name = name)
+                }
+            }
+        }
+        instances.forEach { (instance, _) -> reconstructAttributes(instance) }
+    }
+
+    private fun synthesizeClass(
+        key: String,
+        id: String,
+        name: String,
+    ) {
+        val displayName = name.ifBlank { id }
+        val label = label(kind = "classifier", name = displayName)
+        val node = XNode(tag = "packagedElement", xmiType = CLASS, rawId = key)
+        register(id = key, node = node)
+        setName(node = node, name = displayName, label = label)
+        node.add(reconstructedNote(key))
+        if (id.isNotBlank()) classifierById.putIfAbsent(id, node)
+        if (name.isNotBlank()) classifierByName.putIfAbsent(name, node)
+        synthesizedClassifiers[key] = node
+        model.add(node)
+        warnings.warn("$label is not declared in the diagram; reconstructed from instance data (attributes from slots)")
+    }
+
+    private fun reconstructedNote(ownerKey: String): XNode =
+        XNode(tag = "ownedComment", xmiType = "uml:Comment", rawId = "$ownerKey::reconstructed").also {
+            it.children += XChild.Text(tag = "body", value = RECONSTRUCTED_NOTE)
+        }
+
+    private fun reconstructAttributes(instance: UmlInstanceSpecification) {
+        val classes = mutableListOf<XNode>()
+        val count = maxOf(instance.classifierIds.size, instance.classifierNames.size)
+        for (i in 0 until count) {
+            val id = instance.classifierIds.getOrNull(i).orEmpty()
+            val name = instance.classifierNames.getOrNull(i).orEmpty()
+            if (id.isBlank() && name.isBlank()) continue
+            resolveClassifier(id = id, name = name)?.takeIf { it !in classes }?.let { classes += it }
+        }
+        val target = classes.firstOrNull { it in synthesizedClassifiers.values } ?: return
+        val label = label(kind = "instance", name = instance.name.ifBlank { instance.id })
+        instance.slots.forEach { slot ->
+            if (slot.values.isEmpty() || slot.featureName.isBlank()) return@forEach
+            if (elementById[slot.definingFeatureId]?.xmiType == "uml:Property") return@forEach
+            if (classes.any { findAttribute(classifier = it, name = slot.featureName) != null }) return@forEach
+            val owner =
+                target.attributes
+                    .firstOrNull { it.first == "name" }
+                    ?.second
+                    .orEmpty()
+            val rawId =
+                slot.definingFeatureId.takeIf { it.isNotBlank() && it !in seenIds }
+                    ?: "${target.rawId}::${slot.featureName}::reconstructed"
+            val attribute = XNode(tag = "ownedAttribute", xmiType = "uml:Property", rawId = rawId)
+            val attributeLabel = "attribute '${warnings.safe(slot.featureName)}' reconstructed for class '${warnings.safe(owner)}' ($label)"
+            register(id = rawId, node = attribute)
+            setName(node = attribute, name = slot.featureName, label = attributeLabel)
+            type(owner = attribute, type = UmlTypeRef(name = slot.featureType.orEmpty()), label = attributeLabel, templates = emptyMap())
+            target.add(attribute)
+        }
+    }
+
+    private fun firstClassifierOf(instance: XNode): XNode? =
+        instance.children
+            .filterIsInstance<XChild.Ref>()
+            .firstOrNull { it.tag == "classifier" }
+            ?.target
+
+    /** The association of a link whose association is not declared: one per pair of classes, role names and navigability. */
+    private fun linkAssociation(
+        link: UmlLink,
+        sourceClass: XNode,
+        targetClass: XNode,
+    ): XNode {
+        val key =
+            LinkAssociationKey(
+                source = sourceClass,
+                target = targetClass,
+                sourceRole = link.sourceRoleName,
+                targetRole = link.targetRoleName,
+                navigable = link.navigable,
+            )
+        return linkAssociationCache.getOrPut(key) {
+            val rawId = "link-association.${linkAssociationCounter++}"
+            val label = label(kind = "link association", name = rawId)
+            val node = XNode(tag = "packagedElement", xmiType = "uml:Association", rawId = rawId)
+            register(id = rawId, node = node)
+            node.add(reconstructedNote(rawId))
+            writeEnds(
+                node = node,
+                assocId = rawId,
+                ends =
+                    listOf(
+                        UmlAssociationEnd(typeId = sourceClass.rawId, role = link.sourceRoleName, navigable = false),
+                        UmlAssociationEnd(typeId = targetClass.rawId, role = link.targetRoleName, navigable = link.navigable),
+                    ),
+                types = listOf(sourceClass, targetClass),
+                aggregation = AggregationKind.NONE,
+                label = label,
+            )
+            model.add(node)
+            warnings.warn("association of link '${warnings.safe(link.id)}' is not declared; reconstructed from the linked instances")
+            node
+        }
     }
 
     private fun classifierNodesOf(instance: XNode): Set<XNode> =

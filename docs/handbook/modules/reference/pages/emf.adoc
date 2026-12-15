@@ -54,7 +54,8 @@ An object diagram is written as `uml:InstanceSpecification` elements with one sl
 (`LiteralString`, `LiteralInteger`, `LiteralBoolean`, `LiteralNull` or `InstanceValue`). The classes the
 instances name are implied: one class per classifier name, its attributes taken from the slots. A link is an
 instance of an association (reused if the link names one, else implied from the two classes) with two slots
-whose values are the linked instances.
+whose values are the linked instances. This paragraph describes the Eclipse dialect; the OMG dialect
+(`--xmi-dialect omg`) rebuilds missing classes and associations in a similar way, but marks them (see the limits below).
 
 Whatever the export cannot represent (for example comments or elements of sequence, state or use case
 diagrams) is counted and reported on standard error as `warning: ...`; the export no longer ends silently with an
@@ -159,8 +160,8 @@ and the output is not validated against an XSD.
 | generalization set | `uml:GeneralizationSet` of the model (also when it stood in a package) with `isCovering`, `isDisjoint`, `generalization` and `powertype`
 | association class | `uml:AssociationClass` with its attributes, operations and the ends of an association; with fewer than two resolvable ends it is written as `uml:Class` and a warning says so
 | constraint of a class, interface, data type or association class | invariants as `ownedRule`; preconditions, postconditions and the first body condition of an operation as `precondition`, `postcondition`, `bodyCondition` of that operation; `constrainedElement` and a `uml:OpaqueExpression` `specification` with `language` and `body`
-| instance with slots and values | `uml:InstanceSpecification` with `classifier`, `slot` (`uml:Slot` with `definingFeature` and `value`: `uml:LiteralString`, `uml:LiteralInteger`, `uml:LiteralBoolean`, `uml:LiteralNull` or `uml:InstanceValue`) and `specification`; the literal type follows the type of the attribute, as in the Eclipse dialect
-| link | `uml:InstanceSpecification` with the association as `classifier` and one `uml:Slot` per end (UML 2.5.1 has no link element); the `definingFeature` is the member end, the value an `uml:InstanceValue`
+| instance with slots and values | `uml:InstanceSpecification` with `classifier` (a classifier the diagram does not declare is rebuilt as a `uml:Class` from the instances, see the limits), `slot` (`uml:Slot` with `definingFeature` and `value`: `uml:LiteralString`, `uml:LiteralInteger`, `uml:LiteralBoolean`, `uml:LiteralNull` or `uml:InstanceValue`) and `specification`; the literal type follows the type of the attribute, as in the Eclipse dialect
+| link | `uml:InstanceSpecification` with the association (declared, or rebuilt from the two linked classes) as `classifier` and one `uml:Slot` per end (UML 2.5.1 has no link element); the `definingFeature` is the member end, the value an `uml:InstanceValue`
 | comment and its anchors | `ownedComment` of the model with `body` and `annotatedElement`; constraints, generalization sets, association classes and template bindings can be anchors
 |===
 
@@ -170,11 +171,17 @@ deployment instances (`deploymentKind`, `deployedInstances`), behaviour (activit
 kUML metadata and note kind or placement. Further limits: the parameter type of a template parameter and a default
 that names no exported classifier are not written; the position of a generalization set in a package is lost; an
 actual of a template binding must be an exported classifier or a primitive type name, not a type expression; a
-generalization that stands in a package is not exported, so a set cannot name it. Limits of instances: an instance whose classifier is not exported (a
-pure object diagram) is written without `classifier`; a slot with no exported defining attribute (a `uml:Property` found by
+generalization that stands in a package is not exported, so a set cannot name it. Limits of instances: a classifier that instances name but the diagram does not declare (a pure object diagram)
+is rebuilt as a `uml:Class` with an `ownedComment` that says it was reconstructed, one `uml:Property` per slot that has a
+value (typed from the slot's `featureType` when that is a known primitive type, otherwise untyped with a warning), and a
+warning per class; the attributes are assumptions, without inheritance or multiplicities. A link whose association is
+not declared gets a rebuilt `uml:Association` in the same way, one per pair of classes, role names and navigability, and
+its role names and navigability are then written. Rebuilt classes and associations stand directly in the model, not in the package of the instance.
+Declared classifiers and associations always win. An instance with no classifier at all is written without `classifier`, and a
+link between such instances is left out. A slot with no exported defining attribute on a declared class (a `uml:Property` found by
 id or by name among the attributes of the exported classifiers, not inherited ones) is left out, because UML 2.5.1
-requires `definingFeature`; a link whose association is not exported is left out; link role names and navigability
-are written only in the association. Slot literals are the formatted texts of the model, so a string keeps its quotes.
+requires `definingFeature`; link role names and navigability of a declared association are written only there.
+Slot literals are the formatted texts of the model, so a string keeps its quotes.
 A diagram with nothing exportable is rejected with exit code
 `3`. Characters that XML 1.0 cannot hold are replaced by U+FFFD with a warning.
 

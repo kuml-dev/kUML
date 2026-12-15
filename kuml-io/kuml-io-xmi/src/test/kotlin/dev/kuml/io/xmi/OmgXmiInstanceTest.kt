@@ -218,7 +218,7 @@ class OmgXmiInstanceTest :
             result.warnings.any { it.contains("role names and navigability") } shouldBe true
         }
 
-        test("classifier not exported: no classifier, slots left out, link left out, all named") {
+        test("classifier not exported: it is reconstructed from the instances, with a note and a warning") {
             val result =
                 export(
                     inst(
@@ -238,11 +238,24 @@ class OmgXmiInstanceTest :
                 )
             val doc = parse(result.xml)
             assertWellFormed(doc)
-            doc.ofType("uml:InstanceSpecification").size shouldBe 2
-            doc.ofType("uml:Slot").size shouldBe 0
-            result.warnings.any { it.contains("classifier 'Person' of instance 'x' is not exported") } shouldBe true
-            result.warnings.any { it.contains("slot(s) of instance 'x' left out") } shouldBe true
+            doc.ofType("uml:InstanceSpecification").size shouldBe 3
+            doc.ofType("uml:Class").size shouldBe 1
+            doc.ofType("uml:Slot").size shouldBe 3
+            result.warnings.any { it.contains("classifier 'Person' is not declared in the diagram; reconstructed") } shouldBe true
+            result.warnings.any { it.contains("is not exported; written without it") } shouldBe false
+            result.warnings.any { it.contains("association of link 'l' is not declared; reconstructed") } shouldBe true
+        }
+
+        test("an instance without any classifier keeps the old warnings for its link") {
+            val result =
+                export(
+                    inst(id = "x", classifier = null),
+                    inst(id = "y", classifier = null),
+                    UmlLink(id = "l", associationId = "knows", sourceInstanceId = "x", targetInstanceId = "y"),
+                )
+            assertWellFormed(parse(result.xml))
             result.warnings.any { it.contains("link 'l' was left out: its association is not exported") } shouldBe true
+            result.warnings.none { it.contains("reconstructed") } shouldBe true
         }
 
         test("slot without defining attribute and unknown instance reference") {
