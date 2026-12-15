@@ -120,10 +120,10 @@ class ExportCommandXmiDialectCliTest :
             val input =
                 script(
                     """
-                    stateDiagram(name = "S") {
-                        val start = initialState()
-                        val a = state(name = "A")
-                        transition(source = start, target = a)
+                    sequenceDiagram(name = "S") {
+                        val a = lifeline(name = "A")
+                        val b = lifeline(name = "B")
+                        message(from = a, to = b, label = "go()")
                     }
                     """.trimIndent(),
                 )

@@ -1,6 +1,7 @@
 package dev.kuml.io.xmi
 
 import dev.kuml.uml.AggregationKind
+import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
@@ -17,7 +18,6 @@ import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlProperty
-import dev.kuml.uml.UmlStateMachine
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.UmlTemplateParameterKind
@@ -367,9 +367,9 @@ class OmgXmiStructureRestTest :
             val result =
                 export(
                     cls(id = "A"),
-                    UmlStateMachine(id = "s", name = "s"),
+                    UmlActivity(id = "s", name = "s"),
                 )
-            result.warnings.single { it.startsWith("OMG XMI export") } shouldContain "UmlStateMachine"
+            result.warnings.single { it.startsWith("OMG XMI export") } shouldContain "UmlActivity"
         }
     })
 

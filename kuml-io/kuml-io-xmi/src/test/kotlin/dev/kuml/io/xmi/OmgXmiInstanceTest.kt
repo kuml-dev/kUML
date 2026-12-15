@@ -1,5 +1,6 @@
 package dev.kuml.io.xmi
 
+import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationClass
 import dev.kuml.uml.UmlAssociationEnd
@@ -11,7 +12,6 @@ import dev.kuml.uml.UmlLink
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlSlot
-import dev.kuml.uml.UmlStateMachine
 import dev.kuml.uml.UmlTypeRef
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -350,8 +350,8 @@ class OmgXmiInstanceTest :
                     export(UmlLink(id = "l", associationId = "a", sourceInstanceId = "x", targetInstanceId = "y"))
                 }
             failure.message shouldContain "UmlLink"
-            result.warnings.none { it.contains("UmlStateMachine") } shouldBe true
-            export(UmlStateMachine(id = "s", name = "s"), inst(id = "x")).warnings.any { it.contains("UmlStateMachine") } shouldBe true
+            result.warnings.none { it.contains("UmlActivity") } shouldBe true
+            export(UmlActivity(id = "s", name = "s"), inst(id = "x")).warnings.any { it.contains("UmlActivity") } shouldBe true
         }
     })
 

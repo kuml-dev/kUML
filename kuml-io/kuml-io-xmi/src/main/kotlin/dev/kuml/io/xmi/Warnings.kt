@@ -41,7 +41,9 @@ internal class Warnings(
             if (suppressed > 0) add("… and $suppressed more warning(s)")
             if (leftOutCounts.isNotEmpty()) {
                 val list = leftOutCounts.entries.joinToString(", ") { (kind, n) -> "$n x $kind" }
-                add("OMG XMI export (static structure and instances) left out ${leftOutCounts.values.sum()} element(s): $list")
+                add(
+                    "OMG XMI export (static structure, instances and state machines) left out ${leftOutCounts.values.sum()} element(s): $list",
+                )
             }
         }
 

@@ -36,6 +36,7 @@ import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlProperty
+import dev.kuml.uml.UmlStateMachine
 import dev.kuml.uml.UmlStereotype
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateParameter
@@ -84,6 +85,7 @@ internal class OmgModelBuilder(
 
     private val seenIds = HashSet<String>()
     private val classifiers = mutableListOf<Pair<UmlClassifier, XNode>>()
+    private val stateMachines = mutableListOf<Triple<UmlStateMachine, XNode, Int>>()
     private val localPrimitives = LinkedHashMap<String, XNode>()
     private var withMetadata = 0
 
@@ -112,6 +114,20 @@ internal class OmgModelBuilder(
 
         elements.forEach { walk(element = it, parent = model, depth = 0) }
         classifiers.forEach { (classifier, node) -> fill(classifier = classifier, node = node) }
+        val machineBuilder =
+            OmgStateMachineBuilder(
+                warnings = warnings,
+                registerNode = { id, node, isNamed -> register(id = id, node = node, isNamed = isNamed) },
+                nameNode = { node, element, label -> named(node = node, element = element, label = label) },
+                sanitizeText = ::sanitize,
+                applyStereotypes = { label, names, applied, node, metaclass ->
+                    stereotypes(label = label, names = names, applied = applied, node = node, metaclass = metaclass)
+                },
+                countMetadata = ::countMetadata,
+                setAttribute = { node, name, value, label -> set(node = node, name = name, value = value, label = label) },
+            )
+        stateMachines.forEach { (machine, node, depth) -> machineBuilder.fill(machine = machine, node = node, depth = depth) }
+        machineBuilder.events.forEach(model::add)
         elements.filterIsInstance<UmlAssociation>().forEach(::association)
         associationClasses.forEach { (associationClass, node) -> associationClass(associationClass = associationClass, node = node) }
         elements.filterIsInstance<UmlGeneralization>().forEach(::generalization)
@@ -151,7 +167,7 @@ internal class OmgModelBuilder(
         val list = types.entries.joinToString(", ") { (kind, n) -> "$n x $kind" }
         return OmgXmiUnsupportedModelException(
             message =
-                "OMG XMI export (static structure and instances) has nothing to write: $list. " +
+                "OMG XMI export (static structure, instances and state machines) has nothing to write: $list. " +
                     "Export a class or package diagram, or use --xmi-dialect eclipse.",
             unsupported = types,
         )
@@ -175,6 +191,7 @@ internal class OmgModelBuilder(
                     element to shell(classifier = element, xmiType = ASSOCIATION_CLASS, parent = parent)
             is UmlInstanceSpecification -> instanceShell(instance = element, parent = parent)
             is UmlStereotype -> stereotypeDefinitions += element
+            is UmlStateMachine -> stateMachineShell(machine = element, parent = parent, depth = depth)
             // Found by GeneralizationSets.setsOf, also inside packages.
             is UmlGeneralizationSet -> Unit
             // Mapped later, from the diagram level.
@@ -203,6 +220,26 @@ internal class OmgModelBuilder(
         stereotypes(label = label, names = pkg.stereotypes, applied = pkg.appliedStereotypes, node = node, metaclass = "Package")
         parent.add(node)
         pkg.members.forEach { walk(element = it, parent = node, depth = depth) }
+    }
+
+    private fun stateMachineShell(
+        machine: UmlStateMachine,
+        parent: XNode,
+        depth: Int,
+    ) {
+        val node = XNode(tag = "packagedElement", xmiType = "uml:StateMachine", rawId = machine.id)
+        val label = label(kind = "state machine", name = machine.name)
+        register(id = machine.id, node = node)
+        named(node = node, element = machine, label = label)
+        stereotypes(
+            label = label,
+            names = machine.stereotypes,
+            applied = machine.appliedStereotypes,
+            node = node,
+            metaclass = "StateMachine",
+        )
+        parent.add(node)
+        stateMachines += Triple(machine, node, depth + 1)
     }
 
     private fun shell(

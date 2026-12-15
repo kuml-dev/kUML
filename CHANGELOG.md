@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### UML conformance wave 73: OMG XMI export covers state machines (UML-0086)
+
+- New: `--xmi-dialect omg` writes state machines as `uml:StateMachine` (also inside packages) with `uml:Region`, `uml:State` (entry, exit and do activity as `uml:OpaqueBehavior`, state invariant, composite states through `substates` and orthogonal states through `regions`), `uml:FinalState` and `uml:Pseudostate` (all seven kinds), and `uml:Transition` in the innermost region that holds source and target, with `trigger`, `guard` and `effect`. Stereotype applications on machines, states and transitions are written.
+- New: a trigger text becomes a `uml:SignalEvent` on a synthetic `uml:Signal` of the same name (one per name, in the model root); a timer becomes a `uml:TimeEvent` with a `uml:TimeExpression`.
+- Changed: the summary warning now reads "static structure, instances and state machines". A diagram that holds only a state machine is no longer rejected. State nesting deeper than 256 levels is rejected like package nesting.
+- Still named in a warning: activities, interactions, parts and collaboration components; a transition whose source or target is not in the machine is left out; stereotype names on final states and pseudostates (they carry no applications). The kUML model has no entry or exit points, terminate pseudostates, submachine states, connection point references or internal and local transitions, so none are written.
+- Upgrade note: no migration. The Eclipse dialect and the OMG output without state machines are unchanged (golden test).
+- Limits: export only; not validated against an XSD; interoperability with Papyrus, Enterprise Architect, Cameo and StarUML was not tested. Trigger signals are assumptions (not typed against the model's operations and signals); a machine has no context class; the timer unit texts are the writer's choice.
+
 ### UML conformance wave 72: OMG XMI export covers profiles and stereotypes (UML-0086)
 
 - New: `--xmi-dialect omg` writes the `UmlStereotype` elements of a diagram as a `uml:Profile` with `uml:Stereotype` (base properties typed by `href` to `UML.xmi#<Metaclass>`, tag definitions as attributes), `uml:Extension`/`uml:ExtensionEnd` and `metaclassReference`, plus a `profileApplication` on the model. Stereotype applications are written as top-level siblings of `uml:Model` (`<prefix>:<Stereotype base_Class="…" tag="…"/>`, no `xmi:type`) with `xmlns:<prefix>` in the head, on packages, classifiers, properties, operations, parameters, associations, generalizations, interface realizations, dependencies and instance specifications.

@@ -5,8 +5,8 @@ import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlConstraint
 import dev.kuml.uml.UmlDependency
+import dev.kuml.uml.UmlInteraction
 import dev.kuml.uml.UmlPackage
-import dev.kuml.uml.UmlStateMachine
 import dev.kuml.uml.UmlTemplateParameter
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -21,11 +21,11 @@ class OmgXmiUnsupportedTest :
             val result =
                 export(
                     UmlClass(id = "A", name = "A"),
-                    UmlStateMachine(id = "s", name = "s"),
+                    UmlInteraction(id = "s", name = "s"),
                     UmlActivity(id = "a", name = "a"),
                 )
             result.warnings shouldContain
-                "OMG XMI export (static structure and instances) left out 2 element(s): 1 x UmlStateMachine, 1 x UmlActivity"
+                "OMG XMI export (static structure, instances and state machines) left out 2 element(s): 1 x UmlInteraction, 1 x UmlActivity"
         }
 
         test("only stereotypes of a class are named; constraints and templates are written") {
@@ -49,10 +49,10 @@ class OmgXmiUnsupportedTest :
         test("nothing exportable is rejected") {
             val error =
                 shouldThrow<OmgXmiUnsupportedModelException> {
-                    export(UmlStateMachine(id = "s", name = "s"))
+                    export(UmlActivity(id = "s", name = "s"))
                 }
-            error.unsupported shouldBe mapOf("UmlStateMachine" to 1)
-            error.message!! shouldContain "1 x UmlStateMachine"
+            error.unsupported shouldBe mapOf("UmlActivity" to 1)
+            error.message!! shouldContain "1 x UmlActivity"
         }
 
         test("an empty diagram gives an empty model") {

@@ -128,7 +128,7 @@ The profile export (`profile-uml`) is not affected by `--xmi-ids` or `--xmi-dial
 
 ==== OMG dialect (`--xmi-dialect omg`, UML-0086)
 
-`kuml export --format xmi --xmi-dialect omg` writes the static structure and the instances of a UML model in UTF-8 with the namespaces
+`kuml export --format xmi --xmi-dialect omg` writes the static structure, the instances and the state machines of a UML model in UTF-8 with the namespaces
 `http://www.omg.org/spec/XMI/20131001` (`xmi`) and `http://www.omg.org/spec/UML/20161101` (`uml`). It uses its own
 writer (module `kuml-io-xmi`), not Eclipse EMF. Export only: there is no import of this form, no diagram interchange,
 and the output is not validated against an XSD.
@@ -163,13 +163,17 @@ and the output is not validated against an XSD.
 | instance with slots and values | `uml:InstanceSpecification` with `classifier` (a classifier the diagram does not declare is rebuilt as a `uml:Class` from the instances, see the limits), `slot` (`uml:Slot` with `definingFeature` and `value`: `uml:LiteralString`, `uml:LiteralInteger`, `uml:LiteralBoolean`, `uml:LiteralNull` or `uml:InstanceValue`) and `specification`; the literal type follows the type of the attribute, as in the Eclipse dialect
 | link | `uml:InstanceSpecification` with the association (declared, or rebuilt from the two linked classes) as `classifier` and one `uml:Slot` per end (UML 2.5.1 has no link element); the `definingFeature` is the member end, the value an `uml:InstanceValue`
 | profile, stereotype, extension | a `UmlStereotype` of the diagram becomes `uml:Profile` > `uml:Stereotype` with `base_<Metaclass>` properties (typed by `href` to `UML.xmi#<Metaclass>`), the tag definitions as `ownedAttribute`, a `uml:Extension` (`A_<Metaclass>_<Stereotype>`, `uml:ExtensionEnd` `extension_<Stereotype>`, composite) and a `metaclassReference` per metaclass; the model gets one `profileApplication` per profile
-| stereotype application | a top-level sibling of `uml:Model` (part 2 of the document) named `<prefix>:<Stereotype>`, without `xmi:type`, with `base_<Metaclass>="<xmi:id>"` and the tag values as attributes (a list as repeated child elements); `xmlns:<prefix>` is declared in the head. Supported on packages, classes, interfaces, data types, enumerations, association classes, properties, operations, parameters, associations, generalizations, interface realizations, dependencies and instance specifications
+| stereotype application | a top-level sibling of `uml:Model` (part 2 of the document) named `<prefix>:<Stereotype>`, without `xmi:type`, with `base_<Metaclass>="<xmi:id>"` and the tag values as attributes (a list as repeated child elements); `xmlns:<prefix>` is declared in the head. Supported on packages, state machines, states, transitions, classes, interfaces, data types, enumerations, association classes, properties, operations, parameters, associations, generalizations, interface realizations, dependencies and instance specifications
+| state machine | `packagedElement uml:StateMachine` (also inside packages) with one `region` (`uml:Region`); a machine has no context, it is never a `classifierBehavior` of a class
+| state, final state, pseudostate | `subvertex` `uml:State`, `uml:FinalState`, `uml:Pseudostate` with `kind` (`initial`, `choice`, `fork`, `join`, `junction`, `shallowHistory`, `deepHistory`); the `substates` of a state are its first `region`, every kUML region another `region` (two or more make the state orthogonal); `entry`, `exit` and `doActivity` are `uml:OpaqueBehavior` with a `body`, an invariant is a `stateInvariant` (`uml:Constraint`)
+| transition | `transition` (`uml:Transition`, `source`, `target`) in the innermost region that holds source and target; a `guard` (`uml:Constraint`, `uml:OpaqueExpression` `specification`; a prose guard has `language="natural language"`), an `effect` (`uml:OpaqueBehavior`) and a `trigger` (`uml:Trigger`, named by the trigger text)
+| trigger text, timer | a trigger text becomes a `uml:SignalEvent` on a synthetic `uml:Signal` of the same name (without the argument list), one per name, both in the model root; it is not typed against the operations or signals of the model. A timer becomes a `uml:TimeEvent` (`isRelative="true"` for `after`) with a `uml:TimeExpression` whose `uml:OpaqueExpression` reads `<n> ms` or the epoch milliseconds (the unit texts are the writer's choice)
 | comment and its anchors | `ownedComment` of the model with `body` and `annotatedElement`; constraints, generalization sets, association classes and template bindings can be anchors
 |===
 
 Everything else is named in a warning and left out: stereotypes on enumeration literals, constraints and generalization sets, redefinitions (classifiers, properties, operations),
 parts and collaboration uses, constraints that stand alone in a diagram, constraints of kind `Definition`,
-deployment instances (`deploymentKind`, `deployedInstances`), behaviour (activities, state machines, interactions), use cases, components, nodes and so on, as well as
+deployment instances (`deploymentKind`, `deployedInstances`), behaviour (activities, interactions), entry and exit points, terminate pseudostates, submachine states, connection point references, internal and local transitions (the kUML model has none of them), stereotypes on final states and pseudostates, use cases, components, nodes and so on, as well as
 kUML metadata and note kind or placement. Further limits: the parameter type of a template parameter and a default
 that names no exported classifier are not written; the position of a generalization set in a package is lost; an
 actual of a template binding must be an exported classifier or a primitive type name, not a type expression; a
