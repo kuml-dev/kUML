@@ -338,13 +338,22 @@ Read an external format back into a `*.kuml.kts` script.
 
 [source,bash]
 ----
-kuml import --format structurizr|xmi|arxml [--output <path>] <input>
+kuml import --format structurizr|xmi|arxml [--xmi-dialect eclipse|omg] [--output <path>] <input>
 ----
 
 Options:
 
 * `--format <name>` — `structurizr` (workspace `.dsl`), `xmi` (`.xmi`) or `arxml` (`.arxml`)
+* `--xmi-dialect eclipse|omg` — only with `--format xmi` (with another format it is a usage error, exit code `2`). `eclipse` is
+  the Eclipse UML2 serialisation; `omg` reads OMG XMI 2.5.1 with the UML 2.5.1 namespaces: packages, classifiers, attributes,
+  operations, associations, generalizations, realizations, dependencies, comments, constraints, profiles and stereotype
+  applications (see xref:reference:emf.adoc#omg-import[Reading OMG XMI]). Without the option the dialect is detected from the
+  root namespace. The OMG reader needs no `kuml-io-emf`.
 * `--output <path>` — output `*.kuml.kts` file (default: the input name with a `.kuml.kts` extension)
+
+A malformed, hostile or non-UML-2.5.1 OMG XMI file ends with exit code `4` and a message on stderr. What the import leaves
+out is listed as `warning:` lines on stderr. The script is lossy: the script printer writes no packages and no stereotype
+definitions yet, and the number of such `// TODO` lines is reported on stderr.
 
 == `kuml profile`
 

@@ -130,8 +130,8 @@ The profile export (`profile-uml`) is not affected by `--xmi-ids` or `--xmi-dial
 
 `kuml export --format xmi --xmi-dialect omg` writes the static structure, the instances, the state machines, the activities, the interactions, the components, the composite structures and the deployments of a UML model in UTF-8 with the namespaces
 `http://www.omg.org/spec/XMI/20131001` (`xmi`) and `http://www.omg.org/spec/UML/20161101` (`uml`). It uses its own
-writer (module `kuml-io-xmi`), not Eclipse EMF. Export only: there is no import of this form, no diagram interchange,
-and the output is not validated against an XSD.
+writer (module `kuml-io-xmi`), not Eclipse EMF. There is no diagram interchange, and the output is not validated against
+an XSD. The same module reads the static structure back (see <<omg-import>>).
 *Interop with Papyrus, Enterprise Architect, Cameo/MagicDraw, StarUML was not tested.*
 
 * The root is `xmi:XMI` with one `uml:Model`. Every element has `xmi:type` and `xmi:id`.
@@ -259,11 +259,72 @@ Eclipse UML2 cannot tell an unspecified visibility from public, so the export ad
 an element whose visibility is unspecified; the import reads it back. The model name is the file name in the CLI, so the
 diagram name is kept in a `kuml:diagramName=<name>` comment on the model (not written when it is blank or equals the model name).
 
+[[omg-import]]
+==== Reading OMG XMI (`--xmi-dialect omg`, UML-0086)
+
+`kuml import --format xmi --xmi-dialect omg model.xmi` reads OMG XMI 2.5.1 with the UML 2.5.1 namespaces into a kUML model
+and writes it as a `*.kuml.kts` script. Without `--xmi-dialect`, the dialect is detected from the root: a document that
+declares `http://www.omg.org/spec/UML/20161101` and no Eclipse UML2 namespace is read as OMG XMI, anything else goes to the
+Eclipse importer as before. The reader is the same module as the writer (`kuml-io-xmi`), without EMF.
+
+*Scope.* Packages, classifiers (class, interface, data type, enumeration with literals), attributes, operations and
+parameters, associations (with class-owned ends, multiplicities and aggregation), generalizations, interface realizations,
+dependencies (`uml:Usage` and `uml:Abstraction` come in as plain dependencies, `uml:Realization` as a realization),
+comments and their anchors, constraints (invariants, preconditions, postconditions, body conditions), profiles (their
+stereotypes with metaclasses and tag definitions) and stereotype applications. Everything else is named in a warning and
+not imported: instance specifications, slots and links, templates, generalization sets, association classes, qualifiers,
+redefinitions and subsets, raised exceptions, state machines, activities, interactions, components, ports, connectors,
+collaborations, nodes, artifacts and deployments, and diagram interchange. They are scheduled for later waves.
+
+*Ids.* The kUML id of an element is its `xmi:id`. The writer maps ids to names (NCNames) in a way that does not change a
+name again, so *export, import, export* keeps the ids and, for the imported scope, gives the same XML. An element without
+`xmi:id` gets a generated id (`<owner>::<name>`), made unique, and one warning counts them.
+
+*Tolerance.* Any namespace prefix for `xmi:type` works (it is resolved with the namespace of the element), references may be
+child elements with `xmi:idref`, space-separated attribute values or `href="#id"`; a reference to `PrimitiveTypes.xmi#String`
+is the primitive type `String`, to `UML.xmi#Class` a metaclass name. Elements and attributes of other namespaces (for
+example `xmi:Extension` or diagram interchange) and unknown attributes are counted in one warning line and ignored. A
+dependency or realization that stood inside a package is placed on the diagram level (the OMG writer reads them only there).
+UML 2.5 (`20131001`) and 2.4.1 (`20110701`) namespaces are refused; other XMI namespace versions are read with a warning.
+
+*Mapping rules that are easy to get wrong.*
+
+* A missing `visibility` is "unspecified" (the writer writes nothing for it); on a parameter it is "public" (the writer
+  omits `public` there). A multiplicity bound that is missing counts as 1; a literal without `value` is 0; `*` and `-1`
+  are unlimited. Whether a multiplicity was written explicitly is not recoverable and only affects drawing.
+* An unnamed `ownedParameter` with `direction="return"` becomes the operation's return type; a named one stays a parameter
+  and also sets the return type. A reference to the local primitive types the writer adds (`Int`, `Long`, `UUID` …) is a
+  type name, they are not imported as elements; any other `uml:PrimitiveType` becomes a data type, with a warning.
+* An association end that a class owns (`ownedAttribute` with `association`) is an association end, not an attribute. If
+  only the first end carries an aggregation (as other tools may write it), the two ends are swapped so that the
+  aggregation stays on the end typed by the part, with a warning.
+* `uml:Profile` has no kUML counterpart: its stereotypes become stereotype definitions; `uml:Extension`,
+  `profileApplication` and metaclass imports are rebuilt by the writer and skipped. A stereotype that the writer had
+  reconstructed from its applications is not imported as a definition. An application is resolved through the profile
+  `URI`, the writer's `profile.<prefix>` id or a unique stereotype name; tag values are typed from the tag definition
+  (`Integer`, `Real`, `Boolean`, else string). The marker comments the writer adds to reconstructed classes are skipped.
+
+*Hostile input.* The document is parsed with the JDK StAX parser, hardened: a DOCTYPE, an entity reference or an XInclude
+is never processed (the first is refused), no file, URL or network access ever happens, an `href` to another document is
+only text and is reported as "not followed". Sizes are capped (`OmgXmiReadLimits`): 64 MiB of input, depth 512, one
+million elements, 256 attributes per element, 1 MiB of text per value, 1024 characters per id, 100 detail warnings. The
+walk is iterative, so a deep document cannot overflow the stack. A malformed or hostile file ends the import with
+`OMG XMI import error: …` and exit code `4`; the message names the cause and a line number, never the text of the file.
+
+*The script is lossy.* The script printer (`UmlModelDslPrinter`) does not write packages (a `// TODO` line stands in their
+place) or stereotype definitions yet; `kuml import` counts these lines and reports them on stderr. The model that the
+importer returns in memory is complete, so the round trip tests run on the model.
+
+*Interop with Papyrus, Enterprise Architect, Cameo/MagicDraw and StarUML was not tested.* The reader is checked against the
+writer's own output and a hand-written document that mimics other prefixes and styles. The native-image build is
+experimental and the reader was not verified there.
+
 === Limits
 
 * Not imported or exported: the `sharedTarget` and label of a generalization set (a layout
   matter, not part of the metamodel), the operation or property type of a template parameter. OMG XMI is written only for
-  the static structure (`--xmi-dialect omg`) and is not imported.
+  the full scope of the OMG dialect, whereas the OMG import reads only the static structure, the profiles and the
+  stereotype applications (see <<omg-import>>).
 * A connector is exported only between parts of one class; ports, and connectors between ports, are left out (with a
   warning).
 * An instance diagram imports its classes only through the instances; a classifier that has operations, generalizations

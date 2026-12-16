@@ -799,9 +799,9 @@ public object UmlModelDslPrinter {
         sb: StringBuilder,
         elements: List<KumlElement>,
     ) {
-        val links = elements.filterIsInstance<UmlCommentLink>()
+        val linksByComment = elements.filterIsInstance<UmlCommentLink>().groupBy({ it.commentId }, { it.annotatedElementId })
         elements.filterIsInstance<UmlComment>().forEach { c ->
-            val anchors = links.filter { it.commentId == c.id }.map { it.annotatedElementId }
+            val anchors = linksByComment[c.id].orEmpty()
             val args = mutableListOf("text = ${quote(c.body)}")
             if (anchors.isNotEmpty()) {
                 args += "anchors = arrayOf(${anchors.joinToString(", ") { quote(it) }})"

@@ -22,7 +22,7 @@ public class OmgXmiExporter(
      *   or if packages are nested deeper than 256 levels.
      */
     public fun export(model: KumlModel): OmgXmiResult {
-        val warnings = Warnings(maxWarnings)
+        val warnings = Warnings(max = maxWarnings)
         val document = OmgModelBuilder(warnings).build(model)
         XmiIdAssigner.assign(listOf(document.model) + document.applications)
         val result = OmgXmiResult(xml = XmlEmitter.emit(document), warnings = warnings.result())

@@ -77,3 +77,130 @@ internal fun assertWellFormed(doc: Document) {
         .filter { it.idref().isEmpty() && !it.hasAttribute("href") && it.tagName != "body" && it.tagName != "language" }
         .forEach { check(it.xmiType().isNotEmpty() && it.xmiId().isNotEmpty()) { "element ${it.tagName} lacks xmi:type or xmi:id" } }
 }
+
+/** A concrete application for tests: the metamodel only has the interface. */
+internal class RtApplied(
+    override val stereotypeName: String,
+    override val profileNamespace: String = "kuml.sql",
+    override val tags: Map<String, dev.kuml.uml.TagValue> = emptyMap(),
+) : dev.kuml.uml.AppliedStereotype
+
+/** Export, import the export, export again. */
+internal class RoundTrip(
+    val first: OmgXmiResult,
+    val imported: dev.kuml.io.xmi.reader.OmgXmiImportResult,
+    val second: OmgXmiResult,
+)
+
+internal fun roundTrip(model: KumlModel): RoundTrip {
+    val first = OmgXmiExporter().export(model)
+    val imported =
+        dev.kuml.io.xmi.reader
+            .OmgXmiImporter()
+            .import(ByteArrayInputStream(first.xml.toByteArray(Charsets.UTF_8)))
+    val second = OmgXmiExporter().export(imported.model)
+    return RoundTrip(first = first, imported = imported, second = second)
+}
+
+/** The element types the OMG import reads, plus the helper types the writer uses for them. */
+internal val IMPORT_COVERED_TYPES =
+    setOf(
+        "uml:Model",
+        "uml:Package",
+        "uml:Class",
+        "uml:Interface",
+        "uml:DataType",
+        "uml:Enumeration",
+        "uml:EnumerationLiteral",
+        "uml:PrimitiveType",
+        "uml:Property",
+        "uml:Operation",
+        "uml:Parameter",
+        "uml:Association",
+        "uml:Generalization",
+        "uml:InterfaceRealization",
+        "uml:Dependency",
+        "uml:Comment",
+        "uml:Constraint",
+        "uml:LiteralInteger",
+        "uml:LiteralUnlimitedNatural",
+        "uml:OpaqueExpression",
+        "uml:Profile",
+        "uml:Stereotype",
+        "uml:Extension",
+        "uml:ExtensionEnd",
+        "uml:ProfileApplication",
+        "uml:ElementImport",
+    )
+
+/**
+ * The content of an export as comparable facts, without ids: element path (tag, type and name chain), attributes,
+ * references as paths, stereotype applications. Only elements whose whole ancestor chain is of a covered type count, and
+ * references only count if their target is covered too; comments the writer adds for reconstructed classes are skipped.
+ */
+internal fun canonicalFacts(
+    xml: String,
+    covered: Set<String> = IMPORT_COVERED_TYPES,
+): Set<String> {
+    val doc = parse(xml)
+    val byId = doc.allElements().filter { it.xmiId().isNotEmpty() }.associateBy { it.xmiId() }
+
+    fun chainCovered(e: Element): Boolean {
+        var current: Element? = e
+        while (current != null && current !== doc.documentElement) {
+            val type = current.xmiType()
+            // Stereotype applications have no type; they are checked through their base.
+            if (type.isNotEmpty() && type !in covered) return false
+            current = current.parentNode as? Element
+        }
+        return true
+    }
+
+    fun path(e: Element): String {
+        val parts = ArrayList<String>()
+        var current: Element? = e
+        while (current != null && current !== doc.documentElement) {
+            parts += "${current.tagName}:${current.xmiType()}:${current.getAttribute("name")}"
+            current = current.parentNode as? Element
+        }
+        return parts.reversed().joinToString("/")
+    }
+
+    fun isMarker(e: Element) =
+        e.xmiType() == "uml:Comment" &&
+            e.childElements("body").any {
+                it.textContent == OmgXmi.RECONSTRUCTED_NOTE ||
+                    it.textContent == OmgXmi.RECONSTRUCTED_STEREOTYPE_NOTE
+            }
+
+    val facts = LinkedHashSet<String>()
+    for (e in doc.allElements()) {
+        if (e === doc.documentElement || e.idref().isNotEmpty() || e.xmiId().isEmpty()) continue
+        if (!chainCovered(e) || isMarker(e)) continue
+        val isApplication = e.xmiType().isEmpty()
+        val attributes = (0 until e.attributes.length).map { e.attributes.item(it) }
+        if (isApplication) {
+            val base = attributes.single { it.nodeName.startsWith("base_") }
+            val target = byId[base.nodeValue] ?: continue
+            if (!chainCovered(target)) continue
+        }
+        val attributeText =
+            attributes
+                .filter { !it.nodeName.startsWith("xmi:") && !it.nodeName.startsWith("xmlns") }
+                .joinToString(
+                    ",",
+                ) { "${it.nodeName}=${if (it.nodeName.startsWith("base_")) path(byId.getValue(it.nodeValue)) else it.nodeValue}" }
+        facts += "${path(e)}|$attributeText"
+        for (child in e.childElements()) {
+            if (child.idref().isNotEmpty()) {
+                val target = byId.getValue(child.idref())
+                if (chainCovered(target) && !isMarker(target)) facts += "${path(e)}->${child.tagName}->${path(target)}"
+            } else if (child.hasAttribute("href")) {
+                facts += "${path(e)}->${child.tagName}->${child.getAttribute("href")}"
+            } else if (child.xmiId().isEmpty() && child.xmiType().isEmpty()) {
+                facts += "${path(e)}/${child.tagName}=${child.textContent}"
+            }
+        }
+    }
+    return facts
+}

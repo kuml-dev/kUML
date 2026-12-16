@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Hand-written test document: the way another tool COULD write UML 2.5.1 XMI (other prefixes, attribute-form references,
+  a different element order, tool-specific extensions). It is not output of any real tool.
+-->
+<x:XMI xmlns:x="http://www.omg.org/spec/XMI/20131001" xmlns:u="http://www.omg.org/spec/UML/20161101"
+       xmlns:di="http://example.org/diagram-interchange" xmlns:sql="http://example.org/profiles/sql">
+  <x:Documentation exporter="SomeTool" exporterVersion="1.0"/>
+  <u:Model x:type="u:Model" x:id="M" name="shop">
+    <x:Extension extender="SomeTool"><info>tool specific content</info></x:Extension>
+    <di:Diagram name="main"><di:Shape ref="A"/></di:Diagram>
+    <!-- the association comes before the classes it connects -->
+    <packagedElement x:type="u:Association" x:id="AS" memberEnd="AS.e0 AS.e1">
+      <ownedEnd x:type="u:Property" x:id="AS.e0" name="buyer" type="A"/>
+      <ownedEnd x:type="u:Property" x:id="AS.e1" name="orders" type="B" aggregation="composite">
+        <lowerValue x:type="u:LiteralInteger" x:id="AS.e1.l"/>
+        <upperValue x:type="u:LiteralUnlimitedNatural" x:id="AS.e1.u" value="-1"/>
+      </ownedEnd>
+      <navigableOwnedEnd x:idref="AS.e1"/>
+    </packagedElement>
+    <packagedElement x:type="u:Class" x:id="B" name="Order" isActive="false" di:color="red">
+      <generalization x:type="u:Generalization" x:id="B.g"><general href="#A"/></generalization>
+      <ownedAttribute x:type="u:Property" x:id="B.total" name="total" visibility="public">
+        <type href="http://www.omg.org/spec/UML/20161101/PrimitiveTypes.xmi#Real"/>
+      </ownedAttribute>
+      <ownedAttribute x:type="u:Property" x:id="B.items" name="items" association="AS2">
+        <type href="#A"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement x:type="u:Class" x:id="A" name="Customer" visibility="public">
+      <ownedAttribute x:type="u:Property" x:id="A.name" name="name">
+        <type x:type="u:PrimitiveType" href="http://www.omg.org/spec/UML/20161101/PrimitiveTypes.xmi#String"/>
+        <lowerValue x:type="u:LiteralInteger" x:id="A.name.l"/>
+        <upperValue x:type="u:LiteralUnlimitedNatural" x:id="A.name.u" value="*"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement x:type="u:Package" x:id="P" name="extras">
+      <packagedElement x:type="u:Dependency" x:id="D" name="uses" client="B" supplier="A"/>
+      <packagedElement x:type="u:Usage" x:id="U" client="A" supplier="B"/>
+    </packagedElement>
+    <packagedElement x:type="u:Profile" x:id="PR" name="sql" URI="http://example.org/profiles/sql">
+      <packagedElement x:type="u:Stereotype" x:id="PR.table" name="table">
+        <ownedAttribute x:type="u:Property" x:id="PR.table.base" name="base_Class">
+          <type href="http://www.omg.org/spec/UML/20161101/UML.xmi#Class"/>
+        </ownedAttribute>
+        <ownedAttribute x:type="u:Property" x:id="PR.table.rows" name="rows">
+          <type href="http://www.omg.org/spec/UML/20161101/PrimitiveTypes.xmi#Integer"/>
+        </ownedAttribute>
+      </packagedElement>
+    </packagedElement>
+    <packagedElement x:type="u:StateMachine" x:id="SM" name="life"/>
+  </u:Model>
+  <sql:table x:id="app1" base_Class="B" rows="42"/>
+</x:XMI>
