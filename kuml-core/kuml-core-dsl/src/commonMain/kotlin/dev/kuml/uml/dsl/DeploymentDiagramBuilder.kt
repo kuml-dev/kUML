@@ -247,7 +247,7 @@ public class DeploymentDiagramBuilder(
         )
 }
 
-/** Scope inside a `node(…) { }` block — nested nodes + artifacts. */
+/** Scope inside a `node(…)`, `device(…)` or `executionEnvironment(…)` block — nested nodes + artifacts. */
 @KumlDsl
 public class NodeScope internal constructor(
     internal val takenIds: MutableSet<String>,
@@ -270,6 +270,24 @@ public class NodeScope internal constructor(
     public fun node(
         name: String,
         block: NodeScope.() -> Unit = {},
+    ): UmlNode = buildChild(name = name, kind = "node", block = block)
+
+    /** A nested execution environment, for example a JVM on a device. */
+    public fun executionEnvironment(
+        name: String,
+        block: NodeScope.() -> Unit = {},
+    ): UmlNode = buildChild(name = name, kind = "executionEnvironment", block = block)
+
+    /** A nested device, for example a disk array inside a server rack node. */
+    public fun device(
+        name: String,
+        block: NodeScope.() -> Unit = {},
+    ): UmlNode = buildChild(name = name, kind = "device", block = block)
+
+    private fun buildChild(
+        name: String,
+        kind: String,
+        block: NodeScope.() -> Unit,
     ): UmlNode {
         val id = UmlIds.disambiguate(candidate = UmlIds.child(parentId = parentId, name = name), taken = takenIds)
         val nested = NodeScope(takenIds = takenIds, parentId = id)
@@ -278,7 +296,7 @@ public class NodeScope internal constructor(
             UmlNode(
                 id = id,
                 name = name,
-                nodeKind = "node",
+                nodeKind = kind,
                 children = nested.children.toList(),
                 artifacts = nested.artifacts.toList(),
             )

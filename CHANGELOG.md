@@ -6,6 +6,10 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Deployment DSL: `device(...)` and `executionEnvironment(...)` can now be nested inside a node, device or execution environment, as the handbook already described; before, only `node(...)` compiled there. The script printer keeps the node kind of nested nodes instead of replacing them with a `TODO` comment.
+
 ## [0.60.0] — 2026-12-20
 
 ### Highlights

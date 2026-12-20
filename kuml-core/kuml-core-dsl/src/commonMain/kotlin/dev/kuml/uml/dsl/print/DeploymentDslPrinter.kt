@@ -21,7 +21,7 @@ import dev.kuml.uml.dsl.print.UmlModelDslPrinter.quote
  * to the same model. Order: types, elements, then relationships.
  *
  * Not printed (reported as `// TODO` lines): a second or further classifier of an instance, nested elements that are
- * not plain nodes or artifacts, a relationship end that is not an element of the diagram. Layout hints, stereotypes
+ * not nodes or artifacts, a relationship end that is not an element of the diagram. Layout hints, stereotypes
  * and metadata of nodes and instances are not printed.
  */
 internal object DeploymentDslPrinter {
@@ -163,14 +163,10 @@ internal object DeploymentDslPrinter {
             indent: String,
         ) {
             val fn =
-                if (indent.length == 4) {
-                    when (node.nodeKind) {
-                        "device" -> "device"
-                        "executionEnvironment" -> "executionEnvironment"
-                        else -> "node"
-                    }
-                } else {
-                    "node"
+                when (node.nodeKind) {
+                    "device" -> "device"
+                    "executionEnvironment" -> "executionEnvironment"
+                    else -> "node"
                 }
             if (node.artifacts.isEmpty() && node.children.isEmpty()) {
                 sb.appendLine("$indent${assign(node.id)}$fn(name = ${quote(node.name)})")
@@ -179,7 +175,7 @@ internal object DeploymentDslPrinter {
             sb.appendLine("$indent${assign(node.id)}$fn(name = ${quote(node.name)}) {")
             node.artifacts.forEach { printArtifact(artifact = it, indent = "$indent    ") }
             node.children.forEach { child ->
-                if (child is UmlNode && child.nodeKind == "node") {
+                if (child is UmlNode) {
                     printNode(node = child, indent = "$indent    ")
                 } else {
                     sb.appendLine("$indent    // TODO: nested element '${child.id}' not represented")

@@ -25,6 +25,27 @@ class DeploymentInstancePrinterRoundTripTest :
             return printed to ((result as EvaluatedScript.Success).diagram as ExtractedDiagram.Uml).diagram
         }
 
+        "nested node kinds read back to the same JSON" {
+            val original =
+                deploymentDiagram(name = "Nested") {
+                    lateinit var runtime: dev.kuml.uml.UmlNode
+                    device(name = "Server") {
+                        runtime =
+                            executionEnvironment(name = "JVM") {
+                                artifact(name = "app.jar")
+                                node(name = "Plugin host")
+                            }
+                        device(name = "Disk")
+                    }
+                    val war = artifact(name = "web.war")
+                    deploy(artifact = war, node = runtime)
+                }
+            val (printed, again) = roundTrip(original)
+            printed shouldContain "executionEnvironment(name = \"JVM\")"
+            printed shouldContain "device(name = \"Disk\")"
+            again.elements shouldBe original.elements
+        }
+
         "instances with nesting, slots, deploy and a quoted name read back to the same JSON" {
             val original =
                 deploymentDiagram(name = "Figure \"9.27\"") {

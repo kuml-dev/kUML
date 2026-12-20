@@ -37,4 +37,26 @@ class DeploymentManifestDslTest :
             diagram.elements.filterIsInstance<dev.kuml.uml.UmlNode>().map { it.nodeKind } shouldBe
                 listOf("device", "executionEnvironment", "node")
         }
+
+        test("node, device and executionEnvironment nest inside each other with their own kind") {
+            val diagram =
+                deploymentDiagram(name = "d") {
+                    device(name = "Server") {
+                        executionEnvironment(name = "JVM") {
+                            artifact(name = "app.jar")
+                        }
+                        device(name = "Disk")
+                        node(name = "VM") {
+                            executionEnvironment(name = "Docker")
+                        }
+                    }
+                }
+            val server = diagram.elements.filterIsInstance<dev.kuml.uml.UmlNode>().single()
+            val children = server.children.filterIsInstance<dev.kuml.uml.UmlNode>()
+            children.map { it.nodeKind } shouldBe listOf("executionEnvironment", "device", "node")
+            children.map { it.id } shouldBe listOf("Server::JVM", "Server::Disk", "Server::VM")
+            children[0].artifacts.map { it.id } shouldBe listOf("Server::JVM::app.jar")
+            children[2].children.filterIsInstance<dev.kuml.uml.UmlNode>().map { it.nodeKind } shouldBe
+                listOf("executionEnvironment")
+        }
     })
