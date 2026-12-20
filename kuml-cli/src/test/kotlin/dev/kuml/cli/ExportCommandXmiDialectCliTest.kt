@@ -181,6 +181,59 @@ class ExportCommandXmiDialectCliTest :
             stderr shouldNotContain "UmlComponent"
         }
 
+        test("--xmi-dialect papyrus writes the Eclipse form that the EMF reader loads") {
+            val input =
+                script(
+                    """
+                    stateDiagram(name = "S") {
+                        val start = initialState()
+                        val open = state(name = "Open")
+                        val closed = state(name = "Closed")
+                        transition(source = start, target = open)
+                        transition(source = open, target = closed) { guard = "paid" }
+                    }
+                    """.trimIndent(),
+                )
+            val out = input.parentFile.resolve("papyrus.uml")
+            val result =
+                KumlCli().test(listOf("export", "--format", "xmi", "--xmi-dialect", "papyrus", input.absolutePath, "-o", out.path))
+            result.statusCode shouldBe 0
+            val xml = out.readText()
+            xml shouldContain "xmlns:uml=\"http://www.eclipse.org/uml2/5.0.0/UML\""
+            xml shouldNotContain "20161101"
+            xml shouldContain "<ownedRule xmi:type=\"uml:Constraint\""
+            xml shouldContain "<guard xmi:idref="
+            if (!emfAvailable) return@test
+            val back = input.parentFile.resolve("back.kuml.kts")
+            KumlCli().test(listOf("import", "--format", "xmi", out.absolutePath, "-o", back.path)).statusCode shouldBe 0
+        }
+
+        test("--xmi-dialect papyrus writes the other end of covered once and derives a *.uml name") {
+            val input =
+                script(
+                    """
+                    sequenceDiagram(name = "S") {
+                        val a = lifeline(name = "a")
+                        val b = lifeline(name = "b")
+                        message(from = a, to = b, label = "ping()")
+                    }
+                    """.trimIndent(),
+                )
+            val result = KumlCli().test(listOf("export", "--format", "xmi", "--xmi-dialect", "papyrus", input.absolutePath))
+            result.statusCode shouldBe 0
+            val xml = input.parentFile.resolve("m.uml").readText()
+            xml shouldContain "<covered xmi:idref="
+            xml shouldNotContain "coveredBy"
+        }
+
+        test("the eclipse dialect writes to a *.uml file") {
+            if (!emfAvailable) return@test
+            val input = script()
+            val out = input.parentFile.resolve("m.uml")
+            KumlCli().test(listOf("export", "--format", "xmi", input.absolutePath, "-o", out.path)).statusCode shouldBe 0
+            out.readText() shouldContain "eclipse.org/uml2/5.0.0"
+        }
+
         test("help lists --xmi-dialect and the scope of the omg dialect") {
             val output = KumlCli().test(listOf("export", "--help")).output
             output shouldContain "--xmi-dialect"

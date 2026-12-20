@@ -311,7 +311,7 @@ Export a kUML model to an external format.
 
 [source,bash]
 ----
-kuml export --format structurizr|xmi|arxml|profile-uml [--xmi-ids] [--xmi-dialect eclipse|omg] [--output <path>] <script>
+kuml export --format structurizr|xmi|arxml|profile-uml [--xmi-ids] [--xmi-dialect eclipse|omg|papyrus] [--output <path>] <script>
 ----
 
 Options:
@@ -319,7 +319,7 @@ Options:
 * `--format <name>` — `structurizr` (Structurizr DSL), `xmi` (Eclipse UML2 XMI by default, OMG XMI with `--xmi-dialect omg`; see xref:reference:emf.adoc#_xmi_dialect_uml_0067[XMI dialect]),
   `arxml` (AUTOSAR ARXML) or `profile-uml` (a `KumlProfile` as an Eclipse UML2 `.profile.uml`)
 * `--xmi-ids` — only with `--format xmi`: write an `xmi:id` on every element (default: ids on classifiers, associations and a few more, paths for the rest); with another format it is a usage error (exit code `2`)
-* `--xmi-dialect eclipse|omg` — only with `--format xmi` (with another format it is a usage error, exit code `2`). `eclipse`
+* `--xmi-dialect eclipse|omg|papyrus` — `papyrus` writes the `omg` content for Eclipse UML2/Papyrus (default output `*.uml`); only with `--format xmi` (with another format it is a usage error, exit code `2`). `eclipse`
   (default) is the Eclipse UML2 serialisation; `omg` writes OMG XMI 2.5.1 with the UML 2.5.1 namespaces for the static
   structure, instances, state machines, activities, interactions, components, composite structures and deployments (see xref:reference:emf.adoc#_omg_dialect_xmi_dialect_omg_uml_0086[OMG dialect]). With `omg`,
   `--xmi-ids` is accepted and has no effect (every element has an `xmi:id`); a diagram with nothing exportable is rejected with exit code `3`.

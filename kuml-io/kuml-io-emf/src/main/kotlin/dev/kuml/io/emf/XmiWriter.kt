@@ -27,6 +27,8 @@ public class XmiWriter {
         val resourceSet = ResourceSetImpl()
         resourceSet.packageRegistry[UMLPackage.eNS_URI] = UMLPackage.eINSTANCE
         resourceSet.resourceFactoryRegistry.extensionToFactoryMap["xmi"] = XMIResourceFactoryImpl()
+        // Any other name (`*.uml` is what Papyrus expects) is written as XMI too.
+        resourceSet.resourceFactoryRegistry.extensionToFactoryMap["*"] = XMIResourceFactoryImpl()
         val resource = resourceSet.createResource(URI.createFileURI(outputFile.absolutePath))
         resource.contents.add(emfModel)
         if (xmiIds.isNotEmpty() && resource is XMLResource) assignIds(resource = resource, xmiIds = xmiIds)

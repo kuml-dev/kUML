@@ -9,8 +9,8 @@ Framework (EMF) UML2 format. It covers two independent capabilities:
 
 Both are JVM-only and loaded via reflection. They are included in all JVM distributions
 (`installDist`/`distTar`, the `kuml-runtime` zip, Docker, the installers and
-`kuml-cli-<version>-all.jar`), not in the experimental native image (exit code `24`). The Eclipse dialect targets tools that read Eclipse UML2 XMI,
-such as Papyrus, Enterprise Architect and MagicDraw.
+`kuml-cli-<version>-all.jar`), not in the experimental native image (exit code `24`). For Eclipse Papyrus use
+`--xmi-dialect papyrus` (see <<xmi-papyrus>>); the Eclipse dialect covers far less of a model.
 
 == Model XMI (`.uml`)
 
@@ -120,11 +120,29 @@ percent-encoding and decoded again on import; a duplicate id gets a `#n` suffix 
 parameters, template parameters and activity nodes have no id by default and are referenced by path.
 
 Who reads it: the kUML import reads these files (round-trip tests exist). Eclipse UML2/EMF and Papyrus are expected
-to read it, because it is the Eclipse UML2 serialisation, but this was not tested here. Enterprise Architect,
+to read it, because it is the Eclipse UML2 serialisation. Enterprise Architect,
 MagicDraw/Cameo, StarUML and Modelio were not checked. The files `ea-minimal.xmi` and `papyrus-minimal.xmi` in the
 test resources are import examples, not evidence that other tools read the export.
 
 The profile export (`profile-uml`) is not affected by `--xmi-ids` or `--xmi-dialect`.
+
+[[xmi-papyrus]]
+==== Papyrus dialect (`--xmi-dialect papyrus`)
+
+`kuml export --format xmi --xmi-dialect papyrus model.kuml.kts` writes the content of the OMG dialect (below) in the
+form Eclipse UML2 reads, into `model.uml`:
+
+* namespace `http://www.eclipse.org/uml2/5.0.0/UML` instead of the UML 2.5.1 namespace, which Eclipse UML2 does not
+  know; primitive types and metaclasses are referenced with `pathmap://` URIs;
+* the guard of a transition is owned as `ownedRule` and a metaclass import as `elementImport`;
+* `coveredBy` of a lifeline is not written, Eclipse derives it from `covered`.
+
+The example models were loaded with the Eclipse UML2 5.5 libraries of Papyrus 7.1 without load errors, unresolved
+references or validation errors. Opening them in the Papyrus editor was not tested, and no diagram layout is written.
+Stereotype applications are written, but Eclipse UML2 does not recognise them as such, because the profile has no
+Eclipse definition. An activity diagram without an `activity` frame has nothing to write, as in the OMG dialect.
+The import reads these files as the Eclipse dialect, which covers less than the export: a round trip through
+`papyrus` loses, among other things, state machines and interactions.
 
 ==== OMG dialect (`--xmi-dialect omg`, UML-0086)
 
@@ -132,7 +150,8 @@ The profile export (`profile-uml`) is not affected by `--xmi-ids` or `--xmi-dial
 `http://www.omg.org/spec/XMI/20131001` (`xmi`) and `http://www.omg.org/spec/UML/20161101` (`uml`). It uses its own
 writer (module `kuml-io-xmi`), not Eclipse EMF. There is no diagram interchange, and the output is not validated against
 an XSD. The same module reads the static structure back (see <<omg-import>>).
-*Interop with Papyrus, Enterprise Architect, Cameo/MagicDraw, StarUML was not tested.*
+*Interop with Enterprise Architect, Cameo/MagicDraw and StarUML was not tested; Eclipse UML2 does not read the UML 2.5.1
+namespace (use the Papyrus dialect).*
 
 * The root is `xmi:XMI` with one `uml:Model`. Every element has `xmi:type` and `xmi:id`.
 * References inside the document are child elements with `xmi:idref` (for example `<type xmi:idref="Engine"/>`), never

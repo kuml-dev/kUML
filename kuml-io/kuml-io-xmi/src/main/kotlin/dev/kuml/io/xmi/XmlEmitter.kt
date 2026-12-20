@@ -5,11 +5,14 @@ package dev.kuml.io.xmi
  * escaped attribute values or element text. There is never a DOCTYPE, an entity or a CDATA section.
  */
 internal object XmlEmitter {
-    fun emit(document: OmgDocument): String {
+    fun emit(
+        document: OmgDocument,
+        umlNamespace: String,
+    ): String {
         val out = StringBuilder()
         out.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
         out.append("<xmi:XMI xmlns:xmi=\"").append(OmgXmi.XMI_NS)
-        out.append("\" xmlns:uml=\"").append(OmgXmi.UML_NS)
+        out.append("\" xmlns:uml=\"").append(umlNamespace)
         // Prefixes are sanitised NCNames (see XmlNames), URIs are derived from them: no raw model text in the head.
         for ((prefix, uri) in document.namespaces) {
             out

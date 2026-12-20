@@ -15,6 +15,7 @@ import dev.kuml.core.script.DiagramExtractor
 import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.core.script.KumlScriptHost
 import dev.kuml.io.xmi.OmgXmiExporter
+import dev.kuml.io.xmi.OmgXmiTarget
 import dev.kuml.io.xmi.OmgXmiUnsupportedModelException
 import dev.kuml.profile.KumlProfile
 import dev.kuml.uml.UmlNamedElement
@@ -73,8 +74,8 @@ internal class ExportCommand : CliktCommand(name = "export") {
         help =
             "xmi only: eclipse (default, Eclipse UML2 5.0.0) or omg " +
                 "(OMG UML 2.5.1 / XMI 2.5.1, static structure, instances, state machines, activities, interactions, " +
-                "components, composite structures and deployments)",
-    ).choice("eclipse", "omg")
+                "components, composite structures and deployments) or papyrus (the omg content for Eclipse Papyrus, *.uml)",
+    ).choice("eclipse", "omg", "papyrus")
 
     private val output by option(
         "-o",
@@ -132,7 +133,7 @@ internal class ExportCommand : CliktCommand(name = "export") {
         when (format) {
             "structurizr" -> exportStructurizr(extracted = extracted, scriptFile = scriptFile, outputFile = outputFile)
             "xmi" ->
-                if (xmiDialect == "omg") {
+                if (xmiDialect == "omg" || xmiDialect == "papyrus") {
                     // --xmi-ids has no effect here: the OMG dialect writes an xmi:id on every element anyway.
                     exportOmgXmi(extracted = extracted, scriptFile = scriptFile, outputFile = outputFile)
                 } else {
@@ -261,16 +262,18 @@ internal class ExportCommand : CliktCommand(name = "export") {
         outputFile: File,
     ) {
         val model = umlKumlModelOrFail(extracted = extracted, scriptFile = scriptFile)
+        val target = if (xmiDialect == "papyrus") OmgXmiTarget.PAPYRUS else OmgXmiTarget.OMG
         val result =
             try {
-                OmgXmiExporter().export(model)
+                OmgXmiExporter(target = target).export(model)
             } catch (e: OmgXmiUnsupportedModelException) {
                 System.err.println(e.message)
                 throw ProgramResult(ExitCodes.SCRIPT_ERROR)
             }
         result.warnings.forEach { System.err.println("warning: $it") }
         writeOutput(outputFile = outputFile, content = result.xml)
-        echo("Exported XMI (OMG UML 2.5.1): ${scriptFile.name} → ${outputFile.path}")
+        val label = if (target == OmgXmiTarget.PAPYRUS) "Eclipse UML2 for Papyrus" else "OMG UML 2.5.1"
+        echo("Exported XMI ($label): ${scriptFile.name} → ${outputFile.path}")
     }
 
     private fun exportXmi(
@@ -335,7 +338,7 @@ internal class ExportCommand : CliktCommand(name = "export") {
         val ext =
             when (format) {
                 "structurizr" -> "dsl"
-                "xmi" -> "xmi"
+                "xmi" -> if (xmiDialect == "papyrus") "uml" else "xmi"
                 "arxml" -> "arxml"
                 "profile-uml" -> "profile.uml"
                 else -> "txt"

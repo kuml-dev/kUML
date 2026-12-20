@@ -6,8 +6,13 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- `kuml export --format xmi --xmi-dialect papyrus`: the content of the OMG dialect in the form Eclipse UML2 and Papyrus read (`*.uml`). Checked by loading the exports with the Eclipse UML2 libraries of Papyrus 7.1; the Papyrus editor itself was not tested.
+
 ### Fixed
 
+- XMI export: the Eclipse dialect crashed when the output file did not end in `.xmi` (for example `*.uml`).
 - Deployment DSL: `device(...)` and `executionEnvironment(...)` can now be nested inside a node, device or execution environment, as the handbook already described; before, only `node(...)` compiled there. The script printer keeps the node kind of nested nodes instead of replacing them with a `TODO` comment.
 
 ## [0.60.0] — 2026-12-20
