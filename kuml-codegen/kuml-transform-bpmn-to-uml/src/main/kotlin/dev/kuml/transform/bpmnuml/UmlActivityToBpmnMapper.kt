@@ -52,8 +52,8 @@ import dev.kuml.uml.effectiveParameterRole
  *   flow nodes only. Sub-partitions (UML-0090) become flat lanes named by their path (`Company / Sales`), with one note
  *   per process. `isDimension`, `isExternal`, `represents` and `edge` of a partition have no lane counterpart; one note
  *   per activity names the ones it uses (UML-0090).
- * - Interruptible activity regions are not exported, and no boundary event is made from one: the UML model names no
- *   trigger (there is no accept event action). Per region one note names its members (at most
+ * - Interruptible activity regions are not exported, and no boundary event is made from one (an accept event action
+ *   in or at the region is mapped like any other and does not become a boundary event). Per region one note names its members (at most
  *   [MAX_LISTED_REGION_ITEMS]) and one its interrupting edges, which stay plain sequence flows that cancel nothing, or
  *   are reported as not written. The sequence flows themselves are the same as without regions.
  *   Everything that is lost by the last three rules is listed in the process metadata `"uml.conversionNotes"`.
@@ -1012,8 +1012,8 @@ internal object UmlActivityToBpmnMapper {
                 val inRegion = members[region.id]
                 notes.add {
                     "interruptible region '$regionName' (${inRegion?.total ?: 0} node(s)) not exported; BPMN cancels only " +
-                        "one activity through a boundary event with a trigger, and the UML model names no trigger " +
-                        "(no accept event action)" + inRegion?.let { "; members: ${it.text()}" }.orEmpty()
+                        "one activity through a boundary event with a trigger, and no boundary event is derived from the region" +
+                        inRegion?.let { "; members: ${it.text()}" }.orEmpty()
                 }
                 if (region.interruptingEdgeIds.isEmpty()) continue
                 val written = Listed()

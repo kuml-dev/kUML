@@ -50,6 +50,20 @@ class OmgXmiEventActionTest :
             doc.ofType("uml:Signal").size shouldBe 1
         }
 
+        test("a signal name with a parameter list is the same signal for sending and accepting") {
+            val result =
+                export(
+                    UmlActivity(id = "A", name = "A"),
+                    event("s", UmlActivityNodeKind.SEND_SIGNAL, signal = "Foo(x)"),
+                    event("a", UmlActivityNodeKind.ACCEPT_EVENT, signal = "Foo(y)"),
+                )
+            val doc = parse(result.xml)
+            assertWellFormed(doc)
+            doc.ofType("uml:Signal").size shouldBe 1
+            doc.byName(xmiType = "uml:SendSignalAction", name = "s").child("signal").idref() shouldBe
+                doc.byName(xmiType = "uml:Signal", name = "Foo").xmiId()
+        }
+
         test("accept time event action has a time event with the expression; 'after' makes it relative") {
             val result =
                 export(

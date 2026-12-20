@@ -307,7 +307,7 @@ class UmlActivityStructuredBpmnTest :
             model.shape() shouldBe "a,b,c;a>b,b>c"
             model.notes() shouldContain
                 "interruptible region 'R' (2 node(s)) not exported; BPMN cancels only one activity through a boundary " +
-                "event with a trigger, and the UML model names no trigger (no accept event action); members: 'a', 'b'"
+                "event with a trigger, and no boundary event is derived from the region; members: 'a', 'b'"
             model.notes() shouldContain
                 "interrupting edge(s) of region 'R' written as plain sequence flows, they cancel nothing: 'b' -> 'c'"
             model.notes() shouldNotContain "not written as a sequence flow"

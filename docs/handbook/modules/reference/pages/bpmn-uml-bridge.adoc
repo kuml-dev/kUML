@@ -202,7 +202,7 @@ these comments at the end of the process in `out/pay-process.kuml.kts`:
 
 [source,kotlin]
 ----
-// UML-0092: interruptible region 'Guarded' (3 node(s)) not exported; BPMN cancels only one activity through a boundary event with a trigger, and the UML model names no trigger (no accept event action); members: 'fork', 'Charge card', 'Timeout'
+// UML-0092: interruptible region 'Guarded' (3 node(s)) not exported; BPMN cancels only one activity through a boundary event with a trigger, and no boundary event is derived from the region; members: 'fork', 'Charge card', 'Timeout'
 // UML-0092: interrupting edge(s) of region 'Guarded' written as plain sequence flows, they cancel nothing: 'Timeout' -> 'Cancel order'
 ----
 

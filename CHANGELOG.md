@@ -12,6 +12,9 @@ All notable changes to this project are documented here. Format follows
 
 ### Fixed
 
+- Deployment diagrams: the title of a node moves to the side where an edge that ends on a nested node would run through it, if there is room; node instances are not covered.
+- Activity diagrams: a guard that has to move no longer overlaps a guard that stays at its usual spot. A lane divider can still run through a long guard.
+- XMI export: a signal name with a parameter list (`Foo(x)`) now gives the same signal (`Foo`) for sending and accepting; the parameter list is not part of the signal.
 - XMI export: the Eclipse dialect crashed when the output file did not end in `.xmi` (for example `*.uml`).
 - Deployment DSL: `device(...)` and `executionEnvironment(...)` can now be nested inside a node, device or execution environment, as the handbook already described; before, only `node(...)` compiled there. The script printer keeps the node kind of nested nodes instead of replacing them with a `TODO` comment.
 

@@ -1378,10 +1378,13 @@ public class UmlToEmfConverter {
         val time = node.kind == dev.kuml.uml.UmlActivityNodeKind.ACCEPT_TIME_EVENT
         val text = (if (time) node.timeExpression else node.signalName)?.trim()?.takeIf { it.isNotEmpty() }?.take(max)
 
-        fun signal(name: String): org.eclipse.uml2.uml.Signal =
-            signalsByName.getOrPut(name) {
+        // `Foo(x)` names the signal `Foo`, for sending and accepting alike.
+        fun signal(text: String): org.eclipse.uml2.uml.Signal {
+            val name = text.substringBefore('(').trim().ifEmpty { text }
+            return signalsByName.getOrPut(name) {
                 emfModel.createPackagedElement(name, UMLPackage.Literals.SIGNAL) as org.eclipse.uml2.uml.Signal
             }
+        }
         when (emfAction) {
             is org.eclipse.uml2.uml.SendSignalAction -> {
                 if (text == null) {

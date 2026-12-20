@@ -5,6 +5,8 @@ import dev.kuml.io.svg.fmt2
 import dev.kuml.io.svg.pins.UmlPinLayout
 import dev.kuml.io.svg.xmlEscapeAttr
 import dev.kuml.layout.NodeLayout
+import dev.kuml.layout.Point
+import dev.kuml.layout.Rect
 import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
 import dev.kuml.layout.bridge.uml.UmlEventActionGeometry
 import dev.kuml.renderer.theme.core.KumlTheme
@@ -36,6 +38,8 @@ internal fun renderUmlNode(
     layout: NodeLayout,
     @Suppress("UNUSED_PARAMETER") theme: KumlTheme,
     builder: SvgBuilder,
+    /** Routes of the diagram's edges in the coordinates of [layout]; a title moves aside from them. */
+    routes: List<List<Point>> = emptyList(),
 ) {
     val x = layout.bounds.origin.x
     val y = layout.bounds.origin.y
@@ -53,20 +57,89 @@ internal fun renderUmlNode(
                 "device" -> "«device»"
                 else -> null
             }
+        val title = nodeTitlePlacement(element = element, stereotype = stereotype, bounds = layout.bounds, depth = depth, routes = routes)
         var cy = depth + 16f
         stereotype?.let {
             tag(
                 name = "text",
-                attrs = mapOf("class" to "kuml-stereotype", "x" to fmt((w - depth) / 2f), "y" to fmt(cy), "text-anchor" to "middle"),
+                attrs = mapOf("class" to "kuml-stereotype", "x" to fmt(title.x), "y" to fmt(cy), "text-anchor" to title.anchor),
             ) { text(it) }
             cy += 14f
         }
         tag(
             name = "text",
-            attrs = mapOf("class" to "kuml-title", "x" to fmt((w - depth) / 2f), "y" to fmt(cy), "text-anchor" to "middle"),
+            attrs = mapOf("class" to "kuml-title", "x" to fmt(title.x), "y" to fmt(cy), "text-anchor" to title.anchor),
         ) { text(element.name) }
     }
 }
+
+private class TitlePlacement(
+    val x: Float,
+    val anchor: String,
+)
+
+/**
+ * The title of a node is centred. A node that holds nested nodes may have an edge running through that spot (an edge
+ * that ends on a nested node enters from above); the title then moves to the left or, failing that, to the right.
+ */
+private fun nodeTitlePlacement(
+    element: UmlNode,
+    stereotype: String?,
+    bounds: Rect,
+    depth: Float,
+    routes: List<List<Point>>,
+): TitlePlacement {
+    val inner = bounds.size.width - depth
+    val centred = TitlePlacement(x = inner / 2f, anchor = "middle")
+    if (routes.isEmpty()) return centred
+    // Generous character widths: the title is bold, the stereotype smaller.
+    val width = maxOf(element.name.length * TITLE_CHAR_PX, (stereotype?.length ?: 0) * STEREOTYPE_CHAR_PX)
+    // A title as wide as the frame has no side to move to.
+    if (width > inner - 2 * TITLE_INSET) return centred
+    val top = bounds.origin.y + depth + 2f
+    val bottom = top + if (stereotype == null) 18f else 32f
+
+    fun crossed(left: Float): Boolean =
+        routes.any { route ->
+            route.zipWithNext().any { (a, b) ->
+                crossesBox(a = a, b = b, left = bounds.origin.x + left, top = top, right = bounds.origin.x + left + width, bottom = bottom)
+            }
+        }
+    if (!crossed((inner - width) / 2f)) return centred
+    return when {
+        !crossed(TITLE_INSET) -> TitlePlacement(x = TITLE_INSET, anchor = "start")
+        !crossed(inner - TITLE_INSET - width) -> TitlePlacement(x = inner - TITLE_INSET, anchor = "end")
+        else -> centred
+    }
+}
+
+/** True if the segment from [a] to [b] enters the box (clipping of the segment's parameter range). */
+private fun crossesBox(
+    a: Point,
+    b: Point,
+    left: Float,
+    top: Float,
+    right: Float,
+    bottom: Float,
+): Boolean {
+    var from = 0f
+    var to = 1f
+    for ((start, delta, range) in listOf(Triple(a.x, b.x - a.x, left to right), Triple(a.y, b.y - a.y, top to bottom))) {
+        if (delta == 0f) {
+            if (start <= range.first || start >= range.second) return false
+        } else {
+            val first = (range.first - start) / delta
+            val second = (range.second - start) / delta
+            from = maxOf(from, minOf(first, second))
+            to = minOf(to, maxOf(first, second))
+        }
+    }
+    return from < to
+}
+
+private const val TITLE_CHAR_PX = 8.5f
+private const val STEREOTYPE_CHAR_PX = 6.5f
+private const val TITLE_INSET = 10f
 
 internal fun renderUmlArtifact(
     element: UmlArtifact,

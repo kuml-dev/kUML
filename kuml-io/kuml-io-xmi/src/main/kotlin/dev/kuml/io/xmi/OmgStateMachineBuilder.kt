@@ -360,7 +360,7 @@ internal class OmgStateMachineBuilder(
         text: String,
         label: String,
     ): XNode {
-        val name = text.substringBefore('(').trim().ifEmpty { text }
+        val name = bareSignalName(text)
         return eventBySignalName.getOrPut(name) {
             val index = ++counter
             val signal = signalNode(name = name, label = label, index = index)
@@ -376,7 +376,10 @@ internal class OmgStateMachineBuilder(
     fun signal(
         name: String,
         label: String,
-    ): XNode = signalNode(name = name, label = label, index = null)
+    ): XNode = signalNode(name = bareSignalName(name), label = label, index = null)
+
+    /** `Foo(x)` names the signal `Foo`; sending and accepting it must meet the same `uml:Signal`. */
+    private fun bareSignalName(text: String): String = text.substringBefore('(').trim().ifEmpty { text }
 
     private fun signalNode(
         name: String,

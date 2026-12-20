@@ -95,6 +95,7 @@ import dev.kuml.layout.bridge.note.ObstacleKind
 import dev.kuml.layout.bridge.note.Sysml2NoteAnchorExtras
 import dev.kuml.layout.bridge.note.Sysml2NotePlacement
 import dev.kuml.layout.bridge.note.UmlNotePlacement
+import dev.kuml.layout.polylinePoints
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.renderer.theme.core.PlainTheme
 import dev.kuml.sysml2.ActDiagram
@@ -564,7 +565,17 @@ public object KumlSvgRenderer {
                                     size = dev.kuml.layout.Size(width = gw, height = gh),
                                 ),
                         )
-                    NodeRendererDispatcher.dispatch(element = deployNode, layout = nodeLayout, theme = theme, builder = nodesBuilder)
+                    val routes =
+                        effectiveLayoutResult.edges.values.map { route ->
+                            route.polylinePoints().map { dev.kuml.layout.Point(x = it.x + padding, y = it.y + padding) }
+                        }
+                    dev.kuml.io.svg.uml.renderUmlNode(
+                        element = deployNode,
+                        layout = nodeLayout,
+                        theme = theme,
+                        builder = nodesBuilder,
+                        routes = routes,
+                    )
                 } else {
                     nodesBuilder.tag(
                         name = "g",

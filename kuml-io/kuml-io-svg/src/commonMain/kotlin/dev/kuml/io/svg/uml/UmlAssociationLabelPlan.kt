@@ -175,17 +175,20 @@ public object UmlAssociationLabelPlan {
             }
         val polylines = routes.entries.sortedBy { it.key }.associate { it.key to polylineOf(it.value) }
 
+        val (blockedGuards, settledGuards) = activityGuardSpots(routes = routes, nodes = nodes, elements = elements)
+
         fun newIndex(): ObstacleIndex {
             val index = ObstacleIndex()
             for ((owner, rect) in qualifierBoxes) index.addRect(kind = ObstacleKind.ROLE, r = rect, ownerId = owner)
             for ((id, r) in nodes.entries.sortedBy { it.key }) index.addRect(kind = ObstacleKind.NODE, r = r, ownerId = id)
             for ((i, rect) in fixedObstacles.withIndex()) index.addRect(kind = ObstacleKind.ROLE, r = rect, ownerId = "fixed#$i")
+            // A guard that stays at its usual spot is in the way of the guards that have to move.
+            for ((id, rect) in settledGuards) index.addRect(kind = ObstacleKind.ROLE, r = rect, ownerId = "guard#$id")
             for ((id, pts) in polylines) index.addPolyline(kind = ObstacleKind.EDGE, pts = pts, ownerId = id)
             addOwnedDotObstacles(index = index, routes = routes, elements = elements)
             return index
         }
 
-        val blockedGuards = blockedActivityGuards(routes = routes, nodes = nodes, elements = elements)
         val activityGuards = LinkedHashMap<String, String>()
         val requests = ArrayList<LabelRequest>()
         for ((edgeId, pts) in polylines) {
@@ -339,14 +342,14 @@ public object UmlAssociationLabelPlan {
     )
 
     /**
-     * Ids of the activity edges whose guard text, drawn at its usual spot (centred on the route's label point, baseline
+     * The usual guard spots that are free, by edge id, and the ids of the edges whose guard text, drawn at its usual spot (centred on the route's label point, baseline
      * 4 px above it), would touch a node, a foreign edge (1 px tolerance) or the usual spot of another guard.
      */
-    private fun blockedActivityGuards(
+    private fun activityGuardSpots(
         routes: Map<String, EdgeRoute>,
         nodes: Map<String, Rect>,
         elements: Map<String, KumlElement>,
-    ): Set<String> {
+    ): Pair<Set<String>, Map<String, Rect>> {
         val usual = LinkedHashMap<String, Rect>()
         for ((edgeId, route) in routes.entries.sortedBy { it.key }) {
             val el = elements[edgeId] as? dev.kuml.uml.UmlActivityEdge ?: continue
@@ -387,7 +390,7 @@ public object UmlAssociationLabelPlan {
                 }
             if (hitsNode || hitsEdge || hitsLabel) blocked += edgeId
         }
-        return blocked
+        return blocked to usual.filterKeys { it !in blocked }
     }
 
     private fun onPolyline(
