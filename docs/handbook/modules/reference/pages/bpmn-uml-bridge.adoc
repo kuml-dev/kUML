@@ -154,8 +154,8 @@ process level; the BPMN XML export writes each one into its activity.
 === Interruptible regions (UML to BPMN)
 
 No boundary event is made from a region. A boundary event is attached to one activity and needs a trigger. A region is
-not a sub-process (it can have several entries and exits), and the UML model names no trigger: it has no accept event
-action. Instead there are up to two notes per region:
+not a sub-process (it can have several entries and exits), and the bridge derives no trigger from the UML model (an accept
+event action in a region is not yet mapped to a boundary event). Instead there are up to two notes per region:
 
 * the region with the number and names of its members;
 * its interrupting edges. They stay plain sequence flows. Edges that no sequence flow stands for (unknown ID, flow not

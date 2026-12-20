@@ -168,7 +168,7 @@ link:docs/handbook/modules/ROOT/pages/install.adoc[Installation].
 == What is in the box
 
 * *One DSL, five notations.* UML 2.x, SysML 2, C4, BPMN 2.0 and ERM are first-class peers, plus user journey maps and service blueprints.
-* *Real metamodel.* A pure-Kotlin sealed hierarchy, no EMF in the core; XMI interop is an optional module.
+* *Real metamodel.* A pure-Kotlin sealed hierarchy, no EMF in the core; XMI interop (Eclipse UML2 and OMG UML 2.5.1) is an optional module.
 * *OCL and typed expressions.* Constraints are evaluated directly on the model, `kuml validate --strict` type-checks guards and effects.
 * *Executable behaviour.* Simulate and run state machines, activities and BPMN processes (`kuml simulate`, `kuml run`), with snapshot/restore and OTLP trace export.
 * *Model-driven architecture.* M2M transformers and code generators for Kotlin, Java/JPA, SQL, Exposed, OpenAPI, Kubernetes and Docker; reverse engineering from Java, Kotlin and SQL.

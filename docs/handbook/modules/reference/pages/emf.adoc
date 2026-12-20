@@ -9,8 +9,8 @@ Framework (EMF) UML2 format. It covers two independent capabilities:
 
 Both are JVM-only and loaded via reflection. They are included in all JVM distributions
 (`installDist`/`distTar`, the `kuml-runtime` zip, Docker, the installers and
-`kuml-cli-<version>-all.jar`), not in the experimental native image (exit code `24`). They work with Enterprise Architect, Papyrus,
-and MagicDraw.
+`kuml-cli-<version>-all.jar`), not in the experimental native image (exit code `24`). The Eclipse dialect targets tools that read Eclipse UML2 XMI,
+such as Papyrus, Enterprise Architect and MagicDraw.
 
 == Model XMI (`.uml`)
 

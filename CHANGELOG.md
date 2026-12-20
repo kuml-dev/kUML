@@ -6,6 +6,30 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.60.0] — 2026-12-20
+
+### Highlights
+
+- **OMG XMI 2.5.1, export and import.** `kuml export --format xmi --xmi-dialect omg` writes the static structure, instances, state machines, activities, interactions, components, composite structures, deployments and profiles in the OMG UML 2.5.1 namespaces; `kuml import --format xmi --xmi-dialect omg` reads packages, classifiers and their features, associations, generalizations, realizations, dependencies, comments, constraints and profiles back. The importer treats its input as hostile. Interoperability with Papyrus, Enterprise Architect, Cameo and StarUML has not been tested.
+- **Deployment metamodel.** Manifestation, checked node kinds (node, device, execution environment) and new validation codes (`KUML-UML-E062` to `E064`, `W031`).
+- **Activity diagrams.** Send-signal, accept-event and accept-time-event actions; expansion regions; interruptible regions that interrupt in the token flow; sub-partitions and partition properties; interrupting edges and edge weights take effect in the token flow; swimlanes for every flow direction and for several frames side by side.
+- **BPMN bridge.** BPMN lanes become activity partitions and partitions become lanes, and structured nodes become sub-processes.
+- **Drawing.** Decision exits without hooks, long guard labels clear of neighbouring edges, activity frames that enclose region and structure frames, parameter direction in operation signatures.
+- **Desktop.** macOS menus with one or two entries did not open; fixed.
+
+### Known limits
+
+- XMI import does not yet read instances, templates, generalization sets, association classes, qualifiers, redefinitions or subsets, raised exceptions, state machines, activities, interactions, components, composite structures, collaborations or deployments, and the script printer writes neither packages nor stereotype definitions. Use case diagrams are not exported as OMG XMI. No XSD validation, no diagram interchange, no tool interoperability test.
+- The BPMN XML export does not write lanes, and BPMN to UML does not rebuild sub-processes or boundary events. The simulator does not wait for signal or time events and does not iterate expansion regions.
+- Further UML actions (accept call, reply, call operation, object and variable actions), data store nodes, exception handlers, the structured node kinds conditional, loop and sequence, and `DeploymentSpecification` are not modelled yet.
+- Frames of nested activities have no swimlanes; a lane divider can cross a wrapped guard label.
+
+### Upgrade note
+
+- No migration needed; model JSON is only extended (older versions cannot read model JSON that uses the new fields, node kinds or elements, or traces with `RegionInterrupted`). Drawings can change for diagrams with partitions, regions or structured nodes, for decision exits and for `out`/`inout` parameters, and simulation results can differ for activities with weighted or interrupting edges. `kuml import --format xmi` without `--xmi-dialect` now reads files that declare the OMG UML namespace as OMG XMI. A `«deploy»` dependency in the wrong direction between a node and an artifact now reports `KUML-UML-E063`.
+
+### Details
+
 ### UML conformance wave 81: OMG XMI import (UML 2.5.1) with round-trip check
 
 - New: `kuml import --format xmi --xmi-dialect omg` reads OMG XMI 2.5.1 with the UML 2.5.1 namespaces, the form `--xmi-dialect omg` writes, back into a kUML model and a `*.kuml.kts` script. Covered: packages, classes, interfaces, data types, enumerations, attributes, operations and parameters (directions, return type, flags), associations (class-owned ends, multiplicities, aggregation), generalizations, interface realizations, dependencies (`uml:Usage` and `uml:Abstraction` as plain dependencies, `uml:Realization` as a realization), comments with their anchors, constraints (invariants, preconditions, postconditions, body conditions), profiles (stereotype definitions with metaclasses and tags) and stereotype applications with typed tag values. The reader is the new package `dev.kuml.io.xmi.reader` of `kuml-io-xmi` (`OmgXmiImporter`, `OmgXmiReadLimits`, `OmgXmiDialect`), without EMF.
