@@ -44,34 +44,19 @@ class ReferenceTest {
                 explicit = text(content = "a", id = "known")
                 provisional = text(content = "b")
             }
-        explicit.id shouldBe "known"
-        explicit.id shouldBe children[0].id
-        provisional.id shouldBe children[1].id
+        // Handles carry the build key; the final ids are resolved by ui(...).
+        explicit.id.startsWith("~") shouldBe true
         provisional.id.startsWith("~") shouldBe true
+        children[0].id shouldBe "known"
+        children[1].id.startsWith("~") shouldBe false
     }
 
     @Test
-    fun idReferencesCarryTheIdAndAreNotChecked() {
+    fun idReferencesCarryTheId() {
         elementRef("x").id shouldBe "x"
         screenRef("y").id shouldBe "y"
         elementRef("x") shouldBe ElementRef(id = "x")
         screenRef("y") shouldBe ScreenRef(id = "y")
-        val model =
-            ui(name = "m", lang = "en") {
-                screen(title = "S") {
-                    action(label = "Go", target = screenRef("does-not-exist"))
-                    dialog(title = "D", returnFocusTo = elementRef("missing"), initialFocus = elementRef("also-missing")) { }
-                }
-            }
-        val screen = model.screens.single()
-        (
-            screen.regions
-                .single()
-                .children
-                .single() as UiAction
-        ).target shouldBe "does-not-exist"
-        screen.dialogs.single().returnFocusTo shouldBe FocusReturn.Element(id = "missing")
-        screen.dialogs.single().initialFocus shouldBe "also-missing"
     }
 
     @Test

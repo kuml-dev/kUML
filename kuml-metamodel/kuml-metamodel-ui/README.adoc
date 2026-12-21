@@ -3,8 +3,8 @@
 
 Pure-Kotlin Multiplatform (JVM, JS, Wasm) metamodel for UI design: screens, regions, dialogs,
 content nodes and states. This module holds the model, its JSON form, the defaults data, the
-state matrix data and, since wave 1a-2, the `@UiDsl` builder (package `dev.kuml.ui.dsl`).
-Resolver, printer, renderer, validator and CLI follow in waves 1a-3 to 1d.
+state matrix data and the `@UiDsl` builder with its resolver (package `dev.kuml.ui.dsl`, waves 1a-2
+and 1a-3). Printer, renderer, validator and CLI follow in waves 1a-4 to 1d.
 
 == Types
 
@@ -59,12 +59,12 @@ val model = ui(name = "Account", lang = "en") {
 ----
 
 Handles (`ElementRef`, `ScreenRef`) come back from every block; forward and child references use
-`elementRef("id")` and `screenRef("id")` and are not checked by the builder. A screen without
+`elementRef("id")` and `screenRef("id")`; the resolver checks them (see below). A screen without
 explicit regions takes its content as the implicit `Content` region (short form); regions are always
 stored in canonical order (Header, Navigation, Content, Footer), and every screen has exactly one
 `Content` region.
 
-The builder throws `UiBuildException` (with `ruleId`) for exactly four things:
+The builder itself throws `UiBuildException` (with `ruleId`) for exactly four things:
 
 * `UI-ID-005`: an explicit `id` that violates `[a-z0-9][a-z0-9_-]*`.
 * `UI-STR-002`: short-form content next to an explicit `region`.
@@ -73,15 +73,49 @@ The builder throws `UiBuildException` (with `ruleId`) for exactly four things:
 
 A second `footer` or a second `whenEmpty`/`whenLoading`/`whenError` also fails, without a rule id (the ADR names none).
 
-IMPORTANT: until wave 1a-3 the result of `ui(...)` is unresolved. Nodes without an explicit `id` carry a
-provisional id `~<kind>-<n>` (numbered per `ui(...)` call, parent before children), and `A11y`
-holds a placeholder; the author's `a11y(...)` overrides are kept on the side and are not part of the
-model yet. Do not render or persist such a model as final.
+Handles returned by blocks carry an opaque build key (`~<kind>-<n>`), also for nodes with an explicit
+`id`: they are build-time objects, and the model stores only final ids. `ui(...)` always returns the
+resolved model (next section).
+
+== Resolver (wave 1a-3)
+
+`ui(...)` runs the builder and then the resolver. The resolver derives ids, resolves references and
+fills in the standard accessibility. It adds two more hard errors and one more case of `UI-ID-005`:
+
+* `UI-ID-003`: an `elementRef`/`screenRef` (or `target`, `rowTarget`, `initialFocus`, `returnFocusTo`)
+  that matches nothing on its screen (for screens: in the model). The message is English and names a
+  close id ("did you mean `x`?").
+* `UI-VOC-005`: a screen reference (`target`, `rowTarget`) that points at an element.
+* `UI-ID-005` (resolver case): an explicit element id that equals the final id of its screen, also when the
+  screen id is derived. The id is character-valid, but it would collide with the screen.
+
+A reference to an explicit id that is used twice on one screen fails without a rule id (UI-ID-001 is a
+validator rule of a later wave); handles stay unambiguous because they carry build keys.
+
+*Ids* (ADR-0019 2.6): an explicit `id` is kept unchanged. Otherwise the id is
+`<parent id>.<slug(label)>`, or `<parent id>.<kind>` for blocks without a label or with an empty slug.
+Content regions skip the path (`<screen>.content`); header, footer and navigation regions are path
+segments. Collisions get `-2`, `-3` in model order (regions in canonical order, children depth first,
+dialogs last). Two _labelled_ blocks with the same slug raise the warning `UI-ID-002`; kind fallbacks,
+regions and sample rows do not. Warnings are an internal channel (`resolveDraft(...).warnings`) until a
+diagnostics type exists.
+
+*Slug*: lowercase, `ä ö ü ß` to `ae oe ue ss`, eight extra letters (`ø æ œ ł đ ð þ ı`; PROVISIONAL, to
+be confirmed in the ADR), a generated NFKD table for U+00A0..U+017F (176 entries, no
+platform normalizer, so JVM, JS and Wasm agree), combining marks dropped, everything else `-`. Latin
+Extended-B (U+0180..U+024F) and other scripts are outside the table and fall back to the kind name.
+
+*Accessibility* (ADR-0019 2.4/2.5): the standard role, `focusable`, name and description per block;
+author `a11y(...)` overrides replace only the fields they set (never `decorative` or `headingLevel`).
+`headingLevel` is 1 for the screen, 2 for a dialog title, and for titled section, card, form,
+collection and detail `2 + titled ancestors` (`3 + ...` inside a dialog), capped at 3. A `Loading`
+state outside a collection yields a polite live region. Live regions of collection slots, field error
+texts and the error summary are not stored: they belong to the renderer.
 
 == Rules are not enforced here
 
 The model constructors check only local data shape: the schema version, `Fill.weight >= 1` and
-`FixedDp.dp >= 1`. The builder adds only the four rules above. Every other ADR rule (for example one
+`FixedDp.dp >= 1`. The builder and the resolver add only the rules named above. Every other ADR rule (for example one
 content region per screen in a loaded model, non-empty error messages, grid columns, sample row cell
 counts, tab selection) is a validator rule of a later wave, so that models loaded from JSON and
 models built by the DSL are checked the same way.

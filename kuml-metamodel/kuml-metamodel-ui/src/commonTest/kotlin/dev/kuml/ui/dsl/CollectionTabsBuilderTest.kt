@@ -195,7 +195,8 @@ class CollectionTabsBuilderTest {
             nodeOf<UiTabs> {
                 tabs { ref = tab(label = "One", id = "one", state = UiState.Disabled) { } }
             }
-        ref.id shouldBe "one"
+        ref.id.startsWith("~") shouldBe true
+        t.tabs.single().id shouldBe "one"
         t.tabs.single().state shouldBe UiState.Disabled
         t.tabs.single().icon shouldBe null
     }

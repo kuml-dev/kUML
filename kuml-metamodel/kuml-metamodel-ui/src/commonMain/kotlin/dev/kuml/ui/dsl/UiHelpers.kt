@@ -23,15 +23,18 @@ fun fixed(dp: Int): UiSize = UiSize.FixedDp(dp = dp)
 /** Grid layout of a section with [columns] columns (the range is a validator rule, UI-VOC-006). */
 fun grid(columns: Int): SectionLayout = SectionLayout.Grid(columns = columns)
 
-/** Reference to an element by id (forward and child references). Not checked by the builder. */
+/**
+ * Reference to an element by id (forward and child references). Accepts an explicit or derived id of
+ * the same screen or a build handle; checked by the resolver at `ui(...)` time (UI-ID-003).
+ */
 fun elementRef(id: String): ElementRef = ElementRef(id = id)
 
-/** Reference to a screen by id. Not checked by the builder. */
+/** Reference to a screen by id; checked by the resolver at `ui(...)` time (UI-ID-003, UI-VOC-005). */
 fun screenRef(id: String): ScreenRef = ScreenRef(id = id)
 
 /**
  * Author-set accessibility overrides: only the fields that are set replace the standard
- * accessibility properties (resolved in wave 1a-3). There is deliberately no `decorative` and no
+ * accessibility properties (applied by the resolver). There is deliberately no `decorative` and no
  * `headingLevel`: both are derived.
  */
 data class A11yOverride(

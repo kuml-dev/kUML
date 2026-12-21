@@ -57,9 +57,8 @@ class UiModelScope internal constructor(
     ): ScreenRef {
         val screenId = ctx.resolveId(id = id, kind = "screen")
         if (a11y != null) {
-            ctx.overrides[DraftKey(screenId = screenId, nodeId = screenId)] = a11y
+            ctx.overrides[screenId] = a11y
         }
-        ctx.currentScreenId = screenId
         val scope = ScreenScope(ctx = ctx).apply(block)
         val regions = ctx.assembleRegions(explicit = scope.regions, direct = scope.nodes)
         screens +=
@@ -71,7 +70,7 @@ class UiModelScope internal constructor(
                 state = ctx.defaults.screenState,
                 regions = regions,
                 dialogs = scope.dialogs.toList(),
-                a11y = UNRESOLVED_A11Y,
+                a11y = PENDING_A11Y,
             )
         return ScreenRef(id = screenId)
     }
@@ -867,7 +866,7 @@ class ScreenScope internal constructor(
                 width = c.width,
                 height = c.height,
                 state = c.state,
-                a11y = UNRESOLVED_A11Y,
+                a11y = PENDING_A11Y,
                 children = children,
             )
         return ElementRef(id = c.id)
@@ -907,7 +906,7 @@ class ScreenScope internal constructor(
                 spacing = ctx.spacing(context = DefaultsContext.Dialog, value = spacing),
                 padding = ctx.padding(context = DefaultsContext.Dialog, value = padding),
                 state = c.state,
-                a11y = UNRESOLVED_A11Y,
+                a11y = PENDING_A11Y,
                 children = scope.nodes.toList(),
                 footer = scope.footerNodes ?: emptyList(),
             )

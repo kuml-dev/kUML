@@ -54,7 +54,7 @@ class NodeBuilderTest {
                     arrange = MainArrange.End,
                     spacing = Spacing.L,
                     padding = Spacing.Xs,
-                    id = "s",
+                    id = "sec",
                     width = fill(weight = 2),
                     height = fixed(token = Dimension.M),
                     state = UiState.Loading,
@@ -69,7 +69,7 @@ class NodeBuilderTest {
         n.arrange shouldBe MainArrange.End
         n.spacing shouldBe Spacing.L
         n.padding shouldBe Spacing.Xs
-        n.id shouldBe "s"
+        n.id shouldBe "sec"
         n.width shouldBe UiSize.Fill(weight = 2)
         n.height shouldBe UiSize.FixedToken(token = Dimension.M)
         n.state shouldBe UiState.Loading
@@ -161,7 +161,7 @@ class NodeBuilderTest {
         n.entries.size shouldBe 2
         n.entries[0] shouldBe DetailEntry(id = "ea", label = "A", value = "1")
         n.entries[1].label shouldBe "B"
-        n.entries[1].id.startsWith("~") shouldBe true
+        n.entries[1].id shouldBe "s.facts.b"
     }
 
     @Test

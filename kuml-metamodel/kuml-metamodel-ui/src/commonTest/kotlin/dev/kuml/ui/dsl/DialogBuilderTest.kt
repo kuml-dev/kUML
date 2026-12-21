@@ -50,7 +50,7 @@ class DialogBuilderTest {
                     padding = Spacing.Xl,
                     id = "dlg",
                     state = UiState.Loading,
-                ) { }
+                ) { action(label = "Close", id = "close") }
             }.single()
         d.initialFocus shouldBe "close"
         d.actions shouldBe DialogActions.Stretch
@@ -80,12 +80,22 @@ class DialogBuilderTest {
     }
 
     @Test
-    fun initialFocusMayPointAtAChildThatDoesNotExistYet() {
+    fun initialFocusMayPointAtAChildDeclaredLater() {
         val d =
             dialogs {
-                dialog(title = "T", returnFocusTo = FocusTarget.ScreenStart, initialFocus = elementRef("nowhere")) { }
+                dialog(title = "T", returnFocusTo = FocusTarget.ScreenStart, initialFocus = elementRef("later")) {
+                    text(content = "x")
+                    action(label = "Later", id = "later")
+                }
             }.single()
-        d.initialFocus shouldBe "nowhere"
+        d.initialFocus shouldBe "later"
+    }
+
+    @Test
+    fun initialFocusOnAnUnknownElementIsRejected() {
+        expectRule(ruleId = "UI-ID-003") {
+            dialogs { dialog(title = "T", returnFocusTo = FocusTarget.ScreenStart, initialFocus = elementRef("nowhere")) { } }
+        }
     }
 
     @Test

@@ -79,7 +79,7 @@ internal fun BuildContext.makeSection(
         width = c.width,
         height = c.height,
         state = c.state,
-        a11y = UNRESOLVED_A11Y,
+        a11y = PENDING_A11Y,
         title = title,
         layout = layout ?: defaults.sectionLayout,
         align = align ?: defaults.alignSection,
@@ -92,7 +92,7 @@ internal fun BuildContext.makeSection(
 
 internal fun BuildContext.makeDivider(common: CommonArgs): UiNode {
     val c = resolveCommon(block = UiBlock.Divider, kind = "divider", args = common)
-    return UiDivider(id = c.id, width = c.width, height = c.height, state = c.state, a11y = UNRESOLVED_A11Y)
+    return UiDivider(id = c.id, width = c.width, height = c.height, state = c.state, a11y = PENDING_A11Y)
 }
 
 internal fun BuildContext.makeCard(
@@ -113,7 +113,7 @@ internal fun BuildContext.makeCard(
         width = c.width,
         height = c.height,
         state = c.state,
-        a11y = UNRESOLVED_A11Y,
+        a11y = PENDING_A11Y,
         title = title,
         elevation = elevation ?: defaults.cardElevation,
         align = align ?: defaults.alignCard,
@@ -135,7 +135,7 @@ internal fun BuildContext.makeText(
         width = c.width,
         height = c.height,
         state = c.state,
-        a11y = UNRESOLVED_A11Y,
+        a11y = PENDING_A11Y,
         content = content,
         style = style ?: defaults.textStyle,
     )
@@ -152,7 +152,7 @@ internal fun BuildContext.makeIcon(
         width = c.width,
         height = c.height,
         state = c.state,
-        a11y = UNRESOLVED_A11Y,
+        a11y = PENDING_A11Y,
         name = name,
         label = label,
     )
@@ -169,7 +169,7 @@ internal fun BuildContext.makeImage(
         width = c.width,
         height = c.height,
         state = c.state,
-        a11y = UNRESOLVED_A11Y,
+        a11y = PENDING_A11Y,
         alt = alt,
         ratio = ratio ?: defaults.ratio,
     )
@@ -187,7 +187,7 @@ internal fun BuildContext.makePlaceholder(
         width = c.width,
         height = c.height,
         state = c.state,
-        a11y = UNRESOLVED_A11Y,
+        a11y = PENDING_A11Y,
         label = label,
         kind = kind ?: defaults.placeholderKind,
         ratio = ratio ?: defaults.ratio,
@@ -207,7 +207,7 @@ internal fun BuildContext.makeStat(
         width = c.width,
         height = c.height,
         state = c.state,
-        a11y = UNRESOLVED_A11Y,
+        a11y = PENDING_A11Y,
         label = label,
         value = value,
         delta = delta,
@@ -227,7 +227,7 @@ internal fun BuildContext.makeNotice(
         width = c.width,
         height = c.height,
         state = c.state,
-        a11y = UNRESOLVED_A11Y,
+        a11y = PENDING_A11Y,
         message = message,
         severity = severity ?: defaults.noticeSeverity,
         title = title,
@@ -246,7 +246,7 @@ internal fun BuildContext.makeDetail(
         width = c.width,
         height = c.height,
         state = c.state,
-        a11y = UNRESOLVED_A11Y,
+        a11y = PENDING_A11Y,
         title = title,
         entries = entries,
     )
@@ -275,7 +275,7 @@ internal fun BuildContext.makeForm(
         width = c.width,
         height = c.height,
         state = c.state,
-        a11y = UNRESOLVED_A11Y,
+        a11y = PENDING_A11Y,
         title = title,
         layout = layout ?: defaults.formLayout,
         errorSummary = errorSummary ?: defaults.formErrorSummary,
@@ -302,7 +302,7 @@ internal fun BuildContext.makeField(
         width = c.width,
         height = c.height,
         state = c.state,
-        a11y = UNRESOLVED_A11Y,
+        a11y = PENDING_A11Y,
         label = label,
         kind = resolvedKind,
         required = required ?: defaults.fieldRequired,
@@ -328,7 +328,7 @@ internal fun BuildContext.makeAction(
         width = c.width,
         height = c.height,
         state = c.state,
-        a11y = UNRESOLVED_A11Y,
+        a11y = PENDING_A11Y,
         label = label,
         intent = intent ?: defaults.actionIntent,
         emphasis = emphasis ?: defaults.actionEmphasis,
@@ -353,7 +353,7 @@ internal fun BuildContext.makeCollection(
         width = c.width,
         height = c.height,
         state = c.state,
-        a11y = UNRESOLVED_A11Y,
+        a11y = PENDING_A11Y,
         title = title,
         presentation = presentation ?: defaults.collectionPresentation,
         density = density ?: defaults.collectionDensity,
@@ -385,7 +385,7 @@ internal fun BuildContext.makeTabs(
         width = c.width,
         height = c.height,
         state = c.state,
-        a11y = UNRESOLVED_A11Y,
+        a11y = PENDING_A11Y,
         label = label,
         tabs = resolved,
     )
@@ -405,7 +405,7 @@ internal fun BuildContext.makeChip(
         width = c.width,
         height = c.height,
         state = c.state,
-        a11y = UNRESOLVED_A11Y,
+        a11y = PENDING_A11Y,
         label = label,
         selectable = isSelectable,
         icon = icon,
@@ -427,7 +427,7 @@ internal fun BuildContext.makeColumn(
         width = c.width,
         height = c.height,
         state = c.state,
-        a11y = UNRESOLVED_A11Y,
+        a11y = PENDING_A11Y,
         align = align ?: defaults.alignColumn,
         arrange = arrange ?: defaults.arrange,
         spacing = spacing(context = DefaultsContext.Column, value = spacing),
@@ -451,7 +451,7 @@ internal fun BuildContext.makeRow(
         width = c.width,
         height = c.height,
         state = c.state,
-        a11y = UNRESOLVED_A11Y,
+        a11y = PENDING_A11Y,
         align = align ?: defaults.alignRow,
         arrange = arrange ?: defaults.arrange,
         spacing = spacing(context = DefaultsContext.Row, value = spacing),
@@ -473,7 +473,7 @@ internal fun BuildContext.makeBox(
         width = c.width,
         height = c.height,
         state = c.state,
-        a11y = UNRESOLVED_A11Y,
+        a11y = PENDING_A11Y,
         align = align ?: defaults.alignBox,
         padding = padding(context = DefaultsContext.Box, value = padding),
         children = children,
@@ -485,5 +485,5 @@ internal fun BuildContext.makeSpacer(
     common: CommonArgs,
 ): UiNode {
     val c = resolveCommon(block = UiBlock.Spacer, kind = "spacer", args = common)
-    return UiSpacer(id = c.id, width = c.width, height = c.height, state = c.state, a11y = UNRESOLVED_A11Y, size = size)
+    return UiSpacer(id = c.id, width = c.width, height = c.height, state = c.state, a11y = PENDING_A11Y, size = size)
 }

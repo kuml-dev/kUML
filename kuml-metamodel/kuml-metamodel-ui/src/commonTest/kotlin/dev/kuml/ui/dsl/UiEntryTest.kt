@@ -56,12 +56,23 @@ class UiEntryTest {
     }
 
     @Test
-    fun provisionalIdsAreMarkedAndUnique() {
+    fun finalIdsAreUniqueAndUnmarked() {
         val ids = allIds(sample())
         ids.size shouldBe ids.toSet().size
-        for (id in ids) {
-            if (id != "bee") (id.startsWith("~")) shouldBe true
-        }
+        ids.none { it.contains("~") } shouldBe true
+    }
+
+    @Test
+    fun draftIdsAreUniqueBuildKeys() {
+        val draft =
+            buildUiDraft(name = "m", lang = "en", schemaVersion = 1) {
+                screen(title = "A") { text(content = "t", id = "x") }
+                screen(title = "B", id = "bee") { text(content = "t", id = "x") }
+            }
+        val ids = allIds(draft.model)
+        ids.size shouldBe ids.toSet().size
+        ids.all { it.startsWith("~") } shouldBe true
+        draft.explicitIds.values.sorted() shouldBe listOf("bee", "x", "x")
     }
 
     @Test
@@ -95,15 +106,35 @@ class UiEntryTest {
                     text(content = "u")
                 }
             }
-        // The second text keeps the same provisional key in both builds.
-        plain.screens
-            .single()
-            .content()[1]
-            .id shouldBe
-            withExplicit.screens
+
+        // The second text keeps the same provisional key in both builds (the draft is key-based).
+        fun secondKey(block: UiModelScope.() -> Unit) =
+            buildUiDraft(name = "m", lang = "en", schemaVersion = 1, block = block)
+                .model.screens
                 .single()
                 .content()[1]
                 .id
+        secondKey {
+            screen(title = "A") {
+                text(content = "t")
+                text(content = "u")
+            }
+        } shouldBe
+            secondKey {
+                screen(title = "A") {
+                    text(content = "t", id = "x")
+                    text(content = "u")
+                }
+            }
+        // Final ids: the second text is the only "text" left over, so it takes the kind name.
+        plain.screens
+            .single()
+            .content()[1]
+            .id shouldBe "a.text-2"
+        withExplicit.screens
+            .single()
+            .content()[1]
+            .id shouldBe "a.text"
     }
 
     @Test

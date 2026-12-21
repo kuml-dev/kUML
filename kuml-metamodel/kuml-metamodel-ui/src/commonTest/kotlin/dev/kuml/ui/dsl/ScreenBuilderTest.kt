@@ -45,14 +45,17 @@ class ScreenBuilderTest {
     fun handleCarriesScreenId() {
         lateinit var explicit: dev.kuml.ui.ScreenRef
         lateinit var provisional: dev.kuml.ui.ScreenRef
-        val model =
-            ui(name = "m", lang = "en") {
+        val d =
+            draft {
                 explicit = screen(title = "A", id = "a") { }
                 provisional = screen(title = "B") { }
             }
-        explicit.id shouldBe "a"
-        provisional.id shouldBe model.screens[1].id
-        provisional.id.startsWith("~") shouldBe true
+        // Handles carry the build key, also for an explicit id; the draft keeps the explicit id aside.
+        explicit.id shouldBe d.model.screens[0].id
+        provisional.id shouldBe d.model.screens[1].id
+        explicit.id.startsWith("~") shouldBe true
+        d.explicitIds[explicit.id] shouldBe "a"
+        d.explicitIds[provisional.id] shouldBe null
     }
 
     @Test
@@ -64,9 +67,23 @@ class ScreenBuilderTest {
                     text(content = "t", id = "greeting", a11y = a11y(focusable = false))
                 }
             }
-        d.a11yOverrides[DraftKey(screenId = "home", nodeId = "home")] shouldBe override
-        d.a11yOverrides[DraftKey(screenId = "home", nodeId = "greeting")] shouldBe a11y(focusable = false)
+        val screenKey =
+            d.model.screens
+                .single()
+                .id
+        val textKey =
+            d.model.screens
+                .single()
+                .regions
+                .single()
+                .children
+                .single()
+                .id
+        d.a11yOverrides[screenKey] shouldBe override
+        d.a11yOverrides[textKey] shouldBe a11y(focusable = false)
         d.a11yOverrides.size shouldBe 2
+        d.explicitIds[screenKey] shouldBe "home"
+        d.explicitIds[textKey] shouldBe "greeting"
     }
 
     @Test
@@ -222,7 +239,7 @@ class ScreenBuilderTest {
             ui(name = "m", lang = "en") {
                 screen(title = "S") { ref = region(kind = RegionKind.Content, id = "main") { } }
             }.screens.single()
-        ref.id shouldBe "main"
+        ref.id.startsWith("~") shouldBe true
         screen.regions.single().id shouldBe "main"
     }
 

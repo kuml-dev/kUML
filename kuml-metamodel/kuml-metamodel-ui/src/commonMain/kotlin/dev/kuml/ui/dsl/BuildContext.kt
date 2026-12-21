@@ -7,23 +7,19 @@ import dev.kuml.ui.Spacing
 import dev.kuml.ui.UiDefaultsTable
 import dev.kuml.ui.UiModel
 
-/** Key of an author a11y override: the screen id and the id of the node (the screen itself: its own id). */
-internal data class DraftKey(
-    val screenId: String,
-    val nodeId: String,
-)
-
 /**
- * Result of the builder before the resolver (wave 1a-3): the model with provisional ids and
- * placeholder accessibility, plus the accessibility fields the author set.
+ * Result of the builder before the resolver (wave 1a-3). Every node carries its unique provisional
+ * build key (`~<kind>-<n>`) as id. [a11yOverrides] and [explicitIds] are side tables keyed by that
+ * build key, so two equal explicit ids never share an override.
  */
 internal class UiDraft(
     val model: UiModel,
-    val a11yOverrides: Map<DraftKey, A11yOverride>,
+    val a11yOverrides: Map<String, A11yOverride>,
+    val explicitIds: Map<String, String>,
 )
 
-/** Placeholder accessibility until wave 1a-3 resolves the standard values. */
-internal val UNRESOLVED_A11Y: A11y =
+/** Builder-internal accessibility placeholder; the resolver replaces every occurrence. */
+internal val PENDING_A11Y: A11y =
     A11y(
         role = A11yRole.Generic,
         label = null,
@@ -46,10 +42,11 @@ internal class BuildContext(
     /** Number of enclosing forms; above zero, form-excluded blocks are rejected (UI-STR-005). */
     var formDepth = 0
 
-    /** Id of the screen being built. */
-    var currentScreenId: String = ""
+    /** Author a11y overrides by build key. */
+    val overrides: MutableMap<String, A11yOverride> = mutableMapOf()
 
-    val overrides: MutableMap<DraftKey, A11yOverride> = mutableMapOf()
+    /** Explicit author ids by build key. */
+    val explicitIds: MutableMap<String, String> = mutableMapOf()
 
     /** Provisional id `~<kind>-<n>`; the counter is consumed even if the author sets an explicit id. */
     fun nextKey(kind: String): String = "~$kind-${counter++}"

@@ -1,5 +1,6 @@
 package dev.kuml.ui.dsl
 
+import dev.kuml.ui.A11yRole
 import dev.kuml.ui.ActionEmphasis
 import dev.kuml.ui.ActionIntent
 import dev.kuml.ui.CrossAlign
@@ -97,7 +98,6 @@ class AuthorNotationTest {
                         action(label = "Schließen", intent = ActionIntent.Primary, id = "close")
                     }
                 }
-                email.id.startsWith("~") shouldBe true
             }
         }
 
@@ -157,6 +157,7 @@ class AuthorNotationTest {
         forgot.target shouldBe "reset"
         val dialog = screen.dialogs.single()
         dialog.returnFocusTo shouldBe FocusReturn.Element(id = help.id)
+        help.id shouldBe "anmelden.willkommen-zurueck.row.hilfe"
         dialog.initialFocus shouldBe "close"
         dialog.footer.single().id shouldBe "close"
         dialog.open shouldBe false
@@ -170,6 +171,57 @@ class AuthorNotationTest {
         val model = login()
         val ids = allIds(model)
         ids.size shouldBe ids.toSet().size
+        UiJson.decode(UiJson.encode(model)) shouldBe model
+    }
+
+    @Test
+    fun finalIdsAndAccessibilityEndToEnd() {
+        val model = login()
+        allIds(model) shouldBe
+            listOf(
+                "reset",
+                "reset.content",
+                "reset.passwort-zuruecksetzen",
+                "reset.passwort-zuruecksetzen.e-mail",
+                "reset.passwort-zuruecksetzen.link-anfordern",
+                "anmelden",
+                "anmelden.content",
+                "anmelden.willkommen-zurueck",
+                "anmelden.willkommen-zurueck.notice",
+                "anmelden.willkommen-zurueck.mit-konto-anmelden",
+                "anmelden.willkommen-zurueck.mit-konto-anmelden.e-mail",
+                "anmelden.willkommen-zurueck.mit-konto-anmelden.passwort",
+                "anmelden.willkommen-zurueck.mit-konto-anmelden.angemeldet-bleiben",
+                "anmelden.willkommen-zurueck.mit-konto-anmelden.anmelden",
+                "anmelden.willkommen-zurueck.row",
+                "anmelden.willkommen-zurueck.row.passwort-vergessen",
+                "anmelden.willkommen-zurueck.row.hilfe",
+                "anmelden.hilfe-zur-anmeldung",
+                "anmelden.hilfe-zur-anmeldung.text",
+                "close",
+            )
+        val anmelden = model.screens[1]
+        val card = model.nodeById(id = "anmelden.willkommen-zurueck")
+        val form = model.nodeById(id = "anmelden.willkommen-zurueck.mit-konto-anmelden")
+        anmelden.a11y.headingLevel shouldBe 1
+        card.a11y.headingLevel shouldBe 2
+        form.a11y.headingLevel shouldBe 3
+        form.a11y.role shouldBe A11yRole.Form
+        anmelden.dialogs
+            .single()
+            .a11y.headingLevel shouldBe 2
+        anmelden.dialogs
+            .single()
+            .a11y.role shouldBe A11yRole.Dialog
+        model.nodeById(id = "anmelden.willkommen-zurueck.mit-konto-anmelden.e-mail").a11y.let {
+            it.role shouldBe A11yRole.TextBox
+            it.focusable shouldBe true
+            it.description shouldBe "Die Adresse Ihres Kontos"
+        }
+        val forgot = model.nodeById(id = "anmelden.willkommen-zurueck.row.passwort-vergessen") as UiAction
+        forgot.target shouldBe "reset"
+        forgot.a11y.role shouldBe A11yRole.Link
+        anmelden.dialogs.single().returnFocusTo shouldBe FocusReturn.Element(id = "anmelden.willkommen-zurueck.row.hilfe")
         UiJson.decode(UiJson.encode(model)) shouldBe model
     }
 }

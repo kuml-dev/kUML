@@ -53,7 +53,7 @@ internal class CommonArgs(
 )
 
 /**
- * Resolves the common parameters of one node: id rule, provisional key, defaults, state matrix,
+ * Resolves the common parameters of one node: id rule, build key (always the node id; an explicit id goes to a side table), defaults, state matrix,
  * and records the author a11y override. The key is taken on entry, so numbering is parent-first and
  * independent of explicit ids.
  */
@@ -64,14 +64,14 @@ internal fun BuildContext.resolveCommon(
 ): ResolvedCommon {
     requireValidId(id = args.id)
     val key = nextKey(kind = kind)
-    val finalId = args.id ?: key
+    if (args.id != null) explicitIds[key] = args.id
     val finalState = args.state ?: defaults.state
     requireAllowedState(block = block, state = finalState)
     if (args.a11y != null) {
-        overrides[DraftKey(screenId = currentScreenId, nodeId = finalId)] = args.a11y
+        overrides[key] = args.a11y
     }
     return ResolvedCommon(
-        id = finalId,
+        id = key,
         width = args.width ?: defaults.width,
         height = args.height ?: defaults.height,
         state = finalState,
@@ -85,5 +85,6 @@ internal fun BuildContext.resolveId(
 ): String {
     requireValidId(id = id)
     val key = nextKey(kind = kind)
-    return id ?: key
+    if (id != null) explicitIds[key] = id
+    return key
 }

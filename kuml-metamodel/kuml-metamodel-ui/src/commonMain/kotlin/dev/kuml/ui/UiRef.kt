@@ -1,6 +1,10 @@
 package dev.kuml.ui
 
-/** Builder-side handle to a model element; never serialized. */
+/**
+ * Builder-side handle to a model element; never serialized. The [id] of a handle returned by a block
+ * is an opaque build key (`~<kind>-<n>`), also for nodes with an explicit id: handles are build-time
+ * objects and the model stores only final ids. The resolver maps a handle to the final id.
+ */
 sealed interface UiRef {
     /** Id of the referenced element. */
     val id: String

@@ -79,3 +79,27 @@ internal fun allIds(model: UiModel): List<String> {
     }
     return ids
 }
+
+/** Builds the draft and resolves it, keeping the warnings. */
+internal fun resolved(block: UiModelScope.() -> Unit): UiResolution =
+    resolveDraft(draft = buildUiDraft(name = "m", lang = "en", schemaVersion = 1, block = block))
+
+/** Every [UiNode] of a model (regions, dialogs, footers, tab content and slot content included). */
+internal fun allNodes(model: UiModel): List<UiNode> {
+    val out = mutableListOf<UiNode>()
+
+    fun walk(node: UiNode) {
+        out += node
+        childNodesOf(node = node).forEach(::walk)
+    }
+    for (screen in model.screens) {
+        screen.regions.forEach { region -> region.children.forEach(::walk) }
+        screen.dialogs.forEach { dialog ->
+            dialog.children.forEach(::walk)
+            dialog.footer.forEach(::walk)
+        }
+    }
+    return out
+}
+
+internal fun UiModel.nodeById(id: String): UiNode = allNodes(model = this).single { it.id == id }

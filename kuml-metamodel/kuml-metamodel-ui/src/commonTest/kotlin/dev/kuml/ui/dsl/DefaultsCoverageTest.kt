@@ -53,7 +53,6 @@ import kotlin.test.Test
  */
 class DefaultsCoverageTest {
     private val v1 = UiDefaults.forVersion(schemaVersion = 1)
-    private val unresolved = UNRESOLVED_A11Y
 
     private fun sp(context: DefaultsContext) = v1.spacingPadding.getValue(context)
 
@@ -70,7 +69,7 @@ class DefaultsCoverageTest {
                         width = v1.width,
                         height = v1.height,
                         state = v1.state,
-                        a11y = unresolved,
+                        a11y = a.a11y,
                         title = null,
                         layout = v1.sectionLayout,
                         align = v1.alignSection,
@@ -110,7 +109,7 @@ class DefaultsCoverageTest {
             },
             UiBlock.Divider to {
                 val a = one<UiDivider> { divider() }
-                a shouldBe UiDivider(id = a.id, width = v1.width, height = v1.height, state = v1.state, a11y = unresolved)
+                a shouldBe UiDivider(id = a.id, width = v1.width, height = v1.height, state = v1.state, a11y = a.a11y)
                 one<UiDivider> { divider(id = null, width = null, height = null, a11y = null) } shouldBe a
             },
             UiBlock.Card to {
@@ -121,7 +120,7 @@ class DefaultsCoverageTest {
                         width = v1.width,
                         height = v1.height,
                         state = v1.state,
-                        a11y = unresolved,
+                        a11y = a.a11y,
                         title = null,
                         elevation = v1.cardElevation,
                         align = v1.alignCard,
@@ -182,7 +181,7 @@ class DefaultsCoverageTest {
                         width = v1.width,
                         height = v1.height,
                         state = v1.state,
-                        a11y = unresolved,
+                        a11y = a.a11y,
                         title = null,
                         entries = emptyList(),
                     )
@@ -196,7 +195,7 @@ class DefaultsCoverageTest {
                         width = v1.width,
                         height = v1.height,
                         state = v1.state,
-                        a11y = unresolved,
+                        a11y = a.a11y,
                         title = null,
                         layout = v1.formLayout,
                         errorSummary = v1.formErrorSummary,
@@ -218,7 +217,7 @@ class DefaultsCoverageTest {
                         width = v1.width,
                         height = v1.height,
                         state = v1.state,
-                        a11y = unresolved,
+                        a11y = a.a11y,
                         label = "f",
                         kind = v1.fieldKind,
                         required = v1.fieldRequired,
@@ -251,7 +250,7 @@ class DefaultsCoverageTest {
                         width = v1.width,
                         height = v1.height,
                         state = v1.state,
-                        a11y = unresolved,
+                        a11y = a.a11y,
                         label = "a",
                         intent = v1.actionIntent,
                         emphasis = v1.actionEmphasis,
@@ -271,7 +270,7 @@ class DefaultsCoverageTest {
                         width = v1.width,
                         height = v1.height,
                         state = v1.state,
-                        a11y = unresolved,
+                        a11y = a.a11y,
                         title = null,
                         presentation = v1.collectionPresentation,
                         density = v1.collectionDensity,
@@ -291,7 +290,7 @@ class DefaultsCoverageTest {
             UiBlock.SampleRow to {
                 val a = one<UiCollection> { collection { sampleRow("c") } }.rows.single()
                 a.state shouldBe v1.state
-                a.id.startsWith("~") shouldBe true
+                a.id shouldBe "s.collection.row.1"
                 one<UiCollection> { collection { sampleRow("c", state = null, id = null) } }.rows.single() shouldBe a
             },
             UiBlock.Col to {
@@ -308,7 +307,7 @@ class DefaultsCoverageTest {
                         width = v1.width,
                         height = v1.height,
                         state = v1.state,
-                        a11y = unresolved,
+                        a11y = a.a11y,
                         label = null,
                         tabs = emptyList(),
                     )
@@ -355,7 +354,7 @@ class DefaultsCoverageTest {
                         width = v1.width,
                         height = v1.height,
                         state = v1.state,
-                        a11y = unresolved,
+                        a11y = a.a11y,
                         align = v1.alignColumn,
                         arrange = v1.arrange,
                         spacing = sp(DefaultsContext.Column).spacing!!,
@@ -372,7 +371,7 @@ class DefaultsCoverageTest {
                         width = v1.width,
                         height = v1.height,
                         state = v1.state,
-                        a11y = unresolved,
+                        a11y = a.a11y,
                         align = v1.alignRow,
                         arrange = v1.arrange,
                         spacing = sp(DefaultsContext.Row).spacing!!,
@@ -389,7 +388,7 @@ class DefaultsCoverageTest {
                         width = v1.width,
                         height = v1.height,
                         state = v1.state,
-                        a11y = unresolved,
+                        a11y = a.a11y,
                         align = v1.alignBox,
                         padding = sp(DefaultsContext.Box).padding!!,
                         children = emptyList(),
@@ -399,7 +398,7 @@ class DefaultsCoverageTest {
             },
             UiBlock.Spacer to {
                 val a = one<UiSpacer> { spacer() }
-                a shouldBe UiSpacer(id = a.id, width = v1.width, height = v1.height, state = v1.state, a11y = unresolved, size = null)
+                a shouldBe UiSpacer(id = a.id, width = v1.width, height = v1.height, state = v1.state, a11y = a.a11y, size = null)
                 one<UiSpacer> { spacer(size = null, id = null, width = null, height = null, a11y = null) } shouldBe a
             },
         )
@@ -433,7 +432,7 @@ class DefaultsCoverageTest {
         val region = screen.regions.single()
         region.align shouldBe v1.alignRegion
         region.state shouldBe v1.state
-        region.a11y shouldBe unresolved
+        region.a11y.role shouldBe A11yRole.Main
         val dialog = screen.dialogs.single()
         dialog.open shouldBe v1.dialogOpen
         dialog.closeOnEscape shouldBe v1.dialogCloseOnEscape
@@ -444,11 +443,11 @@ class DefaultsCoverageTest {
     }
 
     @Test
-    fun placeholderA11yIsInertAndStandardRolesAreNotCopied() {
-        unresolved.role shouldBe A11yRole.Generic
-        unresolved.focusable shouldBe false
-        unresolved.decorative shouldBe false
-        unresolved.headingLevel shouldBe null
-        unresolved.label shouldBe null
+    fun pendingA11yPlaceholderIsInert() {
+        PENDING_A11Y.role shouldBe A11yRole.Generic
+        PENDING_A11Y.focusable shouldBe false
+        PENDING_A11Y.decorative shouldBe false
+        PENDING_A11Y.headingLevel shouldBe null
+        PENDING_A11Y.label shouldBe null
     }
 }

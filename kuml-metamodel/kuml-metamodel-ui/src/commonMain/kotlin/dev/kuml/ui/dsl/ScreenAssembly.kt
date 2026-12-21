@@ -29,7 +29,7 @@ private fun BuildContext.regionWith(
         width = defaults.width,
         height = defaults.height,
         state = defaults.state,
-        a11y = UNRESOLVED_A11Y,
+        a11y = PENDING_A11Y,
         children = children,
     )
 }
