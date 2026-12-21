@@ -738,6 +738,14 @@ public object KumlLatexRenderer {
                     options = options,
                     out = this,
                 )
+            is dev.kuml.uml.UmlDeploymentSpecification ->
+                dev.kuml.io.latex.uml.UmlDeploymentSpecLatex.render(
+                    spec = element,
+                    nodeId = nodeId,
+                    layout = nodeLayout,
+                    options = options,
+                    out = this,
+                )
             is UmlNamedElement ->
                 UmlClassLatexRenderer.renderFallback(
                     nodeId = nodeId,
@@ -1299,7 +1307,10 @@ public object KumlLatexRenderer {
                         UmlEdgeLatexRenderer.Style.GENERALIZATION
                     }
                 is UmlInterfaceRealization, is dev.kuml.uml.UmlRealization -> UmlEdgeLatexRenderer.Style.REALIZATION
-                is dev.kuml.uml.UmlSubstitution, is dev.kuml.uml.UmlManifestation -> UmlEdgeLatexRenderer.Style.SUBSTITUTION
+                is dev.kuml.uml.UmlSubstitution,
+                is dev.kuml.uml.UmlManifestation,
+                is dev.kuml.uml.UmlDeploymentSpecLink,
+                -> UmlEdgeLatexRenderer.Style.SUBSTITUTION
                 is UmlDependency,
                 is dev.kuml.uml.UmlTemplateBinding,
                 -> UmlEdgeLatexRenderer.Style.DEPENDENCY

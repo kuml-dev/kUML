@@ -96,6 +96,7 @@ public val UmlSerializersModule: SerializersModule =
             subclass(UmlSubstitution::class, UmlSubstitution.serializer())
             subclass(UmlRealization::class, UmlRealization.serializer())
             subclass(UmlManifestation::class, UmlManifestation.serializer())
+            subclass(UmlDeploymentSpecLink::class, UmlDeploymentSpecLink.serializer())
             subclass(UmlCommunicationPath::class, UmlCommunicationPath.serializer())
 
             // Comments (V0.23.1)
@@ -113,6 +114,7 @@ public val UmlSerializersModule: SerializersModule =
             // V1.1 types
             subclass(UmlNode::class, UmlNode.serializer())
             subclass(UmlArtifact::class, UmlArtifact.serializer())
+            subclass(UmlDeploymentSpecification::class, UmlDeploymentSpecification.serializer())
             subclass(UmlStereotype::class, UmlStereotype.serializer())
             subclass(UmlActivityNode::class, UmlActivityNode.serializer())
             subclass(UmlActivity::class, UmlActivity.serializer())
@@ -153,6 +155,7 @@ public val UmlSerializersModule: SerializersModule =
             subclass(UmlUseCaseSubject::class, UmlUseCaseSubject.serializer())
             subclass(UmlNode::class, UmlNode.serializer())
             subclass(UmlArtifact::class, UmlArtifact.serializer())
+            subclass(UmlDeploymentSpecification::class, UmlDeploymentSpecification.serializer())
             subclass(UmlStereotype::class, UmlStereotype.serializer())
             subclass(UmlActivityNode::class, UmlActivityNode.serializer())
             subclass(UmlActivity::class, UmlActivity.serializer())

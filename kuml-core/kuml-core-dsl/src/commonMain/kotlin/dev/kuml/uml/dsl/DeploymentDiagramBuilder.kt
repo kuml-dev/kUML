@@ -13,6 +13,9 @@ import dev.kuml.uml.UmlCommentLink
 import dev.kuml.uml.UmlCommunicationPath
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlDependency
+import dev.kuml.uml.UmlDeploymentSpecLink
+import dev.kuml.uml.UmlDeploymentSpecProperty
+import dev.kuml.uml.UmlDeploymentSpecification
 import dev.kuml.uml.UmlElement
 import dev.kuml.uml.UmlInstanceSpecification
 import dev.kuml.uml.UmlManifestation
@@ -32,6 +35,7 @@ import dev.kuml.uml.isDeploymentTarget
  *  - [deploy] — a `«deploy»` dependency from an artifact to a node
  *  - [communicationPath] — a connection between two nodes
  *  - [manifest] — an artifact manifests a model element, for example a component (wave 80)
+ *  - [deploymentSpec] — a deployment specification that configures a `«deploy»` dependency (wave D2)
  */
 @KumlDsl
 public class DeploymentDiagramBuilder(
@@ -50,7 +54,7 @@ public class DeploymentDiagramBuilder(
 
     override fun addNamedElement(element: UmlNamedElement) {
         when (element) {
-            is UmlNode, is UmlArtifact, is UmlComponent -> {}
+            is UmlNode, is UmlArtifact, is UmlComponent, is UmlDeploymentSpecification -> {}
             is UmlInstanceSpecification ->
                 require(element.deploymentKind != null) {
                     "[$name] an instance in a deployment diagram must be a node or artifact instance " +
@@ -67,7 +71,7 @@ public class DeploymentDiagramBuilder(
 
     override fun addRelationship(relationship: UmlRelationship) {
         when (relationship) {
-            is UmlDependency, is UmlCommunicationPath, is UmlManifestation, is UmlCommentLink -> {}
+            is UmlDependency, is UmlCommunicationPath, is UmlManifestation, is UmlCommentLink, is UmlDeploymentSpecLink -> {}
             else ->
                 require(false) {
                     "[$name] ${relationship::class.simpleName} is not a valid relationship for a deployment diagram."
@@ -213,6 +217,49 @@ public class DeploymentDiagramBuilder(
     }
 
     /**
+     * Adds a deployment specification (UML 2.5.1, 19.3.2) that configures the deployment [deployment] (the result of
+     * [deploy]). It is drawn as a box with the keyword, the [name] and the properties declared in [block], joined by a
+     * dashed arrow to the deployed artifact. Without [deployment] the box stands alone (`KUML-UML-W033`).
+     */
+    public fun deploymentSpec(
+        name: String,
+        deployment: UmlDependency? = null,
+        fileName: String? = null,
+        deploymentLocation: String? = null,
+        executionLocation: String? = null,
+        block: DeploymentSpecScope.() -> Unit = {},
+    ): UmlDeploymentSpecification {
+        require(deployment == null || deployment.name == "«deploy»") {
+            "[${this.name}] deploymentSpec(): the deployment must be the result of deploy(...)."
+        }
+        val scope = DeploymentSpecScope().apply(block)
+        val candidate =
+            deployment?.let { UmlIds.deploymentSpec(deploymentId = it.id, name = name) }
+                ?: UmlIds.child(parentId = containerId, name = name)
+        val id = UmlIds.disambiguate(candidate = candidate, taken = takenIds)
+        val spec =
+            UmlDeploymentSpecification(
+                id = id,
+                name = name,
+                fileName = fileName,
+                deploymentId = deployment?.id,
+                deploymentLocation = deploymentLocation,
+                executionLocation = executionLocation,
+                properties = scope.properties.toList(),
+            )
+        addNamedElement(spec)
+        if (deployment != null) {
+            val linkId =
+                UmlIds.disambiguate(
+                    candidate = UmlIds.deploymentSpecLink(specId = id, clientId = deployment.clientId),
+                    taken = takenIds,
+                )
+            addRelationship(UmlDeploymentSpecLink(id = linkId, specId = id, clientId = deployment.clientId))
+        }
+        return spec
+    }
+
+    /**
      * Adds a communication path between two nodes: a plain solid line without
      * arrowheads. Only [name] (if given) is drawn as a label.
      */
@@ -303,5 +350,20 @@ public class NodeScope internal constructor(
         children += n
         takenIds += id
         return n
+    }
+}
+
+/** Scope inside a `deploymentSpec(…)` block: the deployment properties in declaration order. */
+@KumlDsl
+public class DeploymentSpecScope internal constructor() {
+    internal val properties: MutableList<UmlDeploymentSpecProperty> = mutableListOf()
+
+    /** Adds the property `name: type = value`; [type] and [value] are optional text. */
+    public fun property(
+        name: String,
+        type: String? = null,
+        value: String? = null,
+    ) {
+        properties += UmlDeploymentSpecProperty(name = name, type = type, value = value)
     }
 }

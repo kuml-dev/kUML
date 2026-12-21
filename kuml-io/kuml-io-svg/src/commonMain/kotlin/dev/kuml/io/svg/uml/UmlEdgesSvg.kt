@@ -638,6 +638,39 @@ internal fun renderUmlManifestation(
     renderEdgeLabel(label = label, route = route, theme = theme, builder = builder, overrideY = labelY)
 }
 
+/**
+ * The line from a deployment specification to the artifact it configures (wave D2): dashed, open arrowhead at the
+ * artifact, labelled with the specification keyword.
+ */
+internal fun renderUmlDeploymentSpecLink(
+    rel: dev.kuml.uml.UmlDeploymentSpecLink,
+    route: EdgeRoute,
+    theme: KumlTheme,
+    builder: SvgBuilder,
+    placed: Map<String, PlacedLabel>? = null,
+) {
+    val (tag, attrs) = EdgePathBuilder.build(route)
+    builder.tag(name = tag, attrs = attrs + mapOf("class" to "kuml-edge-dashed"))
+    val (arrowFrom, arrowTip) = route.arrowDirection()
+    renderInlineArrow(from = arrowFrom, tip = arrowTip, style = ArrowStyle.OPEN_MUTED, theme = theme, builder = builder)
+    val label = dev.kuml.uml.UmlDeploymentSpecification.KEYWORD
+    if (renderPlacedCenter(
+            placed = placed,
+            stereotypable = rel,
+            fixedLabel = label,
+            name = null,
+            theme = theme,
+            builder = builder,
+        )
+    ) {
+        return
+    }
+    val (mx, my) = routeLabelMid(route)
+    val hadStereo = StereotypeHelper.renderEdgeStereotype(element = rel, theme = theme, builder = builder, midX = mx, midY = my)
+    val labelY = if (hadStereo) my + (theme.stereotypes.headerFontSize + 3f) else null
+    renderEdgeLabel(label = label, route = route, theme = theme, builder = builder, overrideY = labelY)
+}
+
 /** The label of a manifestation: `«manifest»`, followed by the name when one is set. */
 internal fun manifestationLabel(rel: dev.kuml.uml.UmlManifestation): String =
     rel.name?.takeIf { it.isNotBlank() }?.let { "«manifest» $it" } ?: "«manifest»"

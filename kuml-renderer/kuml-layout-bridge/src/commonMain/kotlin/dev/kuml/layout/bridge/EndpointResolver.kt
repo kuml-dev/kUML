@@ -73,6 +73,7 @@ internal object EndpointResolver {
             is UmlTemplateBinding -> relationship.boundId to relationship.templateId
             is UmlSubstitution -> relationship.clientId to relationship.supplierId
             is dev.kuml.uml.UmlManifestation -> relationship.artifactId to relationship.utilizedElementId
+            is dev.kuml.uml.UmlDeploymentSpecLink -> relationship.specId to relationship.clientId
             is dev.kuml.uml.UmlRealization -> relationship.clientId to relationship.supplierId
             is UmlConnector -> relationship.end1Id to relationship.end2Id
             is UmlCommunicationPath -> relationship.end1Id to relationship.end2Id

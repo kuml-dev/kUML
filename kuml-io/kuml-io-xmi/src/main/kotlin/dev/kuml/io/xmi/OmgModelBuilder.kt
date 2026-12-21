@@ -31,6 +31,8 @@ import dev.kuml.uml.UmlConstraint
 import dev.kuml.uml.UmlConstraintKind
 import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlDependency
+import dev.kuml.uml.UmlDeploymentSpecLink
+import dev.kuml.uml.UmlDeploymentSpecification
 import dev.kuml.uml.UmlElement
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
@@ -255,6 +257,7 @@ internal class OmgModelBuilder(
         elements.filterIsInstance<UmlManifestation>().forEach(deployment::manifestation)
         elements.filterIsInstance<UmlCommunicationPath>().forEach(deployment::communicationPath)
         deployment.finish()
+        deployment.finishSpecifications()
         elements.filterIsInstance<UmlTemplateBinding>().forEach(::templateBinding)
         reconstructInstanceClassifiers()
         instances.forEach { (instance, node) -> fillInstance(instance = instance, node = node) }
@@ -322,6 +325,9 @@ internal class OmgModelBuilder(
             is UmlCollaboration -> shell(classifier = element, xmiType = "uml:Collaboration", parent = parent)
             is UmlNode -> deployment.nodeShell(root = element, parent = parent)
             is UmlArtifact -> deployment.artifactShell(artifact = element, parent = parent)
+            is UmlDeploymentSpecification -> deployment.specification(spec = element, parent = parent)
+            // Derived from the specification's deployment; nothing is lost.
+            is UmlDeploymentSpecLink -> Unit
             // Found by GeneralizationSets.setsOf, also inside packages.
             is UmlGeneralizationSet -> Unit
             // Mapped later, from the diagram level.

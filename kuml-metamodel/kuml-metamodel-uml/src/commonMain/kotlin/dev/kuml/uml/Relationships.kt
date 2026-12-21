@@ -198,6 +198,27 @@ data class UmlManifestation(
 ) : UmlRelationship,
     Stereotypable
 
+// ── Deployment specification link ─────────────────────────────────────────────
+
+/**
+ * The dashed arrow from a [UmlDeploymentSpecification] ([specId]) to the artifact it configures ([clientId]),
+ * labelled with the specification keyword. The DSL creates it together with the specification; it carries no
+ * information beyond the specification's `deploymentId`, so the checks report a mismatch (`KUML-UML-E067`).
+ *
+ * @property specId [UmlElement.id] of the deployment specification.
+ * @property clientId [UmlElement.id] of the deployed artifact (the client of the `«deploy»` dependency).
+ */
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+data class UmlDeploymentSpecLink(
+    override val id: String,
+    val specId: String,
+    val clientId: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val metadata: Map<String, KumlMetaValue> = emptyMap(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+) : UmlRelationship,
+    Stereotypable
+
 // ── Communication Path ────────────────────────────────────────────────────────
 
 /**

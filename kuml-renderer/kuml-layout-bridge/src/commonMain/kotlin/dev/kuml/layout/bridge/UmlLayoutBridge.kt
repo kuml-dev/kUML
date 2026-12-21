@@ -1122,6 +1122,7 @@ public object UmlLayoutBridge {
                 is dev.kuml.uml.UmlTemplateBinding -> rel.labelLines()
                 is dev.kuml.uml.UmlSubstitution -> listOf("«substitute»")
                 is dev.kuml.uml.UmlManifestation -> listOf(rel.name?.takeIf { it.isNotBlank() }?.let { "«manifest» $it" } ?: "«manifest»")
+                is dev.kuml.uml.UmlDeploymentSpecLink -> listOf(dev.kuml.uml.UmlDeploymentSpecification.KEYWORD)
                 else -> return null
             }.toMutableList()
         if (rel is dev.kuml.uml.Stereotypable && rel.appliedStereotypes.isNotEmpty()) lines += "«stereotype»"

@@ -1445,6 +1445,47 @@ deploymentDiagram(name = "Production Cloud Stack") {
 }
 ----
 
+=== Deployment specifications (wave D2)
+
+A deployment specification (UML 2.5.1, 19.3.2) holds the properties that configure one deployment of an artifact.
+`deploymentSpec(name, deployment = null, fileName = null, deploymentLocation = null, executionLocation = null) { property(name, type = null, value = null) }`
+belongs to the `«deploy»` dependency returned by `deploy(artifact, node)`; without `deployment` the box stands alone
+(`KUML-UML-W033`). It is drawn as a plain rectangle (no folded corner) with the keyword `«deployment spec»`, the name, a
+divider and the compartment `deploymentLocation: ...`, `executionLocation: ...`, then one line `name: type = value` per property in
+declaration order. A dashed line with an open arrowhead, labelled `«deployment spec»`, joins the box to the deployed artifact.
+
+[source,kuml]
+----
+deploymentDiagram(name = "Deployment specification") {
+    val runtime = executionEnvironment(name = "JVM 21")
+    val jar = artifact(name = "order-service.jar")
+    val service = component(name = "OrderService")
+    val deployment = deploy(artifact = jar, node = runtime)
+    manifest(artifact = jar, element = service)
+    deploymentSpec(name = "order-service.xml", deployment = deployment, deploymentLocation = "/opt/app", executionLocation = "local") {
+        property(name = "execution", type = "execKind", value = "thread")
+        property(name = "transaction", type = "Boolean", value = "true")
+    }
+}
+----
+
+[cols="1,3",options="header"]
+|===
+| Code | Meaning
+| `KUML-UML-E067` | The `deploymentId` names no `«deploy»` dependency, or a specification link does not match it.
+| `KUML-UML-E068` | The target of the deployment is no execution environment.
+| `KUML-UML-E069` | A specification configures a deployment whose client is a specification again (cycle, or a chain longer than 256).
+| `KUML-UML-E070` | A specification name twice at one deployment, a property name twice, or a limit exceeded.
+| `KUML-UML-W033` | A specification that belongs to no deployment.
+| `KUML-UML-W034` | The deployed artifact manifests no component.
+|===
+
+Limits: 64 specifications per deployment, 256 properties per specification, 4096 characters per property value. The
+line to the artifact is a `UmlDeploymentSpecLink` that the DSL creates with the specification. XMI export (both dialects)
+writes `uml:DeploymentSpecification` as `configuration` of its `Deployment`; the type text of a property is not exported
+(a warning says so). XMI import of deployments and specifications, the Eclipse (EMF) mapping and the instance-level
+specification (UML Figure 19.5, right) are not implemented.
+
 === Instances of nodes and artifacts (UML-0055)
 
 UML 2.5.1 Figure 9.27 shows instances of nodes and artifacts: `server : Server` with an artifact instance `app : App.jar`

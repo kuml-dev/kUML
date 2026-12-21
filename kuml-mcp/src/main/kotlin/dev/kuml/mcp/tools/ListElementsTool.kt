@@ -74,7 +74,8 @@ public object ListElementsTool : McpTool {
                     it is UmlGeneralization ||
                     it is UmlTemplateBinding ||
                     it is UmlSubstitution ||
-                    it is UmlManifestation
+                    it is UmlManifestation ||
+                    it is dev.kuml.uml.UmlDeploymentSpecLink
             }
         val other = diagram.elements.filter { it !in classifiers && it !in relationships }
 
@@ -121,6 +122,8 @@ public object ListElementsTool : McpTool {
                         is UmlTemplateBinding -> " ${el.boundId} -> ${el.templateId} «bind»"
                         is UmlSubstitution -> " ${el.clientId} -> ${el.supplierId} «substitute»"
                         is UmlManifestation -> " ${el.artifactId} -> ${el.utilizedElementId} «manifest»"
+                        is dev.kuml.uml.UmlDeploymentSpecLink ->
+                            " ${el.specId} -> ${el.clientId} ${dev.kuml.uml.UmlDeploymentSpecification.KEYWORD}"
                         else -> ""
                     }
                 sb.appendLine("  [$type] id: ${el.id}$detail")
@@ -132,7 +135,11 @@ public object ListElementsTool : McpTool {
             sb.appendLine("Other elements (${other.size}):")
             other.forEach { el ->
                 val summary = (el as? dev.kuml.uml.UmlInstanceSpecification)?.let { deploymentInstanceSummary(instance = it) }.orEmpty()
-                sb.appendLine("  [${el::class.simpleName}] id: ${el.id}${if (summary.isEmpty()) "" else " $summary"}")
+                val spec =
+                    (el as? dev.kuml.uml.UmlDeploymentSpecification)
+                        ?.let { " ${dev.kuml.uml.UmlDeploymentSpecification.KEYWORD} @ ${it.deploymentId ?: "(no deployment)"}" }
+                        .orEmpty()
+                sb.appendLine("  [${el::class.simpleName}] id: ${el.id}${if (summary.isEmpty()) "" else " $summary"}$spec")
             }
         }
 

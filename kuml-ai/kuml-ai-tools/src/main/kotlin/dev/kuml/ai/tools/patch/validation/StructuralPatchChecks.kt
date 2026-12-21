@@ -21,6 +21,7 @@ import dev.kuml.uml.constraint.ActivityParameterChecks
 import dev.kuml.uml.constraint.ActivityPinChecks
 import dev.kuml.uml.constraint.CollaborationUseChecks
 import dev.kuml.uml.constraint.DeploymentChecks
+import dev.kuml.uml.constraint.DeploymentSpecificationChecks
 import dev.kuml.uml.constraint.InstanceDeploymentChecks
 import dev.kuml.uml.constraint.ParameterSetChecks
 import dev.kuml.uml.constraint.TemplateChecks
@@ -85,6 +86,12 @@ internal object StructuralPatchChecks {
                         .filter { it.isError }
                         .map { ValidationError(code = it.code, message = it.message, locationHint = it.subjectId) }
                 warnings.addAll(deploymentFindings.filterNot { it.isError }.map { it.message })
+                val specFindings = DeploymentSpecificationChecks.check(model.elements + model.relationships)
+                errors +=
+                    specFindings
+                        .filter { it.isError }
+                        .map { ValidationError(code = it.code, message = it.message, locationHint = it.subjectId) }
+                warnings.addAll(specFindings.filterNot { it.isError }.map { it.message })
                 val parameterSetFindings = ParameterSetChecks.check(model.elements + model.relationships)
                 errors +=
                     parameterSetFindings
@@ -303,6 +310,14 @@ internal object StructuralPatchChecks {
                     }
                     if (rel.templateId !in knownIds) {
                         warningMessages.add("Template binding '${rel.id}' has unknown template '${rel.templateId}'.")
+                    }
+                }
+                is dev.kuml.uml.UmlDeploymentSpecLink -> {
+                    if (rel.specId !in knownIds) {
+                        warningMessages.add("Deployment specification link '${rel.id}' has unknown specification '${rel.specId}'.")
+                    }
+                    if (rel.clientId !in knownIds) {
+                        warningMessages.add("Deployment specification link '${rel.id}' has unknown artifact '${rel.clientId}'.")
                     }
                 }
                 is UmlManifestation -> {

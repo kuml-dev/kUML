@@ -9,6 +9,7 @@ import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
 import dev.kuml.layout.bridge.uml.UmlDataStoreGeometry
+import dev.kuml.layout.bridge.uml.UmlDeploymentSpecGeometry
 import dev.kuml.layout.bridge.uml.UmlEventActionGeometry
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.uml.UmlActivityNode
@@ -22,6 +23,7 @@ import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.UmlStereotype
 import dev.kuml.uml.UmlTimingLifeline
+import dev.kuml.uml.compartmentLines
 import dev.kuml.uml.displayLabel
 import dev.kuml.uml.displayName
 import dev.kuml.uml.partitionLine
@@ -166,6 +168,68 @@ internal fun renderUmlArtifact(
             name = "text",
             attrs = mapOf("class" to "kuml-title", "x" to fmt(w / 2f), "y" to "36", "text-anchor" to "middle"),
         ) { text(element.name) }
+    }
+}
+
+/**
+ * A deployment specification (wave D2): a plain rectangle (no folded corner, so it cannot be mistaken for an artifact) with
+ * the keyword in italics in the text colour (`kuml-keyword`, which keeps the text contrast in every theme), the name in bold, a divider and the properties, left aligned. Without properties there is no
+ * compartment. Size and text positions come from [UmlDeploymentSpecGeometry], the lines from `compartmentLines()`.
+ */
+internal fun renderUmlDeploymentSpec(
+    element: dev.kuml.uml.UmlDeploymentSpecification,
+    layout: NodeLayout,
+    @Suppress("UNUSED_PARAMETER") theme: KumlTheme,
+    builder: SvgBuilder,
+) {
+    val x = layout.bounds.origin.x
+    val y = layout.bounds.origin.y
+    val w = layout.bounds.size.width
+    val h = layout.bounds.size.height
+    val lines = element.compartmentLines()
+    builder.tag(
+        name = "g",
+        attrs = mapOf("id" to xmlEscapeAttr(element.id), "transform" to "translate(${fmt(x)},${fmt(y)})"),
+    ) {
+        tag(name = "rect", attrs = mapOf("width" to fmt(w), "height" to fmt(h), "class" to "kuml-enum"))
+        tag(
+            name = "text",
+            attrs =
+                mapOf(
+                    "class" to "kuml-keyword",
+                    "x" to fmt(w / 2f),
+                    "y" to fmt(UmlDeploymentSpecGeometry.KEYWORD_Y),
+                    "text-anchor" to "middle",
+                ),
+        ) { text(dev.kuml.uml.UmlDeploymentSpecification.KEYWORD) }
+        tag(
+            name = "text",
+            attrs =
+                mapOf(
+                    "class" to "kuml-title",
+                    "x" to fmt(w / 2f),
+                    "y" to fmt(UmlDeploymentSpecGeometry.NAME_Y),
+                    "text-anchor" to "middle",
+                ),
+        ) { text(element.name) }
+        if (lines.isNotEmpty()) {
+            val dividerY = UmlDeploymentSpecGeometry.DIVIDER_Y
+            tag(
+                name = "line",
+                attrs = mapOf("x1" to "0", "y1" to fmt(dividerY), "x2" to fmt(w), "y2" to fmt(dividerY), "class" to "kuml-divider"),
+            )
+            lines.forEachIndexed { index, line ->
+                tag(
+                    name = "text",
+                    attrs =
+                        mapOf(
+                            "class" to "kuml-body",
+                            "x" to fmt(UmlDeploymentSpecGeometry.TEXT_INSET),
+                            "y" to fmt(UmlDeploymentSpecGeometry.lineY(index)),
+                        ),
+                ) { text(line) }
+            }
+        }
     }
 }
 

@@ -2,6 +2,7 @@ package dev.kuml.uml
 
 import dev.kuml.core.model.KumlMetaValue
 import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -62,6 +63,62 @@ data class UmlArtifact(
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
 ) : UmlNamedElement,
     Stereotypable
+
+/**
+ * A deployment specification (UML 2.5.1, 19.3.2): a set of deployment properties ([properties], plus the
+ * [deploymentLocation] and [executionLocation] strings) that configures the deployment of an artifact onto an
+ * execution environment. Drawn as a box with the keyword [KEYWORD], the name and a compartment of the properties,
+ * connected to the deployed artifact by a dashed arrow ([UmlDeploymentSpecLink]).
+ *
+ * The specification belongs to one deployment: [deploymentId] is the ID of the `«deploy»` [UmlDependency].
+ * Without it the specification is not attached (`KUML-UML-W033`).
+ *
+ * @property fileName Name of the file the specification is stored in, if any.
+ * @property deploymentId ID of the `«deploy»` dependency this specification configures.
+ * @property deploymentLocation Where the artifact is placed on the target, as text.
+ * @property executionLocation Where the artifact is executed, as text.
+ * @property properties Deployment properties in declaration order.
+ */
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+data class UmlDeploymentSpecification(
+    override val id: String,
+    override val name: String,
+    override val visibility: Visibility = Visibility.PUBLIC,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val fileName: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val deploymentId: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val deploymentLocation: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val executionLocation: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val properties: List<UmlDeploymentSpecProperty> = emptyList(),
+    override val stereotypes: List<String> = emptyList(),
+    override val metadata: Map<String, KumlMetaValue> = emptyMap(),
+    override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
+) : UmlNamedElement,
+    Stereotypable {
+    companion object {
+        /** The keyword in the header of the box and on the line to the artifact. */
+        const val KEYWORD: String = "«deployment spec»"
+    }
+}
+
+/** One deployment property of a [UmlDeploymentSpecification]: `name: type = value`, type and value are optional text. */
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+data class UmlDeploymentSpecProperty(
+    val name: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val type: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val value: String? = null,
+)
+
+/** The compartment lines of a deployment specification, shared by the size calculation and all renderers. */
+fun UmlDeploymentSpecification.compartmentLines(): List<String> =
+    buildList {
+        deploymentLocation?.let { add("deploymentLocation: $it") }
+        executionLocation?.let { add("executionLocation: $it") }
+        for (p in properties) {
+            add(p.name + (p.type?.let { ": $it" } ?: "") + (p.value?.let { " = $it" } ?: ""))
+        }
+    }
 
 // ── Profile ──────────────────────────────────────────────────────────────────
 

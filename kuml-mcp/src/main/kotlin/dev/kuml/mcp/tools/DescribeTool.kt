@@ -18,6 +18,7 @@ import dev.kuml.uml.UmlManifestation
 import dev.kuml.uml.UmlSubstitution
 import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateable
+import dev.kuml.uml.compartmentLines
 import dev.kuml.uml.displayText
 import dev.kuml.uml.inheritedTemplateParameters
 import dev.kuml.uml.isBoundName
@@ -129,6 +130,16 @@ public object DescribeTool : McpTool {
             is UmlSubstitution -> {
                 sb.appendLine("Substitution: ${element.id}")
                 sb.appendLine("  client: ${element.clientId}  →  supplier: ${element.supplierId}")
+            }
+            is dev.kuml.uml.UmlDeploymentSpecification -> {
+                sb.appendLine("Deployment specification: ${element.name} (id: ${element.id})")
+                sb.appendLine("  deployment: ${element.deploymentId ?: "(none)"}")
+                element.fileName?.let { sb.appendLine("  fileName: $it") }
+                element.compartmentLines().forEach { sb.appendLine("  $it") }
+            }
+            is dev.kuml.uml.UmlDeploymentSpecLink -> {
+                sb.appendLine("Deployment specification link: ${element.id}")
+                sb.appendLine("  specification: ${element.specId}  →  artifact: ${element.clientId}")
             }
             is UmlManifestation -> {
                 sb.appendLine("Manifestation: ${element.id}")

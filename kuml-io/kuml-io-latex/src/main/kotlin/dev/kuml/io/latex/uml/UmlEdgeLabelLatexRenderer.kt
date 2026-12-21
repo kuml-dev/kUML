@@ -102,6 +102,12 @@ internal data class UmlEdgeLabels(
                         name = null,
                         ends = emptyList(),
                     )
+                is dev.kuml.uml.UmlDeploymentSpecLink ->
+                    build(
+                        stereotypes = listOf("deployment spec") + relationship.appliedStereotypes.map { it.stereotypeName },
+                        name = null,
+                        ends = emptyList(),
+                    )
                 is dev.kuml.uml.UmlManifestation ->
                     build(
                         stereotypes = listOf("manifest") + relationship.appliedStereotypes.map { it.stereotypeName },

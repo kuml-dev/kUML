@@ -18,6 +18,7 @@ import dev.kuml.uml.constraint.ActivityParameterChecks
 import dev.kuml.uml.constraint.ActivityPinChecks
 import dev.kuml.uml.constraint.CollaborationUseChecks
 import dev.kuml.uml.constraint.DeploymentChecks
+import dev.kuml.uml.constraint.DeploymentSpecificationChecks
 import dev.kuml.uml.constraint.InstanceDeploymentChecks
 import dev.kuml.uml.constraint.ParameterSetChecks
 import dev.kuml.uml.constraint.QualifierChecks
@@ -115,6 +116,15 @@ internal object StructuralValidator {
             }
         violations +=
             DeploymentChecks.check(diagram.elements).map {
+                StructuralViolation(
+                    id = it.code,
+                    severity = if (it.isError) "error" else "warning",
+                    message = it.message,
+                    location = it.subjectId,
+                )
+            }
+        violations +=
+            DeploymentSpecificationChecks.check(diagram.elements).map {
                 StructuralViolation(
                     id = it.code,
                     severity = if (it.isError) "error" else "warning",
@@ -404,6 +414,20 @@ internal object StructuralValidator {
                                     id = "DANGLING_REFERENCE",
                                     severity = "warning",
                                     message = "Template binding '${element.id}' has unknown $label '$endId'.",
+                                    location = element.id,
+                                ),
+                            )
+                        }
+                    }
+                }
+                is dev.kuml.uml.UmlDeploymentSpecLink -> {
+                    for ((label, endId) in listOf("specification" to element.specId, "artifact" to element.clientId)) {
+                        if (endId !in knownIds) {
+                            violations.add(
+                                StructuralViolation(
+                                    id = "DANGLING_REFERENCE",
+                                    severity = "warning",
+                                    message = "Deployment specification link '${element.id}' has unknown $label '$endId'.",
                                     location = element.id,
                                 ),
                             )

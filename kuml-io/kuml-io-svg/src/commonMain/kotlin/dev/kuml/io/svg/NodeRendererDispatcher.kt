@@ -199,6 +199,9 @@ internal object NodeRendererDispatcher {
                 )
             is UmlNode -> renderUmlNode(element = element, layout = layout, theme = theme, builder = builder)
             is UmlArtifact -> renderUmlArtifact(element = element, layout = layout, theme = theme, builder = builder)
+            is dev.kuml.uml.UmlDeploymentSpecification ->
+                dev.kuml.io.svg.uml
+                    .renderUmlDeploymentSpec(element = element, layout = layout, theme = theme, builder = builder)
             is UmlStereotype -> renderUmlStereotype(element = element, layout = layout, theme = theme, builder = builder)
             // UML-0076: the activity is a frame drawn by the renderer after the layout, never a node.
             is dev.kuml.uml.UmlActivity -> {}

@@ -102,6 +102,19 @@ internal object EdgeContentDispatcher {
                     target = target,
                     theme = theme,
                 )
+            is dev.kuml.uml.UmlDeploymentSpecLink ->
+                DependencyEdge(
+                    relationship =
+                        UmlDependency(
+                            id = relationship.id,
+                            clientId = relationship.specId,
+                            supplierId = relationship.clientId,
+                            name = dev.kuml.uml.UmlDeploymentSpecification.KEYWORD,
+                        ),
+                    source = source,
+                    target = target,
+                    theme = theme,
+                )
             is dev.kuml.uml.UmlManifestation ->
                 DependencyEdge(
                     relationship =

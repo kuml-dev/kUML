@@ -120,6 +120,9 @@ internal object ModelMutationRouter {
                                     is UmlGeneralization -> rel.specificId != patch.elementId && rel.generalId != patch.elementId
                                     is UmlSubstitution -> rel.clientId != patch.elementId && rel.supplierId != patch.elementId
                                     is UmlManifestation -> rel.artifactId != patch.elementId && rel.utilizedElementId != patch.elementId
+                                    is dev.kuml.uml.UmlDeploymentSpecLink ->
+                                        rel.specId != patch.elementId &&
+                                            rel.clientId != patch.elementId
                                     else -> true
                                 }
                         }

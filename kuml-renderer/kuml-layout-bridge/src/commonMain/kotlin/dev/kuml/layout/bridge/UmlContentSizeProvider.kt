@@ -53,6 +53,7 @@ import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.UmlUseCase
 import dev.kuml.uml.behaviorNameResolver
+import dev.kuml.uml.compartmentLines
 import dev.kuml.uml.displayLine
 import dev.kuml.uml.displayName
 import dev.kuml.uml.hasRowParts
@@ -214,6 +215,7 @@ public class UmlContentSizeProvider
                         e.artifacts.forEach { out[it.id] = deploymentArtifactSize(it) }
                     }
                     is UmlArtifact -> out[e.id] = deploymentArtifactSize(e)
+                    is dev.kuml.uml.UmlDeploymentSpecification -> out[e.id] = deploymentSpecSize(e)
                     is UmlActor -> out[e.id] = actorSize(e)
                     is UmlUseCase -> out[e.id] = usecaseSize(e)
                     // UML-0076: the activity is a frame drawn after layout, not a layout node.
@@ -362,6 +364,10 @@ public class UmlContentSizeProvider
                     is dev.kuml.uml.UmlManifestation -> {
                         bump(e.artifactId)
                         bump(e.utilizedElementId)
+                    }
+                    is dev.kuml.uml.UmlDeploymentSpecLink -> {
+                        bump(e.specId)
+                        bump(e.clientId)
                     }
                     is UmlTemplateBinding -> {
                         bump(e.boundId)
@@ -842,6 +848,19 @@ public class UmlContentSizeProvider
         private fun deploymentArtifactSize(a: UmlArtifact): Size {
             val w = boxWidth(nameLine = a.name, stereoLine = "«artifact»", bodyLines = emptyList())
             return Size(width = w, height = UmlLayoutBridge.DEPLOYMENT_ARTIFACT_SIZE.height)
+        }
+
+        /**
+         * Size of a deployment specification box (wave D2): the keyword, the name and the compartment lines; the width
+         * follows the longest text, the height [dev.kuml.layout.bridge.uml.UmlDeploymentSpecGeometry.height].
+         */
+        private fun deploymentSpecSize(spec: dev.kuml.uml.UmlDeploymentSpecification): Size {
+            val lines = spec.compartmentLines()
+            val w = boxWidth(nameLine = spec.name, stereoLine = dev.kuml.uml.UmlDeploymentSpecification.KEYWORD, bodyLines = lines)
+            val h =
+                dev.kuml.layout.bridge.uml.UmlDeploymentSpecGeometry
+                    .height(lines = lines.size)
+            return Size(width = w, height = maxOf(h, UmlLayoutBridge.DEPLOYMENT_ARTIFACT_SIZE.height))
         }
 
         /**

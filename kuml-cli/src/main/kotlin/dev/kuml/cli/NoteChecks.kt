@@ -275,6 +275,8 @@ public object NoteChecks {
                     .check(diagram.elements) +
                 dev.kuml.uml.constraint.DeploymentChecks
                     .check(diagram.elements) +
+                dev.kuml.uml.constraint.DeploymentSpecificationChecks
+                    .check(diagram.elements) +
                 dev.kuml.uml.constraint.ParameterSetChecks
                     .check(diagram.elements) +
                 dev.kuml.uml.constraint.ActivityPinChecks

@@ -6,6 +6,7 @@ import dev.kuml.uml.UmlCommunicationPath
 import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlDeploymentInstanceKind
+import dev.kuml.uml.UmlDeploymentSpecification
 import dev.kuml.uml.UmlInstanceSpecification
 import dev.kuml.uml.UmlInstanceValue
 import dev.kuml.uml.UmlManifestation
@@ -35,6 +36,8 @@ internal object DeploymentDslPrinter {
         private val dependencies = elements.filterIsInstance<UmlDependency>()
         private val paths = elements.filterIsInstance<UmlCommunicationPath>()
         private val manifestations = elements.filterIsInstance<UmlManifestation>()
+        private val specs = elements.filterIsInstance<UmlDeploymentSpecification>()
+        private val specDeploymentIds: Set<String> = specs.mapNotNullTo(HashSet()) { it.deploymentId }
         private val referenced: Set<String> =
             (
                 dependencies.flatMap { listOf(it.clientId, it.supplierId) } +
@@ -223,15 +226,16 @@ internal object DeploymentDslPrinter {
                 when {
                     d.name == "«deploy»" && bothInstances ->
                         sb.appendLine(
-                            "    deploy(artifact = ${ref(id = d.clientId)}, target = ${ref(id = d.supplierId)})",
+                            "    ${deployAssign(d)}deploy(artifact = ${ref(id = d.clientId)}, target = ${ref(id = d.supplierId)})",
                         )
                     d.name == "«deploy»" && bothTypes ->
                         sb.appendLine(
-                            "    deploy(artifact = ${ref(id = d.clientId)}, node = ${ref(id = d.supplierId)})",
+                            "    ${deployAssign(d)}deploy(artifact = ${ref(id = d.clientId)}, node = ${ref(id = d.supplierId)})",
                         )
                     else -> UmlModelDslPrinter.printDependency(sb = sb, d = d)
                 }
             }
+            for (spec in specs) printSpec(spec = spec)
             for (m in manifestations) {
                 if (m.artifactId in typeLevelIds && m.utilizedElementId in typeLevelIds) {
                     val name = m.name?.let { ", name = ${quote(it)}" } ?: ""
@@ -248,6 +252,43 @@ internal object DeploymentDslPrinter {
                     sb.appendLine("    // TODO: communication path '${p.id}' not represented")
                 }
             }
+        }
+
+        /** `val v3 = ` for a deployment that a specification refers to, so that the script can pass it on. */
+        private fun deployAssign(d: UmlDependency): String = if (d.id in specDeploymentIds) "val ${varOf(d.id)} = " else ""
+
+        private fun printSpec(spec: UmlDeploymentSpecification) {
+            val deployment = dependencies.firstOrNull { it.id == spec.deploymentId && it.name == "«deploy»" }
+            val representable =
+                spec.deploymentId == null ||
+                    (
+                        deployment != null &&
+                            (
+                                (deployment.clientId in instanceIds && deployment.supplierId in instanceIds) ||
+                                    (deployment.clientId in typeLevelIds && deployment.supplierId in typeLevelIds)
+                            )
+                    )
+            if (!representable) {
+                sb.appendLine("    // TODO: deployment specification '${spec.id}' not represented")
+                return
+            }
+            val args = mutableListOf("name = ${quote(spec.name)}")
+            if (deployment != null) args += "deployment = ${varOf(deployment.id)}"
+            spec.fileName?.let { args += "fileName = ${quote(it)}" }
+            spec.deploymentLocation?.let { args += "deploymentLocation = ${quote(it)}" }
+            spec.executionLocation?.let { args += "executionLocation = ${quote(it)}" }
+            if (spec.properties.isEmpty()) {
+                sb.appendLine("    deploymentSpec(${args.joinToString(", ")})")
+                return
+            }
+            sb.appendLine("    deploymentSpec(${args.joinToString(", ")}) {")
+            for (p in spec.properties) {
+                val parts = mutableListOf("name = ${quote(p.name)}")
+                p.type?.let { parts += "type = ${quote(it)}" }
+                p.value?.let { parts += "value = ${quote(it)}" }
+                sb.appendLine("        property(${parts.joinToString(", ")})")
+            }
+            sb.appendLine("    }")
         }
 
         private fun valueText(value: UmlInstanceValue): String =

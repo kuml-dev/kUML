@@ -59,3 +59,42 @@ class StructuralValidatorDeploymentTest :
             w.severity shouldBe "warning"
         }
     })
+
+/** Wave D2: the specification checks reach `kuml validate`. */
+class StructuralValidatorDeploymentSpecTest :
+    FunSpec(body = {
+        fun violations(vararg elements: dev.kuml.core.model.KumlElement) =
+            StructuralValidator.validate(KumlDiagram(name = "d", elements = elements.toList()))
+
+        val env = UmlNode(id = "env", name = "JVM", nodeKind = "executionEnvironment")
+        val jar = UmlArtifact(id = "a", name = "A")
+        val component = UmlComponent(id = "c", name = "C")
+        val manifest = UmlManifestation(id = "m", artifactId = "a", utilizedElementId = "c")
+        val deploy = UmlDependency(id = "d", clientId = "a", supplierId = "env", name = "«deploy»")
+        val spec = dev.kuml.uml.UmlDeploymentSpecification(id = "s", name = "x", deploymentId = "d")
+
+        test("a valid specification with its link is clean") {
+            violations(
+                env,
+                jar,
+                component,
+                manifest,
+                deploy,
+                spec,
+                dev.kuml.uml.UmlDeploymentSpecLink(id = "l", specId = "s", clientId = "a"),
+            ).shouldBe(emptyList())
+        }
+
+        test("E067 is an error, W033 and W034 are warnings, a dangling link end is a warning") {
+            val e067 = violations(env, spec).single { it.id == "KUML-UML-E067" }
+            e067.severity shouldBe "error"
+            violations(dev.kuml.uml.UmlDeploymentSpecification(id = "s", name = "x")).single().let {
+                it.id shouldBe "KUML-UML-W033"
+                it.severity shouldBe "warning"
+            }
+            violations(env, jar, component, deploy, spec).single().id shouldBe "KUML-UML-W034"
+            violations(jar, dev.kuml.uml.UmlDeploymentSpecLink(id = "l", specId = "gone", clientId = "a"))
+                .filter { it.id == "DANGLING_REFERENCE" }
+                .map { it.severity } shouldBe listOf("warning")
+        }
+    })

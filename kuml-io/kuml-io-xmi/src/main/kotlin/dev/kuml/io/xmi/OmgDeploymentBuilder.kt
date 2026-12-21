@@ -5,6 +5,7 @@ import dev.kuml.uml.UmlArtifact
 import dev.kuml.uml.UmlClassifier
 import dev.kuml.uml.UmlCommunicationPath
 import dev.kuml.uml.UmlDependency
+import dev.kuml.uml.UmlDeploymentSpecification
 import dev.kuml.uml.UmlManifestation
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlNode
@@ -24,8 +25,13 @@ import dev.kuml.uml.UmlNodeKinds
  * same deployment itself.
  *
  * Nested nodes are walked with an explicit work list, so a deeply nested model cannot overflow the stack; every kind has
- * a cap, and anything above is named in a warning and left out. `DeploymentSpecification`, multiplicities at the ends of
+ * a cap, and anything above is named in a warning and left out. Multiplicities at the ends of
  * a communication path and deployments between instances are not written.
+ *
+ * A [UmlDeploymentSpecification] is written as `uml:DeploymentSpecification` owned by its `Deployment` (the composite
+ * `Deployment::configuration`), with `fileName`, `deploymentLocation`, `executionLocation` and one `ownedAttribute` per
+ * property (the type text of a property is not exported: kUML keeps it as free text, UML wants a type element; a warning
+ * says so). A specification without a written deployment is a plain `packagedElement` of its package.
  */
 internal class OmgDeploymentBuilder(
     private val warnings: Warnings,
@@ -53,6 +59,9 @@ internal class OmgDeploymentBuilder(
     private var deploymentCount = 0
     private var manifestationCount = 0
     private var pathCount = 0
+    private var specCount = 0
+    private val deploymentXmlById = HashMap<String, XNode>()
+    private val pendingSpecs = mutableListOf<Pair<UmlDeploymentSpecification, XNode>>()
 
     private class Work(
         val node: UmlNode,
@@ -269,6 +278,79 @@ internal class OmgDeploymentBuilder(
         artifact.add(xml)
     }
 
+    /** Takes a specification: one without a deployment is written now, the others once the deployments exist ([finishSpecifications]). */
+    fun specification(
+        spec: UmlDeploymentSpecification,
+        parent: XNode,
+    ) {
+        if (spec.deploymentId == null) {
+            writeSpecification(spec = spec, owner = parent, tag = "packagedElement")
+        } else {
+            pendingSpecs += spec to parent
+        }
+    }
+
+    /** Writes the specifications that belong to a deployment below it; call after [finish]. */
+    fun finishSpecifications() {
+        for ((spec, parent) in pendingSpecs) {
+            val owner = spec.deploymentId?.let { deploymentXmlById[it] }
+            if (owner == null) {
+                warnings.warn(
+                    "deployment specification '${warnings.safe(spec.name)}': its deployment is not exported; " +
+                        "written as a plain element of its package",
+                )
+                writeSpecification(spec = spec, owner = parent, tag = "packagedElement")
+            } else {
+                writeSpecification(spec = spec, owner = owner, tag = "configuration")
+            }
+        }
+        pendingSpecs.clear()
+    }
+
+    private fun writeSpecification(
+        spec: UmlDeploymentSpecification,
+        owner: XNode,
+        tag: String,
+    ) {
+        countMetadata(spec.metadata)
+        val label = "deployment specification '${warnings.safe(spec.name)}'"
+        if (specCount >= MAX_SPECIFICATIONS) {
+            if (specCount ==
+                MAX_SPECIFICATIONS
+            ) {
+                warnings.warn("more than $MAX_SPECIFICATIONS deployment specifications; the rest is left out")
+            }
+            specCount++
+            warnings.leftOut("UmlDeploymentSpecification")
+            return
+        }
+        specCount++
+        val xml = XNode(tag = tag, xmiType = "uml:DeploymentSpecification", rawId = spec.id)
+        registerNode(spec.id, xml, true)
+        nameNode(xml, spec, label)
+        spec.fileName?.takeIf { it.isNotEmpty() }?.let { setAttribute(xml, "fileName", it, label) }
+        spec.deploymentLocation?.let { setAttribute(xml, "deploymentLocation", it, label) }
+        spec.executionLocation?.let { setAttribute(xml, "executionLocation", it, label) }
+        applyStereotypes(label, spec.stereotypes, spec.appliedStereotypes, xml, "DeploymentSpecification")
+        var typeDropped = false
+        spec.properties.take(MAX_SPEC_PROPERTIES).forEachIndexed { index, property ->
+            val attribute = XNode(tag = "ownedAttribute", xmiType = "uml:Property", rawId = "${spec.id}::property$index")
+            setAttribute(attribute, "name", property.name, label)
+            property.value?.let { text ->
+                val literal = XNode(tag = "defaultValue", xmiType = "uml:LiteralString", rawId = "${spec.id}::property$index::default")
+                setAttribute(literal, "value", text, label)
+                attribute.add(literal)
+            }
+            if (property.type != null) typeDropped = true
+            xml.add(attribute)
+        }
+        if (spec.properties.size > MAX_SPEC_PROPERTIES) {
+            warnings.warn("$label has more than $MAX_SPEC_PROPERTIES properties; the rest is left out")
+        }
+        if (typeDropped) warnings.warn("$label: the type text of its properties is not exported (UML wants a type element)")
+        owner.add(xml)
+    }
+
     /** Writes the deployments of artifacts nested in a node; after the explicit ones, so an explicit one wins. */
     fun finish() {
         for ((target, artifact) in nestedArtifacts) {
@@ -306,9 +388,12 @@ internal class OmgDeploymentBuilder(
         xml.ref(tag = "deployedArtifact", target = artifact)
         applyStereotypes(label, emptyList(), applied, xml, "Deployment")
         target.add(xml)
+        deploymentXmlById.putIfAbsent(id, xml)
     }
 
     companion object {
+        const val MAX_SPECIFICATIONS = 10000
+        const val MAX_SPEC_PROPERTIES = 256
         const val MAX_NODES = 5000
         const val MAX_ARTIFACTS = 5000
         const val MAX_DEPLOYMENTS = 10000

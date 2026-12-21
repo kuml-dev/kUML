@@ -12,6 +12,15 @@ All notable changes to this project are documented here. Format follows
 - The script printer writes `stateDiagram` scripts. The script DSL cannot say explicit regions, timers, the free-text marker of a guard, applied stereotypes or a machine id different from its name; these are `// TODO` lines. Because a script holds one diagram, `kuml import` writes one file per state machine beside the class script as `<output>.<name>.kuml.kts` (at most 256; if the document holds only state machines, the first is the output file).
 - `kuml export --format xmi --xmi-dialect papyrus`: the content of the OMG dialect in the form Eclipse UML2 and Papyrus read (`*.uml`). Checked by loading the exports with the Eclipse UML2 libraries of Papyrus 7.1; the Papyrus editor itself was not tested.
 
+### UML conformance wave D2: deployment specification
+
+- New: `DeploymentSpecification` (UML 2.5.1, 19.3.2, Figure 19.5 left). DSL: `deploymentSpec(name, deployment, fileName, deploymentLocation, executionLocation) { property(name, type, value) }` on the deployment diagram builder. New classes `UmlDeploymentSpecification`, `UmlDeploymentSpecProperty` and `UmlDeploymentSpecLink` (the dashed line to the artifact); all optional fields are left out of the JSON when empty, so existing JSON is unchanged. The specification refers to its deployment by the ID of the `«deploy»` dependency; the dedicated `UmlDeployment` type stays rejected.
+- New: checks `KUML-UML-E067` to `E070` and warnings `W033` and `W034` (see the handbook). Limits: 64 specifications per deployment, 256 properties, 4096 characters per value; lookups are indexed and the cycle search is iterative.
+- New: notation in SVG (box with the keyword `«deployment spec»`, name and a property compartment; dashed arrow to the artifact), LaTeX and Kuiver (the dashed line only; Kuiver draws no artifacts).
+- New: XMI export of both dialects writes `uml:DeploymentSpecification` as `configuration` of its `Deployment` with `fileName`, `deploymentLocation`, `executionLocation` and one `ownedAttribute` per property. The type text of a property is not exported (warning). MCP `describe` and `list_elements` and the AI patch checks know the new classes.
+- Not done: OMG XMI import of deployments and specifications, the Eclipse (EMF) mapping, the instance-level specification (Figure 19.5 right), profile-specific stereotypes such as `«concurrencyMode»`. The BPMN bridge is not affected. The arrow label does not name the target artifact (the arrowhead shows it).
+- Known and not changed here: the colour token for dashed UML edges (`edgeMuted`) has a contrast to the background below 3:1 in the Plain (2.85), Elegant (2.1) and Playful (1.4) themes; the new line shares it with manifestation and substitution.
+
 ### UML conformance wave D1: data store node and exception handler
 
 - New: `DataStoreNode` and `ExceptionHandler` from UML 2.5.1 clause 15. DSL: `dataStore(name)` and `exceptionHandler(protectedNode, handlerBody, exceptionTypes, exceptionInput = null)` on the activity diagram builder and in an activity scope. New node kind `UmlActivityNodeKind.DATA_STORE` (appended at the end, so existing ordinals do not move), new class `UmlExceptionHandler` and optional `UmlActivity.exceptionHandlers` (left out of the JSON when empty, so existing JSON is unchanged).
@@ -46,7 +55,7 @@ All notable changes to this project are documented here. Format follows
 
 - XMI import does not yet read instances, templates, generalization sets, association classes, qualifiers, redefinitions or subsets, raised exceptions, state machines, activities, interactions, components, composite structures, collaborations or deployments, and the script printer writes neither packages nor stereotype definitions. Use case diagrams are not exported as OMG XMI. No XSD validation, no diagram interchange, no tool interoperability test.
 - The BPMN XML export does not write lanes, and BPMN to UML does not rebuild sub-processes or boundary events. The simulator does not wait for signal or time events and does not iterate expansion regions.
-- Further UML actions (accept call, reply, call operation, object and variable actions), data store nodes, exception handlers, the structured node kinds conditional, loop and sequence, and `DeploymentSpecification` are not modelled yet.
+- Further UML actions (accept call, reply, call operation, object and variable actions), data store nodes, exception handlers, the structured node kinds conditional, loop and sequence, and `DeploymentSpecification` are not modelled yet (the last one follows in wave D2, see above).
 - Frames of nested activities have no swimlanes; a lane divider can cross a wrapped guard label.
 
 ### Upgrade note
@@ -77,7 +86,7 @@ All notable changes to this project are documented here. Format follows
 - Changed: the summary warning of the OMG dialect now reads "static structure, instances, state machines, activities, interactions, components, composite structures and deployments"; the `--help` text of `--xmi-dialect` follows. Nodes, artifacts and communication paths are no longer counted as left out.
 - Not changed: the JSON of every existing model (`UmlManifestation` is a new, additive type; unset fields are not written), a `«deploy»` between instance specifications (stays a `uml:Dependency`), the Eclipse dialect (it names nodes, artifacts and manifestations in its warning and writes nothing of them), the OMG output of models without deployments (golden test). `«deploy»` stays a `UmlDependency`; a dedicated `UmlDeployment` type would need a migration.
 - Upgrade note: no migration. Models that used a `«deploy»` dependency in the wrong direction between a node and an artifact now report `KUML-UML-E063`.
-- Not done (rest list): `DeploymentSpecification`; a dedicated `UmlDeployment` type with a migration of the `«deploy»` dependencies; `uml:Deployment` between instance specifications; Eclipse UML2 export and import of nodes, devices, execution environments, artifacts, communication paths, deployments and manifestations; import of OMG XMI deployments; multiplicities at the ends of a communication path.
+- Not done (rest list; `DeploymentSpecification` followed in wave D2): a dedicated `UmlDeployment` type with a migration of the `«deploy»` dependencies; `uml:Deployment` between instance specifications; Eclipse UML2 export and import of nodes, devices, execution environments, artifacts, communication paths, deployments and manifestations; import of OMG XMI deployments; multiplicities at the ends of a communication path.
 - Limits: export only; not validated against an XSD; interoperability with Papyrus, Enterprise Architect, Cameo and StarUML was not tested.
 
 ### UML conformance wave 79: send signal and accept event actions

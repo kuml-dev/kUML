@@ -183,6 +183,26 @@ object UmlIds {
     ): String = "manifest$SEP$artifactId-->$elementId"
 
     /**
+     * ID for a [dev.kuml.uml.UmlDeploymentSpecification].
+     *
+     * `"deploySpec::deploy::a-->n::order.xml"`
+     */
+    fun deploymentSpec(
+        deploymentId: String,
+        name: String,
+    ): String = "deploySpec$SEP$deploymentId$SEP$name"
+
+    /**
+     * ID for a [dev.kuml.uml.UmlDeploymentSpecLink].
+     *
+     * `"specLink::spec-->artifact"`
+     */
+    fun deploymentSpecLink(
+        specId: String,
+        clientId: String,
+    ): String = "specLink$SEP$specId-->$clientId"
+
+    /**
      * ID for a [dev.kuml.uml.UmlInclude] relationship.
      *
      * `"include::Checkout..>ValidateCart"`
