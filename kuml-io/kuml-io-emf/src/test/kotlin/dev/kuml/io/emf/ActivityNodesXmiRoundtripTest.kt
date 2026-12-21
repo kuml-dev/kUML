@@ -18,6 +18,7 @@ import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.isEventAction
 import dev.kuml.uml.isSimpleAction
+import dev.kuml.uml.isVariableAction
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
@@ -94,7 +95,8 @@ class ActivityNodesXmiRoundtripTest :
                     it != UmlActivityNodeKind.ACTIVITY_PARAMETER &&
                         it != UmlActivityNodeKind.CALL_BEHAVIOR &&
                         !it.isEventAction &&
-                        !it.isSimpleAction
+                        !it.isSimpleAction &&
+                        !it.isVariableAction
                 }
             val r = roundTrip(modelOf(activity, *all.map { node("n-${it.name}", it) }.toTypedArray()))
             r.nodes.map { Triple(it.id, it.name, it.kind) } shouldBe all.map { Triple("n-${it.name}", "n-${it.name}", it) }

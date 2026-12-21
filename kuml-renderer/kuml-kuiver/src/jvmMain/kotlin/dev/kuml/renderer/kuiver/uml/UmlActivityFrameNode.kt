@@ -50,6 +50,15 @@ internal fun UmlActivityFrameNode(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            plan.variablesLine?.let { line ->
+                Text(
+                    text = line,
+                    style = theme.typography.small,
+                    color = theme.colors.foreground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

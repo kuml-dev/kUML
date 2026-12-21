@@ -100,6 +100,7 @@ import dev.kuml.uml.UmlRelationship
 import dev.kuml.uml.displayName
 import dev.kuml.uml.isEventAction
 import dev.kuml.uml.isSimpleAction
+import dev.kuml.uml.isVariableAction
 import dev.kuml.uml.navigability
 import dev.kuml.uml.operationDetailLines
 import dev.kuml.uml.partitionLine
@@ -425,6 +426,18 @@ public object KumlLatexRenderer {
                 // Wave D3: the six simple actions with keyword line, title, flags and pins.
                 if (element is dev.kuml.uml.UmlActivityNode && element.kind.isSimpleAction) {
                     dev.kuml.io.latex.uml.UmlSimpleActionLatex.render(
+                        node = element,
+                        activitiesById = activitiesById,
+                        nodeId = nodeId,
+                        layout = nodeLayout,
+                        options = options,
+                        out = this,
+                    )
+                    continue
+                }
+                // Wave D4: the four variable actions with keyword line, title, variable line and pins.
+                if (element is dev.kuml.uml.UmlActivityNode && element.kind.isVariableAction) {
+                    dev.kuml.io.latex.uml.UmlVariableActionLatex.render(
                         node = element,
                         activitiesById = activitiesById,
                         nodeId = nodeId,

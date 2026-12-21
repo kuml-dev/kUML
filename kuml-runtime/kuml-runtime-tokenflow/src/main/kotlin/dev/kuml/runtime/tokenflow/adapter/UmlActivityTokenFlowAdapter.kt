@@ -77,6 +77,11 @@ public object UmlActivityTokenFlowAdapter {
                     UmlActivityNodeKind.VALUE_SPECIFICATION,
                     UmlActivityNodeKind.RAISE_EXCEPTION,
                     UmlActivityNodeKind.BROADCAST_SIGNAL,
+                    // Wave D4: the four variable actions pass the token on like an action; the variable state is not simulated.
+                    UmlActivityNodeKind.READ_VARIABLE,
+                    UmlActivityNodeKind.ADD_VARIABLE_VALUE,
+                    UmlActivityNodeKind.REMOVE_VARIABLE_VALUE,
+                    UmlActivityNodeKind.CLEAR_VARIABLE,
                     -> TokenFlowNode(id = n.id, kind = TokenNodeKind.ACTION, name = n.name, actionBody = n.name)
                     UmlActivityNodeKind.ACTIVITY_FINAL -> TokenFlowNode(id = n.id, kind = TokenNodeKind.TERMINATE_FINAL, name = n.name)
                     UmlActivityNodeKind.FLOW_FINAL -> TokenFlowNode(id = n.id, kind = TokenNodeKind.FLOW_FINAL, name = n.name)

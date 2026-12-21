@@ -438,6 +438,11 @@ internal object UmlActivityToBpmnMapper {
                 UmlActivityNodeKind.READ_SELF,
                 UmlActivityNodeKind.VALUE_SPECIFICATION,
                 UmlActivityNodeKind.RAISE_EXCEPTION,
+                // Wave D4: the four variable actions are tasks, too; the variables themselves are not mapped.
+                UmlActivityNodeKind.READ_VARIABLE,
+                UmlActivityNodeKind.ADD_VARIABLE_VALUE,
+                UmlActivityNodeKind.REMOVE_VARIABLE_VALUE,
+                UmlActivityNodeKind.CLEAR_VARIABLE,
                 -> {
                     val bpmnId = nextId("task")
                     val label =

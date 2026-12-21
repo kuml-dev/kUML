@@ -11,6 +11,7 @@ import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.expansionNode
 import dev.kuml.uml.isExpansionRegion
 import dev.kuml.uml.isSimpleAction
+import dev.kuml.uml.isVariableAction
 
 /**
  * Checks for the pins of activity actions (UML-0074). Codes: `KUML-UML-E030` (a pin on a node that is no action),
@@ -54,7 +55,11 @@ object ActivityPinChecks {
         val seenIds = mutableSetOf<String>()
         for (node in nodes) {
             val nodeId = node.id.take(MAX_NAME)
-            if (node.kind != UmlActivityNodeKind.ACTION && node.kind != UmlActivityNodeKind.CALL_BEHAVIOR && !node.kind.isSimpleAction) {
+            if (node.kind != UmlActivityNodeKind.ACTION &&
+                node.kind != UmlActivityNodeKind.CALL_BEHAVIOR &&
+                !node.kind.isSimpleAction &&
+                !node.kind.isVariableAction
+            ) {
                 add(
                     PIN_ON_NON_ACTION,
                     node.id,

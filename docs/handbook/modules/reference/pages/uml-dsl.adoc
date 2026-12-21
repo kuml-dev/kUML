@@ -1824,6 +1824,65 @@ Limits: no variable, structural feature or link actions; the classifier of a cre
 broadcast signal action are names; a raise exception action cannot be the body of an exception handler; effect, stream
 and exception flags of the pins of these actions are not written to XMI.
 
+=== Variables and variable actions (UML conformance wave D4)
+
+UML 2.5.1 (16.9) lets an activity own variables and read or write them with four actions. Declare a variable inside
+`activity { ... }` with `variable(name, type = null, multiplicity = "1", ordered = false, unique = true)`; it returns a
+reference that the four calls take. The variable ID is `<activityId>.var.<name>`. A variable has a type and a
+multiplicity as text, like a pin; a multiplicity of `1` is the default and is not drawn. The calls exist only inside
+`activity { ... }`, because a node outside an activity frame has no activity that could own a variable.
+
+[cols="2,3,3"]
+|===
+| DSL call | Pins | Notes
+
+| `readVariable(variable, name = "")` | output `result` | Typed with the variable. An empty name shows the variable
+| `addVariableValue(variable, replaceAll = false, insertAt = false, name = "")` | input `value`, and input `insertAt` when asked | `insertAt` is a position (`UnlimitedNatural`); `replaceAll` replaces all values
+| `removeVariableValue(variable, removeDuplicates = false, name = "")` | input `value`, or input `removeAt` | `removeAt` replaces `value` when the variable is ordered and not unique and `removeDuplicates` is false
+| `clearVariable(variable, name = "")` | none | Removes all values
+|===
+
+[source,kuml]
+----
+activityDiagram(name = "Shopping cart") {
+    activity(name = "Checkout") {
+        val items = variable(name = "items", type = "Item", multiplicity = "0..*", ordered = true, unique = false)
+        val total = variable(name = "total", type = "Integer")
+        val start = initial()
+        val add = addVariableValue(variable = items, insertAt = true)
+        val show = readVariable(variable = total)
+        edge(from = start, to = add)
+        edge(from = add, to = show)
+    }
+}
+----
+
+Checks (all in the handbook table of codes): `KUML-UML-E072` (no variable, a variable of another activity, or a flag on
+the wrong kind), `E073` (blank or repeated variable name or ID, more than 64 variables), `E074` (a pin type that differs
+from the variable type, when both are set), `E075` (wrong pin set, direction or multiplicity), `E076` (an ordered
+variable needs `insertAt` unless `replaceAll` is set; an unordered one must not have it), `E077` (the pins of a remove
+action contradict `removeDuplicates` or the ordering). Warnings: `W036` (`insertAt` together with `replaceAll` is
+ignored) and `W037` (a variable that is written but never read, or not used at all).
+
+[cols="1,3"]
+|===
+| Output | Variable actions
+
+| SVG | A rounded rectangle with the keyword (`+++«readVariable»+++`, `+++«addVariableValue»+++`, `+++«removeVariableValue»+++`, `+++«clearVariable»+++`) in the top band, the variable (with a flag such as `{replaceAll}`) as title when the action has no name, pins on the left (input) and right (output)
+| Frame header | A second line `variables: total : Integer, items : Item [0..*] {ordered, nonunique}` under the activity name. This line is a kUML presentation extension, not UML notation. It cannot be switched off; an activity without variables is drawn as before
+| LaTeX/TikZ | The same lines and pins, every text escaped
+| Kuiver | A rounded rectangle with the keyword and the variable; descriptions such as `read variable action X for variable total`
+| XMI (OMG, Eclipse) | `uml:Variable` under the activity (`type`, multiplicity, `isOrdered`, `isUnique`) and `uml:ReadVariableAction`, `uml:AddVariableValueAction` (`isReplaceAll`), `uml:RemoveVariableValueAction` (`isRemoveDuplicates`), `uml:ClearVariableAction` with `variable`; pins in the roles `result`, `value`, `insertAt` and `removeAt`
+| EMF import | Variables and the four actions are read back; an action whose variable is missing stays a plain action
+| Script renderer | `variable(...)` declarations and the four calls
+| BPMN export | A task named after the node; variables are not mapped
+| Token flow | Behave as actions; variables have no value, nothing is read or written
+|===
+
+Limits: Figure 16.38 (variable actions in a structured activity node) is not implemented and follows with the
+conditional and loop node wave; there are no variable semantics in the token flow; interoperability with Papyrus,
+Enterprise Architect and Cameo was not tested; the MCP server and CLI do not list the new kinds separately.
+
 === Data store nodes and exception handlers (UML conformance wave D1)
 
 UML 2.5.1 (clause 15) defines a data store node, an object node whose tokens stay in it after being read, and an

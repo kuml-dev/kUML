@@ -46,6 +46,7 @@ import dev.kuml.uml.UmlTemplateSubstitution
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
 import dev.kuml.uml.isValidMultiplicitySymbol
+import dev.kuml.uml.isVariableAction
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.eclipse.emf.ecore.EObject
 import org.eclipse.emf.ecore.util.EcoreUtil
@@ -872,6 +873,7 @@ public class EmfToUmlConverter {
                 emfParam to convertParameter(emfParam = emfParam, id = explicitXmiId(emfParam) ?: "$activityId.${emfParam.name ?: "?"}")
             }
         val usedIds = HashSet<String>()
+        val variables = importVariables(emf = emf, activityId = activityId)
 
         fun freshId(base: String): String {
             if (usedIds.add(base)) return base
@@ -976,6 +978,13 @@ public class EmfToUmlConverter {
             ) {
                 kind = UmlActivityNodeKind.ACTION
             }
+            // Wave D4: a variable action needs its variable; without it the node stays a plain action.
+            val variableId =
+                (node as? org.eclipse.uml2.uml.VariableAction)
+                    ?.variable
+                    ?.takeIf { !it.eIsProxy() }
+                    ?.let { v -> variables.firstOrNull { it.first === v }?.second?.id }
+            if (kind.isVariableAction && variableId == null) kind = UmlActivityNodeKind.ACTION
             val id = freshId(explicitXmiId(node) ?: "$activityId.node.${node.name ?: kind.name.lowercase()}")
             nodeIdByEmf[node] = id
             // UML-0089: an opaque action keeps its pins in inputValue/outputValue, a call behavior action in argument/result
@@ -983,7 +992,7 @@ public class EmfToUmlConverter {
             val pins =
                 if (node is org.eclipse.uml2.uml.OpaqueAction ||
                     node is org.eclipse.uml2.uml.CallBehaviorAction ||
-                    (node is org.eclipse.uml2.uml.Action && isSimpleEmfAction(node))
+                    (node is org.eclipse.uml2.uml.Action && (isSimpleEmfAction(node) || isVariableEmfAction(node)))
                 ) {
                     convertPins(node = node, nodeId = id, pinIdByEmf = pinIdByEmf, pinOwnerByEmf = pinOwnerByEmf, freshId = ::freshId)
                 } else {
@@ -1009,6 +1018,13 @@ public class EmfToUmlConverter {
                     isDestroyOwnedObjects =
                         kind == UmlActivityNodeKind.DESTROY_OBJECT &&
                             (node as org.eclipse.uml2.uml.DestroyObjectAction).isDestroyOwnedObjects,
+                    variableId = variableId.takeIf { kind.isVariableAction },
+                    isReplaceAll =
+                        kind == UmlActivityNodeKind.ADD_VARIABLE_VALUE &&
+                            (node as org.eclipse.uml2.uml.AddVariableValueAction).isReplaceAll,
+                    isRemoveDuplicates =
+                        kind == UmlActivityNodeKind.REMOVE_VARIABLE_VALUE &&
+                            (node as org.eclipse.uml2.uml.RemoveVariableValueAction).isRemoveDuplicates,
                 )
             if (node is org.eclipse.uml2.uml.ExpansionRegion) {
                 val expansionNodes =
@@ -1126,6 +1142,7 @@ public class EmfToUmlConverter {
                 partitions = partitions,
                 regions = regions,
                 exceptionHandlers = handlers,
+                variables = variables.map { it.second },
             )
         assignInoutRoles(parameters = parameters.map { it.second }, nodes = nodes, edges = edges)
         return listOf<KumlElement>(activity) + nodes + edges
@@ -1478,6 +1495,11 @@ public class EmfToUmlConverter {
             is org.eclipse.uml2.uml.ValueSpecificationAction -> UmlActivityNodeKind.VALUE_SPECIFICATION
             is org.eclipse.uml2.uml.RaiseExceptionAction -> UmlActivityNodeKind.RAISE_EXCEPTION
             is org.eclipse.uml2.uml.BroadcastSignalAction -> UmlActivityNodeKind.BROADCAST_SIGNAL
+            // Wave D4: the four variable actions.
+            is org.eclipse.uml2.uml.ReadVariableAction -> UmlActivityNodeKind.READ_VARIABLE
+            is org.eclipse.uml2.uml.AddVariableValueAction -> UmlActivityNodeKind.ADD_VARIABLE_VALUE
+            is org.eclipse.uml2.uml.RemoveVariableValueAction -> UmlActivityNodeKind.REMOVE_VARIABLE_VALUE
+            is org.eclipse.uml2.uml.ClearVariableAction -> UmlActivityNodeKind.CLEAR_VARIABLE
             is org.eclipse.uml2.uml.AcceptEventAction ->
                 if (node.triggers.firstOrNull()?.event is org.eclipse.uml2.uml.TimeEvent) {
                     UmlActivityNodeKind.ACCEPT_TIME_EVENT
@@ -1522,6 +1544,40 @@ public class EmfToUmlConverter {
                 else -> null
             }
         return text?.trim()?.takeIf { it.isNotEmpty() }?.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS)
+    }
+
+    private fun isVariableEmfAction(node: org.eclipse.uml2.uml.ActivityNode): Boolean =
+        node is org.eclipse.uml2.uml.ReadVariableAction ||
+            node is org.eclipse.uml2.uml.AddVariableValueAction ||
+            node is org.eclipse.uml2.uml.RemoveVariableValueAction ||
+            node is org.eclipse.uml2.uml.ClearVariableAction
+
+    /** Wave D4: the variables of [emf] (at most [UmlActivity.MAX_VARIABLES]) with their EMF counterparts. */
+    private fun importVariables(
+        emf: org.eclipse.uml2.uml.Activity,
+        activityId: String,
+    ): List<Pair<org.eclipse.uml2.uml.Variable, dev.kuml.uml.UmlVariable>> {
+        val all = emf.variables.filterNot { it.eIsProxy() }
+        if (all.size > UmlActivity.MAX_VARIABLES) {
+            logger.warn {
+                "Activity '${activityId.take(MAX_LOG_ID)}' has more than ${UmlActivity.MAX_VARIABLES} variables; the rest were skipped"
+            }
+        }
+        val seen = HashSet<String>()
+        return all.take(UmlActivity.MAX_VARIABLES).mapNotNull { v ->
+            val name = (v.name ?: "").take(MAX_TYPE_NAME)
+            val id = explicitXmiId(v) ?: "$activityId.var.$name"
+            if (name.isBlank() || !seen.add(id)) return@mapNotNull null
+            v to
+                dev.kuml.uml.UmlVariable(
+                    id = id,
+                    name = name,
+                    type = convertTypeRef(type = v.type, typed = v).name.takeIf { it.isNotEmpty() },
+                    multiplicity = dev.kuml.uml.multiplicityLabel(multiplicity = convertMultiplicity(v), explicit = false),
+                    isOrdered = v.isOrdered,
+                    isUnique = v.isUnique,
+                )
+        }
     }
 
     private fun isSimpleEmfAction(node: org.eclipse.uml2.uml.ActivityNode): Boolean =
@@ -1604,6 +1660,8 @@ public class EmfToUmlConverter {
                 is org.eclipse.uml2.uml.DestroyObjectAction -> listOfNotNull(node.target)
                 is org.eclipse.uml2.uml.RaiseExceptionAction -> listOfNotNull(node.exception)
                 is org.eclipse.uml2.uml.BroadcastSignalAction -> node.arguments
+                is org.eclipse.uml2.uml.AddVariableValueAction -> listOfNotNull(node.value, node.insertAt)
+                is org.eclipse.uml2.uml.RemoveVariableValueAction -> listOfNotNull(node.value, node.removeAt)
                 else -> emptyList()
             }
         val outputs: List<org.eclipse.uml2.uml.Pin> =
@@ -1613,6 +1671,7 @@ public class EmfToUmlConverter {
                 is org.eclipse.uml2.uml.CreateObjectAction -> listOfNotNull(node.result)
                 is org.eclipse.uml2.uml.ReadSelfAction -> listOfNotNull(node.result)
                 is org.eclipse.uml2.uml.ValueSpecificationAction -> listOfNotNull(node.result)
+                is org.eclipse.uml2.uml.ReadVariableAction -> listOfNotNull(node.result)
                 else -> emptyList()
             }
         val all =

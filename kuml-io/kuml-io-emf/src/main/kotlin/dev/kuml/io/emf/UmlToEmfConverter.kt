@@ -35,6 +35,7 @@ import dev.kuml.uml.isExpansionRegion
 import dev.kuml.uml.isSimpleAction
 import dev.kuml.uml.isUntyped
 import dev.kuml.uml.isValidMultiplicitySymbol
+import dev.kuml.uml.isVariableAction
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.eclipse.emf.ecore.EObject
 import org.eclipse.uml2.uml.Classifier
@@ -104,6 +105,7 @@ public class UmlToEmfConverter {
 
     /** Wave 79: signals and signal events of the event actions, one per signal name and conversion. */
     private val signalsByName = HashMap<String, org.eclipse.uml2.uml.Signal>()
+    private val emfVariables = HashMap<String, org.eclipse.uml2.uml.Variable>()
     private val signalEventsByName = HashMap<String, org.eclipse.uml2.uml.SignalEvent>()
     private val exceptionTypesByName = HashMap<String, org.eclipse.uml2.uml.Class>()
     private var deferredDependencies: List<UmlDependency> = emptyList()
@@ -124,6 +126,7 @@ public class UmlToEmfConverter {
         instanceIndex.clear()
         parentOfInstance.clear()
         signalsByName.clear()
+        emfVariables.clear()
         signalEventsByName.clear()
         exceptionTypesByName.clear()
         templateTypes = emptyMap()
@@ -1008,6 +1011,7 @@ public class UmlToEmfConverter {
             applyVisibility(elem = emfActivity, vis = activity.visibility)
             exportedIds[emfActivity] = activity.id
             register(emfActivity)
+            convertVariables(activity = activity, emfActivity = emfActivity, emfModel = emfModel)
             val emfParameters = mutableMapOf<String, org.eclipse.uml2.uml.Parameter>()
             activity.parameters.take(dev.kuml.uml.UmlActivity.MAX_PARAMETERS).forEach { param ->
                 val paramType = resolveType(typeName = param.type.name, emfModel = emfModel)
@@ -1363,6 +1367,10 @@ public class UmlToEmfConverter {
                 dev.kuml.uml.UmlActivityNodeKind.VALUE_SPECIFICATION -> UMLPackage.Literals.VALUE_SPECIFICATION_ACTION
                 dev.kuml.uml.UmlActivityNodeKind.RAISE_EXCEPTION -> UMLPackage.Literals.RAISE_EXCEPTION_ACTION
                 dev.kuml.uml.UmlActivityNodeKind.BROADCAST_SIGNAL -> UMLPackage.Literals.BROADCAST_SIGNAL_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.READ_VARIABLE -> UMLPackage.Literals.READ_VARIABLE_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.ADD_VARIABLE_VALUE -> UMLPackage.Literals.ADD_VARIABLE_VALUE_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.REMOVE_VARIABLE_VALUE -> UMLPackage.Literals.REMOVE_VARIABLE_VALUE_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.CLEAR_VARIABLE -> UMLPackage.Literals.CLEAR_VARIABLE_ACTION
                 dev.kuml.uml.UmlActivityNodeKind.INITIAL -> UMLPackage.Literals.INITIAL_NODE
                 dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_FINAL -> UMLPackage.Literals.ACTIVITY_FINAL_NODE
                 dev.kuml.uml.UmlActivityNodeKind.FLOW_FINAL -> UMLPackage.Literals.FLOW_FINAL_NODE
@@ -1391,6 +1399,7 @@ public class UmlToEmfConverter {
         if (node.kind.isSimpleAction) {
             convertSimpleAction(node = node, emfAction = emfNode as org.eclipse.uml2.uml.Action, emfModel = emfModel)
         }
+        if (node.kind.isVariableAction) convertVariableAction(node = node, emfAction = emfNode as org.eclipse.uml2.uml.Action)
         if (emfNode is org.eclipse.uml2.uml.ExpansionRegion) {
             convertExpansionNodes(
                 node = node,
@@ -1406,7 +1415,8 @@ public class UmlToEmfConverter {
         if (node.pins.isNotEmpty()) {
             if (emfNode is org.eclipse.uml2.uml.OpaqueAction ||
                 emfNode is org.eclipse.uml2.uml.CallBehaviorAction ||
-                node.kind.isSimpleAction
+                node.kind.isSimpleAction ||
+                node.kind.isVariableAction
             ) {
                 convertPins(
                     node = node,
@@ -1420,6 +1430,82 @@ public class UmlToEmfConverter {
             }
         }
     }
+
+    /** Wave D4: the variables of [activity] as `Activity.variable` (at most [dev.kuml.uml.UmlActivity.MAX_VARIABLES]). */
+    private fun convertVariables(
+        activity: dev.kuml.uml.UmlActivity,
+        emfActivity: org.eclipse.uml2.uml.Activity,
+        emfModel: EmfModel,
+    ) {
+        if (activity.variables.size > dev.kuml.uml.UmlActivity.MAX_VARIABLES) {
+            warn(
+                "Activity '${activity.id.take(
+                    MAX_WARN_ID,
+                )}' has more than ${dev.kuml.uml.UmlActivity.MAX_VARIABLES} variables; the rest were left out",
+            )
+        }
+        for (variable in activity.variables.take(dev.kuml.uml.UmlActivity.MAX_VARIABLES)) {
+            if (variable.id in emfVariables) {
+                warn("Variable '${variable.id.take(MAX_WARN_ID)}' repeats an id and was left out")
+                continue
+            }
+            val typeName = variable.type.orEmpty()
+            val type = resolveType(typeName = typeName, emfModel = emfModel)
+            val emfVariable = emfActivity.createVariable(variable.name, type)
+            noteUnresolvedType(element = emfVariable, typeName = typeName, type = type)
+            emfVariable.setIsOrdered(variable.isOrdered)
+            emfVariable.setIsUnique(variable.isUnique)
+            variable.multiplicity?.let { spec ->
+                val mult = parsePinMultiplicity(spec)
+                if (mult == null) {
+                    warn("Multiplicity of variable '${variable.id.take(MAX_WARN_ID)}' is not valid and was left out")
+                } else {
+                    applyMultiplicity(elem = emfVariable, mult = mult)
+                }
+            }
+            exportedIds[emfVariable] = variable.id
+            emfVariables[variable.id] = emfVariable
+        }
+    }
+
+    /** Wave D4: the `variable` reference and the flags of a variable action. */
+    private fun convertVariableAction(
+        node: dev.kuml.uml.UmlActivityNode,
+        emfAction: org.eclipse.uml2.uml.Action,
+    ) {
+        val target = node.variableId?.let { emfVariables[it] }
+        if (target == null) {
+            warn("Variable action '${node.id.take(MAX_WARN_ID)}' names no exported variable; variable left out")
+        } else {
+            (emfAction as org.eclipse.uml2.uml.VariableAction).variable = target
+        }
+        if (emfAction is org.eclipse.uml2.uml.AddVariableValueAction) emfAction.setIsReplaceAll(node.isReplaceAll)
+        if (emfAction is org.eclipse.uml2.uml.RemoveVariableValueAction) emfAction.setIsRemoveDuplicates(node.isRemoveDuplicates)
+    }
+
+    /** Wave D4: creates the pin [name] in the UML role of the variable [emfAction]; `null` if the action has no such role. */
+    private fun variablePin(
+        emfAction: org.eclipse.uml2.uml.Action,
+        name: String,
+        type: org.eclipse.uml2.uml.Type?,
+        isInput: Boolean,
+    ): org.eclipse.uml2.uml.Pin? =
+        when {
+            emfAction is org.eclipse.uml2.uml.ReadVariableAction && !isInput -> emfAction.createResult(name, type)
+            emfAction is org.eclipse.uml2.uml.AddVariableValueAction && isInput ->
+                if (name == "insertAt") {
+                    emfAction.createInsertAt(name, type, UMLPackage.Literals.INPUT_PIN)
+                } else {
+                    emfAction.createValue(name, type, UMLPackage.Literals.INPUT_PIN)
+                }
+            emfAction is org.eclipse.uml2.uml.RemoveVariableValueAction && isInput ->
+                if (name == "removeAt") {
+                    emfAction.createRemoveAt(name, type, UMLPackage.Literals.INPUT_PIN)
+                } else {
+                    emfAction.createValue(name, type, UMLPackage.Literals.INPUT_PIN)
+                }
+            else -> null
+        }
 
     /** Wave D3: creates the pin [name] in the UML role of the simple [emfAction]; `null` if the action has no such role. */
     private fun simplePin(
@@ -1648,6 +1734,9 @@ public class UmlToEmfConverter {
                 } else if (node.kind.isSimpleAction) {
                     // Wave D3: the pin goes into the role of its action (result, target, exception, argument).
                     simplePin(emfAction = emfAction, name = pin.name, type = type, isInput = isInput) ?: continue
+                } else if (node.kind.isVariableAction) {
+                    // Wave D4: the pin goes into the role named like the pin (result, value, insertAt, removeAt).
+                    variablePin(emfAction = emfAction, name = pin.name, type = type, isInput = isInput) ?: continue
                 } else {
                     continue
                 }

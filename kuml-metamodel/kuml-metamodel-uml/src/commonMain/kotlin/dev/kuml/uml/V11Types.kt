@@ -256,6 +256,18 @@ public enum class UmlActivityNodeKind {
 
     /** Broadcast signal action (UML 2.5.1 16.10.2, wave D3): broadcasts the signal named by `signalName` with argument input pins. */
     BROADCAST_SIGNAL,
+
+    /** Read variable action (UML 2.5.1 16.9.3.1, wave D4): reads the activity variable `variableId` onto the output pin `result`. */
+    READ_VARIABLE,
+
+    /** Add variable value action (UML 2.5.1 16.9.3.3, wave D4): adds the input pin `value` to the variable; `isReplaceAll`, optional pin `insertAt`. */
+    ADD_VARIABLE_VALUE,
+
+    /** Remove variable value action (UML 2.5.1 16.9.3.4, wave D4): removes the input pin `value` (or the position `removeAt`) from the variable; `isRemoveDuplicates`. */
+    REMOVE_VARIABLE_VALUE,
+
+    /** Clear variable action (UML 2.5.1 16.9.3.2, wave D4): removes all values of the variable; carries no pins. */
+    CLEAR_VARIABLE,
 }
 
 /**
@@ -305,9 +317,17 @@ data class UmlActivity(
      * protected node, the handler body and the exception input pin of the body. At most [UmlExceptionHandler.MAX_PER_ACTIVITY].
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val exceptionHandlers: List<UmlExceptionHandler> = emptyList(),
+    /**
+     * Variables of this activity (UML 2.5.1 16.9, wave D4), read and written by the variable actions through
+     * [UmlActivityNode.variableId]. At most [MAX_VARIABLES].
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val variables: List<UmlVariable> = emptyList(),
 ) : UmlNamedElement,
     Stereotypable {
     companion object {
+        /** Upper bound of variables per activity that validation, XMI export and import honour (wave D4, DoS cap). */
+        const val MAX_VARIABLES: Int = 64
+
         /** Upper bound of partitions per activity that validation, XMI export and import honour (UML-0082, DoS cap). */
         const val MAX_PARTITIONS: Int = 32
 
@@ -415,6 +435,12 @@ data class UmlActivityNode(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val isDestroyLinks: Boolean = false,
     /** UML `DestroyObjectAction.isDestroyOwnedObjects` (wave D3); only valid on [UmlActivityNodeKind.DESTROY_OBJECT]. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val isDestroyOwnedObjects: Boolean = false,
+    /** ID of the [UmlVariable] of the owning activity that a variable action (wave D4) reads or writes. `null` on other kinds. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val variableId: String? = null,
+    /** UML `AddVariableValueAction.isReplaceAll` (wave D4); only valid on [UmlActivityNodeKind.ADD_VARIABLE_VALUE]. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isReplaceAll: Boolean = false,
+    /** UML `RemoveVariableValueAction.isRemoveDuplicates` (wave D4); only valid on [UmlActivityNodeKind.REMOVE_VARIABLE_VALUE]. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isRemoveDuplicates: Boolean = false,
 ) : UmlNamedElement,
     Stereotypable {
     companion object {
@@ -448,6 +474,14 @@ public val UmlActivityNodeKind.isSimpleAction: Boolean
             this == UmlActivityNodeKind.VALUE_SPECIFICATION ||
             this == UmlActivityNodeKind.RAISE_EXCEPTION ||
             this == UmlActivityNodeKind.BROADCAST_SIGNAL
+
+/** `true` for the four variable actions of wave D4: read variable, add variable value, remove variable value, clear variable. */
+public val UmlActivityNodeKind.isVariableAction: Boolean
+    get() =
+        this == UmlActivityNodeKind.READ_VARIABLE ||
+            this == UmlActivityNodeKind.ADD_VARIABLE_VALUE ||
+            this == UmlActivityNodeKind.REMOVE_VARIABLE_VALUE ||
+            this == UmlActivityNodeKind.CLEAR_VARIABLE
 
 /**
  * An activity partition (swimlane) of a [UmlActivity] (UML-0082). Embedded in the activity, not a diagram element, so
@@ -545,6 +579,13 @@ data class UmlInterruptibleRegion(
     }
 }
 
+/** The [UmlVariable] a variable action (wave D4) names, looked up in the activity that owns the node; `null` if it cannot be resolved. */
+public fun UmlActivityNode.variableOf(activitiesById: Map<String, UmlActivity>): UmlVariable? {
+    val vid = variableId ?: return null
+    val owner = ownerActivityId?.let { activitiesById[it] }
+    return (owner?.variables ?: activitiesById.values.flatMap { it.variables }).firstOrNull { it.id == vid }
+}
+
 /**
  * The name to show for this node (UML-0083): for a call behavior action with a blank [UmlActivityNode.name] the name of
  * the called activity from [activitiesById]; for a send signal or accept event action with a blank name the signal name,
@@ -561,6 +602,7 @@ public fun UmlActivityNode.displayName(activitiesById: Map<String, UmlActivity>)
         kind == UmlActivityNodeKind.CREATE_OBJECT -> classifierName?.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS) ?: name
         kind == UmlActivityNodeKind.VALUE_SPECIFICATION -> valueText?.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS) ?: name
         kind == UmlActivityNodeKind.ACCEPT_TIME_EVENT -> timeExpression?.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS) ?: name
+        kind.isVariableAction -> variableOf(activitiesById)?.name ?: name
         else -> name
     }
 
@@ -629,6 +671,34 @@ data class UmlPin(
         /** Distance of the first and last pin centre from the top and bottom edge of the action. */
         const val EDGE_PAD: Float = 13f
     }
+}
+
+/**
+ * A variable of a [UmlActivity] (UML 2.5.1 16.9, wave D4). Typed like a pin: [type] is a type name, [multiplicity]
+ * is the multiplicity text (`null` = exactly one, not drawn). The ID follows `"<activityId>.var.<name>"` from the DSL.
+ */
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+data class UmlVariable(
+    val id: String,
+    val name: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val type: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val multiplicity: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isOrdered: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isUnique: Boolean = true,
+) {
+    /** The label text `name : Type [mult] {ordered, nonunique}`; the flags are only shown when they differ from the default. */
+    fun labelText(): String =
+        buildString {
+            append(name)
+            if (!type.isNullOrBlank()) append(" : ").append(type)
+            if (!multiplicity.isNullOrBlank()) append(" [").append(multiplicity).append(']')
+            val flags = listOfNotNull(if (isOrdered) "ordered" else null, if (isUnique) null else "nonunique")
+            if (flags.isNotEmpty()) append(" {").append(flags.joinToString(", ")).append('}')
+        }
+
+    /** [labelText] shortened to [UmlPin.MAX_LABEL_CHARS] characters. */
+    fun displayLabel(): String = shortenActivityLabel(s = labelText())
 }
 
 /** Shared label format `name : Type [mult] {effect, stream}` of pins and activity parameters. */

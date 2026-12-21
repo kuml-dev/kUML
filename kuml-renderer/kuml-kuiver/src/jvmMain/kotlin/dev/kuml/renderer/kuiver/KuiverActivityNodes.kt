@@ -43,6 +43,9 @@ internal object KuiverActivityNodes {
 
         /** Wave D3: rounded rectangle with a keyword line (create, destroy, readSelf, value, raise, broadcast). */
         SIMPLE_ACTION,
+
+        /** Wave D4: rounded rectangle with a keyword line (readVariable, addVariableValue, removeVariableValue, clearVariable). */
+        VARIABLE_ACTION,
     }
 
     /** Radius of the initial node disc. */
@@ -101,6 +104,11 @@ internal object KuiverActivityNodes {
             UmlActivityNodeKind.RAISE_EXCEPTION,
             UmlActivityNodeKind.BROADCAST_SIGNAL,
             -> Shape.SIMPLE_ACTION
+            UmlActivityNodeKind.READ_VARIABLE,
+            UmlActivityNodeKind.ADD_VARIABLE_VALUE,
+            UmlActivityNodeKind.REMOVE_VARIABLE_VALUE,
+            UmlActivityNodeKind.CLEAR_VARIABLE,
+            -> Shape.VARIABLE_ACTION
         }
 
     /** `true` if [element] is not drawn by one of the activity node composables, that is, would show the placeholder. */
@@ -175,6 +183,10 @@ internal object KuiverActivityNodes {
                 UmlActivityNodeKind.VALUE_SPECIFICATION -> named(prefix = "value specification action", name = name)
                 UmlActivityNodeKind.RAISE_EXCEPTION -> named(prefix = "raise exception action", name = name)
                 UmlActivityNodeKind.BROADCAST_SIGNAL -> named(prefix = "broadcast signal action", name = name)
+                UmlActivityNodeKind.READ_VARIABLE -> named(prefix = "read variable action", name = name) + variable(node)
+                UmlActivityNodeKind.ADD_VARIABLE_VALUE -> named(prefix = "add variable value action", name = name) + variable(node)
+                UmlActivityNodeKind.REMOVE_VARIABLE_VALUE -> named(prefix = "remove variable value action", name = name) + variable(node)
+                UmlActivityNodeKind.CLEAR_VARIABLE -> named(prefix = "clear variable action", name = name) + variable(node)
             }
         return buildString {
             append(phrase)
@@ -206,6 +218,14 @@ internal object KuiverActivityNodes {
         node.timeExpression
             ?.takeIf { it.isNotBlank() && node.name.isNotBlank() && it != node.name }
             ?.let { " at " + shorten(it) }
+            .orEmpty()
+
+    /** Wave D4: the variable of a variable action (the name after the last `.var.` of its ID), for the description. */
+    private fun variable(node: UmlActivityNode): String =
+        node.variableId
+            ?.substringAfterLast(".var.")
+            ?.takeIf { it.isNotBlank() }
+            ?.let { " for variable " + shorten(it) }
             .orEmpty()
 
     private fun shorten(text: String): String = if (text.length > MAX_CALLED_ID_CHARS) text.take(MAX_CALLED_ID_CHARS - 1) + "…" else text

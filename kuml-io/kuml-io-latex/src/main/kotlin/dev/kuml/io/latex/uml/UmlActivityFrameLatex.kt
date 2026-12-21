@@ -85,6 +85,15 @@ internal object UmlActivityFrameLatex {
                     "{${escapeNoteText(line)}};",
             )
         }
+        // Wave D4: the variables line (kUML presentation extension), below the parameter line if there is one.
+        plan.variablesLine?.let { line ->
+            val dy = if (plan.extraLine == null) UmlActivityFrameGeometry.EXTRA_DY else UmlActivityFrameGeometry.VARIABLES_DY_AFTER_EXTRA
+            out.appendLine(
+                "$i\\node[anchor=base west, font=\\sffamily\\small, inner sep=0pt] at " +
+                    "(${fmtCoord(x0 + UmlActivityFrameGeometry.EXTRA_DX)}pt, ${fmtCoord(-(y0 + dy))}pt) " +
+                    "{${escapeNoteText(line)}};",
+            )
+        }
     }
 
     /**

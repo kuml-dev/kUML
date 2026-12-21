@@ -11,6 +11,7 @@ import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
 import dev.kuml.layout.bridge.uml.UmlDataStoreGeometry
 import dev.kuml.layout.bridge.uml.UmlEventActionGeometry
 import dev.kuml.layout.bridge.uml.UmlSimpleActionGeometry
+import dev.kuml.layout.bridge.uml.UmlVariableActionGeometry
 import dev.kuml.uml.ActivityFrames
 import dev.kuml.uml.AppliedStereotype
 import dev.kuml.uml.UmlActivity
@@ -62,6 +63,7 @@ import dev.kuml.uml.headerText
 import dev.kuml.uml.inheritedLine
 import dev.kuml.uml.isExpansionRegion
 import dev.kuml.uml.isSimpleAction
+import dev.kuml.uml.isVariableAction
 import dev.kuml.uml.multiplicityLabel
 import dev.kuml.uml.operationDetailLines
 import dev.kuml.uml.partLabel
@@ -226,10 +228,10 @@ public class UmlContentSizeProvider
                         when (e.kind) {
                             UmlActivityNodeKind.ACTION, UmlActivityNodeKind.OBJECT ->
                                 out[e.id] =
-                                    if (e.isExpansionRegion) expansionRegionSize(e) else activityActionSize(e)
+                                    if (e.isExpansionRegion) expansionRegionSize(e) else activityActionSize(node = e)
                             // Wave D1: a data store is an object node with a stereotype line `«datastore»` above the name.
                             UmlActivityNodeKind.DATA_STORE -> {
-                                val base = activityActionSize(e)
+                                val base = activityActionSize(node = e)
                                 val stereoW =
                                     estimateLabelWidth(text = UmlDataStoreGeometry.STEREOTYPE, charPx = STEREO_CHAR_PX).toFloat() +
                                         BOX_H_PADDING
@@ -241,7 +243,7 @@ public class UmlContentSizeProvider
                             }
                             // UML-0083: an action with a rake in the corner; wider, and not lower than the rake needs.
                             UmlActivityNodeKind.CALL_BEHAVIOR -> {
-                                val base = activityActionSize(e)
+                                val base = activityActionSize(node = e)
                                 // UML-0089: pins get the band above the bottom strip; the rake stays where it is.
                                 val pinned = e.pins.take(UmlPin.MAX_PER_ACTION).isNotEmpty()
                                 out[e.id] =
@@ -266,7 +268,7 @@ public class UmlContentSizeProvider
                             UmlActivityNodeKind.RAISE_EXCEPTION,
                             UmlActivityNodeKind.BROADCAST_SIGNAL,
                             -> {
-                                val base = activityActionSize(e)
+                                val base = activityActionSize(node = e)
                                 val texts =
                                     UmlSimpleActionGeometry.titleLines(node = e, activitiesById = activitiesById) +
                                         listOfNotNull(UmlSimpleActionGeometry.flagLine(e), UmlSimpleActionGeometry.keyword(e.kind))
@@ -278,6 +280,26 @@ public class UmlContentSizeProvider
                                         height =
                                             base.height +
                                                 UmlSimpleActionGeometry.extraHeight(node = e, activitiesById = activitiesById),
+                                    )
+                            }
+                            // Wave D4: a variable action is an action plus a keyword band and its variable line.
+                            UmlActivityNodeKind.READ_VARIABLE,
+                            UmlActivityNodeKind.ADD_VARIABLE_VALUE,
+                            UmlActivityNodeKind.REMOVE_VARIABLE_VALUE,
+                            UmlActivityNodeKind.CLEAR_VARIABLE,
+                            -> {
+                                val titles = UmlVariableActionGeometry.titleLines(node = e, activitiesById = activitiesById)
+                                // The pin columns are reserved around the widest title line, not only the display name.
+                                val base = activityActionSize(node = e, labelOverride = titles.maxBy { it.length })
+                                val texts = titles + UmlVariableActionGeometry.keyword(e.kind)
+                                val textW =
+                                    texts.maxOf { estimateLabelWidth(text = it, charPx = TITLE_CHAR_PX).toFloat() } + BOX_H_PADDING
+                                out[e.id] =
+                                    Size(
+                                        width = maxOf(base.width, textW),
+                                        height =
+                                            base.height +
+                                                UmlVariableActionGeometry.extraHeight(node = e, activitiesById = activitiesById),
                                     )
                             }
                             // Wave 79: send signal and accept event shapes grow with their label lines.
@@ -744,8 +766,11 @@ public class UmlContentSizeProvider
          * Höhe bleibt fix bei `ACTIVITY_ACTION_HEIGHT` (60 px) — Single-Line-
          * Text, kein Wort-Wrap in V1 dieses Fixes.
          */
-        private fun activityActionSize(node: UmlActivityNode): Size {
-            val label = node.displayName(activitiesById)
+        private fun activityActionSize(
+            node: UmlActivityNode,
+            labelOverride: String? = null,
+        ): Size {
+            val label = labelOverride ?: node.displayName(activitiesById)
             val measured = estimateLabelWidth(text = label, charPx = TITLE_CHAR_PX).toFloat() + BOX_H_PADDING
             // Wave 58: the partition line above the name; 0 without one, so the old sizes stay.
             val line = node.partitionLine(partitionName)
@@ -758,7 +783,11 @@ public class UmlContentSizeProvider
                     if (line == null) 0f else lineW + BOX_H_PADDING,
                 )
             val pins =
-                if (node.kind == UmlActivityNodeKind.ACTION || node.kind == UmlActivityNodeKind.CALL_BEHAVIOR || node.kind.isSimpleAction) {
+                if (node.kind == UmlActivityNodeKind.ACTION ||
+                    node.kind == UmlActivityNodeKind.CALL_BEHAVIOR ||
+                    node.kind.isSimpleAction ||
+                    node.kind.isVariableAction
+                ) {
                     node.pins.take(UmlPin.MAX_PER_ACTION)
                 } else {
                     emptyList()
@@ -789,7 +818,7 @@ public class UmlContentSizeProvider
          * cell rows on one side. Also used when it has no children and is drawn from its node bounds.
          */
         private fun expansionRegionSize(node: UmlActivityNode): Size {
-            val base = activityActionSize(node)
+            val base = activityActionSize(node = node)
             val cells = UmlActExpansionLayout.minSize(nodes = node.expansionNodes, flow = layoutDirection)
             return Size(
                 width = maxOf(base.width, UmlActivityFrameGeometry.STRUCT_MIN_W, cells.width),

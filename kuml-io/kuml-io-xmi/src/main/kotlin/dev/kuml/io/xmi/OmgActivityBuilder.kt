@@ -21,6 +21,7 @@ import dev.kuml.uml.isEventAction
 import dev.kuml.uml.isExpansionRegion
 import dev.kuml.uml.isSimpleAction
 import dev.kuml.uml.isValidMultiplicitySymbol
+import dev.kuml.uml.isVariableAction
 
 /**
  * Maps the activities of a kUML model to UML 2.5.1 `Activity` nodes (UML-0086): parameters, nodes with pins and
@@ -70,6 +71,7 @@ internal class OmgActivityBuilder(
     private val structuredContainers = HashSet<XNode>()
     private val pinXml = HashMap<String, XNode>()
     private val pinOwner = HashMap<String, String>()
+    private val variableXml = HashMap<String, XNode>()
     private val edgeXml = HashMap<String, XNode>()
     private val activityXml = HashMap<String, XNode>()
     private val pendingCalls = mutableListOf<Pair<XNode, String>>()
@@ -132,6 +134,7 @@ internal class OmgActivityBuilder(
                     it.value.kind == UmlActivityNodeKind.ACTIVITY_PARAMETER
                 }.groupBy { it.value.parameterId }
         for (shell in shells) parametersAndParameterNodes(shell = shell, parameterNodesById = parameterNodesById)
+        for (shell in shells) variables(shell = shell)
         for (content in contents) activityNodes(content = content)
         for (content in contents) activityEdges(content = content)
         for (content in contents) {
@@ -288,6 +291,7 @@ internal class OmgActivityBuilder(
         }
         if (node.kind.isEventAction) eventAction(node = node, action = xml)
         if (node.kind.isSimpleAction) simpleAction(node = node, action = xml)
+        if (node.kind.isVariableAction) variableAction(node = node, action = xml)
         if (xmiType == EXPANSION_REGION) {
             expansionNodes(node = node, region = xml, activity = activity)
         } else if (node.expansionMode != null || node.expansionNodes.isNotEmpty()) {
@@ -296,7 +300,11 @@ internal class OmgActivityBuilder(
             }
         }
         if (node.pins.isNotEmpty()) {
-            if (xmiType == OPAQUE_ACTION || xmiType == CALL_BEHAVIOR_ACTION || node.kind.isSimpleAction) {
+            if (xmiType == OPAQUE_ACTION ||
+                xmiType == CALL_BEHAVIOR_ACTION ||
+                node.kind.isSimpleAction ||
+                node.kind.isVariableAction
+            ) {
                 pins(node = node, action = xml)
             } else {
                 limited(key = "pins") {
@@ -402,6 +410,70 @@ internal class OmgActivityBuilder(
         }
     }
 
+    // ── Variables (wave D4) ─────────────────────────────────────────────────────
+
+    /** The variables of an activity, as `uml:Variable` children (`variable`); at most [UmlActivity.MAX_VARIABLES]. */
+    private fun variables(shell: Shell) {
+        val activity = shell.activity
+        if (activity.variables.size > UmlActivity.MAX_VARIABLES) {
+            warnings.warn(
+                "Activity '${warnings.safe(activity.name)}' has more than ${UmlActivity.MAX_VARIABLES} variables; the rest were left out",
+            )
+        }
+        for (variable in activity.variables.take(UmlActivity.MAX_VARIABLES)) {
+            if (variable.id in variableXml) {
+                limited(key = "var-dup") { warnings.warn("Variable '${warnings.safe(variable.id)}' repeats an id and was left out") }
+                continue
+            }
+            val xml = XNode(tag = "variable", xmiType = "uml:Variable", rawId = variable.id)
+            val label = "variable '${warnings.safe(variable.name.ifEmpty { variable.id })}'"
+            registerNode(variable.id, xml, true)
+            if (variable.name.isNotEmpty()) setAttribute(xml, "name", variable.name, label)
+            variable.type?.takeIf { it.isNotBlank() }?.let { typeByName(xml, it, label) }
+            variable.multiplicity?.let { spec ->
+                val multiplicity = parsePinMultiplicity(spec)
+                if (multiplicity == null) {
+                    warnings.warn("Multiplicity of $label is not valid and was left out")
+                } else {
+                    multiplicityNode(xml, multiplicity, label)
+                }
+            }
+            if (variable.isOrdered) setAttribute(xml, "isOrdered", "true", label)
+            if (!variable.isUnique) setAttribute(xml, "isUnique", "false", label)
+            shell.node.add(xml)
+            variableXml[variable.id] = xml
+        }
+    }
+
+    /** The `variable` reference and the flags of a variable action. The pins follow in [pins] under their UML role names. */
+    private fun variableAction(
+        node: UmlActivityNode,
+        action: XNode,
+    ) {
+        val label = "activity node '${warnings.safe(node.name.ifEmpty { node.id })}'"
+        val target = node.variableId?.let { variableXml[it] }
+        if (target == null) {
+            limited(key = "variable") {
+                warnings.warn("Variable action '${warnings.safe(node.id)}' names no exported variable; variable left out")
+            }
+        } else {
+            action.ref(tag = "variable", target = target)
+        }
+        if (node.isReplaceAll) setAttribute(action, "isReplaceAll", "true", label)
+        if (node.isRemoveDuplicates) setAttribute(action, "isRemoveDuplicates", "true", label)
+    }
+
+    /** The UML role name of a pin of a variable action: `result`, `value`, `insertAt` or `removeAt` (the pin name). */
+    private fun variablePinTag(
+        pinName: String,
+        isInput: Boolean,
+    ): String =
+        when {
+            pinName == "insertAt" || pinName == "removeAt" || pinName == "value" || pinName == "result" -> pinName
+            isInput -> "value"
+            else -> "result"
+        }
+
     /** The UML role name of a pin of a simple action: `result`, `target`, `exception` or `argument`. */
     private fun simplePinTag(
         kind: UmlActivityNodeKind,
@@ -457,6 +529,10 @@ internal class OmgActivityBuilder(
             UmlActivityNodeKind.VALUE_SPECIFICATION -> "uml:ValueSpecificationAction"
             UmlActivityNodeKind.RAISE_EXCEPTION -> "uml:RaiseExceptionAction"
             UmlActivityNodeKind.BROADCAST_SIGNAL -> "uml:BroadcastSignalAction"
+            UmlActivityNodeKind.READ_VARIABLE -> "uml:ReadVariableAction"
+            UmlActivityNodeKind.ADD_VARIABLE_VALUE -> "uml:AddVariableValueAction"
+            UmlActivityNodeKind.REMOVE_VARIABLE_VALUE -> "uml:RemoveVariableValueAction"
+            UmlActivityNodeKind.CLEAR_VARIABLE -> "uml:ClearVariableAction"
             UmlActivityNodeKind.ACTIVITY_PARAMETER -> null
         }
 
@@ -512,6 +588,7 @@ internal class OmgActivityBuilder(
             val tag =
                 when {
                     node.kind.isSimpleAction -> simplePinTag(kind = node.kind, isInput = isInput)
+                    node.kind.isVariableAction -> variablePinTag(pinName = pin.name, isInput = isInput)
                     call -> if (isInput) "argument" else "result"
                     else -> if (isInput) "inputValue" else "outputValue"
                 }

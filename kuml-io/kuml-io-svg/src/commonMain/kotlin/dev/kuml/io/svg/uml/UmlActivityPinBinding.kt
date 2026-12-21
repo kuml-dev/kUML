@@ -15,6 +15,7 @@ import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.isSimpleAction
+import dev.kuml.uml.isVariableAction
 
 /**
  * Binds activity edges to action pins (UML-0075). The layout knows no pins, so this runs after the layout and after the
@@ -37,7 +38,12 @@ internal object UmlActivityPinBinding {
         if (pinId == null ||
             node == null ||
             bounds == null ||
-            (node.kind != UmlActivityNodeKind.ACTION && node.kind != UmlActivityNodeKind.CALL_BEHAVIOR && !node.kind.isSimpleAction)
+            (
+                node.kind != UmlActivityNodeKind.ACTION &&
+                    node.kind != UmlActivityNodeKind.CALL_BEHAVIOR &&
+                    !node.kind.isSimpleAction &&
+                    !node.kind.isVariableAction
+            )
         ) {
             return null
         }

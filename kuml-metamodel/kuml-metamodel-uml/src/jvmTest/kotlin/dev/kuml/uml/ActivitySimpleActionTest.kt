@@ -63,7 +63,7 @@ class ActivitySimpleActionTest :
             )
 
         test("isSimpleAction covers exactly the six new kinds") {
-            UmlActivityNodeKind.entries.filter { it.isSimpleAction } shouldBe UmlActivityNodeKind.entries.takeLast(6)
+            UmlActivityNodeKind.entries.filter { it.isSimpleAction } shouldBe UmlActivityNodeKind.entries.dropLast(4).takeLast(6)
         }
 
         test("defaults are not serialized and the fields round-trip") {

@@ -12,6 +12,7 @@ import dev.kuml.layout.bridge.uml.UmlDataStoreGeometry
 import dev.kuml.layout.bridge.uml.UmlDeploymentSpecGeometry
 import dev.kuml.layout.bridge.uml.UmlEventActionGeometry
 import dev.kuml.layout.bridge.uml.UmlSimpleActionGeometry
+import dev.kuml.layout.bridge.uml.UmlVariableActionGeometry
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
@@ -445,6 +446,11 @@ internal fun renderUmlActivityNode(
             UmlActivityNodeKind.RAISE_EXCEPTION,
             UmlActivityNodeKind.BROADCAST_SIGNAL,
             -> simpleActionShape(element = element, activitiesById = activitiesById, w = w, h = h)
+            UmlActivityNodeKind.READ_VARIABLE,
+            UmlActivityNodeKind.ADD_VARIABLE_VALUE,
+            UmlActivityNodeKind.REMOVE_VARIABLE_VALUE,
+            UmlActivityNodeKind.CLEAR_VARIABLE,
+            -> variableActionShape(element = element, activitiesById = activitiesById, w = w, h = h)
         }
     }
 }
@@ -487,6 +493,65 @@ private fun SvgBuilder.simpleActionShape(
     val body = titles.drop(1) + listOfNotNull(UmlSimpleActionGeometry.flagLine(element))
     val rows = 1 + body.size
     val line = UmlSimpleActionGeometry.EXTRA_LINE
+    val firstBaseline = band + (h - band) / 2f + 5f - (rows - 1) * line / 2f
+    tag(
+        name = "text",
+        attrs = mapOf("class" to "kuml-title", "x" to fmt(w / 2f), "y" to fmt(firstBaseline), "text-anchor" to "middle"),
+    ) { text(titles.first()) }
+    body.forEachIndexed { i, text ->
+        tag(
+            name = "text",
+            attrs =
+                mapOf(
+                    "class" to "kuml-body",
+                    "x" to fmt(w / 2f),
+                    "y" to fmt(firstBaseline + (i + 1) * line),
+                    "text-anchor" to "middle",
+                ),
+        ) { text(text) }
+    }
+    renderUmlActionPins(pins = element.pins.take(UmlPin.MAX_PER_ACTION), w = w, h = h)
+}
+
+/**
+ * Wave D4: a variable action (read, add, remove, clear): the same shape as a simple action, the keyword in the top band
+ * (`«readVariable»`, ...), then the action name (if any) and the variable line (`items {replaceAll}`). It also carries
+ * `data-kuml-variable` with the variable ID. The text is passed raw: [SvgBuilder.text] escapes it.
+ */
+private fun SvgBuilder.variableActionShape(
+    element: UmlActivityNode,
+    activitiesById: Map<String, dev.kuml.uml.UmlActivity>,
+    w: Float,
+    h: Float,
+) {
+    val band = UmlVariableActionGeometry.KEYWORD_BAND
+    tag(
+        name = "rect",
+        attrs =
+            mapOf(
+                "width" to fmt(w),
+                "height" to fmt(h),
+                "rx" to "12",
+                "ry" to "12",
+                "class" to "kuml-action",
+                "data-kuml-action" to UmlVariableActionGeometry.dataAttribute(element.kind),
+                "data-kuml-variable" to UmlVariableActionGeometry.variableAttribute(element),
+            ),
+    )
+    tag(
+        name = "text",
+        attrs =
+            mapOf(
+                "class" to "kuml-keyword",
+                "x" to fmt(w / 2f),
+                "y" to fmt(UmlVariableActionGeometry.KEYWORD_BASELINE),
+                "text-anchor" to "middle",
+            ),
+    ) { text(UmlVariableActionGeometry.keyword(element.kind)) }
+    val titles = UmlVariableActionGeometry.titleLines(node = element, activitiesById = activitiesById)
+    val body = titles.drop(1)
+    val rows = 1 + body.size
+    val line = UmlVariableActionGeometry.EXTRA_LINE
     val firstBaseline = band + (h - band) / 2f + 5f - (rows - 1) * line / 2f
     tag(
         name = "text",

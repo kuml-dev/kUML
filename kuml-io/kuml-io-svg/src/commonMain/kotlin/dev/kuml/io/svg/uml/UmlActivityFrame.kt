@@ -103,6 +103,19 @@ internal fun renderUmlActivityFrame(
                     ),
             ) { text(line) }
         }
+        // Wave D4: the variables line (kUML presentation extension), below the parameter line if there is one.
+        plan.variablesLine?.let { line ->
+            val dy = if (plan.extraLine == null) 34f else UmlActivityFrameGeometry.VARIABLES_DY_AFTER_EXTRA
+            tag(
+                name = "text",
+                attrs =
+                    mapOf(
+                        "class" to "kuml-small kuml-activity-frame-variables",
+                        "x" to fmt2(f.origin.x + padding + 8f),
+                        "y" to fmt2(f.origin.y + padding + dy),
+                    ),
+            ) { text(line) }
+        }
     }
 }
 

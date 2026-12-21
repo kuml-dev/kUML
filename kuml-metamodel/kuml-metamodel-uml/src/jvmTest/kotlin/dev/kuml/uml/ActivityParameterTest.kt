@@ -54,7 +54,9 @@ class ActivityParameterTest :
             // Wave 79 appended SEND_SIGNAL, ACCEPT_EVENT and ACCEPT_TIME_EVENT after CALL_BEHAVIOR.
             // Wave D1 appended DATA_STORE after ACCEPT_TIME_EVENT; wave D3 appended six simple actions after DATA_STORE.
             UmlActivityNodeKind.DATA_STORE.ordinal shouldBe 14
-            UmlActivityNodeKind.entries.last() shouldBe UmlActivityNodeKind.BROADCAST_SIGNAL
+            // Wave D4 appended four variable actions after BROADCAST_SIGNAL.
+            UmlActivityNodeKind.BROADCAST_SIGNAL.ordinal shouldBe 20
+            UmlActivityNodeKind.entries.last() shouldBe UmlActivityNodeKind.CLEAR_VARIABLE
             UmlActivityNodeKind.ACCEPT_TIME_EVENT.ordinal shouldBe 13
             UmlActivityNodeKind.CALL_BEHAVIOR.ordinal shouldBe 10
             UmlActivityNodeKind.ACTIVITY_PARAMETER.ordinal shouldBe 9

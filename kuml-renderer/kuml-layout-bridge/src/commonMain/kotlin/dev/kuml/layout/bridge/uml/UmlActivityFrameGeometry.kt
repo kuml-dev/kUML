@@ -52,6 +52,9 @@ public object UmlActivityFrameGeometry {
     public const val SIDE_MARGIN: Float = 48f
     public const val HEADER_ONE_LINE: Float = 36f
     public const val HEADER_TWO_LINES: Float = 52f
+
+    /** Header with the parameter line and the variables line (wave D4, kUML presentation extension). */
+    public const val HEADER_THREE_LINES: Float = 68f
     public const val BOTTOM_MARGIN: Float = 24f
     public const val MIN_NODE_PITCH: Float = 36f
     public const val MIN_FRAME_WIDTH: Float = 160f
@@ -237,8 +240,12 @@ public object UmlActivityFrameGeometry {
     public const val TITLE_DY: Float = 18f
     public const val EXTRA_DX: Float = 8f
     public const val EXTRA_DY: Float = 34f
+
+    /** Baseline offset of the variables line when the parameter line is drawn above it (wave D4). */
+    public const val VARIABLES_DY_AFTER_EXTRA: Float = 50f
     private const val HEADER_ROOM = 24f
     private const val HEADER_ROOM_TWO = 38f
+    private const val HEADER_ROOM_THREE = 52f
 
     /** What the renderer needs to draw the frame, in layout coordinates after the fit. */
     public data class Plan(
@@ -257,6 +264,11 @@ public object UmlActivityFrameGeometry {
         public val structured: List<StructuredBand> = emptyList(),
         /** Interrupting-edge marks (lightning bolts) of the regions (UML-0093); empty without interrupting edges. */
         public val interrupts: List<InterruptMark> = emptyList(),
+        /**
+         * Variables header line `variables: total : Integer, ...` (wave D4; a kUML presentation extension, not UML
+         * notation), or `null` without variables. Drawn below [extraLine], or at its place if that is `null`.
+         */
+        public val variablesLine: String? = null,
     )
 
     /**
@@ -407,14 +419,16 @@ public object UmlActivityFrameGeometry {
                     it
                 }
             }
-        val topPad = if (extraLine == null) HEADER_ONE_LINE else HEADER_TWO_LINES
-        val headerRoom = if (extraLine == null) HEADER_ROOM else HEADER_ROOM_TWO
+        val variablesLine = variablesLineOf(activity)
+        val topPad = headerTop(extraLine = extraLine, variablesLine = variablesLine)
+        val headerRoom = headerRoomOf(extraLine = extraLine, variablesLine = variablesLine)
 
         val minWidth =
             maxOf(
                 MIN_FRAME_WIDTH,
                 activity.name.length * TITLE_CHAR_PX + 16f,
                 (extraLine?.length ?: 0) * SMALL_CHAR_PX + 16f,
+                (variablesLine?.length ?: 0) * SMALL_CHAR_PX + 16f,
             )
         // Parameter nodes: side by direction.
         val paramInfo =
@@ -541,7 +555,10 @@ public object UmlActivityFrameGeometry {
             layout.copy(canvas = Size(width = canvasW, height = canvasH), nodes = newNodes, edges = newEdges)
         val shifted = if (dx == 0f && dy == 0f) fitted else shift(layout = fitted, dx = dx, dy = dy)
         val shiftedFrame = frame.copy(origin = Point(x = frame.origin.x + dx, y = frame.origin.y + dy))
-        return Fit(layout = shifted, plan = Plan(activity = activity, frame = shiftedFrame, extraLine = extraLine))
+        return Fit(
+            layout = shifted,
+            plan = Plan(activity = activity, frame = shiftedFrame, extraLine = extraLine, variablesLine = variablesLine),
+        )
     }
 
     /**
@@ -1083,7 +1100,37 @@ public object UmlActivityFrameGeometry {
     public fun headerPadding(
         activity: UmlActivity,
         elements: List<KumlElement>,
-    ): Float = if (extraLineOf(activity = activity, elements = elements) == null) HEADER_ONE_LINE else HEADER_TWO_LINES
+    ): Float = headerTop(extraLine = extraLineOf(activity = activity, elements = elements), variablesLine = variablesLineOf(activity))
+
+    private fun headerTop(
+        extraLine: String?,
+        variablesLine: String?,
+    ): Float =
+        when ((if (extraLine == null) 0 else 1) + (if (variablesLine == null) 0 else 1)) {
+            0 -> HEADER_ONE_LINE
+            1 -> HEADER_TWO_LINES
+            else -> HEADER_THREE_LINES
+        }
+
+    private fun headerRoomOf(
+        extraLine: String?,
+        variablesLine: String?,
+    ): Float =
+        when ((if (extraLine == null) 0 else 1) + (if (variablesLine == null) 0 else 1)) {
+            0 -> HEADER_ROOM
+            1 -> HEADER_ROOM_TWO
+            else -> HEADER_ROOM_THREE
+        }
+
+    /**
+     * The variables header line of [activity] (wave D4): `variables: name : Type [mult] {ordered, nonunique}, ...`,
+     * shortened like the parameter line; `null` without variables. A kUML presentation extension, not UML notation.
+     */
+    public fun variablesLineOf(activity: UmlActivity): String? {
+        if (activity.variables.isEmpty()) return null
+        val text = "variables: " + activity.variables.take(UmlActivity.MAX_VARIABLES).joinToString(", ") { it.labelText() }
+        return if (text.length > MAX_EXTRA_HEADER_CHARS) text.take(MAX_EXTRA_HEADER_CHARS - 1) + "…" else text
+    }
 
     private fun extraLineOf(
         activity: UmlActivity,
@@ -1140,6 +1187,7 @@ public object UmlActivityFrameGeometry {
             MIN_FRAME_WIDTH,
             activity.name.length * TITLE_CHAR_PX + 16f,
             (extraLineOf(activity = activity, elements = elements)?.length ?: 0) * SMALL_CHAR_PX + 16f,
+            (variablesLineOf(activity)?.length ?: 0) * SMALL_CHAR_PX + 16f,
         )
 
     /**
@@ -1176,6 +1224,7 @@ public object UmlActivityFrameGeometry {
         var nodes = layout.nodes
         val frames = HashMap<String, Rect>()
         val extraLines = HashMap<String, String?>()
+        val variablesLines = HashMap<String, String?>()
         val leftSide = HashSet<String>()
         val allParamIds = HashSet<String>()
         val placedAll = HashMap<String, Rect>()
@@ -1210,8 +1259,10 @@ public object UmlActivityFrameGeometry {
                 }
             val extraLine = extraLineOf(activity = activity, elements = elements)
             extraLines[activity.id] = extraLine
-            val topPad = if (extraLine == null) HEADER_ONE_LINE else HEADER_TWO_LINES
-            val headerRoom = if (extraLine == null) HEADER_ROOM else HEADER_ROOM_TWO
+            val variablesLine = variablesLineOf(activity)
+            variablesLines[activity.id] = variablesLine
+            val topPad = headerTop(extraLine = extraLine, variablesLine = variablesLine)
+            val headerRoom = headerRoomOf(extraLine = extraLine, variablesLine = variablesLine)
             val minWidth = minFrameWidth(activity = activity, elements = elements)
             val paramInfo =
                 paramNodes.map { node ->
@@ -1378,6 +1429,7 @@ public object UmlActivityFrameGeometry {
                     activity = a,
                     frame = f.copy(origin = Point(x = f.origin.x + dx, y = f.origin.y + dy)),
                     extraLine = extraLines[a.id],
+                    variablesLine = variablesLines[a.id],
                 )
             }
         return FitGrouped(layout = shifted, plans = plans)

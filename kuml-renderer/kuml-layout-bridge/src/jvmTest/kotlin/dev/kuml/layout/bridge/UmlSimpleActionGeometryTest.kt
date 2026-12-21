@@ -13,7 +13,10 @@ import io.kotest.matchers.shouldBe
 class UmlSimpleActionGeometryTest :
     FunSpec({
         test("keywords and data attributes per kind") {
-            UmlActivityNodeKind.entries.takeLast(6).map { UmlSimpleActionGeometry.keyword(it) } shouldBe
+            UmlActivityNodeKind.entries
+                .dropLast(4)
+                .takeLast(6)
+                .map { UmlSimpleActionGeometry.keyword(it) } shouldBe
                 listOf("«create»", "«destroy»", "«readSelf»", "«value»", "«raise»", "«broadcast»")
             UmlSimpleActionGeometry.keyword(UmlActivityNodeKind.ACTION) shouldBe ""
             UmlSimpleActionGeometry.dataAttribute(UmlActivityNodeKind.BROADCAST_SIGNAL) shouldBe "broadcast-signal"

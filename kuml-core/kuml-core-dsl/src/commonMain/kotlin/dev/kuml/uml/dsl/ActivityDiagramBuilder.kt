@@ -30,6 +30,7 @@ import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.UmlRelationship
 import dev.kuml.uml.UmlTypeRef
+import dev.kuml.uml.UmlVariable
 import dev.kuml.uml.ids.UmlIds
 
 /**
@@ -391,6 +392,7 @@ public class ActivityDiagramBuilder(
                 partitions = scope.partitions.toList(),
                 regions = scope.regions.toList(),
                 exceptionHandlers = scope.handlers.toList(),
+                variables = scope.variables.toList(),
             )
         elements.add(insertAt, activity)
         return activity
@@ -468,6 +470,9 @@ public class ActivityDiagramBuilder(
         valueText: String? = null,
         isDestroyLinks: Boolean = false,
         isDestroyOwnedObjects: Boolean = false,
+        variableId: String? = null,
+        isReplaceAll: Boolean = false,
+        isRemoveDuplicates: Boolean = false,
     ): UmlActivityNode {
         val idName =
             when {
@@ -481,6 +486,10 @@ public class ActivityDiagramBuilder(
                 kind == UmlActivityNodeKind.VALUE_SPECIFICATION && name.isBlank() -> "value"
                 kind == UmlActivityNodeKind.RAISE_EXCEPTION && name.isBlank() -> "raise"
                 kind == UmlActivityNodeKind.BROADCAST_SIGNAL && name.isBlank() -> "broadcast"
+                kind == UmlActivityNodeKind.READ_VARIABLE && name.isBlank() -> "readVariable"
+                kind == UmlActivityNodeKind.ADD_VARIABLE_VALUE && name.isBlank() -> "addVariableValue"
+                kind == UmlActivityNodeKind.REMOVE_VARIABLE_VALUE && name.isBlank() -> "removeVariableValue"
+                kind == UmlActivityNodeKind.CLEAR_VARIABLE && name.isBlank() -> "clearVariable"
                 expansionMode != null && name.isBlank() -> "expansion"
                 else -> name
             }
@@ -510,6 +519,9 @@ public class ActivityDiagramBuilder(
                 valueText = valueText,
                 isDestroyLinks = isDestroyLinks,
                 isDestroyOwnedObjects = isDestroyOwnedObjects,
+                variableId = variableId,
+                isReplaceAll = isReplaceAll,
+                isRemoveDuplicates = isRemoveDuplicates,
             )
         addNamedElement(n)
         return n
@@ -661,6 +673,14 @@ public class ActionPinScope internal constructor() {
     }
 }
 
+/** Reference to a variable declared with [ActivityScope.variable] (wave D4); pass it to the variable actions. */
+public class VariableRef internal constructor(
+    internal val variable: UmlVariable,
+) {
+    /** ID of the variable (`"<activityId>.var.<name>"`). */
+    public val id: String get() = variable.id
+}
+
 /** Collects the argument input pins of a broadcast signal action (wave D3); see [ActivityDiagramBuilder.broadcastSignal]. */
 @KumlDsl
 public class BroadcastArgumentScope internal constructor() {
@@ -690,6 +710,7 @@ public class ActivityScope internal constructor(
     private var currentPartition: String? = null
     internal val regions = mutableListOf<UmlInterruptibleRegion>()
     internal val handlers = mutableListOf<UmlExceptionHandler>()
+    internal val variables = mutableListOf<UmlVariable>()
     private val currentRegions = ArrayList<String>()
     private val currentParents = ArrayList<String>()
 
@@ -1049,6 +1070,9 @@ public class ActivityScope internal constructor(
         valueText: String? = null,
         isDestroyLinks: Boolean = false,
         isDestroyOwnedObjects: Boolean = false,
+        variableId: String? = null,
+        isReplaceAll: Boolean = false,
+        isRemoveDuplicates: Boolean = false,
     ): UmlActivityNode =
         owner.addNode(
             name = name,
@@ -1068,7 +1092,115 @@ public class ActivityScope internal constructor(
             valueText = valueText,
             isDestroyLinks = isDestroyLinks,
             isDestroyOwnedObjects = isDestroyOwnedObjects,
+            variableId = variableId,
+            isReplaceAll = isReplaceAll,
+            isRemoveDuplicates = isRemoveDuplicates,
         )
+
+    /**
+     * Declares a variable of the activity (UML 2.5.1 16.9, wave D4) and returns a reference for the variable actions
+     * [readVariable], [addVariableValue], [removeVariableValue] and [clearVariable]. The ID is `"<activityId>.var.<name>"`.
+     *
+     * @param multiplicity multiplicity as text, for example `0..*`; invalid text throws [IllegalArgumentException].
+     *   `1` (the default) is not drawn.
+     * @throws IllegalArgumentException if [name] is blank or already declared in this activity, or [multiplicity] is invalid.
+     * @throws IllegalStateException if the activity already has [UmlActivity.MAX_VARIABLES] variables.
+     */
+    public fun variable(
+        name: String,
+        type: String? = null,
+        multiplicity: String = "1",
+        ordered: Boolean = false,
+        unique: Boolean = true,
+    ): VariableRef {
+        require(name.isNotBlank()) { "A variable needs a name." }
+        require(variables.none { it.name == name }) { "Variable '$name' is already declared in this activity." }
+        check(variables.size < UmlActivity.MAX_VARIABLES) { "too many variables: at most ${UmlActivity.MAX_VARIABLES} per activity" }
+        val parsed = parseMultiplicity(multiplicity)
+        val text = multiplicity.trim().takeUnless { parsed == dev.kuml.uml.Multiplicity() }
+        val v =
+            UmlVariable(
+                id = "$activityId.var.$name",
+                name = name,
+                type = type,
+                multiplicity = text,
+                isOrdered = ordered,
+                isUnique = unique,
+            )
+        variables += v
+        return VariableRef(variable = v)
+    }
+
+    /** Adds a read variable action (UML 2.5.1 16.9.3.1, wave D4); the output pin `result` carries the variable type and multiplicity. */
+    public fun readVariable(
+        variable: VariableRef,
+        name: String = "",
+    ): UmlActivityNode =
+        node(
+            name = name,
+            kind = UmlActivityNodeKind.READ_VARIABLE,
+            pinScope =
+                ActionPinScope().apply {
+                    outputPin(name = "result", type = variable.variable.type, multiplicity = variable.variable.multiplicity)
+                },
+            variableId = variable.variable.id,
+        )
+
+    /**
+     * Adds an add variable value action (UML 2.5.1 16.9.3.3, wave D4): the input pin `value`, and with [insertAt] the
+     * input pin `insertAt` (UnlimitedNatural). [replaceAll] sets `isReplaceAll`. An ordered variable without [insertAt]
+     * and without [replaceAll] is reported by validation (`KUML-UML-E076`), not here.
+     */
+    public fun addVariableValue(
+        variable: VariableRef,
+        replaceAll: Boolean = false,
+        insertAt: Boolean = false,
+        name: String = "",
+    ): UmlActivityNode =
+        node(
+            name = name,
+            kind = UmlActivityNodeKind.ADD_VARIABLE_VALUE,
+            pinScope =
+                ActionPinScope().apply {
+                    inputPin(name = "value", type = variable.variable.type)
+                    if (insertAt) inputPin(name = "insertAt", type = "UnlimitedNatural")
+                },
+            variableId = variable.variable.id,
+            isReplaceAll = replaceAll,
+        )
+
+    /**
+     * Adds a remove variable value action (UML 2.5.1 16.9.3.4, wave D4). For an ordered, non-unique variable and
+     * [removeDuplicates] = `false` the input pin `removeAt` (UnlimitedNatural) is created, else the input pin `value`.
+     */
+    public fun removeVariableValue(
+        variable: VariableRef,
+        removeDuplicates: Boolean = false,
+        name: String = "",
+    ): UmlActivityNode {
+        val v = variable.variable
+        val byPosition = v.isOrdered && !v.isUnique && !removeDuplicates
+        return node(
+            name = name,
+            kind = UmlActivityNodeKind.REMOVE_VARIABLE_VALUE,
+            pinScope =
+                ActionPinScope().apply {
+                    if (byPosition) {
+                        inputPin(name = "removeAt", type = "UnlimitedNatural")
+                    } else {
+                        inputPin(name = "value", type = v.type)
+                    }
+                },
+            variableId = v.id,
+            isRemoveDuplicates = removeDuplicates,
+        )
+    }
+
+    /** Adds a clear variable action (UML 2.5.1 16.9.3.2, wave D4); it carries no pins. */
+    public fun clearVariable(
+        variable: VariableRef,
+        name: String = "",
+    ): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.CLEAR_VARIABLE, variableId = variable.variable.id)
 
     /**
      * Adds a parameter of the activity. With [node] = `true` (default) a parameter node is created and returned; it is

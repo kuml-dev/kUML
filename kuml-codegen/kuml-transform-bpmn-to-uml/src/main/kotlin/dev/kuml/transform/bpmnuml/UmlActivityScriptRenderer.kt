@@ -64,6 +64,7 @@ internal object UmlActivityScriptRenderer {
     private const val CUT_MARKER = " [cut]"
     private const val MAX_OTHER_PARTITION_NAMES = 8
     private const val MAX_PARTITION_EDGE_IDS = 8
+    private const val MAX_IDENT_CHARS = 40
 
     fun render(model: UmlActivityModel): String = if (model.activities.isEmpty()) renderLegacy(model) else renderWithActivities(model)
 
@@ -211,6 +212,7 @@ internal object UmlActivityScriptRenderer {
         node: UmlActivityNode,
         scoped: Boolean,
         indent: String,
+        variableVals: Map<String, String> = emptyMap(),
     ): String =
         when (node.kind) {
             UmlActivityNodeKind.INITIAL -> if (scoped) "initial()" else "initialNode()"
@@ -297,11 +299,60 @@ internal object UmlActivityScriptRenderer {
                     "$header {\n$lines\n$indent}"
                 }
             }
+            // Wave D4: the four variable actions; the variable is a `val` of the activity block, the DSL creates the pins again.
+            UmlActivityNodeKind.READ_VARIABLE,
+            UmlActivityNodeKind.ADD_VARIABLE_VALUE,
+            UmlActivityNodeKind.REMOVE_VARIABLE_VALUE,
+            UmlActivityNodeKind.CLEAR_VARIABLE,
+            -> variableCall(node = node, variableVals = variableVals)
             // Without frames (UML-0076) a parameter node becomes an object node.
             UmlActivityNodeKind.OBJECT,
             UmlActivityNodeKind.ACTIVITY_PARAMETER,
             -> """objectNode(name = "${escapeString(node.name)}")"""
         }
+
+    /**
+     * Wave D4: `readVariable(variable = v, ...)` and its siblings. A variable the script cannot name (the node belongs
+     * to no activity or to another one than the variable) is written as a plain action with the node name, so the flow
+     * stays intact.
+     */
+    private fun variableCall(
+        node: UmlActivityNode,
+        variableVals: Map<String, String>,
+    ): String {
+        val ref = node.variableId?.let { variableVals[it] }
+        if (ref == null) return """action(name = "${escapeString(node.name)}")"""
+        val parts = mutableListOf("variable = $ref")
+        val function =
+            when (node.kind) {
+                UmlActivityNodeKind.READ_VARIABLE -> "readVariable"
+                UmlActivityNodeKind.ADD_VARIABLE_VALUE -> {
+                    if (node.isReplaceAll) parts += "replaceAll = true"
+                    if (node.pins.any { it.direction == UmlPinDirection.IN && it.name == "insertAt" }) parts += "insertAt = true"
+                    "addVariableValue"
+                }
+                UmlActivityNodeKind.REMOVE_VARIABLE_VALUE -> {
+                    if (node.isRemoveDuplicates) parts += "removeDuplicates = true"
+                    "removeVariableValue"
+                }
+                else -> "clearVariable"
+            }
+        if (node.name.isNotBlank()) parts += "name = \"${escapeString(node.name)}\""
+        return "$function(${parts.joinToString(", ")})"
+    }
+
+    /** The `variable(...)` declaration of [variable] for the activity block. */
+    private fun variableDeclaration(
+        variable: dev.kuml.uml.UmlVariable,
+        ident: String,
+    ): String {
+        val parts = mutableListOf("""name = "${escapeString(variable.name)}"""")
+        variable.type?.takeIf { it.isNotBlank() }?.let { parts += "type = \"${escapeString(it)}\"" }
+        variable.multiplicity?.takeIf { it.isNotBlank() }?.let { parts += "multiplicity = \"${escapeString(it)}\"" }
+        if (variable.isOrdered) parts += "ordered = true"
+        if (!variable.isUnique) parts += "unique = false"
+        return "val $ident = variable(${parts.joinToString(", ")})"
+    }
 
     /** The type of the first pin of [direction] of [node], or `null`. */
     private fun pinType(
@@ -460,6 +511,20 @@ internal object UmlActivityScriptRenderer {
         val lateVars = mutableListOf<String>()
         val body = StringBuilder()
         val visited = HashSet<String>()
+        // Wave D4: variable ID -> identifier of the `val` in its activity block; `currentVariables` is that of the block being written.
+        val takenIdents = idToVal.values.toMutableSet()
+        val variableIdents = HashMap<String, String>()
+        var variableIndex = 0
+        for (activity in plan.activityById.values) {
+            for (v in activity.variables.take(UmlActivity.MAX_VARIABLES)) {
+                var ident: String
+                do {
+                    ident = "variable_${variableIndex++}_${toKotlinIdent(v.name).take(MAX_IDENT_CHARS)}"
+                } while (!takenIdents.add(ident))
+                variableIdents[v.id] = ident
+            }
+        }
+        var currentVariables: Map<String, String> = emptyMap()
         // UML-0090: set when a partition has `represents` or edges, which the script cannot carry.
         var partitionReferencesLost = false
 
@@ -476,7 +541,9 @@ internal object UmlActivityScriptRenderer {
             val content = blocks[node.id]
             if (content == null) {
                 appendNodeComments(sb = body, node = node, indent = indent, structuredChildren = structuredChildren)
-                body.appendLine("$indent$valName = ${nodeCall(node = node, scoped = true, indent = indent)}")
+                body.appendLine(
+                    "$indent$valName = ${nodeCall(node = node, scoped = true, indent = indent, variableVals = currentVariables)}",
+                )
                 return
             }
             for (expansionNode in node.expansionNodes.take(UmlExpansionNode.MAX_EXPANSION_NODES)) {
@@ -575,6 +642,15 @@ internal object UmlActivityScriptRenderer {
             val indent = "    ".repeat(level)
             val inner = "$indent    "
             body.appendLine("""${indent}activity(name = "${escapeString(activity.name)}") {""")
+            val ownVariables = activity.variables.take(UmlActivity.MAX_VARIABLES).filter { it.id in variableIdents }
+            for (v in ownVariables) body.appendLine("$inner${variableDeclaration(variable = v, ident = variableIdents.getValue(v.id))}")
+            if (activity.variables.size > UmlActivity.MAX_VARIABLES) {
+                body.appendLine(
+                    "$inner// Wave D4: ${activity.variables.size - UmlActivity.MAX_VARIABLES} further variable(s) of " +
+                        "${commentText(activity.name)} omitted (more than ${UmlActivity.MAX_VARIABLES})",
+                )
+            }
+            currentVariables = ownVariables.associate { it.id to variableIdents.getValue(it.id) }
             for (pp in plan.parameters[activity.id].orEmpty()) {
                 appendParameter(sb = body, plan = pp, indent = inner, idToVal = idToVal, lateVars = lateVars)
             }

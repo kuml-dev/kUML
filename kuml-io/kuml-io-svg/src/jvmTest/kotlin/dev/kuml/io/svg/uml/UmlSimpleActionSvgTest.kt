@@ -18,6 +18,7 @@ import dev.kuml.renderer.theme.core.PlainTheme
 import dev.kuml.renderer.theme.core.PlayfulTheme
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
+import dev.kuml.uml.isSimpleAction
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
@@ -76,7 +77,7 @@ class UmlSimpleActionSvgTest :
             SampleOutput.write(filename = "uml-waveD3/simple-actions.svg", content = svg)
             val nodes =
                 d.elements.filterIsInstance<UmlActivityNode>().filter {
-                    it.kind.ordinal >= UmlActivityNodeKind.CREATE_OBJECT.ordinal
+                    it.kind.isSimpleAction
                 }
             nodes.size shouldBe 6
             for (n in nodes) {
