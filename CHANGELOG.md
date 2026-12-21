@@ -12,6 +12,13 @@ All notable changes to this project are documented here. Format follows
 - The script printer writes `stateDiagram` scripts. The script DSL cannot say explicit regions, timers, the free-text marker of a guard, applied stereotypes or a machine id different from its name; these are `// TODO` lines. Because a script holds one diagram, `kuml import` writes one file per state machine beside the class script as `<output>.<name>.kuml.kts` (at most 256; if the document holds only state machines, the first is the output file).
 - `kuml export --format xmi --xmi-dialect papyrus`: the content of the OMG dialect in the form Eclipse UML2 and Papyrus read (`*.uml`). Checked by loading the exports with the Eclipse UML2 libraries of Papyrus 7.1; the Papyrus editor itself was not tested.
 
+### UI design wave 1a-1: metamodel module (ADR-0019)
+
+- New module `kuml-metamodel-ui` (JVM, JS, Wasm): `UiModel`, `UiScreen`, `UiRegion`, `UiDialog`, the sealed `UiNode` hierarchy (20 node classes), `UiState`, `UiSize`, `FieldKind`, `SectionLayout`, `A11y` and the vocabulary enums. JSON through `UiJson` with `encodeDefaults` and `explicitNulls` and stable short `@type` names. `UiDefaults` holds the defaults table of `schemaVersion` 1, `UiStateMatrix` the building-block by state table as data.
+- Tests run on JVM, JS and Wasm (39 each): construction, round trip of every node class, JSON key sets, defaults and the state matrix cell by cell.
+- Not done: builder, resolver, printer, renderer, validator, CLI. `ModelingLanguage` and `ExtractedDiagram` are untouched. ADR rules are not enforced by the model (validator wave).
+- Upgrade note: no migration, no behaviour change for existing languages.
+
 ### PAL wave Z1: warning gap for pinned notes
 
 - Added: `KUML-NOTE-W009` (pinned note completely inside a frame that does not hold its anchor), `KUML-NOTE-W010` (completely outside the frame, lane or pool of its first anchor, without touching it; a crossing stays W007) and `KUML-NOTE-W011` (an anchor line longer than 320 px or over foreign elements, at most three ids named). Messages name the note and the frame or element ids, never the note text, and carry the script line like W007. Frames are the groups of the layout and the swimlanes of the activity diagram.

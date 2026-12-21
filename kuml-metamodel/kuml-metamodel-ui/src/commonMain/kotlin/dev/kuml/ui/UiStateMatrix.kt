@@ -1,0 +1,133 @@
+package dev.kuml.ui
+
+/** State kinds in ADR order: Default, Disabled, Loading, Error, Focused, Selected, Empty. */
+enum class UiStateKind { Default, Disabled, Loading, Error, Focused, Selected, Empty }
+
+/** Kind of a state (the message of an error is ignored). */
+fun UiState.kind(): UiStateKind =
+    when (this) {
+        UiState.Default -> UiStateKind.Default
+        UiState.Disabled -> UiStateKind.Disabled
+        UiState.Loading -> UiStateKind.Loading
+        is UiState.Error -> UiStateKind.Error
+        UiState.Focused -> UiStateKind.Focused
+        UiState.Selected -> UiStateKind.Selected
+        UiState.Empty -> UiStateKind.Empty
+    }
+
+/** Building-block keys of the state matrix. */
+enum class UiBlock {
+    Screen,
+    Region,
+    Section,
+    Divider,
+    Card,
+    Dialog,
+    Text,
+    Icon,
+    Spacer,
+    Column,
+    Row,
+    Box,
+    Image,
+    Placeholder,
+    Stat,
+    Notice,
+    Detail,
+    Form,
+    Field,
+    Action,
+    Collection,
+    SampleRow,
+    Col,
+    Tabs,
+    Tab,
+    ChipSelectable,
+    ChipPlain,
+}
+
+/** Building block of a node. A chip maps by its `selectable` flag. */
+fun UiNode.toBlock(): UiBlock =
+    when (this) {
+        is UiSection -> UiBlock.Section
+        is UiDivider -> UiBlock.Divider
+        is UiCard -> UiBlock.Card
+        is UiText -> UiBlock.Text
+        is UiIcon -> UiBlock.Icon
+        is UiImage -> UiBlock.Image
+        is UiPlaceholder -> UiBlock.Placeholder
+        is UiStat -> UiBlock.Stat
+        is UiNotice -> UiBlock.Notice
+        is UiDetail -> UiBlock.Detail
+        is UiForm -> UiBlock.Form
+        is UiField -> UiBlock.Field
+        is UiAction -> UiBlock.Action
+        is UiCollection -> UiBlock.Collection
+        is UiTabs -> UiBlock.Tabs
+        is UiChip -> if (selectable) UiBlock.ChipSelectable else UiBlock.ChipPlain
+        is UiColumn -> UiBlock.Column
+        is UiRow -> UiBlock.Row
+        is UiBox -> UiBlock.Box
+        is UiSpacer -> UiBlock.Spacer
+    }
+
+/**
+ * Which states each building block allows (ADR-0019 draft, section 3). This is a data template;
+ * the final matrix is a deliverable of wave 1c. The rules that use it (for example UI-STA-001,
+ * and the non-empty message of `Error`, UI-STA-003) are validator rules of a later wave and
+ * are not enforced here: `isAllowed` accepts `Error("")`.
+ */
+object UiStateMatrix {
+    private fun kinds(vararg kinds: UiStateKind): Set<UiStateKind> = kinds.toSet()
+
+    private val default = kinds(UiStateKind.Default)
+
+    /** The full table. */
+    val table: Map<UiBlock, Set<UiStateKind>> =
+        mapOf(
+            UiBlock.Screen to kinds(UiStateKind.Default, UiStateKind.Loading, UiStateKind.Error, UiStateKind.Empty),
+            UiBlock.Region to kinds(UiStateKind.Default, UiStateKind.Loading),
+            UiBlock.Section to kinds(UiStateKind.Default, UiStateKind.Loading, UiStateKind.Error, UiStateKind.Empty),
+            UiBlock.Divider to default,
+            UiBlock.Card to kinds(UiStateKind.Default, UiStateKind.Loading, UiStateKind.Error, UiStateKind.Empty),
+            UiBlock.Dialog to kinds(UiStateKind.Default, UiStateKind.Loading, UiStateKind.Error),
+            UiBlock.Text to default,
+            UiBlock.Icon to default,
+            UiBlock.Spacer to default,
+            UiBlock.Column to default,
+            UiBlock.Row to default,
+            UiBlock.Box to default,
+            UiBlock.Image to kinds(UiStateKind.Default, UiStateKind.Loading, UiStateKind.Error),
+            UiBlock.Placeholder to kinds(UiStateKind.Default, UiStateKind.Loading, UiStateKind.Error),
+            UiBlock.Stat to kinds(UiStateKind.Default, UiStateKind.Loading, UiStateKind.Error, UiStateKind.Empty),
+            UiBlock.Notice to default,
+            UiBlock.Detail to kinds(UiStateKind.Default, UiStateKind.Loading, UiStateKind.Empty),
+            UiBlock.Form to kinds(UiStateKind.Default, UiStateKind.Disabled, UiStateKind.Loading, UiStateKind.Error),
+            UiBlock.Field to kinds(UiStateKind.Default, UiStateKind.Disabled, UiStateKind.Error, UiStateKind.Focused),
+            UiBlock.Action to kinds(UiStateKind.Default, UiStateKind.Disabled, UiStateKind.Loading, UiStateKind.Focused),
+            UiBlock.Collection to
+                kinds(
+                    UiStateKind.Default,
+                    UiStateKind.Disabled,
+                    UiStateKind.Loading,
+                    UiStateKind.Error,
+                    UiStateKind.Empty,
+                ),
+            UiBlock.SampleRow to kinds(UiStateKind.Default, UiStateKind.Selected),
+            UiBlock.Col to default,
+            UiBlock.Tabs to kinds(UiStateKind.Default, UiStateKind.Disabled),
+            UiBlock.Tab to kinds(UiStateKind.Default, UiStateKind.Disabled, UiStateKind.Focused),
+            UiBlock.ChipSelectable to
+                kinds(UiStateKind.Default, UiStateKind.Disabled, UiStateKind.Focused, UiStateKind.Selected),
+            UiBlock.ChipPlain to default,
+        )
+
+    /** Allowed state kinds of [block]. */
+    fun allowed(block: UiBlock): Set<UiStateKind> = table.getValue(block)
+
+    /** Whether [state] is allowed on [block] (by kind; the error message is not looked at). */
+    fun isAllowed(
+        block: UiBlock,
+        state: UiState,
+    ): Boolean = state.kind() in allowed(block)
+}

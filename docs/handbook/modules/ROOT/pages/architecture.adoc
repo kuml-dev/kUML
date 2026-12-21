@@ -79,6 +79,9 @@ editor, MCP server and the AI assistant sit on top.
 
 | `kuml-metamodel-blueprint`
 | User journey maps and service blueprints.
+
+| `kuml-metamodel-ui`
+| UI design model (screens, regions, dialogs, states); metamodel only for now, no DSL or renderer yet.
 |===
 
 == Layout and rendering

@@ -1,0 +1,50 @@
+= kuml-metamodel-ui
+:description: UI design metamodel for kUML (ADR-0019), model only
+
+Pure-Kotlin Multiplatform (JVM, JS, Wasm) metamodel for UI design: screens, regions, dialogs,
+content nodes and states. This module holds the model, its JSON form, the defaults data and the
+state matrix data. It is a model only: builder, resolver, printer, renderer, validator and CLI
+follow in waves 1a-2 to 1d.
+
+== Types
+
+[cols="1,3"]
+|===
+| Type | Description
+
+| `UiModel`
+| Root: name, language, `schemaVersion` (only version 1 exists), screens, metadata.
+
+| `UiScreen`, `UiRegion`, `UiDialog`
+| Structure of a screen. Regions and dialogs are not `UiNode`s and only occur in a screen. A dialog has no width or height (theme-owned).
+
+| `UiNode`
+| Sealed interface with 20 node classes (`UiSection`, `UiCard`, `UiText`, `UiField`, `UiAction`, `UiCollection`, `UiTabs` and others).
+
+| `UiState`, `UiSize`, `FocusReturn`, `SectionLayout`, `FieldKind`
+| Sealed value hierarchies; every subclass is `@Serializable` with a stable short `@SerialName`.
+
+| `UiRef`, `ElementRef`, `ScreenRef`, `FocusTarget`
+| Builder-side handles. Plain classes, not serialized (a value class cannot be `lateinit`).
+
+| `UiDefaults`
+| Defaults table per `schemaVersion`, including the spacing and padding per context.
+
+| `UiStateMatrix`
+| Which states each building block allows (data template; the final matrix comes with wave 1c).
+
+| `UiJson`
+| JSON with `encodeDefaults` and `explicitNulls` (the JSON holds the fully resolved model) and the `@type` discriminator.
+|===
+
+== Rules are not enforced here
+
+The constructors check only local data shape: the schema version, `Fill.weight >= 1` and
+`FixedDp.dp >= 1`. Every ADR rule (for example one content region per screen, non-empty error
+messages, grid columns) is a validator rule of a later wave, so that models loaded from JSON stay
+checkable.
+
+== Known limit
+
+Node trees are recursive. Decoding untrusted, very deeply nested JSON can exhaust the stack. A depth
+limit is a concern of the validator/integration wave and is not enforced in this module.

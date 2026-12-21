@@ -67,6 +67,7 @@ include(
     "kuml-metamodel:kuml-metamodel-bpmn",   // V3.1.1 — BPMN 2.0 Process Core-Metamodell
     "kuml-metamodel:kuml-metamodel-blueprint", // V3.1.21 — User Journey / Service Blueprint Core-Metamodell
     "kuml-metamodel:kuml-metamodel-erm",     // V3.4.1 — ERM (Entity-Relationship) Core-Metamodell (Martin/Bachman/Chen/IDEF1X)
+    "kuml-metamodel:kuml-metamodel-ui",      // ADR-0019 1a-1 — UI-Design Core-Metamodell
 )
 
 // ── Renderer ─────────────────────────────────────────── Phase 1 ──
