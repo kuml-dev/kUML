@@ -2,7 +2,7 @@ package dev.kuml.core.model.note
 
 /**
  * Stable diagnostic codes for notes, shared by every notation and every surface
- * (CLI, workspace validation, Desktop, MCP). All eight are warnings: a note that
+ * (CLI, workspace validation, Desktop, MCP). All eleven are warnings: a note that
  * cannot be anchored is shown free-standing or not at all, it never aborts a render.
  *
  * Messages name note ids, anchor ids and diagram ids, never the note body.
@@ -35,7 +35,19 @@ object KumlNoteCodes {
     /** A `pin` could not be honoured on this surface; its side was used as a placement hint. */
     const val PIN_UNSUPPORTED: String = "KUML-NOTE-W008"
 
-    /** At most this many element ids are named in a `KUML-NOTE-W007` message. */
+    /** A pinned note lies completely inside a frame (group, lane, boundary) that does not hold its anchor. */
+    const val PIN_IN_FOREIGN_FRAME: String = "KUML-NOTE-W009"
+
+    /** A pinned note lies completely outside the frame (lane, pool, boundary) that holds its first anchor, without touching it. */
+    const val PIN_OUTSIDE_HOME_FRAME: String = "KUML-NOTE-W010"
+
+    /** The anchor line of a pinned note is longer than [PIN_ANCHOR_LINE_MAX_PX] or runs over foreign elements. */
+    const val PIN_ANCHOR_LINE: String = "KUML-NOTE-W011"
+
+    /** Longest anchor line (px) of a pinned note that `KUML-NOTE-W011` accepts. */
+    const val PIN_ANCHOR_LINE_MAX_PX: Float = 320f
+
+    /** At most this many element ids are named in a `KUML-NOTE-W007` and `KUML-NOTE-W011` message. */
     const val MAX_PIN_OVERLAP_IDS: Int = 3
 
     /** Anchors beyond this count are not drawn (first ones in declaration order win). */

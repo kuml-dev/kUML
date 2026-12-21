@@ -23,6 +23,7 @@ import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.floats.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 
 private fun r(
     x: Float,
@@ -207,5 +208,99 @@ class NotePinPlacementTest :
                 .getValue(EdgeId("link:n::a"))
                 .polylinePoints() shouldBe
                 listOf(Point(x = 360f, y = 384f), Point(x = 360f, y = 360f))
+        }
+
+        test("W009: a note fully inside a frame that does not hold its anchor") {
+            val layout = layoutOf(mapOf("a" to a), groups = mapOf("foreign" to r(500f, 250f, 300f, 300f)))
+            val all = run(layout, note("n", "a", pinned = pin(NotePlacement.RIGHT, gap = 100))).pinFindings
+            val f = all.single()
+            f.code shouldBe "KUML-NOTE-W009"
+            f.message() shouldContain "foreign"
+            f.message() shouldNotContain "text"
+            // same frame as the anchor, or no frame: silent
+            val both = layoutOf(mapOf("a" to a), groups = mapOf("home" to r(250f, 250f, 600f, 300f)))
+            run(both, note("n", "a", pinned = pin(NotePlacement.RIGHT, gap = 100))).pinFindings.shouldBeEmpty()
+            run(base, note("n", "a", pinned = pin(NotePlacement.RIGHT, gap = 100))).pinFindings.shouldBeEmpty()
+        }
+
+        test("W010: a note clear of the home frame; a crossing stays W007; an anchor that is a frame is silent") {
+            val layout = layoutOf(mapOf("a" to a), groups = mapOf("home" to r(250f, 250f, 200f, 150f)))
+            val f = run(layout, note("n", "a", pinned = pin(NotePlacement.BELOW, gap = 300))).pinFindings.single()
+            f.code shouldBe "KUML-NOTE-W010"
+            f.message() shouldContain "home"
+            val crossing = run(layout, note("n", "a", pinned = pin(NotePlacement.BELOW, gap = 20))).pinFindings
+            crossing.map { it.code } shouldBe listOf("KUML-NOTE-W007")
+            // a note that just touches the frame edge (within the tolerance) is not outside
+            val touching = run(layout, note("n", "a", pinned = pin(NotePlacement.BELOW, gap = 41))).pinFindings
+            touching.map { it.code }.contains("KUML-NOTE-W010") shouldBe false
+            val frameAnchor = layoutOf(mapOf("a" to a), groups = mapOf("home" to r(250f, 250f, 200f, 150f)))
+            run(frameAnchor, note("n", "home", pinned = pin(NotePlacement.BELOW, gap = 300)))
+                .pinFindings
+                .map {
+                    it.code
+                }.contains("KUML-NOTE-W010") shouldBe
+                false
+        }
+
+        test("W011: line length at the limit is fine, one more pixel is reported") {
+            // RIGHT: the line runs from the note left edge to the anchor right edge, its length is the gap
+            run(base, note("n", "a", pinned = pin(NotePlacement.RIGHT, gap = 320))).pinFindings.shouldBeEmpty()
+            val f = run(base, note("n", "a", pinned = pin(NotePlacement.RIGHT, gap = 321))).pinFindings.single()
+            f.code shouldBe "KUML-NOTE-W011"
+            f.message() shouldContain "321 px long (limit 320)"
+        }
+
+        test("W011: a line over a foreign node or edge names at most three ids; the own anchor end does not count") {
+            val over = layoutOf(mapOf("a" to a, "x" to r(430f, 310f, 40f, 40f)))
+            val f = run(over, note("n", "a", pinned = pin(NotePlacement.RIGHT, gap = 150))).pinFindings.single()
+            f.code shouldBe "KUML-NOTE-W011"
+            f.message() shouldContain "crosses 1 element(s): x"
+            val many =
+                layoutOf(
+                    mapOf(
+                        "a" to a,
+                        "x1" to r(430f, 310f, 10f, 40f),
+                        "x2" to r(445f, 310f, 10f, 40f),
+                        "x3" to r(460f, 310f, 10f, 40f),
+                        "x4" to r(475f, 310f, 10f, 40f),
+                    ),
+                )
+            run(many, note("n", "a", pinned = pin(NotePlacement.RIGHT, gap = 150))).pinFindings.single().message() shouldContain
+                "x1, x2, x3, …"
+            val edge =
+                layoutOf(
+                    mapOf("a" to a),
+                    mapOf(
+                        "e" to EdgeRoute.Direct(source = Point(x = 450f, y = 0f), target = Point(x = 450f, y = 600f)),
+                    ),
+                )
+            run(edge, note("n", "a", pinned = pin(NotePlacement.RIGHT, gap = 150))).pinFindings.single().message() shouldContain "e"
+            // short, free line: silent (happy path)
+            run(base, note("n", "a", pinned = pin(NotePlacement.RIGHT, gap = 24))).pinFindings.shouldBeEmpty()
+        }
+
+        test("W007 and W009 / W011 of one note stand side by side; the collector keeps each code once") {
+            val layout = layoutOf(mapOf("a" to a, "b" to r(600f, 310f, 30f, 20f)), groups = mapOf("foreign" to r(500f, 250f, 300f, 300f)))
+            val findings = run(layout, note("n", "a", pinned = pin(NotePlacement.RIGHT, gap = 100))).pinFindings
+            findings.map { it.code }.toSet() shouldBe setOf("KUML-NOTE-W007", "KUML-NOTE-W009")
+            val (_, misses) = NotePlacementMissCollector.collecting { NotePlacementMissCollector.report(findings + findings) }
+            misses.size shouldBe findings.size
+        }
+
+        test("the checks only report: geometry of the note and its line is exactly the pinned position") {
+            val layout = layoutOf(mapOf("a" to a, "x" to r(430f, 310f, 40f, 40f)), groups = mapOf("foreign" to r(500f, 250f, 300f, 300f)))
+            val result = run(layout, note("n", "a", pinned = pin(NotePlacement.RIGHT, gap = 150)))
+            result.rect() shouldBe r(570f, 310f, 100f, 40f)
+            result.layout.edges
+                .getValue(EdgeId("link:n::a"))
+                .polylinePoints() shouldBe
+                listOf(Point(x = 570f, y = 330f), Point(x = 420f, y = 330f))
+            result.layout.canvas shouldBe layout.canvas
+            result.pinFindings.map { it.code }.toSet() shouldBe setOf("KUML-NOTE-W009", "KUML-NOTE-W011")
+        }
+
+        test("notes without a pin never produce W009-W011") {
+            val layout = layoutOf(mapOf("a" to a), groups = mapOf("foreign" to r(500f, 250f, 300f, 300f)))
+            run(layout, note("n", "a", placement = NotePlacement.RIGHT)).pinFindings.shouldBeEmpty()
         }
     })

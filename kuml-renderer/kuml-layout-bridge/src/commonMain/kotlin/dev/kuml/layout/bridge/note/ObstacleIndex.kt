@@ -265,6 +265,64 @@ public class ObstacleIndex {
         return out.toList()
     }
 
+    /**
+     * PAL Welle Z1: ids of foreign elements an anchor line [pts] (note end first) runs over: rectangles it passes through
+     * (not [ObstacleKind.LANE], not owned by [exemptOwners], not a rectangle that holds the line end [pts].last, i.e. a container
+     * of the anchor) and lines it properly crosses (not within [CROSSING_END_EPS] of its own ends). Each owner once, insertion
+     * order; counts against [budget]. Read-only.
+     */
+    internal fun crossedByLine(
+        pts: List<Point>,
+        exemptOwners: Set<String>,
+        budget: Budget,
+    ): List<String> {
+        val out = LinkedHashSet<String>()
+        if (pts.size < 2) return emptyList()
+        val end = pts.last()
+        for (o in rects) {
+            if (budget.exhausted) return out.toList()
+            if (o.kind == ObstacleKind.LANE || (o.ownerId != null && o.ownerId in exemptOwners)) continue
+            val core = o.core
+            if (core.contains(end)) continue
+            val inner = core.inflated(-HIT_SHRINK_PX)
+            if (inner.size.width <= 0f || inner.size.height <= 0f) continue
+            for (i in 0 until pts.size - 1) {
+                budget.spend()
+                if (segmentIntersectsRect(a = pts[i], b = pts[i + 1], r = inner)) {
+                    out += o.ownerId ?: o.kind.name
+                        .lowercase()
+                        .replace('_', ' ')
+                    break
+                }
+            }
+        }
+        for (l in lines) {
+            if (budget.exhausted) return out.toList()
+            if (l.kind == ObstacleKind.LANE || (l.ownerId != null && l.ownerId in exemptOwners)) continue
+            var hit = false
+            for (i in 0 until pts.size - 1) {
+                for (j in 0 until l.points.size - 1) {
+                    budget.spend()
+                    val c = l.points[j]
+                    val d = l.points[j + 1]
+                    if (!segmentsCross(a = pts[i], b = pts[i + 1], c = c, d = d)) continue
+                    if (distanceToSegment(p = pts[i], a = c, b = d) < CROSSING_END_EPS ||
+                        distanceToSegment(p = pts[i + 1], a = c, b = d) < CROSSING_END_EPS
+                    ) {
+                        continue
+                    }
+                    hit = true
+                }
+            }
+            if (hit) {
+                out += l.ownerId ?: l.kind.name
+                    .lowercase()
+                    .replace('_', ' ')
+            }
+        }
+        return out.toList()
+    }
+
     /** Number of notes placed so far. */
     internal fun noteCount(): Int = rects.count { it.kind == ObstacleKind.NOTE }
 
@@ -666,4 +724,49 @@ private fun segmentsTouch(
     val t = ((c.x - a.x) * sy - (c.y - a.y) * sx) / den
     val u = ((c.x - a.x) * ry - (c.y - a.y) * rx) / den
     return t >= 0f && t <= 1f && u >= 0f && u <= 1f
+}
+
+/**
+ * PAL Welle Z1: how a pinned note [rect] relates to the frames (groups, lanes) around its anchor. [foreign] is the first frame
+ * that holds the whole note but not [anchorCentre]; otherwise [outsideHome] is the smallest frame that holds [anchorCentre]
+ * when the note neither touches nor lies in it ([LANE_OWNER_MARGIN] tolerance; a crossing stays `KUML-NOTE-W007`).
+ * [anchorIsFrame] switches the home test off (the anchor is a pool, lane or boundary itself). Read-only, counts against [budget].
+ */
+internal class FrameRelation(
+    val foreign: String?,
+    val outsideHome: String?,
+)
+
+internal fun frameRelation(
+    rect: Rect,
+    frames: List<Pair<String, Rect>>,
+    anchorCentre: Point,
+    anchorIsFrame: Boolean,
+    budget: ObstacleIndex.Budget,
+): FrameRelation {
+    val m = LANE_OWNER_MARGIN
+
+    fun holds(
+        f: Rect,
+        p: Point,
+    ) = p.x > f.left - m && p.x < f.right + m && p.y > f.top - m && p.y < f.bottom + m
+    var foreign: String? = null
+    var home: Pair<String, Rect>? = null
+    for ((id, f) in frames) {
+        if (budget.exhausted) break
+        budget.spend()
+        val anchorIn = holds(f = f, p = anchorCentre)
+        val noteIn = rect.left >= f.left - m && rect.right <= f.right + m && rect.top >= f.top - m && rect.bottom <= f.bottom + m
+        if (noteIn && !anchorIn && foreign == null) foreign = id
+        if (anchorIn) {
+            val area = f.size.width * f.size.height
+            val best = home
+            if (best == null || area < best.second.size.width * best.second.size.height) home = id to f
+        }
+    }
+    if (foreign != null || anchorIsFrame) return FrameRelation(foreign = foreign, outsideHome = null)
+    val h = home ?: return FrameRelation(foreign = null, outsideHome = null)
+    val apart =
+        rect.right < h.second.left - m || rect.left > h.second.right + m || rect.bottom < h.second.top - m || rect.top > h.second.bottom + m
+    return FrameRelation(foreign = null, outsideHome = if (apart) h.first else null)
 }

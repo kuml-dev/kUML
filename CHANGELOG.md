@@ -12,6 +12,13 @@ All notable changes to this project are documented here. Format follows
 - The script printer writes `stateDiagram` scripts. The script DSL cannot say explicit regions, timers, the free-text marker of a guard, applied stereotypes or a machine id different from its name; these are `// TODO` lines. Because a script holds one diagram, `kuml import` writes one file per state machine beside the class script as `<output>.<name>.kuml.kts` (at most 256; if the document holds only state machines, the first is the output file).
 - `kuml export --format xmi --xmi-dialect papyrus`: the content of the OMG dialect in the form Eclipse UML2 and Papyrus read (`*.uml`). Checked by loading the exports with the Eclipse UML2 libraries of Papyrus 7.1; the Papyrus editor itself was not tested.
 
+### PAL wave Z1: warning gap for pinned notes
+
+- Added: `KUML-NOTE-W009` (pinned note completely inside a frame that does not hold its anchor), `KUML-NOTE-W010` (completely outside the frame, lane or pool of its first anchor, without touching it; a crossing stays W007) and `KUML-NOTE-W011` (an anchor line longer than 320 px or over foreign elements, at most three ids named). Messages name the note and the frame or element ids, never the note text, and carry the script line like W007. Frames are the groups of the layout and the swimlanes of the activity diagram.
+- Layout and all SVG and LaTeX output unchanged: the checks only report (tests compare the geometry of the note, its line and the canvas; the byte-identity probe of the PAL documents is identical to before).
+- Not done: the 320 px limit was derived from the automatic placement limits (twice a typical line plus 48 px), the opt-in measurement `PalWelleZ1PinMeasurementTest` was not rerun for it.
+- Upgrade note: no migration, no new core type.
+
 ### UML conformance wave D4: variables and variable actions
 
 - New: activity variables and the four variable actions of UML 2.5.1 (16.9): read variable, add variable value (`isReplaceAll`, `insertAt`), remove variable value (`isRemoveDuplicates`, `removeAt`) and clear variable. Metamodel: `UmlVariable` (type and multiplicity as text, like pins), `UmlActivity.variables` and four appended `UmlActivityNodeKind` entries.

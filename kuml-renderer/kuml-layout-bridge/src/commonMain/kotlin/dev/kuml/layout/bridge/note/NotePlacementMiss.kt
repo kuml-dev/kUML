@@ -55,6 +55,71 @@ public data class PlacementHintMiss(
             )
         }
 
+        /** `KUML-NOTE-W009`: the pinned note lies completely inside frame [frameId], which does not hold its anchor. */
+        public fun pinInForeignFrame(
+            noteId: String,
+            side: NotePlacement,
+            frameId: String,
+            sourceLine: Int? = null,
+        ): PlacementHintMiss =
+            PlacementHintMiss(
+                noteId = noteId,
+                wanted = side,
+                placed = side,
+                sourceLine = sourceLine,
+                code = KumlNoteCodes.PIN_IN_FOREIGN_FRAME,
+                customMessage =
+                    "pinned note is inside frame $frameId that does not hold its anchor; " +
+                        "move the pin or anchor the note inside the frame: $noteId",
+            )
+
+        /** `KUML-NOTE-W010`: the pinned note lies completely outside frame [frameId] of its anchor. */
+        public fun pinOutsideHomeFrame(
+            noteId: String,
+            side: NotePlacement,
+            frameId: String,
+            sourceLine: Int? = null,
+        ): PlacementHintMiss =
+            PlacementHintMiss(
+                noteId = noteId,
+                wanted = side,
+                placed = side,
+                sourceLine = sourceLine,
+                code = KumlNoteCodes.PIN_OUTSIDE_HOME_FRAME,
+                customMessage = "pinned note is outside frame $frameId of its anchor; reduce gap/shift or change side: $noteId",
+            )
+
+        /**
+         * `KUML-NOTE-W011`: the anchor line is [lengthPx] px long (null: within the limit) and/or crosses [crossed]
+         * (the first [KumlNoteCodes.MAX_PIN_OVERLAP_IDS] ids are named).
+         */
+        public fun pinAnchorLine(
+            noteId: String,
+            side: NotePlacement,
+            lengthPx: Int?,
+            crossed: List<String>,
+            truncated: Boolean = false,
+            sourceLine: Int? = null,
+        ): PlacementHintMiss {
+            val parts = mutableListOf<String>()
+            if (lengthPx != null) parts += "is $lengthPx px long (limit ${KumlNoteCodes.PIN_ANCHOR_LINE_MAX_PX.toInt()})"
+            if (crossed.isNotEmpty()) {
+                val named = crossed.take(KumlNoteCodes.MAX_PIN_OVERLAP_IDS).joinToString(", ")
+                val more = if (crossed.size > KumlNoteCodes.MAX_PIN_OVERLAP_IDS) ", …" else ""
+                parts += "crosses ${crossed.size} element(s): $named$more"
+            }
+            val cut = if (truncated) " (check truncated)" else ""
+            return PlacementHintMiss(
+                noteId = noteId,
+                wanted = side,
+                placed = side,
+                sourceLine = sourceLine,
+                code = KumlNoteCodes.PIN_ANCHOR_LINE,
+                customMessage =
+                    "anchor line of pinned note ${parts.joinToString(" and ")}; reduce gap or change side: $noteId$cut",
+            )
+        }
+
         /** `KUML-NOTE-W008`: [surface] cannot honour the pin; [side] is used as a placement hint. */
         public fun pinUnsupported(
             noteId: String,

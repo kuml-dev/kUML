@@ -89,7 +89,9 @@ class PalWelleX4NoteHintGateTest :
         test("measure note placement hints") {
             val out = StringBuilder()
             for ((name, script) in scripts()) {
-                val (r, misses) = NotePlacementMissCollector.collecting { VaultExampleRenderer.render(script = script) }
+                val (r, allMisses) = NotePlacementMissCollector.collecting { VaultExampleRenderer.render(script = script) }
+                // PAL wave Z1: pin findings (W007, W009-W011) are no hint misses.
+                val misses = allMisses.filter { (it.code ?: "KUML-NOTE-W004") == "KUML-NOTE-W004" }
                 val svg = r.svg
                 if (svg == null) {
                     println("[welle-x4] $name: render failed: ${r.error}")

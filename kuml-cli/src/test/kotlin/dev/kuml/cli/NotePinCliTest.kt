@@ -297,4 +297,20 @@ class NotePinCliTest :
                 }
             }
         }
+
+        test("PAL-Z1: a far pin reports W010/W011 with the script line, never the note text") {
+            for ((name, script) in mapOf("c4Frame" to c4Frame, "bpmnLanes" to bpmnLanes)) {
+                val far = script.replace("gap = 10", "gap = 500")
+                val findings = render(far, "svg").outcome.noteFindings
+                withClue("$name $findings") {
+                    findings.map { it.code } shouldContain "KUML-NOTE-W011"
+                    findings.filter { it.code.startsWith("KUML-NOTE-W01") }.forEach {
+                        it.message shouldNotContain "SECRET"
+                        (it.sourceLine != null) shouldBe true
+                    }
+                }
+                val near = render(script, "svg").outcome.noteFindings
+                withClue("$name near $findings") { near.map { it.code } shouldNotContain "KUML-NOTE-W011" }
+            }
+        }
     })

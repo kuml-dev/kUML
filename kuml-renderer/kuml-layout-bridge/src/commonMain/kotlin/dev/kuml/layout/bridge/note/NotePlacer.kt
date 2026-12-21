@@ -1,5 +1,6 @@
 package dev.kuml.layout.bridge.note
 
+import dev.kuml.core.model.note.KumlNoteCodes
 import dev.kuml.core.model.note.NoteKind
 import dev.kuml.core.model.note.NotePin
 import dev.kuml.core.model.note.NotePlacement
@@ -442,6 +443,22 @@ public object NotePlacer {
                         )
                 }
             }
+            // PAL Welle Z1: frame relation (W009/W010), read-only and before the note is added as an obstacle.
+            val frames = pinFrames(layout = layout, config = config)
+            val relation =
+                frameRelation(
+                    rect = rect,
+                    frames = frames,
+                    anchorCentre = resolved.first().rep,
+                    anchorIsFrame = frames.any { it.first == resolved.first().ref.targetId },
+                    budget = budget,
+                )
+            relation.foreign?.let {
+                pinFindings += PlacementHintMiss.pinInForeignFrame(noteId = note.noteId, side = pin.side, frameId = it)
+            }
+            relation.outsideHome?.let {
+                pinFindings += PlacementHintMiss.pinOutsideHomeFrame(noteId = note.noteId, side = pin.side, frameId = it)
+            }
             logger.debug { "pin note=${note.noteId} side=${pin.side} gap=${pin.gap} shift=${pin.shift} overlaps=${covered.size}" }
             nodes[NodeId(note.noteId)] = NodeLayout(bounds = rect)
             obstacles.addRect(kind = ObstacleKind.NOTE, r = rect, ownerId = note.noteId)
@@ -450,6 +467,33 @@ public object NotePlacer {
             val fanned =
                 fanOutSharedEnds(routes = routes, anchors = resolved, assigned = assignedEnds, obstacles = obstacles, budget = budget)
             fanned.forEach { assignedEnds += it.last() }
+            // PAL Welle Z1: the anchor lines (all of them) are judged for length and foreign elements (W011); nothing changes.
+            run {
+                val exempt =
+                    buildSet {
+                        add(note.noteId)
+                        // frames are judged by W009/W010 (and W007), not by W011
+                        frames.forEach { add(it.first) }
+                        resolved.forEach {
+                            add(it.ref.targetId)
+                            add(it.ref.linkId)
+                        }
+                    }
+                val longest = fanned.maxOf { polylineLength(it) }
+                val crossed = LinkedHashSet<String>()
+                fanned.forEach { crossed += obstacles.crossedByLine(pts = it, exemptOwners = exempt, budget = budget) }
+                val tooLong = longest > KumlNoteCodes.PIN_ANCHOR_LINE_MAX_PX
+                if (tooLong || crossed.isNotEmpty()) {
+                    pinFindings +=
+                        PlacementHintMiss.pinAnchorLine(
+                            noteId = note.noteId,
+                            side = pin.side,
+                            lengthPx = if (tooLong) kotlin.math.round(longest).toInt() else null,
+                            crossed = crossed.toList(),
+                            truncated = budget.exhausted,
+                        )
+                }
+            }
             resolved.forEachIndexed { i, a ->
                 val pts = fanned[i]
                 edges[EdgeId(a.ref.linkId)] = routeOf(pts)
@@ -691,6 +735,17 @@ public object NotePlacer {
             resolved += anchor
         }
         return resolved
+    }
+
+    /** Frames around a pinned note: groups of the layout plus swimlanes of the policy, once per rectangle. */
+    private fun pinFrames(
+        layout: LayoutResult,
+        config: NotePlacementConfig,
+    ): List<Pair<String, Rect>> {
+        val out = ArrayList<Pair<String, Rect>>()
+        layout.groups.forEach { (id, g) -> out += id.value to g.bounds }
+        config.lanes.forEach { lane -> if (out.none { it.second == lane.rect }) out += lane.id to lane.rect }
+        return out
     }
 
     /** The box the pin position refers to: the first anchor (a point for a connection or point anchor). */
