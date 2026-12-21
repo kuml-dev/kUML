@@ -9,9 +9,11 @@ import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlDependency
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlPackage
+import dev.kuml.uml.UmlStateMachine
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 
 /** A document in the style another tool could write (see the comment in the resource). Not output of a real tool. */
 class OmgXmiToleranceFixtureTest :
@@ -67,9 +69,10 @@ class OmgXmiToleranceFixtureTest :
             applied.tags["rows"] shouldBe TagValue.IntVal(42)
         }
 
-        test("foreign content is counted, not echoed, and a state machine is named as left out") {
+        test("foreign content is counted, not echoed, and a state machine is imported") {
             val summary = result.warnings.joinToString("\n")
-            summary shouldContain "left out 1 element(s): 1 x uml:StateMachine"
+            summary shouldNotContain "uml:StateMachine"
+            elements.filterIsInstance<UmlStateMachine>().single().name shouldBe "life"
             summary shouldContain "ignored"
             summary shouldContain "Extension"
             summary shouldContain "attribute isActive"

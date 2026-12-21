@@ -16,7 +16,7 @@ private val logger = KotlinLogging.logger {}
  * Reads OMG XMI 2.5.1 with the UML 2.5.1 namespace (the dialect [dev.kuml.io.xmi.OmgXmiExporter] writes) into a kUML model.
  *
  * Covers packages, classifiers, attributes, operations, associations, generalizations, realizations, dependencies,
- * comments, constraints, profiles and stereotype applications. Everything else is named in [OmgXmiImportResult.warnings].
+ * comments, constraints, profiles, stereotype applications and state machines. Everything else is named in [OmgXmiImportResult.warnings].
  * The input is treated as hostile: no DOCTYPE, no external reference is ever followed, no file or network access, and every
  * size is capped by [OmgXmiReadLimits]. Interoperability with other tools was not tested.
  */
@@ -48,6 +48,13 @@ public class OmgXmiImporter(
         return result
     }
 
+    public companion object {
+        /** What the import covers, in the words of the warning summary, the CLI help and the handbook. */
+        public const val IMPORT_SCOPE: String = OmgXmi.IMPORT_SCOPE_TEXT
+
+        private const val UML_NS_PREFIX = "http://www.omg.org/spec/UML/"
+    }
+
     private fun findModel(
         root: XElement,
         warnings: Warnings,
@@ -75,10 +82,6 @@ public class OmgXmiImporter(
         if (model.nsUri != OmgXmi.UML_NS) {
             throw OmgXmiImportException(message = "only UML 2.5.1 (${OmgXmi.UML_NS}) is read in this version")
         }
-    }
-
-    private companion object {
-        const val UML_NS_PREFIX = "http://www.omg.org/spec/UML/"
     }
 }
 

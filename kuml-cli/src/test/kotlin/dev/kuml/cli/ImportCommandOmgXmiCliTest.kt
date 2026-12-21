@@ -133,7 +133,7 @@ class ImportCommandOmgXmiCliTest :
                         "<xmi:XMI xmlns:xmi=\"http://www.omg.org/spec/XMI/20131001\" xmlns:uml=\"http://www.omg.org/spec/UML/20161101\">" +
                             "<uml:Model xmi:type=\"uml:Model\" xmi:id=\"m\" name=\"m\">" +
                             "<packagedElement xmi:type=\"uml:Package\" xmi:id=\"p\" name=\"p\"><packagedElement xmi:type=\"uml:Class\" xmi:id=\"A\" name=\"A\"/></packagedElement>" +
-                            "<packagedElement xmi:type=\"uml:StateMachine\" xmi:id=\"s\" name=\"s\"/></uml:Model></xmi:XMI>",
+                            "<packagedElement xmi:type=\"uml:Activity\" xmi:id=\"s\" name=\"s\"/></uml:Model></xmi:XMI>",
                     )
                 }
             var status = -1
@@ -143,7 +143,7 @@ class ImportCommandOmgXmiCliTest :
                 }
             status shouldBe 0
             stderr shouldContain "warning: OMG XMI import ("
-            stderr shouldContain "uml:StateMachine"
+            stderr shouldContain "uml:Activity"
             stderr shouldContain "could not be printed as kUML DSL"
         }
 
@@ -185,5 +185,230 @@ class ImportCommandOmgXmiCliTest :
             val output = KumlCli().test(listOf("import", "--help")).output.replace(Regex("\\s+"), " ")
             output shouldContain "--xmi-dialect"
             output shouldContain "stereotype applications"
+            output shouldContain "state machines"
+            output shouldContain "one script per state machine"
+        }
+
+        // ── state machines ────────────────────────────────────────────────────────
+
+        val orderLifecycle =
+            """
+            stateDiagram("Order Lifecycle") {
+                val init = initialState()
+                val draft = state(name = "Draft") { entry = "validate()" }
+                val confirmed = state(name = "Confirmed") { entry = "reserveStock()" }
+                val processing = compositeState(name = "Processing") {
+                    state(name = "Picking")
+                    state(name = "Packing")
+                }
+                val paymentCheck = choice(name = "PaymentOK?")
+                val cancelled = finalState(name = "Cancelled")
+                val completed = finalState(name = "Completed")
+                transition(source = init, target = draft)
+                transition(source = draft, target = confirmed) { trigger = "confirm()"; guard = "[isValid]" }
+                transition(source = confirmed, target = paymentCheck) { trigger = "submitPayment()" }
+                transition(source = paymentCheck, target = processing) { guard = "[paid]" }
+                transition(source = paymentCheck, target = cancelled) { guard = "[failed]"; effect = "refund()" }
+                transition(source = processing, target = completed) { trigger = "delivered()" }
+                transition(source = processing.substates[0], target = processing.substates[1]) { trigger = "picked()" }
+            }
+            """.trimIndent()
+
+        fun omgDocument(vararg members: String) =
+            "<xmi:XMI xmlns:xmi=\"http://www.omg.org/spec/XMI/20131001\" xmlns:uml=\"http://www.omg.org/spec/UML/20161101\">" +
+                "<uml:Model xmi:type=\"uml:Model\" xmi:id=\"m\" name=\"m\">${members.joinToString("")}</uml:Model></xmi:XMI>"
+
+        fun machineXml(
+            id: String,
+            name: String,
+        ) =
+            "<packagedElement xmi:type=\"uml:StateMachine\" xmi:id=\"$id\" name=\"$name\"><region xmi:type=\"uml:Region\" xmi:id=\"$id.r\">" +
+                "<subvertex xmi:type=\"uml:Pseudostate\" xmi:id=\"$id.i\" kind=\"initial\"/>" +
+                "<subvertex xmi:type=\"uml:State\" xmi:id=\"$id.a\" name=\"A\"/>" +
+                "<transition xmi:type=\"uml:Transition\" xmi:id=\"$id.t\"><source xmi:idref=\"$id.i\"/><target xmi:idref=\"$id.a\"/></transition>" +
+                "</region></packagedElement>"
+
+        fun render(script: File): File {
+            val svg = File(script.parentFile, script.name.removeSuffix(".kuml.kts") + ".svg")
+            val result = KumlCli().test(listOf("render", script.absolutePath, "--format", "svg", "--output", svg.absolutePath))
+            result.statusCode shouldBe 0
+            svg.exists() shouldBe true
+            (svg.length() > 0) shouldBe true
+            return svg
+        }
+
+        test("a state machine export imports into one stateDiagram script that renders") {
+            val dir = workDir()
+            val script = dir.resolve("order.kuml.kts").apply { writeText(orderLifecycle) }
+            val xmi = dir.resolve("order.xmi")
+            KumlCli()
+                .test(
+                    listOf("export", "--format", "xmi", "--xmi-dialect", "omg", script.absolutePath, "-o", xmi.absolutePath),
+                ).statusCode shouldBe
+                0
+            val out = dir.resolve("back.kuml.kts")
+            val result =
+                KumlCli().test(
+                    listOf("import", "--format", "xmi", "--xmi-dialect", "omg", xmi.absolutePath, "-o", out.absolutePath),
+                )
+            result.statusCode shouldBe 0
+            result.output shouldNotContain "state machine script(s)"
+            out.readText() shouldContain "stateDiagram(name = \"Order Lifecycle\")"
+            dir.listFiles { f -> f.name.endsWith(".kuml.kts") }!!.map { it.name }.sorted() shouldBe
+                listOf("back.kuml.kts", "order.kuml.kts")
+            render(out)
+        }
+
+        test("a class and two state machines give three scripts that all render") {
+            val dir = workDir()
+            val input =
+                dir.resolve("mixed.xmi").apply {
+                    writeText(
+                        omgDocument(
+                            "<packagedElement xmi:type=\"uml:Class\" xmi:id=\"C\" name=\"C\"/>",
+                            machineXml("m1", "Door"),
+                            machineXml("m2", "Lamp"),
+                        ),
+                    )
+                }
+            val out = dir.resolve("mixed.kuml.kts")
+            val result =
+                KumlCli().test(
+                    listOf("import", "--format", "xmi", "--xmi-dialect", "omg", input.absolutePath, "-o", out.absolutePath),
+                )
+            result.statusCode shouldBe 0
+            result.output shouldContain "and 2 state machine script(s): mixed.Door.kuml.kts, mixed.Lamp.kuml.kts"
+            out.readText() shouldContain "classOf"
+            out.readText() shouldNotContain "stateDiagram"
+            dir.resolve("mixed.Door.kuml.kts").readText() shouldContain "stateDiagram(name = \"Door\")"
+            listOf(out, dir.resolve("mixed.Door.kuml.kts"), dir.resolve("mixed.Lamp.kuml.kts")).forEach { render(it) }
+        }
+
+        test("state machines only: the first one is the output file, the others go beside it") {
+            val dir = workDir()
+            val input = dir.resolve("only.xmi").apply { writeText(omgDocument(machineXml("m1", "Door"), machineXml("m2", "Lamp"))) }
+            val out = dir.resolve("only.kuml.kts")
+            KumlCli()
+                .test(
+                    listOf("import", "--format", "xmi", "--xmi-dialect", "omg", input.absolutePath, "-o", out.absolutePath),
+                ).statusCode shouldBe
+                0
+            out.readText() shouldContain "stateDiagram(name = \"Door\")"
+            dir.resolve("only.Lamp.kuml.kts").readText() shouldContain "stateDiagram(name = \"Lamp\")"
+        }
+
+        test("machine names with path characters, case twins and empty names stay in the output directory with unique names") {
+            val dir = workDir()
+            val sub = dir.resolve("out").apply { mkdirs() }
+            val names = listOf("../x", "a/b", "A", "a", "", "..\\..\\y")
+            val input =
+                dir.resolve("names.xmi").apply {
+                    writeText(
+                        omgDocument(
+                            "<packagedElement xmi:type=\"uml:Class\" xmi:id=\"C\" name=\"C\"/>",
+                            *names.mapIndexed { i, n -> machineXml("m$i", n) }.toTypedArray(),
+                        ),
+                    )
+                }
+            val out = sub.resolve("names.kuml.kts")
+            KumlCli()
+                .test(
+                    listOf("import", "--format", "xmi", "--xmi-dialect", "omg", input.absolutePath, "-o", out.absolutePath),
+                ).statusCode shouldBe
+                0
+            val written = sub.list()!!.toList()
+            written.size shouldBe 1 + names.size
+            written.map { it.lowercase() }.toSet().size shouldBe written.size
+            dir.list()!!.toSet() shouldBe setOf("names.xmi", "out")
+            written.forEach { (it.contains('/') || it.contains('\\')) shouldBe false }
+        }
+
+        test("more state machines than the limit write nothing and fail with the I/O exit code") {
+            val dir = workDir()
+            val input =
+                dir
+                    .resolve(
+                        "many.xmi",
+                    ).apply { writeText(omgDocument(*(0..256).map { machineXml("m$it", "M$it") }.toTypedArray())) }
+            val out = dir.resolve("many.kuml.kts")
+            var status = -1
+            val stderr =
+                captureStderr {
+                    status =
+                        KumlCli()
+                            .test(
+                                listOf("import", "--format", "xmi", "--xmi-dialect", "omg", input.absolutePath, "-o", out.absolutePath),
+                            ).statusCode
+                }
+            status shouldBe ExitCodes.IO_ERROR
+            stderr shouldContain "state machines"
+            dir.list()!!.toList() shouldBe listOf("many.xmi")
+        }
+
+        test("what the script cannot say about a state machine is counted as TODO on stderr") {
+            val dir = workDir()
+            val machine =
+                "<packagedElement xmi:type=\"uml:StateMachine\" xmi:id=\"m\" name=\"m\"><region xmi:type=\"uml:Region\" xmi:id=\"m.r\">" +
+                    "<subvertex xmi:type=\"uml:State\" xmi:id=\"s\" name=\"s\"><region xmi:type=\"uml:Region\" xmi:id=\"r1\" name=\"L\"><subvertex xmi:type=\"uml:State\" xmi:id=\"l\" name=\"l\"/></region>" +
+                    "<region xmi:type=\"uml:Region\" xmi:id=\"r2\" name=\"R\"/></subvertex></region></packagedElement>"
+            val input = dir.resolve("reg.xmi").apply { writeText(omgDocument(machine)) }
+            var status = -1
+            val stderr =
+                captureStderr {
+                    status = KumlCli().test(listOf("import", "--format", "xmi", "--xmi-dialect", "omg", input.absolutePath)).statusCode
+                }
+            status shouldBe 0
+            stderr shouldContain "2 element(s) could not be printed"
+        }
+
+        test("many comments on state machine states import in linear time") {
+            val dir = workDir()
+            val n = 100_000
+            val states =
+                buildString {
+                    for (i in 0 until n) {
+                        append("<subvertex xmi:type=\"uml:State\" xmi:id=\"s$i\" name=\"S$i\">")
+                        append("<ownedComment xmi:type=\"uml:Comment\" xmi:id=\"c$i\"><body>n</body></ownedComment></subvertex>")
+                    }
+                }
+            val machine =
+                "<packagedElement xmi:type=\"uml:StateMachine\" xmi:id=\"m1\" name=\"Big\">" +
+                    "<region xmi:type=\"uml:Region\" xmi:id=\"m1.r\">$states</region></packagedElement>"
+            val input =
+                dir.resolve("big.xmi").apply {
+                    writeText(omgDocument("<packagedElement xmi:type=\"uml:Class\" xmi:id=\"C\" name=\"C\"/>", machine))
+                }
+            val out = dir.resolve("big.kuml.kts")
+            val started = System.nanoTime()
+            KumlCli()
+                .test(listOf("import", "--format", "xmi", "--xmi-dialect", "omg", input.absolutePath, "-o", out.absolutePath))
+                .statusCode shouldBe 0
+            ((System.nanoTime() - started) / 1_000_000_000L < 30L) shouldBe true
+        }
+
+        test("an existing extra script is reported, a symlink in its place is refused") {
+            val dir = workDir()
+            val input = dir.resolve("only.xmi").apply { writeText(omgDocument(machineXml("m1", "Door"), machineXml("m2", "Lamp"))) }
+            val out = dir.resolve("only.kuml.kts")
+            dir.resolve("only.Lamp.kuml.kts").writeText("old")
+            val args = listOf("import", "--format", "xmi", "--xmi-dialect", "omg", input.absolutePath, "-o", out.absolutePath)
+            var status = -1
+            val stderr = captureStderr { status = KumlCli().test(args).statusCode }
+            status shouldBe 0
+            stderr shouldContain "overwriting existing file 'only.Lamp.kuml.kts'"
+
+            val victim = dir.resolve("victim.txt").apply { writeText("keep") }
+            val link = dir.resolve("only.Lamp.kuml.kts")
+            link.delete()
+            try {
+                Files.createSymbolicLink(link.toPath(), victim.toPath())
+            } catch (_: Exception) {
+                return@test
+            }
+            var status2 = -1
+            val stderr2 = captureStderr { status2 = KumlCli().test(args).statusCode }
+            status2 shouldBe ExitCodes.IO_ERROR
+            stderr2 shouldContain "symbolic link"
+            victim.readText() shouldBe "keep"
         }
     })

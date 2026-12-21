@@ -12,10 +12,14 @@ import dev.kuml.uml.UmlInstanceValue
 import dev.kuml.uml.UmlLink
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlSlot
+import dev.kuml.uml.UmlState
+import dev.kuml.uml.UmlStateMachine
+import dev.kuml.uml.UmlTransition
 import dev.kuml.uml.UmlTypeRef
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 
 class OmgXmiMixedRoundTripTest :
     FunSpec({
@@ -66,6 +70,12 @@ class OmgXmiMixedRoundTripTest :
                                     classifierNames = listOf("Person"),
                                 ),
                                 UmlLink(id = "l1", associationId = "knows", sourceInstanceId = "p1", targetInstanceId = "p2"),
+                                UmlStateMachine(
+                                    id = "life",
+                                    name = "life",
+                                    vertices = listOf(UmlState(id = "s1", name = "S1"), UmlState(id = "s2", name = "S2")),
+                                    transitions = listOf(UmlTransition(id = "t1", sourceId = "s1", targetId = "s2", trigger = "go()")),
+                                ),
                             ),
                     ),
                 name = "mixed",
@@ -77,5 +87,14 @@ class OmgXmiMixedRoundTripTest :
             canonicalFacts(xml = trip.second.xml) shouldBe canonicalFacts(xml = trip.first.xml)
             val summary = trip.imported.warnings.single { it.startsWith("OMG XMI import (") }
             summary shouldContain "uml:InstanceSpecification"
+            summary shouldNotContain "uml:StateMachine"
+            (trip.imported.model.root as KumlDiagram)
+                .elements
+                .filterIsInstance<UmlStateMachine>()
+                .single()
+                .transitions
+                .single()
+                .trigger shouldBe
+                "go()"
         }
     })

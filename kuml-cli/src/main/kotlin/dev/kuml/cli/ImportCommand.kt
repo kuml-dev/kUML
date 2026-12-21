@@ -10,10 +10,19 @@ import com.github.ajalt.clikt.parameters.types.choice
 import com.github.ajalt.clikt.parameters.types.file
 import dev.kuml.cli.structurizr.KumlDslGenerator
 import dev.kuml.cli.structurizr.StructurizrDslParser
+import dev.kuml.core.model.DiagramType
+import dev.kuml.core.model.KumlDiagram
+import dev.kuml.core.model.KumlElement
 import dev.kuml.core.model.KumlModel
 import dev.kuml.io.xmi.reader.OmgXmiDialect
 import dev.kuml.io.xmi.reader.OmgXmiImportException
 import dev.kuml.io.xmi.reader.OmgXmiImporter
+import dev.kuml.uml.UmlComment
+import dev.kuml.uml.UmlCommentLink
+import dev.kuml.uml.UmlNamedElement
+import dev.kuml.uml.UmlPackage
+import dev.kuml.uml.UmlState
+import dev.kuml.uml.UmlStateMachine
 import dev.kuml.uml.dsl.print.UmlModelDslPrinter
 import java.io.File
 import java.io.IOException
@@ -54,13 +63,14 @@ internal class ImportCommand : CliktCommand(name = "import") {
     private val xmiDialect by option(
         "--xmi-dialect",
         help =
-            "xmi only: eclipse (Eclipse UML2 5.0.0) or omg (OMG UML 2.5.1 / XMI 2.5.1: packages, classifiers, attributes, " +
-                "operations, associations, generalizations, realizations, dependencies, comments, constraints, profiles and " +
-                "stereotype applications); without the option the dialect is detected from the root namespace",
+            "xmi only: eclipse (Eclipse UML2 5.0.0) or omg (OMG UML 2.5.1 / XMI 2.5.1: ${OmgXmiImporter.IMPORT_SCOPE}); " +
+                "without the option the dialect is detected from the root namespace",
     ).choice("eclipse", "omg")
 
     override fun help(context: Context): String =
-        "Import a diagram from another format (Structurizr DSL, XMI: Eclipse UML2 or OMG UML 2.5.1, ARXML)."
+        "Import a diagram from another format (Structurizr DSL, XMI: Eclipse UML2 or OMG UML 2.5.1, ARXML). " +
+            "An OMG XMI document with state machines writes one script per state machine: next to the class script " +
+            "(or, without classes, the first one in the output file) as <output>.<machine name>.kuml.kts."
 
     override fun run() {
         val inputFile = input
@@ -165,20 +175,179 @@ internal class ImportCommand : CliktCommand(name = "import") {
                 throw ProgramResult(ExitCodes.IO_ERROR)
             }
         result.warnings.forEach { System.err.println("warning: $it") }
-        val script =
+        val scripts =
             try {
-                guardMemory(what = shortName) { UmlModelDslPrinter.print(result.model) }
+                guardMemory(what = shortName) { omgScripts(model = result.model, outputFile = outputFile) }
             } catch (e: IllegalArgumentException) {
                 System.err.println("OMG XMI import error: the model cannot be printed as kUML DSL: ${e.message?.take(MAX_MESSAGE)}")
                 throw ProgramResult(ExitCodes.IO_ERROR)
             }
-        // The printer writes a `// TODO` line for what it cannot print yet (for example packages and stereotype definitions).
-        val todo = script.lineSequence().count { it.trimStart().startsWith("// TODO") }
+        scripts.warnings.forEach { System.err.println("warning: $it") }
+        // The printer writes a `// TODO` line for what it cannot print yet (for example packages, regions and timers).
+        val todo = scripts.files.sumOf { (_, text) -> text.lineSequence().count { it.trimStart().startsWith("// TODO") } }
         if (todo > 0) {
             System.err.println("warning: $todo element(s) could not be printed as kUML DSL; see the // TODO comments in the output")
         }
-        writeOutput(outputFile = outputFile, content = script)
-        echo("Imported OMG XMI: ${inputFile.name} → ${outputFile.path}")
+        val extra = scripts.files.map { it.first }.filter { it != outputFile }
+        // The extra files are named after state machines of the (possibly foreign) document: never follow a symlink
+        // there, and report every existing file that is replaced.
+        for (file in extra) {
+            if (java.nio.file.Files
+                    .isSymbolicLink(file.toPath())
+            ) {
+                System.err.println("OMG XMI import error: '${file.name.take(MAX_NAME)}' is a symbolic link; nothing was written")
+                throw ProgramResult(ExitCodes.IO_ERROR)
+            }
+        }
+        extra.filter { it.exists() }.forEach { System.err.println("warning: overwriting existing file '${it.name.take(MAX_NAME)}'") }
+        scripts.files.forEach { (file, text) -> writeOutput(outputFile = file, content = text) }
+        val suffix =
+            if (extra.isEmpty()) {
+                ""
+            } else {
+                val names = extra.take(MAX_LISTED).joinToString(", ") { it.name }
+                " and ${extra.size} state machine script(s): $names${if (extra.size > MAX_LISTED) ", …" else ""}"
+            }
+        echo("Imported OMG XMI: ${inputFile.name} → ${outputFile.path}$suffix")
+    }
+
+    private class OmgScripts(
+        val files: List<Pair<File, String>>,
+        val warnings: List<String>,
+    )
+
+    /**
+     * The scripts of an OMG import: the class script (everything but the state machines) in [outputFile], one
+     * `stateDiagram` script per state machine as `<base>.<slug>.kuml.kts` beside it. A document of state machines only
+     * puts the first one into [outputFile]. Nothing is written here; all scripts are printed before the first file is.
+     */
+    private fun omgScripts(
+        model: KumlModel,
+        outputFile: File,
+    ): OmgScripts {
+        val diagram = model.root as? KumlDiagram
+        val machines = ArrayList<UmlStateMachine>()
+        val rest = diagram?.let { stripMachines(elements = it.elements, into = machines) }.orEmpty()
+        if (diagram == null ||
+            machines.isEmpty()
+        ) {
+            return OmgScripts(files = listOf(outputFile to UmlModelDslPrinter.print(model)), warnings = emptyList())
+        }
+        if (machines.size > MAX_STATE_MACHINE_SCRIPTS) {
+            System.err.println(
+                "OMG XMI import error: the document holds ${machines.size} state machines; at most $MAX_STATE_MACHINE_SCRIPTS " +
+                    "are written, nothing was written",
+            )
+            throw ProgramResult(ExitCodes.IO_ERROR)
+        }
+        val warnings = ArrayList<String>()
+        val (classElements, droppedNotes) = withoutNotesOnMachines(elements = rest, machines = machines)
+        if (droppedNotes > 0) warnings += "$droppedNotes comment(s) on state machine elements are not printed"
+        val files = ArrayList<Pair<File, String>>()
+        val taken = HashSet<String>()
+        taken += outputFile.name.lowercase()
+        val remaining = ArrayDeque(machines)
+        if (classElements.isNotEmpty()) {
+            files += outputFile to UmlModelDslPrinter.print(diagram.copy(type = DiagramType.CLASS, elements = classElements))
+        } else {
+            val first = remaining.removeFirst()
+            files += outputFile to printMachine(first)
+        }
+        val base = outputFile.name.removeSuffix(".kuml.kts").removeSuffix(".kts")
+        for (machine in remaining) {
+            val slug = uniqueSlug(name = machine.name.ifEmpty { machine.id }, base = base, taken = taken)
+            files += File(outputFile.absoluteFile.parentFile, "$base.$slug.kuml.kts") to printMachine(machine)
+        }
+        return OmgScripts(files = files, warnings = warnings)
+    }
+
+    private fun printMachine(machine: UmlStateMachine): String =
+        UmlModelDslPrinter.print(
+            KumlDiagram(name = machine.name.ifEmpty { machine.id }, type = DiagramType.STATE, elements = listOf(machine)),
+        )
+
+    /** The file name part of a machine: `A-Za-z0-9_-` stay, everything else becomes `_`; unique ignoring case. */
+    private fun uniqueSlug(
+        name: String,
+        base: String,
+        taken: MutableSet<String>,
+    ): String {
+        val clean =
+            buildString {
+                for (ch in name.take(MAX_SLUG)) {
+                    append(
+                        if (ch in 'a'..'z' ||
+                            ch in 'A'..'Z' ||
+                            ch in '0'..'9' ||
+                            ch == '_' ||
+                            ch == '-'
+                        ) {
+                            ch
+                        } else {
+                            '_'
+                        },
+                    )
+                }
+            }.ifEmpty { "state-machine" }
+        var candidate = clean
+        var n = 2
+        while (!taken.add("$base.$candidate.kuml.kts".lowercase())) candidate = "$clean-${n++}"
+        return candidate
+    }
+
+    /** Removes every state machine (also from packages) from [elements] and collects them; a package emptied by this goes too. */
+    private fun stripMachines(
+        elements: List<KumlElement>,
+        into: MutableList<UmlStateMachine>,
+    ): List<KumlElement> =
+        elements.mapNotNull { element ->
+            when (element) {
+                is UmlStateMachine -> {
+                    into += element
+                    null
+                }
+                is UmlPackage -> {
+                    val before = into.size
+                    val members = stripMachines(elements = element.members, into = into)
+                    if (into.size > before &&
+                        members.isEmpty()
+                    ) {
+                        null
+                    } else {
+                        element.copy(members = members.filterIsInstance<UmlNamedElement>())
+                    }
+                }
+                else -> element
+            }
+        }
+
+    /** Comments (and their links) that annotate only elements of state machines would dangle in the class script. */
+    private fun withoutNotesOnMachines(
+        elements: List<KumlElement>,
+        machines: List<UmlStateMachine>,
+    ): Pair<List<KumlElement>, Int> {
+        val ids = HashSet<String>()
+        for (machine in machines) {
+            ids += machine.id
+            val pending = ArrayDeque<dev.kuml.uml.UmlVertex>(machine.vertices)
+            while (pending.isNotEmpty()) {
+                val vertex = pending.removeLast()
+                ids += vertex.id
+                if (vertex is UmlState) {
+                    pending.addAll(vertex.substates)
+                    vertex.regions.forEach { pending.addAll(it.vertices) }
+                }
+            }
+            machine.transitions.forEach { ids += it.id }
+        }
+        val links = elements.filterIsInstance<UmlCommentLink>()
+        val dropped = links.filter { it.annotatedElementId in ids }
+        if (dropped.isEmpty()) return elements to 0
+        val droppedSet = dropped.toHashSet()
+        val keptByComment = links.filterNot { it in droppedSet }.map { it.commentId }.toSet()
+        val droppedComments = dropped.map { it.commentId }.toSet() - keptByComment
+        val kept = elements.filterNot { it in droppedSet || (it is UmlComment && it.id in droppedComments) }
+        return kept to droppedComments.size
     }
 
     private fun importArxml(
@@ -245,6 +414,9 @@ internal class ImportCommand : CliktCommand(name = "import") {
     private companion object {
         const val MAX_MESSAGE = 200
         const val MAX_NAME = 100
+        const val MAX_LISTED = 5
+        const val MAX_SLUG = 64
+        const val MAX_STATE_MACHINE_SCRIPTS = 256
     }
 }
 

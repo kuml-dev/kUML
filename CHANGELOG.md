@@ -8,10 +8,13 @@ All notable changes to this project are documented here. Format follows
 
 ### Added
 
+- `kuml import --format xmi --xmi-dialect omg` reads state machines: regions, composite states, pseudostates including history, entry/exit/do behaviours, state invariants, and transitions with trigger, guard (free text marked by `natural language`), effect and timers (`after N ms`, `at`). New read limits: 100 000 states, 200 000 transitions, 256 levels of regions. Not imported (named in a warning): entry and exit points, terminate, submachine states, connection points, deferrable triggers, further triggers of a transition, the kind of a transition; several top-level regions of one machine are merged into one. Interoperability with other tools was not tested.
+- The script printer writes `stateDiagram` scripts. The script DSL cannot say explicit regions, timers, the free-text marker of a guard, applied stereotypes or a machine id different from its name; these are `// TODO` lines. Because a script holds one diagram, `kuml import` writes one file per state machine beside the class script as `<output>.<name>.kuml.kts` (at most 256; if the document holds only state machines, the first is the output file).
 - `kuml export --format xmi --xmi-dialect papyrus`: the content of the OMG dialect in the form Eclipse UML2 and Papyrus read (`*.uml`). Checked by loading the exports with the Eclipse UML2 libraries of Papyrus 7.1; the Papyrus editor itself was not tested.
 
 ### Fixed
 
+- State diagrams printed by the script printer (`kuml reverse`, the desktop app) were written as class diagrams; they are now written as `stateDiagram`.
 - Deployment diagrams: the title of a node moves to the side where an edge that ends on a nested node would run through it, if there is room; node instances are not covered.
 - Activity diagrams: a guard that has to move no longer overlaps a guard that stays at its usual spot. A lane divider can still run through a long guard.
 - XMI export: a signal name with a parameter list (`Foo(x)`) now gives the same signal (`Foo`) for sending and accepting; the parameter list is not part of the signal.

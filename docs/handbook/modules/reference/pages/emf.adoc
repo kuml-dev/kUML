@@ -290,10 +290,12 @@ Eclipse importer as before. The reader is the same module as the writer (`kuml-i
 parameters, associations (with class-owned ends, multiplicities and aggregation), generalizations, interface realizations,
 dependencies (`uml:Usage` and `uml:Abstraction` come in as plain dependencies, `uml:Realization` as a realization),
 comments and their anchors, constraints (invariants, preconditions, postconditions, body conditions), profiles (their
-stereotypes with metaclasses and tag definitions) and stereotype applications. Everything else is named in a warning and
-not imported: instance specifications, slots and links, templates, generalization sets, association classes, qualifiers,
-redefinitions and subsets, raised exceptions, state machines, activities, interactions, components, ports, connectors,
-collaborations, nodes, artifacts and deployments, and diagram interchange. They are scheduled for later waves.
+stereotypes with metaclasses and tag definitions), stereotype applications and state machines (see below). Everything else
+is named in a warning and not imported: instance specifications, slots and links, templates, generalization sets,
+association classes, qualifiers, redefinitions and subsets, raised exceptions, activities, interactions, components, ports,
+connectors, collaborations, nodes, artifacts and deployments, and diagram interchange. They are scheduled for later waves.
+In short, the import reads: packages, classifiers, attributes, operations, associations, generalizations, realizations,
+dependencies, comments, constraints, profiles, stereotype applications and state machines.
 
 *Ids.* The kUML id of an element is its `xmi:id`. The writer maps ids to names (NCNames) in a way that does not change a
 name again, so *export, import, export* keeps the ids and, for the imported scope, gives the same XML. An element without
@@ -323,15 +325,44 @@ UML 2.5 (`20131001`) and 2.4.1 (`20110701`) namespaces are refused; other XMI na
   `URI`, the writer's `profile.<prefix>` id or a unique stereotype name; tag values are typed from the tag definition
   (`Integer`, `Real`, `Boolean`, else string). The marker comments the writer adds to reconstructed classes are skipped.
 
+* *State machines* (`uml:StateMachine`, also inside packages) are read with their regions, states, final states and
+  pseudostates (initial, choice, fork, join, junction, shallow and deep history), `entry`, `exit` and `doActivity`
+  behaviours (the text of the `body`, or the `name` if there is none), state invariants, and transitions with `trigger`,
+  `guard` and `effect`. A transition is placed by its `source` and `target`, whatever region holds it. The region with the
+  id `<state>.region` that the writer gives the substates, and a single unnamed region of a state from another tool,
+  become the substates of the state; every other region becomes a named explicit region. Several top-level regions of one
+  machine are merged into one, with a warning (the metamodel has no regions there). A trigger names a `SignalEvent`
+  (the trigger text is the `name` of the trigger, else the name of the event or its signal), a `uml:TimeEvent` becomes a
+  timer if it reads `N ms` and is relative (`after`) or is an integer and is absolute (`at`), any other time event, a call,
+  change or any-receive event becomes plain trigger text with a warning. Not imported, with a warning or a count: entry
+  and exit points, `terminate` pseudostates, submachine states, connection points, deferrable triggers, redefinitions,
+  further triggers of a transition (the first is read) and the `kind` of a transition (all are read as external). A
+  guard whose language is `natural language` is free text. Signals and events that no trigger uses stay counted as left
+  out. A transition whose end is missing, not imported, or in another state machine is left out with a named warning.
+
 *Hostile input.* The document is parsed with the JDK StAX parser, hardened: a DOCTYPE, an entity reference or an XInclude
 is never processed (the first is refused), no file, URL or network access ever happens, an `href` to another document is
 only text and is reported as "not followed". Sizes are capped (`OmgXmiReadLimits`): 64 MiB of input, depth 512, one
-million elements, 256 attributes per element, 1 MiB of text per value, 1024 characters per id, 100 detail warnings. The
-walk is iterative, so a deep document cannot overflow the stack. A malformed or hostile file ends the import with
+million elements, 256 attributes per element, 1 MiB of text per value, 1024 characters per id, 100 detail warnings, 100 000 states, 200 000 transitions and 256 levels of regions per state
+machine. The walk is iterative, so a deep document cannot overflow the stack; the region tree is read with an explicit
+stack and events are looked up in a map, so the cost stays linear. The writer allows 256 levels of nesting, but the
+document depth limit of 512 stops a state machine at about 250 levels of states with the default limits. A malformed or hostile file ends the import with
 `OMG XMI import error: …` and exit code `4`; the message names the cause and a line number, never the text of the file.
 
 *The script is lossy.* The script printer (`UmlModelDslPrinter`) does not write packages (a `// TODO` line stands in their
-place) or stereotype definitions yet; `kuml import` counts these lines and reports them on stderr. The model that the
+place) or stereotype definitions yet; `kuml import` counts these lines and reports them on stderr. A state machine is
+printed as a `stateDiagram` script (also for every state diagram that `kuml reverse` or the desktop app prints, which was
+wrongly printed as a class diagram before). The script DSL has no explicit regions, no timers, no free-text marker for
+guards and no id for the machine (it equals the name). The printer writes neither applied stereotypes, a non-default
+visibility, metadata (layout hints) nor a machine id that differs from the name; each of these is a `// TODO` line, and a
+transition that touches a region is a `// TODO` line too. The protected flag of a transition is printed as `protected = true`.
+A script holds one diagram, so each state machine gets its own file: next to the class script (everything but the state
+machines) as `<output>.<name>.kuml.kts`, or, if the document holds only state machines, the first one is the output file.
+The name part keeps `A-Z a-z 0-9 _ -`, is at most 64 characters, and is made unique ignoring case; at most 256 state
+machine scripts are written, more is an import error and nothing is written. An existing file of that name is
+overwritten. The `// TODO` count of the "not printed" line of the class script can be a little too high, because a
+state machine inside a package is moved out of it. Very large scripts may fail in the Kotlin script compiler
+("method too large"), as with class diagrams. The model that the
 importer returns in memory is complete, so the round trip tests run on the model.
 
 *Interop with Papyrus, Enterprise Architect, Cameo/MagicDraw and StarUML was not tested.* The reader is checked against the
@@ -342,8 +373,8 @@ experimental and the reader was not verified there.
 
 * Not imported or exported: the `sharedTarget` and label of a generalization set (a layout
   matter, not part of the metamodel), the operation or property type of a template parameter. OMG XMI is written only for
-  the full scope of the OMG dialect, whereas the OMG import reads only the static structure, the profiles and the
-  stereotype applications (see <<omg-import>>).
+  the full scope of the OMG dialect, whereas the OMG import reads only the static structure, the profiles, the
+  stereotype applications and the state machines (see <<omg-import>>).
 * A connector is exported only between parts of one class; ports, and connectors between ports, are left out (with a
   warning).
 * An instance diagram imports its classes only through the instances; a classifier that has operations, generalizations

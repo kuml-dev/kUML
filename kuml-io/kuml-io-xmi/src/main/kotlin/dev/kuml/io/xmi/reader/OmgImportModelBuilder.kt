@@ -116,6 +116,21 @@ internal class OmgImportModelBuilder(
 
     private val classifierIds = HashSet<String>()
 
+    private val stateMachines =
+        OmgImportStateMachines(
+            limits = limits,
+            warnings = warnings,
+            index = index,
+            profiles = profiles,
+            idOf = { element, ownerId, hint -> idOf(element = element, ownerId = ownerId, hint = hint) },
+            chargeCopied = { chargeCopied(it) },
+            checkAttributes = { element, known -> checkAttributes(element = element, known = known) },
+            kindOf = { kindOf(it) },
+            visibility = { element, label -> visibility(element = element, label = label) },
+            addComment = { element, owner -> commentElements += element to owner },
+        )
+    private val eventElements = ArrayList<XElement>()
+
     private val associations = ArrayList<XElement>()
     private val dependencies = ArrayList<Pair<XElement, String>>()
     private val generalizations = ArrayList<UmlGeneralization>()
@@ -138,6 +153,7 @@ internal class OmgImportModelBuilder(
 
     fun build(modelElement: XElement): List<KumlElement> {
         val topMembers = walkPackages(modelElement)
+        eventElements.filterNot { it in stateMachines.consumed }.forEach { warnings.leftOut(kindOf(it)) }
         val result = ArrayList<KumlElement>(topMembers)
         for (end in classOwnedEnds) {
             end.id?.let { endsById.getOrPut(it) { ArrayList() } += end }
@@ -245,6 +261,8 @@ internal class OmgImportModelBuilder(
                 warnings.leftOut(kindOf(element))
             }
             "Dependency", "Usage", "Abstraction", "Realization" -> dependencies += element to type
+            "StateMachine" -> frame.members += stateMachines.machine(element = element, ownerId = frame.id)
+            "Signal", "SignalEvent", "TimeEvent", "CallEvent", "ChangeEvent", "AnyReceiveEvent" -> eventElements += element
             "Profile", "Extension", "ProfileApplication" -> Unit
             else -> warnings.leftOut(kindOf(element))
         }

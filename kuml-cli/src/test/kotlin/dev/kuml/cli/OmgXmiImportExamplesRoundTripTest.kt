@@ -40,7 +40,11 @@ class OmgXmiImportExamplesRoundTripTest :
         // only in the diagrams that hold nothing else.
         val byteIdentical = setOf("class-diagram", "package")
         val covered =
-            setOf("uml:Class", "uml:Interface", "uml:Enumeration", "uml:DataType", "uml:Package", "uml:Association", "uml:Operation")
+            setOf("uml:Class", "uml:Interface", "uml:Enumeration", "uml:DataType", "uml:Package", "uml:Association", "uml:Operation") +
+                setOf("uml:StateMachine", "uml:State", "uml:FinalState", "uml:Pseudostate")
+
+        // Signals of activities are not imported; those of state machine triggers are.
+        fun coveredIn(directory: String) = if (directory == "state-diagram") covered + setOf("uml:Signal", "uml:SignalEvent") else covered
 
         for (directory in directories) {
             val scripts =
@@ -70,7 +74,7 @@ class OmgXmiImportExamplesRoundTripTest :
                         second shouldBe first
                     } else {
                         // What the import reads must come back: the typed names of the covered kinds are all there.
-                        val wanted = facts(first).filter { f -> covered.any { f.startsWith("$it:") } }
+                        val wanted = facts(first).filter { f -> coveredIn(directory).any { f.startsWith("$it:") } }
                         facts(second) shouldContainAll wanted
                     }
                 }

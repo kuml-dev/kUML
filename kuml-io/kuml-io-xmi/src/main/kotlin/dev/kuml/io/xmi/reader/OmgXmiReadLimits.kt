@@ -33,6 +33,12 @@ public data class OmgXmiReadLimits(
     val maxCopiedChars: Long = 16L * 1024 * 1024,
     /** Detail warnings kept; the rest is counted. */
     val maxWarnings: Int = 100,
+    /** States, final states and pseudostates in the whole document. */
+    val maxStateVertices: Int = 100_000,
+    /** Transitions in the whole document. */
+    val maxTransitions: Int = 200_000,
+    /** Deepest nesting of regions inside one state machine (the writer refuses more than 256). */
+    val maxStateDepth: Int = 256,
 ) {
     init {
         require(maxBytes > 0) { "maxBytes must be positive" }
@@ -46,5 +52,8 @@ public data class OmgXmiReadLimits(
         require(maxReferences > 0) { "maxReferences must be positive" }
         require(maxCopiedChars > 0) { "maxCopiedChars must be positive" }
         require(maxWarnings > 0) { "maxWarnings must be positive" }
+        require(maxStateVertices > 0) { "maxStateVertices must be positive" }
+        require(maxTransitions > 0) { "maxTransitions must be positive" }
+        require(maxStateDepth > 0) { "maxStateDepth must be positive" }
     }
 }

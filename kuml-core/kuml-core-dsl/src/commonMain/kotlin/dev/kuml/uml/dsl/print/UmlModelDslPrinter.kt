@@ -107,7 +107,8 @@ import dev.kuml.uml.multiplicityLabel
  *   visible rather than silent.
  *
  * A deployment diagram ([dev.kuml.core.model.DiagramType.DEPLOYMENT]) is printed by [DeploymentDslPrinter] as
- * `deploymentDiagram { }`; other diagram types than class and deployment diagrams are printed as class diagrams.
+ * `deploymentDiagram { }`, a state diagram ([dev.kuml.core.model.DiagramType.STATE]) by [StateDiagramDslPrinter] as
+ * `stateDiagram { }`; other diagram types than class, deployment and state diagrams are printed as class diagrams.
  *
  * Format:
  * ```
@@ -152,6 +153,7 @@ public object UmlModelDslPrinter {
     /** Convenience overload for callers that already have a [KumlDiagram] (no wrapping [KumlModel]). */
     public fun print(diagram: KumlDiagram): String {
         if (diagram.type == dev.kuml.core.model.DiagramType.DEPLOYMENT) return DeploymentDslPrinter.print(diagram)
+        if (diagram.type == dev.kuml.core.model.DiagramType.STATE) return StateDiagramDslPrinter.print(diagram)
         val sb = StringBuilder()
         val elements = diagram.elements
 

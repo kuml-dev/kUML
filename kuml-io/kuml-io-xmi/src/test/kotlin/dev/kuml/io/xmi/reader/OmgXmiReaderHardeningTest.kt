@@ -7,6 +7,8 @@ import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommentLink
 import dev.kuml.uml.UmlGeneralization
+import dev.kuml.uml.UmlState
+import dev.kuml.uml.UmlStateMachine
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
@@ -472,5 +474,136 @@ class OmgXmiReaderHardeningTest :
                     "<generalization xmi:type=\"uml:&#x9B;31mX\u202E\"/></packagedElement></uml:Profile></xmi:XMI>"
             val result = import(xml = xml)
             result.warnings.forEach { w -> w.any { it.code == 0x9B || it.code == 0x202E } shouldBe false }
+        }
+
+        // ── state machines ────────────────────────────────────────────────────────
+
+        fun smDoc(
+            body: String,
+            extra: String = "",
+        ) = doc(
+            "<packagedElement xmi:type=\"uml:StateMachine\" xmi:id=\"sm\" name=\"sm\">" +
+                "<region xmi:type=\"uml:Region\" xmi:id=\"sm.region\">$body</region></packagedElement>$extra",
+        )
+
+        fun vertex(
+            id: String,
+            inner: String = "",
+        ) = "<subvertex xmi:type=\"uml:State\" xmi:id=\"$id\" name=\"$id\">$inner</subvertex>"
+
+        fun transitionXml(
+            id: String,
+            from: String,
+            to: String,
+            inner: String = "",
+        ) =
+            "<transition xmi:type=\"uml:Transition\" xmi:id=\"$id\"><source xmi:idref=\"$from\"/><target xmi:idref=\"$to\"/>$inner</transition>"
+
+        fun machineOf(result: OmgXmiImportResult) = elements(result).filterIsInstance<UmlStateMachine>().single()
+
+        test("regions nested deeper than maxStateDepth are refused, 5000 levels with raised limits do not overflow the stack") {
+            fun nested(levels: Int): String {
+                val open =
+                    (1..levels).joinToString("") {
+                        "<subvertex xmi:type=\"uml:State\" xmi:id=\"s$it\" name=\"s\"><region xmi:type=\"uml:Region\" xmi:id=\"r$it\">"
+                    }
+                val close = "</region></subvertex>".repeat(levels)
+                return open + close
+            }
+            val raised = OmgXmiReadLimits(maxDepth = 20_000, maxStateDepth = 20_000)
+            shouldThrow<OmgXmiImportException> {
+                import(
+                    xml = smDoc(nested(300)),
+                    limits = OmgXmiReadLimits(maxDepth = 5000),
+                )
+            }.message shouldContain
+                "nested deeper than 256"
+            val result = import(xml = smDoc(nested(5000)), limits = raised)
+            (machineOf(result).vertices.single() as UmlState).id shouldBe "s1"
+        }
+
+        test("more states or transitions than the limits allow are refused") {
+            shouldThrow<OmgXmiImportException> {
+                import(xml = smDoc((1..4).joinToString("") { vertex("v$it") }), limits = OmgXmiReadLimits(maxStateVertices = 3))
+            }.message shouldContain "states"
+            shouldThrow<OmgXmiImportException> {
+                import(
+                    xml = smDoc(vertex("a") + vertex("b") + (1..4).joinToString("") { transitionXml("t$it", "a", "b") }),
+                    limits = OmgXmiReadLimits(maxTransitions = 3),
+                )
+            }.message shouldContain "transitions"
+        }
+
+        test("50000 transitions with dangling references are left out with capped warnings in linear time") {
+            val transitions =
+                (1..50_000).joinToString("") {
+                    "<transition xmi:type=\"uml:Transition\" xmi:id=\"t$it\"><source xmi:idref=\"x$it\"/><target xmi:idref=\"y$it\"/>" +
+                        "<trigger xmi:type=\"uml:Trigger\" xmi:id=\"g$it\"><event xmi:idref=\"e$it\"/></trigger></transition>"
+                }
+            val start = System.nanoTime()
+            val result = import(xml = smDoc(vertex("a") + transitions))
+            ((System.nanoTime() - start) / 1_000_000 < 30_000) shouldBe true
+            machineOf(result).transitions.size shouldBe 0
+            (result.warnings.size < 300) shouldBe true
+        }
+
+        test("a signal of maximal name length behind 10000 unnamed triggers hits the copied-characters budget") {
+            val longName = "S".repeat(4096)
+            val extra =
+                "<packagedElement xmi:type=\"uml:Signal\" xmi:id=\"sig\" name=\"$longName\"/>" +
+                    "<packagedElement xmi:type=\"uml:SignalEvent\" xmi:id=\"ev\"><signal xmi:idref=\"sig\"/></packagedElement>"
+            val transitions =
+                (1..10_000).joinToString("") {
+                    transitionXml("t$it", "a", "b", "<trigger xmi:type=\"uml:Trigger\" xmi:id=\"g$it\"><event xmi:idref=\"ev\"/></trigger>")
+                }
+            shouldThrow<OmgXmiImportException> { import(xml = smDoc(vertex("a") + vertex("b") + transitions, extra)) }.message shouldContain
+                "characters of names copied"
+        }
+
+        test("10000 transitions on one event read the event once and stay linear") {
+            val extra =
+                "<packagedElement xmi:type=\"uml:Signal\" xmi:id=\"sig\" name=\"go\"/>" +
+                    "<packagedElement xmi:type=\"uml:SignalEvent\" xmi:id=\"ev\" name=\"go\"><signal xmi:idref=\"sig\"/></packagedElement>"
+            val transitions =
+                (1..10_000).joinToString("") {
+                    transitionXml("t$it", "a", "b", "<trigger xmi:type=\"uml:Trigger\" xmi:id=\"g$it\"><event xmi:idref=\"ev\"/></trigger>")
+                }
+            val start = System.nanoTime()
+            val result = import(xml = smDoc(vertex("a") + vertex("b") + transitions, extra))
+            ((System.nanoTime() - start) / 1_000_000 < 30_000) shouldBe true
+            machineOf(result).transitions.size shouldBe 10_000
+            machineOf(result).transitions.all { it.trigger == "go" } shouldBe true
+        }
+
+        test("duplicate state ids and a state id shared with a class are warned about, the first state wins") {
+            val result = import(xml = smDoc(vertex("a") + vertex("a") + vertex("c"), cls(id = "c")))
+            machineOf(result).vertices.map { it.id } shouldBe listOf("a", "c")
+            result.warnings.any { "already used by another state" in it } shouldBe true
+            result.warnings.any { "duplicate xmi:id 'c'" in it } shouldBe true
+        }
+
+        test("a region id equal to a state id and transitions onto the machine or a region are left out, not followed") {
+            val body =
+                "<subvertex xmi:type=\"uml:State\" xmi:id=\"a\" name=\"a\"><region xmi:type=\"uml:Region\" xmi:id=\"a\">${vertex(
+                    "in",
+                )}</region></subvertex>" +
+                    transitionXml("t1", "a", "sm") + transitionXml("t2", "a", "sm.region") + transitionXml("t3", "in", "in")
+            val machine = machineOf(import(xml = smDoc(body)))
+            machine.transitions.map { it.id } shouldBe listOf("t3")
+        }
+
+        test("control and format characters in names and kinds do not reach the warnings") {
+            val body =
+                "<subvertex xmi:type=\"uml:Pseudostate\" xmi:id=\"p\" kind=\"x&#x202E;y&#x9B;\"/>" + vertex("a") +
+                    "<transition xmi:type=\"uml:Transition\" xmi:id=\"t\" kind=\"in&#x202E;ternal\"><source xmi:idref=\"a\"/><target xmi:idref=\"p\"/></transition>"
+            val result = import(xml = smDoc(body))
+            result.warnings.forEach { w -> w.any { it.code == 0x9B || it.code == 0x202E } shouldBe false }
+            (result.warnings.size > 0) shouldBe true
+        }
+
+        test("the state limits must be positive") {
+            shouldThrow<IllegalArgumentException> { OmgXmiReadLimits(maxStateVertices = 0) }
+            shouldThrow<IllegalArgumentException> { OmgXmiReadLimits(maxTransitions = 0) }
+            shouldThrow<IllegalArgumentException> { OmgXmiReadLimits(maxStateDepth = -1) }
         }
     })

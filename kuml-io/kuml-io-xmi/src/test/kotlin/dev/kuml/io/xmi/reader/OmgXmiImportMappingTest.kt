@@ -1,4 +1,4 @@
-@file:Suppress("ktlint:standard:max-line-length")
+@file:Suppress("ktlint:standard:max-line-length", "RequireNamedArguments")
 
 package dev.kuml.io.xmi.reader
 
@@ -6,6 +6,7 @@ import dev.kuml.core.model.KumlDiagram
 import dev.kuml.io.xmi.OmgXmi
 import dev.kuml.uml.AggregationKind
 import dev.kuml.uml.ParameterDirection
+import dev.kuml.uml.PseudostateKind
 import dev.kuml.uml.TagValue
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlClass
@@ -14,8 +15,12 @@ import dev.kuml.uml.UmlCommentLink
 import dev.kuml.uml.UmlConstraintKind
 import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlDependency
+import dev.kuml.uml.UmlPseudostate
 import dev.kuml.uml.UmlRealization
+import dev.kuml.uml.UmlState
+import dev.kuml.uml.UmlStateMachine
 import dev.kuml.uml.UmlStereotype
+import dev.kuml.uml.UmlTimer
 import dev.kuml.uml.Visibility
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -38,6 +43,40 @@ private fun clazz(
     inner: String = "",
     attrs: String = "",
 ) = "<packagedElement xmi:type=\"uml:Class\" xmi:id=\"$id\" name=\"$id\" $attrs>$inner</packagedElement>"
+
+private fun sm(
+    body: String,
+    id: String = "sm",
+    attrs: String = "",
+) = "<packagedElement xmi:type=\"uml:StateMachine\" xmi:id=\"$id\" name=\"$id\" $attrs>" +
+    "<region xmi:type=\"uml:Region\" xmi:id=\"$id.region\">$body</region></packagedElement>"
+
+private fun st(
+    id: String,
+    inner: String = "",
+    attrs: String = "",
+) = "<subvertex xmi:type=\"uml:State\" xmi:id=\"$id\" name=\"$id\" $attrs>$inner</subvertex>"
+
+private fun tx(
+    id: String,
+    from: String,
+    to: String,
+    inner: String = "",
+    attrs: String = "",
+) =
+    "<transition xmi:type=\"uml:Transition\" xmi:id=\"$id\" $attrs><source xmi:idref=\"$from\"/><target xmi:idref=\"$to\"/>$inner</transition>"
+
+private fun trig(
+    id: String,
+    event: String,
+    name: String? = null,
+) = "<trigger xmi:type=\"uml:Trigger\" xmi:id=\"$id\"${name?.let { " name=\"$it\"" }.orEmpty()}><event xmi:idref=\"$event\"/></trigger>"
+
+private fun OmgXmiImportResult.machines() = elements().filterIsInstance<UmlStateMachine>()
+
+private fun OmgXmiImportResult.summary() = warnings.singleOrNull { it.startsWith("OMG XMI import (") }.orEmpty()
+
+private fun OmgXmiImportResult.hasWarning(text: String) = warnings.any { text in it }
 
 class OmgXmiImportMappingTest :
     FunSpec({
@@ -351,13 +390,10 @@ class OmgXmiImportMappingTest :
         test("what is outside the covered scope is named in one summary line") {
             val result =
                 read(
-                    "<packagedElement xmi:type=\"uml:StateMachine\" xmi:id=\"s\" name=\"s\"/>" +
-                        "<packagedElement xmi:type=\"uml:Activity\" xmi:id=\"a\" name=\"a\"/>" + clazz(id = "A"),
+                    "<packagedElement xmi:type=\"uml:Activity\" xmi:id=\"a\" name=\"a\"/>" + clazz(id = "A"),
                 )
             val line = result.warnings.single { it.startsWith("OMG XMI import (") }
-            line shouldContain "left out 2 element(s)"
-            line shouldContain "uml:StateMachine"
-            line shouldContain "uml:Activity"
+            line shouldContain "left out 1 element(s): 1 x uml:Activity"
             line shouldContain "(${OmgXmi.IMPORT_SCOPE_TEXT})"
         }
 
@@ -383,5 +419,202 @@ class OmgXmiImportMappingTest :
             exporter.export(model).warnings.filter { it.startsWith("OMG XMI export (") }.forEach {
                 it shouldStartWith "OMG XMI export (${OmgXmi.SCOPE_TEXT}) left out"
             }
+        }
+
+        // ── state machines ────────────────────────────────────────────────────────
+
+        test("entry points, exit points, terminate and unknown pseudostate kinds are left out and transitions to them named") {
+            val kinds = listOf("entryPoint", "exitPoint", "terminate", "weird")
+            val body =
+                st("a") + kinds.joinToString("") { "<subvertex xmi:type=\"uml:Pseudostate\" xmi:id=\"p$it\" kind=\"$it\"/>" } +
+                    kinds.joinToString("") { tx("t$it", "a", "p$it") }
+            val result = read(sm(body))
+            result
+                .machines()
+                .single()
+                .vertices
+                .map { it.id } shouldBe listOf("a")
+            result.machines().single().transitions shouldBe emptyList()
+            result.summary() shouldContain "uml:Pseudostate kind=terminate"
+            result.summary() shouldContain "uml:Pseudostate kind=weird"
+            result.hasWarning("is a vertex that was not imported") shouldBe true
+        }
+
+        test("a pseudostate without a kind is an initial state, history kinds are read") {
+            val body =
+                "<subvertex xmi:type=\"uml:Pseudostate\" xmi:id=\"i\"/>" +
+                    "<subvertex xmi:type=\"uml:Pseudostate\" xmi:id=\"h\" kind=\"deepHistory\"/>"
+            (
+                read(sm(body))
+                    .machines()
+                    .single()
+                    .vertices
+                    .map { (it as UmlPseudostate).kind }
+            ) shouldBe
+                listOf(PseudostateKind.INITIAL, PseudostateKind.DEEP_HISTORY)
+        }
+
+        test("submachines, connection points and deferrable triggers are not imported, the state stays simple") {
+            val body =
+                st(
+                    "a",
+                    attrs = "submachine=\"other\"",
+                    inner =
+                        "<connectionPoint xmi:type=\"uml:Pseudostate\" xmi:id=\"cp\" kind=\"entryPoint\"/>" +
+                            "<deferrableTrigger xmi:type=\"uml:Trigger\" xmi:id=\"d\"/>",
+                )
+            val result =
+                read(
+                    sm(
+                        body,
+                        id = "sm",
+                    ).replace(
+                        "</packagedElement>",
+                        "<connectionPoint xmi:type=\"uml:Pseudostate\" xmi:id=\"mcp\" kind=\"entryPoint\"/></packagedElement>",
+                    ),
+                )
+            (
+                result
+                    .machines()
+                    .single()
+                    .vertices
+                    .single() as UmlState
+            ).substates shouldBe emptyList()
+            result.hasWarning("submachine reference not imported") shouldBe true
+            result.summary() shouldContain "1 x uml:Trigger"
+            result.summary() shouldContain "uml:Pseudostate (connection point)"
+        }
+
+        test("only the first trigger is read, further triggers are counted") {
+            val body =
+                st("a") + st("b") +
+                    tx(
+                        "t",
+                        "a",
+                        "b",
+                        "<trigger xmi:type=\"uml:Trigger\" xmi:id=\"g1\" name=\"one\"/><trigger xmi:type=\"uml:Trigger\" xmi:id=\"g2\" name=\"two\"/><trigger xmi:type=\"uml:Trigger\" xmi:id=\"g3\" name=\"three\"/>",
+                    )
+            val result = read(sm(body))
+            result
+                .machines()
+                .single()
+                .transitions
+                .single()
+                .trigger shouldBe "one"
+            result.hasWarning("2 further trigger(s) left out") shouldBe true
+        }
+
+        test("a transition kind other than external is read as external with a warning") {
+            val result = read(sm(st("a") + st("b") + tx("t", "a", "b", attrs = "kind=\"internal\"")))
+            result
+                .machines()
+                .single()
+                .transitions.size shouldBe 1
+            result.hasWarning("transition kind 'internal' read as external") shouldBe true
+        }
+
+        test("call, change and any-receive events become trigger text with a warning") {
+            val extra =
+                "<packagedElement xmi:type=\"uml:CallEvent\" xmi:id=\"ce\" name=\"ping\"/>" +
+                    "<packagedElement xmi:type=\"uml:ChangeEvent\" xmi:id=\"che\" name=\"changed\"/>"
+            val body =
+                st("a") + st("b") + tx("t1", "a", "b", trig("g1", "ce")) + tx("t2", "a", "b", trig("g2", "che"))
+            val result = read(sm(body) + extra)
+            result
+                .machines()
+                .single()
+                .transitions
+                .map { it.trigger } shouldBe listOf("ping", "changed")
+            result.hasWarning("event kind uml:CallEvent read as trigger text") shouldBe true
+            result.summary() shouldBe ""
+        }
+
+        test("a time event is read as a timer in milliseconds, other forms become trigger text") {
+            fun timeEvent(
+                id: String,
+                relative: Boolean,
+                expr: String,
+            ) = "<packagedElement xmi:type=\"uml:TimeEvent\" xmi:id=\"$id\" name=\"$id\" isRelative=\"$relative\">" +
+                "<when xmi:type=\"uml:TimeExpression\" xmi:id=\"$id.w\"><expr xmi:type=\"uml:OpaqueExpression\" xmi:id=\"$id.e\"><body>$expr</body></expr></when></packagedElement>"
+            val extra = timeEvent("e1", true, "5000 ms") + timeEvent("e2", false, "1700000000000") + timeEvent("e3", true, "5 min")
+            val body =
+                st("a") + st("b") + tx("t1", "a", "b", trig("g1", "e1")) + tx("t2", "a", "b", trig("g2", "e2")) +
+                    tx("t3", "a", "b", trig("g3", "e3"))
+            val result = read(sm(body) + extra)
+            val transitions = result.machines().single().transitions
+            transitions[0].timer shouldBe UmlTimer.After(5000)
+            transitions[1].timer shouldBe UmlTimer.At(1_700_000_000_000L)
+            transitions[2].timer shouldBe null
+            transitions[2].trigger shouldBe "e3"
+            result.hasWarning("not in milliseconds") shouldBe true
+        }
+
+        test("several regions of a machine are merged into one with a warning") {
+            val xml =
+                "<packagedElement xmi:type=\"uml:StateMachine\" xmi:id=\"sm\" name=\"sm\">" +
+                    "<region xmi:type=\"uml:Region\" xmi:id=\"r1\">${st("a")}</region>" +
+                    "<region xmi:type=\"uml:Region\" xmi:id=\"r2\">${st("b")}</region></packagedElement>"
+            val result = read(xml)
+            result
+                .machines()
+                .single()
+                .vertices
+                .map { it.id } shouldBe listOf("a", "b")
+            result.hasWarning("orthogonal regions of a state machine") shouldBe true
+        }
+
+        test("a guard is prose only if its specification says natural language, behaviours may be read from their name") {
+            fun guard(language: String?) =
+                "<guard xmi:type=\"uml:Constraint\" xmi:id=\"gd${language.orEmpty().length}\"><specification xmi:type=\"uml:OpaqueExpression\" xmi:id=\"sp${language.orEmpty().length}\">" +
+                    (language?.let { "<language>$it</language>" }.orEmpty()) + "<body>x &gt; 1</body></specification></guard>"
+            val body =
+                st("a", inner = "<entry xmi:type=\"uml:Activity\" xmi:id=\"en\" name=\"doIt()\"/>") + st("b") +
+                    tx("t1", "a", "b", guard(null)) + tx("t2", "a", "b", guard("natural language")) + tx("t3", "a", "b", guard("OCL"))
+            val result = read(sm(body))
+            val machine = result.machines().single()
+            machine.transitions.map { it.guard } shouldBe listOf("x > 1", "x > 1", "x > 1")
+            machine.transitions.map { it.guardIsProse } shouldBe listOf(false, true, false)
+            (machine.vertices.first() as UmlState).entry shouldBe "doIt()"
+            result.hasWarning("behaviour of kind uml:Activity read as text") shouldBe true
+        }
+
+        test("a transition across machines or onto a class is left out with a named reason") {
+            val body = st("a") + tx("t1", "a", "other") + tx("t2", "a", "C")
+            val result = read(sm(body) + sm(st("other"), id = "sm2") + clazz(id = "C"))
+            result.machines().first { it.id == "sm" }.transitions shouldBe emptyList()
+            result.hasWarning("not a vertex of this state machine") shouldBe true
+        }
+
+        test("a machine in a package stays in the package") {
+            val xml =
+                "<packagedElement xmi:type=\"uml:Package\" xmi:id=\"pk\" name=\"pk\">${sm(st("a"))}</packagedElement>"
+            val result = read(xml)
+            result
+                .elements()
+                .filterIsInstance<dev.kuml.uml.UmlPackage>()
+                .single()
+                .members
+                .filterIsInstance<UmlStateMachine>()
+                .size shouldBe
+                1
+        }
+
+        test("signals and events no trigger used stay counted as left out, used ones do not") {
+            val extra =
+                "<packagedElement xmi:type=\"uml:Signal\" xmi:id=\"sig\" name=\"go\"/>" +
+                    "<packagedElement xmi:type=\"uml:SignalEvent\" xmi:id=\"ev\" name=\"go\"><signal xmi:idref=\"sig\"/></packagedElement>" +
+                    "<packagedElement xmi:type=\"uml:Signal\" xmi:id=\"unused\" name=\"unused\"/>"
+            val body = st("a") + st("b") + tx("t", "a", "b", trig("g", "ev"))
+            val result = read(sm(body) + extra)
+            result.summary() shouldContain "left out 1 element(s): 1 x uml:Signal"
+        }
+
+        test("a duplicate state id leaves the second state out with a warning") {
+            val result = read(sm(st("a") + st("a")))
+            result
+                .machines()
+                .single()
+                .vertices.size shouldBe 1
+            result.hasWarning("already used by another state") shouldBe true
         }
     })

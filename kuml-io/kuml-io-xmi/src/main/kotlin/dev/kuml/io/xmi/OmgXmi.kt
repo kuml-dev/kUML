@@ -67,7 +67,7 @@ internal object OmgXmi {
     /** What the OMG import covers; the same words stand in the summary warning, the CLI help and the handbook. */
     const val IMPORT_SCOPE_TEXT =
         "packages, classifiers, attributes, operations, associations, generalizations, realizations, " +
-            "dependencies, comments, constraints, profiles and stereotype applications"
+            "dependencies, comments, constraints, profiles, stereotype applications and state machines"
 
     /** Copy of the private constants of [OmgModelBuilder] and [OmgProfileBuilder]; the reader skips what the writer rebuilds. */
     const val RECONSTRUCTED_NOTE = "Reconstructed by kUML from instance data; not declared in the diagram."
