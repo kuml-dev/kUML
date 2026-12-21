@@ -54,6 +54,26 @@ class UiDefaultsTest {
     }
 
     @Test
+    fun builderSideDefaults() {
+        v1.state shouldBe UiState.Default
+        v1.fieldRequired shouldBe false
+        v1.chipSelectable shouldBe false
+        v1.tabSelected shouldBe false
+        v1.autocompleteEmail shouldBe "email"
+        v1.autocompleteSecret shouldBe "current-password"
+    }
+
+    @Test
+    fun autocompleteDerivation() {
+        v1.autocompleteFor(kind = FieldKind.Email) shouldBe "email"
+        v1.autocompleteFor(kind = FieldKind.Secret) shouldBe "current-password"
+        v1.autocompleteFor(kind = FieldKind.Text) shouldBe null
+        v1.autocompleteFor(kind = FieldKind.Search) shouldBe null
+        v1.autocompleteFor(kind = FieldKind.Toggle(on = true)) shouldBe null
+        v1.autocompleteFor(kind = FieldKind.Choice(options = listOf("a"))) shouldBe null
+    }
+
+    @Test
     fun spacingAndPaddingPerContext() {
         val expected =
             mapOf(

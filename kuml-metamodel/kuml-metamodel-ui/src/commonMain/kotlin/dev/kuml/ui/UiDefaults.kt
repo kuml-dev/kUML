@@ -31,6 +31,8 @@ data class UiDefaultsTable(
     val dialogCloseOnEscape: Boolean,
     val dialogActions: DialogActions,
     val dialogInitialFocus: String?,
+    /** State of every node and region whose state is not given. */
+    val state: UiState,
     val width: UiSize,
     val height: UiSize,
     val collectionPresentation: CollectionView,
@@ -53,6 +55,13 @@ data class UiDefaultsTable(
     val noticeSeverity: Severity,
     val textStyle: TypeStyle,
     val fieldKind: FieldKind,
+    val fieldRequired: Boolean,
+    /** Derived `autocomplete` token of an `Email` field. */
+    val autocompleteEmail: String?,
+    /** Derived `autocomplete` token of a `Secret` field. */
+    val autocompleteSecret: String?,
+    val chipSelectable: Boolean,
+    val tabSelected: Boolean,
     val placeholderKind: PlaceholderKind,
     val ratio: AspectRatio,
     val colWidth: UiSize,
@@ -61,6 +70,14 @@ data class UiDefaultsTable(
     val tabsDefaultSelectsFirst: Boolean,
     val spacingPadding: Map<DefaultsContext, SpacingPadding>,
 ) {
+    /** Derived `autocomplete` token of a field of [kind] (`null`: none is derived). */
+    fun autocompleteFor(kind: FieldKind): String? =
+        when (kind) {
+            FieldKind.Email -> autocompleteEmail
+            FieldKind.Secret -> autocompleteSecret
+            else -> null
+        }
+
     /** Context of a region of the given [kind]. */
     fun contextFor(kind: RegionKind): DefaultsContext =
         when (kind) {
@@ -86,6 +103,7 @@ object UiDefaults {
             dialogCloseOnEscape = true,
             dialogActions = DialogActions.End,
             dialogInitialFocus = null,
+            state = UiState.Default,
             width = UiSize.Hug,
             height = UiSize.Hug,
             collectionPresentation = CollectionView.Table,
@@ -108,6 +126,11 @@ object UiDefaults {
             noticeSeverity = Severity.Info,
             textStyle = TypeStyle.Body,
             fieldKind = FieldKind.Text,
+            fieldRequired = false,
+            autocompleteEmail = "email",
+            autocompleteSecret = "current-password",
+            chipSelectable = false,
+            tabSelected = false,
             placeholderKind = PlaceholderKind.Image,
             ratio = AspectRatio.R16x9,
             colWidth = UiSize.Fill(weight = 1),

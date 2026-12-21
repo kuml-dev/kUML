@@ -19,6 +19,16 @@ All notable changes to this project are documented here. Format follows
 - Not done: builder, resolver, printer, renderer, validator, CLI. `ModelingLanguage` and `ExtractedDiagram` are untouched. ADR rules are not enforced by the model (validator wave).
 - Upgrade note: no migration, no behaviour change for existing languages.
 
+### UI design wave 1a-2: @UiDsl builder (ADR-0019)
+
+- New package `dev.kuml.ui.dsl` in `kuml-metamodel-ui`: `ui(name, lang, schemaVersion = 1) { }`, `screen`, `region`, `dialog` with `footer`, all content blocks (section, divider, card, text, icon, image, placeholder, stat, notice, detail, form, field, action, collection with `col`/`sampleRow`/slots, tabs, chip, column, row, box, spacer) and the helpers `a11y`, `fill`, `fixed`, `hug`, `grid`, `elementRef`, `screenRef`. Scopes are `@UiDsl`-marked; the compiler rejects, for example, `image()` without `alt`, `region` inside a region and `section` directly in a form.
+- Defaulted parameters resolve against `UiDefaults`. The defaults table gains the fields the builder needs (`state`, `fieldRequired`, `chipSelectable`, `tabSelected`, `autocompleteEmail`, `autocompleteSecret`, `autocompleteFor(kind)`); no existing value changed, so `schemaVersion` stays 1.
+- Hard builder errors (`UiBuildException`, with the ADR rule id): `UI-ID-005`, `UI-STR-002`, `UI-STR-005` (also through a row, column or box) and `UI-STA-001`. Regions are stored in canonical order and every screen gets exactly one `Content` region. The first tab is selected when none is. All other ADR rules stay validator rules.
+- The result is unresolved until wave 1a-3: nodes without an explicit `id` carry provisional ids `~<kind>-<n>`, `A11y` is a placeholder and author `a11y(...)` overrides are kept in an internal side table.
+- Tests (137 each on JVM, JS and Wasm; 98 new): per-signature defaults against the table, state matrix cell by cell, id rule, scope rules, references, region order, the ADR-0019 login example and a JSON round trip.
+- Not done: resolver, id derivation, standard accessibility, printer, renderer, validator, CLI, script host, `variant`/`patch` (wave 1c). Compile-time scope checks (`image()`, region/section placement, outer scope) were checked once by hand with a temporary file, not by a compile-test harness; nothing ran against a real downstream consumer.
+- Upgrade note: no migration, no behaviour change for existing languages.
+
 ### PAL wave Z1: warning gap for pinned notes
 
 - Added: `KUML-NOTE-W009` (pinned note completely inside a frame that does not hold its anchor), `KUML-NOTE-W010` (completely outside the frame, lane or pool of its first anchor, without touching it; a crossing stays W007) and `KUML-NOTE-W011` (an anchor line longer than 320 px or over foreign elements, at most three ids named). Messages name the note and the frame or element ids, never the note text, and carry the script line like W007. Frames are the groups of the layout and the swimlanes of the activity diagram.
