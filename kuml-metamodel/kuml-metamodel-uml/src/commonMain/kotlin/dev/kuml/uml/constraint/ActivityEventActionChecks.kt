@@ -36,14 +36,21 @@ object ActivityEventActionChecks {
             val shortId = e.id.take(MAX_NAME)
             val signal = e.signalName
             val time = e.timeExpression
-            val takesSignal = e.kind == UmlActivityNodeKind.SEND_SIGNAL || e.kind == UmlActivityNodeKind.ACCEPT_EVENT
+            val takesSignal =
+                e.kind == UmlActivityNodeKind.SEND_SIGNAL ||
+                    e.kind == UmlActivityNodeKind.ACCEPT_EVENT ||
+                    e.kind == UmlActivityNodeKind.BROADCAST_SIGNAL
             val takesTime = e.kind == UmlActivityNodeKind.ACCEPT_TIME_EVENT
             when {
-                takesSignal && signal.isNullOrBlank() -> {
+                takesSignal && signal.isNullOrBlank() && e.kind != UmlActivityNodeKind.BROADCAST_SIGNAL -> {
                     val what = if (e.kind == UmlActivityNodeKind.SEND_SIGNAL) "Send signal action" else "Accept event action"
                     add(e.id, "$what '$shortId' names no signal.")
                 }
-                !takesSignal && signal != null -> add(e.id, "Node '$shortId' names a signal, but is no send signal or accept event action.")
+                !takesSignal && signal != null ->
+                    add(
+                        e.id,
+                        "Node '$shortId' names a signal, but is no send signal, broadcast signal or accept event action.",
+                    )
             }
             when {
                 takesTime && time.isNullOrBlank() -> add(e.id, "Accept time event action '$shortId' has no time expression.")

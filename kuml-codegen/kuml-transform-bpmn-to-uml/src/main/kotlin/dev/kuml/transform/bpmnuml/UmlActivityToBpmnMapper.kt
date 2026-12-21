@@ -35,6 +35,7 @@ import dev.kuml.uml.UmlActivityPartition
 import dev.kuml.uml.UmlInterruptibleRegion
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlParameterNodeRole
+import dev.kuml.uml.displayName
 import dev.kuml.uml.effectiveParameterRole
 
 /**
@@ -410,19 +411,41 @@ internal object UmlActivityToBpmnMapper {
 
                 // Wave 79: event actions become intermediate signal or timer events; the name falls back to the signal or
                 // the time expression (BPMN events here carry no signal reference or timer definition).
-                UmlActivityNodeKind.SEND_SIGNAL, UmlActivityNodeKind.ACCEPT_EVENT, UmlActivityNodeKind.ACCEPT_TIME_EVENT -> {
+                UmlActivityNodeKind.SEND_SIGNAL,
+                UmlActivityNodeKind.BROADCAST_SIGNAL,
+                UmlActivityNodeKind.ACCEPT_EVENT,
+                UmlActivityNodeKind.ACCEPT_TIME_EVENT,
+                -> {
                     val bpmnId = nextId("event")
+                    val throwing = node.kind == UmlActivityNodeKind.SEND_SIGNAL || node.kind == UmlActivityNodeKind.BROADCAST_SIGNAL
                     val fallback = if (node.kind == UmlActivityNodeKind.ACCEPT_TIME_EVENT) node.timeExpression else node.signalName
                     flowNodes +=
                         BpmnEvent(
                             id = bpmnId,
                             name = node.name.takeIf { it.isNotBlank() } ?: fallback?.takeIf { it.isNotBlank() },
                             position = EventPosition.INTERMEDIATE,
-                            behaviour =
-                                if (node.kind == UmlActivityNodeKind.SEND_SIGNAL) EventBehaviour.THROWING else EventBehaviour.CATCHING,
+                            behaviour = if (throwing) EventBehaviour.THROWING else EventBehaviour.CATCHING,
                             definition =
                                 if (node.kind == UmlActivityNodeKind.ACCEPT_TIME_EVENT) EventDefinition.TIMER else EventDefinition.SIGNAL,
                         )
+                    umlIdToBpmnId[node.id] = bpmnId
+                }
+
+                // Wave D3: the other simple actions have no BPMN counterpart; they become tasks named after the node, the
+                // payload or the keyword, so the flow stays intact (pins and flags are not mapped).
+                UmlActivityNodeKind.CREATE_OBJECT,
+                UmlActivityNodeKind.DESTROY_OBJECT,
+                UmlActivityNodeKind.READ_SELF,
+                UmlActivityNodeKind.VALUE_SPECIFICATION,
+                UmlActivityNodeKind.RAISE_EXCEPTION,
+                -> {
+                    val bpmnId = nextId("task")
+                    val label =
+                        node.displayName(emptyMap()).takeIf { it.isNotBlank() }
+                            ?: node.kind.name
+                                .lowercase()
+                                .replace('_', ' ')
+                    flowNodes += BpmnTask(id = bpmnId, name = label)
                     umlIdToBpmnId[node.id] = bpmnId
                 }
 

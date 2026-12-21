@@ -68,6 +68,15 @@ public object UmlActivityTokenFlowAdapter {
                     UmlActivityNodeKind.SEND_SIGNAL,
                     UmlActivityNodeKind.ACCEPT_EVENT,
                     UmlActivityNodeKind.ACCEPT_TIME_EVENT,
+                    // Wave D3: the six simple actions pass the token on like an action. A raise exception action does not
+                    // end the flow with an exception here (exceptions are not simulated), so its token continues if it has
+                    // an outgoing edge; validation warns about that edge (KUML-UML-W035).
+                    UmlActivityNodeKind.CREATE_OBJECT,
+                    UmlActivityNodeKind.DESTROY_OBJECT,
+                    UmlActivityNodeKind.READ_SELF,
+                    UmlActivityNodeKind.VALUE_SPECIFICATION,
+                    UmlActivityNodeKind.RAISE_EXCEPTION,
+                    UmlActivityNodeKind.BROADCAST_SIGNAL,
                     -> TokenFlowNode(id = n.id, kind = TokenNodeKind.ACTION, name = n.name, actionBody = n.name)
                     UmlActivityNodeKind.ACTIVITY_FINAL -> TokenFlowNode(id = n.id, kind = TokenNodeKind.TERMINATE_FINAL, name = n.name)
                     UmlActivityNodeKind.FLOW_FINAL -> TokenFlowNode(id = n.id, kind = TokenNodeKind.FLOW_FINAL, name = n.name)

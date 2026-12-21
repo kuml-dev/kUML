@@ -238,6 +238,24 @@ public enum class UmlActivityNodeKind {
      * rectangle with the stereotype line `«datastore»`. Carries no pins; only object flows connect to it.
      */
     DATA_STORE,
+
+    /** Create object action (UML 2.5.1 16.8.2, wave D3): creates an instance of the classifier named by `classifierName`. Output pin `result`. */
+    CREATE_OBJECT,
+
+    /** Destroy object action (UML 2.5.1 16.8.3, wave D3): destroys the object on the input pin `target`; flags `isDestroyLinks`, `isDestroyOwnedObjects`. */
+    DESTROY_OBJECT,
+
+    /** Read self action (UML 2.5.1 16.8.4, wave D3): outputs the context object on the output pin `result`. */
+    READ_SELF,
+
+    /** Value specification action (UML 2.5.1 16.8.5, wave D3): outputs the value `valueText` on the output pin `result`. */
+    VALUE_SPECIFICATION,
+
+    /** Raise exception action (UML 2.5.1 16.11.3, wave D3): raises the exception object on the input pin `exception`; never ends normally. */
+    RAISE_EXCEPTION,
+
+    /** Broadcast signal action (UML 2.5.1 16.10.2, wave D3): broadcasts the signal named by `signalName` with argument input pins. */
+    BROADCAST_SIGNAL,
 }
 
 /**
@@ -389,6 +407,14 @@ data class UmlActivityNode(
      * [UmlActivityEdge.targetPinId] (ID `"<regionId>.<name>"`).
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val expansionNodes: List<UmlExpansionNode> = emptyList(),
+    /** Classifier created by a [UmlActivityNodeKind.CREATE_OBJECT] node (wave D3), named, not referenced. `null` otherwise. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val classifierName: String? = null,
+    /** Value of a [UmlActivityNodeKind.VALUE_SPECIFICATION] node as text (wave D3). `null` otherwise. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val valueText: String? = null,
+    /** UML `DestroyObjectAction.isDestroyLinks` (wave D3); only valid on [UmlActivityNodeKind.DESTROY_OBJECT]. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isDestroyLinks: Boolean = false,
+    /** UML `DestroyObjectAction.isDestroyOwnedObjects` (wave D3); only valid on [UmlActivityNodeKind.DESTROY_OBJECT]. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isDestroyOwnedObjects: Boolean = false,
 ) : UmlNamedElement,
     Stereotypable {
     companion object {
@@ -412,6 +438,16 @@ public val UmlActivityNodeKind.isEventAction: Boolean
         this == UmlActivityNodeKind.SEND_SIGNAL ||
             this == UmlActivityNodeKind.ACCEPT_EVENT ||
             this == UmlActivityNodeKind.ACCEPT_TIME_EVENT
+
+/** `true` for the six simple actions of wave D3: create object, destroy object, read self, value specification, raise exception, broadcast signal. */
+public val UmlActivityNodeKind.isSimpleAction: Boolean
+    get() =
+        this == UmlActivityNodeKind.CREATE_OBJECT ||
+            this == UmlActivityNodeKind.DESTROY_OBJECT ||
+            this == UmlActivityNodeKind.READ_SELF ||
+            this == UmlActivityNodeKind.VALUE_SPECIFICATION ||
+            this == UmlActivityNodeKind.RAISE_EXCEPTION ||
+            this == UmlActivityNodeKind.BROADCAST_SIGNAL
 
 /**
  * An activity partition (swimlane) of a [UmlActivity] (UML-0082). Embedded in the activity, not a diagram element, so
@@ -518,8 +554,12 @@ public fun UmlActivityNode.displayName(activitiesById: Map<String, UmlActivity>)
     when {
         name.isNotBlank() -> name
         kind == UmlActivityNodeKind.CALL_BEHAVIOR -> calledActivityId?.let { activitiesById[it]?.name } ?: name
-        kind == UmlActivityNodeKind.SEND_SIGNAL || kind == UmlActivityNodeKind.ACCEPT_EVENT ->
+        kind == UmlActivityNodeKind.SEND_SIGNAL ||
+            kind == UmlActivityNodeKind.ACCEPT_EVENT ||
+            kind == UmlActivityNodeKind.BROADCAST_SIGNAL ->
             signalName?.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS) ?: name
+        kind == UmlActivityNodeKind.CREATE_OBJECT -> classifierName?.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS) ?: name
+        kind == UmlActivityNodeKind.VALUE_SPECIFICATION -> valueText?.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS) ?: name
         kind == UmlActivityNodeKind.ACCEPT_TIME_EVENT -> timeExpression?.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS) ?: name
         else -> name
     }

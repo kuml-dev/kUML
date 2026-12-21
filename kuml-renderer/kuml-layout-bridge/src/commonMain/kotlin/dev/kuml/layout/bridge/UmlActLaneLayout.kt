@@ -406,6 +406,12 @@ internal object UmlActLaneLayout {
             UmlActivityNodeKind.SEND_SIGNAL,
             UmlActivityNodeKind.ACCEPT_EVENT,
             UmlActivityNodeKind.ACCEPT_TIME_EVENT,
+            UmlActivityNodeKind.CREATE_OBJECT,
+            UmlActivityNodeKind.DESTROY_OBJECT,
+            UmlActivityNodeKind.READ_SELF,
+            UmlActivityNodeKind.VALUE_SPECIFICATION,
+            UmlActivityNodeKind.RAISE_EXCEPTION,
+            UmlActivityNodeKind.BROADCAST_SIGNAL,
             -> ActRouteNodeKind.BOX
         }
 

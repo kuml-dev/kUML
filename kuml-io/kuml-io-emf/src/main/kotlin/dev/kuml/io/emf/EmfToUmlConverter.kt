@@ -964,12 +964,27 @@ public class EmfToUmlConverter {
             ) {
                 kind = UmlActivityNodeKind.ACTION
             }
+            // Wave D3: the payload of a create object, value specification or broadcast signal action; without it the node
+            // stays a plain action (the pins are still imported).
+            val simple = simplePayload(node)
+            if ((
+                    kind == UmlActivityNodeKind.CREATE_OBJECT ||
+                        kind == UmlActivityNodeKind.VALUE_SPECIFICATION ||
+                        kind == UmlActivityNodeKind.BROADCAST_SIGNAL
+                ) &&
+                simple == null
+            ) {
+                kind = UmlActivityNodeKind.ACTION
+            }
             val id = freshId(explicitXmiId(node) ?: "$activityId.node.${node.name ?: kind.name.lowercase()}")
             nodeIdByEmf[node] = id
             // UML-0089: an opaque action keeps its pins in inputValue/outputValue, a call behavior action in argument/result
             // (also when it is imported as a plain action because it has no activity behavior).
             val pins =
-                if (node is org.eclipse.uml2.uml.OpaqueAction || node is org.eclipse.uml2.uml.CallBehaviorAction) {
+                if (node is org.eclipse.uml2.uml.OpaqueAction ||
+                    node is org.eclipse.uml2.uml.CallBehaviorAction ||
+                    (node is org.eclipse.uml2.uml.Action && isSimpleEmfAction(node))
+                ) {
                     convertPins(node = node, nodeId = id, pinIdByEmf = pinIdByEmf, pinOwnerByEmf = pinOwnerByEmf, freshId = ::freshId)
                 } else {
                     emptyList()
@@ -981,10 +996,19 @@ public class EmfToUmlConverter {
                     kind = kind,
                     pins = pins,
                     calledActivityId = calledActivityId,
-                    signalName = eventText.takeIf { kind == UmlActivityNodeKind.SEND_SIGNAL || kind == UmlActivityNodeKind.ACCEPT_EVENT },
+                    signalName =
+                        eventText.takeIf { kind == UmlActivityNodeKind.SEND_SIGNAL || kind == UmlActivityNodeKind.ACCEPT_EVENT }
+                            ?: simple.takeIf { kind == UmlActivityNodeKind.BROADCAST_SIGNAL },
                     timeExpression = eventText.takeIf { kind == UmlActivityNodeKind.ACCEPT_TIME_EVENT },
                     isStructured = isStructured,
                     parentNodeId = parentNodeId,
+                    classifierName = simple.takeIf { kind == UmlActivityNodeKind.CREATE_OBJECT },
+                    valueText = simple.takeIf { kind == UmlActivityNodeKind.VALUE_SPECIFICATION },
+                    isDestroyLinks =
+                        kind == UmlActivityNodeKind.DESTROY_OBJECT && (node as org.eclipse.uml2.uml.DestroyObjectAction).isDestroyLinks,
+                    isDestroyOwnedObjects =
+                        kind == UmlActivityNodeKind.DESTROY_OBJECT &&
+                            (node as org.eclipse.uml2.uml.DestroyObjectAction).isDestroyOwnedObjects,
                 )
             if (node is org.eclipse.uml2.uml.ExpansionRegion) {
                 val expansionNodes =
@@ -1447,6 +1471,13 @@ public class EmfToUmlConverter {
             // Wave 79: send signal and accept event actions; an accept call action stays a plain action.
             is org.eclipse.uml2.uml.SendSignalAction -> UmlActivityNodeKind.SEND_SIGNAL
             is org.eclipse.uml2.uml.AcceptCallAction -> UmlActivityNodeKind.ACTION
+            // Wave D3: the six simple actions.
+            is org.eclipse.uml2.uml.CreateObjectAction -> UmlActivityNodeKind.CREATE_OBJECT
+            is org.eclipse.uml2.uml.DestroyObjectAction -> UmlActivityNodeKind.DESTROY_OBJECT
+            is org.eclipse.uml2.uml.ReadSelfAction -> UmlActivityNodeKind.READ_SELF
+            is org.eclipse.uml2.uml.ValueSpecificationAction -> UmlActivityNodeKind.VALUE_SPECIFICATION
+            is org.eclipse.uml2.uml.RaiseExceptionAction -> UmlActivityNodeKind.RAISE_EXCEPTION
+            is org.eclipse.uml2.uml.BroadcastSignalAction -> UmlActivityNodeKind.BROADCAST_SIGNAL
             is org.eclipse.uml2.uml.AcceptEventAction ->
                 if (node.triggers.firstOrNull()?.event is org.eclipse.uml2.uml.TimeEvent) {
                     UmlActivityNodeKind.ACCEPT_TIME_EVENT
@@ -1488,6 +1519,29 @@ public class EmfToUmlConverter {
                         is org.eclipse.uml2.uml.TimeEvent -> event.`when`?.expr?.stringValue()
                         else -> null
                     }
+                else -> null
+            }
+        return text?.trim()?.takeIf { it.isNotEmpty() }?.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS)
+    }
+
+    private fun isSimpleEmfAction(node: org.eclipse.uml2.uml.ActivityNode): Boolean =
+        node is org.eclipse.uml2.uml.CreateObjectAction ||
+            node is org.eclipse.uml2.uml.DestroyObjectAction ||
+            node is org.eclipse.uml2.uml.ReadSelfAction ||
+            node is org.eclipse.uml2.uml.ValueSpecificationAction ||
+            node is org.eclipse.uml2.uml.RaiseExceptionAction ||
+            node is org.eclipse.uml2.uml.BroadcastSignalAction
+
+    /**
+     * Wave D3: the classifier name of a create object action, the string of a value specification action's literal, or
+     * the signal name of a broadcast signal action, capped at [UmlActivityNode.MAX_EVENT_TEXT_CHARS]; `null` when none.
+     */
+    private fun simplePayload(node: org.eclipse.uml2.uml.ActivityNode): String? {
+        val text =
+            when (node) {
+                is org.eclipse.uml2.uml.CreateObjectAction -> node.classifier?.takeIf { !it.eIsProxy() }?.name
+                is org.eclipse.uml2.uml.ValueSpecificationAction -> node.value?.takeIf { !it.eIsProxy() }?.stringValue()
+                is org.eclipse.uml2.uml.BroadcastSignalAction -> node.signal?.takeIf { !it.eIsProxy() }?.name
                 else -> null
             }
         return text?.trim()?.takeIf { it.isNotEmpty() }?.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS)
@@ -1547,12 +1601,18 @@ public class EmfToUmlConverter {
             when (node) {
                 is org.eclipse.uml2.uml.OpaqueAction -> node.inputValues
                 is org.eclipse.uml2.uml.CallBehaviorAction -> node.arguments
+                is org.eclipse.uml2.uml.DestroyObjectAction -> listOfNotNull(node.target)
+                is org.eclipse.uml2.uml.RaiseExceptionAction -> listOfNotNull(node.exception)
+                is org.eclipse.uml2.uml.BroadcastSignalAction -> node.arguments
                 else -> emptyList()
             }
         val outputs: List<org.eclipse.uml2.uml.Pin> =
             when (node) {
                 is org.eclipse.uml2.uml.OpaqueAction -> node.outputValues
                 is org.eclipse.uml2.uml.CallBehaviorAction -> node.results
+                is org.eclipse.uml2.uml.CreateObjectAction -> listOfNotNull(node.result)
+                is org.eclipse.uml2.uml.ReadSelfAction -> listOfNotNull(node.result)
+                is org.eclipse.uml2.uml.ValueSpecificationAction -> listOfNotNull(node.result)
                 else -> emptyList()
             }
         val all =

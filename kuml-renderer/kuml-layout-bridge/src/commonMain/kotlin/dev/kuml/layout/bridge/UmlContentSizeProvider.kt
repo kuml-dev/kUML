@@ -10,6 +10,7 @@ import dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry
 import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
 import dev.kuml.layout.bridge.uml.UmlDataStoreGeometry
 import dev.kuml.layout.bridge.uml.UmlEventActionGeometry
+import dev.kuml.layout.bridge.uml.UmlSimpleActionGeometry
 import dev.kuml.uml.ActivityFrames
 import dev.kuml.uml.AppliedStereotype
 import dev.kuml.uml.UmlActivity
@@ -60,6 +61,7 @@ import dev.kuml.uml.hasRowParts
 import dev.kuml.uml.headerText
 import dev.kuml.uml.inheritedLine
 import dev.kuml.uml.isExpansionRegion
+import dev.kuml.uml.isSimpleAction
 import dev.kuml.uml.multiplicityLabel
 import dev.kuml.uml.operationDetailLines
 import dev.kuml.uml.partLabel
@@ -254,6 +256,28 @@ public class UmlContentSizeProvider
                                             } else {
                                                 maxOf(base.height, UmlCallBehaviorGeometry.MIN_HEIGHT)
                                             },
+                                    )
+                            }
+                            // Wave D3: a simple action is an action plus a keyword band and its extra lines.
+                            UmlActivityNodeKind.CREATE_OBJECT,
+                            UmlActivityNodeKind.DESTROY_OBJECT,
+                            UmlActivityNodeKind.READ_SELF,
+                            UmlActivityNodeKind.VALUE_SPECIFICATION,
+                            UmlActivityNodeKind.RAISE_EXCEPTION,
+                            UmlActivityNodeKind.BROADCAST_SIGNAL,
+                            -> {
+                                val base = activityActionSize(e)
+                                val texts =
+                                    UmlSimpleActionGeometry.titleLines(node = e, activitiesById = activitiesById) +
+                                        listOfNotNull(UmlSimpleActionGeometry.flagLine(e), UmlSimpleActionGeometry.keyword(e.kind))
+                                val textW =
+                                    texts.maxOf { estimateLabelWidth(text = it, charPx = TITLE_CHAR_PX).toFloat() } + BOX_H_PADDING
+                                out[e.id] =
+                                    Size(
+                                        width = maxOf(base.width, textW),
+                                        height =
+                                            base.height +
+                                                UmlSimpleActionGeometry.extraHeight(node = e, activitiesById = activitiesById),
                                     )
                             }
                             // Wave 79: send signal and accept event shapes grow with their label lines.
@@ -734,7 +758,7 @@ public class UmlContentSizeProvider
                     if (line == null) 0f else lineW + BOX_H_PADDING,
                 )
             val pins =
-                if (node.kind == UmlActivityNodeKind.ACTION || node.kind == UmlActivityNodeKind.CALL_BEHAVIOR) {
+                if (node.kind == UmlActivityNodeKind.ACTION || node.kind == UmlActivityNodeKind.CALL_BEHAVIOR || node.kind.isSimpleAction) {
                     node.pins.take(UmlPin.MAX_PER_ACTION)
                 } else {
                     emptyList()

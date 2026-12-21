@@ -40,6 +40,9 @@ internal object KuiverActivityNodes {
 
         /** Wave D1: object node with the stereotype line `«datastore»`. */
         DATA_STORE,
+
+        /** Wave D3: rounded rectangle with a keyword line (create, destroy, readSelf, value, raise, broadcast). */
+        SIMPLE_ACTION,
     }
 
     /** Radius of the initial node disc. */
@@ -91,6 +94,13 @@ internal object KuiverActivityNodes {
             UmlActivityNodeKind.ACCEPT_EVENT -> Shape.ACCEPT_EVENT
             UmlActivityNodeKind.ACCEPT_TIME_EVENT -> Shape.ACCEPT_TIME_EVENT
             UmlActivityNodeKind.DATA_STORE -> Shape.DATA_STORE
+            UmlActivityNodeKind.CREATE_OBJECT,
+            UmlActivityNodeKind.DESTROY_OBJECT,
+            UmlActivityNodeKind.READ_SELF,
+            UmlActivityNodeKind.VALUE_SPECIFICATION,
+            UmlActivityNodeKind.RAISE_EXCEPTION,
+            UmlActivityNodeKind.BROADCAST_SIGNAL,
+            -> Shape.SIMPLE_ACTION
         }
 
     /** `true` if [element] is not drawn by one of the activity node composables, that is, would show the placeholder. */
@@ -159,6 +169,12 @@ internal object KuiverActivityNodes {
                 UmlActivityNodeKind.ACCEPT_EVENT -> named(prefix = "accept event action", name = name) + signal(node)
                 UmlActivityNodeKind.ACCEPT_TIME_EVENT -> named(prefix = "accept time event action", name = name) + time(node)
                 UmlActivityNodeKind.DATA_STORE -> named(prefix = "data store node", name = name)
+                UmlActivityNodeKind.CREATE_OBJECT -> named(prefix = "create object action", name = name)
+                UmlActivityNodeKind.DESTROY_OBJECT -> named(prefix = "destroy object action", name = name)
+                UmlActivityNodeKind.READ_SELF -> named(prefix = "read self action", name = name)
+                UmlActivityNodeKind.VALUE_SPECIFICATION -> named(prefix = "value specification action", name = name)
+                UmlActivityNodeKind.RAISE_EXCEPTION -> named(prefix = "raise exception action", name = name)
+                UmlActivityNodeKind.BROADCAST_SIGNAL -> named(prefix = "broadcast signal action", name = name)
             }
         return buildString {
             append(phrase)

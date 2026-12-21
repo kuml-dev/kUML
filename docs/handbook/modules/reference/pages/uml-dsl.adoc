@@ -1767,6 +1767,63 @@ Limits: `isUnmarshall`, the `result` pins of an accept event action and the `tar
 action are not modelled; the edge clipping treats the signal shapes as rectangles, so in a left-to-right flow an edge
 that enters an accept event action from the left ends at the mouth of the notch.
 
+=== Simple actions (UML conformance wave D3)
+
+UML 2.5.1 defines simple actions that create, destroy, read or raise something. Wave D3 adds six of them, each with
+the pins the DSL creates for you (a pin has the ID `<actionId>.<pinName>`, so an edge can bind to it).
+
+[cols="2,3,3"]
+|===
+| DSL call | Pins | Notes
+
+| `createObject(name = "", classifier)` | output `result` (typed with the classifier) | The classifier is a name, not a reference. An empty name shows the classifier
+| `destroyObject(name = "", targetType = null, destroyLinks = false, destroyOwnedObjects = false)` | input `target` | The flags are drawn as `{destroyLinks}` or `{destroyLinks, destroyOwnedObjects}`
+| `readSelf(name = "", type = null)` | output `result` |
+| `valueSpecification(name = "", value, type = null)` | output `result` | The value is text; an empty name shows the value
+| `raiseException(name = "", exceptionType = null)` | input `exception` | The action never ends normally
+| `broadcastSignal(name = "", signal) { argument(name, type, multiplicity) }` | one input pin per `argument` | The signal is a name; an empty name shows the signal. It is not the send signal action (no pentagon)
+|===
+
+The calls exist on the diagram builder and inside `activity { ... }`.
+
+[source,kuml]
+----
+activityDiagram(name = "Order handling") {
+    val create = createObject(classifier = "Order")
+    val announce =
+        broadcastSignal(signal = "OrderPlaced") {
+            argument(name = "order", type = "Order")
+        }
+    val discard = destroyObject(targetType = "Order", destroyLinks = true, destroyOwnedObjects = true)
+    edge(from = create, to = announce)
+    edge(from = announce, to = discard)
+}
+----
+
+Check `KUML-UML-E071` (error): a missing or blank classifier, value or signal, a payload or destroy flag on a node of
+another kind, a text longer than 200 characters, and a wrong pin set (create object, read self and value specification:
+one output pin and no input pin; destroy object and raise exception: one input pin and no output pin; broadcast signal:
+no output pin and at most 32 argument pins). `KUML-UML-W035` (warning): a raise exception action with an outgoing edge.
+The pins of these nodes are accepted by the pin check (`E030`). `E061` accepts a signal on a broadcast signal action.
+
+[cols="1,3"]
+|===
+| Output | Simple actions
+
+| SVG | A rounded rectangle like an action with the keyword in the top band (`+++«create»+++`, `+++«destroy»+++`, `+++«readSelf»+++`, `+++«value»+++`, `+++«raise»+++`, `+++«broadcast»+++`; `kuml-keyword`, 12 px italic), the title below, a payload line if the node has its own name, the destroy flags, and the pins (input left, output right). The shapes carry `data-kuml-action="create-object"` and so on. Geometry: `UmlSimpleActionGeometry`
+| LaTeX/TikZ | The same lines and pins; every text is escaped, so a payload such as `\input{...}` is printed, not executed
+| Kuiver | A rounded rectangle with the keyword, title, body lines and pins; descriptions such as `create object action Make`. No automated UI test
+| XMI (OMG, Eclipse) | `uml:CreateObjectAction` (with `classifier`), `uml:DestroyObjectAction` (`isDestroyLinks`, `isDestroyOwnedObjects`), `uml:ReadSelfAction`, `uml:ValueSpecificationAction` (`value` as `uml:LiteralString`), `uml:RaiseExceptionAction`, `uml:BroadcastSignalAction` (with `signal`); pins in the roles `result`, `target`, `exception` and `argument`. A classifier is the exported class of that name, otherwise a stub class
+| EMF import | The six metaclasses are read back with their payload and pins; an action without its payload (classifier, value, signal) stays a plain action
+| Script renderer | The six calls; the pin types are written through the call arguments
+| BPMN export | Broadcast signal: throwing signal event; the others: a task named after the node (pins and flags are not mapped)
+| Token flow | Behave as actions; a raise exception action passes the token on, exceptions are not simulated
+|===
+
+Limits: no variable, structural feature or link actions; the classifier of a create object action and the signal of a
+broadcast signal action are names; a raise exception action cannot be the body of an exception handler; effect, stream
+and exception flags of the pins of these actions are not written to XMI.
+
 === Data store nodes and exception handlers (UML conformance wave D1)
 
 UML 2.5.1 (clause 15) defines a data store node, an object node whose tokens stay in it after being read, and an

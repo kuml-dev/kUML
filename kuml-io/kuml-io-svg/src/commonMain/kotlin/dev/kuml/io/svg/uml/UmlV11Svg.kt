@@ -11,6 +11,7 @@ import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
 import dev.kuml.layout.bridge.uml.UmlDataStoreGeometry
 import dev.kuml.layout.bridge.uml.UmlDeploymentSpecGeometry
 import dev.kuml.layout.bridge.uml.UmlEventActionGeometry
+import dev.kuml.layout.bridge.uml.UmlSimpleActionGeometry
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
@@ -437,8 +438,73 @@ internal fun renderUmlActivityNode(
             UmlActivityNodeKind.SEND_SIGNAL, UmlActivityNodeKind.ACCEPT_EVENT ->
                 signalShape(element = element, displayName = element.displayName(activitiesById), w = w, h = h)
             UmlActivityNodeKind.ACCEPT_TIME_EVENT -> timeEventShape(element = element, w = w)
+            UmlActivityNodeKind.CREATE_OBJECT,
+            UmlActivityNodeKind.DESTROY_OBJECT,
+            UmlActivityNodeKind.READ_SELF,
+            UmlActivityNodeKind.VALUE_SPECIFICATION,
+            UmlActivityNodeKind.RAISE_EXCEPTION,
+            UmlActivityNodeKind.BROADCAST_SIGNAL,
+            -> simpleActionShape(element = element, activitiesById = activitiesById, w = w, h = h)
         }
     }
+}
+
+/**
+ * Wave D3: a simple action: a rounded rectangle like an action, the keyword (`«create»`, ...) in a band at the top, the
+ * title below, then the payload and the destroy flags as body lines, and the pins last. The geometry is shared with
+ * layout, Kuiver and LaTeX ([UmlSimpleActionGeometry]). The text is passed raw: [SvgBuilder.text] escapes it.
+ */
+private fun SvgBuilder.simpleActionShape(
+    element: UmlActivityNode,
+    activitiesById: Map<String, dev.kuml.uml.UmlActivity>,
+    w: Float,
+    h: Float,
+) {
+    val band = UmlSimpleActionGeometry.KEYWORD_BAND
+    tag(
+        name = "rect",
+        attrs =
+            mapOf(
+                "width" to fmt(w),
+                "height" to fmt(h),
+                "rx" to "12",
+                "ry" to "12",
+                "class" to "kuml-action",
+                "data-kuml-action" to UmlSimpleActionGeometry.dataAttribute(element.kind),
+            ),
+    )
+    tag(
+        name = "text",
+        attrs =
+            mapOf(
+                "class" to "kuml-keyword",
+                "x" to fmt(w / 2f),
+                "y" to fmt(UmlSimpleActionGeometry.KEYWORD_BASELINE),
+                "text-anchor" to "middle",
+            ),
+    ) { text(UmlSimpleActionGeometry.keyword(element.kind)) }
+    val titles = UmlSimpleActionGeometry.titleLines(node = element, activitiesById = activitiesById)
+    val body = titles.drop(1) + listOfNotNull(UmlSimpleActionGeometry.flagLine(element))
+    val rows = 1 + body.size
+    val line = UmlSimpleActionGeometry.EXTRA_LINE
+    val firstBaseline = band + (h - band) / 2f + 5f - (rows - 1) * line / 2f
+    tag(
+        name = "text",
+        attrs = mapOf("class" to "kuml-title", "x" to fmt(w / 2f), "y" to fmt(firstBaseline), "text-anchor" to "middle"),
+    ) { text(titles.first()) }
+    body.forEachIndexed { i, text ->
+        tag(
+            name = "text",
+            attrs =
+                mapOf(
+                    "class" to "kuml-body",
+                    "x" to fmt(w / 2f),
+                    "y" to fmt(firstBaseline + (i + 1) * line),
+                    "text-anchor" to "middle",
+                ),
+        ) { text(text) }
+    }
+    renderUmlActionPins(pins = element.pins.take(UmlPin.MAX_PER_ACTION), w = w, h = h)
 }
 
 /**

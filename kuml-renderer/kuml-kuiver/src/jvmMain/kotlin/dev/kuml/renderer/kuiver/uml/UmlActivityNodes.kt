@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
 import dev.kuml.layout.bridge.uml.UmlEventActionGeometry
+import dev.kuml.layout.bridge.uml.UmlSimpleActionGeometry
 import dev.kuml.renderer.kuiver.KuiverActivityNodes
 import dev.kuml.renderer.kuiver.KuiverActivityNodes.Shape
 import dev.kuml.renderer.theme.KumlTheme
@@ -55,6 +56,18 @@ internal fun UmlActivityNodeContent(
     when (shape) {
         Shape.ACTION ->
             ActionNode(element = element, title = element.name, partitionLine = partitionLine, theme = theme, modifier = base)
+        Shape.SIMPLE_ACTION ->
+            ActionNode(
+                element = element,
+                title = displayName,
+                partitionLine = partitionLine,
+                theme = theme,
+                modifier = base,
+                keyword = UmlSimpleActionGeometry.keyword(element.kind),
+                bodyLines =
+                    UmlSimpleActionGeometry.titleLines(node = element, activitiesById = emptyMap()).drop(1) +
+                        listOfNotNull(UmlSimpleActionGeometry.flagLine(element)),
+            )
         Shape.CALL_BEHAVIOR ->
             ActionNode(
                 element = element,
@@ -198,6 +211,7 @@ private fun DrawScope.drawSymbol(
             }
         }
         Shape.ACTION,
+        Shape.SIMPLE_ACTION,
         Shape.CALL_BEHAVIOR,
         Shape.OBJECT,
         Shape.DATA_STORE,
@@ -216,6 +230,8 @@ private fun ActionNode(
     theme: KumlTheme,
     modifier: Modifier,
     rake: Boolean = false,
+    keyword: String? = null,
+    bodyLines: List<String> = emptyList(),
 ) {
     val corner = RoundedCornerShape(KuiverActivityNodes.ACTION_CORNER.dp)
     BoxWithConstraints(modifier = modifier) {
@@ -228,7 +244,22 @@ private fun ActionNode(
                     .border(width = theme.borders.thin, color = theme.colors.border, shape = corner)
                     .padding(horizontal = 6.dp, vertical = 4.dp),
         ) {
-            TitleBlock(title = title, partitionLine = partitionLine, theme = theme)
+            if (keyword == null) {
+                TitleBlock(title = title, partitionLine = partitionLine, theme = theme)
+            } else {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = keyword,
+                        style = theme.typography.stereotype.copy(fontSize = 12.sp),
+                        color = theme.colors.foreground,
+                        maxLines = 1,
+                    )
+                    TitleBlock(title = title, partitionLine = partitionLine, theme = theme)
+                    for (line in bodyLines) {
+                        Text(text = line, style = theme.typography.body, color = theme.colors.foreground, maxLines = 1)
+                    }
+                }
+            }
         }
         val w = maxWidth.value
         val h = maxHeight.value

@@ -32,6 +32,7 @@ import dev.kuml.uml.UmlTemplateInheritance
 import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.Visibility
 import dev.kuml.uml.isExpansionRegion
+import dev.kuml.uml.isSimpleAction
 import dev.kuml.uml.isUntyped
 import dev.kuml.uml.isValidMultiplicitySymbol
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -1356,6 +1357,12 @@ public class UmlToEmfConverter {
                 dev.kuml.uml.UmlActivityNodeKind.ACCEPT_EVENT,
                 dev.kuml.uml.UmlActivityNodeKind.ACCEPT_TIME_EVENT,
                 -> UMLPackage.Literals.ACCEPT_EVENT_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.CREATE_OBJECT -> UMLPackage.Literals.CREATE_OBJECT_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.DESTROY_OBJECT -> UMLPackage.Literals.DESTROY_OBJECT_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.READ_SELF -> UMLPackage.Literals.READ_SELF_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.VALUE_SPECIFICATION -> UMLPackage.Literals.VALUE_SPECIFICATION_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.RAISE_EXCEPTION -> UMLPackage.Literals.RAISE_EXCEPTION_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.BROADCAST_SIGNAL -> UMLPackage.Literals.BROADCAST_SIGNAL_ACTION
                 dev.kuml.uml.UmlActivityNodeKind.INITIAL -> UMLPackage.Literals.INITIAL_NODE
                 dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_FINAL -> UMLPackage.Literals.ACTIVITY_FINAL_NODE
                 dev.kuml.uml.UmlActivityNodeKind.FLOW_FINAL -> UMLPackage.Literals.FLOW_FINAL_NODE
@@ -1381,6 +1388,9 @@ public class UmlToEmfConverter {
         if (emfNode is org.eclipse.uml2.uml.SendSignalAction || emfNode is org.eclipse.uml2.uml.AcceptEventAction) {
             convertEventAction(node = node, emfAction = emfNode as org.eclipse.uml2.uml.Action, emfModel = emfModel)
         }
+        if (node.kind.isSimpleAction) {
+            convertSimpleAction(node = node, emfAction = emfNode as org.eclipse.uml2.uml.Action, emfModel = emfModel)
+        }
         if (emfNode is org.eclipse.uml2.uml.ExpansionRegion) {
             convertExpansionNodes(
                 node = node,
@@ -1394,7 +1404,10 @@ public class UmlToEmfConverter {
             warn("Expansion data of activity node '${node.id.take(MAX_WARN_ID)}' was left out: it is no expansion region")
         }
         if (node.pins.isNotEmpty()) {
-            if (emfNode is org.eclipse.uml2.uml.OpaqueAction || emfNode is org.eclipse.uml2.uml.CallBehaviorAction) {
+            if (emfNode is org.eclipse.uml2.uml.OpaqueAction ||
+                emfNode is org.eclipse.uml2.uml.CallBehaviorAction ||
+                node.kind.isSimpleAction
+            ) {
                 convertPins(
                     node = node,
                     emfAction = emfNode as org.eclipse.uml2.uml.Action,
@@ -1405,6 +1418,91 @@ public class UmlToEmfConverter {
             } else {
                 warn("Pins of activity node '${node.id.take(MAX_WARN_ID)}' were left out: only an action has pins")
             }
+        }
+    }
+
+    /** Wave D3: creates the pin [name] in the UML role of the simple [emfAction]; `null` if the action has no such role. */
+    private fun simplePin(
+        emfAction: org.eclipse.uml2.uml.Action,
+        name: String,
+        type: org.eclipse.uml2.uml.Type?,
+        isInput: Boolean,
+    ): org.eclipse.uml2.uml.Pin? =
+        when {
+            emfAction is org.eclipse.uml2.uml.CreateObjectAction && !isInput -> emfAction.createResult(name, type)
+            emfAction is org.eclipse.uml2.uml.ReadSelfAction && !isInput -> emfAction.createResult(name, type)
+            emfAction is org.eclipse.uml2.uml.ValueSpecificationAction && !isInput -> emfAction.createResult(name, type)
+            emfAction is org.eclipse.uml2.uml.DestroyObjectAction && isInput ->
+                emfAction.createTarget(name, type, UMLPackage.Literals.INPUT_PIN)
+            emfAction is org.eclipse.uml2.uml.RaiseExceptionAction && isInput ->
+                emfAction.createException(name, type, UMLPackage.Literals.INPUT_PIN)
+            emfAction is org.eclipse.uml2.uml.BroadcastSignalAction && isInput ->
+                emfAction.createArgument(name, type, UMLPackage.Literals.INPUT_PIN)
+            else -> null
+        }
+
+    /**
+     * Wave D3: the metaclass-specific parts of the six simple actions: the classifier of a create object action (the
+     * same-named class of the model, else a stub class), the destroy flags, the literal of a value specification action
+     * and the signal of a broadcast signal action. A missing payload is left out with a warning (validation: `KUML-UML-E071`).
+     */
+    private fun convertSimpleAction(
+        node: dev.kuml.uml.UmlActivityNode,
+        emfAction: org.eclipse.uml2.uml.Action,
+        emfModel: EmfModel,
+    ) {
+        val max = dev.kuml.uml.UmlActivityNode.MAX_EVENT_TEXT_CHARS
+        val id = node.id.take(MAX_WARN_ID)
+        when (emfAction) {
+            is org.eclipse.uml2.uml.CreateObjectAction -> {
+                val name =
+                    node.classifierName
+                        ?.trim()
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.take(max)
+                if (name == null) {
+                    warn("Create object action '$id' names no classifier; classifier left out")
+                } else {
+                    val existing =
+                        emfModel.packagedElements.filterIsInstance<org.eclipse.uml2.uml.Classifier>().firstOrNull {
+                            it.name ==
+                                name
+                        }
+                    emfAction.classifier =
+                        existing ?: (emfModel.createPackagedElement(name, UMLPackage.Literals.CLASS) as org.eclipse.uml2.uml.Classifier)
+                }
+            }
+            is org.eclipse.uml2.uml.DestroyObjectAction -> {
+                emfAction.setIsDestroyLinks(node.isDestroyLinks)
+                emfAction.setIsDestroyOwnedObjects(node.isDestroyOwnedObjects)
+            }
+            is org.eclipse.uml2.uml.ValueSpecificationAction -> {
+                val text = node.valueText?.takeIf { it.isNotBlank() }?.take(max)
+                if (text == null) {
+                    warn("Value specification action '$id' has no value; value left out")
+                } else {
+                    val literal =
+                        emfAction.createValue(null, null, UMLPackage.Literals.LITERAL_STRING) as org.eclipse.uml2.uml.LiteralString
+                    literal.value = text
+                }
+            }
+            is org.eclipse.uml2.uml.BroadcastSignalAction -> {
+                val text =
+                    node.signalName
+                        ?.trim()
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.take(max)
+                if (text == null) {
+                    warn("Broadcast signal action '$id' names no signal; signal left out")
+                } else {
+                    val name = text.substringBefore('(').trim().ifEmpty { text }
+                    emfAction.signal =
+                        signalsByName.getOrPut(name) {
+                            emfModel.createPackagedElement(name, UMLPackage.Literals.SIGNAL) as org.eclipse.uml2.uml.Signal
+                        }
+                }
+            }
+            else -> Unit
         }
     }
 
@@ -1547,6 +1645,9 @@ public class UmlToEmfConverter {
                     } else {
                         emfAction.createOutputValue(pin.name, type)
                     }
+                } else if (node.kind.isSimpleAction) {
+                    // Wave D3: the pin goes into the role of its action (result, target, exception, argument).
+                    simplePin(emfAction = emfAction, name = pin.name, type = type, isInput = isInput) ?: continue
                 } else {
                     continue
                 }

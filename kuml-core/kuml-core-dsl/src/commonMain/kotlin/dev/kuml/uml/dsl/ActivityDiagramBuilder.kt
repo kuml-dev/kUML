@@ -173,6 +173,96 @@ public class ActivityDiagramBuilder(
         time: String,
     ): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.ACCEPT_TIME_EVENT, timeExpression = time)
 
+    /**
+     * Adds a create object action (UML 2.5.1 16.8.2, wave D3) that creates an instance of [classifier]; the output pin
+     * `result` (typed [classifier]) is created. An empty [name] shows the classifier name.
+     */
+    public fun createObject(
+        name: String = "",
+        classifier: String,
+    ): UmlActivityNode =
+        addNode(
+            name = name,
+            kind = UmlActivityNodeKind.CREATE_OBJECT,
+            pinScope = ActionPinScope().apply { outputPin(name = "result", type = classifier) },
+            classifierName = classifier,
+        )
+
+    /**
+     * Adds a destroy object action (UML 2.5.1 16.8.3, wave D3); the input pin `target` (typed [targetType]) is created.
+     * [destroyLinks] and [destroyOwnedObjects] set the UML flags and are drawn as `{destroyLinks}`.
+     */
+    public fun destroyObject(
+        name: String = "",
+        targetType: String? = null,
+        destroyLinks: Boolean = false,
+        destroyOwnedObjects: Boolean = false,
+    ): UmlActivityNode =
+        addNode(
+            name = name,
+            kind = UmlActivityNodeKind.DESTROY_OBJECT,
+            pinScope = ActionPinScope().apply { inputPin(name = "target", type = targetType) },
+            isDestroyLinks = destroyLinks,
+            isDestroyOwnedObjects = destroyOwnedObjects,
+        )
+
+    /** Adds a read self action (UML 2.5.1 16.8.4, wave D3); the output pin `result` (typed [type]) is created. */
+    public fun readSelf(
+        name: String = "",
+        type: String? = null,
+    ): UmlActivityNode =
+        addNode(
+            name = name,
+            kind = UmlActivityNodeKind.READ_SELF,
+            pinScope = ActionPinScope().apply { outputPin(name = "result", type = type) },
+        )
+
+    /**
+     * Adds a value specification action (UML 2.5.1 16.8.5, wave D3) that outputs [value] (text) on the output pin
+     * `result` (typed [type]). An empty [name] shows the value.
+     */
+    public fun valueSpecification(
+        name: String = "",
+        value: String,
+        type: String? = null,
+    ): UmlActivityNode =
+        addNode(
+            name = name,
+            kind = UmlActivityNodeKind.VALUE_SPECIFICATION,
+            pinScope = ActionPinScope().apply { outputPin(name = "result", type = type) },
+            valueText = value,
+        )
+
+    /**
+     * Adds a raise exception action (UML 2.5.1 16.11.3, wave D3); the input pin `exception` (typed [exceptionType]) is
+     * created. The action never ends normally, so an outgoing edge draws warning `KUML-UML-W035`.
+     */
+    public fun raiseException(
+        name: String = "",
+        exceptionType: String? = null,
+    ): UmlActivityNode =
+        addNode(
+            name = name,
+            kind = UmlActivityNodeKind.RAISE_EXCEPTION,
+            pinScope = ActionPinScope().apply { inputPin(name = "exception", type = exceptionType) },
+        )
+
+    /**
+     * Adds a broadcast signal action (UML 2.5.1 16.10.2, wave D3) that broadcasts the signal named [signal]. Declare the
+     * argument input pins with `argument(...)` in [block]. An empty [name] shows the signal name.
+     */
+    public fun broadcastSignal(
+        name: String = "",
+        signal: String,
+        block: BroadcastArgumentScope.() -> Unit = {},
+    ): UmlActivityNode =
+        addNode(
+            name = name,
+            kind = UmlActivityNodeKind.BROADCAST_SIGNAL,
+            pinScope = BroadcastArgumentScope().apply(block).pinScope,
+            signalName = signal,
+        )
+
     public fun decision(name: String = "decision"): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.DECISION)
 
     public fun merge(name: String = "merge"): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.MERGE)
@@ -374,6 +464,10 @@ public class ActivityDiagramBuilder(
         parentNodeId: String? = null,
         expansionMode: UmlExpansionKind? = null,
         expansionNodes: List<UmlExpansionNode> = emptyList(),
+        classifierName: String? = null,
+        valueText: String? = null,
+        isDestroyLinks: Boolean = false,
+        isDestroyOwnedObjects: Boolean = false,
     ): UmlActivityNode {
         val idName =
             when {
@@ -381,6 +475,12 @@ public class ActivityDiagramBuilder(
                 kind == UmlActivityNodeKind.SEND_SIGNAL && name.isBlank() -> "send"
                 kind == UmlActivityNodeKind.ACCEPT_EVENT && name.isBlank() -> "accept"
                 kind == UmlActivityNodeKind.ACCEPT_TIME_EVENT && name.isBlank() -> "wait"
+                kind == UmlActivityNodeKind.CREATE_OBJECT && name.isBlank() -> "create"
+                kind == UmlActivityNodeKind.DESTROY_OBJECT && name.isBlank() -> "destroy"
+                kind == UmlActivityNodeKind.READ_SELF && name.isBlank() -> "readSelf"
+                kind == UmlActivityNodeKind.VALUE_SPECIFICATION && name.isBlank() -> "value"
+                kind == UmlActivityNodeKind.RAISE_EXCEPTION && name.isBlank() -> "raise"
+                kind == UmlActivityNodeKind.BROADCAST_SIGNAL && name.isBlank() -> "broadcast"
                 expansionMode != null && name.isBlank() -> "expansion"
                 else -> name
             }
@@ -406,6 +506,10 @@ public class ActivityDiagramBuilder(
                 parentNodeId = parentNodeId,
                 expansionMode = expansionMode,
                 expansionNodes = expansionNodes.map { it.copy(id = "$id.${it.name}") },
+                classifierName = classifierName,
+                valueText = valueText,
+                isDestroyLinks = isDestroyLinks,
+                isDestroyOwnedObjects = isDestroyOwnedObjects,
             )
         addNamedElement(n)
         return n
@@ -554,6 +658,21 @@ public class ActionPinScope internal constructor() {
                 isException = isException,
                 isStream = isStream,
             )
+    }
+}
+
+/** Collects the argument input pins of a broadcast signal action (wave D3); see [ActivityDiagramBuilder.broadcastSignal]. */
+@KumlDsl
+public class BroadcastArgumentScope internal constructor() {
+    internal val pinScope = ActionPinScope()
+
+    /** Adds an argument input pin (drawn on the left). */
+    public fun argument(
+        name: String,
+        type: String? = null,
+        multiplicity: String? = null,
+    ) {
+        pinScope.inputPin(name = name, type = type, multiplicity = multiplicity)
     }
 }
 
@@ -784,6 +903,97 @@ public class ActivityScope internal constructor(
         time: String,
     ): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.ACCEPT_TIME_EVENT, timeExpression = time)
 
+    /**
+     * Adds a create object action (UML 2.5.1 16.8.2, wave D3) that creates an instance of [classifier]; the output pin
+     * `result` (typed [classifier]) is created. An empty [name] shows the classifier name.
+     * The node belongs to this frame.
+     */
+    public fun createObject(
+        name: String = "",
+        classifier: String,
+    ): UmlActivityNode =
+        node(
+            name = name,
+            kind = UmlActivityNodeKind.CREATE_OBJECT,
+            pinScope = ActionPinScope().apply { outputPin(name = "result", type = classifier) },
+            classifierName = classifier,
+        )
+
+    /**
+     * Adds a destroy object action (UML 2.5.1 16.8.3, wave D3); the input pin `target` (typed [targetType]) is created.
+     * [destroyLinks] and [destroyOwnedObjects] set the UML flags and are drawn as `{destroyLinks}`.
+     */
+    public fun destroyObject(
+        name: String = "",
+        targetType: String? = null,
+        destroyLinks: Boolean = false,
+        destroyOwnedObjects: Boolean = false,
+    ): UmlActivityNode =
+        node(
+            name = name,
+            kind = UmlActivityNodeKind.DESTROY_OBJECT,
+            pinScope = ActionPinScope().apply { inputPin(name = "target", type = targetType) },
+            isDestroyLinks = destroyLinks,
+            isDestroyOwnedObjects = destroyOwnedObjects,
+        )
+
+    /** Adds a read self action (UML 2.5.1 16.8.4, wave D3); the output pin `result` (typed [type]) is created. */
+    public fun readSelf(
+        name: String = "",
+        type: String? = null,
+    ): UmlActivityNode =
+        node(
+            name = name,
+            kind = UmlActivityNodeKind.READ_SELF,
+            pinScope = ActionPinScope().apply { outputPin(name = "result", type = type) },
+        )
+
+    /**
+     * Adds a value specification action (UML 2.5.1 16.8.5, wave D3) that outputs [value] (text) on the output pin
+     * `result` (typed [type]). An empty [name] shows the value.
+     */
+    public fun valueSpecification(
+        name: String = "",
+        value: String,
+        type: String? = null,
+    ): UmlActivityNode =
+        node(
+            name = name,
+            kind = UmlActivityNodeKind.VALUE_SPECIFICATION,
+            pinScope = ActionPinScope().apply { outputPin(name = "result", type = type) },
+            valueText = value,
+        )
+
+    /**
+     * Adds a raise exception action (UML 2.5.1 16.11.3, wave D3); the input pin `exception` (typed [exceptionType]) is
+     * created. The action never ends normally, so an outgoing edge draws warning `KUML-UML-W035`.
+     */
+    public fun raiseException(
+        name: String = "",
+        exceptionType: String? = null,
+    ): UmlActivityNode =
+        node(
+            name = name,
+            kind = UmlActivityNodeKind.RAISE_EXCEPTION,
+            pinScope = ActionPinScope().apply { inputPin(name = "exception", type = exceptionType) },
+        )
+
+    /**
+     * Adds a broadcast signal action (UML 2.5.1 16.10.2, wave D3) that broadcasts the signal named [signal]. Declare the
+     * argument input pins with `argument(...)` in [block]. An empty [name] shows the signal name.
+     */
+    public fun broadcastSignal(
+        name: String = "",
+        signal: String,
+        block: BroadcastArgumentScope.() -> Unit = {},
+    ): UmlActivityNode =
+        node(
+            name = name,
+            kind = UmlActivityNodeKind.BROADCAST_SIGNAL,
+            pinScope = BroadcastArgumentScope().apply(block).pinScope,
+            signalName = signal,
+        )
+
     public fun decision(name: String = "decision"): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.DECISION)
 
     public fun merge(name: String = "merge"): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.MERGE)
@@ -835,6 +1045,10 @@ public class ActivityScope internal constructor(
         isStructured: Boolean = false,
         expansionMode: UmlExpansionKind? = null,
         expansionNodes: List<UmlExpansionNode> = emptyList(),
+        classifierName: String? = null,
+        valueText: String? = null,
+        isDestroyLinks: Boolean = false,
+        isDestroyOwnedObjects: Boolean = false,
     ): UmlActivityNode =
         owner.addNode(
             name = name,
@@ -850,6 +1064,10 @@ public class ActivityScope internal constructor(
             parentNodeId = currentParents.lastOrNull(),
             expansionMode = expansionMode,
             expansionNodes = expansionNodes,
+            classifierName = classifierName,
+            valueText = valueText,
+            isDestroyLinks = isDestroyLinks,
+            isDestroyOwnedObjects = isDestroyOwnedObjects,
         )
 
     /**

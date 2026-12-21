@@ -247,11 +247,92 @@ internal object UmlActivityScriptRenderer {
                 eventCall(function = "acceptTimeEvent", node = node, argument = "time", value = node.timeExpression)
             // Wave D1: a data store node. Exception handlers are not written (the BPMN side never produces them).
             UmlActivityNodeKind.DATA_STORE -> """dataStore(name = "${escapeString(node.name)}")"""
+            // Wave D3: the six simple actions; the DSL builders create the pins again, so only their types are written.
+            UmlActivityNodeKind.CREATE_OBJECT ->
+                simpleCall(function = "createObject", node = node, "classifier" to node.classifierName.orEmpty())
+            UmlActivityNodeKind.DESTROY_OBJECT ->
+                simpleCall(
+                    function = "destroyObject",
+                    node = node,
+                    "targetType" to pinType(node = node, direction = UmlPinDirection.IN),
+                    "destroyLinks" to node.isDestroyLinks.takeIf { it },
+                    "destroyOwnedObjects" to node.isDestroyOwnedObjects.takeIf { it },
+                )
+            UmlActivityNodeKind.READ_SELF ->
+                simpleCall(
+                    function = "readSelf",
+                    node = node,
+                    "type" to pinType(node = node, direction = UmlPinDirection.OUT),
+                )
+            UmlActivityNodeKind.VALUE_SPECIFICATION ->
+                simpleCall(
+                    function = "valueSpecification",
+                    node = node,
+                    "value" to node.valueText.orEmpty(),
+                    "type" to pinType(node = node, direction = UmlPinDirection.OUT),
+                )
+            UmlActivityNodeKind.RAISE_EXCEPTION ->
+                simpleCall(
+                    function = "raiseException",
+                    node = node,
+                    "exceptionType" to pinType(node = node, direction = UmlPinDirection.IN),
+                )
+            UmlActivityNodeKind.BROADCAST_SIGNAL -> {
+                val header = simpleCall(function = "broadcastSignal", node = node, "signal" to node.signalName.orEmpty())
+                val arguments = node.pins.filter { it.direction == UmlPinDirection.IN }
+                if (arguments.isEmpty()) {
+                    header
+                } else {
+                    val inner = "$indent    "
+                    val lines =
+                        arguments.joinToString("\n") { pin ->
+                            val parts =
+                                listOfNotNull(
+                                    "name = \"${escapeString(pin.name)}\"",
+                                    pin.type?.takeIf { it.isNotBlank() }?.let { "type = \"${escapeString(it)}\"" },
+                                    pin.multiplicity?.takeIf { it.isNotBlank() }?.let { "multiplicity = \"${escapeString(it)}\"" },
+                                )
+                            "${inner}argument(${parts.joinToString(", ")})"
+                        }
+                    "$header {\n$lines\n$indent}"
+                }
+            }
             // Without frames (UML-0076) a parameter node becomes an object node.
             UmlActivityNodeKind.OBJECT,
             UmlActivityNodeKind.ACTIVITY_PARAMETER,
             -> """objectNode(name = "${escapeString(node.name)}")"""
         }
+
+    /** The type of the first pin of [direction] of [node], or `null`. */
+    private fun pinType(
+        node: UmlActivityNode,
+        direction: UmlPinDirection,
+    ): String? =
+        node.pins
+            .firstOrNull { it.direction == direction }
+            ?.type
+            ?.takeIf { it.isNotBlank() }
+
+    /**
+     * Wave D3: `function(name = "…", key = value, …)`; a blank name and a `null` or `false` value are left out, a `true`
+     * value is written as `true`, text as a string literal.
+     */
+    private fun simpleCall(
+        function: String,
+        node: UmlActivityNode,
+        vararg arguments: Pair<String, Any?>,
+    ): String {
+        val parts = mutableListOf<String>()
+        if (node.name.isNotBlank()) parts += "name = \"${escapeString(node.name)}\""
+        for ((key, value) in arguments) {
+            when (value) {
+                null -> Unit
+                is Boolean -> if (value) parts += "$key = true"
+                else -> parts += "$key = \"${escapeString(value.toString())}\""
+            }
+        }
+        return "$function(${parts.joinToString(", ")})"
+    }
 
     /** `function(name = "…", argument = "…")`, without the name when it is blank (wave 79). */
     private fun eventCall(

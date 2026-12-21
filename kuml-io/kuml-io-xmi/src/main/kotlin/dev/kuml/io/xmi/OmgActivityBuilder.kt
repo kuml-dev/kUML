@@ -19,6 +19,7 @@ import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.isEventAction
 import dev.kuml.uml.isExpansionRegion
+import dev.kuml.uml.isSimpleAction
 import dev.kuml.uml.isValidMultiplicitySymbol
 
 /**
@@ -286,6 +287,7 @@ internal class OmgActivityBuilder(
             }
         }
         if (node.kind.isEventAction) eventAction(node = node, action = xml)
+        if (node.kind.isSimpleAction) simpleAction(node = node, action = xml)
         if (xmiType == EXPANSION_REGION) {
             expansionNodes(node = node, region = xml, activity = activity)
         } else if (node.expansionMode != null || node.expansionNodes.isNotEmpty()) {
@@ -294,7 +296,7 @@ internal class OmgActivityBuilder(
             }
         }
         if (node.pins.isNotEmpty()) {
-            if (xmiType == OPAQUE_ACTION || xmiType == CALL_BEHAVIOR_ACTION) {
+            if (xmiType == OPAQUE_ACTION || xmiType == CALL_BEHAVIOR_ACTION || node.kind.isSimpleAction) {
                 pins(node = node, action = xml)
             } else {
                 limited(key = "pins") {
@@ -348,6 +350,70 @@ internal class OmgActivityBuilder(
         }
     }
 
+    /**
+     * Wave D3: the metaclass-specific parts of the six simple actions: the classifier of a create object action (named
+     * only, so the same-named exported class or a stub class), the destroy flags, the literal of a value specification
+     * action and the signal of a broadcast signal action. The pins follow in [pins] under their UML role names.
+     */
+    private fun simpleAction(
+        node: UmlActivityNode,
+        action: XNode,
+    ) {
+        val label = "activity node '${warnings.safe(node.name.ifEmpty { node.id })}'"
+        val max = UmlActivityNode.MAX_EVENT_TEXT_CHARS
+        when (node.kind) {
+            UmlActivityNodeKind.CREATE_OBJECT -> {
+                val name = node.classifierName?.trim()?.takeIf { it.isNotEmpty() }
+                if (name == null) {
+                    limited(
+                        key = "classifier",
+                    ) { warnings.warn("Create object action '${warnings.safe(node.id)}' names no classifier; classifier left out") }
+                } else {
+                    action.ref(tag = "classifier", target = exceptionTypeNode(node.id, 0, cut(text = name, max = max)))
+                }
+            }
+            UmlActivityNodeKind.DESTROY_OBJECT -> {
+                if (node.isDestroyLinks) setAttribute(action, "isDestroyLinks", "true", label)
+                if (node.isDestroyOwnedObjects) setAttribute(action, "isDestroyOwnedObjects", "true", label)
+            }
+            UmlActivityNodeKind.VALUE_SPECIFICATION -> {
+                val text = node.valueText?.takeIf { it.isNotBlank() }
+                if (text == null) {
+                    limited(
+                        key = "value",
+                    ) { warnings.warn("Value specification action '${warnings.safe(node.id)}' has no value; value left out") }
+                } else {
+                    val literal = XNode(tag = "value", xmiType = "uml:LiteralString", rawId = "${node.id}::value")
+                    setAttribute(literal, "value", cut(text = text, max = max), label)
+                    action.add(literal)
+                }
+            }
+            UmlActivityNodeKind.BROADCAST_SIGNAL -> {
+                val signal = node.signalName?.trim()?.takeIf { it.isNotEmpty() }
+                if (signal == null) {
+                    limited(
+                        key = "signal",
+                    ) { warnings.warn("Broadcast signal action '${warnings.safe(node.id)}' names no signal; signal left out") }
+                } else {
+                    action.ref(tag = "signal", target = signalNode(cut(text = signal, max = max), label))
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    /** The UML role name of a pin of a simple action: `result`, `target`, `exception` or `argument`. */
+    private fun simplePinTag(
+        kind: UmlActivityNodeKind,
+        isInput: Boolean,
+    ): String =
+        when (kind) {
+            UmlActivityNodeKind.DESTROY_OBJECT -> "target"
+            UmlActivityNodeKind.RAISE_EXCEPTION -> "exception"
+            UmlActivityNodeKind.BROADCAST_SIGNAL -> "argument"
+            else -> if (isInput) "argument" else "result"
+        }
+
     /** Names, registers, stereotypes and placement shared by all nodes. */
     private fun finishNode(
         node: UmlActivityNode,
@@ -385,6 +451,12 @@ internal class OmgActivityBuilder(
             UmlActivityNodeKind.OBJECT -> "uml:CentralBufferNode"
             // Wave D1: a data store is an object node of its own metaclass.
             UmlActivityNodeKind.DATA_STORE -> "uml:DataStoreNode"
+            UmlActivityNodeKind.CREATE_OBJECT -> "uml:CreateObjectAction"
+            UmlActivityNodeKind.DESTROY_OBJECT -> "uml:DestroyObjectAction"
+            UmlActivityNodeKind.READ_SELF -> "uml:ReadSelfAction"
+            UmlActivityNodeKind.VALUE_SPECIFICATION -> "uml:ValueSpecificationAction"
+            UmlActivityNodeKind.RAISE_EXCEPTION -> "uml:RaiseExceptionAction"
+            UmlActivityNodeKind.BROADCAST_SIGNAL -> "uml:BroadcastSignalAction"
             UmlActivityNodeKind.ACTIVITY_PARAMETER -> null
         }
 
@@ -437,7 +509,12 @@ internal class OmgActivityBuilder(
             }
             val isInput = pin.direction == UmlPinDirection.IN
             // A call behavior action holds its pins in argument/result, an opaque action in inputValue/outputValue.
-            val tag = if (call) (if (isInput) "argument" else "result") else (if (isInput) "inputValue" else "outputValue")
+            val tag =
+                when {
+                    node.kind.isSimpleAction -> simplePinTag(kind = node.kind, isInput = isInput)
+                    call -> if (isInput) "argument" else "result"
+                    else -> if (isInput) "inputValue" else "outputValue"
+                }
             val xml = XNode(tag = tag, xmiType = if (isInput) "uml:InputPin" else "uml:OutputPin", rawId = pin.id)
             val label = "pin '${warnings.safe(pin.name.ifEmpty { pin.id })}'"
             registerNode(pin.id, xml, true)
