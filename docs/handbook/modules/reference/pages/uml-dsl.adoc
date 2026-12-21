@@ -1849,15 +1849,20 @@ multiplicity as text, like a pin; a multiplicity of `1` is the default and is no
 [source,kuml]
 ----
 activityDiagram(name = "Shopping cart") {
+    lateinit var start: dev.kuml.uml.UmlActivityNode
+    lateinit var add: dev.kuml.uml.UmlActivityNode
+    lateinit var show: dev.kuml.uml.UmlActivityNode
+
     activity(name = "Checkout") {
         val items = variable(name = "items", type = "Item", multiplicity = "0..*", ordered = true, unique = false)
         val total = variable(name = "total", type = "Integer")
-        val start = initial()
-        val add = addVariableValue(variable = items, insertAt = true)
-        val show = readVariable(variable = total)
-        edge(from = start, to = add)
-        edge(from = add, to = show)
+        start = initial()
+        add = addVariableValue(variable = items, insertAt = true)
+        show = readVariable(variable = total)
     }
+
+    edge(from = start, to = add)
+    edge(from = add, to = show)
 }
 ----
 
