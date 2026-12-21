@@ -284,7 +284,7 @@ class ActivityNodesXmiRoundtripTest :
                         "<ownedNode xsi:type=\"uml:DataStoreNode\" xmi:id=\"d\" name=\"D\"/>",
                 )
             val nodes = back.elements.filterIsInstance<UmlActivityNode>()
-            nodes.map { it.id to it.kind } shouldBe listOf("n" to UmlActivityNodeKind.ACTION, "d" to UmlActivityNodeKind.OBJECT)
+            nodes.map { it.id to it.kind } shouldBe listOf("n" to UmlActivityNodeKind.ACTION, "d" to UmlActivityNodeKind.DATA_STORE)
             nodes
                 .first()
                 .pins

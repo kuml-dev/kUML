@@ -64,6 +64,7 @@ import dev.kuml.uml.effectiveParameterRole
  * - [UmlActivityNodeKind.FORK] → [BpmnGateway] (PARALLEL, DIVERGING)
  * - [UmlActivityNodeKind.JOIN] → [BpmnGateway] (PARALLEL, CONVERGING)
  * - [UmlActivityNodeKind.OBJECT] → [BpmnTask] (best-effort; a data object cannot be the end of a sequence flow)
+ * - [UmlActivityNodeKind.DATA_STORE] → [BpmnTask] like OBJECT, with a note; exception handlers are not exported (noted)
  * - [UmlActivityNodeKind.ACTIVITY_PARAMETER] → like OBJECT when the diagram has no [UmlActivity];
  *   otherwise (UML-0088) a `dataInput` / `dataOutput` in the `ioSpecification` of the process per parameter (an
  *   `INOUT` parameter gives both) plus a [DataAssociation] to each neighbouring action (input: data input → task,
@@ -526,7 +527,8 @@ internal object UmlActivityToBpmnMapper {
                 }
 
                 // UML-0076: a parameter node is mapped like an object node (the activity frame itself is not exported).
-                UmlActivityNodeKind.OBJECT, UmlActivityNodeKind.ACTIVITY_PARAMETER -> {
+                // Wave D1: a data store is mapped like an object node (a task); one note names the stores (see noteDataStoresAndHandlers).
+                UmlActivityNodeKind.OBJECT, UmlActivityNodeKind.DATA_STORE, UmlActivityNodeKind.ACTIVITY_PARAMETER -> {
                     // Best-effort: map as BpmnTask (BpmnDataObject cannot appear in sequenceFlows as source/target directly)
                     val bpmnId = nextId("task")
                     flowNodes += BpmnTask(id = bpmnId, name = node.name.takeIf { it.isNotBlank() })
@@ -711,6 +713,7 @@ internal object UmlActivityToBpmnMapper {
                 notes = notes,
             )
         noteRegions(frames = activities, nodes = activityNodes, diagram = diagram, flowEdgeIds = flowEdgeIds, notes = notes)
+        noteDataStoresAndHandlers(frames = activities, nodes = activityNodes, notes = notes)
         // UML 2.5.1 16.12: the region becomes a sub-process; BPMN multi-instance is not mapped.
         for (region in activityNodes.filter { it.expansionMode != null }) {
             notes.add { "node '${noteName(region)}': expansion semantics (mode, expansion nodes) not mapped" }
@@ -973,6 +976,22 @@ internal object UmlActivityToBpmnMapper {
             val more = total - shown.size
             return shown.joinToString() + if (more > 0) " and $more more" else ""
         }
+    }
+
+    /**
+     * Wave D1: a data store node becomes a plain task (no `dataStoreReference`), and an exception handler is not exported
+     * (no boundary event with an error definition is derived). One note each, with at most [MAX_LISTED_REGION_ITEMS] names.
+     */
+    private fun noteDataStoresAndHandlers(
+        frames: List<UmlActivity>,
+        nodes: List<UmlActivityNode>,
+        notes: Notes,
+    ) {
+        val stores = Listed()
+        for (node in nodes) if (node.kind == UmlActivityNodeKind.DATA_STORE) stores.add { "'${noteName(node)}'" }
+        if (stores.total > 0) notes.add { "data store node(s) ${stores.text()} written as tasks (no dataStoreReference)" }
+        val handlers = frames.sumOf { it.exceptionHandlers.size }
+        if (handlers > 0) notes.add { "$handlers exception handler(s) not written (no boundary error event is derived)" }
     }
 
     /**

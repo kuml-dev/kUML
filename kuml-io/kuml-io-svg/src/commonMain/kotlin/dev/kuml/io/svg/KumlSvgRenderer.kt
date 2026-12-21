@@ -1016,6 +1016,19 @@ public object KumlSvgRenderer {
                 )
             }
 
+            // Wave D1: exception handlers (zigzag lines) after the edges, before the bolts of interrupting edges.
+            if (diagram.type == DiagramType.ACTIVITY) {
+                dev.kuml.io.svg.uml.renderUmlExceptionHandlers(
+                    builder = edgesBuilder,
+                    drawings =
+                        collectExceptionHandlerDrawings(
+                            elements = flatElementIndex.values,
+                            layout = effectiveLayoutResult,
+                            shapes = activityShapeByNodeId,
+                            padding = padding,
+                        ),
+                )
+            }
             // UML-0091: lane names after every edge, so that no line runs over a name.
             for (plan in activityFramePlans) {
                 dev.kuml.io.svg.uml
@@ -7703,6 +7716,7 @@ public object KumlSvgRenderer {
                                 dev.kuml.uml.UmlActivityNodeKind.ACCEPT_EVENT,
                                 dev.kuml.uml.UmlActivityNodeKind.ACCEPT_TIME_EVENT,
                                 dev.kuml.uml.UmlActivityNodeKind.OBJECT,
+                                dev.kuml.uml.UmlActivityNodeKind.DATA_STORE,
                                 dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER,
                                 dev.kuml.uml.UmlActivityNodeKind.FORK,
                                 dev.kuml.uml.UmlActivityNodeKind.JOIN,
@@ -7739,6 +7753,83 @@ public object KumlSvgRenderer {
                 if (shape != null) put(nodeId.value, shape)
             }
         }
+    }
+
+    /**
+     * Wave D1: the exception handlers of all activities as drawings in drawn coordinates. The route comes from the
+     * `umlHandler:` layout edge, is clipped to the node shapes and ends on the exception input pin of the body if that pin can
+     * be placed; a handler without layout edge is not drawn (validation reports invalid handlers).
+     */
+    private fun collectExceptionHandlerDrawings(
+        elements: Collection<Any?>,
+        layout: dev.kuml.layout.LayoutResult,
+        shapes: Map<String, dev.kuml.io.svg.sysml2.Sysml2ActivityEdgeClipper.Shape>,
+        padding: Float,
+    ): List<dev.kuml.io.svg.uml.UmlHandlerDrawing> {
+        val activities = elements.filterIsInstance<dev.kuml.uml.UmlActivity>()
+        if (activities.none { it.exceptionHandlers.isNotEmpty() }) return emptyList()
+        val nodesById = elements.filterIsInstance<dev.kuml.uml.UmlActivityNode>().associateBy { it.id }
+        val out = mutableListOf<dev.kuml.io.svg.uml.UmlHandlerDrawing>()
+        for (activity in activities) {
+            for (h in activity.exceptionHandlers.take(dev.kuml.uml.UmlExceptionHandler.MAX_PER_ACTIVITY)) {
+                val raw =
+                    layout.edges[
+                        dev.kuml.layout.EdgeId(
+                            dev.kuml.layout.bridge.uml.UmlExceptionHandlerGeometry
+                                .edgeId(h),
+                        ),
+                    ] ?: continue
+                val clipped =
+                    dev.kuml.io.svg.sysml2.Sysml2ActivityEdgeClipper.clip(
+                        route = shiftRoute(route = raw, dx = padding),
+                        sourceShape = shapes[h.protectedNodeId],
+                        targetShape = shapes[h.handlerBodyId],
+                    )
+                var pts =
+                    dev.kuml.io.svg.uml
+                        .routePoints(clipped)
+                val body = nodesById[h.handlerBodyId]
+                val bodyBounds =
+                    layout.nodes[dev.kuml.layout.NodeId(h.handlerBodyId)]?.bounds?.let {
+                        it.copy(origin = it.origin.copy(x = it.origin.x + padding, y = it.origin.y + padding))
+                    }
+                val pin =
+                    dev.kuml.io.svg.uml.UmlActivityPinBinding.attachment(
+                        node = body,
+                        bounds = bodyBounds,
+                        pinId = h.exceptionInputPinId,
+                        expected = dev.kuml.uml.UmlPinDirection.IN,
+                    )
+                if (pin != null && pts.size >= 2) {
+                    // Arrive at the pin from the left, along the body's side: out of the node, across, down, then a short straight stub.
+                    val pinY = pin.rect.origin.y + pin.rect.size.height / 2f
+                    val tip = dev.kuml.layout.Point(x = pin.rect.origin.x, y = pinY)
+                    val stubX = tip.x - dev.kuml.layout.bridge.uml.UmlExceptionHandlerGeometry.PIN_STUB
+                    val first = pts.first()
+                    val dropY = first.y + dev.kuml.layout.bridge.uml.UmlExceptionHandlerGeometry.EXIT_DROP
+                    pts =
+                        if (pinY > dropY) {
+                            listOf(
+                                first,
+                                dev.kuml.layout.Point(x = first.x, y = dropY),
+                                dev.kuml.layout.Point(x = stubX, y = dropY),
+                                dev.kuml.layout.Point(x = stubX, y = pinY),
+                                tip,
+                            )
+                        } else {
+                            listOf(first, dev.kuml.layout.Point(x = stubX, y = pinY), tip)
+                        }
+                }
+                out +=
+                    dev.kuml.io.svg.uml.UmlHandlerDrawing(
+                        handler = h,
+                        route = pts,
+                        protectedLabel = nodesById[h.protectedNodeId]?.name?.ifBlank { h.protectedNodeId } ?: h.protectedNodeId,
+                        bodyLabel = body?.name?.ifBlank { h.handlerBodyId } ?: h.handlerBodyId,
+                    )
+            }
+        }
+        return out
     }
 
     internal fun shiftRoute(

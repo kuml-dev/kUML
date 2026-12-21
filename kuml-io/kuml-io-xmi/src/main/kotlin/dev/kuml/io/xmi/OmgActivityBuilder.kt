@@ -9,6 +9,7 @@ import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlActivityPartition
+import dev.kuml.uml.UmlExceptionHandler
 import dev.kuml.uml.UmlExpansionKind
 import dev.kuml.uml.UmlExpansionNode
 import dev.kuml.uml.UmlInterruptibleRegion
@@ -53,6 +54,8 @@ internal class OmgActivityBuilder(
     private val signalEventNode: (name: String, label: String) -> XNode,
     /** Wave 79: a new `uml:TimeEvent` with the given time expression (see `OmgStateMachineBuilder.textTimeEvent`). */
     private val timeEventNode: (id: String, text: String, label: String) -> XNode,
+    /** Wave D1: the classifier of an exception type name: the same-named exported class, else a deterministic stub class. */
+    private val exceptionTypeNode: (handlerId: String, index: Int, name: String) -> XNode,
 ) {
     /** An activity found while walking the model: its XML node and the node it hangs in. */
     class Shell(
@@ -133,6 +136,7 @@ internal class OmgActivityBuilder(
         for (content in contents) {
             partitions(content = content)
             regions(content = content)
+            exceptionHandlers(content = content)
         }
         resolveCalls()
         nest(shells = shells, grouped = grouped)
@@ -379,6 +383,8 @@ internal class OmgActivityBuilder(
             UmlActivityNodeKind.JOIN -> "uml:JoinNode"
             // ObjectNode is abstract; a central buffer is the plain object node.
             UmlActivityNodeKind.OBJECT -> "uml:CentralBufferNode"
+            // Wave D1: a data store is an object node of its own metaclass.
+            UmlActivityNodeKind.DATA_STORE -> "uml:DataStoreNode"
             UmlActivityNodeKind.ACTIVITY_PARAMETER -> null
         }
 
@@ -690,6 +696,44 @@ internal class OmgActivityBuilder(
                     region.ref(tag = "node", target = xml)
                 }
             }
+        }
+    }
+
+    /**
+     * Wave D1: the exception handlers of an activity as `uml:ExceptionHandler` children (`handler`) of the protected
+     * node, with `handlerBody`, `exceptionInput` and one `exceptionType` per type name. Handlers that name nodes or a pin
+     * of no exported element are reported once and left out. Bounded by [UmlExceptionHandler.MAX_PER_ACTIVITY].
+     */
+    private fun exceptionHandlers(content: Content) {
+        val handlers = content.shell.activity.exceptionHandlers
+        val limit = UmlExceptionHandler.MAX_PER_ACTIVITY
+        if (handlers.size > limit) warnings.warn("${handlers.size - limit} exception handler(s) beyond the limit of $limit were left out")
+        val seen = HashSet<String>()
+        for (handler in handlers.take(limit)) {
+            val label = "exception handler '${warnings.safe(handler.id)}'"
+            if (!seen.add(handler.id)) {
+                warnings.warn("$label repeats an id and was left out")
+                continue
+            }
+            val protectedXml = nodeXml[handler.protectedNodeId]
+            val bodyXml = nodeXml[handler.handlerBodyId]
+            val pinXml = pinXml[handler.exceptionInputPinId]
+            if (protectedXml == null || bodyXml == null || pinXml == null) {
+                warnings.warn("$label names a node or pin of no exported element and was left out")
+                continue
+            }
+            val xml = XNode(tag = "handler", xmiType = "uml:ExceptionHandler", rawId = handler.id)
+            registerNode(handler.id, xml, false)
+            xml.ref(tag = "handlerBody", target = bodyXml)
+            xml.ref(tag = "exceptionInput", target = pinXml)
+            handler.exceptionTypes.take(UmlExceptionHandler.MAX_EXCEPTION_TYPES).forEachIndexed { index, name ->
+                if (name.isBlank()) return@forEachIndexed
+                xml.ref(
+                    tag = "exceptionType",
+                    target = exceptionTypeNode(handler.id, index + 1, name.take(UmlExceptionHandler.MAX_TYPE_NAME_CHARS)),
+                )
+            }
+            protectedXml.add(xml)
         }
     }
 

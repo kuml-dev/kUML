@@ -19,6 +19,7 @@ import dev.kuml.uml.UmlActivityPartition
 import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommentLink
 import dev.kuml.uml.UmlElement
+import dev.kuml.uml.UmlExceptionHandler
 import dev.kuml.uml.UmlExpansionKind
 import dev.kuml.uml.UmlExpansionNode
 import dev.kuml.uml.UmlInterruptibleRegion
@@ -183,6 +184,89 @@ public class ActivityDiagramBuilder(
     public fun objectNode(name: String): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.OBJECT)
 
     /**
+     * Adds a data store node (UML 2.5.1 16.3, wave D1): an object node that keeps its tokens and delivers copies. Drawn as
+     * a rectangle with the stereotype line `«datastore»`. It takes object flows only and carries no pins; validation
+     * reports a control flow or a pin (`KUML-UML-E065`).
+     */
+    public fun dataStore(name: String): UmlActivityNode = addNode(name = name, kind = UmlActivityNodeKind.DATA_STORE)
+
+    /**
+     * Adds an exception handler (UML 2.5.1 16.11, wave D1): if an exception of one of [exceptionTypes] occurs in
+     * [protectedNode], control moves to [handlerBody]; the exception object arrives at the input pin [exceptionInput] of
+     * the body. Without [exceptionInput] the single input pin of the body is used; a body with no or several input pins
+     * leaves the pin open and validation reports it (`KUML-UML-E066`, "no input pin of the body"). The handler is stored
+     * in the activity that owns [protectedNode] (the only activity of the diagram for a legacy node); it is no edge and is
+     * drawn as a zigzag line. The handler ID is `handler:<protected>-><body>`, disambiguated.
+     *
+     * @throws IllegalArgumentException if [exceptionTypes] is empty, longer than [UmlExceptionHandler.MAX_EXCEPTION_TYPES],
+     *   or names a type that is blank or longer than [UmlExceptionHandler.MAX_TYPE_NAME_CHARS].
+     * @throws IllegalStateException if no activity frame owns [protectedNode] or the activity holds
+     *   [UmlExceptionHandler.MAX_PER_ACTIVITY] handlers.
+     */
+    public fun exceptionHandler(
+        protectedNode: UmlActivityNode,
+        handlerBody: UmlActivityNode,
+        exceptionTypes: List<String>,
+        exceptionInput: String? = null,
+    ): UmlExceptionHandler {
+        val handler =
+            buildHandler(
+                protectedNode = protectedNode,
+                handlerBody = handlerBody,
+                exceptionTypes = exceptionTypes,
+                exceptionInput = exceptionInput,
+            )
+        val owners = elements.withIndex().filter { (_, e) -> e is UmlActivity }
+        val index =
+            owners
+                .firstOrNull { (_, e) -> (e as UmlActivity).id == protectedNode.ownerActivityId }
+                ?.index
+                ?: owners.singleOrNull()?.index.takeIf { protectedNode.ownerActivityId == null }
+        checkNotNull(index) { "exceptionHandler needs an activity frame that owns '${protectedNode.id.take(80)}'." }
+        val activity = elements[index] as UmlActivity
+        check(activity.exceptionHandlers.size < UmlExceptionHandler.MAX_PER_ACTIVITY) {
+            "too many exception handlers: at most ${UmlExceptionHandler.MAX_PER_ACTIVITY} per activity"
+        }
+        elements[index] = activity.copy(exceptionHandlers = activity.exceptionHandlers + handler)
+        return handler
+    }
+
+    internal fun buildHandler(
+        protectedNode: UmlActivityNode,
+        handlerBody: UmlActivityNode,
+        exceptionTypes: List<String>,
+        exceptionInput: String?,
+    ): UmlExceptionHandler {
+        require(exceptionTypes.isNotEmpty()) { "an exception handler needs at least one exception type" }
+        require(exceptionTypes.size <= UmlExceptionHandler.MAX_EXCEPTION_TYPES) {
+            "too many exception types: at most ${UmlExceptionHandler.MAX_EXCEPTION_TYPES} per handler"
+        }
+        require(exceptionTypes.all { it.isNotBlank() && it.length <= UmlExceptionHandler.MAX_TYPE_NAME_CHARS }) {
+            "an exception type name must be non-blank and at most ${UmlExceptionHandler.MAX_TYPE_NAME_CHARS} characters"
+        }
+        val inputs = handlerBody.pins.filter { it.direction == UmlPinDirection.IN }
+        val pinId =
+            when {
+                exceptionInput != null -> "${handlerBody.id}.$exceptionInput"
+                inputs.size == 1 -> inputs.single().id
+                else -> ""
+            }
+        val id =
+            UmlIds.disambiguate(
+                candidate = "handler:${protectedNode.id}->${handlerBody.id}",
+                taken = takenIds,
+            )
+        takenIds += id
+        return UmlExceptionHandler(
+            id = id,
+            protectedNodeId = protectedNode.id,
+            handlerBodyId = handlerBody.id,
+            exceptionInputPinId = pinId,
+            exceptionTypes = exceptionTypes,
+        )
+    }
+
+    /**
      * Declares an activity of this diagram (UML-0076, UML-0077): a frame named [name] with the parameters declared in
      * [block] through [ActivityScope.parameter]. Inside [block] the node builders of [ActivityScope] (`action`,
      * `decision`, ...) create nodes that belong to this frame, and `activity(...)` nests a further frame. Edges are
@@ -216,6 +300,7 @@ public class ActivityDiagramBuilder(
                 ownerActivityId = parentActivityId,
                 partitions = scope.partitions.toList(),
                 regions = scope.regions.toList(),
+                exceptionHandlers = scope.handlers.toList(),
             )
         elements.add(insertAt, activity)
         return activity
@@ -485,6 +570,7 @@ public class ActivityScope internal constructor(
     internal val partitions = mutableListOf<UmlActivityPartition>()
     private var currentPartition: String? = null
     internal val regions = mutableListOf<UmlInterruptibleRegion>()
+    internal val handlers = mutableListOf<UmlExceptionHandler>()
     private val currentRegions = ArrayList<String>()
     private val currentParents = ArrayList<String>()
 
@@ -707,6 +793,31 @@ public class ActivityScope internal constructor(
     public fun join(name: String = "join"): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.JOIN)
 
     public fun objectNode(name: String): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.OBJECT)
+
+    /** A data store node, as [ActivityDiagramBuilder.dataStore]; the node belongs to this frame. */
+    public fun dataStore(name: String): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.DATA_STORE)
+
+    /**
+     * An exception handler of this frame, as [ActivityDiagramBuilder.exceptionHandler]. Both nodes should belong to this
+     * frame (validation reports others, `KUML-UML-E066`).
+     */
+    public fun exceptionHandler(
+        protectedNode: UmlActivityNode,
+        handlerBody: UmlActivityNode,
+        exceptionTypes: List<String>,
+        exceptionInput: String? = null,
+    ): UmlExceptionHandler {
+        check(handlers.size < UmlExceptionHandler.MAX_PER_ACTIVITY) {
+            "too many exception handlers: at most ${UmlExceptionHandler.MAX_PER_ACTIVITY} per activity"
+        }
+        return owner
+            .buildHandler(
+                protectedNode = protectedNode,
+                handlerBody = handlerBody,
+                exceptionTypes = exceptionTypes,
+                exceptionInput = exceptionInput,
+            ).also { handlers += it }
+    }
 
     /** Nests a further activity frame inside this one (UML-0077). */
     public fun activity(

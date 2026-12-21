@@ -1726,6 +1726,61 @@ Limits: `isUnmarshall`, the `result` pins of an accept event action and the `tar
 action are not modelled; the edge clipping treats the signal shapes as rectangles, so in a left-to-right flow an edge
 that enters an accept event action from the left ends at the mouth of the notch.
 
+=== Data store nodes and exception handlers (UML conformance wave D1)
+
+UML 2.5.1 (clause 15) defines a data store node, an object node whose tokens stay in it after being read, and an
+exception handler, which runs another action when a protected action raises an exception of a given type.
+
+`dataStore(name)` creates a `DATA_STORE` node on the diagram builder and inside `activity { ... }`, `region { ... }`,
+`structured { ... }` and `expansion { ... }`. It has no pins and no control flow; connect it with object flows.
+
+`exceptionHandler(protectedNode, handlerBody, exceptionTypes, exceptionInput = null)` adds a handler to the activity that
+owns the protected node (a handler is not an edge). `exceptionInput` names the input pin of the handler body that
+receives the exception; if it is left out, the body must have exactly one input pin, which is then used. The exception
+types are names (text), at most 8 per handler and 128 characters each, and at most 256 handlers per activity.
+Only an action, call behavior action, send signal action, accept event action or accept time event action can be
+protected or be a handler body.
+
+[source,kuml]
+----
+activityDiagram(name = "Payment with handler") {
+    activity(name = "Pay") {
+        val charge = action(name = "Charge card")
+        val recover =
+            action(name = "Refund and notify") {
+                inputPin("error", type = "PaymentError")
+            }
+        exceptionHandler(charge, recover, listOf("PaymentError", "Timeout"))
+    }
+    dataStore(name = "Orders")
+}
+----
+
+Checks: `KUML-UML-E065` (error) a data store with pins, with control flow, or used as a protected node or a handler
+body. `KUML-UML-E066` (error) an invalid handler: unknown or non-executable node, protected node and body equal or in
+different activities, a body with edges, an exception input that is no (single) input pin of the body or has an incoming
+edge, no or too many exception types, a blank or too long type name, a duplicate handler id or more than 256 handlers.
+`KUML-UML-W032` (warning) two handlers of one protected node that name the same exception type, or a cycle of handlers
+(the body of one handler is protected by the next, and so on).
+
+[cols="1,3"]
+|===
+| Output | Data store and handler
+
+| SVG | Data store: rectangle with the stereotype line `+++«datastore»+++` above the name. Handler: a zigzag line (saw tooth on the longest segment, at least 3 teeth; unchanged if the segment is shorter than 54 px) from the protected node to the exception input pin of the body, an open arrowhead at the pin, and the exception types as a label (shortened to 40 characters; the full list is in the `<title>`). It is a different line from the interrupting-edge bolt
+| LaTeX/TikZ | Same shapes from the shared geometry (`UmlExceptionHandlerGeometry`); the handler ends at the border of the body (the exception pin is not drawn)
+| Kuiver | Data store as a rectangle with the stereotype line and an accessibility description. Handlers are not drawn in Kuiver
+| XMI (Eclipse, OMG) | `uml:DataStoreNode`; a handler is a `uml:ExceptionHandler` (`handler`) of the protected node with `handlerBody`, `exceptionInput` and one `exceptionType` per name: the exported class of that name, otherwise a stub `uml:Class` with a deterministic id
+| EMF import | `DataStoreNode` is imported as a data store (before wave D1 as a plain object node); handlers are imported with their body, input pin and type names
+| Script renderer | `dataStore(name = "...")`; handlers are not written
+| BPMN export | A data store becomes a task (like an object node), noted in the process conversion notes; handlers are not exported (noted)
+| Token flow | A data store behaves as an object node; handlers are ignored
+|===
+
+Limits: an exception type is a name, not a reference to a classifier of the model; the script printer prints no
+activities and the importers read no handlers from the OMG dialect; a handler protects only the five node kinds above
+(not structured nodes or expansion regions); the data store has no `upperBound`, `ordering` or `selection`.
+
 === Partitions and edge weight (UML-0082)
 
 An activity can have partitions (swimlanes). Nodes created inside a `partition { }` block belong to it. An edge can have a

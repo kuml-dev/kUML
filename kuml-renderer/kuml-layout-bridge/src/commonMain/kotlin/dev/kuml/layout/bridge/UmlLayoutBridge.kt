@@ -3,6 +3,7 @@ package dev.kuml.layout.bridge
 import dev.kuml.core.model.ActivityDiagramConfig
 import dev.kuml.core.model.ActivityOrientation
 import dev.kuml.core.model.KumlDiagram
+import dev.kuml.core.model.KumlElement
 import dev.kuml.core.model.KumlMetaValue
 import dev.kuml.core.model.layout.LayoutMetaKeys
 import dev.kuml.layout.EdgeHints
@@ -20,6 +21,7 @@ import dev.kuml.layout.NodeId
 import dev.kuml.layout.PortId
 import dev.kuml.layout.Size
 import dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry
+import dev.kuml.layout.bridge.uml.UmlExceptionHandlerGeometry
 import dev.kuml.uml.GeneralizationSets
 import dev.kuml.uml.PseudostateKind
 import dev.kuml.uml.UmlActivity
@@ -33,6 +35,7 @@ import dev.kuml.uml.UmlComponent
 import dev.kuml.uml.UmlConnector
 import dev.kuml.uml.UmlConnectorEnds
 import dev.kuml.uml.UmlDependency
+import dev.kuml.uml.UmlExceptionHandler
 import dev.kuml.uml.UmlExtend
 import dev.kuml.uml.UmlFinalState
 import dev.kuml.uml.UmlGeneralization
@@ -157,6 +160,9 @@ public object UmlLayoutBridge {
      * luft, dass ein 12-px-Final-Kreis bequem hineinpasst.
      */
     public const val ACTIVITY_PSEUDO_SIZE: Float = 28f
+
+    /** Width per character of a handler label (estimate), for the room the layout reserves next to a handler line. */
+    private const val HANDLER_LABEL_CHAR_PX: Float = 6.2f
 
     /**
      * Default-Breite einer Action- oder Object-Node-Box in einem UML-1.1-
@@ -765,6 +771,7 @@ public object UmlLayoutBridge {
                             -> Size(width = ACTIVITY_BAR_WIDTH, height = ACTIVITY_BAR_HEIGHT)
                             UmlActivityNodeKind.ACTION,
                             UmlActivityNodeKind.OBJECT,
+                            UmlActivityNodeKind.DATA_STORE,
                             UmlActivityNodeKind.CALL_BEHAVIOR,
                             UmlActivityNodeKind.SEND_SIGNAL,
                             UmlActivityNodeKind.ACCEPT_EVENT,
@@ -870,7 +877,38 @@ public object UmlLayoutBridge {
         }
 
         addNaryAssociations(associations = naryAssociations, nodes = nodes, edges = edges)
+        addExceptionHandlerEdges(elements = diagram.elements, nodes = nodes, edges = edges)
         return LayoutGraph(nodes = nodes, edges = edges, groups = groups)
+    }
+
+    /**
+     * Wave D1: an exception handler is no activity edge, but the layout needs a line from the protected node to the
+     * handler body so that the body is placed after the node and the renderers get a route to draw the zigzag on. The
+     * edge ID is [UmlExceptionHandlerGeometry.EDGE_ID_PREFIX] + the handler ID. The centre label size reserves room
+     * for the exception types and at least [UmlExceptionHandlerGeometry.MIN_SEGMENT] of length. A handler with an end
+     * that is no layout node (for example a collapsed structured node) adds nothing.
+     */
+    private fun addExceptionHandlerEdges(
+        elements: List<KumlElement>,
+        nodes: List<LayoutNode>,
+        edges: MutableList<LayoutEdge>,
+    ) {
+        val present = nodes.mapTo(HashSet()) { it.id.value }
+        for (activity in elements.filterIsInstance<UmlActivity>()) {
+            for (h in activity.exceptionHandlers.take(UmlExceptionHandler.MAX_PER_ACTIVITY)) {
+                if (h.protectedNodeId !in present || h.handlerBodyId !in present || h.protectedNodeId == h.handlerBodyId) continue
+                val labelWidth = UmlExceptionHandlerGeometry.label(h).length * HANDLER_LABEL_CHAR_PX
+                edges.add(
+                    toEdge(
+                        edgeId = UmlExceptionHandlerGeometry.edgeId(h),
+                        endpoints = ResolvedEndpoints(sourceNodeId = h.protectedNodeId, targetNodeId = h.handlerBodyId),
+                    ).copy(
+                        hints = EdgeHints(bundleKey = EdgeHints.BUNDLE_NONE),
+                        centerLabel = Size(width = labelWidth, height = UmlExceptionHandlerGeometry.MIN_SEGMENT),
+                    ),
+                )
+            }
+        }
     }
 
     /**

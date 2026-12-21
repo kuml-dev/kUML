@@ -37,6 +37,9 @@ internal object KuiverActivityNodes {
 
         /** Wave 79: hourglass with the label below. */
         ACCEPT_TIME_EVENT,
+
+        /** Wave D1: object node with the stereotype line `«datastore»`. */
+        DATA_STORE,
     }
 
     /** Radius of the initial node disc. */
@@ -87,6 +90,7 @@ internal object KuiverActivityNodes {
             UmlActivityNodeKind.SEND_SIGNAL -> Shape.SEND_SIGNAL
             UmlActivityNodeKind.ACCEPT_EVENT -> Shape.ACCEPT_EVENT
             UmlActivityNodeKind.ACCEPT_TIME_EVENT -> Shape.ACCEPT_TIME_EVENT
+            UmlActivityNodeKind.DATA_STORE -> Shape.DATA_STORE
         }
 
     /** `true` if [element] is not drawn by one of the activity node composables, that is, would show the placeholder. */
@@ -154,6 +158,7 @@ internal object KuiverActivityNodes {
                 UmlActivityNodeKind.SEND_SIGNAL -> named(prefix = "send signal action", name = name) + signal(node)
                 UmlActivityNodeKind.ACCEPT_EVENT -> named(prefix = "accept event action", name = name) + signal(node)
                 UmlActivityNodeKind.ACCEPT_TIME_EVENT -> named(prefix = "accept time event action", name = name) + time(node)
+                UmlActivityNodeKind.DATA_STORE -> named(prefix = "data store node", name = name)
             }
         return buildString {
             append(phrase)

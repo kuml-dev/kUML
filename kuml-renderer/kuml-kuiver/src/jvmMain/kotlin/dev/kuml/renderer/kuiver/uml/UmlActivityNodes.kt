@@ -75,6 +75,25 @@ internal fun UmlActivityNodeContent(
             ) {
                 TitleBlock(title = element.name, partitionLine = partitionLine, theme = theme)
             }
+        Shape.DATA_STORE ->
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                    base
+                        .background(theme.colors.background, RectangleShape)
+                        .border(width = theme.borders.thin, color = theme.colors.border, shape = RectangleShape)
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = dev.kuml.layout.bridge.uml.UmlDataStoreGeometry.STEREOTYPE,
+                        style = theme.typography.stereotype.copy(fontSize = 12.sp),
+                        color = theme.colors.foreground,
+                        maxLines = 1,
+                    )
+                    TitleBlock(title = element.name, partitionLine = partitionLine, theme = theme)
+                }
+            }
         Shape.SEND_SIGNAL, Shape.ACCEPT_EVENT, Shape.ACCEPT_TIME_EVENT ->
             EventActionNode(element = element, displayName = displayName, shape = shape, theme = theme, modifier = base)
         null -> Box(modifier = base)
@@ -178,7 +197,14 @@ private fun DrawScope.drawSymbol(
                 drawRect(color = fill, topLeft = Offset(0f, (h - t) / 2f), size = Size(w, t))
             }
         }
-        Shape.ACTION, Shape.CALL_BEHAVIOR, Shape.OBJECT, Shape.SEND_SIGNAL, Shape.ACCEPT_EVENT, Shape.ACCEPT_TIME_EVENT -> Unit
+        Shape.ACTION,
+        Shape.CALL_BEHAVIOR,
+        Shape.OBJECT,
+        Shape.DATA_STORE,
+        Shape.SEND_SIGNAL,
+        Shape.ACCEPT_EVENT,
+        Shape.ACCEPT_TIME_EVENT,
+        -> Unit
     }
 }
 

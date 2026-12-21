@@ -1085,6 +1085,14 @@ public class EmfToUmlConverter {
                 edgeIdByEmf = edgeIdByEmf,
                 freshId = ::freshId,
             )
+        val handlers =
+            importExceptionHandlers(
+                nodes = nodes,
+                nodeIdByEmf = nodeIdByEmf,
+                pinIdByEmf = pinIdByEmf,
+                activityId = activityId,
+                freshId = ::freshId,
+            )
         val activity =
             UmlActivity(
                 id = activityId,
@@ -1093,6 +1101,7 @@ public class EmfToUmlConverter {
                 parameters = parameters.map { it.second },
                 partitions = partitions,
                 regions = regions,
+                exceptionHandlers = handlers,
             )
         assignInoutRoles(parameters = parameters.map { it.second }, nodes = nodes, edges = edges)
         return listOf<KumlElement>(activity) + nodes + edges
@@ -1231,6 +1240,54 @@ public class EmfToUmlConverter {
             logger.warn {
                 "Sub-partitions of activity '${activityId.take(MAX_LOG_ID)}' below level $MAX_IMPORT_PARTITION_DEPTH were skipped"
             }
+        }
+        return result
+    }
+
+    /**
+     * Wave D1: the exception handlers of the imported executable nodes, in the order of [nodes] (so the result does not
+     * depend on hash order). A handler whose body or input pin was not imported, or that has no usable exception type, is
+     * dropped with one warning. At most [dev.kuml.uml.UmlExceptionHandler.MAX_PER_ACTIVITY] handlers.
+     */
+    private fun importExceptionHandlers(
+        nodes: List<UmlActivityNode>,
+        nodeIdByEmf: IdentityHashMap<org.eclipse.uml2.uml.ActivityNode, String>,
+        pinIdByEmf: IdentityHashMap<org.eclipse.uml2.uml.Pin, String>,
+        activityId: String,
+        freshId: (String) -> String,
+    ): List<dev.kuml.uml.UmlExceptionHandler> {
+        val emfById = HashMap<String, org.eclipse.uml2.uml.ActivityNode>()
+        for ((emfNode, id) in nodeIdByEmf) emfById[id] = emfNode
+        val limit = dev.kuml.uml.UmlExceptionHandler.MAX_PER_ACTIVITY
+        val result = mutableListOf<dev.kuml.uml.UmlExceptionHandler>()
+        var dropped = 0
+        for (node in nodes) {
+            val emfNode = emfById[node.id] as? org.eclipse.uml2.uml.ExecutableNode ?: continue
+            for (h in emfNode.handlers.filterNot { it.eIsProxy() }) {
+                val bodyId = h.handlerBody?.takeIf { !it.eIsProxy() }?.let { nodeIdByEmf[it] }
+                val pinId = (h.exceptionInput as? org.eclipse.uml2.uml.Pin)?.takeIf { !it.eIsProxy() }?.let { pinIdByEmf[it] }
+                val types =
+                    h.exceptionTypes
+                        .filterNot { it.eIsProxy() }
+                        .mapNotNull { it.name?.takeIf(String::isNotBlank)?.take(dev.kuml.uml.UmlExceptionHandler.MAX_TYPE_NAME_CHARS) }
+                        .distinct()
+                        .take(dev.kuml.uml.UmlExceptionHandler.MAX_EXCEPTION_TYPES)
+                if (bodyId == null || pinId == null || types.isEmpty() || result.size >= limit) {
+                    dropped++
+                    continue
+                }
+                result +=
+                    dev.kuml.uml.UmlExceptionHandler(
+                        id = freshId(explicitXmiId(h) ?: "$activityId.handler.${node.id}->$bodyId"),
+                        protectedNodeId = node.id,
+                        handlerBodyId = bodyId,
+                        exceptionInputPinId = pinId,
+                        exceptionTypes = types,
+                    )
+            }
+        }
+        if (dropped > 0) {
+            logger.warn { "$dropped exception handler(s) of activity '${activityId.take(MAX_LOG_ID)}' are not importable and were dropped" }
         }
         return result
     }
@@ -1404,7 +1461,9 @@ public class EmfToUmlConverter {
             is org.eclipse.uml2.uml.MergeNode -> UmlActivityNodeKind.MERGE
             is org.eclipse.uml2.uml.ForkNode -> UmlActivityNodeKind.FORK
             is org.eclipse.uml2.uml.JoinNode -> UmlActivityNodeKind.JOIN
-            is org.eclipse.uml2.uml.CentralBufferNode, is org.eclipse.uml2.uml.DataStoreNode -> UmlActivityNodeKind.OBJECT
+            // A DataStoreNode is a CentralBufferNode in the EMF type hierarchy: test it first.
+            is org.eclipse.uml2.uml.DataStoreNode -> UmlActivityNodeKind.DATA_STORE
+            is org.eclipse.uml2.uml.CentralBufferNode -> UmlActivityNodeKind.OBJECT
             else -> null
         }
 

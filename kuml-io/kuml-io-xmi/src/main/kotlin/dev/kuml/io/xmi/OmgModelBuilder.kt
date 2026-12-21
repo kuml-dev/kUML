@@ -62,6 +62,7 @@ private const val INTERFACE = "uml:Interface"
 private const val COMPONENT = "uml:Component"
 private const val PRIMITIVE = "uml:PrimitiveType"
 private const val ASSOCIATION_CLASS = "uml:AssociationClass"
+private const val MAX_STUB_ID_CHARS = 96
 private const val INSTANCE = "uml:InstanceSpecification"
 private const val RECONSTRUCTED_NOTE = "Reconstructed by kUML from instance data; not declared in the diagram."
 
@@ -211,6 +212,7 @@ internal class OmgModelBuilder(
                 signalNode = { name, label -> machineBuilder.signal(name = name, label = label) },
                 signalEventNode = { name, label -> machineBuilder.signalEvent(text = name, label = label) },
                 timeEventNode = { id, text, label -> machineBuilder.textTimeEvent(id = id, text = text, label = label) },
+                exceptionTypeNode = { handlerId, index, name -> exceptionType(handlerId = handlerId, index = index, name = name) },
             )
         // Wave 79: signals and events created by the activity export go after those of the state machines.
         val machineEventCount = machineBuilder.events.size
@@ -226,6 +228,8 @@ internal class OmgModelBuilder(
             )
         }
         machineBuilder.events.drop(machineEventCount).forEach(model::add)
+        // Wave D1: stub classes of exception types that match no exported class.
+        exceptionStubs.forEach(model::add)
         val interactionBuilder =
             OmgInteractionBuilder(
                 warnings = warnings,
@@ -887,6 +891,26 @@ internal class OmgModelBuilder(
                     "type '${warnings.safe(type.name)}' of $label resolves to no exported classifier; written without a type",
                 )
         }
+    }
+
+    private val exceptionStubs = mutableListOf<XNode>()
+
+    /**
+     * The classifier of an exception type name: the exported class of that name, else a stub `uml:Class` whose id is
+     * built from the handler id and the 1-based type index (every character outside `[A-Za-z0-9_]` becomes `_`), so the
+     * output is deterministic and no model text reaches an id unsanitised.
+     */
+    private fun exceptionType(
+        handlerId: String,
+        index: Int,
+        name: String,
+    ): XNode {
+        classifierByName[name]?.let { return it }
+        val safe = handlerId.take(MAX_STUB_ID_CHARS).replace(Regex("[^A-Za-z0-9_]"), "_")
+        val stub = XNode(tag = "packagedElement", xmiType = "uml:Class", rawId = "${safe}_type_$index")
+        set(node = stub, name = "name", value = name, label = "exception type '${warnings.safe(name)}'")
+        exceptionStubs += stub
+        return stub
     }
 
     private fun localPrimitive(name: String): XNode =

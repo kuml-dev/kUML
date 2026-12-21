@@ -400,6 +400,7 @@ internal object UmlActLaneLayout {
             UmlActivityNodeKind.JOIN,
             UmlActivityNodeKind.ACTION,
             UmlActivityNodeKind.OBJECT,
+            UmlActivityNodeKind.DATA_STORE,
             UmlActivityNodeKind.ACTIVITY_PARAMETER,
             UmlActivityNodeKind.CALL_BEHAVIOR,
             UmlActivityNodeKind.SEND_SIGNAL,

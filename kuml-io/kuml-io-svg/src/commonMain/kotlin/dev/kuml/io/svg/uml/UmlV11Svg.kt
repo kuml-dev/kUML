@@ -8,6 +8,7 @@ import dev.kuml.layout.NodeLayout
 import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
+import dev.kuml.layout.bridge.uml.UmlDataStoreGeometry
 import dev.kuml.layout.bridge.uml.UmlEventActionGeometry
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.uml.UmlActivityNode
@@ -347,6 +348,27 @@ internal fun renderUmlActivityNode(
             UmlActivityNodeKind.OBJECT -> {
                 tag(name = "rect", attrs = mapOf("width" to fmt(w), "height" to fmt(h), "class" to "kuml-class"))
                 activityTitle(title = element.name, partitionLine = partitionLine, w = w, h = h)
+            }
+            UmlActivityNodeKind.DATA_STORE -> {
+                // Wave D1: a rectangle like an object node; the stereotype line sits on top, the name in the rest of the box.
+                val band = UmlDataStoreGeometry.STEREOTYPE_LINE_HEIGHT
+                tag(
+                    name = "rect",
+                    attrs = mapOf("width" to fmt(w), "height" to fmt(h), "class" to "kuml-class", "data-kuml-node" to "datastore"),
+                )
+                tag(
+                    name = "text",
+                    attrs =
+                        mapOf(
+                            "class" to "kuml-stereotype",
+                            "x" to fmt(w / 2f),
+                            "y" to fmt(UmlDataStoreGeometry.STEREOTYPE_BASELINE),
+                            "text-anchor" to "middle",
+                        ),
+                ) { text(UmlDataStoreGeometry.STEREOTYPE) }
+                tag(name = "g", attrs = mapOf("transform" to "translate(0,${fmt(band)})")) {
+                    activityTitle(title = element.name, partitionLine = partitionLine, w = w, h = h - band)
+                }
             }
             UmlActivityNodeKind.SEND_SIGNAL, UmlActivityNodeKind.ACCEPT_EVENT ->
                 signalShape(element = element, displayName = element.displayName(activitiesById), w = w, h = h)

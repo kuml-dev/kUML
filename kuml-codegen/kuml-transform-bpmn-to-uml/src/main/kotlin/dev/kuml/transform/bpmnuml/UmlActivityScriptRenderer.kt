@@ -28,7 +28,7 @@ import dev.kuml.uml.multiplicityLabel
  * [UmlActivityNodeKind.MERGE] → `merge()`,
  * [UmlActivityNodeKind.FORK] → `fork()`,
  * [UmlActivityNodeKind.JOIN] → `join()`,
- * [UmlActivityNodeKind.OBJECT] → `objectNode(name = "…")`,
+ * [UmlActivityNodeKind.OBJECT] → `objectNode(name = "…")`, [UmlActivityNodeKind.DATA_STORE] → `dataStore(name = "…")`,
  * [UmlActivityNodeKind.CALL_BEHAVIOR] → `callBehavior(name = "…", calls = "<activity id>")` (UML-0083; the ID is the one the
  * DSL gives the called activity, so the script evaluates back to the same model; a blank name is left out),
  * [UmlActivityNodeKind.ACTIVITY_PARAMETER] → `objectNode(name = "…")` when the model carries no activity frames
@@ -245,6 +245,8 @@ internal object UmlActivityScriptRenderer {
                 eventCall(function = "acceptEvent", node = node, argument = "signal", value = node.signalName)
             UmlActivityNodeKind.ACCEPT_TIME_EVENT ->
                 eventCall(function = "acceptTimeEvent", node = node, argument = "time", value = node.timeExpression)
+            // Wave D1: a data store node. Exception handlers are not written (the BPMN side never produces them).
+            UmlActivityNodeKind.DATA_STORE -> """dataStore(name = "${escapeString(node.name)}")"""
             // Without frames (UML-0076) a parameter node becomes an object node.
             UmlActivityNodeKind.OBJECT,
             UmlActivityNodeKind.ACTIVITY_PARAMETER,

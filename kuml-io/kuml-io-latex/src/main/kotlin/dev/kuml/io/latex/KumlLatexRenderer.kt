@@ -421,6 +421,17 @@ public object KumlLatexRenderer {
                     )
                     continue
                 }
+                // Wave D1: a data store node with the stereotype line.
+                if (element is dev.kuml.uml.UmlActivityNode && element.kind == dev.kuml.uml.UmlActivityNodeKind.DATA_STORE) {
+                    dev.kuml.io.latex.uml.UmlDataStoreHandlerLatex.renderDataStore(
+                        node = element,
+                        nodeId = nodeId,
+                        layout = nodeLayout,
+                        options = options,
+                        out = this,
+                    )
+                    continue
+                }
                 // Wave 58: an action or object node in several partitions; without the line the generic path is used.
                 if (element is dev.kuml.uml.UmlActivityNode) {
                     val partitionLine = element.partitionLine(partitionName)
@@ -456,9 +467,24 @@ public object KumlLatexRenderer {
 
             // UML-0068: generalization sets (class diagrams only; null for everything else).
             val generalizationSets = UmlGeneralizationSetLatexRenderer.prepare(diagram = diagram, layoutResult = layoutResult)
+            val handlersByEdgeId: Map<String, dev.kuml.uml.UmlExceptionHandler> =
+                diagram.elements
+                    .filterIsInstance<dev.kuml.uml.UmlActivity>()
+                    .flatMap { it.exceptionHandlers.take(dev.kuml.uml.UmlExceptionHandler.MAX_PER_ACTIVITY) }
+                    .associateBy {
+                        dev.kuml.layout.bridge.uml.UmlExceptionHandlerGeometry
+                            .edgeId(it)
+                    }
             for ((edgeId, route) in layoutResult.edges) {
                 if (edgeId.value in anchorIds) {
                     NoteTikz.renderAnchor(route = route, style = NoteTikzAnchor.DASHED, options = options, out = this)
+                    continue
+                }
+                // Wave D1: an exception handler is no relationship; it gets its zigzag instead of a plain line.
+                val handler = handlersByEdgeId[edgeId.value]
+                if (handler != null) {
+                    dev.kuml.io.latex.uml.UmlDataStoreHandlerLatex
+                        .renderHandler(handler = handler, route = route, options = options, out = this)
                     continue
                 }
                 val rel = relationshipsById[edgeId.value]

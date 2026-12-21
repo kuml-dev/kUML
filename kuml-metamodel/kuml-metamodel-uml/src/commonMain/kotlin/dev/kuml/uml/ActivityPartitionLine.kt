@@ -33,7 +33,11 @@ public fun partitionNameResolver(activities: Iterable<UmlActivity>): (String) ->
  * Stereotype lines of activity nodes are not drawn yet; if they are added, they go above this line.
  */
 public fun UmlActivityNode.partitionLine(nameOf: (String) -> String?): String? {
-    if (kind != UmlActivityNodeKind.ACTION && kind != UmlActivityNodeKind.CALL_BEHAVIOR && kind != UmlActivityNodeKind.OBJECT) {
+    if (kind != UmlActivityNodeKind.ACTION &&
+        kind != UmlActivityNodeKind.CALL_BEHAVIOR &&
+        kind != UmlActivityNodeKind.OBJECT &&
+        kind != UmlActivityNodeKind.DATA_STORE
+    ) {
         return null
     }
     val rest = partitionIds.distinct().drop(1)

@@ -175,6 +175,12 @@ public enum class UmlActivityNodeKind {
      * expression `timeExpression` holds. Drawn as an hourglass with the label below.
      */
     ACCEPT_TIME_EVENT,
+
+    /**
+     * Data store node (UML 2.5.1 16.3, wave D1): an object node that keeps its tokens and delivers copies. Drawn as a
+     * rectangle with the stereotype line `«datastore»`. Carries no pins; only object flows connect to it.
+     */
+    DATA_STORE,
 }
 
 /**
@@ -219,6 +225,11 @@ data class UmlActivity(
      * [UmlActivityNode.regionIds]; the interrupting edges live at the region. At most [MAX_REGIONS].
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val regions: List<UmlInterruptibleRegion> = emptyList(),
+    /**
+     * Exception handlers of this activity (UML 2.5.1 16.11, wave D1). A handler is not an activity edge; it names the
+     * protected node, the handler body and the exception input pin of the body. At most [UmlExceptionHandler.MAX_PER_ACTIVITY].
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val exceptionHandlers: List<UmlExceptionHandler> = emptyList(),
 ) : UmlNamedElement,
     Stereotypable {
     companion object {
@@ -380,6 +391,46 @@ data class UmlActivityPartition(
         const val MAX_PARTITION_DEPTH: Int = 2
     }
 }
+
+/**
+ * An exception handler of a [UmlActivity] (UML 2.5.1 16.11 `ExceptionHandler`, wave D1). The handler guards
+ * [protectedNodeId]; if an exception of one of the [exceptionTypes] occurs there, control moves to [handlerBodyId]
+ * and the exception object arrives at the input pin [exceptionInputPinId] of the body. Embedded in the activity like a
+ * region. Drawn as a zigzag line with an open arrowhead at the pin, labelled with the exception types. It never
+ * takes part in token flow and is no [UmlActivityEdge].
+ *
+ * @property id Handler ID; from the DSL `handler:<protected>-><body>`.
+ * @property exceptionTypes Names of the exception types (the UML `exceptionType` classifiers), 1..[MAX_EXCEPTION_TYPES].
+ */
+@Serializable
+data class UmlExceptionHandler(
+    val id: String,
+    val protectedNodeId: String,
+    val handlerBodyId: String,
+    val exceptionInputPinId: String,
+    val exceptionTypes: List<String>,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val metadata: Map<String, KumlMetaValue> = emptyMap(),
+) {
+    companion object {
+        /** Upper bound of exception types per handler (DoS cap). */
+        const val MAX_EXCEPTION_TYPES: Int = 8
+
+        /** Upper bound of the length of one exception type name (DoS cap). */
+        const val MAX_TYPE_NAME_CHARS: Int = 128
+
+        /** Upper bound of handlers per activity that validation, DSL and the exports honour (DoS cap). */
+        const val MAX_PER_ACTIVITY: Int = 256
+    }
+}
+
+/** `true` for the node kinds a handler may protect or use as body (UML `ExecutableNode`, restricted to the five actions of wave D1). */
+public val UmlActivityNodeKind.isHandlerExecutable: Boolean
+    get() =
+        this == UmlActivityNodeKind.ACTION ||
+            this == UmlActivityNodeKind.CALL_BEHAVIOR ||
+            this == UmlActivityNodeKind.SEND_SIGNAL ||
+            this == UmlActivityNodeKind.ACCEPT_EVENT ||
+            this == UmlActivityNodeKind.ACCEPT_TIME_EVENT
 
 /**
  * An interruptible activity region of a [UmlActivity] (UML-0090). Embedded in the activity like a partition. The ID

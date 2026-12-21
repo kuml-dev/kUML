@@ -104,6 +104,7 @@ public class UmlToEmfConverter {
     /** Wave 79: signals and signal events of the event actions, one per signal name and conversion. */
     private val signalsByName = HashMap<String, org.eclipse.uml2.uml.Signal>()
     private val signalEventsByName = HashMap<String, org.eclipse.uml2.uml.SignalEvent>()
+    private val exceptionTypesByName = HashMap<String, org.eclipse.uml2.uml.Class>()
     private var deferredDependencies: List<UmlDependency> = emptyList()
 
     private fun warn(message: String) {
@@ -123,6 +124,7 @@ public class UmlToEmfConverter {
         parentOfInstance.clear()
         signalsByName.clear()
         signalEventsByName.clear()
+        exceptionTypesByName.clear()
         templateTypes = emptyMap()
         val emfModel =
             factory.createModel().also { m ->
@@ -1061,6 +1063,7 @@ public class UmlToEmfConverter {
                     emfNodes = emfNodes,
                     emfEdges = emfEdges,
                 )
+                convertExceptionHandlers(activity = activity, emfNodes = emfNodes, emfPins = emfPins, emfModel = emfModel)
             }
         }
         for ((emfCall, calledId) in pendingCalls) {
@@ -1231,6 +1234,46 @@ public class UmlToEmfConverter {
         }
     }
 
+    /**
+     * Wave D1: the exception handlers of [activity] as `ExceptionHandler` of the protected `ExecutableNode`. A handler
+     * that names an unknown node or pin, or a node that is not executable, is left out with a warning. Each exception
+     * type is the exported classifier of that name, else a class of that name in the model (one per name).
+     */
+    private fun convertExceptionHandlers(
+        activity: dev.kuml.uml.UmlActivity,
+        emfNodes: Map<String, org.eclipse.uml2.uml.ActivityNode>,
+        emfPins: Map<String, org.eclipse.uml2.uml.ActivityNode>,
+        emfModel: EmfModel,
+    ) {
+        val limit = dev.kuml.uml.UmlExceptionHandler.MAX_PER_ACTIVITY
+        if (activity.exceptionHandlers.size > limit) {
+            warn("${activity.exceptionHandlers.size - limit} exception handler(s) beyond the limit of $limit were left out")
+        }
+        for (handler in activity.exceptionHandlers.take(limit)) {
+            val protectedNode = emfNodes[handler.protectedNodeId] as? org.eclipse.uml2.uml.ExecutableNode
+            val body = emfNodes[handler.handlerBodyId] as? org.eclipse.uml2.uml.ExecutableNode
+            val input = emfPins[handler.exceptionInputPinId] as? org.eclipse.uml2.uml.ObjectNode
+            if (protectedNode == null || body == null || input == null) {
+                warn("Exception handler '${handler.id.take(MAX_WARN_ID)}' names a node or pin of no exported element; left out")
+                continue
+            }
+            val emfHandler = protectedNode.createHandler()
+            exportedIds[emfHandler] = handler.id
+            emfHandler.handlerBody = body
+            emfHandler.exceptionInput = input
+            for (name in handler.exceptionTypes.take(dev.kuml.uml.UmlExceptionHandler.MAX_EXCEPTION_TYPES)) {
+                val typeName = name.take(dev.kuml.uml.UmlExceptionHandler.MAX_TYPE_NAME_CHARS)
+                if (typeName.isBlank()) continue
+                val classifier: org.eclipse.uml2.uml.Classifier =
+                    nameIndex[typeName]
+                        ?: exceptionTypesByName.getOrPut(typeName) {
+                            emfModel.createPackagedElement(typeName, UMLPackage.Literals.CLASS) as org.eclipse.uml2.uml.Class
+                        }
+                emfHandler.exceptionTypes.add(classifier)
+            }
+        }
+    }
+
     private fun convertActivityNodes(
         nodes: List<dev.kuml.uml.UmlActivityNode>,
         emfActivity: org.eclipse.uml2.uml.Activity,
@@ -1321,6 +1364,7 @@ public class UmlToEmfConverter {
                 dev.kuml.uml.UmlActivityNodeKind.FORK -> UMLPackage.Literals.FORK_NODE
                 dev.kuml.uml.UmlActivityNodeKind.JOIN -> UMLPackage.Literals.JOIN_NODE
                 dev.kuml.uml.UmlActivityNodeKind.OBJECT -> UMLPackage.Literals.CENTRAL_BUFFER_NODE
+                dev.kuml.uml.UmlActivityNodeKind.DATA_STORE -> UMLPackage.Literals.DATA_STORE_NODE
                 dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER -> return
             }
         val emfNode = emfParent?.createNode(node.name, literal) ?: emfActivity.createOwnedNode(node.name, literal)

@@ -8,6 +8,7 @@ import dev.kuml.layout.LayoutDirection
 import dev.kuml.layout.Size
 import dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry
 import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
+import dev.kuml.layout.bridge.uml.UmlDataStoreGeometry
 import dev.kuml.layout.bridge.uml.UmlEventActionGeometry
 import dev.kuml.uml.ActivityFrames
 import dev.kuml.uml.AppliedStereotype
@@ -222,6 +223,18 @@ public class UmlContentSizeProvider
                             UmlActivityNodeKind.ACTION, UmlActivityNodeKind.OBJECT ->
                                 out[e.id] =
                                     if (e.isExpansionRegion) expansionRegionSize(e) else activityActionSize(e)
+                            // Wave D1: a data store is an object node with a stereotype line `«datastore»` above the name.
+                            UmlActivityNodeKind.DATA_STORE -> {
+                                val base = activityActionSize(e)
+                                val stereoW =
+                                    estimateLabelWidth(text = UmlDataStoreGeometry.STEREOTYPE, charPx = STEREO_CHAR_PX).toFloat() +
+                                        BOX_H_PADDING
+                                out[e.id] =
+                                    Size(
+                                        width = maxOf(base.width, stereoW),
+                                        height = base.height + UmlDataStoreGeometry.STEREOTYPE_LINE_HEIGHT,
+                                    )
+                            }
                             // UML-0083: an action with a rake in the corner; wider, and not lower than the rake needs.
                             UmlActivityNodeKind.CALL_BEHAVIOR -> {
                                 val base = activityActionSize(e)

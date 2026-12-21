@@ -33,12 +33,13 @@ class ActivityPartitionLineTest :
             node("act.A", "act.B", "act.B").partitionLine(nameOf) shouldBe "(B)"
         }
 
-        test("only action, call behavior action and object node carry the line") {
+        test("only action, call behavior action, object node and data store carry the line") {
             for (kind in UmlActivityNodeKind.entries) {
                 val drawn =
                     kind == UmlActivityNodeKind.ACTION ||
                         kind == UmlActivityNodeKind.CALL_BEHAVIOR ||
-                        kind == UmlActivityNodeKind.OBJECT
+                        kind == UmlActivityNodeKind.OBJECT ||
+                        kind == UmlActivityNodeKind.DATA_STORE
                 (node("act.A", "act.B", kind = kind).partitionLine(nameOf) != null) shouldBe drawn
             }
         }
