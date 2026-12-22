@@ -43,6 +43,9 @@ internal class ModelFacts(
     val firstTitlePosition: Map<String, Int>
     val targetCandidates: List<String>
 
+    /** The accessibility walk of every screen, built on first use and shared by the UI-A11Y rules. */
+    val a11yWalks: List<A11yWalk> by lazy { model.screens.map { A11yWalk(screen = it) } }
+
     init {
         val ids = HashMap<String, Int>()
         val titles = HashMap<String, Int>()
@@ -69,6 +72,7 @@ internal class ScreenContext(
 ) {
     val screen: UiScreen = facts.model.screens[position]
     val index: ScreenIndex = facts.indexes[position]
+    val a11yWalk: A11yWalk get() = facts.a11yWalks[position]
     val elementSuggester = Suggester(candidates = index.byId.keys, budget = facts.suggestionBudget)
     val targetSuggester = Suggester(candidates = facts.targetCandidates, budget = facts.suggestionBudget)
 }

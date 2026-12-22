@@ -3,15 +3,10 @@ package dev.kuml.ui.dsl
 import dev.kuml.ui.RegionKind
 import dev.kuml.ui.UiNode
 import dev.kuml.ui.UiRegion
+import dev.kuml.ui.canonicalRank
 
 /** Canonical rank: Header, Navigation(s), Content, Footer. */
-internal fun regionRank(kind: RegionKind): Int =
-    when (kind) {
-        RegionKind.Header -> 0
-        RegionKind.Navigation -> 1
-        RegionKind.Content -> 2
-        RegionKind.Footer -> 3
-    }
+internal fun regionRank(kind: RegionKind): Int = kind.canonicalRank()
 
 private fun BuildContext.regionWith(
     kind: RegionKind,

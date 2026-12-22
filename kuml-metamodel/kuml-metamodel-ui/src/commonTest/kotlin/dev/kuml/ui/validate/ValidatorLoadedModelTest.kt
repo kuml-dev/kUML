@@ -41,7 +41,7 @@ class ValidatorLoadedModelTest {
                     title = "",
                 )
             }
-        diagnose(model = bare).map { it.ruleId }.toSet() shouldBe setOf("UI-ID-005", "UI-STR-001", "UI-STR-008")
+        diagnose(model = bare).map { it.ruleId }.toSet() shouldBe setOf("UI-A11Y-018", "UI-ID-005", "UI-STR-001", "UI-STR-008")
     }
 
     @Test

@@ -5,8 +5,8 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
 /**
- * The findings of every builder fixture, pinned. A new rule in a later wave (UI-A11Y)
- * changes these lists visibly; that is the point. Some printer fixtures are deliberately odd (an empty
+ * The findings of every builder fixture, pinned. A new rule in a later wave
+ * changes these lists visibly; that is the point (wave 1d-1 added the UI-A11Y findings, each checked by hand). Some printer fixtures are deliberately odd (an empty
  * dialog, a numbered slug), so not every fixture is clean, but no realistic example has an error.
  */
 class ValidatorFixturesTest {
@@ -15,8 +15,10 @@ class ValidatorFixturesTest {
 
     private val expected: Map<String, List<String>> =
         mapOf(
+            // "E-Mail" is asked for on two screens (UI-A11Y-010 hint, WCAG 3.3.7)
             "login" to
                 listOf(
+                    "UI-A11Y-010@null/null/null",
                     "UI-ID-004@anmelden/anmelden.hilfe-zur-anmeldung/null",
                     "UI-ID-004@anmelden/anmelden.willkommen-zurueck.mit-konto-anmelden.e-mail/Fehler",
                     "UI-ID-004@anmelden/anmelden.hilfe-zur-anmeldung/Hilfe offen",
@@ -24,9 +26,14 @@ class ValidatorFixturesTest {
             "dashboard" to listOf("UI-ID-002@dashboard/dashboard.notice-2/null"),
             // the fixed 120 dp column is a deliberate fixed width (UI-VOC-014 hint)
             "tabs" to listOf("UI-VOC-014@ticketliste/ticketliste.ansicht.liste.tickets.col.aufwand/null"),
-            // "Suche" is focused in the base model (UI-STA-006 hint) and "Leer" is a choice without options (UI-VOC-010)
+            // "Suche" is focused in the base model (UI-STA-006 hint), "Leer" is a choice without options (UI-VOC-010),
+            // the box holds two children without a reading order (UI-A11Y-009) and "Name" / "Geburtstag" suggest an
+            // input purpose (UI-A11Y-020 hints)
             "form" to
                 listOf(
+                    "UI-A11Y-009@profil-bearbeiten/profil-bearbeiten.profil.column.box/null",
+                    "UI-A11Y-020@profil-bearbeiten/profil-bearbeiten.profil.geburtstag/null",
+                    "UI-A11Y-020@profil-bearbeiten/profil-bearbeiten.profil.name/null",
                     "UI-ID-002@profil-bearbeiten/profil-bearbeiten.profil.row.spacer-2/null",
                     "UI-STA-006@profil-bearbeiten/profil-bearbeiten.profil.suche/null",
                     "UI-VOC-010@profil-bearbeiten/profil-bearbeiten.profil.leer/null",
@@ -42,8 +49,10 @@ class ValidatorFixturesTest {
                     "UI-ID-004@zweiter/zweiter.noch-ein-dialog/null",
                     "UI-VOC-012@zweiter/zweiter.nachtraeglich/null",
                 ),
+            // the section carries a deliberate positive tabIndex (UI-A11Y-013 hint)
             "a11y" to
                 listOf(
+                    "UI-A11Y-013@zugaenglich/zugaenglich.abschnitt/null",
                     "UI-DLG-004@zugaenglich/zugaenglich.dialog/null",
                     "UI-ID-002@zugaenglich/zugaenglich.form-2/null",
                     "UI-VOC-012@zugaenglich/zugaenglich.form/null",
@@ -71,9 +80,13 @@ class ValidatorFixturesTest {
                     "UI-DLG-005@dialogseite/dialogseite.loeschen/null",
                     "UI-DLG-009@dialogseite/dialogseite.loeschen/null",
                 ),
-            // deliberately odd layout fixture: an empty collection and empty tabs (errors), an empty detail, fixed sizes
+            // deliberately odd layout fixture: an empty collection and empty tabs (errors, also without a name),
+            // an empty detail, fixed sizes, and a section and a placeholder in the error state at once (UI-A11Y-017)
             "layout" to
                 listOf(
+                    "UI-A11Y-015@layoutseite/layoutseite.collection/null",
+                    "UI-A11Y-015@layoutseite/layoutseite.tabs/null",
+                    "UI-A11Y-017@layoutseite/layoutseite.bild/null",
                     "UI-VOC-001@layoutseite/layoutseite.collection/null",
                     "UI-VOC-004@layoutseite/layoutseite.tabs/null",
                     "UI-VOC-012@layoutseite/layoutseite.leer/null",
@@ -83,6 +96,7 @@ class ValidatorFixturesTest {
                 ),
             "variants" to
                 listOf(
+                    "UI-A11Y-020@varianten/varianten.name/null",
                     "UI-DLG-004@varianten/varianten.bestaetigen/null",
                     "UI-VOC-011@varianten/varianten.name/null",
                     "UI-ID-004@varianten/varianten.bestaetigen/Bestätigen",

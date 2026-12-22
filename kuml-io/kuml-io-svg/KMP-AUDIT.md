@@ -119,3 +119,5 @@ reach while adding source-set churn with zero payoff.
 ## ADR-0019 1b-2: `ui/` package
 
 The new package `dev.kuml.io.svg.ui` is `commonMain` and free of `java.*`: integer coordinates only (no `Fmt`/`Double` formatting), own `SvgOut` writer with central escaping. Tests are `commonTest` (all targets); only PNG/file output and the JVM DOM check live in `jvmTest`.
+
+Wave 1d-1: the package `dev.kuml.io.svg.ui.validate` and `WcagContrast` use only the Kotlin common API (`kotlin.math.pow`, no `java.*`, no `String.format`, no regex).

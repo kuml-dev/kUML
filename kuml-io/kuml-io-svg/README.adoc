@@ -48,6 +48,12 @@ KumlSvgRenderer.toSvgFile(diagram, layoutResult, outputPath, theme)
 
 `UiTheme.Wireframe` is a black-and-white theme; `UiTheme.contrastPairs()` lists every foreground/background pair with its WCAG minimum so a test can measure it. Loading is drawn as skeleton bars for blocks that own their content; for fields and collections only the text and `aria-busy` show it.
 
+=== Validator part 2 and ARIA (wave 1d-1)
+
+`UiRenderValidator.validate(model, layout, theme)` checks the rules that need more than the model: `UI-A11Y-016` (visual order of the regions), `UI-A11Y-022` (target size), `UI-A11Y-011` (error by color only, when `UiTheme.statusMarker` is `ColorOnly`), `UI-A11Y-023` (contrast of the theme) and `UI-VOC-007` (token scales). `validateAll(model, layout, theme)` adds the model rules of `UiValidator` and returns everything in the bucket order of `UiValidator` (model level first, then every screen). `UiThemeValidator.validate(theme)` checks only the theme; `WcagContrast` measures contrast (WCAG 2.2 relative luminance, ratio not rounded; a malformed color is `null`, never black). `UiTheme.statusMarker` states whether a theme shows states by text and icon (`TextAndIcon`, the default and what the renderer draws) or by color alone (`ColorOnly`); the renderer ignores it, it is for themes and checks.
+
+The roles written by the renderer are checked against ARIA 1.2 by `UiAriaConformanceTest` over all fixtures: valid non-abstract roles, required context, required attributes (`aria-level` on a heading, `aria-checked` on a switch, `aria-expanded` on a combobox), states only on roles that support them, names where a role needs one, and no name on a presentational element. Result: `aria-expanded="false"` was added to a combobox (it was missing). Known deviation, listed in the test with its reason: in the list and card presentations of a collection a cell has role `cell` inside a `listitem`, but ARIA 1.2 wants a `row` as owner; the role depends only on the layout kind today and needs a parent-aware fix.
+
 == Installation
 
 [source,kotlin]

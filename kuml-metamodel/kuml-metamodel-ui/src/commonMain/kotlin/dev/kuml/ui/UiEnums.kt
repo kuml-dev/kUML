@@ -27,6 +27,15 @@ enum class Device { Desktop, Phone }
 /** Kind (landmark) of a screen region. */
 enum class RegionKind { Header, Content, Footer, Navigation }
 
+/** Canonical rank of a region kind: Header 0, Navigation 1, Content 2, Footer 3 (the one source of the order). */
+fun RegionKind.canonicalRank(): Int =
+    when (this) {
+        RegionKind.Header -> 0
+        RegionKind.Navigation -> 1
+        RegionKind.Content -> 2
+        RegionKind.Footer -> 3
+    }
+
 /** Text styles. There are deliberately no heading styles. */
 enum class TypeStyle { Body, Caption }
 

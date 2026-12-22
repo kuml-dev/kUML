@@ -50,7 +50,7 @@ class IdentityRulesTest {
                         UiTab(id = "dup", label = "T", selected = true, icon = null, state = UiState.Default, children = emptyList()),
                     ),
             )
-        withContent(tabs, handText(id = "dup")).shouldFireExactly("UI-ID-001")
+        withContent(tabs, handText(id = "dup")).shouldFireExactlyIn(prefix = "UI-ID", "UI-ID-001")
     }
 
     @Test

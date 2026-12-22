@@ -1,26 +1,47 @@
 package dev.kuml.ui.validate
 
+/** Which input a rule needs (ADR-0019 4, wave 1d-1). */
+enum class UiRuleSource {
+    /** Checked on a [dev.kuml.ui.UiModel] alone (this module). */
+    Model,
+
+    /** Enforced by the builder while building (UI-STR-002). */
+    Builder,
+
+    /** Needs the layout (`kuml-io-svg`, `UiRenderValidator`). */
+    Layout,
+
+    /** Needs the theme (`kuml-io-svg`, `UiThemeValidator` and `UiRenderValidator`). */
+    Theme,
+}
+
 /**
- * One validator rule as the spec table lists it. [checkedOnModel] is `false` for a rule that cannot be
- * checked on a resolved [dev.kuml.ui.UiModel] (UI-STR-002: the builder rejects it while building).
+ * One validator rule as the spec table lists it. [source] says which input the rule needs; a rule that is
+ * not checked on the model alone (UI-STR-002: the builder rejects it while building; the layout and theme
+ * rules live in `kuml-io-svg`) cannot be checked by [UiValidator].
  */
 data class UiRule(
     val id: String,
     val level: DiagnosticLevel,
     val summary: String,
-    val checkedOnModel: Boolean = true,
-)
+    val source: UiRuleSource = UiRuleSource.Model,
+) {
+    /** `true` only for rules that [UiValidator] checks on a resolved model alone. */
+    val checkedOnModel: Boolean get() = source == UiRuleSource.Model
+}
 
 private fun rule(
     id: String,
     level: DiagnosticLevel,
     summary: String,
-): UiRule = UiRule(id = id, level = level, summary = summary)
+    source: UiRuleSource = UiRuleSource.Model,
+): UiRule = UiRule(id = id, level = level, summary = summary, source = source)
 
 /**
- * The rules of waves 1d-0a and 1d-0b (ADR-0019 4.1 and 4.2): UI-DLG, UI-ID, UI-STR, UI-VOC and UI-STA. Rule
- * ids are stable and never reused; UI-STR-007 and UI-VOC-002 are deliberate gaps, UI-VOC-007 (theme
- * validator) and UI-A11Y follow in later waves.
+ * The rules of waves 1d-0a, 1d-0b and 1d-1 (ADR-0019 4): UI-DLG, UI-ID, UI-STR, UI-VOC, UI-STA and the
+ * complete UI-A11Y family. Rule ids are stable and never reused; UI-STR-007, UI-VOC-002, UI-VOC-016 and
+ * UI-A11Y-002, -003, -006 and -007 are deliberate gaps. The layout and theme rules (UI-VOC-007,
+ * UI-A11Y-011, -016, -022 and -023) are part of the table but are checked in `kuml-io-svg`.
  */
 object UiRules {
     private val e = DiagnosticLevel.Error
@@ -49,11 +70,11 @@ object UiRules {
             rule(id = "UI-ID-004", level = w, summary = "reference to a derived id"),
             rule(id = "UI-ID-005", level = e, summary = "id violates the character rule"),
             rule(id = "UI-STR-001", level = e, summary = "empty screen title or duplicate screen id"),
-            UiRule(
+            rule(
                 id = "UI-STR-002",
                 level = e,
                 summary = "implicit content next to an explicit region (enforced by the builder)",
-                checkedOnModel = false,
+                source = UiRuleSource.Builder,
             ),
             rule(id = "UI-STR-003", level = w, summary = "several navigation regions without distinct labels"),
             rule(id = "UI-STR-004", level = w, summary = "duplicate screen title"),
@@ -66,6 +87,12 @@ object UiRules {
             rule(id = "UI-VOC-004", level = e, summary = "tabs without tabs, or not exactly one selected tab"),
             rule(id = "UI-VOC-005", level = e, summary = "action or row target is an element, not a screen"),
             rule(id = "UI-VOC-006", level = e, summary = "section grid with fewer than one column"),
+            rule(
+                id = "UI-VOC-007",
+                level = e,
+                summary = "spacing or dimension scale not strictly increasing",
+                source = UiRuleSource.Theme,
+            ),
             rule(id = "UI-VOC-008", level = h, summary = "action points to its own screen"),
             rule(id = "UI-VOC-009", level = w, summary = "icon name is not a valid icon name"),
             rule(id = "UI-VOC-010", level = e, summary = "choice or toggle field with an inconsistent value, options or selection"),
@@ -86,12 +113,73 @@ object UiRules {
             rule(id = "UI-STA-006", level = h, summary = "focused state in the base model"),
             rule(id = "UI-STA-007", level = e, summary = "open patched on an element that is no dialog"),
             rule(id = "UI-STA-008", level = e, summary = "selectedTab patched on a non-tabs element or a tab of another tabs element"),
+            rule(id = "UI-A11Y-001", level = e, summary = "interactive element without an accessible name"),
+            rule(id = "UI-A11Y-004", level = e, summary = "image with empty alt text"),
+            rule(id = "UI-A11Y-005", level = e, summary = "field label empty"),
+            rule(id = "UI-A11Y-008", level = w, summary = "secret field with autocomplete off"),
+            rule(id = "UI-A11Y-009", level = w, summary = "box with several children without readingOrder on every child"),
+            rule(id = "UI-A11Y-010", level = h, summary = "same field (kind and label) entered more than once in the model"),
+            rule(
+                id = "UI-A11Y-011",
+                level = w,
+                summary = "error shown by color only (theme statusMarker = ColorOnly)",
+                source = UiRuleSource.Theme,
+            ),
+            rule(id = "UI-A11Y-012", level = e, summary = "focusable element is hidden"),
+            rule(id = "UI-A11Y-013", level = h, summary = "positive tabIndex"),
+            rule(id = "UI-A11Y-014", level = w, summary = "titled container below H3 (rendered as H3)"),
+            rule(id = "UI-A11Y-015", level = w, summary = "collection or tabs without an accessible name"),
+            rule(
+                id = "UI-A11Y-016",
+                level = w,
+                summary = "region placed visually before a canonically earlier region",
+                source = UiRuleSource.Layout,
+            ),
+            rule(id = "UI-A11Y-017", level = w, summary = "more than one assertive live region active at once"),
+            rule(id = "UI-A11Y-018", level = w, summary = "screen without an H1"),
+            rule(id = "UI-A11Y-019", level = e, summary = "Presentational role on a described or focusable element"),
+            rule(id = "UI-A11Y-020", level = h, summary = "field purpose suggests an autocomplete token, none derived"),
+            rule(id = "UI-A11Y-021", level = h, summary = "form with several secret fields all current-password"),
+            rule(
+                id = "UI-A11Y-022",
+                level = w,
+                summary = "interactive target smaller than the device target size",
+                source = UiRuleSource.Layout,
+            ),
+            rule(
+                id = "UI-A11Y-023",
+                level = e,
+                summary = "theme color pair below its WCAG 2.2 contrast minimum, or not measurable",
+                source = UiRuleSource.Theme,
+            ),
         )
 
     private val index: Map<String, UiRule> = all.associateBy { it.id }
 
     /** The rule with the given id, or `null`. */
     fun byId(id: String): UiRule? = index[id]
+
+    /**
+     * Builds a finding of rule [ruleId] with the level from the table (the single source of the levels, also for
+     * the layout and theme rules of `kuml-io-svg`). Throws [IllegalArgumentException] for an unknown id.
+     */
+    fun diagnostic(
+        ruleId: String,
+        message: String,
+        screenId: String?,
+        elementId: String? = null,
+        variant: String? = null,
+    ): UiDiagnostic {
+        val rule = requireNotNull(index[ruleId]) { "Unknown UI rule id: ${shownPlain(text = ruleId)}" }
+        return UiDiagnostic(
+            ruleId = rule.id,
+            level = rule.level,
+            message = message,
+            screenId = screenId,
+            elementId = elementId,
+            variant = variant,
+        )
+    }
 
     internal fun levelOf(id: String): DiagnosticLevel = index[id]?.level ?: DiagnosticLevel.Error
 }

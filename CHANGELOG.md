@@ -39,6 +39,15 @@ All notable changes to this project are documented here. Format follows
 - Not done: printer, renderer, validator, UI-ID-001, UI-ID-004, UI-A11Y-014 (1d), live regions of expansions (slots, field errors, error summary; 1b). The `liveRegion = Polite` of a loading node is a derived value; printer 1a-4 must leave it out, and must compare an explicit screen id with the derivation after collisions.
 - Upgrade note: no migration (model and JSON unchanged, only ids and accessibility get different values). `ui(...)` now returns final ids instead of `~<kind>-<n>`; handle ids are build keys.
 
+### UI design wave 1d-1: validator part 2 (ADR-0019)
+
+- Added: 19 `UI-A11Y` rules and `UI-VOC-007`, so `UiRules.all` lists 67 rules. On the model (`kuml-metamodel-ui`, `UiValidator`): `UI-A11Y-001/004/005/008/009/010/012/013/014/015/017/018/019/020/021`. Layout and theme (`kuml-io-svg`, new package `dev.kuml.io.svg.ui.validate`, `UiRenderValidator.validate/validateAll`): `UI-A11Y-016` (region order), `UI-A11Y-022` (target size, WCAG 2.5.8), `UI-A11Y-011` (error by color only), `UI-A11Y-023` (contrast of the theme) and `UI-VOC-007` (token scales). `UiRule.source` (`UiRuleSource { Model, Builder, Layout, Theme }`) says who checks a rule; `UiRules.diagnostic(...)`, `UiDiagnosticOrder.comparator` and `UiDiagnosticText` are public so that `kuml-io-svg` builds findings with the same levels, order and quoting.
+- Added: `WcagContrast` (relative luminance, ratio not rounded, `null` for a malformed color), `UiThemeValidator`, `UiStatusMarker` and `UiTheme.statusMarker` (default `TextAndIcon`; the renderer ignores it), three more contrast pairs in `UiTheme.contrastPairs()`.
+- ARIA 1.2: `UiAriaConformanceTest` checks the roles and states of all fixture renders. Fixed: `aria-expanded="false"` on a combobox. Known deviation (allow-listed with reason): a `cell` inside a `listitem` in list and card presentations.
+- Interpretations: see the READMEs of `kuml-metamodel-ui` and `kuml-io-svg`.
+- Not done: `ExtractedDiagram.Ui`, codec and `kuml validate` integration (1d-2, 1d-3).
+- Upgrade note: no migration. `UiTheme` has a new last constructor parameter with a default; the combobox gets one more attribute.
+
 ### UI design wave 1d-0b: validator part 1b (ADR-0019)
 
 - Added: 21 rules on the resolved model, so `UiRules.all` now lists 47 rules: `UI-VOC` (001, 003, 004, 005, 006, 008 to 015) and `UI-STA` (001 to 008). Levels as in ADR-0019 4.2: errors `UI-VOC-001/003/004/005/006/010` and `UI-STA-001/002/003/004/007/008`; warnings `UI-VOC-009/011/012/013/015`; hints `UI-VOC-008/014` and `UI-STA-005/006`. A model loaded from JSON is checked like a built one; no builder, no `applyVariant`: a variant is checked straight from its patches and the screen index, so the work is proportional to the number of patches and a broken variant cannot throw or disturb another one.

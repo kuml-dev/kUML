@@ -4,7 +4,7 @@
 Pure-Kotlin Multiplatform (JVM, JS, Wasm) metamodel for UI design: screens, regions, dialogs,
 content nodes and states. This module holds the model, its JSON form, the defaults data, the
 state matrix data and the `@UiDsl` builder with its resolver (package `dev.kuml.ui.dsl`, waves 1a-2
-and 1a-3) and the printer `UiDslPrinter` (wave 1a-4). Layout lives in `kuml-ui-layout` (wave 1b-1), the SVG renderer in `kuml-io-svg` (wave 1b-2); variants, patches and `applyVariant` are wave 1c; the validator (package `dev.kuml.ui.validate`) is built in waves 1d-0a and 1d-0b; `UI-A11Y`, the theme validator `UI-VOC-007` and the CLI follow in wave 1d.
+and 1a-3) and the printer `UiDslPrinter` (wave 1a-4). Layout lives in `kuml-ui-layout` (wave 1b-1), the SVG renderer in `kuml-io-svg` (wave 1b-2); variants, patches and `applyVariant` are wave 1c; the validator (package `dev.kuml.ui.validate`) is built in waves 1d-0a, 1d-0b and 1d-1; the layout and theme rules live in `kuml-io-svg` (`UiRenderValidator`); the CLI follows in wave 1d-2.
 
 == Types
 
@@ -194,9 +194,9 @@ derived accessibility, except that a node that becomes `Loading` without a live 
 An open dialog is data only: the model has no flag that makes the rest of the screen inert; the SVG
 renderer draws a scrim and marks the rest `aria-hidden`.
 
-`UI-A11Y-*`, `UI-VOC-007` (theme validator) and the CLI follow in wave 1d; the structure, identity, dialog, vocabulary and state rules are in the next section.
+The accessibility, structure, identity, dialog, vocabulary and state rules are in the next section; the CLI follows in wave 1d-2.
 
-== Validator (waves 1d-0a and 1d-0b)
+== Validator (waves 1d-0a, 1d-0b and 1d-1)
 
 `model.validate()` (or `UiValidator.validate(model)`) checks a `UiModel` and returns a list of `UiDiagnostic`s
 (`ruleId`, `level`, `message`, `screenId`, `elementId`, `variant`, derived `location`). It is pure, never
@@ -212,7 +212,7 @@ findings.filter { it.level == DiagnosticLevel.Error }.forEach { println("${it.ru
 Findings are ordered deterministically: the model level first, then the screens in list order; within one
 of them the base model before the variants, then by rule id, element id and message.
 
-The validator checks 47 rules (rule ids are stable; `UI-STR-007` and `UI-VOC-002` are deliberate gaps, `UI-VOC-007` follows with the theme validator):
+`UiRules.all` lists 67 rules (rule ids are stable; `UI-STR-007` and `UI-VOC-002` are deliberate gaps). Each rule has a `source`: `Model` (checked by `UiValidator`), `Builder` (`UI-STR-002`), `Layout` (`UI-A11Y-016`, `UI-A11Y-022`) or `Theme` (`UI-VOC-007`, `UI-A11Y-011`, `UI-A11Y-023`); the last two groups are checked by `UiRenderValidator` in `kuml-io-svg`, because they need the layout or the theme. `UiRules.diagnostic(...)` builds a finding of a rule with its level. `UiValidator` itself checks the rules with source `Model`:
 
 * `UI-STR-001` `003` `004` `005` `006` `008` `009`: screen title and id, navigation labels, scope rules a type cannot say
   (form nesting, dialog footer, collection slots), BCP 47 language, regions (one per kind, canonical order).
@@ -228,6 +228,14 @@ The validator checks 47 rules (rule ids are stable; `UI-STR-007` and `UI-VOC-002
   variant patches (duplicates, empty patch, a column or entry as target, `open` and `selectedTab` on the wrong element),
   situation states of a collection without a slot, and focus in the base model. Variants are checked straight from their
   patches, never through `applyVariant`.
+* `UI-A11Y-001` `004` `005` `008` `009` `010` `012` `013` `014` `015` `017` `018` `019` `020` `021` (wave 1d-1): accessible names of
+  controls, images, icons, regions and dialogs, heading structure (levels are recomputed from the structure because the model caps
+  `headingLevel` at 3), hidden elements that stay focusable, field labels and autocomplete purpose (de/en word list, no regex), form
+  and focus order, live regions of states that appear (loading, empty, error slots, open dialogs, selected tabs; checked per variant),
+  and the same name used for different targets across screens (`UI-A11Y-010`).
+* `UI-A11Y-011` `016` `022` `023` and `UI-VOC-007` are checked by `UiRenderValidator` (`kuml-io-svg`): error by color only (WCAG 1.4.1),
+  visual order of the regions against reading order, target size (WCAG 2.5.8; on the desktop a small target passes when a 24 dp
+  circle around it touches no other target; none on the phone), contrast of the theme (WCAG 1.4.3 and 1.4.11) and the token scales.
 * `UI-STR-002` is listed in `UiRules` with `checkedOnModel = false`: the resolved model has no implicit content,
   the builder rejects the case while building.
 
@@ -259,3 +267,13 @@ Interpretations of the model:
 * `UI-STA-003` treats a blank message as empty. `UI-STA-005` treats a missing slot (`null`) as absent and an empty list as present.
 * Messages quote user ids cut to 40 characters without control characters. "Did you mean" work is bounded per screen.
   The model is walked iteratively, so a very deep node tree does not overflow the stack.
+
+Interpretations of wave 1d-1:
+
+* The accessible name of an element is its resolved `a11y.label` when that is not null (even when blank: the model stores the exposed
+  value), otherwise its own text. Secret fields and blank labels are left out of `UI-A11Y-010`.
+* `UI-A11Y-014` counts titled ancestors (a section, card or form with a title; a dialog starts one level deeper) and flags a heading whose
+  recomputed level exceeds the level of its parent by more than one. A section with fewer than two titled ancestors is not flagged.
+* `UI-A11Y-017` works on "gates" (dialog open, tab selected, collection slot active). A gate is active per variant; a variant with an
+  unknown patch target is skipped here (it is `UI-ID-003`). Cost is O(variants x (candidates + gates)).
+* `UI-A11Y-016` and `UI-A11Y-022` use the boxes of `UiScreenLayout.regions` and `.interactive`; a region without area is skipped.

@@ -131,6 +131,8 @@ internal class UiFrameRenderer(
                     a += "aria-label" to (f.a11y.label ?: f.label)
                     if (f.required) a += "aria-required" to "true"
                     if (st is UiState.Error) a += "aria-invalid" to "true"
+                    // ARIA 1.2 requires aria-expanded on a combobox; the static picture never shows the popup open
+                    if (f.kind is FieldKind.Choice) a += "aria-expanded" to "false"
                 }
             }
             UiLayoutKind.Toggle -> {

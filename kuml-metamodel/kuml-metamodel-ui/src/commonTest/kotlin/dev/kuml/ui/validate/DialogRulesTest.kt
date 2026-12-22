@@ -69,7 +69,7 @@ class DialogRulesTest {
         dialogModel { it.copy(footer = emptyList()) }.shouldFireExactly("UI-DLG-004")
         dialogModel { it.copy(footer = listOf(handAction(id = "close", focusable = false))) }.shouldFireExactly("UI-DLG-004")
         val hidden = handAction(id = "close").let { it.copy(a11y = it.a11y.copy(hidden = true)) }
-        dialogModel { it.copy(footer = listOf(hidden)) }.shouldFireExactly("UI-DLG-004")
+        dialogModel { it.copy(footer = listOf(hidden)) }.shouldFireExactlyIn(prefix = "UI-DLG", "UI-DLG-004")
         validModel().shouldNotFire("UI-DLG-004")
     }
 

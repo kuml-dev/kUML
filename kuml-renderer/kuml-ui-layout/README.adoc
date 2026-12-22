@@ -19,6 +19,8 @@ screen.regions               // boxes of the regions (for UI-A11Y-016)
 println(UiLayoutDump.toText(result))
 ----
 
+`regions` and `interactive` are read by `UiRenderValidator` in `kuml-io-svg` (`UI-A11Y-016` and `UI-A11Y-022`); this module does not check them itself.
+
 == How it works
 
 Two passes, all arithmetic in `Int` (sums in `Long`, clamped):

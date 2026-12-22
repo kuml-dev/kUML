@@ -55,7 +55,7 @@ class StructureRulesTest {
 
     @Test
     fun blankTitleIsAnError() {
-        validModel().mapScreen { it.copy(title = "  ") }.shouldFireExactly("UI-STR-001")
+        validModel().mapScreen { it.copy(title = "  ") }.shouldFireExactlyIn(prefix = "UI-STR", "UI-STR-001")
         validModel().mapScreen { it.copy(title = "Home") }.shouldNotFire("UI-STR-001")
     }
 

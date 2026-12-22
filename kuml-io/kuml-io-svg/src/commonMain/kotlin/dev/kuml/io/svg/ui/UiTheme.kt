@@ -9,6 +9,12 @@ public data class UiTypeSpec(
     val weight: Int,
 )
 
+/**
+ * How the renderer marks a state that carries information (error, success): with a text prefix and an icon next to
+ * the color ([TextAndIcon]), or by color alone ([ColorOnly], which fails WCAG 1.4.1 and is reported by UI-A11Y-011).
+ */
+public enum class UiStatusMarker { TextAndIcon, ColorOnly }
+
 /** A foreground/background pair of a theme with the minimum contrast ratio WCAG 2.2 demands for it. */
 public data class UiContrastPair(
     val name: String,
@@ -46,6 +52,11 @@ public data class UiTheme(
     val radiusControl: Int,
     val radiusChip: Int,
     val radiusDialog: Int,
+    /**
+     * Declares how this theme marks states. It feeds the validator rule UI-A11Y-011 only: the wireframe
+     * renderer always draws the icon and the text, whatever this value is.
+     */
+    val statusMarker: UiStatusMarker = UiStatusMarker.TextAndIcon,
 ) {
     /** The type spec of [style]; falls back to the body spec for an incomplete custom theme. */
     public fun type(style: UiTextStyle): UiTypeSpec =
@@ -62,7 +73,12 @@ public data class UiTheme(
         return toHex(mixed)
     }
 
-    /** All pairs that need a contrast ratio, with their minimum (text 4.5, UI components 3.0). */
+    /**
+     * All pairs that need a contrast ratio, with their minimum (text 4.5, UI components 3.0). The list holds
+     * every text/surface and line/surface pair the frame renderer draws, disabled text included (4.5, a
+     * deliberate choice of wave 1b-2: disabled controls stay legible). Disabled text on `surfaceSunken` is not
+     * listed because the renderer never draws it there.
+     */
     public fun contrastPairs(): List<UiContrastPair> =
         listOf(
             UiContrastPair(
@@ -122,9 +138,21 @@ public data class UiTheme(
                 minRatio = UI_MIN,
             ),
             UiContrastPair(
+                name = "border.default on surface.sunken",
+                foreground = borderDefault,
+                background = surfaceSunken,
+                minRatio = UI_MIN,
+            ),
+            UiContrastPair(
                 name = "border.strong on surface.default",
                 foreground = borderStrong,
                 background = surfaceDefault,
+                minRatio = UI_MIN,
+            ),
+            UiContrastPair(
+                name = "border.strong on surface.subtle",
+                foreground = borderStrong,
+                background = surfaceSubtle,
                 minRatio = UI_MIN,
             ),
             UiContrastPair(
@@ -143,6 +171,12 @@ public data class UiTheme(
                 name = "border.focus on surface.subtle",
                 foreground = borderFocus,
                 background = surfaceSubtle,
+                minRatio = UI_MIN,
+            ),
+            UiContrastPair(
+                name = "border.focus on surface.sunken",
+                foreground = borderFocus,
+                background = surfaceSunken,
                 minRatio = UI_MIN,
             ),
             UiContrastPair(
