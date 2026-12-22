@@ -3,7 +3,7 @@ package dev.kuml.ui.validate
 import dev.kuml.ui.UiModel
 
 /**
- * Validator of a [UiModel] (ADR-0019 wave 1d-0a: UI-DLG, UI-ID and UI-STR rules). Pure and without
+ * Validator of a [UiModel] (ADR-0019 waves 1d-0a and 1d-0b: UI-DLG, UI-ID, UI-STR, UI-VOC and UI-STA rules). Pure and without
  * state; it never throws, also not for a hand-made or loaded model with empty lists, duplicate ids or
  * dangling references. Findings are ordered deterministically: the model level first, then the screens
  * in list order; within one of them by variant (base model first), rule id, element id and message.
@@ -33,6 +33,10 @@ object UiValidator {
             IdentityRules.check(ctx = ctx)
             DialogRules.check(ctx = ctx)
             VariantDialogRules.check(ctx = ctx)
+            VocabularyRules.check(ctx = ctx)
+            ScopeVocabularyRules.check(ctx = ctx)
+            StateRules.check(ctx = ctx)
+            VariantStateRules.check(ctx = ctx)
             result += sink.items.sortedWith(order)
         }
         return result

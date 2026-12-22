@@ -41,13 +41,34 @@ class UiRulesTest {
             "UI-STR-006" to DiagnosticLevel.Error,
             "UI-STR-008" to DiagnosticLevel.Error,
             "UI-STR-009" to DiagnosticLevel.Error,
+            "UI-VOC-001" to DiagnosticLevel.Error,
+            "UI-VOC-003" to DiagnosticLevel.Error,
+            "UI-VOC-004" to DiagnosticLevel.Error,
+            "UI-VOC-005" to DiagnosticLevel.Error,
+            "UI-VOC-006" to DiagnosticLevel.Error,
+            "UI-VOC-008" to DiagnosticLevel.Hint,
+            "UI-VOC-009" to DiagnosticLevel.Warning,
+            "UI-VOC-010" to DiagnosticLevel.Error,
+            "UI-VOC-011" to DiagnosticLevel.Warning,
+            "UI-VOC-012" to DiagnosticLevel.Warning,
+            "UI-VOC-013" to DiagnosticLevel.Warning,
+            "UI-VOC-014" to DiagnosticLevel.Hint,
+            "UI-VOC-015" to DiagnosticLevel.Warning,
+            "UI-STA-001" to DiagnosticLevel.Error,
+            "UI-STA-002" to DiagnosticLevel.Error,
+            "UI-STA-003" to DiagnosticLevel.Error,
+            "UI-STA-004" to DiagnosticLevel.Error,
+            "UI-STA-005" to DiagnosticLevel.Hint,
+            "UI-STA-006" to DiagnosticLevel.Hint,
+            "UI-STA-007" to DiagnosticLevel.Error,
+            "UI-STA-008" to DiagnosticLevel.Error,
         )
 
     @Test
-    fun exactlyTheTwentySixRulesOfTheSpecTable() {
-        UiRules.all shouldHaveSize 26
+    fun exactlyTheFortySevenRulesOfTheSpecTable() {
+        UiRules.all shouldHaveSize 47
         UiRules.all.map { it.id } shouldBe expected.keys.toList()
-        UiRules.all.map { it.id }.toSet() shouldHaveSize 26
+        UiRules.all.map { it.id }.toSet() shouldHaveSize 47
     }
 
     @Test
@@ -58,9 +79,11 @@ class UiRulesTest {
     }
 
     @Test
-    fun strSevenIsADeliberateGapAndOtherFamiliesAreAbsent() {
+    fun deliberateGapsStayGapsAndTheA11yFamilyIsAbsent() {
         UiRules.byId(id = "UI-STR-007") shouldBe null
-        UiRules.all.none { it.id.startsWith("UI-VOC") || it.id.startsWith("UI-STA") || it.id.startsWith("UI-A11Y") } shouldBe true
+        UiRules.byId(id = "UI-VOC-002") shouldBe null
+        UiRules.byId(id = "UI-VOC-007") shouldBe null
+        UiRules.all.none { it.id.startsWith("UI-A11Y") } shouldBe true
     }
 
     @Test
@@ -86,7 +109,7 @@ class UiRulesTest {
 
     @Test
     fun idsAscendWithinTheirFamily() {
-        for (family in listOf("UI-DLG-", "UI-ID-", "UI-STR-")) {
+        for (family in listOf("UI-DLG-", "UI-ID-", "UI-STR-", "UI-VOC-", "UI-STA-")) {
             val numbers = UiRules.all.filter { it.id.startsWith(family) }.map { it.id.removePrefix(family).toInt() }
             numbers shouldBe numbers.sorted()
         }

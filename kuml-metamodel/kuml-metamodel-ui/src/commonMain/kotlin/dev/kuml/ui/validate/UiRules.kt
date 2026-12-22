@@ -18,8 +18,9 @@ private fun rule(
 ): UiRule = UiRule(id = id, level = level, summary = summary)
 
 /**
- * The rules of wave 1d-0a (ADR-0019 4.1 and 4.2): UI-DLG, UI-ID and UI-STR. Rule ids are stable and
- * never reused; UI-STR-007 is a deliberate gap.
+ * The rules of waves 1d-0a and 1d-0b (ADR-0019 4.1 and 4.2): UI-DLG, UI-ID, UI-STR, UI-VOC and UI-STA. Rule
+ * ids are stable and never reused; UI-STR-007 and UI-VOC-002 are deliberate gaps, UI-VOC-007 (theme
+ * validator) and UI-A11Y follow in later waves.
  */
 object UiRules {
     private val e = DiagnosticLevel.Error
@@ -60,6 +61,31 @@ object UiRules {
             rule(id = "UI-STR-006", level = e, summary = "model language missing or not a valid BCP 47 tag"),
             rule(id = "UI-STR-008", level = e, summary = "more than one Header, Content or Footer region, or no Content region"),
             rule(id = "UI-STR-009", level = e, summary = "regions not in canonical order"),
+            rule(id = "UI-VOC-001", level = e, summary = "collection without columns"),
+            rule(id = "UI-VOC-003", level = e, summary = "sample row with a cell count different from the column count"),
+            rule(id = "UI-VOC-004", level = e, summary = "tabs without tabs, or not exactly one selected tab"),
+            rule(id = "UI-VOC-005", level = e, summary = "action or row target is an element, not a screen"),
+            rule(id = "UI-VOC-006", level = e, summary = "section grid with fewer than one column"),
+            rule(id = "UI-VOC-008", level = h, summary = "action points to its own screen"),
+            rule(id = "UI-VOC-009", level = w, summary = "icon name is not a valid icon name"),
+            rule(id = "UI-VOC-010", level = e, summary = "choice or toggle field with an inconsistent value, options or selection"),
+            rule(id = "UI-VOC-011", level = w, summary = "field outside a form"),
+            rule(id = "UI-VOC-012", level = w, summary = "form without an action, or detail without entries"),
+            rule(id = "UI-VOC-013", level = w, summary = "more than one primary action in a scope"),
+            rule(id = "UI-VOC-014", level = h, summary = "fixed size in dp instead of a dimension token"),
+            rule(id = "UI-VOC-015", level = w, summary = "layout container that rebuilds a form, dialog footer or columns by hand"),
+            rule(id = "UI-STA-001", level = e, summary = "state not allowed on the building block"),
+            rule(
+                id = "UI-STA-002",
+                level = e,
+                summary = "variant declared twice, or patch twice on a target, empty, or on a column or entry",
+            ),
+            rule(id = "UI-STA-003", level = e, summary = "error state with an empty message"),
+            rule(id = "UI-STA-004", level = e, summary = "variant named error without an Error screen state"),
+            rule(id = "UI-STA-005", level = h, summary = "collection in Empty, Loading or Error without the matching slot"),
+            rule(id = "UI-STA-006", level = h, summary = "focused state in the base model"),
+            rule(id = "UI-STA-007", level = e, summary = "open patched on an element that is no dialog"),
+            rule(id = "UI-STA-008", level = e, summary = "selectedTab patched on a non-tabs element or a tab of another tabs element"),
         )
 
     private val index: Map<String, UiRule> = all.associateBy { it.id }

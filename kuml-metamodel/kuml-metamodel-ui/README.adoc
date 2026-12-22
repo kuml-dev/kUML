@@ -4,7 +4,7 @@
 Pure-Kotlin Multiplatform (JVM, JS, Wasm) metamodel for UI design: screens, regions, dialogs,
 content nodes and states. This module holds the model, its JSON form, the defaults data, the
 state matrix data and the `@UiDsl` builder with its resolver (package `dev.kuml.ui.dsl`, waves 1a-2
-and 1a-3) and the printer `UiDslPrinter` (wave 1a-4). Layout lives in `kuml-ui-layout` (wave 1b-1), the SVG renderer in `kuml-io-svg` (wave 1b-2); variants, patches and `applyVariant` are wave 1c; the validator (package `dev.kuml.ui.validate`) starts in wave 1d-0a, the remaining rules and the CLI follow in wave 1d.
+and 1a-3) and the printer `UiDslPrinter` (wave 1a-4). Layout lives in `kuml-ui-layout` (wave 1b-1), the SVG renderer in `kuml-io-svg` (wave 1b-2); variants, patches and `applyVariant` are wave 1c; the validator (package `dev.kuml.ui.validate`) is built in waves 1d-0a and 1d-0b; `UI-A11Y`, the theme validator `UI-VOC-007` and the CLI follow in wave 1d.
 
 == Types
 
@@ -194,9 +194,9 @@ derived accessibility, except that a node that becomes `Loading` without a live 
 An open dialog is data only: the model has no flag that makes the rest of the screen inert; the SVG
 renderer draws a scrim and marks the rest `aria-hidden`.
 
-The remaining validator rules (`UI-VOC-*`, `UI-STA-*`, `UI-A11Y-*`) and the CLI follow in wave 1d; the structure, identity and dialog rules are in the next section.
+`UI-A11Y-*`, `UI-VOC-007` (theme validator) and the CLI follow in wave 1d; the structure, identity, dialog, vocabulary and state rules are in the next section.
 
-== Validator (wave 1d-0a)
+== Validator (waves 1d-0a and 1d-0b)
 
 `model.validate()` (or `UiValidator.validate(model)`) checks a `UiModel` and returns a list of `UiDiagnostic`s
 (`ruleId`, `level`, `message`, `screenId`, `elementId`, `variant`, derived `location`). It is pure, never
@@ -212,7 +212,7 @@ findings.filter { it.level == DiagnosticLevel.Error }.forEach { println("${it.ru
 Findings are ordered deterministically: the model level first, then the screens in list order; within one
 of them the base model before the variants, then by rule id, element id and message.
 
-This wave checks 26 rules (rule ids are stable; `UI-STR-007` is a deliberate gap):
+The validator checks 47 rules (rule ids are stable; `UI-STR-007` and `UI-VOC-002` are deliberate gaps, `UI-VOC-007` follows with the theme validator):
 
 * `UI-STR-001` `003` `004` `005` `006` `008` `009`: screen title and id, navigation labels, scope rules a type cannot say
   (form nesting, dialog footer, collection slots), BCP 47 language, regions (one per kind, canonical order).
@@ -220,6 +220,14 @@ This wave checks 26 rules (rule ids are stable; `UI-STR-007` is a deliberate gap
   references to derived ids, the id character rule.
 * `UI-DLG-001` to `013`: accessible name, focus return and initial focus, focus trap, Escape, role, footer actions.
   `UI-DLG-007` is the only rule over resolved states: it checks the base model and every variant.
+* `UI-VOC-001` `003` `004` `005` `006` `008` to `015` (wave 1d-0b): collection columns and sample row cells, tabs with exactly one
+  selected tab, a target that is an element instead of a screen (and a hint for the own screen), grid columns, icon names,
+  choice and toggle fields, fields outside a form, forms without an action, more than one primary action in a scope,
+  fixed dp sizes, and hand-made forms, dialog button rows and columns.
+* `UI-STA-001` to `008` (wave 1d-0b): states against `UiStateMatrix`, empty error messages, the variant named `error`,
+  variant patches (duplicates, empty patch, a column or entry as target, `open` and `selectedTab` on the wrong element),
+  situation states of a collection without a slot, and focus in the base model. Variants are checked straight from their
+  patches, never through `applyVariant`.
 * `UI-STR-002` is listed in `UiRules` with `checkedOnModel = false`: the resolved model has no implicit content,
   the builder rejects the case while building.
 
@@ -235,5 +243,19 @@ Interpretations of the model:
 * `UI-DLG-012` applies to the base model only; a dialog opened by a variant may return focus to an element.
 * `UI-STR-006` checks the structure of a BCP 47 tag (two or three letter language, optional extlang, script, region,
   variants, extensions, private use), not the IANA registry; grandfathered tags and 4 to 8 letter language subtags are rejected.
+* `UI-VOC-005` only reports a known element that is no screen; an unknown target stays `UI-ID-003`, so one reference never gets both.
+* `UI-STA-002` covers what no other rule reports: a duplicate variant name or patch target, an empty patch, a column or detail
+  entry as target. An unknown target is `UI-ID-003`, a state the block does not allow is `UI-STA-001` (as in the builder), an
+  unknown tab is `UI-ID-003`; `UI-STA-008` only reports a tab that exists but belongs to another `tabs` element, or a non-tabs target.
+* `UI-VOC-003` stays silent for a collection without columns (`UI-VOC-001` covers it). `UI-VOC-004` and `UI-STA-006` apply to the base model.
+* `UI-VOC-009` is a partial implementation: the model has no icon registry (the vocabulary is open), so it checks the form of
+  the name (lowercase letters, digits, `.`, `_`, `-`; a leading `/` marks the synthetic names of the renderer) and not the existence.
+* `UI-VOC-013` counts one scope per region, form and dialog (children and footer); a primary action counts for its nearest scope
+  only, and a region header and content are separate scopes. One finding per scope, on the second primary action.
+* `UI-VOC-014` reports one finding per element and axis, also for regions and column widths; tokens and spacing are not affected.
+* `UI-VOC-015` is a partial implementation: (a) a row, column or box of only fields outside a form, (b) a row, column or box of only
+  actions directly in a dialog body (a footer is fine), (c) a row of at least two children that all fill the width. "Overrides that an
+  intent replaces" cannot be seen in the model and is not checked.
+* `UI-STA-003` treats a blank message as empty. `UI-STA-005` treats a missing slot (`null`) as absent and an empty list as present.
 * Messages quote user ids cut to 40 characters without control characters. "Did you mean" work is bounded per screen.
   The model is walked iteratively, so a very deep node tree does not overflow the stack.

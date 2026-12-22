@@ -123,7 +123,7 @@ class DialogRulesTest {
         footerModel(handAction(id = "ok", intent = ActionIntent.Primary), handAction(id = "no")).shouldNotFire("UI-DLG-010")
         footerModel(handAction(id = "no"), handAction(id = "ok", intent = ActionIntent.Primary)).shouldFireExactly()
         footerModel(handAction(id = "ok", intent = ActionIntent.Primary), handAction(id = "go", target = "home"))
-            .shouldFireExactly("UI-DLG-010", "UI-DLG-011")
+            .shouldFireExactlyIn(prefix = "UI-DLG", "UI-DLG-010", "UI-DLG-011")
         footerModel(handAction(id = "ok", intent = ActionIntent.Primary), handAction(id = "del", intent = ActionIntent.Destructive))
             .shouldFireExactly("UI-DLG-010", "UI-DLG-011")
     }

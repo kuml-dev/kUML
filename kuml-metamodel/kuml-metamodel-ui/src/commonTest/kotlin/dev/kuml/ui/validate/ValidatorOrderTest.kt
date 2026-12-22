@@ -1,5 +1,6 @@
 package dev.kuml.ui.validate
 
+import dev.kuml.ui.UiState
 import dev.kuml.ui.dsl.print.allPrintFixtures
 import dev.kuml.ui.dsl.print.loginExample
 import io.kotest.matchers.shouldBe
@@ -57,6 +58,26 @@ class ValidatorOrderTest {
         val a = validModel().mapContent { it + handText(id = "a") + handText(id = "a") + handText(id = "b") + handText(id = "b") }
         val b = validModel().mapContent { it + handText(id = "b") + handText(id = "b") + handText(id = "a") + handText(id = "a") }
         diagnose(model = a).map { it.elementId } shouldBe diagnose(model = b).map { it.elementId }
+    }
+
+    @Test
+    fun vocAndStaFindingsAreOrderedByVariantRuleElementAndRepeatable() {
+        val model =
+            content(hCollection(id = "c", cols = emptyList()), hForm(id = "fo", hField(id = "f")), primary("p1"), primary("p2"))
+                .withVariants(
+                    variant(name = "error"),
+                    variant(name = "v", patch(target = "f", open = true), patch(target = "f", state = UiState.Loading)),
+                )
+        val first = diagnose(model = model)
+        first shouldBe diagnose(model = model)
+        first.map { it.variant }.let { variants -> variants shouldBe variants.sortedBy { it != null } }
+        val base = first.filter { it.variant == null }
+        base.map { it.ruleId to it.elementId.orEmpty() } shouldBe
+            base.map { it.ruleId to it.elementId.orEmpty() }.sortedWith(
+                compareBy({ it.first }, { it.second }),
+            )
+        first.map { it.ruleId }.toSet().containsAll(setOf("UI-VOC-001", "UI-VOC-012", "UI-VOC-013", "UI-STA-004", "UI-STA-007")) shouldBe
+            true
     }
 
     @Test

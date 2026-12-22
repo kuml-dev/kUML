@@ -5,7 +5,7 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
 /**
- * The findings of every builder fixture, pinned. A new rule in a later wave (UI-VOC, UI-STA, UI-A11Y)
+ * The findings of every builder fixture, pinned. A new rule in a later wave (UI-A11Y)
  * changes these lists visibly; that is the point. Some printer fixtures are deliberately odd (an empty
  * dialog, a numbered slug), so not every fixture is clean, but no realistic example has an error.
  */
@@ -22,27 +22,42 @@ class ValidatorFixturesTest {
                     "UI-ID-004@anmelden/anmelden.hilfe-zur-anmeldung/Hilfe offen",
                 ),
             "dashboard" to listOf("UI-ID-002@dashboard/dashboard.notice-2/null"),
-            "tabs" to emptyList(),
-            "form" to listOf("UI-ID-002@profil-bearbeiten/profil-bearbeiten.profil.row.spacer-2/null"),
+            // the fixed 120 dp column is a deliberate fixed width (UI-VOC-014 hint)
+            "tabs" to listOf("UI-VOC-014@ticketliste/ticketliste.ansicht.liste.tickets.col.aufwand/null"),
+            // "Suche" is focused in the base model (UI-STA-006 hint) and "Leer" is a choice without options (UI-VOC-010)
+            "form" to
+                listOf(
+                    "UI-ID-002@profil-bearbeiten/profil-bearbeiten.profil.row.spacer-2/null",
+                    "UI-STA-006@profil-bearbeiten/profil-bearbeiten.profil.suche/null",
+                    "UI-VOC-010@profil-bearbeiten/profil-bearbeiten.profil.leer/null",
+                ),
             "references" to
                 listOf(
                     "UI-DLG-004@start/start.zweiter-dialog/null",
                     "UI-ID-004@start/start.dialog/null",
+                    "UI-VOC-008@start/start.selbst/null",
                     "UI-DLG-004@zweiter/zweiter.fokus/null",
                     "UI-DLG-004@zweiter/zweiter.noch-ein-dialog/null",
                     "UI-ID-004@zweiter/zweiter.fokus/null",
                     "UI-ID-004@zweiter/zweiter.noch-ein-dialog/null",
+                    "UI-VOC-012@zweiter/zweiter.nachtraeglich/null",
                 ),
             "a11y" to
                 listOf(
                     "UI-DLG-004@zugaenglich/zugaenglich.dialog/null",
                     "UI-ID-002@zugaenglich/zugaenglich.form-2/null",
+                    "UI-VOC-012@zugaenglich/zugaenglich.form/null",
+                    "UI-VOC-012@zugaenglich/zugaenglich.form-2/null",
+                    "UI-VOC-012@zugaenglich/zugaenglich.mit-titel/null",
                 ),
             "escape" to
                 listOf(
                     "UI-ID-002@sonder-zeichen-x/sonder-zeichen-x.text-2/null",
                     "UI-ID-002@sonder-zeichen-x/sonder-zeichen-x.text-3/null",
                     "UI-ID-002@sonder-zeichen-x/sonder-zeichen-x.text-4/null",
+                    "UI-VOC-011@sonder-zeichen-x/sonder-zeichen-x.fehlerfeld/null",
+                    "UI-VOC-011@sonder-zeichen-x/sonder-zeichen-x.wahl/null",
+                    "UI-VOC-011@sonder-zeichen-x/sonder-zeichen-x.wert/null",
                 ),
             "ids" to
                 listOf(
@@ -56,10 +71,20 @@ class ValidatorFixturesTest {
                     "UI-DLG-005@dialogseite/dialogseite.loeschen/null",
                     "UI-DLG-009@dialogseite/dialogseite.loeschen/null",
                 ),
-            "layout" to emptyList(),
+            // deliberately odd layout fixture: an empty collection and empty tabs (errors), an empty detail, fixed sizes
+            "layout" to
+                listOf(
+                    "UI-VOC-001@layoutseite/layoutseite.collection/null",
+                    "UI-VOC-004@layoutseite/layoutseite.tabs/null",
+                    "UI-VOC-012@layoutseite/layoutseite.leer/null",
+                    "UI-VOC-014@layoutseite/layoutseite.content/null",
+                    "UI-VOC-014@layoutseite/layoutseite.raster.divider/null",
+                    "UI-VOC-014@layoutseite/layoutseite.raster.divider/null",
+                ),
             "variants" to
                 listOf(
                     "UI-DLG-004@varianten/varianten.bestaetigen/null",
+                    "UI-VOC-011@varianten/varianten.name/null",
                     "UI-ID-004@varianten/varianten.bestaetigen/Bestätigen",
                     "UI-ID-004@varianten/varianten.name/Bestätigen",
                     "UI-ID-004@varianten/varianten.ansicht/Zweiter Tab",
@@ -81,10 +106,17 @@ class ValidatorFixturesTest {
 
     @Test
     fun theRealisticExamplesHaveNoErrors() {
-        for (name in listOf("login", "dashboard", "tabs", "form", "layout")) {
+        for (name in listOf("login", "dashboard", "tabs")) {
             val errors = diagnose(model = allPrintFixtures().getValue(name)()).filter { it.level == DiagnosticLevel.Error }
             name to errors.map { it.ruleId } shouldBe (name to emptyList())
         }
+    }
+
+    @Test
+    fun theOddFixturesHaveOnlyTheirDeliberateErrors() {
+        fun errors(name: String) = diagnose(model = allPrintFixtures().getValue(name)()).filter { it.level == DiagnosticLevel.Error }
+        errors("form").map { it.ruleId } shouldBe listOf("UI-VOC-010")
+        errors("layout").map { it.ruleId } shouldBe listOf("UI-VOC-001", "UI-VOC-004")
     }
 
     @Test

@@ -113,7 +113,7 @@ class IdentityRulesTest {
                 rowTarget = "nowhere",
                 slots = CollectionSlots(empty = null, loading = null, error = null),
             )
-        withContent(collection).shouldFireExactly("UI-ID-003")
+        withContent(collection).shouldFireExactlyIn(prefix = "UI-ID", "UI-ID-003")
         withContent(collection.copy(rowTarget = "home")).shouldNotFire("UI-ID-003")
     }
 
@@ -133,7 +133,8 @@ class IdentityRulesTest {
     @Test
     fun anUnknownPatchTargetAndSelectedTabAreErrors() {
         val model = withVariant(patch(target = "ghost"), patch(target = "help", tab = "ghost-tab"))
-        val findings = diagnose(model = model)
+        // the selected tab on a non-tabs element is also a UI-STA-008; only the UI-ID family is pinned here
+        val findings = diagnose(model = model).filter { it.ruleId.startsWith("UI-ID") }
         findings.map { it.ruleId } shouldBe listOf("UI-ID-003", "UI-ID-003")
         findings.map { it.variant } shouldBe listOf("v", "v")
         withVariant(patch(target = "help")).shouldNotFire("UI-ID-003")

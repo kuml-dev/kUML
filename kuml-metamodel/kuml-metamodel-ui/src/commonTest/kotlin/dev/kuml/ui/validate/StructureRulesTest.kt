@@ -114,16 +114,18 @@ class StructureRulesTest {
     @Test
     fun formInsideFormIsAnError() {
         val model = withContent(form(id = "f1", children = listOf(form(id = "f2"))))
-        model.shouldFireExactly("UI-STR-005")
-        diagnose(model = model).single().elementId shouldBe "f2"
+        model.shouldFireExactlyIn(prefix = "UI-STR", "UI-STR-005")
+        diagnose(model = model).single { it.ruleId == "UI-STR-005" }.elementId shouldBe "f2"
     }
 
     @Test
     fun formScopeReachesThroughRowColumnAndBox() {
-        withContent(form(id = "f1", children = listOf(row(id = "r1", children = listOf(form(id = "f2")))))).shouldFireExactly("UI-STR-005")
+        withContent(
+            form(id = "f1", children = listOf(row(id = "r1", children = listOf(form(id = "f2"))))),
+        ).shouldFireExactlyIn(prefix = "UI-STR", "UI-STR-005")
         withContent(
             form(id = "f1", children = listOf(box(id = "b1", children = listOf(column(id = "c1", children = listOf(card("k1"))))))),
-        ).shouldFireExactly("UI-STR-005")
+        ).shouldFireExactlyIn(prefix = "UI-STR", "UI-STR-005")
     }
 
     @Test
@@ -131,7 +133,7 @@ class StructureRulesTest {
         val forbidden = listOf(card("x1"), tabs("x1"), section("x1"), collection("x1"))
         for (node in forbidden) {
             val model = withContent(form(id = "f1", children = listOf(node)))
-            val findings = diagnose(model = model)
+            val findings = diagnose(model = model).filter { it.ruleId.startsWith("UI-STR") }
             findings.map { it.ruleId } shouldBe listOf("UI-STR-005")
             findings.single().elementId shouldBe "x1"
         }
@@ -140,7 +142,7 @@ class StructureRulesTest {
     @Test
     fun theTraversalContinuesAfterAForbiddenNode() {
         val model = withContent(form(id = "f1", children = listOf(card("k1"), section("s1"))))
-        diagnose(model = model).map { it.elementId } shouldBe listOf("k1", "s1")
+        diagnose(model = model).filter { it.ruleId == "UI-STR-005" }.map { it.elementId } shouldBe listOf("k1", "s1")
     }
 
     @Test

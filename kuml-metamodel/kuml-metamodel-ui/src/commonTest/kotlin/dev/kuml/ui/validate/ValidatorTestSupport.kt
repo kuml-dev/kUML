@@ -43,6 +43,14 @@ internal fun UiModel.shouldFireExactly(vararg ruleIds: String) {
     ruleIds(model = this) shouldBe ruleIds.toList()
 }
 
+/** Asserts the findings of one rule family only (a hand-made model may trip rules of other families on the side). */
+internal fun UiModel.shouldFireExactlyIn(
+    prefix: String,
+    vararg ruleIds: String,
+) {
+    ruleIdsOf(model = this, prefix = prefix) shouldBe ruleIds.toList()
+}
+
 /** A builder model that the validator accepts without any finding: one screen, one content action, one dialog. */
 internal fun validModel(): UiModel =
     ui(name = "Test", lang = "en") {
