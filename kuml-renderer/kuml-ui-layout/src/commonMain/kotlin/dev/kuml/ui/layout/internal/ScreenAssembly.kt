@@ -127,13 +127,32 @@ internal fun layoutScreen(
 
     val interactive = ArrayList<UiInteractiveBox>()
     val regions = ArrayList<UiRegionBox>()
-    val frame = toNode(p = placed, x = 0, y = 0, frameId = screen.id, metrics = metrics, interactive = interactive, regions = regions)
+    val frame =
+        toNode(
+            p = placed,
+            x = 0,
+            y = 0,
+            frameId = screen.id,
+            metrics = metrics,
+            targetMin = profile.targetMin,
+            interactive = interactive,
+            regions = regions,
+        )
 
     val dialogs =
         screen.dialogs.map { d ->
             val node = dialogNode(d = d, ex = ex, width = profile.dialogWidth)
             val p = engine.layout(n = node, w = profile.dialogWidth, forcedH = null)
-            toNode(p = p, x = 0, y = 0, frameId = d.id, metrics = metrics, interactive = interactive, regions = regions)
+            toNode(
+                p = p,
+                x = 0,
+                y = 0,
+                frameId = d.id,
+                metrics = metrics,
+                targetMin = profile.targetMin,
+                interactive = interactive,
+                regions = regions,
+            )
         }
     warnings += expandWarnings
     warnings += layoutWarnings
@@ -200,13 +219,15 @@ private fun toNode(
     y: Int,
     frameId: String,
     metrics: UiTextMetrics,
+    targetMin: Int,
     interactive: MutableList<UiInteractiveBox>,
     regions: MutableList<UiRegionBox>,
 ): UiLayoutNode {
     val n = p.node
     val rect = UiRect(x = x, y = y, width = p.w, height = p.h)
     if (n.interactive) {
-        val extra = maxOf(0, n.hitMinHeight - p.h)
+        val extra = maxOf(0, maxOf(n.hitMinHeight, targetMin) - p.h)
+        val extraW = maxOf(0, targetMin - p.w)
         interactive +=
             UiInteractiveBox(
                 id = n.id,
@@ -215,13 +236,13 @@ private fun toNode(
                 frameId = frameId,
                 rect =
                     UiRect(
-                        x = x,
+                        x = maxOf(0, x - extraW / 2),
                         y =
                             maxOf(
                                 0,
                                 y - extra / 2,
                             ),
-                        width = p.w,
+                        width = p.w + extraW,
                         height = p.h + extra,
                     ),
             )
@@ -240,6 +261,7 @@ private fun toNode(
                 y = clampCoord(y.toLong() + it.dy),
                 frameId = frameId,
                 metrics = metrics,
+                targetMin = targetMin,
                 interactive = interactive,
                 regions = regions,
             )

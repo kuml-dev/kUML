@@ -42,6 +42,12 @@ val svg = KumlSvgRenderer.toSvg(diagram, layoutResult, theme)
 KumlSvgRenderer.toSvgFile(diagram, layoutResult, outputPath, theme)
 ----
 
+== UI renderer (ADR-0019 1b-2)
+
+`UiSvgRenderer.render(model, layout, theme = UiTheme.Wireframe)` turns a `UiModel` and its `UiLayoutResult` (from `kuml-ui-layout`) into one SVG per screen and one per dialog (`UiSvgResult`). The output is deterministic (integer coordinates, fixed attribute order), has no script, no `foreignObject`, no external reference, and carries ARIA roles, `data-kuml-id` per node and `data-kuml-warning` on nodes with layout warnings. The root uses `role="document"`; ARIA support inside SVG varies between screen readers and has not been tested. An open dialog adds a 50 % scrim and marks the rest of the screen `aria-hidden`.
+
+`UiTheme.Wireframe` is a black-and-white theme; `UiTheme.contrastPairs()` lists every foreground/background pair with its WCAG minimum so a test can measure it. Loading is drawn as skeleton bars for blocks that own their content; for fields and collections only the text and `aria-busy` show it.
+
 == Installation
 
 [source,kotlin]

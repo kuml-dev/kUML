@@ -31,8 +31,14 @@ kotlin {
             api(project(":kuml-metamodel:kuml-metamodel-bpmn")) // V3.1.3 — BPMN Process SVG-Renderer
             api(project(":kuml-metamodel:kuml-metamodel-blueprint")) // V3.1.23 — Blueprint-Rendering
             api(project(":kuml-metamodel:kuml-metamodel-erm")) // V3.4.2 — ERM Martin renderer
+            api(project(":kuml-metamodel:kuml-metamodel-ui")) // ADR-0019 1b-2 — UiModel in the UI renderer signature
+            api(project(":kuml-renderer:kuml-ui-layout")) // ADR-0019 1b-2 — UiLayoutResult in the UI renderer signature
             implementation(project(":kuml-core:kuml-core-model"))
             implementation(libs.kotlinx.serialization.json)
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
+            implementation(libs.kotest.assertions.core)
         }
         jvmMain.dependencies {
             // V3.1.30 — BPMN SMIL animation + TraceFile for BPMN animation.

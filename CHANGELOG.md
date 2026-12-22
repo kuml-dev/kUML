@@ -39,6 +39,12 @@ All notable changes to this project are documented here. Format follows
 - Not done: printer, renderer, validator, UI-ID-001, UI-ID-004, UI-A11Y-014 (1d), live regions of expansions (slots, field errors, error summary; 1b). The `liveRegion = Polite` of a loading node is a derived value; printer 1a-4 must leave it out, and must compare an explicit screen id with the derivation after collisions.
 - Upgrade note: no migration (model and JSON unchanged, only ids and accessibility get different values). `ui(...)` now returns final ids instead of `~<kind>-<n>`; handle ids are build keys.
 
+### UI design wave 1b-2: SVG renderer and wireframe theme (ADR-0019)
+
+- `kuml-io-svg` gets `UiSvgRenderer` (`dev.kuml.io.svg.ui`, multiplatform): one SVG per screen and per dialog from a `UiModel` and its `UiLayoutResult`, deterministic, ARIA roles, all states of the state matrix, open dialogs with scrim, layout warnings passed through and marked with `data-kuml-warning`. `UiTheme.Wireframe` with measurable `contrastPairs()`.
+- `UiLayoutTokens`: target sizes are now device-dependent (`DeviceProfile`); phone controls are 48 high, compact rows 48 (reports `UI-LAY-004`); chips and links get a 48 hit box. Selected chips reserve room for the check mark. Desktop layout is unchanged.
+- Not done: validator rules (1d), CLI, Screenreader tests of the ARIA in SVG, skeletons for loading fields/collections.
+
 ### UI design wave 1b-1: expansion and layout (ADR-0019)
 
 - New module `kuml-ui-layout` (JVM, JS, Wasm; package `dev.kuml.ui.layout`, not in `kuml-io-svg` as the ADR text said, so that the validator can use the layout without an SVG dependency): `UiLayout.layout(model, textScalePercent)` returns `UiLayoutResult` with absolute integer boxes per screen and per dialog (closed dialogs too, each in its own frame), the reading order, the boxes of interactive elements and of regions. Pure `Int` arithmetic, no `java.*`, no `LayoutEngine` provider.

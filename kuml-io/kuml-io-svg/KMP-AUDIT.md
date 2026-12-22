@@ -115,3 +115,7 @@ reach while adding source-set churn with zero payoff.
   chain** (7 of 11 `api()` modules still `kotlin.jvm`). Deliver the audit + the safe
   platform-agnostic refactors now; perform the source-set split in a later wave once the
   upstream modules are multiplatform, mirroring the V3.2.6 kuml-core-dsl precedent.
+
+## ADR-0019 1b-2: `ui/` package
+
+The new package `dev.kuml.io.svg.ui` is `commonMain` and free of `java.*`: integer coordinates only (no `Fmt`/`Double` formatting), own `SvgOut` writer with central escaping. Tests are `commonTest` (all targets); only PNG/file output and the JVM DOM check live in `jvmTest`.

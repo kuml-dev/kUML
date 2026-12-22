@@ -103,7 +103,7 @@ editor, MCP server and the AI assistant sit on top.
 | Pure-Kotlin grid layout engine (multiplatform; opt-in with `--layout grid`).
 
 | `kuml-ui-layout`
-| Deterministic integer layout of UI design models (expansion into layout nodes, two passes, reading order, interactive boxes; multiplatform, no SVG yet).
+| Deterministic integer layout of UI design models (expansion into layout nodes, two passes, reading order, interactive boxes; multiplatform). `kuml-io-svg` draws its result (`UiSvgRenderer`: `UiModel` -> `UiLayoutResult` -> SVG per screen and dialog, wireframe theme).
 
 | `kuml-themes-core`, `kuml-themes`
 | Framework-neutral theme data (Plain, kUML, Elegant, Playful) and its Compose adapter.

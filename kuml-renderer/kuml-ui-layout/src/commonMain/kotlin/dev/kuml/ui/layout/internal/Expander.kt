@@ -76,6 +76,15 @@ internal class Expander(
         msg: String,
     ) = warn(code = UiLayoutCodes.DEVICE_ADAPTED, sev = UiLayoutSeverity.Info, id = id, msg = msg)
 
+    private val adaptedIds = HashSet<String>()
+
+    private fun adaptedOnce(
+        id: String,
+        msg: String,
+    ) {
+        if (adaptedIds.add("$id|$msg")) adapted(id = id, msg = msg)
+    }
+
     fun sz(
         u: UiSize,
         id: String,
@@ -764,7 +773,7 @@ internal class Expander(
                     text = TextSpec(text = "${f.label}: $msg", style = UiTextStyle.Body, noWrap = false),
                     stretchable = true,
                     interactive = true,
-                    hitMinHeight = UiLayoutTokens.LINK_HIT_HEIGHT,
+                    hitMinHeight = profile.linkHitHeight,
                 )
         }
         return LNode(
@@ -910,7 +919,7 @@ internal class Expander(
             text = TextSpec(text = raw, style = UiTextStyle.Body, noWrap = !multiline),
             padX = UiLayoutTokens.INPUT_PAD_X,
             padY = if (multiline) UiLayoutTokens.CELL_PAD_Y else 0,
-            minH = if (multiline) UiLayoutTokens.MULTILINE_HEIGHT else UiLayoutTokens.CONTROL_HEIGHT,
+            minH = if (multiline) UiLayoutTokens.MULTILINE_HEIGHT else profile.controlHeight,
             baseW = UiLayoutTokens.INPUT_WIDTH,
             extraW = choiceExtra,
             stretchable = true,
@@ -932,7 +941,7 @@ internal class Expander(
                 text = TextSpec(text = n.label, style = UiTextStyle.Body, noWrap = false),
                 extraW = iconExtra,
                 interactive = true,
-                hitMinHeight = UiLayoutTokens.LINK_HIT_HEIGHT,
+                hitMinHeight = profile.linkHitHeight,
             )
         } else {
             LNode(
@@ -944,7 +953,7 @@ internal class Expander(
                 height = sz(u = n.height, id = n.id),
                 text = TextSpec(text = n.label, style = UiTextStyle.Label, noWrap = true),
                 padX = UiLayoutTokens.BUTTON_PAD_X,
-                minH = UiLayoutTokens.CONTROL_HEIGHT,
+                minH = profile.controlHeight,
                 extraW = iconExtra,
                 interactive = true,
             )
@@ -961,8 +970,10 @@ internal class Expander(
             height = sz(u = n.height, id = n.id),
             text = TextSpec(text = n.label, style = UiTextStyle.Label, noWrap = true),
             padX = UiLayoutTokens.CHIP_PAD_X,
-            minH = UiLayoutTokens.CHIP_HEIGHT,
-            extraW = if (n.icon != null) UiLayoutTokens.ICON_SIZE + UiLayoutTokens.ICON_GAP else 0,
+            minH = UiLayoutTokens.CHIP_PILL_HEIGHT,
+            hitMinHeight = if (n.selectable) profile.chipHitHeight else 0,
+            // a leading icon, or the check mark of a selected chip, takes room in front of the label
+            extraW = if (n.icon != null || n.state is UiState.Selected) UiLayoutTokens.ICON_SIZE + UiLayoutTokens.ICON_GAP else 0,
             interactive = n.selectable,
         )
 
@@ -1049,7 +1060,8 @@ internal class Expander(
         if (n.density ==
             RowDensity.Compact
         ) {
-            UiLayoutTokens.ROW_COMPACT
+            if (phone) adaptedOnce(id = n.id, msg = "Compact rows shown with ${profile.rowCompact} dp on phone (target size)")
+            profile.rowCompact
         } else {
             UiLayoutTokens.ROW_REGULAR
         }
@@ -1175,7 +1187,7 @@ internal class Expander(
                                         ),
                                     stretchable = true,
                                     interactive = j == 0 && n.rowTarget != null,
-                                    hitMinHeight = if (j == 0 && n.rowTarget != null) UiLayoutTokens.LINK_HIT_HEIGHT else 0,
+                                    hitMinHeight = if (j == 0 && n.rowTarget != null) profile.linkHitHeight else 0,
                                 )
                             },
                     )
@@ -1233,7 +1245,7 @@ internal class Expander(
                                         ),
                                     stretchable = true,
                                     interactive = j == 0 && n.rowTarget != null,
-                                    hitMinHeight = if (j == 0 && n.rowTarget != null) UiLayoutTokens.LINK_HIT_HEIGHT else 0,
+                                    hitMinHeight = if (j == 0 && n.rowTarget != null) profile.linkHitHeight else 0,
                                 )
                             },
                     )
@@ -1262,7 +1274,7 @@ internal class Expander(
                             axis = Axis.Leaf,
                             text = TextSpec(text = t.label, style = UiTextStyle.Label, noWrap = true),
                             padX = UiLayoutTokens.BUTTON_PAD_X,
-                            minH = UiLayoutTokens.TAB_HEIGHT,
+                            minH = profile.tabHeight,
                             interactive = true,
                             extraW = if (t.icon != null) UiLayoutTokens.ICON_SIZE + UiLayoutTokens.ICON_GAP else 0,
                         )

@@ -54,5 +54,5 @@ Dialogs are laid out in their own frame (origin 0, 0) whether `open` is set or n
 
 == Tokens
 
-All numbers live in `UiLayoutTokens`. They are placeholders until the theme wave (1b-2) replaces them.
+All numbers live in `UiLayoutTokens`. Confirmed in 1b-2. Target sizes depend on the device (`DeviceProfile`: `targetMin`, `controlHeight`, `tabHeight`, `linkHitHeight`, `chipHitHeight`, `rowCompact`): desktop 24/40/40/24/32/36, phone 48 everywhere. On phone, chips and links keep their look and only the interactive box grows to 48; compact rows become 48 and report `UI-LAY-004`. A selected chip reserves room for its check mark.
 The layout types are not serialized; `schemaVersion` of the model is unaffected.
