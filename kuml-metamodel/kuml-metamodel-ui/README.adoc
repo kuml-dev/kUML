@@ -4,7 +4,7 @@
 Pure-Kotlin Multiplatform (JVM, JS, Wasm) metamodel for UI design: screens, regions, dialogs,
 content nodes and states. This module holds the model, its JSON form, the defaults data, the
 state matrix data and the `@UiDsl` builder with its resolver (package `dev.kuml.ui.dsl`, waves 1a-2
-and 1a-3) and the printer `UiDslPrinter` (wave 1a-4). Layout lives in `kuml-ui-layout` (wave 1b-1), the SVG renderer in `kuml-io-svg` (wave 1b-2); variants, patches and `applyVariant` are wave 1c; the validator and the CLI follow in wave 1d.
+and 1a-3) and the printer `UiDslPrinter` (wave 1a-4). Layout lives in `kuml-ui-layout` (wave 1b-1), the SVG renderer in `kuml-io-svg` (wave 1b-2); variants, patches and `applyVariant` are wave 1c; the validator (package `dev.kuml.ui.validate`) starts in wave 1d-0a, the remaining rules and the CLI follow in wave 1d.
 
 == Types
 
@@ -194,4 +194,46 @@ derived accessibility, except that a node that becomes `Loading` without a live 
 An open dialog is data only: the model has no flag that makes the rest of the screen inert; the SVG
 renderer draws a scrim and marks the rest `aria-hidden`.
 
-The validator rules for models loaded from JSON (the builder errors above, `UI-DLG-*`, `UI-A11Y-*`) follow in wave 1d.
+The remaining validator rules (`UI-VOC-*`, `UI-STA-*`, `UI-A11Y-*`) and the CLI follow in wave 1d; the structure, identity and dialog rules are in the next section.
+
+== Validator (wave 1d-0a)
+
+`model.validate()` (or `UiValidator.validate(model)`) checks a `UiModel` and returns a list of `UiDiagnostic`s
+(`ruleId`, `level`, `message`, `screenId`, `elementId`, `variant`, derived `location`). It is pure, never
+throws and works on the resolved model only, so a model loaded from JSON is checked exactly like a built one.
+`DiagnosticLevel` is `Error`, `Warning` or `Hint`; `UiRules.all` lists the rules with their levels.
+
+[source,kotlin]
+----
+val findings = UiJson.decode(text).validate()
+findings.filter { it.level == DiagnosticLevel.Error }.forEach { println("${it.ruleId} ${it.location}: ${it.message}") }
+----
+
+Findings are ordered deterministically: the model level first, then the screens in list order; within one
+of them the base model before the variants, then by rule id, element id and message.
+
+This wave checks 26 rules (rule ids are stable; `UI-STR-007` is a deliberate gap):
+
+* `UI-STR-001` `003` `004` `005` `006` `008` `009`: screen title and id, navigation labels, scope rules a type cannot say
+  (form nesting, dialog footer, collection slots), BCP 47 language, regions (one per kind, canonical order).
+* `UI-ID-001` to `005`: duplicate ids, numbered slug collisions, unknown references with "did you mean",
+  references to derived ids, the id character rule.
+* `UI-DLG-001` to `013`: accessible name, focus return and initial focus, focus trap, Escape, role, footer actions.
+  `UI-DLG-007` is the only rule over resolved states: it checks the base model and every variant.
+* `UI-STR-002` is listed in `UiRules` with `checkedOnModel = false`: the resolved model has no implicit content,
+  the builder rejects the case while building.
+
+Interpretations of the model:
+
+* Ids are not marked as explicit or derived in the model. An id with a dot is treated as derived: `UI-ID-004` warns
+  for every reference to one (also a handle-based one that the builder does not warn about) and `UI-ID-002` for
+  `parent.slug-N` next to `parent.slug` (a label such as "Step 2" next to "Step" is a known false positive).
+* `UI-ID-001` also reports an element id equal to the screen id (the builder throws `UI-ID-005` for the same case).
+* A reference that is an element where a screen is expected stays out of `UI-ID-003`; that is `UI-VOC-005` (wave 1d-0b).
+* A tab counts as focusable; a column, sample row and detail entry do not; an element with `a11y.hidden` is no focus target.
+* `UI-DLG-010` asks for a way to cancel: a `Secondary` footer action without `target`, when two or more actions exist.
+* `UI-DLG-012` applies to the base model only; a dialog opened by a variant may return focus to an element.
+* `UI-STR-006` checks the structure of a BCP 47 tag (two or three letter language, optional extlang, script, region,
+  variants, extensions, private use), not the IANA registry; grandfathered tags and 4 to 8 letter language subtags are rejected.
+* Messages quote user ids cut to 40 characters without control characters. "Did you mean" work is bounded per screen.
+  The model is walked iteratively, so a very deep node tree does not overflow the stack.
