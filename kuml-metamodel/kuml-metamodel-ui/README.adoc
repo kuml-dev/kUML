@@ -4,7 +4,7 @@
 Pure-Kotlin Multiplatform (JVM, JS, Wasm) metamodel for UI design: screens, regions, dialogs,
 content nodes and states. This module holds the model, its JSON form, the defaults data, the
 state matrix data and the `@UiDsl` builder with its resolver (package `dev.kuml.ui.dsl`, waves 1a-2
-and 1a-3) and the printer `UiDslPrinter` (wave 1a-4). Renderer, validator and CLI follow in waves 1b to 1d.
+and 1a-3) and the printer `UiDslPrinter` (wave 1a-4). Layout lives in `kuml-ui-layout` (wave 1b-1); SVG renderer, validator and CLI follow in waves 1b-2 to 1d.
 
 == Types
 

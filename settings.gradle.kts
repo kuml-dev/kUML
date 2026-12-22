@@ -78,6 +78,7 @@ include(
     "kuml-renderer:kuml-layout-elk",     // Phase 1 — ELK-Adapter für die Layout-API ([[ADR-0006]])
     "kuml-renderer:kuml-themes",         // Phase 1 — Compose-Adapter-Theme-System (ADR-0006)
     "kuml-renderer:kuml-themes-core",    // Phase 1 — Framework-neutrale Theme-Daten (ADR-0006)
+    "kuml-renderer:kuml-ui-layout",      // ADR-0019 1b-1 — UI-Layout (Expansion, Zweipass, Int)
 )
 
 // ── Codegen ──────────────────────────────────────────── Phase 1 ──

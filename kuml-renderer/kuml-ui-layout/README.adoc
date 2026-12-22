@@ -1,0 +1,58 @@
+= kuml-ui-layout
+:description: Deterministic layout of UI design models (ADR-0019, wave 1b-1)
+
+Pure-Kotlin Multiplatform (JVM, JS, Wasm) layout for `UiModel` from `kuml-metamodel-ui`. A pure function
+turns every screen and every dialog into a tree of boxes with absolute integer coordinates (logical dp).
+There is no SVG here and no theme: the renderer (wave 1b-2) and the validator (wave 1d-1, rule
+UI-A11Y-016) consume the result. The module has no `LayoutEngine` provider, no `java.*` and no AWT, so
+the result is identical on every platform ("lay out twice gives the same result").
+
+[source,kotlin]
+----
+val result: UiLayoutResult = UiLayout.layout(model, textScalePercent = 100)
+val screen = result.screens.first()
+screen.frame.rect            // UiRect(x = 0, y = 0, width = 1280, height = 800)
+screen.readingOrder          // ids, title first
+screen.interactive           // boxes of interactive elements (for target-size checks)
+screen.regions               // boxes of the regions (for UI-A11Y-016)
+println(UiLayoutDump.toText(result))
+----
+
+== How it works
+
+Two passes, all arithmetic in `Int` (sums in `Long`, clamped):
+
+. *Expansion* (`Expander`): every node of the model becomes one or more layout nodes with ids of the form
+`<sourceId>/<slot>` (for example `login.email/label`, `login.email/hint`, `login.email/error`). Texts the
+renderer produces itself (required marker, error prefix, trend text, empty markers) come from `UiStrings`
+(`de` and `en`; other languages fall back to `en`).
+. *Layout* (`Engine`): widths flow top-down, heights bottom-up. `hug` takes the max-content width, `fill(w)`
+shares the rest by weight (`floor(rest * w / W)`, remaining pixels go to the lowest indexes), `fixed`
+is a token or dp value. Text is measured by `UiTextMetrics` (fixed tables per style, no platform font) and
+wrapped by `TextWrap`.
+
+Device handling: the screen is 1280 wide on desktop and 390 on phone; navigation is a column on the left
+(desktop) or a row below the header (phone); a phone shows two-column and inline forms stacked, grids with
+at most two columns and cards in one column. The model is never changed; each adaptation is reported as an
+info warning.
+
+Dialogs are laid out in their own frame (origin 0, 0) whether `open` is set or not.
+
+== Warnings
+
+[cols="1,3"]
+|===
+| Code | Meaning
+
+| `UI-LAY-001` | A text line is wider than its box (no clipping, no truncation).
+| `UI-LAY-002` | Children are wider than their container.
+| `UI-LAY-003` | Content is taller than a fixed height.
+| `UI-LAY-004` | (info) An intent was adapted to the device.
+| `UI-LAY-005` | Nesting deeper than 128; the subtree was cut off.
+| `UI-LAY-006` | A fixed dp value above 100 000 was clamped.
+|===
+
+== Tokens
+
+All numbers live in `UiLayoutTokens`. They are placeholders until the theme wave (1b-2) replaces them.
+The layout types are not serialized; `schemaVersion` of the model is unaffected.

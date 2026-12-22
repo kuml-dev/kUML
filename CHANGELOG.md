@@ -39,6 +39,15 @@ All notable changes to this project are documented here. Format follows
 - Not done: printer, renderer, validator, UI-ID-001, UI-ID-004, UI-A11Y-014 (1d), live regions of expansions (slots, field errors, error summary; 1b). The `liveRegion = Polite` of a loading node is a derived value; printer 1a-4 must leave it out, and must compare an explicit screen id with the derivation after collisions.
 - Upgrade note: no migration (model and JSON unchanged, only ids and accessibility get different values). `ui(...)` now returns final ids instead of `~<kind>-<n>`; handle ids are build keys.
 
+### UI design wave 1b-1: expansion and layout (ADR-0019)
+
+- New module `kuml-ui-layout` (JVM, JS, Wasm; package `dev.kuml.ui.layout`, not in `kuml-io-svg` as the ADR text said, so that the validator can use the layout without an SVG dependency): `UiLayout.layout(model, textScalePercent)` returns `UiLayoutResult` with absolute integer boxes per screen and per dialog (closed dialogs too, each in its own frame), the reading order, the boxes of interactive elements and of regions. Pure `Int` arithmetic, no `java.*`, no `LayoutEngine` provider.
+- Expansion of all 20 node classes plus screen, region and dialog into layout nodes with slot ids `<sourceId>/<slot>`; two-pass layout with `hug`, `fill(weight)`, `fixed`, align, arrange, grid, table, flow and overlay; device handling for desktop and phone; `UiTextMetrics` (fixed tables, scale 50 to 400 percent, JS-only whitespace shielded around `TextWrap`), `UiStrings` (`de`, `en`), `UiLayoutDump` for golden tests.
+- Warnings `UI-LAY-001` to `UI-LAY-006` (text overflow, horizontal and vertical overflow, device adaptation as info, nesting above 128, dp clamped). Layout work is bounded by a budget that depends only on the model.
+- Tests: 79 JVM, 78 JS, 78 Wasm (node and browser targets each): slot ids per building block, intents, devices, overflow, reading order, geometry property test over five fixtures, and the golden dump of the login example (identical on all targets).
+- Not done: SVG output, theme, variants and patches (1c), validator rules (UI-A11Y-016 and others, 1d). All sizes in `UiLayoutTokens` are placeholders until the theme wave.
+- Upgrade note: no migration. The model, its JSON and `schemaVersion` are unchanged.
+
 ### PAL wave Z1: warning gap for pinned notes
 
 - Added: `KUML-NOTE-W009` (pinned note completely inside a frame that does not hold its anchor), `KUML-NOTE-W010` (completely outside the frame, lane or pool of its first anchor, without touching it; a crossing stays W007) and `KUML-NOTE-W011` (an anchor line longer than 320 px or over foreign elements, at most three ids named). Messages name the note and the frame or element ids, never the note text, and carry the script line like W007. Frames are the groups of the layout and the swimlanes of the activity diagram.
