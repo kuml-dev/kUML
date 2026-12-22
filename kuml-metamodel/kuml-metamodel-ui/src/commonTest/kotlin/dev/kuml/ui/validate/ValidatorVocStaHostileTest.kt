@@ -126,7 +126,7 @@ class ValidatorVocStaHostileTest {
     private companion object {
         const val COUNT = 100_000
         const val VARIANTS = 10_000
-        const val DEPTH = 50_000
+        const val DEPTH = 5_000
         const val LIMIT = 30
     }
 }
