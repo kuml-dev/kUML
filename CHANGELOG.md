@@ -10177,3 +10177,10 @@ waves.
 
 > Once a `v*.*.*` tag is pushed, the release workflow re-generates this file
 > automatically from the Conventional-Commit history via `cliff.toml`.
+
+### UI design wave 1a-4: printer (ADR-0019)
+
+- `UiDslPrinter.print(UiModel): String` in `kuml-metamodel-ui` (package `dev.kuml.ui.dsl.print`, `commonMain`): writes a resolved model as a `ui(...) { ... }` script with only the deviations from the defaults, handles for references (`val`/`lateinit var`, otherwise `elementRef`/`screenRef`), explicit ids only where the derivation would differ, and `a11y = a11y(...)` only for deviations from the standard. Strict: `UiPrintException` for models the builder could not produce. `metadata` is not printed (a `// TODO` line names the count). Small internal refactoring in the resolver (`childA11yCtx`, `regionRank`); no behaviour change.
+- Tests: 255 JVM, 251 JS, 251 Wasm (was 204 JVM). The evaluated round trip (printed text compiled and run as a Kotlin script, model compared as JSON) is a JVM-only test in `kuml-metamodel-ui` (`jvmTest`, with the Kotlin scripting libraries as test dependencies) instead of `kuml-core-script` as first planned; it covers 11 fixtures including the ADR login example. JS and Wasm check the printed text only.
+- Not done: renderer, validator, CLI, script host, `variant`/`patch`. The text of the ADR examples 6.3a and 6.3b was not pinned; only the login example is pinned.
+- Upgrade note: no migration, `schemaVersion` stays 1.

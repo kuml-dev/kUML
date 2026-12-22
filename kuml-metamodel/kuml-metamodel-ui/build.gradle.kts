@@ -28,10 +28,18 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(libs.kotest.runner.junit5)
+            // Only for UiDslPrinterEvalRoundTripTest: it evaluates the printed text as a real Kotlin
+            // script, the one proof that the text compiles and rebuilds the model. Test scope only; the
+            // metamodel itself stays free of any script engine.
+            implementation(libs.kotlin.scripting.common)
+            implementation(libs.kotlin.scripting.jvm)
+            implementation(libs.kotlin.scripting.jvm.host)
         }
     }
 }
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // Script compilation in the evaluation round-trip test is memory-intensive.
+    maxHeapSize = "1g"
 }

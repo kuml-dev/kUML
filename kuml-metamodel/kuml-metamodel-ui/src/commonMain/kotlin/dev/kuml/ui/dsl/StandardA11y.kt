@@ -68,6 +68,22 @@ internal data class A11yCtx(
         )
 }
 
+/**
+ * Context for the children of [node]: only a titled section, card or form starts a new naming and
+ * heading scope; every other node (tabs and collection slots included) passes [ctx] on unchanged.
+ * Shared by the resolver and the printer, so both walk the tree with the same context.
+ */
+internal fun childA11yCtx(
+    node: UiNode,
+    ctx: A11yCtx,
+): A11yCtx =
+    when (node) {
+        is UiSection -> node.title?.let { ctx.below(title = it, subtree = node.children) } ?: ctx
+        is UiCard -> node.title?.let { ctx.below(title = it, subtree = node.children) } ?: ctx
+        is UiForm -> node.title?.let { ctx.below(title = it, subtree = node.children) } ?: ctx
+        else -> ctx
+    }
+
 private fun countOf(
     node: UiNode,
     collections: Boolean,

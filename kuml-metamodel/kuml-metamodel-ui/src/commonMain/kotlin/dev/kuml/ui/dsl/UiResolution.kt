@@ -120,12 +120,6 @@ private class Rebuilder(
         ctx: A11yCtx,
     ): List<UiNode> = list.map { node(node = it, ctx = ctx) }
 
-    private fun titledCtx(
-        ctx: A11yCtx,
-        title: String?,
-        children: List<UiNode>,
-    ): A11yCtx = if (title == null) ctx else ctx.below(title = title, subtree = children)
-
     @Suppress("CyclomaticComplexMethod")
     private fun node(
         node: UiNode,
@@ -138,19 +132,19 @@ private class Rebuilder(
                 node.copy(
                     id = id,
                     a11y = a,
-                    children = nodes(list = node.children, ctx = titledCtx(ctx = ctx, title = node.title, children = node.children)),
+                    children = nodes(list = node.children, ctx = childA11yCtx(node = node, ctx = ctx)),
                 )
             is UiCard ->
                 node.copy(
                     id = id,
                     a11y = a,
-                    children = nodes(list = node.children, ctx = titledCtx(ctx = ctx, title = node.title, children = node.children)),
+                    children = nodes(list = node.children, ctx = childA11yCtx(node = node, ctx = ctx)),
                 )
             is UiForm ->
                 node.copy(
                     id = id,
                     a11y = a,
-                    children = nodes(list = node.children, ctx = titledCtx(ctx = ctx, title = node.title, children = node.children)),
+                    children = nodes(list = node.children, ctx = childA11yCtx(node = node, ctx = ctx)),
                 )
             is UiColumn -> node.copy(id = id, a11y = a, children = nodes(list = node.children, ctx = ctx))
             is UiRow -> node.copy(id = id, a11y = a, children = nodes(list = node.children, ctx = ctx))

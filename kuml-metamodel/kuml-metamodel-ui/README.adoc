@@ -4,7 +4,7 @@
 Pure-Kotlin Multiplatform (JVM, JS, Wasm) metamodel for UI design: screens, regions, dialogs,
 content nodes and states. This module holds the model, its JSON form, the defaults data, the
 state matrix data and the `@UiDsl` builder with its resolver (package `dev.kuml.ui.dsl`, waves 1a-2
-and 1a-3). Printer, renderer, validator and CLI follow in waves 1a-4 to 1d.
+and 1a-3) and the printer `UiDslPrinter` (wave 1a-4). Renderer, validator and CLI follow in waves 1b to 1d.
 
 == Types
 
@@ -124,3 +124,27 @@ models built by the DSL are checked the same way.
 
 Node trees are recursive. Decoding untrusted, very deeply nested JSON can exhaust the stack. A depth
 limit is a concern of the validator/integration wave and is not enforced in this module.
+
+== Printer (wave 1a-4)
+
+`UiDslPrinter.print(model)` turns a resolved `UiModel` back into the text of a `ui(...) { ... }`
+script (ADR-0019 1.3 and 6). The rule is a round trip: evaluating the text rebuilds the same model,
+including every resolved id.
+
+* Only what differs from the defaults is written; the title or label is positional, everything else
+  is named. Lines are at most 100 wide, longer calls put every argument on its own line.
+* A reference that points backwards uses a Kotlin handle (`val x = ...`, `lateinit var` for a
+  reference inside the screen block that points forwards); anything else is `elementRef("id")` or
+  `screenRef("id")`.
+* Ids are printed only when they differ from what the builder would derive. The decision runs the
+  real `IdDeriver` on the model ids, so there is no second copy of the derivation rules.
+* Accessibility is printed as `a11y = a11y(...)` only where it differs from the standard; the
+  candidate is checked against a rebuild of the node.
+* `metadata` has no DSL syntax and is not printed; a `// TODO: metadata (n entries) ...` line says so.
+* A model the builder could not have produced (non-default screen state, section in a form, an id
+  outside the id alphabet, a dangling reference, two screens with one id) throws `UiPrintException`
+  instead of printing something that would not round-trip.
+
+Limits: `variant` and `patch` (wave 1c) are not known to the printer. The round trip is proven by the
+JVM test `UiDslPrinterEvalRoundTripTest`, which evaluates the printed text as a Kotlin script; JS and
+Wasm run the structural tests only (no script engine there).

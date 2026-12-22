@@ -5,7 +5,7 @@ import dev.kuml.ui.UiNode
 import dev.kuml.ui.UiRegion
 
 /** Canonical rank: Header, Navigation(s), Content, Footer. */
-private fun rank(kind: RegionKind): Int =
+internal fun regionRank(kind: RegionKind): Int =
     when (kind) {
         RegionKind.Header -> 0
         RegionKind.Navigation -> 1
@@ -57,5 +57,5 @@ internal fun BuildContext.assembleRegions(
     } else if (all.none { it.kind == RegionKind.Content }) {
         all += regionWith(kind = RegionKind.Content, children = emptyList())
     }
-    return all.sortedBy { rank(kind = it.kind) }
+    return all.sortedBy { regionRank(kind = it.kind) }
 }
