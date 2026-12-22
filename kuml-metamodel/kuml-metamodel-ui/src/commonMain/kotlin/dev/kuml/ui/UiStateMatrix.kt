@@ -72,10 +72,10 @@ fun UiNode.toBlock(): UiBlock =
     }
 
 /**
- * Which states each building block allows (ADR-0019 draft, section 3). This is a data template;
- * the final matrix is a deliverable of wave 1c. The rules that use it (for example UI-STA-001,
- * and the non-empty message of `Error`, UI-STA-003) are validator rules of a later wave and
- * are not enforced here: `isAllowed` accepts `Error("")`.
+ * Which states each building block allows (ADR-0019 draft, section 3). This is the final matrix
+ * (wave 1c). The builder and resolver enforce it for states and patches (UI-STA-001); the
+ * non-empty message of `Error` (UI-STA-003) is not part of the matrix: `isAllowed` accepts `Error("")`.
+ * The validator rules for loaded models follow in a later wave.
  */
 object UiStateMatrix {
     private fun kinds(vararg kinds: UiStateKind): Set<UiStateKind> = kinds.toSet()
@@ -130,4 +130,23 @@ object UiStateMatrix {
         block: UiBlock,
         state: UiState,
     ): Boolean = state.kind() in allowed(block)
+
+    /**
+     * Explains why [state] is not allowed on [block], with the hint that applies, as text for error
+     * messages. Pure text, no rule of its own.
+     */
+    fun explain(
+        block: UiBlock,
+        state: UiState,
+    ): String {
+        val kind = state.kind()
+        val hint =
+            when {
+                block == UiBlock.Tab && kind == UiStateKind.Selected -> "use selectedTab on the tabs element"
+                block == UiBlock.ChipPlain && kind == UiStateKind.Selected -> "only selectable chips can be selected"
+                else -> null
+            }
+        val allowed = allowed(block = block).sortedBy { it.ordinal }.joinToString(separator = ", ") { it.name }
+        return if (hint == null) "allowed: $allowed" else "$hint; allowed: $allowed"
+    }
 }

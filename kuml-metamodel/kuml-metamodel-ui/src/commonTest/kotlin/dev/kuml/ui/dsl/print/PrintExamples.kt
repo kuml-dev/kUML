@@ -16,11 +16,12 @@ import dev.kuml.ui.RegionKind
 import dev.kuml.ui.Severity
 import dev.kuml.ui.Spacing
 import dev.kuml.ui.UiModel
+import dev.kuml.ui.UiState
 import dev.kuml.ui.dsl.elementRef
 import dev.kuml.ui.dsl.fixed
 import dev.kuml.ui.dsl.ui
 
-/** The detailed login example of ADR-0019 6.1 (without the two `variant` lines, wave 1c), named arguments. */
+/** The detailed login example of ADR-0019 6.1 with its two variants (wave 1c), named arguments. */
 internal fun loginExample(): UiModel =
     ui(name = "Konto", lang = "de") {
         val reset =
@@ -74,18 +75,26 @@ internal fun loginExample(): UiModel =
                 }
             }
 
-            dialog(
-                title = "Hilfe zur Anmeldung",
-                returnFocusTo = help,
-                initialFocus = elementRef("close"),
-                actions = DialogActions.End,
-                closeOnEscape = true,
-                open = false,
-            ) {
-                text(content = "Haben Sie Ihr Passwort vergessen, fordern Sie einen Link zum Zurücksetzen an.")
-                footer {
-                    action(label = "Schließen", intent = ActionIntent.Primary, id = "close")
+            val helpDialog =
+                dialog(
+                    title = "Hilfe zur Anmeldung",
+                    returnFocusTo = help,
+                    initialFocus = elementRef("close"),
+                    actions = DialogActions.End,
+                    closeOnEscape = true,
+                    open = false,
+                ) {
+                    text(content = "Haben Sie Ihr Passwort vergessen, fordern Sie einen Link zum Zurücksetzen an.")
+                    footer {
+                        action(label = "Schließen", intent = ActionIntent.Primary, id = "close")
+                    }
                 }
+
+            variant(name = "Fehler") {
+                patch(target = email) { state = UiState.Error(message = "Zu dieser Adresse gibt es kein Konto.") }
+            }
+            variant(name = "Hilfe offen") {
+                patch(target = helpDialog) { open = true }
             }
         }
     }

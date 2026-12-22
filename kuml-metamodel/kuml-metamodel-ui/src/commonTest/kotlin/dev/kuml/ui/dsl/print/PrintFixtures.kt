@@ -360,4 +360,44 @@ internal fun allPrintFixtures(): Map<String, () -> UiModel> =
         "empty" to ::emptyExample,
         "dialog" to ::dialogExample,
         "layout" to ::layoutExample,
+        "variants" to ::variantsExample,
     )
+
+/** Variants (wave 1c): screen state only, an empty variant, tab selection, a sample row, state plus open on a dialog. */
+internal fun variantsExample(): UiModel =
+    ui(name = "Varianten", lang = "de") {
+        screen(title = "Varianten") {
+            lateinit var nameField: ElementRef
+            lateinit var views: ElementRef
+            lateinit var closed: ElementRef
+            region(kind = RegionKind.Content) {
+                nameField = field(label = "Name")
+                views =
+                    tabs(label = "Ansicht") {
+                        tab(label = "Offen") { text(content = "Offene Tickets") }
+                        closed = tab(label = "Geschlossen") { text(content = "Geschlossene Tickets") }
+                    }
+                collection(title = "Liste") {
+                    col(header = "Titel")
+                    sampleRow("Eins", id = "row-eins")
+                    sampleRow("Zwei", id = "row-zwei")
+                }
+            }
+            val confirm =
+                dialog(title = "Bestätigen", returnFocusTo = FocusTarget.ScreenStart) {
+                    text(content = "Sicher?")
+                }
+            variant(name = "error", screenState = UiState.Error(message = "Server \"nicht\" erreichbar")) { }
+            variant(name = "loading", screenState = UiState.Loading) { }
+            variant(name = "Zweiter Tab") { patch(target = views) { selectedTab = closed } }
+            variant(name = "Zeile gewählt") { patch(target = elementRef("row-zwei")) { state = UiState.Selected } }
+            variant(name = "Bestätigen") {
+                patch(target = confirm) {
+                    state = UiState.Loading
+                    open = true
+                }
+                patch(target = nameField) { state = UiState.Error(message = "Pflichtfeld") }
+            }
+            variant(name = "leer") { }
+        }
+    }

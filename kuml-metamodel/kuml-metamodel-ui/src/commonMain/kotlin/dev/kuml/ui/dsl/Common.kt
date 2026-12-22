@@ -38,7 +38,7 @@ internal fun requireAllowedState(
     if (!UiStateMatrix.isAllowed(block = block, state = state)) {
         throw UiBuildException(
             ruleId = "UI-STA-001",
-            message = "State ${state.kind()} is not allowed on $block.",
+            message = "State ${state.kind()} is not allowed on $block (${UiStateMatrix.explain(block = block, state = state)}).",
         )
     }
 }

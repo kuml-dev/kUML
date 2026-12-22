@@ -69,4 +69,20 @@ class ScopeRuleTest {
             section { }
         }
     }
+
+    @Test
+    fun variantsDoNotCountAsContentSoTheShortFormStaysValid() {
+        // `variant` is a member of ScreenScope only (and `patch` of VariantScope); the @UiDsl marker makes a
+        // call inside region/dialog/form a compile error, which cannot be tested at run time.
+        val model =
+            ui(name = "m", lang = "en") {
+                screen(title = "S") {
+                    text(content = "direct content")
+                    variant(name = "v") { }
+                }
+            }
+        model.screens
+            .single()
+            .variants.size shouldBe 1
+    }
 }

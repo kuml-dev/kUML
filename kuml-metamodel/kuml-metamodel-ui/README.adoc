@@ -4,7 +4,7 @@
 Pure-Kotlin Multiplatform (JVM, JS, Wasm) metamodel for UI design: screens, regions, dialogs,
 content nodes and states. This module holds the model, its JSON form, the defaults data, the
 state matrix data and the `@UiDsl` builder with its resolver (package `dev.kuml.ui.dsl`, waves 1a-2
-and 1a-3) and the printer `UiDslPrinter` (wave 1a-4). Layout lives in `kuml-ui-layout` (wave 1b-1); SVG renderer, validator and CLI follow in waves 1b-2 to 1d.
+and 1a-3) and the printer `UiDslPrinter` (wave 1a-4). Layout lives in `kuml-ui-layout` (wave 1b-1), the SVG renderer in `kuml-io-svg` (wave 1b-2); variants, patches and `applyVariant` are wave 1c; the validator and the CLI follow in wave 1d.
 
 == Types
 
@@ -24,6 +24,9 @@ and 1a-3) and the printer `UiDslPrinter` (wave 1a-4). Layout lives in `kuml-ui-l
 | `UiState`, `UiSize`, `FocusReturn`, `SectionLayout`, `FieldKind`
 | Sealed value hierarchies; every subclass is `@Serializable` with a stable short `@SerialName`.
 
+| `ScreenVariant`, `Patch`, `UiScreen.variants`
+| Named variants of a screen as patches over the base screen (wave 1c). `UiModel.applyVariant(screenId, variantName)` computes the effective model.
+
 | `UiRef`, `ElementRef`, `ScreenRef`, `FocusTarget`
 | Builder-side handles. Plain classes, not serialized (a value class cannot be `lateinit`).
 
@@ -31,7 +34,7 @@ and 1a-3) and the printer `UiDslPrinter` (wave 1a-4). Layout lives in `kuml-ui-l
 | Defaults table per `schemaVersion`, including the spacing and padding per context.
 
 | `UiStateMatrix`
-| Which states each building block allows (data template; the final matrix comes with wave 1c).
+| Which states each building block allows (final matrix, wave 1c) and `explain(block, state)` for error messages.
 
 | `UiJson`
 | JSON with `encodeDefaults` and `explicitNulls` (the JSON holds the fully resolved model) and the `@type` discriminator.
@@ -64,7 +67,7 @@ explicit regions takes its content as the implicit `Content` region (short form)
 stored in canonical order (Header, Navigation, Content, Footer), and every screen has exactly one
 `Content` region.
 
-The builder itself throws `UiBuildException` (with `ruleId`) for exactly four things:
+The builder itself throws `UiBuildException` (with `ruleId`) for these things (the variant checks are listed under _Variants and patches_):
 
 * `UI-ID-005`: an explicit `id` that violates `[a-z0-9][a-z0-9_-]*`.
 * `UI-STR-002`: short-form content next to an explicit `region`.
@@ -145,6 +148,50 @@ including every resolved id.
   outside the id alphabet, a dangling reference, two screens with one id) throws `UiPrintException`
   instead of printing something that would not round-trip.
 
-Limits: `variant` and `patch` (wave 1c) are not known to the printer. The round trip is proven by the
+Variants are printed after the dialogs, so that every reference points backwards (see below). The round trip is proven by the
 JVM test `UiDslPrinterEvalRoundTripTest`, which evaluates the printed text as a Kotlin script; JS and
 Wasm run the structural tests only (no script engine there).
+
+== Variants and patches (wave 1c)
+
+A variant shows a screen in another situation without copying it: the error state of a field, the help
+dialog open, the second tab selected. `variant` lives in the screen scope, `patch` in the variant scope.
+
+[source,kotlin]
+----
+screen(title = "Sign in") {
+    lateinit var email: ElementRef
+    region(kind = RegionKind.Content) {
+        email = field(label = "E-mail", kind = FieldKind.Email)
+    }
+    val help = dialog(title = "Help", returnFocusTo = FocusTarget.ScreenStart) { text(content = "...") }
+
+    variant(name = "Error") { patch(email) { state = UiState.Error("No account for this address.") } }
+    variant(name = "Help open") { patch(help) { open = true } }
+    variant(name = "error", screenState = UiState.Error("Server not reachable")) { }
+}
+----
+
+* A `patch` takes an `ElementRef` (a handle or `elementRef("id")`) and sets at least one of `state`,
+  `open` (dialogs only) and `selectedTab` (a `tabs` element and one of its tabs). Changing the screen
+  itself goes through `variant(screenState = ...)`.
+* The stored `ScreenVariant` and `Patch` hold final ids; the order of variants and patches is the
+  declaration order. Variants take no ids and do not change the ids of the base model.
+* The name `error` is reserved and needs an `Error` screen state; every other name, including `loading`
+  and `empty`, is free. At most one patch per target and variant; at most one open dialog per variant.
+* Hard errors: `UI-STA-001` (state not allowed by `UiStateMatrix`; the message lists the allowed states),
+  `UI-STA-002` (duplicate variant name or target, empty patch, a detail entry or column as target),
+  `UI-STA-003` (empty error message), `UI-STA-004`, `UI-STA-007` (`open` on a non-dialog), `UI-STA-008`,
+  `UI-DLG-007` (two open dialogs) and `UI-ID-003` (unknown target). The warning `UI-ID-004` (internal
+  channel) says that a patch names its target by a derived id with `elementRef("...")`; a handle or an
+  explicit id is stable and does not warn.
+
+`model.applyVariant(screenId, variantName)` returns the effective model: the states, the open dialog
+and the tab selection of the patches applied, the screen state of the variant set, no variants left.
+Layout and renderers take that model unchanged (`UiLayout.layout(model.applyVariant(...))`). It does
+not check against the matrix (a loaded model is validated separately) and does not recompute the
+derived accessibility, except that a node that becomes `Loading` without a live region gets a polite one.
+An open dialog is data only: the model has no flag that makes the rest of the screen inert; the SVG
+renderer draws a scrim and marks the rest `aria-hidden`.
+
+The validator rules for models loaded from JSON (the builder errors above, `UI-DLG-*`, `UI-A11Y-*`) follow in wave 1d.

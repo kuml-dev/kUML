@@ -16,6 +16,8 @@ data class UiScreen(
     val regions: List<UiRegion>,
     val dialogs: List<UiDialog>,
     val a11y: A11y,
+    /** Named variants of this screen in declaration order (wave 1c); empty for a screen without variants. */
+    val variants: List<ScreenVariant> = emptyList(),
 )
 
 /** Region (landmark) of a screen. Not a [UiNode]: regions only occur directly in a screen. */

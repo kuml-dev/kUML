@@ -39,12 +39,13 @@ internal class UiResolution(
  * final ids, resolved references and the standard accessibility (pass 2).
  *
  * @throws UiBuildException UI-ID-003 for an unknown reference, UI-VOC-005 for a screen reference
- *   that points at an element
+ *   that points at an element, UI-STA-* and UI-DLG-007 for a variant that cannot be applied
  */
 internal fun resolveDraft(draft: UiDraft): UiResolution {
     val table = IdDeriver(draft = draft).run()
-    val model = Rebuilder(draft = draft, table = table).run()
-    return UiResolution(model = model, warnings = table.warnings)
+    val rebuilder = Rebuilder(draft = draft, table = table)
+    val model = rebuilder.run()
+    return UiResolution(model = model, warnings = table.warnings + rebuilder.warnings)
 }
 
 private class Rebuilder(
@@ -62,6 +63,7 @@ private class Rebuilder(
     private var currentKeys: Set<String> = emptySet()
     private var currentByFinal: Map<String, List<String>> = emptyMap()
     private var currentCandidates: List<String> = emptyList()
+    val warnings = mutableListOf<ResolverWarning>()
 
     fun run(): UiModel = draft.model.copy(screens = draft.model.screens.map { screen(screen = it) })
 
@@ -78,13 +80,39 @@ private class Rebuilder(
         currentByFinal = keys.groupBy { fid(it) }
         currentCandidates = keys.map { fid(it) }
         val override = draft.a11yOverrides[screen.id]
-        return screen.copy(
-            id = fid(screen.id),
-            a11y = mergeA11y(standard = screenA11y(screen = screen), override = override),
-            regions = screen.regions.map { region(region = it) },
-            dialogs = screen.dialogs.map { dialog(dialog = it) },
-        )
+        val rebuilt =
+            screen.copy(
+                id = fid(screen.id),
+                a11y = mergeA11y(standard = screenA11y(screen = screen), override = override),
+                regions = screen.regions.map { region(region = it) },
+                dialogs = screen.dialogs.map { dialog(dialog = it) },
+                variants = emptyList(),
+            )
+        if (screen.variants.isEmpty()) return rebuilt
+        val resolver = VariantResolver(screen = rebuilt, refs = variantRefs())
+        return rebuilt.copy(variants = screen.variants.map { resolver.resolve(variant = it) })
     }
+
+    /** Reference resolution of the current screen for patch targets and tabs (UI-ID-003, UI-ID-004). */
+    private fun variantRefs() =
+        VariantRefs { raw, where ->
+            val id = elementRef(raw = raw, where = where)
+            if (raw !in currentKeys) {
+                val key = currentByFinal.getValue(id).single()
+                if (draft.explicitIds[key] == null) {
+                    warnings +=
+                        ResolverWarning(
+                            ruleId = "UI-ID-004",
+                            screenId = null,
+                            elementId = id,
+                            message =
+                                "Reference ${quoted(raw)} ($where) uses a derived id, which changes when titles " +
+                                    "change; keep the handle or set an explicit id.",
+                        )
+                }
+            }
+            id
+        }
 
     private fun region(region: UiRegion): UiRegion {
         val ctx = A11yCtx()

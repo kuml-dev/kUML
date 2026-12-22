@@ -28,7 +28,7 @@ import dev.kuml.ui.dsl.print.loginExample
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/** The detailed login example of ADR-0019 6.1 (without the two `variant` lines, wave 1c), named arguments. */
+/** The detailed login example of ADR-0019 6.1 (with its two variants, wave 1c), named arguments. */
 class AuthorNotationTest {
     @Test
     fun resetScreenUsesTheShortForm() {

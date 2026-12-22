@@ -20,10 +20,12 @@ import dev.kuml.ui.FocusTarget
 import dev.kuml.ui.FormLayout
 import dev.kuml.ui.HAlign
 import dev.kuml.ui.MainArrange
+import dev.kuml.ui.Patch
 import dev.kuml.ui.PlaceholderKind
 import dev.kuml.ui.RegionKind
 import dev.kuml.ui.RowDensity
 import dev.kuml.ui.ScreenRef
+import dev.kuml.ui.ScreenVariant
 import dev.kuml.ui.SectionLayout
 import dev.kuml.ui.Severity
 import dev.kuml.ui.Spacing
@@ -71,6 +73,7 @@ class UiModelScope internal constructor(
                 regions = regions,
                 dialogs = scope.dialogs.toList(),
                 a11y = PENDING_A11Y,
+                variants = scope.variants.toList(),
             )
         return ScreenRef(id = screenId)
     }
@@ -823,6 +826,48 @@ class DetailScope internal constructor(
     }
 }
 
+/** Scope of a variant: the patches. */
+@UiDsl
+class VariantScope internal constructor(
+    private val name: String,
+) {
+    internal val patches = mutableListOf<Patch>()
+
+    /**
+     * Changes one element of the screen in this variant. At most one patch per target; a patch must set
+     * at least one of `state`, `open` and `selectedTab`. The screen itself is changed through
+     * `variant(screenState = ...)`, not through a patch.
+     */
+    fun patch(
+        target: ElementRef,
+        block: PatchScope.() -> Unit,
+    ) {
+        val scope = PatchScope().apply(block)
+        val patch =
+            Patch(
+                targetId = target.id,
+                state = scope.state,
+                open = scope.open,
+                selectedTabId = scope.selectedTab?.id,
+            )
+        requirePatchShape(variant = name, patch = patch, existing = patches)
+        patches += patch
+    }
+}
+
+/** Fields of a patch; only the fields that are set take effect. */
+@UiDsl
+class PatchScope internal constructor() {
+    /** New state of the target; which states are allowed depends on the target (state matrix). */
+    var state: UiState? = null
+
+    /** Opens (true) or closes (false) a dialog target. */
+    var open: Boolean? = null
+
+    /** Tab of a `tabs` target that becomes the selected one. */
+    var selectedTab: ElementRef? = null
+}
+
 /** Scope of a screen: regions, dialogs and, as short form, content directly. */
 @UiDsl
 class ScreenScope internal constructor(
@@ -830,6 +875,23 @@ class ScreenScope internal constructor(
 ) : ContentScope(ctx = ctx) {
     internal val regions = mutableListOf<UiRegion>()
     internal val dialogs = mutableListOf<UiDialog>()
+    internal val variants = mutableListOf<ScreenVariant>()
+
+    /**
+     * Named variant of this screen: the screen in another situation, described by [patch]es over the
+     * base screen (ADR-0019 wave 1c). [screenState] changes the state of the screen itself. The name
+     * `error` is reserved and needs `screenState = UiState.Error("...")` (UI-STA-004). Names must be
+     * unique within the screen (UI-STA-002). Variants take no ids and are not part of the base layout.
+     */
+    fun variant(
+        name: String,
+        screenState: UiState? = null,
+        block: VariantScope.() -> Unit,
+    ) {
+        requireVariantHeader(name = name, screenState = screenState, existing = variants)
+        val scope = VariantScope(name = name).apply(block)
+        variants += ScreenVariant(name = name, screenState = screenState, patches = scope.patches.toList())
+    }
 
     /** Region (landmark). Regions are kept in canonical order: Header, Navigation, Content, Footer. */
     fun region(

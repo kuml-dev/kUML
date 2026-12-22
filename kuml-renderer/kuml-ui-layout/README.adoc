@@ -6,6 +6,7 @@ turns every screen and every dialog into a tree of boxes with absolute integer c
 There is no SVG here and no theme: the renderer (wave 1b-2) and the validator (wave 1d-1, rule
 UI-A11Y-016) consume the result. The module has no `LayoutEngine` provider, no `java.*` and no AWT, so
 the result is identical on every platform ("lay out twice gives the same result").
+To lay out a variant of a screen, lay out its effective model: `UiLayout.layout(model.applyVariant(screenId, variantName))`.
 
 [source,kotlin]
 ----

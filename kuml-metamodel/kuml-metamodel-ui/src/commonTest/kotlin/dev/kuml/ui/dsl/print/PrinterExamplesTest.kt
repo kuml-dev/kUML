@@ -4,7 +4,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
 
-/** The pinned text of the ADR-0019 6.1 login example (6.2 without the two `variant` lines). */
+/** The pinned text of the ADR-0019 6.1 login example (6.2, with the two variants). */
 class PrinterExamplesTest {
     private val expectedLogin =
         "ui(name = \"Konto\", lang = \"de\") {\n" +
@@ -15,12 +15,13 @@ class PrinterExamplesTest {
             "        }\n" +
             "    }\n" +
             "    screen(\"Anmelden\") {\n" +
+            "        lateinit var field0: ElementRef\n" +
             "        lateinit var action2: ElementRef\n" +
             "        region(RegionKind.Content, align = CrossAlign.Center, padding = Spacing.L) {\n" +
             "            card(\"Willkommen zurück\", elevation = Elevation.Raised, width = fixed(Dimension.L)) {\n" +
             "                notice(\"Ihr Konto wird nach drei Fehlversuchen kurz gesperrt.\")\n" +
             "                form(\"Mit Konto anmelden\") {\n" +
-            "                    field(\n" +
+            "                    field0 = field(\n" +
             "                        \"E-Mail\",\n" +
             "                        kind = FieldKind.Email,\n" +
             "                        required = true,\n" +
@@ -37,11 +38,21 @@ class PrinterExamplesTest {
             "                }\n" +
             "            }\n" +
             "        }\n" +
-            "        dialog(\"Hilfe zur Anmeldung\", returnFocusTo = action2, initialFocus = elementRef(\"close\")) {\n" +
+            "        val dialog0 = dialog(\n" +
+            "            \"Hilfe zur Anmeldung\",\n" +
+            "            returnFocusTo = action2,\n" +
+            "            initialFocus = elementRef(\"close\"),\n" +
+            "        ) {\n" +
             "            text(\"Haben Sie Ihr Passwort vergessen, fordern Sie einen Link zum Zurücksetzen an.\")\n" +
             "            footer {\n" +
             "                action(\"Schließen\", intent = ActionIntent.Primary, id = \"close\")\n" +
             "            }\n" +
+            "        }\n" +
+            "        variant(\"Fehler\") {\n" +
+            "            patch(field0) { state = UiState.Error(\"Zu dieser Adresse gibt es kein Konto.\") }\n" +
+            "        }\n" +
+            "        variant(\"Hilfe offen\") {\n" +
+            "            patch(dialog0) { open = true }\n" +
             "        }\n" +
             "    }\n" +
             "}\n"
@@ -58,6 +69,8 @@ class PrinterExamplesTest {
         text shouldContain "target = screen0"
         text shouldContain "lateinit var action2: ElementRef"
         text shouldContain "returnFocusTo = action2"
+        text shouldContain "patch(field0) { state = UiState.Error(\"Zu dieser Adresse gibt es kein Konto.\") }"
+        text shouldContain "patch(dialog0) { open = true }"
         text shouldContain "initialFocus = elementRef(\"close\")"
     }
 

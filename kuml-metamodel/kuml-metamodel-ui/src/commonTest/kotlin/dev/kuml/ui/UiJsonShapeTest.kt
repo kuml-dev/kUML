@@ -60,7 +60,9 @@ class UiJsonShapeTest {
     private val plain: Set<Set<String>> =
         setOf(
             setOf("name", "lang", "schemaVersion", "screens", "metadata"),
-            setOf("id", "title", "showTitle", "device", "state", "regions", "dialogs", "a11y"),
+            setOf("id", "title", "showTitle", "device", "state", "regions", "dialogs", "a11y", "variants"),
+            setOf("name", "screenState", "patches"),
+            setOf("targetId", "state", "open", "selectedTabId"),
             setOf("id", "kind", "label", "align", "arrange", "spacing", "padding", "width", "height", "state", "a11y", "children"),
             setOf(
                 "id",

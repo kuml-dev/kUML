@@ -264,6 +264,7 @@ private fun PrintSession.printScreenBody(
         }
     }
     for (dialog in screen.dialogs) printDialog(dialog = dialog)
+    printVariants(screen = screen)
 }
 
 /** Prints the whole model: the `ui(...)` call with its screens. */

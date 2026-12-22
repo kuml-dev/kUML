@@ -289,6 +289,21 @@ fun testScreen(id: String = "main"): UiScreen =
             ),
         dialogs = listOf(testDialog(), testDialog().copy(id = "dialog2", returnFocusTo = FocusReturn.ScreenStart)),
         a11y = testA11y(),
+        variants = testVariants(),
+    )
+
+fun testVariants(): List<ScreenVariant> =
+    listOf(
+        ScreenVariant(
+            name = "Fehler",
+            screenState = UiState.Error(message = "Nicht erreichbar"),
+            patches =
+                listOf(
+                    Patch(targetId = "dialog2", state = UiState.Loading, open = true, selectedTabId = null),
+                    Patch(targetId = "section", state = null, open = null, selectedTabId = "tab-b"),
+                ),
+        ),
+        ScreenVariant(name = "leer", screenState = null, patches = emptyList()),
     )
 
 fun fullModel(): UiModel =
