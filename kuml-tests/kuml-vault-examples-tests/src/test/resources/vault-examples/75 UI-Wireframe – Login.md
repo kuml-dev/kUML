@@ -21,16 +21,15 @@ status: aktiv
 ```kuml
 ui(name = "Konto-Anmeldung", lang = "de") {
     screen(title = "Anmelden", id = "anmelden") {
-        lateinit var email: ElementRef
         region(kind = RegionKind.Content) {
             form(title = "Willkommen zurück", errorSummary = ErrorSummary.Top) {
-                email = field(label = "E-Mail", kind = FieldKind.Email, required = true, autocomplete = "username", id = "email")
+                field(label = "E-Mail", kind = FieldKind.Email, required = true, autocomplete = "username", id = "email")
                 field(label = "Passwort", kind = FieldKind.Secret, required = true, autocomplete = "current-password", id = "passwort")
                 action(label = "Anmelden", intent = ActionIntent.Primary)
                 action(label = "Passwort vergessen?", emphasis = ActionEmphasis.Link)
             }
         }
-        variant(name = "Fehler") { patch(target = email) { state = UiState.Error(message = "Kein Konto mit dieser Adresse") } }
+        variant(name = "Fehler") { patch(target = elementRef("email")) { state = UiState.Error(message = "Kein Konto mit dieser Adresse") } }
     }
 }
 ```

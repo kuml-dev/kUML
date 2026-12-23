@@ -20,8 +20,7 @@ status: aktiv
 
 ```kuml
 ui(name = "Mitgliederliste", lang = "de") {
-    lateinit var detail: ScreenRef
-    detail = screen(title = "Mitglied", id = "mitglied") {
+    screen(title = "Mitglied", id = "mitglied") {
         region(kind = RegionKind.Content) { text(content = "Details des Mitglieds") }
     }
     screen(title = "Mitglieder", id = "mitglieder") {
@@ -32,7 +31,7 @@ ui(name = "Mitgliederliste", lang = "de") {
             }
         }
         region(kind = RegionKind.Content) {
-            collection(title = "Alle Mitglieder", presentation = CollectionView.Table, rowTarget = detail) {
+            collection(title = "Alle Mitglieder", presentation = CollectionView.Table, rowTarget = screenRef("mitglied")) {
                 col(header = "Name")
                 col(header = "Landesverband")
                 col(header = "Seit", align = HAlign.End)
