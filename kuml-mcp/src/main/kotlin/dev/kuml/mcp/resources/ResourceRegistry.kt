@@ -6,6 +6,7 @@ import dev.kuml.mcp.examples.BundledExamples
 import dev.kuml.mcp.examples.ExampleCatalog
 import dev.kuml.mcp.tools.ExamplesTool
 import dev.kuml.mcp.tools.ToolRegistry
+import dev.kuml.mcp.tools.UiAuthoringText
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -87,7 +88,16 @@ internal object ResourceRegistry {
                 description = "DSL reference for the '$language' builder functions — a single handbook reference page.",
                 mimeType = "text/asciidoc",
             )
-        }
+        } +
+            // ADR-0019 wave 2a: the UI wireframe language has no handbook page yet; its authoring guide is the reference.
+            McpResourceDescriptor(
+                uri = UiAuthoringText.RESOURCE_URI,
+                name = "kUML DSL reference: ui",
+                description =
+                    "Authoring guide for ui(...) wireframe scripts: structure, semantic building blocks, " +
+                        "ids and elementRef, common rules.",
+                mimeType = "text/markdown",
+            )
 
     internal val descriptors: List<McpResourceDescriptor> =
         listOf(
@@ -130,6 +140,8 @@ internal object ResourceRegistry {
                 McpResourceContents(uri = uri, mimeType = "application/json", text = buildSchemaText())
             uri.startsWith(URI_EXAMPLES_PREFIX) ->
                 McpResourceContents(uri = uri, mimeType = "text/x-kotlin", text = buildGranularExampleText(uri))
+            uri == UiAuthoringText.RESOURCE_URI ->
+                McpResourceContents(uri = uri, mimeType = "text/markdown", text = UiAuthoringText.guide)
             uri.startsWith(URI_REFERENCE_PREFIX) ->
                 McpResourceContents(uri = uri, mimeType = "text/asciidoc", text = buildGranularReferenceText(uri))
             else -> throw McpResourceException(message = "Unknown resource: '$uri'")

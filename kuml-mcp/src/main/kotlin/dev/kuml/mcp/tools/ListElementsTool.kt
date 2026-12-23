@@ -34,7 +34,9 @@ public object ListElementsTool : McpTool {
     public override val descriptor: McpToolDescriptor =
         McpToolDescriptor(
             name = "kuml.list_elements",
-            description = "List all model elements (classifiers, relationships) in a kUML script. Returns a human-readable summary.",
+            description =
+                "List all model elements (classifiers, relationships) in a kUML script, or the screens, regions, dialogs, " +
+                    "variants and building blocks with their ids of a ui(...) wireframe script. Returns a human-readable summary.",
             inputSchema =
                 buildJsonObject {
                     put("type", "object")
@@ -53,7 +55,11 @@ public object ListElementsTool : McpTool {
             arguments["script"]?.jsonPrimitive?.content
                 ?: throw IllegalArgumentException("Missing required argument: script")
 
-        val diagram = evalDiagram(script)
+        val extracted = McpScriptEvaluator.extract(script = script, fileName = "list.kuml.kts")
+        if (extracted is ExtractedDiagram.Ui) {
+            return listOf(McpContent(type = "text", text = UiElementListing.render(model = extracted.model)))
+        }
+        val diagram = umlDiagram(extracted)
         val sb = StringBuilder()
         sb.appendLine("Diagram: ${diagram.name} (${diagram.elements.size} elements)")
         sb.appendLine()
@@ -146,13 +152,11 @@ public object ListElementsTool : McpTool {
         return listOf(McpContent(type = "text", text = sb.toString().trimEnd()))
     }
 
-    private fun evalDiagram(script: String): KumlDiagram {
-        val extracted = McpScriptEvaluator.extract(script = script, fileName = "list.kuml.kts")
-        return (extracted as? ExtractedDiagram.Uml)?.diagram
+    private fun umlDiagram(extracted: ExtractedDiagram): KumlDiagram =
+        (extracted as? ExtractedDiagram.Uml)?.diagram
             ?: throw ScriptEvaluationException(
                 message =
-                    "kuml.list_elements currently supports UML diagrams. " +
-                        "End the script with a `classDiagram { … }` / `diagram { … }` expression.",
+                    "kuml.list_elements currently supports UML diagrams and UI wireframes. " +
+                        "End the script with a `classDiagram { … }` / `diagram { … }` or `ui(...) { … }` expression.",
             )
-    }
 }

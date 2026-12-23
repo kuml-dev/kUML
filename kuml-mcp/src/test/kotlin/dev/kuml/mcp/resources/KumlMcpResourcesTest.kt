@@ -34,8 +34,8 @@ class KumlMcpResourcesTest :
         val granularCount =
             ExampleCatalog.languages().sumOf { language -> ExampleCatalog.diagramTypes(language).size }
 
-        // One granular reference resource per bundled handbook page — uml, sysml2, c4, bpmn.
-        val referenceLanguageCount = 4
+        // One granular reference resource per bundled handbook page — uml, sysml2, c4, bpmn, plus the ui authoring guide.
+        val referenceLanguageCount = 5
 
         test("descriptors exposes the three aggregate kuml://dsl resource URIs plus one per catalog entry") {
             ResourceRegistry.descriptors shouldHaveSize (3 + granularCount + referenceLanguageCount)
@@ -48,6 +48,13 @@ class KumlMcpResourcesTest :
             uris shouldContain "kuml://dsl/reference/sysml2"
             uris shouldContain "kuml://dsl/reference/c4"
             uris shouldContain "kuml://dsl/reference/bpmn"
+            uris shouldContain "kuml://dsl/reference/ui"
+        }
+
+        test("read(kuml://dsl/reference/ui) returns the UI authoring guide") {
+            val contents = ResourceRegistry.read("kuml://dsl/reference/ui")
+            contents.text shouldContain "elementRef"
+            contents.text shouldContain "UI-ID-003"
         }
 
         test("read(kuml://dsl/reference) returns non-empty asciidoc content covering all DSL families") {

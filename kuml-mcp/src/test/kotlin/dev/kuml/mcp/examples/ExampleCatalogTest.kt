@@ -43,10 +43,10 @@ class ExampleCatalogTest :
             }
         }
 
-        test("languages include erm as the sixth family") {
+        test("languages include ui as the seventh family") {
             // Order follows first catalog appearance: uml (entry 01), c4 (entry 02),
-            // sysml2 (entry 03), bpmn, blueprint, erm (entry 39).
-            ExampleCatalog.languages() shouldBe listOf("uml", "c4", "sysml2", "bpmn", "blueprint", "erm")
+            // sysml2 (entry 03), bpmn, blueprint, erm (entry 39), ui (entries 75 to 79).
+            ExampleCatalog.languages() shouldBe listOf("uml", "c4", "sysml2", "bpmn", "blueprint", "erm", "ui")
         }
 
         test("find returns the erm martin examples") {

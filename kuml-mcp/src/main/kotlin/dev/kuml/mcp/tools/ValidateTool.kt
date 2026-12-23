@@ -13,13 +13,9 @@ import dev.kuml.core.script.style.StyleCheckResult
 import dev.kuml.core.script.style.StyleFinding
 import dev.kuml.erm.constraint.ErmConstraintChecker
 import dev.kuml.erm.constraint.ViolationSeverity
-import dev.kuml.io.svg.ui.validate.UiRenderValidator
 import dev.kuml.mcp.McpContent
 import dev.kuml.mcp.McpScriptEvaluator
 import dev.kuml.mcp.McpToolDescriptor
-import dev.kuml.ui.UiModel
-import dev.kuml.ui.validate.DiagnosticLevel
-import dev.kuml.ui.validate.UiDiagnostic
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -48,7 +44,6 @@ internal object ValidateTool : McpTool {
 
     /** Mirrors ValidateCommand's identical constant (kuml-cli) — see its KDoc. */
     private const val STYLE_CHECK_JOIN_TIMEOUT_SECONDS = 20L
-    private const val UI_TEXT_MAX = 500
 
     override val descriptor: McpToolDescriptor =
         McpToolDescriptor(
@@ -60,7 +55,8 @@ internal object ValidateTool : McpTool {
                     "the constraint body). Also runs a named-argument source-style check (dev.kuml.* " +
                     "calls with more than one value parameter must use named arguments, per " +
                     "CLAUDE.md's 'Named Parameters — PFLICHT' rule) and returns any findings as a " +
-                    "separate styleViolations list; set checkStyle=false to skip it.",
+                    "separate styleViolations list; set checkStyle=false to skip it. Also validates ui(...) " +
+                    "wireframe scripts (rule ids such as UI-ID-003 are returned as constraintId).",
             inputSchema =
                 buildJsonObject {
                     put("type", "object")
@@ -172,68 +168,11 @@ internal object ValidateTool : McpTool {
                 val hasErrors = checks.any { it.severity == ViolationSeverity.ERROR }
                 KumlValidationResult(valid = !hasErrors, violations = violations)
             }
-            is ExtractedDiagram.Ui -> uiValidationResult(extracted.model)
+            is ExtractedDiagram.Ui -> UiScriptValidation.validate(model = extracted.model)
             // C4 and Blueprint have no constraint concept at all and validate trivially. Every kind that DOES have
             // checks needs its own branch above: this else must never swallow a new diagram kind (ADR-0019 1d-2).
             is ExtractedDiagram.C4, is ExtractedDiagram.Blueprint -> KumlValidationResult(valid = true, violations = emptyList())
         }
-
-    /**
-     * UI wireframe models (ADR-0019 wave 1d-2): the model, layout and theme rules of `UiRenderValidator`.
-     * Errors and warnings become violations (hints are left out, like `kuml validate` without `--verbose`);
-     * only errors make the result invalid. A validation that cannot complete is reported as an error, never as valid.
-     * Duplicated from `kuml-cli` on purpose: this module does not depend on the CLI.
-     */
-    private fun uiValidationResult(model: UiModel): KumlValidationResult {
-        val diagnostics =
-            try {
-                UiRenderValidator.validateAll(model = model)
-            } catch (e: Exception) {
-                listOf(uiInternalFailure(e))
-            } catch (e: StackOverflowError) {
-                listOf(uiInternalFailure(e))
-            }
-        val shown = diagnostics.filter { it.level != DiagnosticLevel.Hint }
-        val violations =
-            shown.map { d ->
-                val anchor = sanitizeUiText(d.elementId ?: d.screenId ?: model.name)
-                KumlViolation(
-                    constraintId = sanitizeUiText(d.ruleId),
-                    constraintName = if (d.level == DiagnosticLevel.Warning) "ui-warning" else "ui-error",
-                    classifierId = anchor,
-                    classifierName = anchor,
-                    oclExpression = "",
-                    message = sanitizeUiText(d.message),
-                )
-            }
-        return KumlValidationResult(valid = shown.none { it.level == DiagnosticLevel.Error }, violations = violations)
-    }
-
-    private fun uiInternalFailure(cause: Throwable): UiDiagnostic =
-        UiDiagnostic(
-            ruleId = "UI-INTERNAL",
-            level = DiagnosticLevel.Error,
-            message = "UI validation could not complete: ${cause::class.simpleName}",
-            screenId = null,
-            elementId = null,
-            variant = null,
-        )
-
-    /** Control and bidirectional-control characters removed, line breaks as spaces, cut to 500 characters. */
-    private fun sanitizeUiText(text: String): String {
-        val max = UI_TEXT_MAX
-        val cleaned = StringBuilder()
-        for (c in text.take(max * 2 + 1)) {
-            val code = c.code
-            when {
-                c == '\n' || c == '\r' || c == '\t' -> cleaned.append(' ')
-                code < 0x20 || code == 0x7f || code in 0x80..0x9f -> Unit
-                code == 0x061c || code == 0x200e || code == 0x200f || code in 0x202a..0x202e || code in 0x2066..0x2069 -> Unit
-                else -> cleaned.append(c)
-            }
-        }
-        return if (cleaned.length > max || text.length > max * 2 + 1) cleaned.take(max).toString() + "..." else cleaned.toString()
-    }
 
     /**
      * Waits for the background [styleCheckTask] (started in [call]) and

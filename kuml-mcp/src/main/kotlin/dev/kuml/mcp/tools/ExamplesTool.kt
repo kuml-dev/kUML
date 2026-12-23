@@ -52,7 +52,8 @@ public object ExamplesTool : McpTool {
                 "Fetch curated kUML DSL example scripts for a specific diagram type — the strongest " +
                     "anti-hallucination lever. Call with `language` only to list available diagram " +
                     "types; add `diagramType` to get the matching `.kuml.kts` example script(s) plus " +
-                    "a one-line description and the source note title.",
+                    "a one-line description and the source note title. Language `ui` (UI wireframes: " +
+                    "form, list, detail, dashboard) also returns an `authoringGuide` text.",
             inputSchema =
                 buildJsonObject {
                     put("type", "object")
@@ -70,7 +71,7 @@ public object ExamplesTool : McpTool {
                                 "description",
                                 "Optional per-language diagram-type token (kebab-case, e.g. 'class', " +
                                     "'sequence', 'state-machine', 'composite-structure', 'bdd', " +
-                                    "'container', 'service-blueprint', 'journey'). Omit to list the " +
+                                    "'container', 'service-blueprint', 'journey', 'form', 'list', 'dashboard'). Omit to list the " +
                                     "diagram types available for the given language. Call with " +
                                     "'language' only first to discover valid values.",
                             )
@@ -108,6 +109,7 @@ public object ExamplesTool : McpTool {
     private fun discoveryResult(language: String): JsonObject =
         buildJsonObject {
             put("language", language)
+            if (language == "ui") put("authoringGuide", UiAuthoringText.guide)
             putJsonArray("diagramTypes") {
                 ExampleCatalog.diagramTypes(language).forEach { type ->
                     val examples = ExampleCatalog.find(language = language, diagramType = type)

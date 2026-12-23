@@ -43,6 +43,12 @@ dependencies {
     implementation(project(":kuml-io:kuml-io-png"))
     implementation(project(":kuml-metamodel:kuml-metamodel-uml"))
     implementation(project(":kuml-metamodel:kuml-metamodel-c4"))
+    implementation(project(":kuml-metamodel:kuml-metamodel-ui"))
+    // ADR-0019 wave 2a — UI authoring benchmark (dev.kuml.mcp.uibench): LlmBackend interface only (no HTTP client).
+    implementation(project(":kuml-llm:kuml-llm-core"))
+    // The real model backend is needed to compile the `uiBench` entry point only. It is deliberately not a runtime
+    // dependency: the shipped kuml-mcp distribution carries no HTTP client and no Anthropic code (see `uiBenchRuntime`).
+    compileOnly(project(":kuml-llm:kuml-llm-anthropic"))
     // SLF4J backend — see gradle/libs.versions.toml. This module owns the single
     // repo-wide `logback.xml`, because it is the deepest node in the dependency
     // graph among the modules that ship a backend
@@ -139,4 +145,23 @@ tasks.named<ProcessResources>("processResources") {
         include("*.md")
         into("dsl/examples")
     }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ADR-0019 wave 2a — optional live run of the UI authoring benchmark. NOT part of `check` or CI.
+//   ANTHROPIC_API_KEY=... ./gradlew clean :kuml-mcp:uiBench --args="--model <id> --out build/ui-bench"
+// The key is read from the environment only (never an argument: process lists), and never written to files or logs.
+// ─────────────────────────────────────────────────────────────────────────────
+val uiBenchRuntime = configurations.create("uiBenchRuntime")
+
+dependencies {
+    uiBenchRuntime(project(":kuml-llm:kuml-llm-anthropic"))
+}
+
+tasks.register<JavaExec>("uiBench") {
+    group = "verification"
+    description = "Runs the UI authoring benchmark against a live model (needs ANTHROPIC_API_KEY; not part of check)."
+    mainClass.set("dev.kuml.mcp.uibench.UiBenchMainKt")
+    classpath = sourceSets["main"].runtimeClasspath + uiBenchRuntime
+    workingDir = layout.projectDirectory.asFile
 }

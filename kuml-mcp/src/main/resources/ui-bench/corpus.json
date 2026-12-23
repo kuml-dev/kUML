@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "tasks": [
+    {
+      "id": "ui-01",
+      "titleDe": "Anmeldung",
+      "descriptionDe": "Eine Anmeldeseite für ein Kundenportal: E-Mail-Adresse und Passwort, ein Hinweis zum Passwort vergessen und eine Schaltfläche zum Anmelden. Wenn die Anmeldung scheitert, soll eine Fehlermeldung beim Passwort erscheinen."
+    },
+    {
+      "id": "ui-02",
+      "titleDe": "Registrierung",
+      "descriptionDe": "Ein Registrierungsformular für einen Newsletter-Dienst mit Vorname, Nachname, E-Mail-Adresse und Passwort. Unten steht eine Zustimmung zu den Nutzungsbedingungen und ein Knopf zum Registrieren."
+    },
+    {
+      "id": "ui-03",
+      "titleDe": "Passwort zurücksetzen",
+      "descriptionDe": "Eine Seite, auf der Nutzer ihre E-Mail-Adresse eingeben, um einen Link zum Zurücksetzen des Passworts zu erhalten. Nach dem Absenden soll eine Erfolgsmeldung zu sehen sein."
+    },
+    {
+      "id": "ui-04",
+      "titleDe": "Profil bearbeiten",
+      "descriptionDe": "Ein Profilformular mit Name, E-Mail-Adresse, Telefonnummer und einem Textfeld für eine Kurzbeschreibung. Es gibt Speichern und Abbrechen."
+    },
+    {
+      "id": "ui-05",
+      "titleDe": "Einstellungen",
+      "descriptionDe": "Eine Einstellungsseite mit Schaltern für Benachrichtigungen per E-Mail und per Push, einer Auswahl für die Sprache und einer Auswahl für das Farbschema."
+    },
+    {
+      "id": "ui-06",
+      "titleDe": "Ticketliste",
+      "descriptionDe": "Eine Liste offener Support-Tickets als Tabelle mit Nummer, Betreff, Status und Datum. Oben gibt es ein Suchfeld und einen Knopf, um ein neues Ticket anzulegen. Ein Klick auf eine Zeile öffnet das Ticket."
+    },
+    {
+      "id": "ui-07",
+      "titleDe": "Bestellungen",
+      "descriptionDe": "Eine Übersicht der Bestellungen eines Kunden mit Bestellnummer, Datum, Betrag und Lieferstatus. Wenn es keine Bestellungen gibt, steht dort ein freundlicher Hinweis."
+    },
+    {
+      "id": "ui-08",
+      "titleDe": "Produktdetail",
+      "descriptionDe": "Die Detailseite eines Produkts: ein großes Bild, Name, Preis, eine kurze Beschreibung, technische Daten als Liste und ein Knopf zum Hinzufügen in den Warenkorb."
+    },
+    {
+      "id": "ui-09",
+      "titleDe": "Kundendetail",
+      "descriptionDe": "Die Detailseite eines Kunden mit Stammdaten wie Kundennummer, Name, Adresse und Kunde seit. Darunter stehen die Aktionen Bearbeiten und Kunde löschen."
+    },
+    {
+      "id": "ui-10",
+      "titleDe": "Kennzahlen-Dashboard",
+      "descriptionDe": "Eine Übersicht für die Geschäftsführung mit drei Kennzahlen: Umsatz, neue Kunden und offene Rechnungen, jeweils mit Veränderung zum Vormonat. Darunter ein Diagramm zur Umsatzentwicklung."
+    },
+    {
+      "id": "ui-11",
+      "titleDe": "Suchergebnisse",
+      "descriptionDe": "Eine Seite mit Suchergebnissen zu einem Begriff als Liste mit Titel und Kurzbeschreibung. Wenn nichts gefunden wird, erscheint ein Hinweis mit einem Vorschlag, die Suche zu ändern."
+    },
+    {
+      "id": "ui-12",
+      "titleDe": "Warenkorb",
+      "descriptionDe": "Ein Warenkorb mit einer Liste der Artikel, Menge und Preis je Zeile sowie einer Gesamtsumme. Es gibt die Aktionen Weiter einkaufen und Zur Kasse."
+    },
+    {
+      "id": "ui-13",
+      "titleDe": "Kasse",
+      "descriptionDe": "Ein Bestellvorgang in drei Schritten, Adresse, Zahlung und Übersicht, als Reiter dargestellt. Im Schritt Adresse gibt es Felder für Straße, Postleitzahl und Ort."
+    },
+    {
+      "id": "ui-14",
+      "titleDe": "Löschen bestätigen",
+      "descriptionDe": "Eine Seite mit einer Dokumentenliste und einem Bestätigungsdialog, der fragt, ob das ausgewählte Dokument wirklich gelöscht werden soll. Im Dialog gibt es Abbrechen und Löschen."
+    },
+    {
+      "id": "ui-15",
+      "titleDe": "Fehlerseite",
+      "descriptionDe": "Eine Fehlerseite, die erklärt, dass die gesuchte Seite nicht gefunden wurde. Sie enthält eine auffällige Meldung und Verweise zur Startseite und zur Hilfe."
+    },
+    {
+      "id": "ui-16",
+      "titleDe": "Willkommen",
+      "descriptionDe": "Eine Willkommensseite für neue Nutzer einer App mit drei kurzen Schritten zum Einstieg, jeweils mit Symbol, Überschrift und Text, und einem Knopf zum Loslegen."
+    },
+    {
+      "id": "ui-17",
+      "titleDe": "Kontaktformular",
+      "descriptionDe": "Ein Kontaktformular mit Name, E-Mail-Adresse, Thema zur Auswahl und einer Nachricht als mehrzeiligem Feld. Der Knopf zum Senden ist hervorgehoben."
+    },
+    {
+      "id": "ui-18",
+      "titleDe": "Terminbuchung",
+      "descriptionDe": "Eine Seite zur Terminbuchung mit Datum, Uhrzeit zur Auswahl, einer Anmerkung und einer Zusammenfassung des gewählten Termins. Zum Schluss gibt es Termin buchen und Zurück."
+    },
+    {
+      "id": "ui-19",
+      "titleDe": "Benachrichtigungen",
+      "descriptionDe": "Eine Liste von Benachrichtigungen mit Titel, Text und Zeitpunkt. Ungelesene sind hervorgehoben. Oben gibt es die Aktion Alle als gelesen markieren."
+    },
+    {
+      "id": "ui-20",
+      "titleDe": "Nachrichten",
+      "descriptionDe": "Ein Posteingang mit Nachrichten als Liste aus Absender, Betreff und Datum. Darüber stehen Reiter für Eingang, Gesendet und Entwürfe."
+    }
+  ]
+}

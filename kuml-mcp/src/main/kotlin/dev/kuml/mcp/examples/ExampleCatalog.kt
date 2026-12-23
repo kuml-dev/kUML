@@ -27,8 +27,8 @@ internal data class CuratedExample(
  * diagramType, description) — the single source of truth backing both the `kuml.examples`
  * MCP tool and the granular `kuml://dsl/examples/<language>/<diagramType>` resources.
  *
- * The language taxonomy mirrors the six [dev.kuml.core.script.ExtractedDiagram] families,
- * in catalog order: `uml`, `c4`, `sysml2`, `bpmn`, `blueprint`, `erm`. `journey` is a **diagramType** within
+ * The language taxonomy mirrors the seven [dev.kuml.core.script.ExtractedDiagram] families,
+ * in catalog order: `uml`, `c4`, `sysml2`, `bpmn`, `blueprint`, `erm`, `ui`. `journey` is a **diagramType** within
  * `blueprint` (both `journeyDiagram(...)` and `blueprintDiagram(...)` build a
  * `BlueprintModel`) — not a separate language.
  *
@@ -49,11 +49,6 @@ internal object ExampleCatalog {
             "63 SysML 2 BDD – sameLayer mit Id-Strings.md" to "layout-regression-fixture",
             "64 UML-Klasse – Dichte Kanten und Labels.md" to "layout-regression-fixture",
             "65 Service Blueprint – Layout-Block (Determinismus).md" to "layout-regression-fixture",
-            "75 UI-Wireframe – Login.md" to "ui-wireframe-not-in-mcp-catalog",
-            "76 UI-Wireframe – Liste.md" to "ui-wireframe-not-in-mcp-catalog",
-            "77 UI-Wireframe – Detail.md" to "ui-wireframe-not-in-mcp-catalog",
-            "78 UI-Wireframe – Formular.md" to "ui-wireframe-not-in-mcp-catalog",
-            "79 UI-Wireframe – Dashboard.md" to "ui-wireframe-not-in-mcp-catalog",
         )
 
     internal val entries: List<CuratedExample> =
@@ -519,9 +514,43 @@ internal object ExampleCatalog {
                 diagramType = "stm",
                 description = "SysML 2 state machine (traffic light) with five note kinds, each beside its state or transition.",
             ),
+            CuratedExample(
+                fileName = "75 UI-Wireframe – Login.md",
+                language = "ui",
+                diagramType = "form",
+                description =
+                    "UI wireframe of a sign-in form with required fields, autocomplete tokens and an error variant; " +
+                        "note: it uses a lateinit handle, prefer id + elementRef.",
+            ),
+            CuratedExample(
+                fileName = "76 UI-Wireframe – Liste.md",
+                language = "ui",
+                diagramType = "list",
+                description =
+                    "UI wireframe of a member list as a table with sample rows, an empty state and a row target; " +
+                        "note: it uses a lateinit screen handle, prefer screenRef(\"id\").",
+            ),
+            CuratedExample(
+                fileName = "77 UI-Wireframe – Detail.md",
+                language = "ui",
+                diagramType = "detail",
+                description = "UI wireframe of a detail screen with labelled entries and a destructive action.",
+            ),
+            CuratedExample(
+                fileName = "78 UI-Wireframe – Formular.md",
+                language = "ui",
+                diagramType = "form",
+                description = "UI wireframe of a two-column application form with required fields and primary and secondary actions.",
+            ),
+            CuratedExample(
+                fileName = "79 UI-Wireframe – Dashboard.md",
+                language = "ui",
+                diagramType = "dashboard",
+                description = "UI wireframe of a dashboard with statistic tiles, a notice and a chart placeholder.",
+            ),
         )
 
-    /** Distinct languages in catalog order: uml, c4, sysml2, bpmn, blueprint, erm. */
+    /** Distinct languages in catalog order: uml, c4, sysml2, bpmn, blueprint, erm, ui. */
     internal fun languages(): List<String> = entries.map { it.language }.distinct()
 
     /** Distinct diagramTypes for [language], in catalog order; empty if [language] is unknown. */

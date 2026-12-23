@@ -39,7 +39,9 @@ public object DescribeTool : McpTool {
     public override val descriptor: McpToolDescriptor =
         McpToolDescriptor(
             name = "kuml.describe",
-            description = "Describe a specific model element by its ID: attributes, operations, relationships, and constraints.",
+            description =
+                "Describe a specific model element by its ID: attributes, operations, relationships, and constraints " +
+                    "(for a ui(...) wireframe: element type, properties, children and variant patches).",
             inputSchema =
                 buildJsonObject {
                     put("type", "object")
@@ -69,12 +71,18 @@ public object DescribeTool : McpTool {
                 ?: throw IllegalArgumentException("Missing required argument: elementId")
 
         val extracted = McpScriptEvaluator.extract(script = script, fileName = "describe.kuml.kts")
+        if (extracted is ExtractedDiagram.Ui) {
+            val text =
+                UiElementDescription.describe(model = extracted.model, elementId = elementId)
+                    ?: "Element '$elementId' not found. Use kuml.list_elements to list available IDs."
+            return listOf(McpContent(type = "text", text = text))
+        }
         val diagram =
             (extracted as? ExtractedDiagram.Uml)?.diagram
                 ?: throw ScriptEvaluationException(
                     message =
-                        "kuml.describe currently supports UML diagrams. " +
-                            "End the script with a `classDiagram { … }` / `diagram { … }` expression.",
+                        "kuml.describe currently supports UML diagrams and UI wireframes. " +
+                            "End the script with a `classDiagram { … }` / `diagram { … }` or `ui(...) { … }` expression.",
                 )
         val element =
             (diagram.elements.firstOrNull { it.id == elementId } ?: findInstanceDeep(elements = diagram.elements, id = elementId))

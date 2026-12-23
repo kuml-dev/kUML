@@ -113,7 +113,11 @@ public object GenerateTool : McpTool {
                 generator.generate(model = extracted.model, outputDir = outputDir, options = options)
             }
             is ExtractedDiagram.Ui ->
-                throw ScriptEvaluationException(message = ExtractedDiagram.Ui.notSupportedMessage("kuml.generate"))
+                throw ScriptEvaluationException(
+                    message =
+                        ExtractedDiagram.Ui.notSupportedMessage("kuml.generate") +
+                            " UI wireframes are validated and rendered, not generated: use kuml.validate and kuml.render.",
+                )
             else ->
                 throw ScriptEvaluationException(
                     message =
