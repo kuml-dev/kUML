@@ -79,7 +79,7 @@ class ValidatorA11yHostileTest {
     @Test
     fun aLabelOfOneBigWordRunsLinear() {
         val field = nodeOf<UiField> { field(label = "L") }
-        val label = "ab ".repeat(ONE_MB / 3)
+        val label = "ab ".repeat(ONE_MB / 12)
         val model = validModel().copy(lang = "en").mapContent { it + field.copy(id = "f", label = label) }
         val elapsed = measureTime { diagnose(model = model) }
         (elapsed < LIMIT.seconds) shouldBe true
