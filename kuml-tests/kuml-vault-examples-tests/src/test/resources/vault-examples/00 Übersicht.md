@@ -93,6 +93,11 @@ Die Sammlung deckt **alle 28 Diagrammtypen** der drei klassischen in kUML unters
 | 72 | [[72 C4 Context – Notiz-Arten und Formatierung]] | Notizen (PAL-Welle N1/N2) |
 | 73 | [[73 BPMN – Formatierter Notiztext]] | Notizen (PAL-Welle N2) |
 | 74 | [[74 SysML 2 STM – Notiz-Arten mit Symbolen]] | Notizen (Nacharbeit 26) |
+| 75 | [[75 UI-Wireframe – Login]] | UI-Wireframe (ADR-0019 Welle 1d-3b) |
+| 76 | [[76 UI-Wireframe – Liste]] | UI-Wireframe (ADR-0019 Welle 1d-3b) |
+| 77 | [[77 UI-Wireframe – Detail]] | UI-Wireframe (ADR-0019 Welle 1d-3b) |
+| 78 | [[78 UI-Wireframe – Formular]] | UI-Wireframe (ADR-0019 Welle 1d-3b) |
+| 79 | [[79 UI-Wireframe – Dashboard]] | UI-Wireframe (ADR-0019 Welle 1d-3b) |
 | 47 | [[47 SysML 2 UC – Systemgrenzen und Generalisierung]] | Anwendungsfälle — Systemgrenzen, Akteur-Generalisierung (Welle C1) |
 | 07 | [[07 SysML 2 ACT – Order Processing]] | Verhalten |
 | 06 | [[06 SysML 2 SEQ – Login Flow]] | Verhalten (Interaktion) |

@@ -79,3 +79,8 @@
 72 C4 Context – Notiz-Arten und Formatierung.md
 73 BPMN – Formatierter Notiztext.md
 74 SysML 2 STM – Notiz-Arten mit Symbolen.md
+75 UI-Wireframe – Login.md
+76 UI-Wireframe – Liste.md
+77 UI-Wireframe – Detail.md
+78 UI-Wireframe – Formular.md
+79 UI-Wireframe – Dashboard.md
