@@ -11,6 +11,7 @@ import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
 import dev.kuml.layout.bridge.uml.UmlDataStoreGeometry
 import dev.kuml.layout.bridge.uml.UmlEventActionGeometry
 import dev.kuml.layout.bridge.uml.UmlSimpleActionGeometry
+import dev.kuml.layout.bridge.uml.UmlStructuralFeatureActionGeometry
 import dev.kuml.layout.bridge.uml.UmlVariableActionGeometry
 import dev.kuml.uml.ActivityFrames
 import dev.kuml.uml.AppliedStereotype
@@ -63,6 +64,7 @@ import dev.kuml.uml.headerText
 import dev.kuml.uml.inheritedLine
 import dev.kuml.uml.isExpansionRegion
 import dev.kuml.uml.isSimpleAction
+import dev.kuml.uml.isStructuralFeatureAction
 import dev.kuml.uml.isVariableAction
 import dev.kuml.uml.multiplicityLabel
 import dev.kuml.uml.operationDetailLines
@@ -300,6 +302,23 @@ public class UmlContentSizeProvider
                                         height =
                                             base.height +
                                                 UmlVariableActionGeometry.extraHeight(node = e, activitiesById = activitiesById),
+                                    )
+                            }
+                            // Wave D5: a structural feature action is an action plus a keyword band and its feature line.
+                            UmlActivityNodeKind.READ_STRUCTURAL_FEATURE,
+                            UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE,
+                            UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE,
+                            UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE,
+                            -> {
+                                val titles = UmlStructuralFeatureActionGeometry.titleLines(node = e)
+                                val base = activityActionSize(node = e, labelOverride = titles.maxBy { it.length })
+                                val texts = titles + UmlStructuralFeatureActionGeometry.keyword(e.kind)
+                                val textW =
+                                    texts.maxOf { estimateLabelWidth(text = it, charPx = TITLE_CHAR_PX).toFloat() } + BOX_H_PADDING
+                                out[e.id] =
+                                    Size(
+                                        width = maxOf(base.width, textW),
+                                        height = base.height + UmlStructuralFeatureActionGeometry.extraHeight(node = e),
                                     )
                             }
                             // Wave 79: send signal and accept event shapes grow with their label lines.
@@ -786,7 +805,8 @@ public class UmlContentSizeProvider
                 if (node.kind == UmlActivityNodeKind.ACTION ||
                     node.kind == UmlActivityNodeKind.CALL_BEHAVIOR ||
                     node.kind.isSimpleAction ||
-                    node.kind.isVariableAction
+                    node.kind.isVariableAction ||
+                    node.kind.isStructuralFeatureAction
                 ) {
                     node.pins.take(UmlPin.MAX_PER_ACTION)
                 } else {

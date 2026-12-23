@@ -1824,7 +1824,7 @@ The pins of these nodes are accepted by the pin check (`E030`). `E061` accepts a
 | Token flow | Behave as actions; a raise exception action passes the token on, exceptions are not simulated
 |===
 
-Limits: no variable, structural feature or link actions; the classifier of a create object action and the signal of a
+Limits: no link actions; the classifier of a create object action and the signal of a
 broadcast signal action are names; a raise exception action cannot be the body of an exception handler; effect, stream
 and exception flags of the pins of these actions are not written to XMI.
 
@@ -1891,6 +1891,70 @@ ignored) and `W037` (a variable that is written but never read, or not used at a
 Limits: Figure 16.38 (variable actions in a structured activity node) is not implemented and follows with the
 conditional and loop node wave; there are no variable semantics in the token flow; interoperability with Papyrus,
 Enterprise Architect and Cameo was not tested; the MCP server and CLI do not list the new kinds separately.
+
+=== Structural feature actions (UML conformance wave D5)
+
+UML 2.5.1 has four concrete actions that read or write a structural feature (an attribute) of an object: read, clear,
+add value and remove value. The abstract `WriteStructuralFeatureAction` of the specification is not a node kind; the
+predicate `isWriteStructuralFeatureAction` covers add and remove. The feature is written as the text `Class::attribute`
+and is stored as two names (`featuringClassifierName`, `structuralFeatureName`), not as a reference, like the classifier
+of a create object action. Validation resolves it against the classes of the same model; an unresolved feature is a
+warning, not an error.
+
+The four calls exist on the diagram builder and inside `activity { ... }`. A feature that is not of the form
+`Class::attribute` (two non-empty parts, at most 200 characters each) throws `IllegalArgumentException`.
+
+[cols="2,2,3"]
+|===
+| Call | Pins | Notes
+
+| `readStructuralFeature(feature, name = "")` | input `object`, output `result` | `result` is always created
+| `clearStructuralFeature(feature, result = false, name = "")` | input `object`, optional output `result` | `result` (the object) only when asked
+| `addStructuralFeatureValue(feature, replaceAll = false, insertAt = false, result = false, name = "")` | input `object`, input `value`, optional input `insertAt`, optional output `result` | `insertAt` is a position (`UnlimitedNatural`); `replaceAll` replaces all values
+| `removeStructuralFeatureValue(feature, removeDuplicates = false, removeAt = false, result = false, name = "")` | input `object`, input `value` or input `removeAt`, optional output `result` | `removeAt` replaces `value`
+|===
+
+----
+activityDiagram(name = "Shopping cart items") {
+    lateinit var start: dev.kuml.uml.UmlActivityNode
+    lateinit var add: dev.kuml.uml.UmlActivityNode
+    lateinit var show: dev.kuml.uml.UmlActivityNode
+
+    activity(name = "Checkout") {
+        start = initial()
+        add = addStructuralFeatureValue(feature = "Order::items", insertAt = true)
+        show = readStructuralFeature(feature = "Order::items")
+    }
+
+    edge(from = start, to = add)
+    edge(from = add, to = show)
+}
+----
+
+Checks: `KUML-UML-E078` (class or feature name missing, too long, feature data or a flag on the wrong kind, a static
+feature), `E079` (wrong pin set, direction, multiplicity or `UnlimitedNatural`, a pin type that differs from the class or
+the feature type when both are set), `E080` (`insertAt` or `removeAt` does not fit the ordering and uniqueness of the
+resolved feature and the flags; a remove action needs exactly one of `value` and `removeAt`). Warnings: `W038` (the
+feature is not in the model; only the structure was checked) and `W039` (a write to a read-only feature, or `insertAt`
+together with `replaceAll`).
+
+[cols="1,3"]
+|===
+| Output | Structural feature actions
+
+| SVG | A rounded rectangle with the keyword (`+++«readFeature»+++`, `+++«clearFeature»+++`, `+++«addFeatureValue»+++`, `+++«removeFeatureValue»+++`) in the top band, `Class::feature` (with a flag such as `{replaceAll}`) as the second line or as the title when the action has no name; `data-kuml-action` and `data-kuml-feature` carry the long names and the feature. The keywords are a kUML presentation extension, not UML notation
+| LaTeX/TikZ, Kuiver | The same lines and pins, every text escaped; Kuiver descriptions such as `read structural feature action X for feature Order::total`
+| XMI (OMG, Eclipse) | `uml:ReadStructuralFeatureAction`, `uml:ClearStructuralFeatureAction`, `uml:AddStructuralFeatureValueAction` (`isReplaceAll`), `uml:RemoveStructuralFeatureValueAction` (`isRemoveDuplicates`) with a `structuralFeature` reference to the attribute only when the model contains the class and the attribute; pins in the roles `object`, `value`, `insertAt`, `removeAt` and `result`
+| EMF import | The four actions are read back with class and attribute names taken from the referenced property; an action without a `structuralFeature` stays a plain action
+| Script renderer | The four calls
+| BPMN export | A task named after the node
+| Token flow | Behave as actions; no object state is read or written
+|===
+
+Limits: the feature is not a reference, so a renamed attribute is not followed; if the model does not contain the
+attribute, the export writes the action without `structuralFeature` (and a warning) and tools such as Papyrus may
+report the missing reference; no substitute property is invented. Link actions and the other actions of clause 16 are
+not in the model; interoperability with Papyrus, Enterprise Architect and Cameo was not tested.
 
 === Data store nodes and exception handlers (UML conformance wave D1)
 

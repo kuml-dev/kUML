@@ -215,6 +215,12 @@ internal class OmgModelBuilder(
                 signalEventNode = { name, label -> machineBuilder.signalEvent(text = name, label = label) },
                 timeEventNode = { id, text, label -> machineBuilder.textTimeEvent(id = id, text = text, label = label) },
                 exceptionTypeNode = { handlerId, index, name -> exceptionType(handlerId = handlerId, index = index, name = name) },
+                featureNode = {
+                    className,
+                    featureName,
+                    ->
+                    classifierByName[className]?.let { findAttribute(classifier = it, name = featureName) }
+                },
             )
         // Wave 79: signals and events created by the activity export go after those of the state machines.
         val machineEventCount = machineBuilder.events.size

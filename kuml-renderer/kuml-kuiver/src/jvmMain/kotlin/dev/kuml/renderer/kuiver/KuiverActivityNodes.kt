@@ -10,6 +10,7 @@ import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.activityEdgeLabel
 import dev.kuml.uml.displayName
+import dev.kuml.uml.structuralFeatureLabel
 
 /**
  * Plain-Kotlin helpers for the activity nodes and edges of the Kuiver renderer (UML-0087). Everything here is free of
@@ -46,6 +47,9 @@ internal object KuiverActivityNodes {
 
         /** Wave D4: rounded rectangle with a keyword line (readVariable, addVariableValue, removeVariableValue, clearVariable). */
         VARIABLE_ACTION,
+
+        /** Wave D5: rounded rectangle with a keyword line (readFeature, clearFeature, addFeatureValue, removeFeatureValue). */
+        STRUCTURAL_FEATURE_ACTION,
     }
 
     /** Radius of the initial node disc. */
@@ -109,6 +113,11 @@ internal object KuiverActivityNodes {
             UmlActivityNodeKind.REMOVE_VARIABLE_VALUE,
             UmlActivityNodeKind.CLEAR_VARIABLE,
             -> Shape.VARIABLE_ACTION
+            UmlActivityNodeKind.READ_STRUCTURAL_FEATURE,
+            UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE,
+            UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE,
+            UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE,
+            -> Shape.STRUCTURAL_FEATURE_ACTION
         }
 
     /** `true` if [element] is not drawn by one of the activity node composables, that is, would show the placeholder. */
@@ -187,6 +196,14 @@ internal object KuiverActivityNodes {
                 UmlActivityNodeKind.ADD_VARIABLE_VALUE -> named(prefix = "add variable value action", name = name) + variable(node)
                 UmlActivityNodeKind.REMOVE_VARIABLE_VALUE -> named(prefix = "remove variable value action", name = name) + variable(node)
                 UmlActivityNodeKind.CLEAR_VARIABLE -> named(prefix = "clear variable action", name = name) + variable(node)
+                UmlActivityNodeKind.READ_STRUCTURAL_FEATURE -> named(prefix = "read structural feature action", name = name) + feature(node)
+                UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE ->
+                    named(prefix = "clear structural feature action", name = name) +
+                        feature(node)
+                UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE ->
+                    named(prefix = "add structural feature value action", name = name) + feature(node)
+                UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE ->
+                    named(prefix = "remove structural feature value action", name = name) + feature(node)
             }
         return buildString {
             append(phrase)
@@ -227,6 +244,9 @@ internal object KuiverActivityNodes {
             ?.takeIf { it.isNotBlank() }
             ?.let { " for variable " + shorten(it) }
             .orEmpty()
+
+    /** Wave D5: the feature of a structural feature action, `for feature Class::feature`, for the description. */
+    private fun feature(node: UmlActivityNode): String = " for feature " + shorten(node.structuralFeatureLabel())
 
     private fun shorten(text: String): String = if (text.length > MAX_CALLED_ID_CHARS) text.take(MAX_CALLED_ID_CHARS - 1) + "…" else text
 

@@ -305,6 +305,12 @@ internal object UmlActivityScriptRenderer {
             UmlActivityNodeKind.REMOVE_VARIABLE_VALUE,
             UmlActivityNodeKind.CLEAR_VARIABLE,
             -> variableCall(node = node, variableVals = variableVals)
+            // Wave D5: the four structural feature actions; the DSL creates the pins again.
+            UmlActivityNodeKind.READ_STRUCTURAL_FEATURE,
+            UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE,
+            UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE,
+            UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE,
+            -> structuralFeatureCall(node = node)
             // Without frames (UML-0076) a parameter node becomes an object node.
             UmlActivityNodeKind.OBJECT,
             UmlActivityNodeKind.ACTIVITY_PARAMETER,
@@ -336,6 +342,49 @@ internal object UmlActivityScriptRenderer {
                     "removeVariableValue"
                 }
                 else -> "clearVariable"
+            }
+        if (node.name.isNotBlank()) parts += "name = \"${escapeString(node.name)}\""
+        return "$function(${parts.joinToString(", ")})"
+    }
+
+    /**
+     * Wave D5: `readStructuralFeature(feature = "Class::attr", ...)` and its siblings. A node without a usable class and
+     * feature name (the DSL would reject it) is written as a plain action with the node name, so the flow stays intact.
+     */
+    private fun structuralFeatureCall(node: UmlActivityNode): String {
+        val cls = node.featuringClassifierName?.trim().orEmpty()
+        val attribute = node.structuralFeatureName?.trim().orEmpty()
+        val max = UmlActivityNode.MAX_EVENT_TEXT_CHARS
+        val usable =
+            cls.isNotEmpty() &&
+                attribute.isNotEmpty() &&
+                cls.length <= max &&
+                attribute.length <= max &&
+                !cls.contains("::") &&
+                !attribute.contains("::")
+        if (!usable) return """action(name = "${escapeString(node.name)}")"""
+        val parts = mutableListOf("feature = \"${escapeString("$cls::$attribute")}\"")
+        val hasResult = node.pins.any { it.direction == UmlPinDirection.OUT && it.name == "result" }
+        val position = node.pins.any { it.direction == UmlPinDirection.IN && (it.name == "insertAt" || it.name == "removeAt") }
+        val function =
+            when (node.kind) {
+                UmlActivityNodeKind.READ_STRUCTURAL_FEATURE -> "readStructuralFeature"
+                UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE -> {
+                    if (hasResult) parts += "result = true"
+                    "clearStructuralFeature"
+                }
+                UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE -> {
+                    if (node.isReplaceAll) parts += "replaceAll = true"
+                    if (position) parts += "insertAt = true"
+                    if (hasResult) parts += "result = true"
+                    "addStructuralFeatureValue"
+                }
+                else -> {
+                    if (node.isRemoveDuplicates) parts += "removeDuplicates = true"
+                    if (position) parts += "removeAt = true"
+                    if (hasResult) parts += "result = true"
+                    "removeStructuralFeatureValue"
+                }
             }
         if (node.name.isNotBlank()) parts += "name = \"${escapeString(node.name)}\""
         return "$function(${parts.joinToString(", ")})"

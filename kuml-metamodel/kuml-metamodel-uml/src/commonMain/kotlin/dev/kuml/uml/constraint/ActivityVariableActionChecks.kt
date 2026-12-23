@@ -7,6 +7,7 @@ import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.UmlVariable
+import dev.kuml.uml.isStructuralFeatureAction
 import dev.kuml.uml.isVariableAction
 
 /**
@@ -86,7 +87,9 @@ object ActivityVariableActionChecks {
         for (n in nodes) {
             val id = n.id.take(MAX_NAME)
             if (!n.kind.isVariableAction) {
-                if (n.variableId != null || n.isReplaceAll || n.isRemoveDuplicates) {
+                // The flags are valid on the structural feature actions of wave D5 (ActivityStructuralFeatureActionChecks).
+                val strayFlags = !n.kind.isStructuralFeatureAction && (n.isReplaceAll || n.isRemoveDuplicates)
+                if (n.variableId != null || strayFlags) {
                     error(VARIABLE_REFERENCE_INVALID, n.id, "Node '$id' has variable data, but is no variable action.")
                 }
                 continue

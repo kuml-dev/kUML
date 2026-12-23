@@ -268,6 +268,27 @@ public enum class UmlActivityNodeKind {
 
     /** Clear variable action (UML 2.5.1 16.9.3.2, wave D4): removes all values of the variable; carries no pins. */
     CLEAR_VARIABLE,
+
+    /**
+     * Read structural feature action (UML 2.5.1, structural feature actions, wave D5): reads the feature named by
+     * `featuringClassifierName` and `structuralFeatureName` of the object on the input pin `object` onto the output pin `result`.
+     */
+    READ_STRUCTURAL_FEATURE,
+
+    /** Clear structural feature action (wave D5): removes all values of the feature of the object on `object`; optional output pin `result` (the object). */
+    CLEAR_STRUCTURAL_FEATURE,
+
+    /**
+     * Add structural feature value action (wave D5): adds the input pin `value` to the feature of the object on `object`;
+     * `isReplaceAll`, optional pin `insertAt`, optional output pin `result` (the object).
+     */
+    ADD_STRUCTURAL_FEATURE_VALUE,
+
+    /**
+     * Remove structural feature value action (wave D5): removes the input pin `value` (or the position `removeAt`) from the
+     * feature of the object on `object`; `isRemoveDuplicates`; optional output pin `result` (the object).
+     */
+    REMOVE_STRUCTURAL_FEATURE_VALUE,
 }
 
 /**
@@ -441,6 +462,10 @@ data class UmlActivityNode(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val isReplaceAll: Boolean = false,
     /** UML `RemoveVariableValueAction.isRemoveDuplicates` (wave D4); only valid on [UmlActivityNodeKind.REMOVE_VARIABLE_VALUE]. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val isRemoveDuplicates: Boolean = false,
+    /** Name of the class that owns the feature a structural feature action (wave D5) accesses; named, not referenced. `null` on other kinds. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val featuringClassifierName: String? = null,
+    /** Name of the structural feature (attribute) a structural feature action (wave D5) accesses; named, not referenced. `null` on other kinds. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val structuralFeatureName: String? = null,
 ) : UmlNamedElement,
     Stereotypable {
     companion object {
@@ -482,6 +507,50 @@ public val UmlActivityNodeKind.isVariableAction: Boolean
             this == UmlActivityNodeKind.ADD_VARIABLE_VALUE ||
             this == UmlActivityNodeKind.REMOVE_VARIABLE_VALUE ||
             this == UmlActivityNodeKind.CLEAR_VARIABLE
+
+/** `true` for the four structural feature actions of wave D5: read, clear, add value, remove value. */
+public val UmlActivityNodeKind.isStructuralFeatureAction: Boolean
+    get() =
+        this == UmlActivityNodeKind.READ_STRUCTURAL_FEATURE ||
+            this == UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE ||
+            this == UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE ||
+            this == UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE
+
+/**
+ * `true` for the two write structural feature actions of wave D5 (add and remove value). UML 2.5.1 has an abstract
+ * `WriteStructuralFeatureAction`; kUML models it only as this predicate, not as a node kind.
+ */
+public val UmlActivityNodeKind.isWriteStructuralFeatureAction: Boolean
+    get() =
+        this == UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE ||
+            this == UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE
+
+/**
+ * The text `Class::feature` of a structural feature action (wave D5), each part shortened to
+ * [UmlActivityNode.MAX_EVENT_TEXT_CHARS]; an empty part is shown as `?`. Single source for all renderers.
+ */
+public fun UmlActivityNode.structuralFeatureLabel(): String {
+    val cls =
+        featuringClassifierName
+            ?.trim()
+            .orEmpty()
+            .take(UmlActivityNode.MAX_EVENT_TEXT_CHARS)
+            .ifEmpty { "?" }
+    val feature =
+        structuralFeatureName
+            ?.trim()
+            .orEmpty()
+            .take(UmlActivityNode.MAX_EVENT_TEXT_CHARS)
+            .ifEmpty { "?" }
+    return "$cls::$feature"
+}
+
+/** The attribute a structural feature action names, looked up by class name in [classesByName]; `null` if it cannot be resolved. */
+public fun UmlActivityNode.structuralFeatureOf(classesByName: Map<String, UmlClass>): UmlProperty? {
+    val cls = classesByName[featuringClassifierName ?: return null] ?: return null
+    val feature = structuralFeatureName ?: return null
+    return cls.attributes.firstOrNull { it.name == feature }
+}
 
 /**
  * An activity partition (swimlane) of a [UmlActivity] (UML-0082). Embedded in the activity, not a diagram element, so
@@ -603,6 +672,7 @@ public fun UmlActivityNode.displayName(activitiesById: Map<String, UmlActivity>)
         kind == UmlActivityNodeKind.VALUE_SPECIFICATION -> valueText?.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS) ?: name
         kind == UmlActivityNodeKind.ACCEPT_TIME_EVENT -> timeExpression?.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS) ?: name
         kind.isVariableAction -> variableOf(activitiesById)?.name ?: name
+        kind.isStructuralFeatureAction -> name
         else -> name
     }
 

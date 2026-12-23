@@ -96,14 +96,21 @@ class ActivityVariableActionTest :
         ) = node(id, UmlActivityNodeKind.CLEAR_VARIABLE, v)
 
         test("the new kinds are appended after BROADCAST_SIGNAL and isVariableAction covers exactly them") {
-            UmlActivityNodeKind.entries.takeLast(4) shouldBe
+            UmlActivityNodeKind.entries.subList(
+                UmlActivityNodeKind.BROADCAST_SIGNAL.ordinal + 1,
+                UmlActivityNodeKind.BROADCAST_SIGNAL.ordinal + 5,
+            ) shouldBe
                 listOf(
                     UmlActivityNodeKind.READ_VARIABLE,
                     UmlActivityNodeKind.ADD_VARIABLE_VALUE,
                     UmlActivityNodeKind.REMOVE_VARIABLE_VALUE,
                     UmlActivityNodeKind.CLEAR_VARIABLE,
                 )
-            UmlActivityNodeKind.entries.filter { it.isVariableAction } shouldBe UmlActivityNodeKind.entries.takeLast(4)
+            UmlActivityNodeKind.entries.filter { it.isVariableAction } shouldBe
+                UmlActivityNodeKind.entries.subList(
+                    UmlActivityNodeKind.BROADCAST_SIGNAL.ordinal + 1,
+                    UmlActivityNodeKind.BROADCAST_SIGNAL.ordinal + 5,
+                )
             UmlActivityNodeKind.BROADCAST_SIGNAL.ordinal shouldBe 20
             UmlActivityNodeKind.entries[UmlActivityNodeKind.BROADCAST_SIGNAL.ordinal + 1] shouldBe UmlActivityNodeKind.READ_VARIABLE
         }

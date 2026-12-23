@@ -786,6 +786,10 @@ public object UmlLayoutBridge {
                             UmlActivityNodeKind.ADD_VARIABLE_VALUE,
                             UmlActivityNodeKind.REMOVE_VARIABLE_VALUE,
                             UmlActivityNodeKind.CLEAR_VARIABLE,
+                            UmlActivityNodeKind.READ_STRUCTURAL_FEATURE,
+                            UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE,
+                            UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE,
+                            UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE,
                             -> sizeProvider.sizeOf(elementId = element.id, elementKind = "UmlActivityNode")
                             // UML-0076: parameter node; the renderer moves it onto the frame edge after the layout.
                             UmlActivityNodeKind.ACTIVITY_PARAMETER ->

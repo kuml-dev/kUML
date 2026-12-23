@@ -15,6 +15,7 @@ import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.isSimpleAction
+import dev.kuml.uml.isStructuralFeatureAction
 import dev.kuml.uml.isVariableAction
 
 /**
@@ -42,7 +43,8 @@ internal object UmlActivityPinBinding {
                 node.kind != UmlActivityNodeKind.ACTION &&
                     node.kind != UmlActivityNodeKind.CALL_BEHAVIOR &&
                     !node.kind.isSimpleAction &&
-                    !node.kind.isVariableAction
+                    !node.kind.isVariableAction &&
+                    !node.kind.isStructuralFeatureAction
             )
         ) {
             return null

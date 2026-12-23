@@ -148,6 +148,15 @@ All notable changes to this project are documented here. Format follows
 - Not done: the 320 px limit was derived from the automatic placement limits (twice a typical line plus 48 px), the opt-in measurement `PalWelleZ1PinMeasurementTest` was not rerun for it.
 - Upgrade note: no migration, no new core type.
 
+### UML conformance wave D5: structural feature actions
+
+- New: the four structural feature actions of UML 2.5.1: read, clear, add value and remove value. Metamodel: four appended `UmlActivityNodeKind` entries, the fields `featuringClassifierName` and `structuralFeatureName` (the feature is a name `Class::attribute`, not a reference) and the predicates `isStructuralFeatureAction` and `isWriteStructuralFeatureAction`. The abstract `WriteStructuralFeatureAction` of the specification is not a node kind. `isReplaceAll` now also applies to add value, `isRemoveDuplicates` to remove value.
+- New: DSL `readStructuralFeature`, `clearStructuralFeature`, `addStructuralFeatureValue` and `removeStructuralFeatureValue` on the diagram builder and inside `activity { ... }`; the pins (`object`, `value`, `insertAt`, `removeAt`, `result`) are derived.
+- New: checks `KUML-UML-E078` to `E080` and `W038`, `W039`; the flag check of the variable actions (`E072`) no longer fires on the new kinds.
+- New: notation in SVG, LaTeX and Kuiver (keyword band `«readFeature»` and so on, `Class::feature` line); the keywords are a kUML presentation extension, not UML notation. XMI (both dialects) and the Eclipse (EMF) import and export write and read the four metaclasses with a `structuralFeature` reference when the model contains the attribute; the script renderer writes the new calls; the BPMN export maps them to tasks; the token flow treats them as actions.
+- Not done: following a renamed attribute (the feature is a name), interoperability tests with Papyrus, Enterprise Architect and Cameo (without `structuralFeature` Papyrus may report a missing feature), link actions, and a separate listing of the new kinds in the MCP server and CLI. The example script cannot contain the class, so it reports `W038`.
+- Upgrade note: no migration. Existing ordinals do not move (the new kinds are appended) and output of models without these actions is unchanged.
+
 ### UML conformance wave D4: variables and variable actions
 
 - New: activity variables and the four variable actions of UML 2.5.1 (16.9): read variable, add variable value (`isReplaceAll`, `insertAt`), remove variable value (`isRemoveDuplicates`, `removeAt`) and clear variable. Metamodel: `UmlVariable` (type and multiplicity as text, like pins), `UmlActivity.variables` and four appended `UmlActivityNodeKind` entries.

@@ -190,6 +190,88 @@ public class ActivityDiagramBuilder(
         )
 
     /**
+     * Adds a read structural feature action (UML 2.5.1, wave D5) that reads [feature] (`"Class::attribute"`) of the object on
+     * the input pin `object` (typed with the class); the output pin `result` is always created. The feature is named, not
+     * referenced; validation resolves it against the classes of the model (`KUML-UML-W038` if it cannot).
+     *
+     * @throws IllegalArgumentException if [feature] is not of the form `Class::attribute`.
+     */
+    public fun readStructuralFeature(
+        feature: String,
+        name: String = "",
+    ): UmlActivityNode = structuralNode(kind = UmlActivityNodeKind.READ_STRUCTURAL_FEATURE, feature = feature, name = name)
+
+    /** Adds a clear structural feature action (wave D5); with [result] the optional output pin `result` (the object) is created. */
+    public fun clearStructuralFeature(
+        feature: String,
+        result: Boolean = false,
+        name: String = "",
+    ): UmlActivityNode =
+        structuralNode(kind = UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE, feature = feature, name = name, result = result)
+
+    /**
+     * Adds an add structural feature value action (wave D5): input pins `object` and `value`, with [insertAt] the input pin
+     * `insertAt` (UnlimitedNatural), with [result] the output pin `result`. [replaceAll] sets `isReplaceAll`. An ordered
+     * feature without [insertAt] and [replaceAll] is reported by validation (`KUML-UML-E080`), not here.
+     */
+    public fun addStructuralFeatureValue(
+        feature: String,
+        replaceAll: Boolean = false,
+        insertAt: Boolean = false,
+        result: Boolean = false,
+        name: String = "",
+    ): UmlActivityNode =
+        structuralNode(
+            kind = UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE,
+            feature = feature,
+            name = name,
+            result = result,
+            position = insertAt,
+            replaceAll = replaceAll,
+        )
+
+    /**
+     * Adds a remove structural feature value action (wave D5): input pin `object`, then `removeAt` (UnlimitedNatural) when
+     * [removeAt] is set, else `value`; with [result] the output pin `result`. [removeDuplicates] sets `isRemoveDuplicates`.
+     */
+    public fun removeStructuralFeatureValue(
+        feature: String,
+        removeDuplicates: Boolean = false,
+        removeAt: Boolean = false,
+        result: Boolean = false,
+        name: String = "",
+    ): UmlActivityNode =
+        structuralNode(
+            kind = UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE,
+            feature = feature,
+            name = name,
+            result = result,
+            position = removeAt,
+            removeDuplicates = removeDuplicates,
+        )
+
+    private fun structuralNode(
+        kind: UmlActivityNodeKind,
+        feature: String,
+        name: String,
+        result: Boolean = false,
+        position: Boolean = false,
+        replaceAll: Boolean = false,
+        removeDuplicates: Boolean = false,
+    ): UmlActivityNode {
+        val (cls, attribute) = parseStructuralFeature(feature)
+        return addNode(
+            name = name,
+            kind = kind,
+            pinScope = structuralFeaturePins(kind = kind, classifier = cls, result = result, position = position),
+            isReplaceAll = replaceAll,
+            isRemoveDuplicates = removeDuplicates,
+            featuringClassifierName = cls,
+            structuralFeatureName = attribute,
+        )
+    }
+
+    /**
      * Adds a destroy object action (UML 2.5.1 16.8.3, wave D3); the input pin `target` (typed [targetType]) is created.
      * [destroyLinks] and [destroyOwnedObjects] set the UML flags and are drawn as `{destroyLinks}`.
      */
@@ -473,6 +555,8 @@ public class ActivityDiagramBuilder(
         variableId: String? = null,
         isReplaceAll: Boolean = false,
         isRemoveDuplicates: Boolean = false,
+        featuringClassifierName: String? = null,
+        structuralFeatureName: String? = null,
     ): UmlActivityNode {
         val idName =
             when {
@@ -490,6 +574,10 @@ public class ActivityDiagramBuilder(
                 kind == UmlActivityNodeKind.ADD_VARIABLE_VALUE && name.isBlank() -> "addVariableValue"
                 kind == UmlActivityNodeKind.REMOVE_VARIABLE_VALUE && name.isBlank() -> "removeVariableValue"
                 kind == UmlActivityNodeKind.CLEAR_VARIABLE && name.isBlank() -> "clearVariable"
+                kind == UmlActivityNodeKind.READ_STRUCTURAL_FEATURE && name.isBlank() -> "readFeature"
+                kind == UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE && name.isBlank() -> "clearFeature"
+                kind == UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE && name.isBlank() -> "addFeatureValue"
+                kind == UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE && name.isBlank() -> "removeFeatureValue"
                 expansionMode != null && name.isBlank() -> "expansion"
                 else -> name
             }
@@ -522,6 +610,8 @@ public class ActivityDiagramBuilder(
                 variableId = variableId,
                 isReplaceAll = isReplaceAll,
                 isRemoveDuplicates = isRemoveDuplicates,
+                featuringClassifierName = featuringClassifierName,
+                structuralFeatureName = structuralFeatureName,
             )
         addNamedElement(n)
         return n
@@ -941,6 +1031,88 @@ public class ActivityScope internal constructor(
         )
 
     /**
+     * Adds a read structural feature action (UML 2.5.1, wave D5) that reads [feature] (`"Class::attribute"`) of the object on
+     * the input pin `object` (typed with the class); the output pin `result` is always created. The feature is named, not
+     * referenced; validation resolves it against the classes of the model (`KUML-UML-W038` if it cannot).
+     *
+     * @throws IllegalArgumentException if [feature] is not of the form `Class::attribute`.
+     */
+    public fun readStructuralFeature(
+        feature: String,
+        name: String = "",
+    ): UmlActivityNode = structuralNode(kind = UmlActivityNodeKind.READ_STRUCTURAL_FEATURE, feature = feature, name = name)
+
+    /** Adds a clear structural feature action (wave D5); with [result] the optional output pin `result` (the object) is created. */
+    public fun clearStructuralFeature(
+        feature: String,
+        result: Boolean = false,
+        name: String = "",
+    ): UmlActivityNode =
+        structuralNode(kind = UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE, feature = feature, name = name, result = result)
+
+    /**
+     * Adds an add structural feature value action (wave D5): input pins `object` and `value`, with [insertAt] the input pin
+     * `insertAt` (UnlimitedNatural), with [result] the output pin `result`. [replaceAll] sets `isReplaceAll`. An ordered
+     * feature without [insertAt] and [replaceAll] is reported by validation (`KUML-UML-E080`), not here.
+     */
+    public fun addStructuralFeatureValue(
+        feature: String,
+        replaceAll: Boolean = false,
+        insertAt: Boolean = false,
+        result: Boolean = false,
+        name: String = "",
+    ): UmlActivityNode =
+        structuralNode(
+            kind = UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE,
+            feature = feature,
+            name = name,
+            result = result,
+            position = insertAt,
+            replaceAll = replaceAll,
+        )
+
+    /**
+     * Adds a remove structural feature value action (wave D5): input pin `object`, then `removeAt` (UnlimitedNatural) when
+     * [removeAt] is set, else `value`; with [result] the output pin `result`. [removeDuplicates] sets `isRemoveDuplicates`.
+     */
+    public fun removeStructuralFeatureValue(
+        feature: String,
+        removeDuplicates: Boolean = false,
+        removeAt: Boolean = false,
+        result: Boolean = false,
+        name: String = "",
+    ): UmlActivityNode =
+        structuralNode(
+            kind = UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE,
+            feature = feature,
+            name = name,
+            result = result,
+            position = removeAt,
+            removeDuplicates = removeDuplicates,
+        )
+
+    private fun structuralNode(
+        kind: UmlActivityNodeKind,
+        feature: String,
+        name: String,
+        result: Boolean = false,
+        position: Boolean = false,
+        replaceAll: Boolean = false,
+        removeDuplicates: Boolean = false,
+    ): UmlActivityNode {
+        val (cls, attribute) = parseStructuralFeature(feature)
+        return node(
+            name = name,
+            kind = kind,
+            pinScope = structuralFeaturePins(kind = kind, classifier = cls, result = result, position = position),
+            isReplaceAll = replaceAll,
+            isRemoveDuplicates = removeDuplicates,
+            featuringClassifierName = cls,
+            structuralFeatureName = attribute,
+        )
+    }
+
+    /**
      * Adds a destroy object action (UML 2.5.1 16.8.3, wave D3); the input pin `target` (typed [targetType]) is created.
      * [destroyLinks] and [destroyOwnedObjects] set the UML flags and are drawn as `{destroyLinks}`.
      */
@@ -1073,6 +1245,8 @@ public class ActivityScope internal constructor(
         variableId: String? = null,
         isReplaceAll: Boolean = false,
         isRemoveDuplicates: Boolean = false,
+        featuringClassifierName: String? = null,
+        structuralFeatureName: String? = null,
     ): UmlActivityNode =
         owner.addNode(
             name = name,
@@ -1095,6 +1269,8 @@ public class ActivityScope internal constructor(
             variableId = variableId,
             isReplaceAll = isReplaceAll,
             isRemoveDuplicates = isRemoveDuplicates,
+            featuringClassifierName = featuringClassifierName,
+            structuralFeatureName = structuralFeatureName,
         )
 
     /**
@@ -1309,3 +1485,37 @@ public class ActivityScope internal constructor(
         return InoutParameterNodes(input = nodes[0], output = nodes[1])
     }
 }
+
+/** Splits `Class::attribute` for the structural feature actions (wave D5); both parts must be non-blank and at most 200 characters. */
+internal fun parseStructuralFeature(feature: String): Pair<String, String> {
+    val max = UmlActivityNode.MAX_EVENT_TEXT_CHARS
+    require(feature.length <= 2 * max + 2) { "A structural feature must be written Class::attribute (at most $max characters per part)." }
+    val parts = feature.split("::")
+    require(parts.size == 2 && parts.all { it.isNotBlank() && it.length <= max }) {
+        "A structural feature must be written Class::attribute (at most $max characters per part), got a different form."
+    }
+    return parts[0].trim() to parts[1].trim()
+}
+
+/** The pins of a structural feature action (wave D5): `object`, then `value` / `insertAt` / `removeAt`, then `result`. */
+internal fun structuralFeaturePins(
+    kind: UmlActivityNodeKind,
+    classifier: String,
+    result: Boolean,
+    position: Boolean,
+): ActionPinScope =
+    ActionPinScope().apply {
+        inputPin(name = "object", type = classifier)
+        when (kind) {
+            UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE -> {
+                inputPin(name = "value")
+                if (position) inputPin(name = "insertAt", type = "UnlimitedNatural")
+            }
+            UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE ->
+                if (position) inputPin(name = "removeAt", type = "UnlimitedNatural") else inputPin(name = "value")
+            else -> Unit
+        }
+        if (result || kind == UmlActivityNodeKind.READ_STRUCTURAL_FEATURE) {
+            outputPin(name = "result", type = if (kind == UmlActivityNodeKind.READ_STRUCTURAL_FEATURE) null else classifier)
+        }
+    }

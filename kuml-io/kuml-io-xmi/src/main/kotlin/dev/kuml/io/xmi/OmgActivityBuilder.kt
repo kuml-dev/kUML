@@ -20,6 +20,7 @@ import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.isEventAction
 import dev.kuml.uml.isExpansionRegion
 import dev.kuml.uml.isSimpleAction
+import dev.kuml.uml.isStructuralFeatureAction
 import dev.kuml.uml.isValidMultiplicitySymbol
 import dev.kuml.uml.isVariableAction
 
@@ -58,6 +59,8 @@ internal class OmgActivityBuilder(
     private val timeEventNode: (id: String, text: String, label: String) -> XNode,
     /** Wave D1: the classifier of an exception type name: the same-named exported class, else a deterministic stub class. */
     private val exceptionTypeNode: (handlerId: String, index: Int, name: String) -> XNode,
+    /** Wave D5: the exported `ownedAttribute` of the exported class with this name, or `null` if the model has none. */
+    private val featureNode: (className: String, featureName: String) -> XNode? = { _, _ -> null },
 ) {
     /** An activity found while walking the model: its XML node and the node it hangs in. */
     class Shell(
@@ -292,6 +295,7 @@ internal class OmgActivityBuilder(
         if (node.kind.isEventAction) eventAction(node = node, action = xml)
         if (node.kind.isSimpleAction) simpleAction(node = node, action = xml)
         if (node.kind.isVariableAction) variableAction(node = node, action = xml)
+        if (node.kind.isStructuralFeatureAction) structuralFeatureAction(node = node, action = xml)
         if (xmiType == EXPANSION_REGION) {
             expansionNodes(node = node, region = xml, activity = activity)
         } else if (node.expansionMode != null || node.expansionNodes.isNotEmpty()) {
@@ -303,7 +307,8 @@ internal class OmgActivityBuilder(
             if (xmiType == OPAQUE_ACTION ||
                 xmiType == CALL_BEHAVIOR_ACTION ||
                 node.kind.isSimpleAction ||
-                node.kind.isVariableAction
+                node.kind.isVariableAction ||
+                node.kind.isStructuralFeatureAction
             ) {
                 pins(node = node, action = xml)
             } else {
@@ -463,6 +468,41 @@ internal class OmgActivityBuilder(
         if (node.isRemoveDuplicates) setAttribute(action, "isRemoveDuplicates", "true", label)
     }
 
+    /**
+     * The `structuralFeature` reference (only if the class and attribute are exported; a feature the model does not
+     * contain is left out with a warning, and no substitute property is invented) and the flags of a structural feature
+     * action. The pins follow in [pins] under their UML role names.
+     */
+    private fun structuralFeatureAction(
+        node: UmlActivityNode,
+        action: XNode,
+    ) {
+        val label = "activity node '${warnings.safe(node.name.ifEmpty { node.id })}'"
+        val cls = node.featuringClassifierName?.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS).orEmpty()
+        val feature = node.structuralFeatureName?.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS).orEmpty()
+        val target = if (cls.isBlank() || feature.isBlank()) null else featureNode(cls, feature)
+        if (target == null) {
+            limited(key = "feature") {
+                warnings.warn("Structural feature action '${warnings.safe(node.id)}' names no exported feature; structuralFeature left out")
+            }
+        } else {
+            action.ref(tag = "structuralFeature", target = target)
+        }
+        if (node.isReplaceAll) setAttribute(action, "isReplaceAll", "true", label)
+        if (node.isRemoveDuplicates) setAttribute(action, "isRemoveDuplicates", "true", label)
+    }
+
+    /** The UML role name of a pin of a structural feature action: `object`, `value`, `insertAt`, `removeAt` or `result`. */
+    private fun structuralFeaturePinTag(
+        pinName: String,
+        isInput: Boolean,
+    ): String =
+        when {
+            pinName == "object" || pinName == "value" || pinName == "insertAt" || pinName == "removeAt" || pinName == "result" -> pinName
+            isInput -> "value"
+            else -> "result"
+        }
+
     /** The UML role name of a pin of a variable action: `result`, `value`, `insertAt` or `removeAt` (the pin name). */
     private fun variablePinTag(
         pinName: String,
@@ -533,6 +573,10 @@ internal class OmgActivityBuilder(
             UmlActivityNodeKind.ADD_VARIABLE_VALUE -> "uml:AddVariableValueAction"
             UmlActivityNodeKind.REMOVE_VARIABLE_VALUE -> "uml:RemoveVariableValueAction"
             UmlActivityNodeKind.CLEAR_VARIABLE -> "uml:ClearVariableAction"
+            UmlActivityNodeKind.READ_STRUCTURAL_FEATURE -> "uml:ReadStructuralFeatureAction"
+            UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE -> "uml:ClearStructuralFeatureAction"
+            UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE -> "uml:AddStructuralFeatureValueAction"
+            UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE -> "uml:RemoveStructuralFeatureValueAction"
             UmlActivityNodeKind.ACTIVITY_PARAMETER -> null
         }
 
@@ -589,6 +633,7 @@ internal class OmgActivityBuilder(
                 when {
                     node.kind.isSimpleAction -> simplePinTag(kind = node.kind, isInput = isInput)
                     node.kind.isVariableAction -> variablePinTag(pinName = pin.name, isInput = isInput)
+                    node.kind.isStructuralFeatureAction -> structuralFeaturePinTag(pinName = pin.name, isInput = isInput)
                     call -> if (isInput) "argument" else "result"
                     else -> if (isInput) "inputValue" else "outputValue"
                 }

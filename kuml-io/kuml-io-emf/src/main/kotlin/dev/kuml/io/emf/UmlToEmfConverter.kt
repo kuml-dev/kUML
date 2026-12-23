@@ -33,6 +33,7 @@ import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.Visibility
 import dev.kuml.uml.isExpansionRegion
 import dev.kuml.uml.isSimpleAction
+import dev.kuml.uml.isStructuralFeatureAction
 import dev.kuml.uml.isUntyped
 import dev.kuml.uml.isValidMultiplicitySymbol
 import dev.kuml.uml.isVariableAction
@@ -1371,6 +1372,11 @@ public class UmlToEmfConverter {
                 dev.kuml.uml.UmlActivityNodeKind.ADD_VARIABLE_VALUE -> UMLPackage.Literals.ADD_VARIABLE_VALUE_ACTION
                 dev.kuml.uml.UmlActivityNodeKind.REMOVE_VARIABLE_VALUE -> UMLPackage.Literals.REMOVE_VARIABLE_VALUE_ACTION
                 dev.kuml.uml.UmlActivityNodeKind.CLEAR_VARIABLE -> UMLPackage.Literals.CLEAR_VARIABLE_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.READ_STRUCTURAL_FEATURE -> UMLPackage.Literals.READ_STRUCTURAL_FEATURE_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE -> UMLPackage.Literals.CLEAR_STRUCTURAL_FEATURE_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE -> UMLPackage.Literals.ADD_STRUCTURAL_FEATURE_VALUE_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE ->
+                    UMLPackage.Literals.REMOVE_STRUCTURAL_FEATURE_VALUE_ACTION
                 dev.kuml.uml.UmlActivityNodeKind.INITIAL -> UMLPackage.Literals.INITIAL_NODE
                 dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_FINAL -> UMLPackage.Literals.ACTIVITY_FINAL_NODE
                 dev.kuml.uml.UmlActivityNodeKind.FLOW_FINAL -> UMLPackage.Literals.FLOW_FINAL_NODE
@@ -1400,6 +1406,9 @@ public class UmlToEmfConverter {
             convertSimpleAction(node = node, emfAction = emfNode as org.eclipse.uml2.uml.Action, emfModel = emfModel)
         }
         if (node.kind.isVariableAction) convertVariableAction(node = node, emfAction = emfNode as org.eclipse.uml2.uml.Action)
+        if (node.kind.isStructuralFeatureAction) {
+            convertStructuralFeatureAction(node = node, emfAction = emfNode as org.eclipse.uml2.uml.Action, emfModel = emfModel)
+        }
         if (emfNode is org.eclipse.uml2.uml.ExpansionRegion) {
             convertExpansionNodes(
                 node = node,
@@ -1416,7 +1425,8 @@ public class UmlToEmfConverter {
             if (emfNode is org.eclipse.uml2.uml.OpaqueAction ||
                 emfNode is org.eclipse.uml2.uml.CallBehaviorAction ||
                 node.kind.isSimpleAction ||
-                node.kind.isVariableAction
+                node.kind.isVariableAction ||
+                node.kind.isStructuralFeatureAction
             ) {
                 convertPins(
                     node = node,
@@ -1481,6 +1491,68 @@ public class UmlToEmfConverter {
         }
         if (emfAction is org.eclipse.uml2.uml.AddVariableValueAction) emfAction.setIsReplaceAll(node.isReplaceAll)
         if (emfAction is org.eclipse.uml2.uml.RemoveVariableValueAction) emfAction.setIsRemoveDuplicates(node.isRemoveDuplicates)
+    }
+
+    /**
+     * Wave D5: the `structuralFeature` of a structural feature action: the attribute of the same-named class of the
+     * model. A feature the model does not contain is left out with a warning; no substitute property is invented.
+     */
+    private fun convertStructuralFeatureAction(
+        node: dev.kuml.uml.UmlActivityNode,
+        emfAction: org.eclipse.uml2.uml.Action,
+        emfModel: EmfModel,
+    ) {
+        val max = dev.kuml.uml.UmlActivityNode.MAX_EVENT_TEXT_CHARS
+        val className = node.featuringClassifierName?.take(max).orEmpty()
+        val featureName = node.structuralFeatureName?.take(max).orEmpty()
+        val property =
+            emfModel.packagedElements
+                .filterIsInstance<org.eclipse.uml2.uml.Class>()
+                .firstOrNull { it.name == className }
+                ?.ownedAttributes
+                ?.firstOrNull { it.name == featureName }
+        if (className.isBlank() || featureName.isBlank() || property == null) {
+            warn("Structural feature action '${node.id.take(MAX_WARN_ID)}' names no exported feature; structuralFeature left out")
+        } else {
+            (emfAction as org.eclipse.uml2.uml.StructuralFeatureAction).structuralFeature = property
+        }
+        if (emfAction is org.eclipse.uml2.uml.AddStructuralFeatureValueAction) emfAction.setIsReplaceAll(node.isReplaceAll)
+        if (emfAction is org.eclipse.uml2.uml.RemoveStructuralFeatureValueAction) emfAction.setIsRemoveDuplicates(node.isRemoveDuplicates)
+    }
+
+    /** Wave D5: creates the pin [name] in the UML role of the structural feature [emfAction]; `null` if the action has no such role. */
+    private fun structuralFeaturePin(
+        emfAction: org.eclipse.uml2.uml.Action,
+        name: String,
+        type: org.eclipse.uml2.uml.Type?,
+        isInput: Boolean,
+    ): org.eclipse.uml2.uml.Pin? {
+        if (emfAction !is org.eclipse.uml2.uml.StructuralFeatureAction) return null
+        return when {
+            isInput && name == "object" -> emfAction.createObject(name, type, UMLPackage.Literals.INPUT_PIN)
+            !isInput && name == "result" && emfAction is org.eclipse.uml2.uml.ReadStructuralFeatureAction ->
+                emfAction.createResult(
+                    name,
+                    type,
+                )
+            !isInput && name == "result" && emfAction is org.eclipse.uml2.uml.ClearStructuralFeatureAction ->
+                emfAction.createResult(
+                    name,
+                    type,
+                )
+            !isInput && name == "result" && emfAction is org.eclipse.uml2.uml.WriteStructuralFeatureAction ->
+                emfAction.createResult(
+                    name,
+                    type,
+                )
+            isInput && emfAction is org.eclipse.uml2.uml.WriteStructuralFeatureAction && name == "value" ->
+                emfAction.createValue(name, type, UMLPackage.Literals.INPUT_PIN)
+            isInput && emfAction is org.eclipse.uml2.uml.AddStructuralFeatureValueAction && name == "insertAt" ->
+                emfAction.createInsertAt(name, type, UMLPackage.Literals.INPUT_PIN)
+            isInput && emfAction is org.eclipse.uml2.uml.RemoveStructuralFeatureValueAction && name == "removeAt" ->
+                emfAction.createRemoveAt(name, type, UMLPackage.Literals.INPUT_PIN)
+            else -> null
+        }
     }
 
     /** Wave D4: creates the pin [name] in the UML role of the variable [emfAction]; `null` if the action has no such role. */
@@ -1737,6 +1809,9 @@ public class UmlToEmfConverter {
                 } else if (node.kind.isVariableAction) {
                     // Wave D4: the pin goes into the role named like the pin (result, value, insertAt, removeAt).
                     variablePin(emfAction = emfAction, name = pin.name, type = type, isInput = isInput) ?: continue
+                } else if (node.kind.isStructuralFeatureAction) {
+                    // Wave D5: the pin goes into the role named like the pin (object, value, insertAt, removeAt, result).
+                    structuralFeaturePin(emfAction = emfAction, name = pin.name, type = type, isInput = isInput) ?: continue
                 } else {
                     continue
                 }

@@ -45,6 +45,7 @@ import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.UmlTemplateSubstitution
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
+import dev.kuml.uml.isStructuralFeatureAction
 import dev.kuml.uml.isValidMultiplicitySymbol
 import dev.kuml.uml.isVariableAction
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -985,6 +986,12 @@ public class EmfToUmlConverter {
                     ?.takeIf { !it.eIsProxy() }
                     ?.let { v -> variables.firstOrNull { it.first === v }?.second?.id }
             if (kind.isVariableAction && variableId == null) kind = UmlActivityNodeKind.ACTION
+            // Wave D5: a structural feature action needs its feature (owning class and attribute); without it the node stays a plain action.
+            val emfFeature =
+                (node as? org.eclipse.uml2.uml.StructuralFeatureAction)?.structuralFeature?.takeIf { !it.eIsProxy() }
+            val featureOwner = (emfFeature?.eContainer() as? org.eclipse.uml2.uml.NamedElement)?.name?.takeIf { it.isNotBlank() }
+            val featureName = emfFeature?.name?.takeIf { it.isNotBlank() }
+            if (kind.isStructuralFeatureAction && (featureOwner == null || featureName == null)) kind = UmlActivityNodeKind.ACTION
             val id = freshId(explicitXmiId(node) ?: "$activityId.node.${node.name ?: kind.name.lowercase()}")
             nodeIdByEmf[node] = id
             // UML-0089: an opaque action keeps its pins in inputValue/outputValue, a call behavior action in argument/result
@@ -992,7 +999,10 @@ public class EmfToUmlConverter {
             val pins =
                 if (node is org.eclipse.uml2.uml.OpaqueAction ||
                     node is org.eclipse.uml2.uml.CallBehaviorAction ||
-                    (node is org.eclipse.uml2.uml.Action && (isSimpleEmfAction(node) || isVariableEmfAction(node)))
+                    (
+                        node is org.eclipse.uml2.uml.Action &&
+                            (isSimpleEmfAction(node) || isVariableEmfAction(node) || kind.isStructuralFeatureAction)
+                    )
                 ) {
                     convertPins(node = node, nodeId = id, pinIdByEmf = pinIdByEmf, pinOwnerByEmf = pinOwnerByEmf, freshId = ::freshId)
                 } else {
@@ -1021,10 +1031,16 @@ public class EmfToUmlConverter {
                     variableId = variableId.takeIf { kind.isVariableAction },
                     isReplaceAll =
                         kind == UmlActivityNodeKind.ADD_VARIABLE_VALUE &&
-                            (node as org.eclipse.uml2.uml.AddVariableValueAction).isReplaceAll,
+                            (node as org.eclipse.uml2.uml.AddVariableValueAction).isReplaceAll ||
+                            kind == UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE &&
+                            (node as org.eclipse.uml2.uml.AddStructuralFeatureValueAction).isReplaceAll,
                     isRemoveDuplicates =
                         kind == UmlActivityNodeKind.REMOVE_VARIABLE_VALUE &&
-                            (node as org.eclipse.uml2.uml.RemoveVariableValueAction).isRemoveDuplicates,
+                            (node as org.eclipse.uml2.uml.RemoveVariableValueAction).isRemoveDuplicates ||
+                            kind == UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE &&
+                            (node as org.eclipse.uml2.uml.RemoveStructuralFeatureValueAction).isRemoveDuplicates,
+                    featuringClassifierName = featureOwner?.take(MAX_TYPE_NAME).takeIf { kind.isStructuralFeatureAction },
+                    structuralFeatureName = featureName?.take(MAX_TYPE_NAME).takeIf { kind.isStructuralFeatureAction },
                 )
             if (node is org.eclipse.uml2.uml.ExpansionRegion) {
                 val expansionNodes =
@@ -1500,6 +1516,11 @@ public class EmfToUmlConverter {
             is org.eclipse.uml2.uml.AddVariableValueAction -> UmlActivityNodeKind.ADD_VARIABLE_VALUE
             is org.eclipse.uml2.uml.RemoveVariableValueAction -> UmlActivityNodeKind.REMOVE_VARIABLE_VALUE
             is org.eclipse.uml2.uml.ClearVariableAction -> UmlActivityNodeKind.CLEAR_VARIABLE
+            // Wave D5: the four structural feature actions; the abstract write action and any other subclass stay plain actions.
+            is org.eclipse.uml2.uml.ReadStructuralFeatureAction -> UmlActivityNodeKind.READ_STRUCTURAL_FEATURE
+            is org.eclipse.uml2.uml.ClearStructuralFeatureAction -> UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE
+            is org.eclipse.uml2.uml.AddStructuralFeatureValueAction -> UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE
+            is org.eclipse.uml2.uml.RemoveStructuralFeatureValueAction -> UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE
             is org.eclipse.uml2.uml.AcceptEventAction ->
                 if (node.triggers.firstOrNull()?.event is org.eclipse.uml2.uml.TimeEvent) {
                     UmlActivityNodeKind.ACCEPT_TIME_EVENT
@@ -1662,6 +1683,10 @@ public class EmfToUmlConverter {
                 is org.eclipse.uml2.uml.BroadcastSignalAction -> node.arguments
                 is org.eclipse.uml2.uml.AddVariableValueAction -> listOfNotNull(node.value, node.insertAt)
                 is org.eclipse.uml2.uml.RemoveVariableValueAction -> listOfNotNull(node.value, node.removeAt)
+                is org.eclipse.uml2.uml.ReadStructuralFeatureAction -> listOfNotNull(node.`object`)
+                is org.eclipse.uml2.uml.ClearStructuralFeatureAction -> listOfNotNull(node.`object`)
+                is org.eclipse.uml2.uml.AddStructuralFeatureValueAction -> listOfNotNull(node.`object`, node.value, node.insertAt)
+                is org.eclipse.uml2.uml.RemoveStructuralFeatureValueAction -> listOfNotNull(node.`object`, node.value, node.removeAt)
                 else -> emptyList()
             }
         val outputs: List<org.eclipse.uml2.uml.Pin> =
@@ -1672,6 +1697,9 @@ public class EmfToUmlConverter {
                 is org.eclipse.uml2.uml.ReadSelfAction -> listOfNotNull(node.result)
                 is org.eclipse.uml2.uml.ValueSpecificationAction -> listOfNotNull(node.result)
                 is org.eclipse.uml2.uml.ReadVariableAction -> listOfNotNull(node.result)
+                is org.eclipse.uml2.uml.ReadStructuralFeatureAction -> listOfNotNull(node.result)
+                is org.eclipse.uml2.uml.ClearStructuralFeatureAction -> listOfNotNull(node.result)
+                is org.eclipse.uml2.uml.WriteStructuralFeatureAction -> listOfNotNull(node.result)
                 else -> emptyList()
             }
         val all =

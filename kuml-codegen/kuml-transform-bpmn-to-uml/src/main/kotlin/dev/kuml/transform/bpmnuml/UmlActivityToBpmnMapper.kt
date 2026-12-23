@@ -443,6 +443,11 @@ internal object UmlActivityToBpmnMapper {
                 UmlActivityNodeKind.ADD_VARIABLE_VALUE,
                 UmlActivityNodeKind.REMOVE_VARIABLE_VALUE,
                 UmlActivityNodeKind.CLEAR_VARIABLE,
+                // Wave D5: the four structural feature actions are tasks, too; the feature is not mapped.
+                UmlActivityNodeKind.READ_STRUCTURAL_FEATURE,
+                UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE,
+                UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE,
+                UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE,
                 -> {
                     val bpmnId = nextId("task")
                     val label =

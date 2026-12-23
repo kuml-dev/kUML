@@ -100,6 +100,7 @@ import dev.kuml.uml.UmlRelationship
 import dev.kuml.uml.displayName
 import dev.kuml.uml.isEventAction
 import dev.kuml.uml.isSimpleAction
+import dev.kuml.uml.isStructuralFeatureAction
 import dev.kuml.uml.isVariableAction
 import dev.kuml.uml.navigability
 import dev.kuml.uml.operationDetailLines
@@ -440,6 +441,17 @@ public object KumlLatexRenderer {
                     dev.kuml.io.latex.uml.UmlVariableActionLatex.render(
                         node = element,
                         activitiesById = activitiesById,
+                        nodeId = nodeId,
+                        layout = nodeLayout,
+                        options = options,
+                        out = this,
+                    )
+                    continue
+                }
+                // Wave D5: the four structural feature actions with keyword line, title, feature line and pins.
+                if (element is dev.kuml.uml.UmlActivityNode && element.kind.isStructuralFeatureAction) {
+                    dev.kuml.io.latex.uml.UmlStructuralFeatureActionLatex.render(
+                        node = element,
                         nodeId = nodeId,
                         layout = nodeLayout,
                         options = options,
