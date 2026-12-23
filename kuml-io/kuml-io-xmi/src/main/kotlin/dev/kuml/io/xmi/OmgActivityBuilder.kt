@@ -13,10 +13,12 @@ import dev.kuml.uml.UmlExceptionHandler
 import dev.kuml.uml.UmlExpansionKind
 import dev.kuml.uml.UmlExpansionNode
 import dev.kuml.uml.UmlInterruptibleRegion
+import dev.kuml.uml.UmlLinkEndData
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
+import dev.kuml.uml.isAssociationAction
 import dev.kuml.uml.isEventAction
 import dev.kuml.uml.isExpansionRegion
 import dev.kuml.uml.isSimpleAction
@@ -148,6 +150,82 @@ internal class OmgActivityBuilder(
         resolveCalls()
         nest(shells = shells, grouped = grouped)
     }
+
+    /**
+     * Wave D6: an association action waits here until the associations are exported; [resolveAssociations] then writes the
+     * `association` reference of a clear association action and the `endData` of a link action.
+     */
+    private val pendingAssociationActions = mutableListOf<Pair<UmlActivityNode, XNode>>()
+
+    /**
+     * Wave D6: writes the `association` reference (clear association) and the `endData` (link actions) of the actions seen
+     * so far. [associationNode] is the exported association with this name, [endNode] the exported member end property of
+     * the association for this end name; both return `null` if the model has no unique match. Without a match the
+     * reference or end data is left out with a bounded warning; no substitute is invented. Set last, because the
+     * associations are exported after the activities.
+     */
+    fun resolveAssociations(
+        associationNode: (name: String) -> XNode?,
+        endNode: (associationName: String, endName: String) -> XNode?,
+    ) {
+        for ((node, xml) in pendingAssociationActions) {
+            val name = node.associationName?.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS).orEmpty()
+            val label = "activity node '${warnings.safe(node.name.ifEmpty { node.id })}'"
+            if (node.kind == UmlActivityNodeKind.CLEAR_ASSOCIATION) {
+                val target = if (name.isBlank()) null else associationNode(name)
+                if (target == null) {
+                    limited(key = "association") {
+                        warnings.warn(
+                            "Clear association action '${warnings.safe(node.id)}' names no exported association; association left out",
+                        )
+                    }
+                } else {
+                    xml.ref(tag = "association", target = target)
+                }
+                continue
+            }
+            node.linkEnds.take(UmlLinkEndData.MAX_PER_ACTION).forEachIndexed { index, end ->
+                val property = if (name.isBlank()) null else endNode(name, end.endName.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS))
+                if (property == null) {
+                    limited(key = "linkend") {
+                        warnings.warn(
+                            "Link action '${warnings.safe(
+                                node.id,
+                            )}' names an association or end that is not exported; link end data left out",
+                        )
+                    }
+                    return@forEachIndexed
+                }
+                val type =
+                    when (node.kind) {
+                        UmlActivityNodeKind.CREATE_LINK -> "uml:LinkEndCreationData"
+                        UmlActivityNodeKind.DESTROY_LINK -> "uml:LinkEndDestructionData"
+                        else -> "uml:LinkEndData"
+                    }
+                val data = XNode(tag = "endData", xmiType = type, rawId = "${node.id}::end$index")
+                data.ref(tag = "end", target = property)
+                end.valuePinId?.let { pinXml[it] }?.let { data.ref(tag = "value", target = it) }
+                end.positionPinId?.let { pinXml[it] }?.let {
+                    data.ref(tag = if (node.kind == UmlActivityNodeKind.CREATE_LINK) "insertAt" else "destroyAt", target = it)
+                }
+                if (end.isReplaceAll) setAttribute(data, "isReplaceAll", "true", label)
+                if (end.isDestroyDuplicates) setAttribute(data, "isDestroyDuplicates", "true", label)
+                xml.add(data)
+            }
+        }
+        pendingAssociationActions.clear()
+    }
+
+    /** The UML role name of a pin of an association action: `inputValue` and `result` (link actions), `object` and `result` (clear association). */
+    private fun associationPinTag(
+        kind: UmlActivityNodeKind,
+        isInput: Boolean,
+    ): String =
+        when {
+            kind == UmlActivityNodeKind.CLEAR_ASSOCIATION && isInput -> "object"
+            isInput -> "inputValue"
+            else -> "result"
+        }
 
     /** `represents` may name any element of the export, so it is set last; [resolve] knows the elements by id. */
     fun resolveRepresents(resolve: (String) -> XNode?) {
@@ -296,6 +374,7 @@ internal class OmgActivityBuilder(
         if (node.kind.isSimpleAction) simpleAction(node = node, action = xml)
         if (node.kind.isVariableAction) variableAction(node = node, action = xml)
         if (node.kind.isStructuralFeatureAction) structuralFeatureAction(node = node, action = xml)
+        if (node.kind.isAssociationAction) pendingAssociationActions += node to xml
         if (xmiType == EXPANSION_REGION) {
             expansionNodes(node = node, region = xml, activity = activity)
         } else if (node.expansionMode != null || node.expansionNodes.isNotEmpty()) {
@@ -308,7 +387,8 @@ internal class OmgActivityBuilder(
                 xmiType == CALL_BEHAVIOR_ACTION ||
                 node.kind.isSimpleAction ||
                 node.kind.isVariableAction ||
-                node.kind.isStructuralFeatureAction
+                node.kind.isStructuralFeatureAction ||
+                node.kind.isAssociationAction
             ) {
                 pins(node = node, action = xml)
             } else {
@@ -577,6 +657,10 @@ internal class OmgActivityBuilder(
             UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE -> "uml:ClearStructuralFeatureAction"
             UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE -> "uml:AddStructuralFeatureValueAction"
             UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE -> "uml:RemoveStructuralFeatureValueAction"
+            UmlActivityNodeKind.READ_LINK -> "uml:ReadLinkAction"
+            UmlActivityNodeKind.CREATE_LINK -> "uml:CreateLinkAction"
+            UmlActivityNodeKind.DESTROY_LINK -> "uml:DestroyLinkAction"
+            UmlActivityNodeKind.CLEAR_ASSOCIATION -> "uml:ClearAssociationAction"
             UmlActivityNodeKind.ACTIVITY_PARAMETER -> null
         }
 
@@ -634,6 +718,7 @@ internal class OmgActivityBuilder(
                     node.kind.isSimpleAction -> simplePinTag(kind = node.kind, isInput = isInput)
                     node.kind.isVariableAction -> variablePinTag(pinName = pin.name, isInput = isInput)
                     node.kind.isStructuralFeatureAction -> structuralFeaturePinTag(pinName = pin.name, isInput = isInput)
+                    node.kind.isAssociationAction -> associationPinTag(kind = node.kind, isInput = isInput)
                     call -> if (isInput) "argument" else "result"
                     else -> if (isInput) "inputValue" else "outputValue"
                 }

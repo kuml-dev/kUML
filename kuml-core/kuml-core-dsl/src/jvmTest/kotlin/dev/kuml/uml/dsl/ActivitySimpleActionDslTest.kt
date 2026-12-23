@@ -27,7 +27,7 @@ class ActivitySimpleActionDslTest :
                     }
                 }
             val nodes = d.elements.filterIsInstance<UmlActivityNode>()
-            nodes.map { it.kind } shouldBe UmlActivityNodeKind.entries.dropLast(8).takeLast(6)
+            nodes.map { it.kind } shouldBe UmlActivityNodeKind.entries.dropLast(12).takeLast(6)
             nodes.map { it.id }.toSet().size shouldBe 6
             val create = nodes[0]
             create.classifierName shouldBe "Order"

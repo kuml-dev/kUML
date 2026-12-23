@@ -9,6 +9,7 @@ import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.activityEdgeLabel
+import dev.kuml.uml.associationLinkLabel
 import dev.kuml.uml.displayName
 import dev.kuml.uml.structuralFeatureLabel
 
@@ -50,6 +51,9 @@ internal object KuiverActivityNodes {
 
         /** Wave D5: rounded rectangle with a keyword line (readFeature, clearFeature, addFeatureValue, removeFeatureValue). */
         STRUCTURAL_FEATURE_ACTION,
+
+        /** Wave D6: rounded rectangle with a keyword line (readLink, createLink, destroyLink, clearAssociation). */
+        LINK_ACTION,
     }
 
     /** Radius of the initial node disc. */
@@ -118,6 +122,11 @@ internal object KuiverActivityNodes {
             UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE,
             UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE,
             -> Shape.STRUCTURAL_FEATURE_ACTION
+            UmlActivityNodeKind.READ_LINK,
+            UmlActivityNodeKind.CREATE_LINK,
+            UmlActivityNodeKind.DESTROY_LINK,
+            UmlActivityNodeKind.CLEAR_ASSOCIATION,
+            -> Shape.LINK_ACTION
         }
 
     /** `true` if [element] is not drawn by one of the activity node composables, that is, would show the placeholder. */
@@ -204,6 +213,10 @@ internal object KuiverActivityNodes {
                     named(prefix = "add structural feature value action", name = name) + feature(node)
                 UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE ->
                     named(prefix = "remove structural feature value action", name = name) + feature(node)
+                UmlActivityNodeKind.READ_LINK -> named(prefix = "read link action", name = name) + association(node)
+                UmlActivityNodeKind.CREATE_LINK -> named(prefix = "create link action", name = name) + association(node)
+                UmlActivityNodeKind.DESTROY_LINK -> named(prefix = "destroy link action", name = name) + association(node)
+                UmlActivityNodeKind.CLEAR_ASSOCIATION -> named(prefix = "clear association action", name = name) + association(node)
             }
         return buildString {
             append(phrase)
@@ -247,6 +260,9 @@ internal object KuiverActivityNodes {
 
     /** Wave D5: the feature of a structural feature action, `for feature Class::feature`, for the description. */
     private fun feature(node: UmlActivityNode): String = " for feature " + shorten(node.structuralFeatureLabel())
+
+    /** Wave D6: the association of an association action, `for association Name`, for the description. */
+    private fun association(node: UmlActivityNode): String = " for association " + shorten(node.associationLinkLabel())
 
     private fun shorten(text: String): String = if (text.length > MAX_CALLED_ID_CHARS) text.take(MAX_CALLED_ID_CHARS - 1) + "…" else text
 

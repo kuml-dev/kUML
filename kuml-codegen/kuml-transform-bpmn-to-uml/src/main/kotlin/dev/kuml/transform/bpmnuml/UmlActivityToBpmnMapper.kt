@@ -448,6 +448,11 @@ internal object UmlActivityToBpmnMapper {
                 UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE,
                 UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE,
                 UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE,
+                // Wave D6: the four association actions are tasks, too; the association is not mapped.
+                UmlActivityNodeKind.READ_LINK,
+                UmlActivityNodeKind.CREATE_LINK,
+                UmlActivityNodeKind.DESTROY_LINK,
+                UmlActivityNodeKind.CLEAR_ASSOCIATION,
                 -> {
                     val bpmnId = nextId("task")
                     val label =

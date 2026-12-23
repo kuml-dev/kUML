@@ -10,6 +10,7 @@ import dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry
 import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
 import dev.kuml.layout.bridge.uml.UmlDataStoreGeometry
 import dev.kuml.layout.bridge.uml.UmlEventActionGeometry
+import dev.kuml.layout.bridge.uml.UmlLinkActionGeometry
 import dev.kuml.layout.bridge.uml.UmlSimpleActionGeometry
 import dev.kuml.layout.bridge.uml.UmlStructuralFeatureActionGeometry
 import dev.kuml.layout.bridge.uml.UmlVariableActionGeometry
@@ -62,6 +63,7 @@ import dev.kuml.uml.displayName
 import dev.kuml.uml.hasRowParts
 import dev.kuml.uml.headerText
 import dev.kuml.uml.inheritedLine
+import dev.kuml.uml.isAssociationAction
 import dev.kuml.uml.isExpansionRegion
 import dev.kuml.uml.isSimpleAction
 import dev.kuml.uml.isStructuralFeatureAction
@@ -319,6 +321,23 @@ public class UmlContentSizeProvider
                                     Size(
                                         width = maxOf(base.width, textW),
                                         height = base.height + UmlStructuralFeatureActionGeometry.extraHeight(node = e),
+                                    )
+                            }
+                            // Wave D6: an association action is an action plus a keyword band and its association line.
+                            UmlActivityNodeKind.READ_LINK,
+                            UmlActivityNodeKind.CREATE_LINK,
+                            UmlActivityNodeKind.DESTROY_LINK,
+                            UmlActivityNodeKind.CLEAR_ASSOCIATION,
+                            -> {
+                                val titles = UmlLinkActionGeometry.titleLines(node = e)
+                                val base = activityActionSize(node = e, labelOverride = titles.maxBy { it.length })
+                                val texts = titles + UmlLinkActionGeometry.keyword(e.kind)
+                                val textW =
+                                    texts.maxOf { estimateLabelWidth(text = it, charPx = TITLE_CHAR_PX).toFloat() } + BOX_H_PADDING
+                                out[e.id] =
+                                    Size(
+                                        width = maxOf(base.width, textW),
+                                        height = base.height + UmlLinkActionGeometry.extraHeight(node = e),
                                     )
                             }
                             // Wave 79: send signal and accept event shapes grow with their label lines.
@@ -806,7 +825,8 @@ public class UmlContentSizeProvider
                     node.kind == UmlActivityNodeKind.CALL_BEHAVIOR ||
                     node.kind.isSimpleAction ||
                     node.kind.isVariableAction ||
-                    node.kind.isStructuralFeatureAction
+                    node.kind.isStructuralFeatureAction ||
+                    node.kind.isAssociationAction
                 ) {
                     node.pins.take(UmlPin.MAX_PER_ACTION)
                 } else {

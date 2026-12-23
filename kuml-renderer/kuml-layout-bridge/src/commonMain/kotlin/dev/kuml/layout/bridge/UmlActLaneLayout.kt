@@ -420,6 +420,10 @@ internal object UmlActLaneLayout {
             UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE,
             UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE,
             UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE,
+            UmlActivityNodeKind.READ_LINK,
+            UmlActivityNodeKind.CREATE_LINK,
+            UmlActivityNodeKind.DESTROY_LINK,
+            UmlActivityNodeKind.CLEAR_ASSOCIATION,
             -> ActRouteNodeKind.BOX
         }
 

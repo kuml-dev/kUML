@@ -87,6 +87,11 @@ public object UmlActivityTokenFlowAdapter {
                     UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE,
                     UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE,
                     UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE,
+                    // Wave D6: the four association actions pass the token on like an action; no link state is simulated.
+                    UmlActivityNodeKind.READ_LINK,
+                    UmlActivityNodeKind.CREATE_LINK,
+                    UmlActivityNodeKind.DESTROY_LINK,
+                    UmlActivityNodeKind.CLEAR_ASSOCIATION,
                     -> TokenFlowNode(id = n.id, kind = TokenNodeKind.ACTION, name = n.name, actionBody = n.name)
                     UmlActivityNodeKind.ACTIVITY_FINAL -> TokenFlowNode(id = n.id, kind = TokenNodeKind.TERMINATE_FINAL, name = n.name)
                     UmlActivityNodeKind.FLOW_FINAL -> TokenFlowNode(id = n.id, kind = TokenNodeKind.FLOW_FINAL, name = n.name)

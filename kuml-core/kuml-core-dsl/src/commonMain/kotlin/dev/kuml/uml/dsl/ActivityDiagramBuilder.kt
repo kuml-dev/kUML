@@ -23,6 +23,7 @@ import dev.kuml.uml.UmlExceptionHandler
 import dev.kuml.uml.UmlExpansionKind
 import dev.kuml.uml.UmlExpansionNode
 import dev.kuml.uml.UmlInterruptibleRegion
+import dev.kuml.uml.UmlLinkEndData
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlParameterNodeRole
@@ -268,6 +269,79 @@ public class ActivityDiagramBuilder(
             isRemoveDuplicates = removeDuplicates,
             featuringClassifierName = cls,
             structuralFeatureName = attribute,
+        )
+    }
+
+    /**
+     * Adds a read link action (UML 2.5.1, link actions, wave D6): reads the objects at the end [open] of [association] given
+     * the objects at the other ends, which [block] declares with `end(...)` (one input pin per end). The open end gets no input
+     * pin; the output pin `result` (typed [openType]) is always created. Association and end are named, not referenced;
+     * validation resolves them (`KUML-UML-W040` if it cannot).
+     *
+     * @throws IllegalArgumentException on a blank or too long name, a repeated end, more than
+     *   [UmlLinkEndData.MAX_PER_ACTION] ends, an end named `result` or a position pin on a read link.
+     */
+    public fun readLink(
+        association: String,
+        open: String,
+        openType: String? = null,
+        name: String = "",
+        block: LinkEndsScope.() -> Unit = {},
+    ): UmlActivityNode =
+        linkNode(
+            kind = UmlActivityNodeKind.READ_LINK,
+            association = association,
+            name = name,
+            open = open,
+            openType = openType,
+            block = block,
+        )
+
+    /**
+     * Adds a create link action (wave D6): one input pin per `end(...)` of [block] (named like the end), with `insertAt` the
+     * extra pin `<end>.insertAt` (UnlimitedNatural). `replaceAll` of an end sets `isReplaceAll` of its end data.
+     */
+    public fun createLink(
+        association: String,
+        name: String = "",
+        block: LinkEndsScope.() -> Unit,
+    ): UmlActivityNode = linkNode(kind = UmlActivityNodeKind.CREATE_LINK, association = association, name = name, block = block)
+
+    /** Adds a destroy link action (wave D6): like [createLink], with `destroyAt` for the pin `<end>.destroyAt` and `destroyDuplicates` as the end flag. */
+    public fun destroyLink(
+        association: String,
+        name: String = "",
+        block: LinkEndsScope.() -> Unit,
+    ): UmlActivityNode = linkNode(kind = UmlActivityNodeKind.DESTROY_LINK, association = association, name = name, block = block)
+
+    /** Adds a clear association action (wave D6): the input pin `object` (typed [objectType]) is created; no end data. */
+    public fun clearAssociation(
+        association: String,
+        objectType: String? = null,
+        name: String = "",
+    ): UmlActivityNode =
+        addNode(
+            name = name,
+            kind = UmlActivityNodeKind.CLEAR_ASSOCIATION,
+            pinScope = ActionPinScope().apply { inputPin(name = "object", type = objectType) },
+            associationName = requireAssociationName(association),
+        )
+
+    private fun linkNode(
+        kind: UmlActivityNodeKind,
+        association: String,
+        name: String,
+        open: String? = null,
+        openType: String? = null,
+        block: LinkEndsScope.() -> Unit,
+    ): UmlActivityNode {
+        val built = buildLinkEnds(kind = kind, open = open, openType = openType, scope = LinkEndsScope().apply(block))
+        return addNode(
+            name = name,
+            kind = kind,
+            pinScope = built.first,
+            associationName = requireAssociationName(association),
+            linkEnds = built.second,
         )
     }
 
@@ -557,6 +631,8 @@ public class ActivityDiagramBuilder(
         isRemoveDuplicates: Boolean = false,
         featuringClassifierName: String? = null,
         structuralFeatureName: String? = null,
+        associationName: String? = null,
+        linkEnds: List<UmlLinkEndData> = emptyList(),
     ): UmlActivityNode {
         val idName =
             when {
@@ -578,6 +654,10 @@ public class ActivityDiagramBuilder(
                 kind == UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE && name.isBlank() -> "clearFeature"
                 kind == UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE && name.isBlank() -> "addFeatureValue"
                 kind == UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE && name.isBlank() -> "removeFeatureValue"
+                kind == UmlActivityNodeKind.READ_LINK && name.isBlank() -> "readLink"
+                kind == UmlActivityNodeKind.CREATE_LINK && name.isBlank() -> "createLink"
+                kind == UmlActivityNodeKind.DESTROY_LINK && name.isBlank() -> "destroyLink"
+                kind == UmlActivityNodeKind.CLEAR_ASSOCIATION && name.isBlank() -> "clearAssociation"
                 expansionMode != null && name.isBlank() -> "expansion"
                 else -> name
             }
@@ -612,6 +692,14 @@ public class ActivityDiagramBuilder(
                 isRemoveDuplicates = isRemoveDuplicates,
                 featuringClassifierName = featuringClassifierName,
                 structuralFeatureName = structuralFeatureName,
+                associationName = associationName,
+                linkEnds =
+                    linkEnds.map {
+                        it.copy(
+                            valuePinId = it.valuePinId?.let { pin -> "$id.$pin" },
+                            positionPinId = it.positionPinId?.let { pin -> "$id.$pin" },
+                        )
+                    },
             )
         addNamedElement(n)
         return n
@@ -1113,6 +1201,79 @@ public class ActivityScope internal constructor(
     }
 
     /**
+     * Adds a read link action (UML 2.5.1, link actions, wave D6): reads the objects at the end [open] of [association] given
+     * the objects at the other ends, which [block] declares with `end(...)` (one input pin per end). The open end gets no input
+     * pin; the output pin `result` (typed [openType]) is always created. Association and end are named, not referenced;
+     * validation resolves them (`KUML-UML-W040` if it cannot).
+     *
+     * @throws IllegalArgumentException on a blank or too long name, a repeated end, more than
+     *   [UmlLinkEndData.MAX_PER_ACTION] ends, an end named `result` or a position pin on a read link.
+     */
+    public fun readLink(
+        association: String,
+        open: String,
+        openType: String? = null,
+        name: String = "",
+        block: LinkEndsScope.() -> Unit = {},
+    ): UmlActivityNode =
+        linkNode(
+            kind = UmlActivityNodeKind.READ_LINK,
+            association = association,
+            name = name,
+            open = open,
+            openType = openType,
+            block = block,
+        )
+
+    /**
+     * Adds a create link action (wave D6): one input pin per `end(...)` of [block] (named like the end), with `insertAt` the
+     * extra pin `<end>.insertAt` (UnlimitedNatural). `replaceAll` of an end sets `isReplaceAll` of its end data.
+     */
+    public fun createLink(
+        association: String,
+        name: String = "",
+        block: LinkEndsScope.() -> Unit,
+    ): UmlActivityNode = linkNode(kind = UmlActivityNodeKind.CREATE_LINK, association = association, name = name, block = block)
+
+    /** Adds a destroy link action (wave D6): like [createLink], with `destroyAt` for the pin `<end>.destroyAt` and `destroyDuplicates` as the end flag. */
+    public fun destroyLink(
+        association: String,
+        name: String = "",
+        block: LinkEndsScope.() -> Unit,
+    ): UmlActivityNode = linkNode(kind = UmlActivityNodeKind.DESTROY_LINK, association = association, name = name, block = block)
+
+    /** Adds a clear association action (wave D6): the input pin `object` (typed [objectType]) is created; no end data. */
+    public fun clearAssociation(
+        association: String,
+        objectType: String? = null,
+        name: String = "",
+    ): UmlActivityNode =
+        node(
+            name = name,
+            kind = UmlActivityNodeKind.CLEAR_ASSOCIATION,
+            pinScope = ActionPinScope().apply { inputPin(name = "object", type = objectType) },
+            associationName = requireAssociationName(association),
+        )
+
+    private fun linkNode(
+        kind: UmlActivityNodeKind,
+        association: String,
+        name: String,
+        open: String? = null,
+        openType: String? = null,
+        block: LinkEndsScope.() -> Unit,
+    ): UmlActivityNode {
+        val built = buildLinkEnds(kind = kind, open = open, openType = openType, scope = LinkEndsScope().apply(block))
+        return node(
+            name = name,
+            kind = kind,
+            pinScope = built.first,
+            associationName = requireAssociationName(association),
+            linkEnds = built.second,
+        )
+    }
+
+    /**
      * Adds a destroy object action (UML 2.5.1 16.8.3, wave D3); the input pin `target` (typed [targetType]) is created.
      * [destroyLinks] and [destroyOwnedObjects] set the UML flags and are drawn as `{destroyLinks}`.
      */
@@ -1247,6 +1408,8 @@ public class ActivityScope internal constructor(
         isRemoveDuplicates: Boolean = false,
         featuringClassifierName: String? = null,
         structuralFeatureName: String? = null,
+        associationName: String? = null,
+        linkEnds: List<UmlLinkEndData> = emptyList(),
     ): UmlActivityNode =
         owner.addNode(
             name = name,
@@ -1271,6 +1434,8 @@ public class ActivityScope internal constructor(
             isRemoveDuplicates = isRemoveDuplicates,
             featuringClassifierName = featuringClassifierName,
             structuralFeatureName = structuralFeatureName,
+            associationName = associationName,
+            linkEnds = linkEnds,
         )
 
     /**
@@ -1519,3 +1684,101 @@ internal fun structuralFeaturePins(
             outputPin(name = "result", type = if (kind == UmlActivityNodeKind.READ_STRUCTURAL_FEATURE) null else classifier)
         }
     }
+
+/** Collects the ends of a link action (wave D6); see [ActivityDiagramBuilder.readLink], [ActivityDiagramBuilder.createLink] and [ActivityDiagramBuilder.destroyLink]. */
+@KumlDsl
+public class LinkEndsScope internal constructor() {
+    internal class End(
+        val name: String,
+        val type: String?,
+        val replaceAll: Boolean,
+        val destroyDuplicates: Boolean,
+        val position: Boolean,
+    )
+
+    internal val ends = mutableListOf<End>()
+
+    /**
+     * Declares the end [endName] (its role, or else its classifier name) with the input pin of that name, typed [type]. With
+     * [insertAt] (create link) or [destroyAt] (destroy link) the pin `<end>.insertAt` / `<end>.destroyAt` (UnlimitedNatural) is added.
+     */
+    public fun end(
+        endName: String,
+        type: String? = null,
+        replaceAll: Boolean = false,
+        insertAt: Boolean = false,
+        destroyDuplicates: Boolean = false,
+        destroyAt: Boolean = false,
+    ) {
+        ends +=
+            End(
+                name = endName,
+                type = type,
+                replaceAll = replaceAll,
+                destroyDuplicates = destroyDuplicates,
+                position =
+                    insertAt || destroyAt,
+            )
+    }
+}
+
+internal fun requireAssociationName(association: String): String {
+    val max = UmlActivityNode.MAX_EVENT_TEXT_CHARS
+    require(association.isNotBlank() && association.length <= max) { "An association name must be 1..$max characters." }
+    return association.trim()
+}
+
+private const val LINK_RESULT_PIN = "result"
+
+/** The pins and the end data (pin names as placeholders for the IDs) of a link action of wave D6. */
+internal fun buildLinkEnds(
+    kind: UmlActivityNodeKind,
+    open: String?,
+    openType: String?,
+    scope: LinkEndsScope,
+): Pair<ActionPinScope, List<UmlLinkEndData>> {
+    val max = UmlActivityNode.MAX_EVENT_TEXT_CHARS
+    val total = scope.ends.size + if (kind == UmlActivityNodeKind.READ_LINK) 1 else 0
+    require(total <= UmlLinkEndData.MAX_PER_ACTION) { "A link action has at most ${UmlLinkEndData.MAX_PER_ACTION} ends." }
+    if (kind == UmlActivityNodeKind.READ_LINK) {
+        require(!open.isNullOrBlank() && open.length <= max) { "The open end of a read link action must be 1..$max characters." }
+        require(scope.ends.none { it.position }) { "A read link action has no insertAt or destroyAt pin." }
+        require(scope.ends.none { it.name == open }) { "The open end '${open.take(80)}' must not be declared with end(...)." }
+    }
+    val pins = ActionPinScope()
+    val data = mutableListOf<UmlLinkEndData>()
+    val names = mutableSetOf<String>()
+    for (e in scope.ends) {
+        require(e.name.isNotBlank() && e.name.length <= max) { "An end name must be 1..$max characters." }
+        require(names.add(e.name)) { "The end '${e.name.take(80)}' is declared twice." }
+        require(!(kind == UmlActivityNodeKind.READ_LINK && e.name == LINK_RESULT_PIN)) {
+            "An end of a read link action must not be named '$LINK_RESULT_PIN' (it is the name of the output pin)."
+        }
+        require(
+            !(kind == UmlActivityNodeKind.CREATE_LINK && e.destroyDuplicates),
+        ) { "destroyDuplicates only applies to a destroy link action." }
+        require(!(kind != UmlActivityNodeKind.CREATE_LINK && e.replaceAll)) { "replaceAll only applies to a create link action." }
+        pins.inputPin(name = e.name, type = e.type)
+        var positionPin: String? = null
+        if (e.position) {
+            positionPin = e.name + (if (kind == UmlActivityNodeKind.CREATE_LINK) ".insertAt" else ".destroyAt")
+            pins.inputPin(name = positionPin, type = "UnlimitedNatural")
+        }
+        data +=
+            UmlLinkEndData(
+                endName = e.name,
+                valuePinId = e.name,
+                positionPinId = positionPin,
+                isReplaceAll = e.replaceAll,
+                isDestroyDuplicates = e.destroyDuplicates,
+            )
+    }
+    if (kind == UmlActivityNodeKind.READ_LINK) {
+        data += UmlLinkEndData(endName = open.orEmpty().trim())
+        pins.outputPin(name = LINK_RESULT_PIN, type = openType)
+    }
+    val pinNames = pins.pins.map { it.name }
+    require(pinNames.toSet().size == pinNames.size) { "Two pins of the link action would have the same name." }
+    require(pinNames.size <= UmlPin.MAX_PER_ACTION) { "A link action has at most ${UmlPin.MAX_PER_ACTION} pins." }
+    return pins to data
+}

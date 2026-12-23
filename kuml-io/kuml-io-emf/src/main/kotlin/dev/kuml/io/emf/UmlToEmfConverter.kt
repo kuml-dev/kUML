@@ -31,6 +31,7 @@ import dev.kuml.uml.UmlTemplateBinding
 import dev.kuml.uml.UmlTemplateInheritance
 import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.Visibility
+import dev.kuml.uml.isAssociationAction
 import dev.kuml.uml.isExpansionRegion
 import dev.kuml.uml.isSimpleAction
 import dev.kuml.uml.isStructuralFeatureAction
@@ -1377,6 +1378,10 @@ public class UmlToEmfConverter {
                 dev.kuml.uml.UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE -> UMLPackage.Literals.ADD_STRUCTURAL_FEATURE_VALUE_ACTION
                 dev.kuml.uml.UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE ->
                     UMLPackage.Literals.REMOVE_STRUCTURAL_FEATURE_VALUE_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.READ_LINK -> UMLPackage.Literals.READ_LINK_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.CREATE_LINK -> UMLPackage.Literals.CREATE_LINK_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.DESTROY_LINK -> UMLPackage.Literals.DESTROY_LINK_ACTION
+                dev.kuml.uml.UmlActivityNodeKind.CLEAR_ASSOCIATION -> UMLPackage.Literals.CLEAR_ASSOCIATION_ACTION
                 dev.kuml.uml.UmlActivityNodeKind.INITIAL -> UMLPackage.Literals.INITIAL_NODE
                 dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_FINAL -> UMLPackage.Literals.ACTIVITY_FINAL_NODE
                 dev.kuml.uml.UmlActivityNodeKind.FLOW_FINAL -> UMLPackage.Literals.FLOW_FINAL_NODE
@@ -1426,7 +1431,8 @@ public class UmlToEmfConverter {
                 emfNode is org.eclipse.uml2.uml.CallBehaviorAction ||
                 node.kind.isSimpleAction ||
                 node.kind.isVariableAction ||
-                node.kind.isStructuralFeatureAction
+                node.kind.isStructuralFeatureAction ||
+                node.kind.isAssociationAction
             ) {
                 convertPins(
                     node = node,
@@ -1438,6 +1444,15 @@ public class UmlToEmfConverter {
             } else {
                 warn("Pins of activity node '${node.id.take(MAX_WARN_ID)}' were left out: only an action has pins")
             }
+        }
+        // Wave D6: the association and the end data need the exported pins.
+        if (node.kind.isAssociationAction) {
+            convertAssociationAction(
+                node = node,
+                emfAction = emfNode as org.eclipse.uml2.uml.Action,
+                emfModel = emfModel,
+                emfPins = emfPins,
+            )
         }
     }
 
@@ -1519,6 +1534,92 @@ public class UmlToEmfConverter {
         if (emfAction is org.eclipse.uml2.uml.AddStructuralFeatureValueAction) emfAction.setIsReplaceAll(node.isReplaceAll)
         if (emfAction is org.eclipse.uml2.uml.RemoveStructuralFeatureValueAction) emfAction.setIsRemoveDuplicates(node.isRemoveDuplicates)
     }
+
+    /** The exported association with this name, or `null` if the model has none or more than one of that name. */
+    private fun emfAssociationNamed(
+        emfModel: EmfModel,
+        name: String,
+    ): org.eclipse.uml2.uml.Association? =
+        emfModel.packagedElements
+            .filterIsInstance<org.eclipse.uml2.uml.Association>()
+            .filter { it.name == name }
+            .singleOrNull()
+
+    /** The member end of [association] that [endName] denotes: the end of this name, else the single unnamed end typed by a classifier of this name. */
+    private fun emfEndNamed(
+        association: org.eclipse.uml2.uml.Association,
+        endName: String,
+    ): Property? {
+        val named = association.memberEnds.filter { it.name == endName }
+        if (named.isNotEmpty()) return named.singleOrNull()
+        return association.memberEnds.filter { it.name.isNullOrBlank() && it.type?.name == endName }.singleOrNull()
+    }
+
+    /**
+     * Wave D6: the `association` of a clear association action and the `endData` of a link action, after the pins exist. An
+     * association or end the model does not contain is left out with a warning; no substitute is invented.
+     */
+    private fun convertAssociationAction(
+        node: dev.kuml.uml.UmlActivityNode,
+        emfAction: org.eclipse.uml2.uml.Action,
+        emfModel: EmfModel,
+        emfPins: Map<String, org.eclipse.uml2.uml.ActivityNode>,
+    ) {
+        val max = dev.kuml.uml.UmlActivityNode.MAX_EVENT_TEXT_CHARS
+        val name = node.associationName?.take(max).orEmpty()
+        val association = if (name.isBlank()) null else emfAssociationNamed(emfModel = emfModel, name = name)
+        if (emfAction is org.eclipse.uml2.uml.ClearAssociationAction) {
+            if (association == null) {
+                warn("Clear association action '${node.id.take(MAX_WARN_ID)}' names no exported association; association left out")
+            } else {
+                emfAction.association = association
+            }
+            return
+        }
+        if (emfAction !is org.eclipse.uml2.uml.LinkAction) return
+        for (end in node.linkEnds.take(dev.kuml.uml.UmlLinkEndData.MAX_PER_ACTION)) {
+            val property = association?.let { emfEndNamed(association = it, endName = end.endName.take(max)) }
+            if (property == null) {
+                warn("Link action '${node.id.take(MAX_WARN_ID)}' names an association or end that is not exported; link end data left out")
+                continue
+            }
+            val data =
+                when (node.kind) {
+                    dev.kuml.uml.UmlActivityNodeKind.CREATE_LINK ->
+                        emfAction.createEndData(UMLPackage.Literals.LINK_END_CREATION_DATA).also {
+                            (it as org.eclipse.uml2.uml.LinkEndCreationData).setIsReplaceAll(end.isReplaceAll)
+                            it.insertAt = end.positionPinId?.let { id -> emfPins[id] as? org.eclipse.uml2.uml.InputPin }
+                        }
+                    dev.kuml.uml.UmlActivityNodeKind.DESTROY_LINK ->
+                        emfAction.createEndData(UMLPackage.Literals.LINK_END_DESTRUCTION_DATA).also {
+                            (it as org.eclipse.uml2.uml.LinkEndDestructionData).setIsDestroyDuplicates(end.isDestroyDuplicates)
+                            it.destroyAt = end.positionPinId?.let { id -> emfPins[id] as? org.eclipse.uml2.uml.InputPin }
+                        }
+                    else -> emfAction.createEndData()
+                }
+            data.end = property
+            data.value = end.valuePinId?.let { emfPins[it] as? org.eclipse.uml2.uml.InputPin }
+        }
+    }
+
+    /** Wave D6: creates the pin [name] in the UML role of the association action [emfAction]; `null` if the action has no such role. */
+    private fun associationPin(
+        emfAction: org.eclipse.uml2.uml.Action,
+        name: String,
+        type: org.eclipse.uml2.uml.Type?,
+        isInput: Boolean,
+    ): org.eclipse.uml2.uml.Pin? =
+        when {
+            emfAction is org.eclipse.uml2.uml.ClearAssociationAction && isInput ->
+                emfAction.createObject(
+                    name,
+                    type,
+                    UMLPackage.Literals.INPUT_PIN,
+                )
+            emfAction is org.eclipse.uml2.uml.LinkAction && isInput -> emfAction.createInputValue(name, type, UMLPackage.Literals.INPUT_PIN)
+            emfAction is org.eclipse.uml2.uml.ReadLinkAction && !isInput -> emfAction.createResult(name, type)
+            else -> null
+        }
 
     /** Wave D5: creates the pin [name] in the UML role of the structural feature [emfAction]; `null` if the action has no such role. */
     private fun structuralFeaturePin(
@@ -1812,6 +1913,9 @@ public class UmlToEmfConverter {
                 } else if (node.kind.isStructuralFeatureAction) {
                     // Wave D5: the pin goes into the role named like the pin (object, value, insertAt, removeAt, result).
                     structuralFeaturePin(emfAction = emfAction, name = pin.name, type = type, isInput = isInput) ?: continue
+                } else if (node.kind.isAssociationAction) {
+                    // Wave D6: the pin goes into the role of its action (inputValue, result, object).
+                    associationPin(emfAction = emfAction, name = pin.name, type = type, isInput = isInput) ?: continue
                 } else {
                     continue
                 }

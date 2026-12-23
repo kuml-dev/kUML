@@ -289,6 +289,24 @@ public enum class UmlActivityNodeKind {
      * feature of the object on `object`; `isRemoveDuplicates`; optional output pin `result` (the object).
      */
     REMOVE_STRUCTURAL_FEATURE_VALUE,
+
+    /**
+     * Read link action (UML 2.5.1, link actions, wave D6): reads the objects at the open end of the association named by
+     * `associationName`, given the objects at the other ends (`linkEnds` with a `valuePinId`), onto the output pin `result`.
+     */
+    READ_LINK,
+
+    /** Create link action (wave D6): creates a link of the association named by `associationName` from the end values in `linkEnds`. */
+    CREATE_LINK,
+
+    /** Destroy link action (wave D6): destroys the link of the association named by `associationName` that matches the end values in `linkEnds`. */
+    DESTROY_LINK,
+
+    /**
+     * Clear association action (wave D6): destroys all links of the association named by `associationName` that the object on
+     * the input pin `object` takes part in. It is no link action in UML 2.5.1 (it has no end data).
+     */
+    CLEAR_ASSOCIATION,
 }
 
 /**
@@ -466,6 +484,10 @@ data class UmlActivityNode(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val featuringClassifierName: String? = null,
     /** Name of the structural feature (attribute) a structural feature action (wave D5) accesses; named, not referenced. `null` on other kinds. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val structuralFeatureName: String? = null,
+    /** Name of the association a link action or clear association action (wave D6) works on; named, not referenced. `null` on other kinds. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val associationName: String? = null,
+    /** End data of a link action (wave D6), at most [UmlLinkEndData.MAX_PER_ACTION]; empty on other kinds and on clear association. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val linkEnds: List<UmlLinkEndData> = emptyList(),
 ) : UmlNamedElement,
     Stereotypable {
     companion object {
@@ -524,6 +546,104 @@ public val UmlActivityNodeKind.isWriteStructuralFeatureAction: Boolean
     get() =
         this == UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE ||
             this == UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE
+
+/**
+ * End data of a link action (UML `LinkEndData`, `LinkEndCreationData`, `LinkEndDestructionData`; wave D6).
+ *
+ * @property endName Name of the association end: its role, or else the name of its classifier.
+ * @property valuePinId ID of the input pin (of the owning action) that carries the object at this end; `null` for the open end of a read link action.
+ * @property positionPinId ID of the input pin `insertAt` (create link) or `destroyAt` (destroy link) of this end; `null` if there is none.
+ * @property isReplaceAll UML `LinkEndCreationData.isReplaceAll`; only on create link.
+ * @property isDestroyDuplicates UML `LinkEndDestructionData.isDestroyDuplicates`; only on destroy link.
+ */
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+data class UmlLinkEndData(
+    val endName: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val valuePinId: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val positionPinId: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isReplaceAll: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isDestroyDuplicates: Boolean = false,
+) {
+    companion object {
+        /** Upper bound of end data of one link action (DoS cap; the only source of this limit). */
+        const val MAX_PER_ACTION: Int = 8
+    }
+}
+
+/** `true` for the three link actions of wave D6: read link, create link, destroy link. Clear association is no link action. */
+public val UmlActivityNodeKind.isLinkAction: Boolean
+    get() =
+        this == UmlActivityNodeKind.READ_LINK ||
+            this == UmlActivityNodeKind.CREATE_LINK ||
+            this == UmlActivityNodeKind.DESTROY_LINK
+
+/** `true` for the two write link actions of wave D6 (create link, destroy link). */
+public val UmlActivityNodeKind.isWriteLinkAction: Boolean
+    get() = this == UmlActivityNodeKind.CREATE_LINK || this == UmlActivityNodeKind.DESTROY_LINK
+
+/** `true` for the four association actions of wave D6: the three link actions and clear association. Groups them in renderers, pin binding and exports. */
+public val UmlActivityNodeKind.isAssociationAction: Boolean
+    get() = isLinkAction || this == UmlActivityNodeKind.CLEAR_ASSOCIATION
+
+private const val ASSOCIATION_LABEL_MAX_CHARS: Int = 120
+
+/**
+ * The text of an association action (wave D6): `Name`, for read link `Name::<open end>`, and for create/destroy link the
+ * flags per end as ` {end: replaceAll}`. Shortened to a bounded length. Single source for all renderers.
+ */
+public fun UmlActivityNode.associationLinkLabel(): String {
+    val name =
+        associationName
+            ?.trim()
+            .orEmpty()
+            .take(UmlActivityNode.MAX_EVENT_TEXT_CHARS)
+            .ifEmpty { "?" }
+    val text =
+        when (kind) {
+            UmlActivityNodeKind.READ_LINK -> {
+                val open =
+                    linkEnds
+                        .firstOrNull { it.valuePinId == null }
+                        ?.endName
+                        ?.trim()
+                        ?.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS)
+                "$name::${open?.ifEmpty { "?" } ?: "?"}"
+            }
+            UmlActivityNodeKind.CREATE_LINK, UmlActivityNodeKind.DESTROY_LINK -> {
+                val flags =
+                    linkEnds.mapNotNull { end ->
+                        val flag =
+                            when {
+                                end.isReplaceAll -> "replaceAll"
+                                end.isDestroyDuplicates -> "destroyDuplicates"
+                                else -> null
+                            }
+                        flag?.let { "${end.endName.trim().take(UmlActivityNode.MAX_EVENT_TEXT_CHARS)}: $it" }
+                    }
+                if (flags.isEmpty()) name else "$name {${flags.joinToString(", ")}}"
+            }
+            else -> name
+        }
+    return shortenActivityLabel(s = text, max = ASSOCIATION_LABEL_MAX_CHARS)
+}
+
+/** The association an association action names, looked up by name; `null` if there is no or more than one association of that name. */
+public fun UmlActivityNode.associationOf(associationsByName: Map<String, List<UmlAssociation>>): UmlAssociation? =
+    associationsByName[associationName ?: return null]?.singleOrNull()
+
+/**
+ * The end of this association that [endName] denotes: the end with this role, or else the end without role whose classifier
+ * (from [classifierNamesById]) has this name. `null` if no end or more than one end matches (e.g. a self association without roles).
+ */
+public fun UmlAssociation.resolveEnd(
+    endName: String,
+    classifierNamesById: Map<String, String>,
+): UmlAssociationEnd? {
+    val byRole = ends.filter { it.role == endName }
+    if (byRole.isNotEmpty()) return byRole.singleOrNull()
+    return ends.filter { it.role.isNullOrBlank() && classifierNamesById[it.typeId] == endName }.singleOrNull()
+}
 
 /**
  * The text `Class::feature` of a structural feature action (wave D5), each part shortened to
@@ -673,6 +793,7 @@ public fun UmlActivityNode.displayName(activitiesById: Map<String, UmlActivity>)
         kind == UmlActivityNodeKind.ACCEPT_TIME_EVENT -> timeExpression?.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS) ?: name
         kind.isVariableAction -> variableOf(activitiesById)?.name ?: name
         kind.isStructuralFeatureAction -> name
+        kind.isAssociationAction -> name
         else -> name
     }
 

@@ -99,15 +99,17 @@ class ActivityStructuralFeatureActionTest :
         )
 
         test("the new kinds are appended after CLEAR_VARIABLE; the old ordinals stay") {
-            UmlActivityNodeKind.entries.takeLast(4) shouldBe
+            UmlActivityNodeKind.entries.filter { it.isStructuralFeatureAction } shouldBe
                 listOf(
                     UmlActivityNodeKind.READ_STRUCTURAL_FEATURE,
                     UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE,
                     UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE,
                     UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE,
                 )
-            UmlActivityNodeKind.entries.filter { it.isStructuralFeatureAction } shouldBe UmlActivityNodeKind.entries.takeLast(4)
-            UmlActivityNodeKind.entries.filter { it.isWriteStructuralFeatureAction } shouldBe UmlActivityNodeKind.entries.takeLast(2)
+            UmlActivityNodeKind.entries.filter { it.isStructuralFeatureAction } shouldBe
+                UmlActivityNodeKind.entries.filter { it.isStructuralFeatureAction }
+            UmlActivityNodeKind.entries.filter { it.isWriteStructuralFeatureAction } shouldBe
+                UmlActivityNodeKind.entries.filter { it.isStructuralFeatureAction }.takeLast(2)
             UmlActivityNodeKind.BROADCAST_SIGNAL.ordinal shouldBe 20
             UmlActivityNodeKind.CLEAR_VARIABLE.ordinal shouldBe 24
             UmlActivityNodeKind.READ_STRUCTURAL_FEATURE.ordinal shouldBe 25

@@ -9,6 +9,7 @@ import dev.kuml.uml.UmlExpansionNode
 import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.expansionNode
+import dev.kuml.uml.isAssociationAction
 import dev.kuml.uml.isExpansionRegion
 import dev.kuml.uml.isSimpleAction
 import dev.kuml.uml.isStructuralFeatureAction
@@ -60,7 +61,8 @@ object ActivityPinChecks {
                 node.kind != UmlActivityNodeKind.CALL_BEHAVIOR &&
                 !node.kind.isSimpleAction &&
                 !node.kind.isVariableAction &&
-                !node.kind.isStructuralFeatureAction
+                !node.kind.isStructuralFeatureAction &&
+                !node.kind.isAssociationAction
             ) {
                 add(
                     PIN_ON_NON_ACTION,

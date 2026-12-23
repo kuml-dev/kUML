@@ -1824,7 +1824,7 @@ The pins of these nodes are accepted by the pin check (`E030`). `E061` accepts a
 | Token flow | Behave as actions; a raise exception action passes the token on, exceptions are not simulated
 |===
 
-Limits: no link actions; the classifier of a create object action and the signal of a
+Limits: no other link actions than the four of wave D6; the classifier of a create object action and the signal of a
 broadcast signal action are names; a raise exception action cannot be the body of an exception handler; effect, stream
 and exception flags of the pins of these actions are not written to XMI.
 
@@ -1955,6 +1955,68 @@ Limits: the feature is not a reference, so a renamed attribute is not followed; 
 attribute, the export writes the action without `structuralFeature` (and a warning) and tools such as Papyrus may
 report the missing reference; no substitute property is invented. Link actions and the other actions of clause 16 are
 not in the model; interoperability with Papyrus, Enterprise Architect and Cameo was not tested.
+
+=== Link actions (UML conformance wave D6)
+
+UML 2.5.1 has three concrete actions on links of an association (read, create, destroy) and one that removes all links
+of an object (clear association). The abstract `LinkAction` and `WriteLinkAction` are not node kinds; the predicates
+`isLinkAction` and `isWriteLinkAction` cover them, `isAssociationAction` covers all four. The association and its ends are
+written as names (`associationName`, and `UmlLinkEndData.endName`), not as references. An end is found by its role name,
+otherwise by the name of its classifier when that is unambiguous. Validation resolves them against the associations of the
+same model; an unresolved association is a warning, not an error. An action has at most 8 ends.
+
+[cols="2,2,3"]
+|===
+| Call | Pins | Notes
+
+| `readLink(association, open, openType = null, name = "") { end(...) }` | one input per given end, output `result` | `open` is the end that is read; it has no input pin; no end may be named `result`
+| `createLink(association, name = "") { end(...) }` | one input per end, optional input `<end>.insertAt` | `replaceAll` per end
+| `destroyLink(association, name = "") { end(...) }` | one input per end, optional input `<end>.destroyAt` | `destroyDuplicates` per end
+| `clearAssociation(association, objectType = null, name = "")` | input `object` | no ends
+|===
+
+`end(endName, type = null, replaceAll = false, insertAt = false, destroyDuplicates = false, destroyAt = false)`; a flag on
+the wrong kind, a duplicate end or more than 8 ends throws `IllegalArgumentException`.
+
+----
+activityDiagram(name = "Order ownership") {
+    lateinit var start: dev.kuml.uml.UmlActivityNode
+    lateinit var place: dev.kuml.uml.UmlActivityNode
+
+    activity(name = "Checkout") {
+        start = initial()
+        place = createLink(association = "Places") {
+            end(endName = "order", type = "Order")
+            end(endName = "customer", type = "Customer")
+        }
+    }
+
+    edge(from = start, to = place)
+}
+----
+
+Checks: `KUML-UML-E081` (association name missing or too long, link data on the wrong kind, an unknown or repeated end,
+the wrong number of ends, a flag on the wrong kind), `E082` (wrong pin set, direction or multiplicity, a pin type that
+differs from the end type), `E083` (a position pin that is missing or not `UnlimitedNatural`). Warnings: `W040` (the
+association is not in the model, or the name is ambiguous; only the structure was checked), `W041` (the end has qualifiers,
+whose values are not modelled) and `W042` (`insertAt` together with `replaceAll`).
+
+[cols="1,3"]
+|===
+| Output | Link actions
+
+| SVG | A rounded rectangle with the keyword (`+++«readLink»+++`, `+++«createLink»+++`, `+++«destroyLink»+++`, `+++«clearAssociation»+++`) in the top band and the association line (`Name`, `Name::open`, `Name {end: replaceAll}`) as second line or title; `data-kuml-action`, `data-kuml-association` and `data-kuml-link-ends` carry the long names. The keywords are a kUML presentation extension, not UML notation
+| LaTeX/TikZ, Kuiver | The same lines and pins, every text escaped
+| XMI (OMG, Eclipse) | `uml:ReadLinkAction`, `uml:CreateLinkAction`, `uml:DestroyLinkAction`, `uml:ClearAssociationAction` with `endData` and the `association` reference only when the model contains the association
+| Script renderer | The four calls
+| BPMN export | A task named after the node
+| Token flow | Behave as actions; no link is created or read
+|===
+
+Limits: no qualifier values, no ordering or uniqueness rule for `insertAt`, no `CreateLinkObjectAction`,
+`ReadLinkObjectEndAction`, `ReadLinkObjectEndQualifierAction` or `ReadExtentAction`; a renamed association or end is not
+followed; without the association in the model the export writes no end data (and a warning). Interoperability with Papyrus,
+Enterprise Architect and Cameo was not tested.
 
 === Data store nodes and exception handlers (UML conformance wave D1)
 

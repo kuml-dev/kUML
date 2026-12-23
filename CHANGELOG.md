@@ -148,6 +148,15 @@ All notable changes to this project are documented here. Format follows
 - Not done: the 320 px limit was derived from the automatic placement limits (twice a typical line plus 48 px), the opt-in measurement `PalWelleZ1PinMeasurementTest` was not rerun for it.
 - Upgrade note: no migration, no new core type.
 
+### UML conformance wave D6: link actions
+
+- New: the four association actions of UML 2.5.1: read link, create link, destroy link and clear association. Metamodel: four appended `UmlActivityNodeKind` entries, the fields `associationName` and `linkEnds` (the association and its ends are names, not references; `UmlLinkEndData` holds the end name, the value pin, an optional position pin and the flags `isReplaceAll` and `isDestroyDuplicates`) and the predicates `isLinkAction`, `isWriteLinkAction` and `isAssociationAction`. Up to 8 ends per action; the abstract `LinkAction` and `WriteLinkAction` are not node kinds.
+- New: DSL `readLink`, `createLink`, `destroyLink` and `clearAssociation` on the diagram builder and inside `activity { ... }`, with an `end(...)` block; the pins (one input per end, `<end>.insertAt` / `<end>.destroyAt`, `result`, `object`) are derived.
+- New: checks `KUML-UML-E081` to `E083` and `W040` to `W042`.
+- New: notation in SVG, LaTeX and Kuiver (keyword band `«readLink»`, `«createLink»`, `«destroyLink»`, `«clearAssociation»`, an association line); the keywords are a kUML presentation extension, not UML notation. XMI (OMG) and the Eclipse (EMF) import and export write and read the four metaclasses with `endData` (`LinkEndData`, `LinkEndCreationData`, `LinkEndDestructionData`) and the `association` reference of clear association when the model contains the association; the script renderer writes the new calls; the BPMN export maps them to tasks; the token flow treats them as actions.
+- Not done: qualifier values of link ends (reported as `W041`, dropped on EMF import), the ordering and uniqueness rule for `insertAt`, `CreateLinkObjectAction`, `ReadLinkObjectEndAction`, `ReadLinkObjectEndQualifierAction` and `ReadExtentAction`, following a renamed association or end (both are names), interoperability tests with Papyrus, Enterprise Architect and Cameo, and a separate listing of the new kinds in the MCP server and CLI. The example script cannot contain the association, so it reports `W040`.
+- Upgrade note: no migration. Existing ordinals do not move (the new kinds are appended) and output of models without these actions is unchanged.
+
 ### UML conformance wave D5: structural feature actions
 
 - New: the four structural feature actions of UML 2.5.1: read, clear, add value and remove value. Metamodel: four appended `UmlActivityNodeKind` entries, the fields `featuringClassifierName` and `structuralFeatureName` (the feature is a name `Class::attribute`, not a reference) and the predicates `isStructuralFeatureAction` and `isWriteStructuralFeatureAction`. The abstract `WriteStructuralFeatureAction` of the specification is not a node kind. `isReplaceAll` now also applies to add value, `isRemoveDuplicates` to remove value.

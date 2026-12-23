@@ -58,6 +58,7 @@ import dev.kuml.uml.UmlTemplateParameterKind
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
 import dev.kuml.uml.isUntyped
+import dev.kuml.uml.resolveEnd
 
 private const val CLASS = "uml:Class"
 private const val INTERFACE = "uml:Interface"
@@ -270,6 +271,7 @@ internal class OmgModelBuilder(
         elements.filterIsInstance<UmlLink>().forEach(::link)
         comments(comments = elements.filterIsInstance<UmlComment>(), links = elements.filterIsInstance<UmlCommentLink>())
         activityBuilder.resolveRepresents { elementById[it] }
+        resolveAssociationActions(activityBuilder = activityBuilder, elements = elements)
         val profiles =
             OmgProfileBuilder(
                 warnings = warnings,
@@ -994,6 +996,27 @@ internal class OmgModelBuilder(
     }
 
     // ── Phase 3: relationships and comments ────────────────────────────────────
+
+    /**
+     * Wave D6: the exported association of the name and its member end properties for the link and clear association actions.
+     * An association is found only if its name is unique in the model; an end by role, else by the name of its classifier.
+     */
+    private fun resolveAssociationActions(
+        activityBuilder: OmgActivityBuilder,
+        elements: List<KumlElement>,
+    ) {
+        val byName = elements.filterIsInstance<UmlAssociation>().filter { !it.name.isNullOrBlank() }.groupBy { it.name }
+        val classifierNames = elements.filterIsInstance<UmlClassifier>().associate { it.id to it.name }
+        activityBuilder.resolveAssociations(
+            associationNode = { name -> byName[name]?.singleOrNull()?.let { namedById[it.id] } },
+            endNode = { name, end ->
+                val association = byName[name]?.singleOrNull()
+                val member = association?.resolveEnd(endName = end, classifierNamesById = classifierNames)
+                val index = association?.ends?.indexOfFirst { it === member } ?: -1
+                if (association == null || member == null) null else endsByAssociationId[association.id]?.getOrNull(index)?.first
+            },
+        )
+    }
 
     private fun association(association: UmlAssociation) {
         val label = label(kind = "association", name = association.name ?: association.id)

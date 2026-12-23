@@ -98,6 +98,7 @@ import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlRelationship
 import dev.kuml.uml.displayName
+import dev.kuml.uml.isAssociationAction
 import dev.kuml.uml.isEventAction
 import dev.kuml.uml.isSimpleAction
 import dev.kuml.uml.isStructuralFeatureAction
@@ -451,6 +452,17 @@ public object KumlLatexRenderer {
                 // Wave D5: the four structural feature actions with keyword line, title, feature line and pins.
                 if (element is dev.kuml.uml.UmlActivityNode && element.kind.isStructuralFeatureAction) {
                     dev.kuml.io.latex.uml.UmlStructuralFeatureActionLatex.render(
+                        node = element,
+                        nodeId = nodeId,
+                        layout = nodeLayout,
+                        options = options,
+                        out = this,
+                    )
+                    continue
+                }
+                // Wave D6: the four association actions with keyword line, title, association line and pins.
+                if (element is dev.kuml.uml.UmlActivityNode && element.kind.isAssociationAction) {
+                    dev.kuml.io.latex.uml.UmlLinkActionLatex.render(
                         node = element,
                         nodeId = nodeId,
                         layout = nodeLayout,

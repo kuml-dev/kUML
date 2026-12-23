@@ -311,6 +311,12 @@ internal object UmlActivityScriptRenderer {
             UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE,
             UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE,
             -> structuralFeatureCall(node = node)
+            // Wave D6: the four association actions; the DSL creates the pins again.
+            UmlActivityNodeKind.READ_LINK,
+            UmlActivityNodeKind.CREATE_LINK,
+            UmlActivityNodeKind.DESTROY_LINK,
+            UmlActivityNodeKind.CLEAR_ASSOCIATION,
+            -> associationCall(node = node, indent = indent)
             // Without frames (UML-0076) a parameter node becomes an object node.
             UmlActivityNodeKind.OBJECT,
             UmlActivityNodeKind.ACTIVITY_PARAMETER,
@@ -388,6 +394,70 @@ internal object UmlActivityScriptRenderer {
             }
         if (node.name.isNotBlank()) parts += "name = \"${escapeString(node.name)}\""
         return "$function(${parts.joinToString(", ")})"
+    }
+
+    /**
+     * Wave D6: `readLink(...)`, `createLink(...) { end(...) }` and its siblings. A node the DSL would reject (blank or too long
+     * association name, ends that do not match their pins) is written as a plain action with the node name, so the flow stays intact.
+     */
+    private fun associationCall(
+        node: UmlActivityNode,
+        indent: String,
+    ): String {
+        val fallback = """action(name = "${escapeString(node.name)}")"""
+        val association = node.associationName?.trim().orEmpty()
+        if (association.isEmpty() || association.length > UmlActivityNode.MAX_EVENT_TEXT_CHARS) return fallback
+        val nameArg = if (node.name.isNotBlank()) listOf("name = \"${escapeString(node.name)}\"") else emptyList()
+        val assoc = "association = \"${escapeString(association)}\""
+        if (node.kind == UmlActivityNodeKind.CLEAR_ASSOCIATION) {
+            val type =
+                node.pins
+                    .firstOrNull { it.direction == UmlPinDirection.IN }
+                    ?.type
+                    ?.takeIf { it.isNotBlank() }
+            val parts = listOf(assoc) + listOfNotNull(type?.let { "objectType = \"${escapeString(it)}\"" }) + nameArg
+            return "clearAssociation(${parts.joinToString(", ")})"
+        }
+        val pinsById = node.pins.associateBy { it.id }
+        val lines = mutableListOf<String>()
+        val inner = "$indent    "
+        var open: String? = null
+        for (end in node.linkEnds) {
+            val valueId = end.valuePinId
+            if (valueId == null) {
+                if (node.kind != UmlActivityNodeKind.READ_LINK || open != null) return fallback
+                open = end.endName
+                continue
+            }
+            val pin = pinsById[valueId]
+            if (pin == null || pin.name != end.endName) return fallback
+            val position = end.positionPinId?.let { pinsById[it] }
+            if (end.positionPinId != null && position == null) return fallback
+            val args = mutableListOf("endName = \"${escapeString(end.endName)}\"")
+            pin.type?.takeIf { it.isNotBlank() }?.let { args += "type = \"${escapeString(it)}\"" }
+            if (end.isReplaceAll) args += "replaceAll = true"
+            if (end.isDestroyDuplicates) args += "destroyDuplicates = true"
+            if (position != null) args += if (node.kind == UmlActivityNodeKind.CREATE_LINK) "insertAt = true" else "destroyAt = true"
+            lines += "${inner}end(${args.joinToString(", ")})"
+        }
+        val function =
+            when (node.kind) {
+                UmlActivityNodeKind.READ_LINK -> "readLink"
+                UmlActivityNodeKind.CREATE_LINK -> "createLink"
+                else -> "destroyLink"
+            }
+        val head = mutableListOf(assoc)
+        if (node.kind == UmlActivityNodeKind.READ_LINK) {
+            val openName = open ?: return fallback
+            head += "open = \"${escapeString(openName)}\""
+            node.pins
+                .firstOrNull { it.direction == UmlPinDirection.OUT }
+                ?.type
+                ?.takeIf { it.isNotBlank() }
+                ?.let { head += "openType = \"${escapeString(it)}\"" }
+        }
+        val header = "$function(${(head + nameArg).joinToString(", ")})"
+        return if (lines.isEmpty()) header else "$header {\n${lines.joinToString("\n")}\n$indent}"
     }
 
     /** The `variable(...)` declaration of [variable] for the activity block. */

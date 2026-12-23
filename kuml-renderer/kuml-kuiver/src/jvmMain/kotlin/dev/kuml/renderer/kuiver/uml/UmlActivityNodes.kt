@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
 import dev.kuml.layout.bridge.uml.UmlEventActionGeometry
+import dev.kuml.layout.bridge.uml.UmlLinkActionGeometry
 import dev.kuml.layout.bridge.uml.UmlSimpleActionGeometry
 import dev.kuml.layout.bridge.uml.UmlStructuralFeatureActionGeometry
 import dev.kuml.layout.bridge.uml.UmlVariableActionGeometry
@@ -89,6 +90,16 @@ internal fun UmlActivityNodeContent(
                 modifier = base,
                 keyword = UmlStructuralFeatureActionGeometry.keyword(element.kind),
                 bodyLines = UmlStructuralFeatureActionGeometry.titleLines(node = element).drop(1),
+            )
+        Shape.LINK_ACTION ->
+            ActionNode(
+                element = element,
+                title = UmlLinkActionGeometry.titleLines(node = element).first(),
+                partitionLine = partitionLine,
+                theme = theme,
+                modifier = base,
+                keyword = UmlLinkActionGeometry.keyword(element.kind),
+                bodyLines = UmlLinkActionGeometry.titleLines(node = element).drop(1),
             )
         Shape.CALL_BEHAVIOR ->
             ActionNode(
@@ -236,6 +247,7 @@ private fun DrawScope.drawSymbol(
         Shape.SIMPLE_ACTION,
         Shape.VARIABLE_ACTION,
         Shape.STRUCTURAL_FEATURE_ACTION,
+        Shape.LINK_ACTION,
         Shape.CALL_BEHAVIOR,
         Shape.OBJECT,
         Shape.DATA_STORE,

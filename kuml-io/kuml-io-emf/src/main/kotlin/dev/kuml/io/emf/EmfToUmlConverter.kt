@@ -45,6 +45,7 @@ import dev.kuml.uml.UmlTemplateParameter
 import dev.kuml.uml.UmlTemplateSubstitution
 import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
+import dev.kuml.uml.isAssociationAction
 import dev.kuml.uml.isStructuralFeatureAction
 import dev.kuml.uml.isValidMultiplicitySymbol
 import dev.kuml.uml.isVariableAction
@@ -1001,13 +1002,27 @@ public class EmfToUmlConverter {
                     node is org.eclipse.uml2.uml.CallBehaviorAction ||
                     (
                         node is org.eclipse.uml2.uml.Action &&
-                            (isSimpleEmfAction(node) || isVariableEmfAction(node) || kind.isStructuralFeatureAction)
+                            (
+                                isSimpleEmfAction(node) ||
+                                    isVariableEmfAction(node) ||
+                                    kind.isStructuralFeatureAction ||
+                                    kind.isAssociationAction
+                            )
                     )
                 ) {
                     convertPins(node = node, nodeId = id, pinIdByEmf = pinIdByEmf, pinOwnerByEmf = pinOwnerByEmf, freshId = ::freshId)
                 } else {
                     emptyList()
                 }
+            // Wave D6: the association and the end data of an association action. An association that cannot be named leaves
+            // `associationName` null (validation reports it); qualifier values are not supported and dropped with a warning.
+            val emfAssociation =
+                (node as? org.eclipse.uml2.uml.ClearAssociationAction)?.association?.takeIf { !it.eIsProxy() }
+                    ?: (node as? org.eclipse.uml2.uml.LinkAction)
+                        ?.endData
+                        ?.firstNotNullOfOrNull { it.end?.takeIf { e -> !e.eIsProxy() }?.association }
+            val associationName = emfAssociation?.name?.takeIf { it.isNotBlank() }?.take(MAX_TYPE_NAME)
+            val linkEnds = if (kind.isAssociationAction) importLinkEnds(node = node, pinIdByEmf = pinIdByEmf) else emptyList()
             nodes +=
                 UmlActivityNode(
                     id = id,
@@ -1041,6 +1056,8 @@ public class EmfToUmlConverter {
                             (node as org.eclipse.uml2.uml.RemoveStructuralFeatureValueAction).isRemoveDuplicates,
                     featuringClassifierName = featureOwner?.take(MAX_TYPE_NAME).takeIf { kind.isStructuralFeatureAction },
                     structuralFeatureName = featureName?.take(MAX_TYPE_NAME).takeIf { kind.isStructuralFeatureAction },
+                    associationName = associationName.takeIf { kind.isAssociationAction },
+                    linkEnds = linkEnds,
                 )
             if (node is org.eclipse.uml2.uml.ExpansionRegion) {
                 val expansionNodes =
@@ -1521,6 +1538,11 @@ public class EmfToUmlConverter {
             is org.eclipse.uml2.uml.ClearStructuralFeatureAction -> UmlActivityNodeKind.CLEAR_STRUCTURAL_FEATURE
             is org.eclipse.uml2.uml.AddStructuralFeatureValueAction -> UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE
             is org.eclipse.uml2.uml.RemoveStructuralFeatureValueAction -> UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE
+            // Wave D6: the three link actions and the clear association action; the abstract write link action stays a plain action.
+            is org.eclipse.uml2.uml.ReadLinkAction -> UmlActivityNodeKind.READ_LINK
+            is org.eclipse.uml2.uml.CreateLinkAction -> UmlActivityNodeKind.CREATE_LINK
+            is org.eclipse.uml2.uml.DestroyLinkAction -> UmlActivityNodeKind.DESTROY_LINK
+            is org.eclipse.uml2.uml.ClearAssociationAction -> UmlActivityNodeKind.CLEAR_ASSOCIATION
             is org.eclipse.uml2.uml.AcceptEventAction ->
                 if (node.triggers.firstOrNull()?.event is org.eclipse.uml2.uml.TimeEvent) {
                     UmlActivityNodeKind.ACCEPT_TIME_EVENT
@@ -1667,6 +1689,43 @@ public class EmfToUmlConverter {
         return result
     }
 
+    /**
+     * Wave D6: the end data of an imported link action as [dev.kuml.uml.UmlLinkEndData], at most
+     * [dev.kuml.uml.UmlLinkEndData.MAX_PER_ACTION]. The end is named by its role, else by the name of its type; an end
+     * that has neither is left out. Qualifier values are dropped with a warning. Pin IDs come from [pinIdByEmf], so the pins
+     * must already be converted.
+     */
+    private fun importLinkEnds(
+        node: org.eclipse.uml2.uml.ActivityNode,
+        pinIdByEmf: IdentityHashMap<org.eclipse.uml2.uml.Pin, String>,
+    ): List<dev.kuml.uml.UmlLinkEndData> {
+        val action = node as? org.eclipse.uml2.uml.LinkAction ?: return emptyList()
+        val result = mutableListOf<dev.kuml.uml.UmlLinkEndData>()
+        for (data in action.endData.filterNot { it.eIsProxy() }.take(dev.kuml.uml.UmlLinkEndData.MAX_PER_ACTION)) {
+            val end = data.end?.takeIf { !it.eIsProxy() }
+            val name = (end?.name?.takeIf { it.isNotBlank() } ?: end?.type?.name?.takeIf { it.isNotBlank() })?.take(MAX_TYPE_NAME)
+            if (name == null) {
+                logger.warn { "A link end data of a link action names no end; it was left out" }
+                continue
+            }
+            if (data.qualifiers.isNotEmpty()) logger.warn { "Qualifier values of a link end data were left out: they are not supported" }
+            result +=
+                dev.kuml.uml.UmlLinkEndData(
+                    endName = name,
+                    valuePinId = data.value?.let { pinIdByEmf[it] },
+                    positionPinId =
+                        when (data) {
+                            is org.eclipse.uml2.uml.LinkEndCreationData -> data.insertAt?.let { pinIdByEmf[it] }
+                            is org.eclipse.uml2.uml.LinkEndDestructionData -> data.destroyAt?.let { pinIdByEmf[it] }
+                            else -> null
+                        },
+                    isReplaceAll = (data as? org.eclipse.uml2.uml.LinkEndCreationData)?.isReplaceAll == true,
+                    isDestroyDuplicates = (data as? org.eclipse.uml2.uml.LinkEndDestructionData)?.isDestroyDuplicates == true,
+                )
+        }
+        return result
+    }
+
     private fun convertPins(
         node: org.eclipse.uml2.uml.Action,
         nodeId: String,
@@ -1687,6 +1746,8 @@ public class EmfToUmlConverter {
                 is org.eclipse.uml2.uml.ClearStructuralFeatureAction -> listOfNotNull(node.`object`)
                 is org.eclipse.uml2.uml.AddStructuralFeatureValueAction -> listOfNotNull(node.`object`, node.value, node.insertAt)
                 is org.eclipse.uml2.uml.RemoveStructuralFeatureValueAction -> listOfNotNull(node.`object`, node.value, node.removeAt)
+                is org.eclipse.uml2.uml.LinkAction -> node.inputValues
+                is org.eclipse.uml2.uml.ClearAssociationAction -> listOfNotNull(node.`object`)
                 else -> emptyList()
             }
         val outputs: List<org.eclipse.uml2.uml.Pin> =
@@ -1700,6 +1761,7 @@ public class EmfToUmlConverter {
                 is org.eclipse.uml2.uml.ReadStructuralFeatureAction -> listOfNotNull(node.result)
                 is org.eclipse.uml2.uml.ClearStructuralFeatureAction -> listOfNotNull(node.result)
                 is org.eclipse.uml2.uml.WriteStructuralFeatureAction -> listOfNotNull(node.result)
+                is org.eclipse.uml2.uml.ReadLinkAction -> listOfNotNull(node.result)
                 else -> emptyList()
             }
         val all =

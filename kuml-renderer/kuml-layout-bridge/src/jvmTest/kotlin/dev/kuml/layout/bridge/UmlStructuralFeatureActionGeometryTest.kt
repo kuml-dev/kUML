@@ -31,7 +31,7 @@ class UmlStructuralFeatureActionGeometryTest :
 
         test("keywords and data attributes per kind") {
             UmlActivityNodeKind.entries
-                .takeLast(4)
+                .filter { it.name.endsWith("STRUCTURAL_FEATURE") || it.name.endsWith("STRUCTURAL_FEATURE_VALUE") }
                 .map { UmlStructuralFeatureActionGeometry.keyword(it) } shouldBe
                 listOf("«readFeature»", "«clearFeature»", "«addFeatureValue»", "«removeFeatureValue»")
             UmlStructuralFeatureActionGeometry.keyword(UmlActivityNodeKind.ACTION) shouldBe ""

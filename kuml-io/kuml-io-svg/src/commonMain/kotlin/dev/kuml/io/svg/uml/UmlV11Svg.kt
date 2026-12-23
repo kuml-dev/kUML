@@ -11,6 +11,7 @@ import dev.kuml.layout.bridge.uml.UmlCallBehaviorGeometry
 import dev.kuml.layout.bridge.uml.UmlDataStoreGeometry
 import dev.kuml.layout.bridge.uml.UmlDeploymentSpecGeometry
 import dev.kuml.layout.bridge.uml.UmlEventActionGeometry
+import dev.kuml.layout.bridge.uml.UmlLinkActionGeometry
 import dev.kuml.layout.bridge.uml.UmlSimpleActionGeometry
 import dev.kuml.layout.bridge.uml.UmlStructuralFeatureActionGeometry
 import dev.kuml.layout.bridge.uml.UmlVariableActionGeometry
@@ -457,6 +458,11 @@ internal fun renderUmlActivityNode(
             UmlActivityNodeKind.ADD_STRUCTURAL_FEATURE_VALUE,
             UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE,
             -> structuralFeatureActionShape(element = element, w = w, h = h)
+            UmlActivityNodeKind.READ_LINK,
+            UmlActivityNodeKind.CREATE_LINK,
+            UmlActivityNodeKind.DESTROY_LINK,
+            UmlActivityNodeKind.CLEAR_ASSOCIATION,
+            -> linkActionShape(element = element, w = w, h = h)
         }
     }
 }
@@ -617,6 +623,64 @@ private fun SvgBuilder.structuralFeatureActionShape(
     val body = titles.drop(1)
     val rows = 1 + body.size
     val line = UmlStructuralFeatureActionGeometry.EXTRA_LINE
+    val firstBaseline = band + (h - band) / 2f + 5f - (rows - 1) * line / 2f
+    tag(
+        name = "text",
+        attrs = mapOf("class" to "kuml-title", "x" to fmt(w / 2f), "y" to fmt(firstBaseline), "text-anchor" to "middle"),
+    ) { text(titles.first()) }
+    body.forEachIndexed { i, text ->
+        tag(
+            name = "text",
+            attrs =
+                mapOf(
+                    "class" to "kuml-body",
+                    "x" to fmt(w / 2f),
+                    "y" to fmt(firstBaseline + (i + 1) * line),
+                    "text-anchor" to "middle",
+                ),
+        ) { text(text) }
+    }
+    renderUmlActionPins(pins = element.pins.take(UmlPin.MAX_PER_ACTION), w = w, h = h)
+}
+
+/**
+ * Wave D6: a link action or clear association action: the same shape as a structural feature action, the keyword in the top
+ * band (`«readLink»`, ...; a kUML presentation extension), then the action name (if any) and the association line. It also
+ * carries `data-kuml-association` (the full name) and, on a link action, `data-kuml-link-ends` (all ends with their flags,
+ * unshortened). The text is passed raw: [SvgBuilder.text] and the attribute writer escape it.
+ */
+private fun SvgBuilder.linkActionShape(
+    element: UmlActivityNode,
+    w: Float,
+    h: Float,
+) {
+    val band = UmlLinkActionGeometry.KEYWORD_BAND
+    val attrs =
+        mutableMapOf(
+            "width" to fmt(w),
+            "height" to fmt(h),
+            "rx" to "12",
+            "ry" to "12",
+            "class" to "kuml-action",
+            "data-kuml-action" to UmlLinkActionGeometry.dataAttribute(element.kind),
+            "data-kuml-association" to UmlLinkActionGeometry.associationAttribute(element),
+        )
+    if (element.linkEnds.isNotEmpty()) attrs["data-kuml-link-ends"] = UmlLinkActionGeometry.linkEndsAttribute(element)
+    tag(name = "rect", attrs = attrs)
+    tag(
+        name = "text",
+        attrs =
+            mapOf(
+                "class" to "kuml-keyword",
+                "x" to fmt(w / 2f),
+                "y" to fmt(UmlLinkActionGeometry.KEYWORD_BASELINE),
+                "text-anchor" to "middle",
+            ),
+    ) { text(UmlLinkActionGeometry.keyword(element.kind)) }
+    val titles = UmlLinkActionGeometry.titleLines(node = element)
+    val body = titles.drop(1)
+    val rows = 1 + body.size
+    val line = UmlLinkActionGeometry.EXTRA_LINE
     val firstBaseline = band + (h - band) / 2f + 5f - (rows - 1) * line / 2f
     tag(
         name = "text",

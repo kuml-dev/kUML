@@ -10,7 +10,7 @@ import kotlin.test.Test
 class KuiverSimpleActionNodeTest {
     @Test
     fun `the six simple actions share one shape and are no fallback`() {
-        for (kind in UmlActivityNodeKind.entries.dropLast(8).takeLast(6)) {
+        for (kind in UmlActivityNodeKind.entries.dropLast(12).takeLast(6)) {
             val n = UmlActivityNode(id = "n", name = "X", kind = kind)
             KuiverActivityNodes.shapeOf(kind = kind) shouldBe Shape.SIMPLE_ACTION
             KuiverActivityNodes.isFallback(n) shouldBe false
