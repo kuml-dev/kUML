@@ -70,7 +70,10 @@ internal class Engine(
                     val tw = if (t == null) 0L else metrics.lineWidth(line = t.text, style = t.style).toLong()
                     maxOf(n.baseW.toLong(), tw + 2L * n.padX + n.extraW)
                 }
-                Axis.Column, Axis.Overlay -> (kids.maxOfOrNull { intrinsic(it) } ?: 0).toLong() + 2L * n.padding
+                Axis.Column, Axis.Overlay -> {
+                    val content = (kids.maxOfOrNull { intrinsic(it) } ?: 0).toLong() + 2L * n.padding
+                    if (n.axis == Axis.Overlay && n.ratio != null) maxOf(n.baseW.toLong(), content) else content
+                }
                 Axis.Row, Axis.Flow ->
                     kids.fold(0L) { a, c -> a + intrinsic(c) } + gapsOf(count = kids.size, gap = n.gap) + 2L * n.padding
                 Axis.Grid -> {
@@ -114,7 +117,7 @@ internal class Engine(
             is Sz.Fill -> avail
             Sz.Hug ->
                 when {
-                    c.alwaysStretch || c.fillsAvailable || c.hasFillWidthChild -> avail
+                    c.alwaysStretch || c.fillsAvailable || c.hasFillWidthChild || c.distributesWidth -> avail
                     align == CrossAlign.Stretch && c.stretchable -> avail
                     else -> minOf(intrinsic(c), avail)
                 }
@@ -279,7 +282,7 @@ internal class Engine(
         var hugSum = 0L
         for ((i, c) in kids.withIndex()) {
             if (c.collapsed || c.width !is Sz.Hug) continue
-            val cw = if (c.hasFillWidthChild) hugAvail.toInt() else minOf(intrinsic(c).toLong(), hugAvail).toInt()
+            val cw = if (c.hasFillWidthChild || c.distributesWidth) hugAvail.toInt() else minOf(intrinsic(c).toLong(), hugAvail).toInt()
             widths[i] = cw
             hugAvail -= cw
             hugSum += cw
@@ -356,7 +359,7 @@ internal class Engine(
         val r = n.ratio
         val h =
             when {
-                r != null -> clampCoord(w.toLong() * r.second / r.first)
+                r != null && !(n.height is Sz.Px && h0 != null) -> clampCoord(w.toLong() * r.second / r.first)
                 else -> h0 ?: clampCoord(maxOf(n.minH.toLong(), maxH.toLong() + 2L * pad))
             }
         if (r == null && h0 != null && maxH.toLong() + 2L * pad > h0) {

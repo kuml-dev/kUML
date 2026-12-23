@@ -1,6 +1,7 @@
 package dev.kuml.ui.layout
 
 import dev.kuml.ui.Device
+import dev.kuml.ui.HAlign
 import dev.kuml.ui.RegionKind
 
 /** Result of the layout of a whole model. All numbers are logical dp (`Int`). */
@@ -47,6 +48,7 @@ public data class UiTextLayout(
     val style: UiTextStyle,
     val lines: List<String>,
     val lineHeight: Int,
+    val align: HAlign = HAlign.Start,
 )
 
 /** Bounding box of an interactive element, for the target-size checks of wave 4. [frameId] is the screen or dialog id. */

@@ -38,6 +38,10 @@ internal fun layoutScreen(
     val phone = screen.device == Device.Phone
     val m = UiLayoutTokens.spacing(Spacing.M)
 
+    val firstHeader = screen.regions.firstOrNull { it.kind == RegionKind.Header }
+    // With a header the title shares the header edge (header padding) instead of the content edge.
+    val titlePadX = if (firstHeader != null) UiLayoutTokens.spacing(firstHeader.padding) else m
+
     val title =
         LNode(
             id = "${screen.id}/title",
@@ -45,7 +49,7 @@ internal fun layoutScreen(
             kind = UiLayoutKind.ScreenTitle,
             axis = Axis.Leaf,
             text = TextSpec(text = screen.title, style = UiTextStyle.H1, noWrap = false),
-            padX = m,
+            padX = titlePadX,
             padY = m,
             stretchable = true,
             collapsed = !screen.showTitle,
@@ -251,7 +255,7 @@ private fun toNode(
     if (rk != null) regions += UiRegionBox(id = n.id, kind = rk, rect = rect)
     val text =
         n.text?.let { t ->
-            UiTextLayout(style = t.style, lines = p.lines ?: emptyList(), lineHeight = metrics.lineHeight(t.style))
+            UiTextLayout(style = t.style, lines = p.lines ?: emptyList(), lineHeight = metrics.lineHeight(t.style), align = t.align)
         }
     val kids =
         p.kids.map {

@@ -49,6 +49,11 @@ internal object ExampleCatalog {
             "63 SysML 2 BDD – sameLayer mit Id-Strings.md" to "layout-regression-fixture",
             "64 UML-Klasse – Dichte Kanten und Labels.md" to "layout-regression-fixture",
             "65 Service Blueprint – Layout-Block (Determinismus).md" to "layout-regression-fixture",
+            "75 UI-Wireframe – Login.md" to "ui-wireframe-not-in-mcp-catalog",
+            "76 UI-Wireframe – Liste.md" to "ui-wireframe-not-in-mcp-catalog",
+            "77 UI-Wireframe – Detail.md" to "ui-wireframe-not-in-mcp-catalog",
+            "78 UI-Wireframe – Formular.md" to "ui-wireframe-not-in-mcp-catalog",
+            "79 UI-Wireframe – Dashboard.md" to "ui-wireframe-not-in-mcp-catalog",
         )
 
     internal val entries: List<CuratedExample> =

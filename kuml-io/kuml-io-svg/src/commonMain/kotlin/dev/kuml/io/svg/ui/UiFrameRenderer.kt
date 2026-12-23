@@ -6,6 +6,7 @@ import dev.kuml.ui.ActionIntent
 import dev.kuml.ui.CollectionRow
 import dev.kuml.ui.Elevation
 import dev.kuml.ui.FieldKind
+import dev.kuml.ui.HAlign
 import dev.kuml.ui.PlaceholderKind
 import dev.kuml.ui.RegionKind
 import dev.kuml.ui.Severity
@@ -26,6 +27,7 @@ import dev.kuml.ui.UiTab
 import dev.kuml.ui.layout.UiLayoutKind
 import dev.kuml.ui.layout.UiLayoutNode
 import dev.kuml.ui.layout.UiLayoutSeverity
+import dev.kuml.ui.layout.UiLayoutTokens
 import dev.kuml.ui.layout.UiLayoutWarning
 import dev.kuml.ui.layout.UiTextMetrics
 import dev.kuml.ui.layout.UiTextStyle
@@ -303,7 +305,7 @@ internal class UiFrameRenderer(
                 if (!n.visuallyHidden) {
                     text(
                         n = n,
-                        x0 = r.x + PAD_TITLE,
+                        x0 = r.x + titleInset(item as? UiScreen),
                         y0 = r.y + PAD_TITLE,
                         color = theme.textDefault,
                     )
@@ -494,6 +496,12 @@ internal class UiFrameRenderer(
         text(n = n, x0 = r.x, y0 = r.y, color = color)
     }
 
+    /** Same rule as the layout: with a header region the title shares the header edge, else the content edge. */
+    private fun titleInset(screen: UiScreen?): Int {
+        val header = screen?.regions?.firstOrNull { it.kind == RegionKind.Header } ?: return PAD_TITLE
+        return UiLayoutTokens.spacing(header.padding)
+    }
+
     private fun cellText(
         n: UiLayoutNode,
         parent: UiLayoutNode?,
@@ -503,7 +511,12 @@ internal class UiFrameRenderer(
         val px = if (inTable) CELL_PAD_X else 0
         val py = if (inTable) CELL_PAD_Y else 0
         val color = if (n.text?.style == UiTextStyle.Caption) theme.textMuted else theme.textDefault
-        text(n = n, x0 = r.x + px, y0 = r.y + py, color = color)
+        val align = n.text?.align ?: HAlign.Start
+        when (align) {
+            HAlign.Start -> text(n = n, x0 = r.x + px, y0 = r.y + py, color = color)
+            HAlign.Center -> text(n = n, x0 = r.x + r.width / 2, y0 = r.y + py, color = color, anchor = "middle")
+            HAlign.End -> text(n = n, x0 = r.x + r.width - px, y0 = r.y + py, color = color, anchor = "end")
+        }
     }
 
     private fun row(
@@ -856,6 +869,7 @@ internal class UiFrameRenderer(
         weight: Int? = null,
         wrapLines: ((String) -> String)? = null,
         underline: Boolean = false,
+        anchor: String? = null,
     ) {
         val t = n.text ?: return
         val spec = theme.type(t.style)
@@ -869,6 +883,7 @@ internal class UiFrameRenderer(
                 "font-weight" to (weight ?: spec.weight).s(),
                 "fill" to color,
                 "text-decoration" to if (underline) "underline" else null,
+                "text-anchor" to anchor,
             )
         }
     }

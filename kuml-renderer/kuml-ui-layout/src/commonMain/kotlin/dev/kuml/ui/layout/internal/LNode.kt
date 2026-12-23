@@ -2,6 +2,7 @@ package dev.kuml.ui.layout.internal
 
 import dev.kuml.ui.BoxAlign
 import dev.kuml.ui.CrossAlign
+import dev.kuml.ui.HAlign
 import dev.kuml.ui.MainArrange
 import dev.kuml.ui.RegionKind
 import dev.kuml.ui.layout.UiLayoutKind
@@ -26,6 +27,7 @@ internal class TextSpec(
     val text: String,
     val style: UiTextStyle,
     val noWrap: Boolean,
+    val align: HAlign = HAlign.Start,
 )
 
 /** Layout node before measuring. Built by the expansion; sizes are resolved to dp or weights. */
@@ -65,6 +67,9 @@ internal class LNode(
     var intrinsicCache: Int = -1
 
     val hasFillWidthChild: Boolean = axis == Axis.Row && children.any { it.width is Sz.Fill }
+
+    /** A row that distributes free space (SpaceBetween etc.) needs the full inner width to have free space at all. */
+    val distributesWidth: Boolean = axis == Axis.Row && arrange != MainArrange.Start
 
     /** Whether giving the node more height than its natural one changes the placement of its children. */
     val heightSensitive: Boolean =

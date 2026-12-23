@@ -10,6 +10,7 @@ import dev.kuml.ui.Dimension
 import dev.kuml.ui.ErrorSummary
 import dev.kuml.ui.FieldKind
 import dev.kuml.ui.FormLayout
+import dev.kuml.ui.HAlign
 import dev.kuml.ui.RowDensity
 import dev.kuml.ui.SectionLayout
 import dev.kuml.ui.Severity
@@ -47,6 +48,9 @@ import dev.kuml.ui.layout.UiLayoutWarning
 import dev.kuml.ui.layout.UiString
 import dev.kuml.ui.layout.UiStrings
 import dev.kuml.ui.layout.UiTextStyle
+
+/** Hug width of media (image, placeholder) with a fixed aspect ratio: 480 dp, capped by the available width. */
+private val MEDIA_HUG_WIDTH: Int get() = UiLayoutTokens.dimension(Dimension.L)
 
 /** Expands model nodes into layout nodes; every layout node id is `<sourceId>/<slot>`. */
 internal class Expander(
@@ -244,8 +248,7 @@ internal class Expander(
                     width = sz(u = n.width, id = n.id),
                     height = sz(u = n.height, id = n.id),
                     ratio = ratio(n.ratio),
-                    fillsAvailable = true,
-                    baseW = UiLayoutTokens.dimension(Dimension.M),
+                    baseW = MEDIA_HUG_WIDTH,
                 )
             is UiPlaceholder -> placeholder(n)
             is UiStat -> stat(n)
@@ -440,8 +443,7 @@ internal class Expander(
             height = sz(u = n.height, id = n.id),
             boxAlign = BoxAlign.Center,
             ratio = ratio(n.ratio),
-            fillsAvailable = true,
-            baseW = UiLayoutTokens.dimension(Dimension.M),
+            baseW = MEDIA_HUG_WIDTH,
             children =
                 listOf(
                     textLeaf(
@@ -1073,13 +1075,14 @@ internal class Expander(
         text: String,
         style: UiTextStyle,
         link: Boolean,
+        align: HAlign = HAlign.Start,
     ): LNode =
         LNode(
             id = id,
             sourceId = src,
             kind = if (link) UiLayoutKind.Link else kind,
             axis = Axis.Leaf,
-            text = TextSpec(text = text, style = style, noWrap = false),
+            text = TextSpec(text = text, style = style, noWrap = false, align = align),
             padX = UiLayoutTokens.CELL_PAD_X,
             padY = UiLayoutTokens.CELL_PAD_Y,
             interactive = link,
@@ -1103,6 +1106,7 @@ internal class Expander(
                             text = c.header,
                             style = UiTextStyle.Label,
                             link = false,
+                            align = c.align,
                         )
                     },
             )
@@ -1124,6 +1128,7 @@ internal class Expander(
                                 style = UiTextStyle.Body,
                                 link =
                                     j == 0 && n.rowTarget != null,
+                                align = cols[j].align,
                             )
                         },
                 )

@@ -12,6 +12,13 @@ All notable changes to this project are documented here. Format follows
 - The script printer writes `stateDiagram` scripts. The script DSL cannot say explicit regions, timers, the free-text marker of a guard, applied stereotypes or a machine id different from its name; these are `// TODO` lines. Because a script holds one diagram, `kuml import` writes one file per state machine beside the class script as `<output>.<name>.kuml.kts` (at most 256; if the document holds only state machines, the first is the output file).
 - `kuml export --format xmi --xmi-dialect papyrus`: the content of the OMG dialect in the form Eclipse UML2 and Papyrus read (`*.uml`). Checked by loading the exports with the Eclipse UML2 libraries of Papyrus 7.1; the Papyrus editor itself was not tested.
 
+### UI design wave 1d-4: layout fixes (ADR-0019)
+
+- Table columns honour `col(align = ...)`: header and body cells of an `End` or `Center` column are drawn right-aligned or centred (`text-anchor`); `UiTextLayout` gets an `align` field (default `Start`).
+- A row with `arrange` other than `Start` spans the full inner width of its container, so `SpaceBetween` in a header pushes the last element to the right edge. The screen title shares the left edge of the header content (header padding, 8 dp) instead of the content edge (16 dp).
+- `placeholder` and `image` with a fixed ratio hug 480 dp (capped by the available width) and take their height from the ratio, instead of filling the remaining space; an explicit height wins. `Dimension.Xl` (640 dp) is unchanged.
+- Not done: wrapping a row into a column when its children do not fit (a warning is still raised); right-to-left layout.
+
 ### UI design wave 1a-1: metamodel module (ADR-0019)
 
 - New module `kuml-metamodel-ui` (JVM, JS, Wasm): `UiModel`, `UiScreen`, `UiRegion`, `UiDialog`, the sealed `UiNode` hierarchy (20 node classes), `UiState`, `UiSize`, `FieldKind`, `SectionLayout`, `A11y` and the vocabulary enums. JSON through `UiJson` with `encodeDefaults` and `explicitNulls` and stable short `@type` names. `UiDefaults` holds the defaults table of `schemaVersion` 1, `UiStateMatrix` the building-block by state table as data.
