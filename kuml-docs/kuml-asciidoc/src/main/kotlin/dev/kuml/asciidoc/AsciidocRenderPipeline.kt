@@ -15,6 +15,9 @@ import dev.kuml.erm.model.ErmNotation
 import dev.kuml.io.png.KumlPngRenderer
 import dev.kuml.io.png.PngRenderOptions
 import dev.kuml.io.svg.KumlSvgRenderer
+import dev.kuml.io.svg.ui.UiRenderException
+import dev.kuml.io.svg.ui.UiRenderSelection
+import dev.kuml.io.svg.ui.UiRendering
 import dev.kuml.layout.LayoutEngineRegistry
 import dev.kuml.layout.LayoutHints
 import dev.kuml.layout.LayoutResult
@@ -111,9 +114,62 @@ internal object AsciidocRenderPipeline {
         return DiagramExtractor.extractAny(returnValue = success.value.returnValue, input = File(virtualName))
     }
 
+    /**
+     * UI wireframes (ADR-0019 wave 1d-3a): the image of the block. Validation errors, an unknown screen or variant
+     * and bad attribute values raise a [ScriptEvaluationException] with the "did you mean" text; the notes (what is
+     * not shown) and warnings go to stderr. One macro yields one image: the first screen, or the one in [selection].
+     */
+    internal fun renderUiSvg(
+        extracted: ExtractedDiagram.Ui,
+        selection: UiRenderSelection,
+    ): String {
+        try {
+            UiRendering.requireRenderable(model = extracted.model)
+            val (svg, out) = UiRendering.singleSvg(model = extracted.model, selection = selection)
+            out.notes.forEach { System.err.println("[kuml] NOTE $it") }
+            out.warnings.forEach { System.err.println("[kuml] WARNING [${it.code}] ${UiRendering.sanitize(text = it.message)}") }
+            return svg
+        } catch (e: UiRenderException) {
+            throw ScriptEvaluationException(message = e.message ?: "UI rendering failed")
+        }
+    }
+
+    /**
+     * The `screen`, `variant` and `text-scale` block attributes as a selection. They only make sense for UI
+     * wireframes, so they are refused loudly for every other diagram type, and a `theme` other than `wireframe`
+     * is refused for wireframes.
+     */
+    internal fun uiSelectionOf(
+        block: AsciidocKumlBlock,
+        extracted: ExtractedDiagram,
+    ): UiRenderSelection {
+        val given = block.screen != null || block.variant != null || block.textScale != null
+        if (extracted !is ExtractedDiagram.Ui) {
+            if (given) throw ScriptEvaluationException(message = "The attributes screen, variant and text-scale apply to UI diagrams only")
+            return UiRenderSelection()
+        }
+        val theme = block.theme
+        if (theme != null && theme != "wireframe") {
+            throw ScriptEvaluationException(
+                message = "UI diagrams support theme 'wireframe' only, got '${UiRendering.sanitize(text = theme, max = 40)}'",
+            )
+        }
+        val scale =
+            block.textScale?.let {
+                it.toIntOrNull() ?: throw ScriptEvaluationException(
+                    message = "The attribute text-scale must be a whole number between 50 and 400, got '${UiRendering.sanitize(
+                        text = it,
+                        max = 40,
+                    )}'",
+                )
+            } ?: 100
+        return UiRenderSelection(screenId = block.screen, variantName = block.variant, textScalePercent = scale)
+    }
+
     internal fun renderSvg(
         extracted: ExtractedDiagram,
         theme: KumlTheme = defaultTheme,
+        uiSelection: UiRenderSelection = UiRenderSelection(),
     ): String =
         when (extracted) {
             is ExtractedDiagram.Uml -> {
@@ -135,15 +191,14 @@ internal object AsciidocRenderPipeline {
             is ExtractedDiagram.Sysml2 -> renderSysml2Svg(extracted = extracted, theme = theme)
             is ExtractedDiagram.Bpmn -> renderBpmnSvg(extracted = extracted, theme = theme)
             is ExtractedDiagram.Erm -> renderErmSvg(extracted = extracted, theme = theme)
-            is ExtractedDiagram.Ui -> throw ScriptEvaluationException(
-                message = ExtractedDiagram.Ui.notSupportedMessage("the [kuml] AsciiDoc macro"),
-            )
+            is ExtractedDiagram.Ui -> renderUiSvg(extracted = extracted, selection = uiSelection)
         }
 
     internal fun renderPng(
         extracted: ExtractedDiagram,
         widthPx: Int,
         theme: KumlTheme = defaultTheme,
+        uiSelection: UiRenderSelection = UiRenderSelection(),
     ): ByteArray =
         when (extracted) {
             is ExtractedDiagram.Uml -> {
@@ -188,9 +243,10 @@ internal object AsciidocRenderPipeline {
                 val svg = renderErmSvg(extracted = extracted, theme = theme)
                 KumlPngRenderer.toPng(svg = svg, options = PngRenderOptions(widthPx = widthPx))
             }
-            is ExtractedDiagram.Ui -> throw ScriptEvaluationException(
-                message = ExtractedDiagram.Ui.notSupportedMessage("the [kuml] AsciiDoc macro"),
-            )
+            is ExtractedDiagram.Ui -> {
+                val svg = renderUiSvg(extracted = extracted, selection = uiSelection)
+                KumlPngRenderer.toPng(svg = svg, options = PngRenderOptions(widthPx = widthPx))
+            }
         }
 
     /** Display name used for `image::…[alt]` alt text and similar. */

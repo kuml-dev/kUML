@@ -162,6 +162,12 @@ Recognised attributes:
   reproduced as a `[source,kotlin]` listing next to the rendered diagram. Without it, the
   block follows the processor/CLI-wide `withSource` / `--with-source` default (see
   <<Showing the DSL source alongside the diagram>>).
+* `screen`, `variant`, `text-scale` — UI wireframes only (`ui("...", lang = "...") { }`). One block gives one image: the
+  first screen, or `screen="id"`, or `variant="name"` of that screen; `text-scale=150` enlarges the text for the layout
+  checks (50 to 400). Validation errors, an unknown screen or variant (with a "did you mean" hint) and a bad
+  `text-scale` stop the build with an error; notes and warnings go to stderr. On any other diagram type these attributes
+  are an error, and for a wireframe `theme` may only be `wireframe`. Repeat the block with different attributes to
+  show several screens.
 
 == Pipeline architecture
 

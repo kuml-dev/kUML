@@ -32,6 +32,15 @@ public data class AsciidocKumlBlock(
      */
     public val theme: String? get() = attributes["theme"]
 
+    /** UI wireframes only (ADR-0019 1d-3a): `screen="id"` renders this screen instead of the first one. */
+    public val screen: String? get() = attributes["screen"]
+
+    /** UI wireframes only: `variant="name"` renders this variant of [screen]. */
+    public val variant: String? get() = attributes["variant"]
+
+    /** UI wireframes only: `text-scale=150` enlarges the text for the layout checks, 50..400 percent. */
+    public val textScale: String? get() = attributes["text-scale"]
+
     /**
      * Optional per-block override for whether the original DSL source is reproduced as a
      * `[source,kotlin]` listing alongside the rendered diagram, e.g.

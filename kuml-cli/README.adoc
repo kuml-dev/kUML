@@ -34,6 +34,13 @@ and `mp4` (H.264/yuv420p, requires `ffmpeg` on `PATH`) output formats. Use
 for STATE and ACTIVITY diagrams, and `--layout=grid` to opt into the
 experimental pure-Kotlin grid layout engine instead of the ELK default.
 
+UI wireframe scripts (`ui("…", lang = "…") { … }`) render to `svg` and `png`. With `--screen <id>` (and optionally
+`--variant <name>`) you get one image at exactly the `-o` path; without it one image per screen, variant and dialog,
+written as `<stem>.<screen>.svg`, `<stem>.<screen>+<variant>.svg` and `<stem>.<screen>@<dialog>.svg` (stem: `-o`
+without extension). `--text-scale <50..400>` enlarges the text for the layout checks. Validation errors stop the render and
+nothing is written. `--layout`, `--notation`, `--watermark`, `--animated`, `--trace`, `--speed`, `--latex-*`, the formats
+`latex`, `tex`, `apng`, `webp`, `mp4` and any `--theme` other than `wireframe` are refused for UI scripts.
+
 === `kuml watch`
 
 [source,bash]

@@ -409,10 +409,9 @@ internal object GradlePipeline {
                         "ERM-Rendering wird noch nicht unterstützt — geplant für kUML V3.4.2. " +
                             "V3.4.1 unterstützt für ERM-Skripte nur `kuml validate`.",
                 )
+            // ADR-0019 1d-3a: a UI model yields several images (screens, variants, dialogs); see [renderUi].
             is ExtractedDiagram.Ui ->
-                throw ScriptEvaluationException(
-                    message = ExtractedDiagram.Ui.notSupportedMessage("the kUML Gradle plugin"),
-                )
+                throw ScriptEvaluationException(message = "UI diagrams yield several images; the render task uses GradlePipeline.renderUi")
         }
     }
 
@@ -566,10 +565,52 @@ internal object GradlePipeline {
                         "ERM-Rendering wird noch nicht unterstützt — geplant für kUML V3.4.2. " +
                             "V3.4.1 unterstützt für ERM-Skripte nur `kuml validate`.",
                 )
+            // ADR-0019 1d-3a: a UI model yields several images (screens, variants, dialogs); see [renderUi].
             is ExtractedDiagram.Ui ->
-                throw ScriptEvaluationException(
-                    message = ExtractedDiagram.Ui.notSupportedMessage("the kUML Gradle plugin"),
-                )
+                throw ScriptEvaluationException(message = "UI diagrams yield several images; the render task uses GradlePipeline.renderUi")
+        }
+    }
+
+    /** One image of a UI model: [suffix] is `null` for a single image, see [dev.kuml.io.svg.ui.UiRendering]. */
+    internal class UiFile(
+        val suffix: String?,
+        val bytes: ByteArray,
+    )
+
+    /**
+     * Renders a UI wireframe model (ADR-0019 wave 1d-3a) to [format] (`svg` or `png`): one file per screen, variant and
+     * dialog. Errors of the validator stop the render before anything is produced; warnings are handed to [warn].
+     */
+    internal fun renderUi(
+        model: dev.kuml.ui.UiModel,
+        format: String,
+        widthPx: Int,
+        warn: (String) -> Unit,
+    ): List<UiFile> {
+        if (format != "svg" && format != "png") {
+            throw ScriptEvaluationException(message = "UI diagrams support svg and png, not $format")
+        }
+        val out =
+            try {
+                dev.kuml.io.svg.ui.UiRendering
+                    .requireRenderable(model = model)
+                dev.kuml.io.svg.ui.UiRendering
+                    .render(model = model)
+            } catch (e: dev.kuml.io.svg.ui.UiRenderException) {
+                throw ScriptEvaluationException(message = e.message ?: "UI rendering failed")
+            }
+        out.notes.forEach { warn(it) }
+        out.warnings.forEach { warn("[${it.code}] ${dev.kuml.io.svg.ui.UiRendering.sanitize(text = it.message)}") }
+        return out.artefacts.map { a ->
+            UiFile(
+                suffix = a.suffix,
+                bytes =
+                    if (format == "png") {
+                        KumlPngRenderer.toPng(svg = a.svg, options = PngRenderOptions(widthPx = widthPx))
+                    } else {
+                        a.svg.toByteArray(Charsets.UTF_8)
+                    },
+            )
         }
     }
 

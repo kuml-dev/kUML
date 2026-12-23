@@ -17,6 +17,8 @@ import dev.kuml.desktop.preview.isLatexCapable
 import dev.kuml.desktop.simulation.isSimulatable
 import dev.kuml.io.svg.KumlSvgRenderer
 import dev.kuml.io.svg.SvgRenderOptions
+import dev.kuml.io.svg.ui.UiRenderException
+import dev.kuml.io.svg.ui.UiRendering
 import dev.kuml.layout.KumlLayoutEngine
 import dev.kuml.layout.LayoutEngineRegistry
 import dev.kuml.layout.LayoutGraph
@@ -238,6 +240,8 @@ internal object DesktopRenderPipeline {
                     is PipelineContext.Failure -> return DesktopRenderResult.Error(prepared.message)
                     is PipelineContext.Ready -> prepared
                 }
+            val uiModel = (ctx.extracted as? ExtractedDiagram.Ui)?.model
+            if (uiModel != null) return renderUi(model = uiModel)
             val env = RenderEnv(theme = ctx.theme, elkEngine = ctx.elkEngine, watermark = watermark)
             // The collector gathers the notes the diagram declared but did not draw (KUML-NOTE-W002).
             val (rendered, undrawn) =
@@ -290,9 +294,27 @@ internal object DesktopRenderPipeline {
             is ExtractedDiagram.Blueprint ->
                 KumlSvgRenderer.toSvg(model = extracted.model, diagram = extracted.diagram, theme = env.theme)
             is ExtractedDiagram.Erm -> renderErm(extracted = extracted, env = env)
-            // ADR-0019 1d-2: no rendering of UI wireframe models yet (wave 1d-3); a clear error, no blank preview.
-            is ExtractedDiagram.Ui ->
-                throw ScriptEvaluationException(message = ExtractedDiagram.Ui.notSupportedMessage("the desktop preview"))
+            // ADR-0019 1d-3a: wireframes are handled in render() before this point (they bring their own theme).
+            is ExtractedDiagram.Ui -> error("UI wireframes are rendered by renderUi")
+        }
+
+    /**
+     * UI wireframe preview (ADR-0019 wave 1d-3a): validation errors become an error result, otherwise the first
+     * screen is shown; the notes (what is not shown) and the layout/renderer warnings go to the warnings panel.
+     * The UML theme does not apply; there is no LaTeX export and no simulation.
+     */
+    private fun renderUi(model: dev.kuml.ui.UiModel): DesktopRenderResult =
+        try {
+            UiRendering.requireRenderable(model = model)
+            val (svg, out) = UiRendering.singleSvg(model = model)
+            DesktopRenderResult.Svg(
+                svg = svg,
+                simulatable = false,
+                latexCapable = false,
+                warnings = out.notes + out.warnings.map { "[${it.code}] ${UiRendering.sanitize(text = it.message)}" },
+            )
+        } catch (e: UiRenderException) {
+            DesktopRenderResult.Error(e.message ?: "UI rendering failed")
         }
 
     /** The desktop ELK engine, unless the diagram metadata names another one. */

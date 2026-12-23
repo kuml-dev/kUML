@@ -21,6 +21,8 @@ import dev.kuml.io.png.KumlPngRenderer
 import dev.kuml.io.png.PngRenderOptions
 import dev.kuml.io.svg.KumlSvgRenderer
 import dev.kuml.io.svg.SvgRenderOptions
+import dev.kuml.io.svg.ui.UiRenderException
+import dev.kuml.io.svg.ui.UiRendering
 import dev.kuml.layout.LayoutEngineRegistry
 import dev.kuml.layout.LayoutHints
 import dev.kuml.layout.LayoutResult
@@ -49,6 +51,7 @@ import dev.kuml.sysml2.SeqDiagram
 import dev.kuml.sysml2.StmDiagram
 import dev.kuml.sysml2.Sysml2Model
 import dev.kuml.sysml2.UcDiagram
+import dev.kuml.ui.validate.DiagnosticLevel
 import dev.kuml.web.api.GridGeometry
 import dev.kuml.web.api.NodeBox
 import java.util.Base64
@@ -72,6 +75,8 @@ internal sealed class WebRenderResult {
         // disable the LaTeX download up front. `null` = not determined (callers outside render()).
         val latexSupported: Boolean? = null,
         val latexUnsupportedReason: String? = null,
+        // ADR-0019 1d-3a — hints of the UI wireframe renderer (what is not shown, warnings); empty for other diagrams.
+        val notes: List<String> = emptyList(),
     ) : WebRenderResult()
 
     data class Png(
@@ -214,7 +219,14 @@ internal object WebRenderPipeline {
                             standaloneTex = standaloneTex,
                         )
                     is ExtractedDiagram.Ui ->
-                        WebRenderResult.Error(ExtractedDiagram.Ui.notSupportedMessage("the web renderer"))
+                        renderUi(
+                            extracted = extracted,
+                            format = format,
+                            themeName = themeName,
+                            widthPx = widthPx,
+                            durationMs =
+                                System.currentTimeMillis() - startMs,
+                        )
                 }
             if (result is WebRenderResult.Svg) {
                 val reason = latexUnsupportedReason(extracted = extracted, notationOverride = notation)
@@ -248,9 +260,59 @@ internal object WebRenderPipeline {
                 )
             is ExtractedDiagram.Sysml2 -> LatexExportSupport.sysml2Reason(extracted.diagram)
             is ExtractedDiagram.Bpmn -> LatexExportSupport.bpmnReason(extracted.diagram)
-            // A UI model never reaches a successful Svg result (it is rejected above); no LaTeX path either way.
-            is ExtractedDiagram.Uml, is ExtractedDiagram.C4, is ExtractedDiagram.Blueprint, is ExtractedDiagram.Ui -> null
+            // A wireframe has no LaTeX output; without a reason the client would offer the download.
+            is ExtractedDiagram.Ui -> "LaTeX export is not available for UI diagrams"
+            is ExtractedDiagram.Uml, is ExtractedDiagram.C4, is ExtractedDiagram.Blueprint -> null
         }
+
+    /**
+     * UI wireframe branch (ADR-0019 wave 1d-3a): validation errors stop the render, the first screen is shown
+     * (the web client shows one image); [UiRendering.singleSvg] says in its notes what is not shown. The UML theme
+     * selection does not apply to wireframes. All text that reaches the client is sanitized.
+     */
+    private fun renderUi(
+        extracted: ExtractedDiagram.Ui,
+        format: String,
+        themeName: String?,
+        widthPx: Int,
+        durationMs: Long,
+    ): WebRenderResult {
+        if (format != "svg" && format != "png") {
+            return WebRenderResult.Error("UI diagrams support svg and png, not $format")
+        }
+        val model = extracted.model
+        val diagnostics = UiRendering.validate(model)
+        if (diagnostics.any { it.level == DiagnosticLevel.Error }) {
+            return try {
+                UiRendering.requireRenderable(model)
+                WebRenderResult.Error("UI validation failed")
+            } catch (e: UiRenderException) {
+                WebRenderResult.Error(e.message ?: "UI validation failed")
+            }
+        }
+        val (svg, out) =
+            try {
+                UiRendering.singleSvg(model = model)
+            } catch (e: UiRenderException) {
+                return WebRenderResult.Error(e.message ?: "UI rendering failed")
+            }
+        val notes =
+            buildList {
+                addAll(out.notes)
+                out.warnings.forEach { add("[${it.code}] ${UiRendering.sanitize(text = it.message)}") }
+                if (themeName != null && themeName != "kuml" && themeName != "wireframe") {
+                    add("Theme '${UiRendering.sanitize(text = themeName, max = 40)}' does not apply to UI diagrams; using wireframe")
+                }
+            }
+        return if (format == "png") {
+            WebRenderResult.Png(
+                pngBytes = KumlPngRenderer.toPng(svg = svg, options = PngRenderOptions(widthPx = widthPx)),
+                durationMs = durationMs,
+            )
+        } else {
+            WebRenderResult.Svg(svg = svg, durationMs = durationMs, notes = notes)
+        }
+    }
 
     private fun renderUml(
         extracted: ExtractedDiagram.Uml,

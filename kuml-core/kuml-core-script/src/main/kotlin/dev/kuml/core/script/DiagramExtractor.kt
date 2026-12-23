@@ -99,17 +99,18 @@ public sealed class ExtractedDiagram {
      * A UI wireframe model (`ui("…", lang = "…") { screen(…) { … } }`, ADR-0019).
      *
      * A [UiModel] has no diagram list: all of its screens are the presentation, so unlike the other
-     * variants there is no `diagram` property. Wave 1d-2 wires extraction and `kuml validate` only;
-     * rendering follows in wave 1d-3.
+     * variants there is no `diagram` property. Wave 1d-2 wired extraction and `kuml validate`; wave 1d-3a added
+     * rendering (SVG and PNG) in `kuml render`, the web renderer, the desktop preview, the Gradle plugin, the
+     * AsciiDoc macro and the MCP render tool.
      */
     public data class Ui(
         val model: UiModel,
     ) : ExtractedDiagram() {
         public companion object {
-            /** Single wording for every pipeline that cannot yet process a UI model. */
+            /** Single wording for every pipeline that cannot process a UI model (export and generate, so far). */
             public fun notSupportedMessage(operation: String): String =
                 "UI wireframe models (`ui(...) { }`) are not yet supported by $operation. " +
-                    "Use `kuml validate` (rendering follows in ADR-0019 wave 1d-3)."
+                    "Use `kuml validate`, or `kuml render` for svg and png; export and generate follow in a later wave."
         }
     }
 }

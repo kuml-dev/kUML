@@ -69,8 +69,8 @@ ADR-0019: the model rules plus the layout and theme rules (default layout, wiref
 `UI validation:` section as `ERROR`, `WARN` and (with `--verbose`) `HINT` lines with rule id, path and message, and
 appear in the `structural` JSON section with category `ui`. Errors exit with 5; warnings and hints exit with 0; a
 builder error such as `UI-ID-005` is a script error (exit 3). Texts are sanitized: no control or bidirectional control
-characters, one line per finding, at most 500 characters. Rendering a UI model (`kuml render` and the other
-pipelines) is not yet supported and answers with a clear message.
+characters, one line per finding, at most 500 characters. `kuml render` renders UI models to svg and png (see
+xref:tooling:cli.adoc[the CLI reference]); `kuml export` and `kuml generate` do not support them yet and answer with a clear message.
 
 == Exit codes
 

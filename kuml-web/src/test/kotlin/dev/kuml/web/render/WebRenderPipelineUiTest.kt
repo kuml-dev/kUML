@@ -1,10 +1,13 @@
 package dev.kuml.web.render
 
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlin.time.Duration.Companion.seconds
 
-/** ADR-0019 wave 1d-2: the web renderer refuses a UI wireframe model with a clear message (rendering is wave 1d-3). */
+/** ADR-0019 wave 1d-2: the web renderer renders UI wireframe models (rendering since wave 1d-3a). */
 class WebRenderPipelineUiTest :
     FunSpec({
         beforeSpec { EngineRegistration.ensure() }
@@ -20,12 +23,49 @@ class WebRenderPipelineUiTest :
             }
             """.trimIndent()
 
-        test("a UI model yields a clear error for svg, png and tex") {
-            for (format in listOf("svg", "png", "tex")) {
-                val result = WebRenderPipeline.render(script = script, format = format, themeName = null, layoutOverride = null)
-                val error = result.shouldBeInstanceOf<WebRenderResult.Error>()
-                error.message shouldContain "not yet supported"
-                error.message shouldContain "kuml validate"
+        val twoScreens =
+            """
+            ui(name = "Shop", lang = "en") {
+                screen(title = "Home", id = "home") {
+                    region(kind = RegionKind.Content) { action(label = "Buy", intent = ActionIntent.Primary) }
+                }
+                screen(title = "Cart", id = "cart") {
+                    region(kind = RegionKind.Content) { action(label = "Pay", intent = ActionIntent.Primary) }
+                }
             }
+            """.trimIndent()
+
+        test("svg shows the first screen, says what is not shown and refuses LaTeX in advance").config(timeout = 60.seconds) {
+            val result =
+                WebRenderPipeline
+                    .render(script = twoScreens, format = "svg", themeName = null, layoutOverride = null)
+                    .shouldBeInstanceOf<WebRenderResult.Svg>()
+            result.svg shouldContain "<svg"
+            result.notes.single() shouldContain "other screen"
+            result.latexSupported shouldBe false
+            result.latexUnsupportedReason shouldContain "not available for UI diagrams"
+        }
+
+        test("png renders") {
+            val result = WebRenderPipeline.render(script = script, format = "png", themeName = null, layoutOverride = null, widthPx = 400)
+            result.shouldBeInstanceOf<WebRenderResult.Png>().pngBytes.size shouldBeGreaterThan 100
+        }
+
+        test("tex is refused with a clear message") {
+            val result = WebRenderPipeline.render(script = script, format = "tex", themeName = null, layoutOverride = null)
+            result.shouldBeInstanceOf<WebRenderResult.Error>().message shouldContain "svg and png"
+        }
+
+        test("a model with a validation error is an error, not a picture") {
+            val broken =
+                """
+                ui(name = "Broken", lang = "en") {
+                    screen(title = "Tickets") {
+                        region(kind = RegionKind.Content) { collection(title = "Tickets", presentation = CollectionView.Table) { } }
+                    }
+                }
+                """.trimIndent()
+            val result = WebRenderPipeline.render(script = broken, format = "svg", themeName = null, layoutOverride = null)
+            result.shouldBeInstanceOf<WebRenderResult.Error>().message shouldContain "UI-VOC-001"
         }
     })

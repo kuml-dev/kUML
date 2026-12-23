@@ -42,6 +42,10 @@ class VaultExamplesRenderTest :
                                 SampleOutput.write(filename = "$baseName.svg", content = result.svg)
                                 atLeastOneSvg = true
                             }
+                            // UI wireframes: the further images next to the first one, named like `kuml render` does.
+                            result.images.forEach { (suffix, svg) ->
+                                SampleOutput.write(filename = "$baseName.$suffix.svg", content = svg)
+                            }
 
                             if (result.error != null) {
                                 println(
@@ -114,8 +118,18 @@ private fun writeVaultExamplesIndex(
                     if (ok) "✅ $theme" else "❌ $theme"
                 }
             val hasLatex = File(outputBase.toFile(), "latex/${ex.sanitizedName}.tex").exists()
+            // UI wireframes write one file per screen, variant and dialog: ${name}.${suffix}.svg next to ${name}.svg.
+            val multi =
+                themes
+                    .firstOrNull()
+                    ?.let { theme ->
+                        File(outputBase.toFile(), theme).listFiles { f ->
+                            f.name.startsWith("${ex.sanitizedName}.") &&
+                                f.name.endsWith(".svg")
+                        }
+                    }?.size ?: 0
             sb.appendLine(
-                "| $fileName$suffix | `rendert ${ex.baseName}` | `${ex.sanitizedName}` | $themeMarks | ${if (hasLatex) "✅" else "—"} |",
+                "| $fileName$suffix | `rendert ${ex.baseName}` | `${ex.sanitizedName}` | $themeMarks${if (multi > 0) " (+$multi images)" else ""} | ${if (hasLatex) "✅" else "—"} |",
             )
         }
     }

@@ -212,7 +212,7 @@ public data class UiTheme(
                 divider = "#D9D9D9",
                 scrimColor = "#000000",
                 scrimPercent = 50,
-                fontFamily = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif",
+                fontFamily = "system-ui, 'Segoe UI', Roboto, Arial, sans-serif",
                 typography =
                     listOf(
                         UiTypeSpec(style = UiTextStyle.H1, fontSize = 28, weight = 700),

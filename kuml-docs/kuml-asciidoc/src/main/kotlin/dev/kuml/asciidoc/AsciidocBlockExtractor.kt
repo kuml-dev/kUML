@@ -28,7 +28,7 @@ public object AsciidocBlockExtractor {
     private val LISTING_HEADER = Regex("""^\s*\[source\s*,\s*kuml(?:\s*,\s*([^\]]*))?\s*\]\s*$""")
     private val LISTING_FENCE = Regex("""^\s*----\s*$""")
     private val BLOCK_MACRO = Regex("""^\s*kuml::([^\s\[\]]+)\[([^\]]*)\]\s*$""")
-    private val ATTR_PAIR = Regex("""(\w+)\s*=\s*"([^"]*)"|(\w+)\s*=\s*([^,\s]+)""")
+    private val ATTR_PAIR = Regex("""([\w-]+)\s*=\s*"([^"]*)"|([\w-]+)\s*=\s*([^,\s]+)""")
 
     /** Extrahiert alle kUML-Stellen, in Dokument-Reihenfolge. */
     public fun extract(asciidoc: String): List<AsciidocKumlBlock> {

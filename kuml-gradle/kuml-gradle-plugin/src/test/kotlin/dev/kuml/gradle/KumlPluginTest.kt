@@ -7,6 +7,7 @@ import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.GradleRunner
 import org.gradle.testkit.runner.TaskOutcome
 import java.nio.file.Files
+import kotlin.time.Duration.Companion.seconds
 
 class KumlPluginTest :
     FunSpec({
@@ -193,6 +194,73 @@ class KumlPluginTest :
                 anyKt shouldBe true
             } finally {
                 project.deleteRecursively()
+            }
+        }
+
+        val uiMulti =
+            """
+            ui(name = "Shop", lang = "en") {
+                screen(title = "Home", id = "home") {
+                    region(kind = RegionKind.Content) { action(label = "Buy", intent = ActionIntent.Primary) }
+                }
+                screen(title = "Cart", id = "cart") {
+                    region(kind = RegionKind.Content) { action(label = "Pay", intent = ActionIntent.Primary) }
+                }
+            }
+            """.trimIndent()
+
+        val uiBroken =
+            """
+            ui(name = "Broken", lang = "en") {
+                screen(title = "Tickets") {
+                    region(kind = RegionKind.Content) { collection(title = "Tickets", presentation = CollectionView.Table) { } }
+                }
+            }
+            """.trimIndent()
+
+        test("kumlRender writes one file per UI screen").config(timeout = 240.seconds) {
+            val project = newProject(mapOf("shop.kuml.kts" to uiMulti))
+            try {
+                val result =
+                    GradleRunner
+                        .create()
+                        .withProjectDir(project)
+                        .withPluginClasspath()
+                        .withArguments("kumlRender", "--stacktrace")
+                        .build()
+                result.task(":kumlRender")?.outcome shouldBe TaskOutcome.SUCCESS
+                project.resolve("build/kuml").list()!!.toSet() shouldBe setOf("shop.home.svg", "shop.cart.svg")
+            } finally {
+                project.deleteRecursively()
+            }
+        }
+
+        test("kumlValidate fails for a UI model with an error and passes a clean one").config(timeout = 240.seconds) {
+            val project = newProject(mapOf("broken.kuml.kts" to uiBroken))
+            try {
+                val result =
+                    GradleRunner
+                        .create()
+                        .withProjectDir(project)
+                        .withPluginClasspath()
+                        .withArguments("kumlValidate")
+                        .buildAndFail()
+                result.output shouldContain "UI-VOC-001"
+            } finally {
+                project.deleteRecursively()
+            }
+            val ok = newProject(mapOf("shop.kuml.kts" to uiMulti))
+            try {
+                val result =
+                    GradleRunner
+                        .create()
+                        .withProjectDir(ok)
+                        .withPluginClasspath()
+                        .withArguments("kumlValidate")
+                        .build()
+                result.task(":kumlValidate")?.outcome shouldBe TaskOutcome.SUCCESS
+            } finally {
+                ok.deleteRecursively()
             }
         }
     })

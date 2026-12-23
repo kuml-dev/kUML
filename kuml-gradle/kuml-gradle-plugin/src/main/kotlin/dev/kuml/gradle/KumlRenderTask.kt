@@ -1,5 +1,6 @@
 package dev.kuml.gradle
 
+import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.gradle.internal.GradlePipeline
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
@@ -84,6 +85,27 @@ public abstract class KumlRenderTask
                     } catch (ex: Exception) {
                         throw GradleException("kumlRender: ${ex.message}", ex)
                     }
+                if (extracted is ExtractedDiagram.Ui) {
+                    // ADR-0019 1d-3a: one file per screen, variant and dialog: <rel>.<suffix>.<fmt>, or <rel>.<fmt> for one image.
+                    val files =
+                        try {
+                            GradlePipeline.renderUi(
+                                model = extracted.model,
+                                format = fmt,
+                                widthPx = widthPx.get(),
+                                warn = { logger.warn("kumlRender: ${script.name}: $it") },
+                            )
+                        } catch (ex: Exception) {
+                            throw GradleException("kumlRender: ${script.name}: ${ex.message}", ex)
+                        }
+                    for (file in files) {
+                        val target = if (file.suffix == null) outFile else out.resolve("$rel.${file.suffix}.$fmt")
+                        target.writeBytes(file.bytes)
+                        logger.lifecycle("kumlRender: ${script.name} -> ${target.path}")
+                    }
+                    rendered += files.size
+                    continue
+                }
                 when (fmt) {
                     "svg" -> outFile.writeText(GradlePipeline.renderSvg(extracted = extracted, theme = theme, watermark = watermark.get()))
                     "png" ->

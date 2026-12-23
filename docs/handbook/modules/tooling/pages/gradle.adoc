@@ -94,6 +94,10 @@ Outputs:
 
 A second `./gradlew kumlRender` with no source changes is `UP-TO-DATE`.
 
+A UI wireframe script (`ui("...", lang = "...") { }`) writes one file per screen, variant and dialog:
+`<script>.<screen>.svg`, `<script>.<screen>+<variant>.svg`, `<script>.<screen>@<dialog>.svg`, or `<script>.svg` when the model is one
+plain screen. Validation errors fail the task before anything is written; only `svg` and `png` are possible.
+
 == `kumlGenerate`
 
 [source,bash]
@@ -164,7 +168,8 @@ kotlin.sourceSets.named("main") { kotlin.srcDir(tasks.named("kumlTransform")) }
 ./gradlew kumlValidate
 ----
 
-Runs `OclValidator` over every `*.kuml.kts` in `sourceDir`. Hangs on to the build's
+Runs `OclValidator` over every `*.kuml.kts` in `sourceDir`. UI wireframe scripts are validated with the UI rules
+(model, layout and theme); an error counts as a violation, warnings are logged. (Before wave 1d-3a, UI scripts were skipped.) Hangs on to the build's
 `check` lifecycle:
 
 [source,kotlin]

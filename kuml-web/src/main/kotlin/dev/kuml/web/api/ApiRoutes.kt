@@ -68,6 +68,7 @@ internal fun Application.configureApiRoutes(version: String = "0.6.0") {
                                 grid = result.grid,
                                 latexSupported = result.latexSupported,
                                 latexUnsupportedReason = result.latexUnsupportedReason,
+                                notes = result.notes,
                             )
                         is WebRenderResult.Png ->
                             RenderResponse(

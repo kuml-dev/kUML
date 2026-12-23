@@ -1,5 +1,6 @@
 package dev.kuml.asciidoc
 
+import dev.kuml.core.script.ExtractedDiagram
 import java.io.File
 
 /**
@@ -87,12 +88,14 @@ public class AsciidocProcessor(
                 }
 
             val extracted = AsciidocRenderPipeline.evaluate(source = source, virtualName = virtualName)
-            val theme = AsciidocRenderPipeline.resolveTheme(block.theme)
+            val uiSelection = AsciidocRenderPipeline.uiSelectionOf(block = block, extracted = extracted)
+            // A UI wireframe has its own theme; the UML theme registry (and a wireframe theme name) does not apply.
+            val theme = AsciidocRenderPipeline.resolveTheme(if (extracted is ExtractedDiagram.Ui) null else block.theme)
 
             val diagramLines: List<String> =
                 when (mode) {
                     AsciidocOutputMode.InlineSvg -> {
-                        val svg = AsciidocRenderPipeline.renderSvg(extracted = extracted, theme = theme)
+                        val svg = AsciidocRenderPipeline.renderSvg(extracted = extracted, theme = theme, uiSelection = uiSelection)
                         // Asciidoctor-Passthrough-Block: `++++` öffnet/schließt, alles dazwischen
                         // landet 1:1 im HTML-Output (Antora-kompatibel).
                         listOf("++++", svg, "++++")
@@ -101,7 +104,10 @@ public class AsciidocProcessor(
                         mode.assetsDir.mkdirs()
                         val stem = block.name ?: defaultStem(block = block, baseName = baseName, idx = idx)
                         val file = File(mode.assetsDir, "$stem.svg")
-                        file.writeText(AsciidocRenderPipeline.renderSvg(extracted = extracted, theme = theme), Charsets.UTF_8)
+                        file.writeText(
+                            AsciidocRenderPipeline.renderSvg(extracted = extracted, theme = theme, uiSelection = uiSelection),
+                            Charsets.UTF_8,
+                        )
                         assets += file
                         listOf("image::${file.name}[${AsciidocRenderPipeline.diagramName(extracted)}]")
                     }
@@ -110,7 +116,14 @@ public class AsciidocProcessor(
                         val stem = block.name ?: defaultStem(block = block, baseName = baseName, idx = idx)
                         val width = block.width ?: mode.widthPx
                         val file = File(mode.assetsDir, "$stem.png")
-                        file.writeBytes(AsciidocRenderPipeline.renderPng(extracted = extracted, widthPx = width, theme = theme))
+                        file.writeBytes(
+                            AsciidocRenderPipeline.renderPng(
+                                extracted = extracted,
+                                widthPx = width,
+                                theme = theme,
+                                uiSelection = uiSelection,
+                            ),
+                        )
                         assets += file
                         listOf("image::${file.name}[${AsciidocRenderPipeline.diagramName(extracted)}]")
                     }

@@ -4,6 +4,8 @@ import dev.kuml.core.ocl.KumlValidationResult
 import dev.kuml.core.ocl.OclValidator
 import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.gradle.internal.GradlePipeline
+import dev.kuml.io.svg.ui.UiRendering
+import dev.kuml.ui.validate.DiagnosticLevel
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
@@ -80,13 +82,30 @@ public abstract class KumlValidateTask
                     continue
                 }
                 if (extracted is ExtractedDiagram.Ui) {
-                    // ADR-0019 1d-2: UI wireframe models are not handled by this task; say so instead of
-                    // failing on the cast below or skipping unnoticed.
-                    logger.warn(
-                        "kumlValidate: skipping UI wireframe script '${script.name}' — ${ExtractedDiagram.Ui.notSupportedMessage(
-                            "kumlValidate",
-                        )}",
-                    )
+                    // ADR-0019 1d-3a: wireframes are validated with the model, layout and theme rules; errors count as
+                    // violations (and respect failOnViolations), warnings and hints are logged.
+                    val findings = UiRendering.validate(model = extracted.model)
+                    totalChecked++
+                    val errors = findings.filter { it.level == DiagnosticLevel.Error }
+                    findings.filter { it.level != DiagnosticLevel.Error }.forEach {
+                        logger.warn(
+                            "kumlValidate: [${script.name}] ${UiRendering.sanitize(
+                                text = it.ruleId,
+                            )}: ${UiRendering.sanitize(text = it.message)}",
+                        )
+                    }
+                    if (errors.isEmpty()) {
+                        logger.lifecycle("kumlValidate: ${script.name} -> OK")
+                    } else {
+                        totalViolations += errors.size
+                        for (e in errors) {
+                            val line = "  - [${script.name}] ${UiRendering.sanitize(
+                                text = e.ruleId,
+                            )}: ${UiRendering.sanitize(text = e.message)}"
+                            failures += line
+                            logger.error(line)
+                        }
+                    }
                     continue
                 }
                 val diagram = (extracted as ExtractedDiagram.Uml).diagram

@@ -2,6 +2,11 @@ package dev.kuml.mcp.tools
 
 import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.core.script.ScriptEvaluationException
+import dev.kuml.io.png.KumlPngRenderer
+import dev.kuml.io.png.PngRenderOptions
+import dev.kuml.io.svg.ui.UiRenderException
+import dev.kuml.io.svg.ui.UiRenderSelection
+import dev.kuml.io.svg.ui.UiRendering
 import dev.kuml.mcp.McpContent
 import dev.kuml.mcp.McpRenderPipeline
 import dev.kuml.mcp.McpScriptEvaluator
@@ -23,7 +28,9 @@ internal object RenderTool : McpTool {
             description =
                 "Render a kUML DSL script to an SVG or PNG diagram. Returns SVG inline as text or " +
                     "PNG as base64-encoded image. Renders with the kUML house theme by default; pass " +
-                    "`theme` for a different registered theme (e.g. 'plain').",
+                    "`theme` for a different registered theme (e.g. 'plain'). UI wireframe scripts " +
+                    "(`ui(...) { }`) render one image, the first screen unless `screen` (and `variant`) " +
+                    "is given; the theme does not apply to them.",
             inputSchema =
                 buildJsonObject {
                     put("type", "object")
@@ -58,6 +65,18 @@ internal object RenderTool : McpTool {
                                     "error listing the registered themes.",
                             )
                         }
+                        putJsonObject("screen") {
+                            put("type", "string")
+                            put("description", "UI wireframes only: id of the screen to render (default: the first screen).")
+                        }
+                        putJsonObject("variant") {
+                            put("type", "string")
+                            put("description", "UI wireframes only: name of a variant of `screen` to render.")
+                        }
+                        putJsonObject("textScale") {
+                            put("type", "integer")
+                            put("description", "UI wireframes only: text scale in percent, 50..400. Default: 100")
+                        }
                     }
                     putJsonArray("required") { add(JsonPrimitive("script")) }
                 },
@@ -75,6 +94,20 @@ internal object RenderTool : McpTool {
         // enforced inside it as layer 1). Render is UML-only, matching the
         // historical `extract()` contract.
         val extracted = McpScriptEvaluator.extract(script = script, fileName = "render.kuml.kts")
+        val screen = arguments["screen"]?.jsonPrimitive?.content
+        val variant = arguments["variant"]?.jsonPrimitive?.content
+        val textScale = arguments["textScale"]?.jsonPrimitive?.int
+        if (extracted is ExtractedDiagram.Ui) {
+            return renderUi(
+                extracted = extracted,
+                format = format,
+                width = width,
+                selection = UiRenderSelection(screenId = screen, variantName = variant, textScalePercent = textScale ?: 100),
+            )
+        }
+        if (screen != null || variant != null || textScale != null) {
+            throw ScriptEvaluationException(message = "The arguments screen, variant and textScale apply to UI wireframe scripts only.")
+        }
         val diagram =
             (extracted as? ExtractedDiagram.Uml)?.diagram
                 ?: throw ScriptEvaluationException(
@@ -105,5 +138,42 @@ internal object RenderTool : McpTool {
                     ),
                 )
         }
+    }
+
+    /**
+     * UI wireframe branch (ADR-0019 wave 1d-3a): validation errors and bad selections become tool errors; the
+     * first content item is the image, an optional second text item carries what is not shown and the warnings.
+     */
+    private fun renderUi(
+        extracted: ExtractedDiagram.Ui,
+        format: String,
+        width: Int,
+        selection: UiRenderSelection,
+    ): List<McpContent> {
+        if (format != "svg" && format != "png") {
+            throw IllegalArgumentException("UI diagrams support svg and png, not $format")
+        }
+        val (svg, out) =
+            try {
+                UiRendering.requireRenderable(model = extracted.model)
+                UiRendering.singleSvg(model = extracted.model, selection = selection)
+            } catch (e: UiRenderException) {
+                throw ScriptEvaluationException(message = e.message ?: "UI rendering failed")
+            }
+        val image =
+            if (format == "png") {
+                McpContent(
+                    type = "image",
+                    data =
+                        Base64.getEncoder().encodeToString(
+                            KumlPngRenderer.toPng(svg = svg, options = PngRenderOptions(widthPx = width)),
+                        ),
+                    mimeType = "image/png",
+                )
+            } else {
+                McpContent(type = "text", text = svg)
+            }
+        val remarks = out.notes + out.warnings.map { "[${it.code}] ${UiRendering.sanitize(text = it.message)}" }
+        return if (remarks.isEmpty()) listOf(image) else listOf(image, McpContent(type = "text", text = remarks.joinToString("\n")))
     }
 }

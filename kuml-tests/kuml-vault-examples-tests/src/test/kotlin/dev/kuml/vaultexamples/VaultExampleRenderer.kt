@@ -53,6 +53,11 @@ data class RenderResult(
     val svg: String?,
     val latex: String?,
     val error: String?,
+    /**
+     * ADR-0019 1d-3a: every image of a UI wireframe model as (file-name suffix, svg), in the naming of `kuml render`
+     * (`screen`, `screen+variant`, `screen@dialog`). Empty for every other diagram type; [svg] is then the first image.
+     */
+    val images: List<Pair<String, String>> = emptyList(),
 )
 
 object VaultExampleRenderer {
@@ -767,9 +772,28 @@ object VaultExampleRenderer {
                         }
                     RenderResult(svg = svg, latex = latex, error = null)
                 }
-                // ADR-0019 1d-2: UI wireframe models have no render path yet (wave 1d-3).
-                is ExtractedDiagram.Ui ->
-                    RenderResult(svg = null, latex = null, error = ExtractedDiagram.Ui.notSupportedMessage("the vault-example renderer"))
+                // ADR-0019 1d-3a: one image per screen, variant and dialog; errors of the validator fail the example.
+                is ExtractedDiagram.Ui -> {
+                    dev.kuml.io.svg.ui.UiRendering
+                        .requireRenderable(model = extracted.model)
+                    val out =
+                        dev.kuml.io.svg.ui.UiRendering
+                            .render(model = extracted.model)
+                    val images = out.artefacts.map { (it.suffix ?: it.screenId) to it.svg }
+                    RenderResult(
+                        svg = out.artefacts.first().svg,
+                        latex = null,
+                        error = null,
+                        images =
+                            if (images.size >
+                                1
+                            ) {
+                                images
+                            } else {
+                                emptyList()
+                            },
+                    )
+                }
             }
         } catch (e: Exception) {
             RenderResult(svg = null, latex = null, error = "Render-Exception: ${e.javaClass.simpleName}: ${e.message}")

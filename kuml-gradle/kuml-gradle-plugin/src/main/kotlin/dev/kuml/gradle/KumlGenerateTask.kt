@@ -142,7 +142,7 @@ public abstract class KumlGenerateTask
                     continue
                 }
                 if (extracted is ExtractedDiagram.Ui) {
-                    // ADR-0019 1d-2: UI wireframe models are not handled by this task; say so instead of
+                    // ADR-0019: code generation does not apply to UI wireframe models; say so instead of
                     // failing on the cast below or skipping unnoticed.
                     logger.warn(
                         "kumlGenerate: skipping UI wireframe script '${script.name}' — ${ExtractedDiagram.Ui.notSupportedMessage(

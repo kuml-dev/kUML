@@ -32,6 +32,8 @@ data class RenderResponse(
     // Nacharbeit 128 — only set on SVG responses: whether the same diagram has LaTeX output, and why not.
     val latexSupported: Boolean? = null,
     val latexUnsupportedReason: String? = null,
+    // ADR-0019 1d-3a — hints of the UI wireframe renderer; appended last, empty for every other diagram type.
+    val notes: List<String> = emptyList(),
 )
 
 /**

@@ -8,6 +8,7 @@ import dev.kuml.bpmn.model.ChoreographyDiagram
 import dev.kuml.bpmn.model.CollaborationDiagram
 import dev.kuml.bpmn.model.ConversationDiagram
 import dev.kuml.bpmn.model.ProcessDiagram
+import dev.kuml.cli.validate.UiValidation
 import dev.kuml.core.config.KumlConfig
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
@@ -34,6 +35,10 @@ import dev.kuml.io.svg.bpmn.smil.BpmnSmilRenderer
 import dev.kuml.io.svg.stm.smil.StmAnimationContext
 import dev.kuml.io.svg.stm.smil.StmSmilRenderer
 import dev.kuml.io.svg.toSvgFile
+import dev.kuml.io.svg.ui.UiRenderException
+import dev.kuml.io.svg.ui.UiRenderSelection
+import dev.kuml.io.svg.ui.UiRendering
+import dev.kuml.io.svg.ui.UiTheme
 import dev.kuml.io.svg.uml.smil.SequenceAnimationContext
 import dev.kuml.io.svg.uml.smil.SequenceSmilRenderer
 import dev.kuml.layout.DiagramKind
@@ -79,6 +84,7 @@ import dev.kuml.sysml2.ReqDiagram
 import dev.kuml.sysml2.SeqDiagram
 import dev.kuml.sysml2.StmDiagram
 import dev.kuml.sysml2.UcDiagram
+import dev.kuml.ui.validate.DiagnosticLevel
 import java.io.File
 import java.io.IOException
 import java.nio.file.Path
@@ -101,6 +107,21 @@ internal data class RenderOutcome(
     val layoutFindings: List<dev.kuml.layout.bridge.LayoutSpecFinding> = emptyList(),
     /** Declared notes of the rendered diagram by kind (see [NoteChecks.statsOf]). */
     val noteKinds: Map<dev.kuml.core.model.note.NoteKind, Int> = emptyMap(),
+    /** Files written by a run that may write several (UI diagrams); empty for the single-file diagram types. */
+    val writtenFiles: List<Path> = emptyList(),
+)
+
+/**
+ * What the command line asked for beyond the common options, as far as it only makes sense for UI diagrams
+ * (ADR-0019 wave 1d-3a). [rejectedForUi] names the options the user set explicitly that a UI diagram cannot honour;
+ * [themeExplicit] is the `--theme` value (not the config one).
+ */
+internal data class UiRenderRequest(
+    val selection: UiRenderSelection = UiRenderSelection(),
+    val selectionGiven: Boolean = false,
+    val rejectedForUi: List<String> = emptyList(),
+    val themeExplicit: String? = null,
+    val scriptName: String = "diagram",
 )
 
 /** SVG text plus the extracted model of one rendered diagram, see [RenderPipeline.renderToSvg]. */
@@ -251,6 +272,7 @@ internal object RenderPipeline {
         latexSharedPreamble: Boolean = false,
         notePrefixKinds: dev.kuml.core.model.note.NotePrefixKinds = dev.kuml.core.model.note.NotePrefixKinds.EMPTY,
         latexFrame: Boolean = false,
+        uiRequest: UiRenderRequest = UiRenderRequest(),
     ): RenderOutcome {
         val latex = LatexRenderOptions(standalone = latexStandalone, sharedPreamble = latexSharedPreamble, frame = latexFrame)
         // 1. Evaluate script
@@ -282,10 +304,19 @@ internal object RenderPipeline {
         if (ThemeRegistry.names().isEmpty()) {
             ThemeRegistry.loadFromClasspath()
         }
+        val isUi = extracted is ExtractedDiagram.Ui
+        if (!isUi && uiRequest.selectionGiven) {
+            throw ScriptEvaluationException(message = "--screen/--variant/--text-scale apply to UI diagrams only")
+        }
+        // UI diagrams have their own theme (wireframe); the UML theme registry does not apply to them.
         val resolvedThemeName =
-            themeName
-                ?: config.render.themeName
-                ?: "kuml"
+            if (isUi) {
+                "kuml"
+            } else {
+                themeName
+                    ?: config.render.themeName
+                    ?: "kuml"
+            }
         val baseTheme: KumlTheme =
             ThemeRegistry.get(resolvedThemeName)
                 ?: throw ScriptEvaluationException(
@@ -308,6 +339,7 @@ internal object RenderPipeline {
         // 4–6. Branch on diagram kind: layout → render → write. The collector gathers the notes the diagram declared
         // but did not draw (KUML-NOTE-W002), which only the placement against the real layout can tell.
         var undrawnFindings: List<NoteChecks.Finding> = emptyList()
+        val written = mutableListOf<Path>()
         try {
             val (rendered, undrawn) =
                 NoteUndrawnCollector
@@ -326,6 +358,9 @@ internal object RenderPipeline {
                                 speed = speed,
                                 watermark = watermark,
                                 notation = notation,
+                                uiRequest = uiRequest.copy(scriptName = input.name.removeSuffix(".kuml.kts").removeSuffix(".kts")),
+                                configThemeName = config.render.themeName,
+                                written = written,
                             )
                         }
                     }
@@ -350,6 +385,7 @@ internal object RenderPipeline {
             noteFindings = noteFindings + undrawnFindings,
             layoutFindings = collected.toList(),
             noteKinds = runCatching { NoteChecks.statsOf(extracted) }.getOrDefault(emptyMap()),
+            writtenFiles = written.toList(),
         )
     }
 
@@ -367,6 +403,9 @@ internal object RenderPipeline {
         speed: Double,
         watermark: Boolean,
         notation: String?,
+        uiRequest: UiRenderRequest,
+        configThemeName: String?,
+        written: MutableList<Path>,
     ) {
         run {
             when (extracted) {
@@ -442,7 +481,15 @@ internal object RenderPipeline {
                         latex = latex,
                     )
                 is ExtractedDiagram.Ui ->
-                    throw ScriptEvaluationException(message = ExtractedDiagram.Ui.notSupportedMessage("kuml render"))
+                    renderUi(
+                        extracted = extracted,
+                        output = output,
+                        format = format,
+                        width = width,
+                        request = uiRequest,
+                        configThemeName = configThemeName,
+                        written = written,
+                    )
             }
         }
     }
@@ -482,6 +529,108 @@ internal object RenderPipeline {
             )
         } finally {
             tempDir.toFile().deleteRecursively()
+        }
+    }
+
+    /**
+     * Renders a UI wireframe model (ADR-0019 wave 1d-3a). Everything is checked and rendered in memory first;
+     * only then are the files written, so a failure never leaves half a result behind. One image goes to exactly
+     * [output]; several go to `<stem>.<suffix>.<ext>` where the stem is [output] without extension (or, when
+     * [output] is an existing directory, `<directory>/<script name>`).
+     */
+    private fun renderUi(
+        extracted: ExtractedDiagram.Ui,
+        output: Path,
+        format: String,
+        width: Int,
+        request: UiRenderRequest,
+        configThemeName: String?,
+        written: MutableList<Path>,
+    ) {
+        if (format != "svg" && format != "png") {
+            throw ScriptEvaluationException(message = "UI diagrams support svg and png, not $format")
+        }
+        if (request.rejectedForUi.isNotEmpty()) {
+            throw ScriptEvaluationException(
+                message = "${request.rejectedForUi.joinToString(", ")} do not apply to UI diagrams (svg and png of the wireframe only)",
+            )
+        }
+        val themeName = request.themeExplicit
+        if (themeName != null && themeName != "wireframe") {
+            throw ScriptEvaluationException(message = "UI diagrams support theme 'wireframe' only, got '$themeName'")
+        }
+        if (themeName == null && configThemeName != null && configThemeName != "wireframe") {
+            System.err.println("note: config theme '$configThemeName' does not apply to UI diagrams; using wireframe")
+        }
+        val model = extracted.model
+        val diagnostics = UiValidation.check(model)
+        val errors = diagnostics.filter { it.level == DiagnosticLevel.Error }
+        diagnostics.filter { it.level == DiagnosticLevel.Warning }.forEach {
+            val v = UiValidation.toViolation(it)
+            System.err.println("[kuml] WARNING [${v.id}] ${v.message} (${v.location})")
+        }
+        if (errors.isNotEmpty()) {
+            val lines =
+                errors.joinToString("\n") {
+                    val v = UiValidation.toViolation(it)
+                    "ERROR [${v.id}] ${v.location}: ${v.message}"
+                }
+            throw ScriptEvaluationException(message = "UI validation failed, nothing was written:\n$lines")
+        }
+        val out =
+            try {
+                UiRendering.render(model = model, selection = request.selection, theme = UiTheme.Wireframe)
+            } catch (e: UiRenderException) {
+                throw ScriptEvaluationException(message = e.message ?: "UI rendering failed")
+            }
+        out.notes.forEach { System.err.println("[kuml] NOTE $it") }
+        out.warnings.forEach { System.err.println("[kuml] WARNING [${it.code}] ${UiValidation.sanitize(text = it.message)}") }
+
+        val ext = format
+        val targets = LinkedHashMap<Path, ByteArray>()
+        // Case-folded keys: on case-insensitive file systems (macOS, Windows) "Login" and "login" are one file.
+        val seenKeys = HashSet<String>()
+        val dirOutput = output.toFile().isDirectory
+        val scriptName = request.scriptName
+        val single = out.artefacts.size == 1 && out.artefacts[0].suffix == null
+        val stem: Path =
+            if (dirOutput) {
+                output.resolve(scriptName)
+            } else {
+                val name = output.fileName.toString()
+                val dot = name.lastIndexOf('.')
+                val bare = if (dot > 0 && name.substring(dot + 1).lowercase() in setOf("svg", "png")) name.substring(0, dot) else name
+                (output.parent ?: Path.of(".")).resolve(bare)
+            }
+        val parent = (stem.parent ?: Path.of(".")).toAbsolutePath().normalize()
+        for (artefact in out.artefacts) {
+            val target =
+                if (single) {
+                    if (dirOutput) stem.resolveSibling("${stem.fileName}.$ext") else output
+                } else {
+                    stem.resolveSibling("${stem.fileName}.${artefact.suffix}.$ext")
+                }
+            val fileName = target.fileName.toString()
+            if (fileName.contains('/') || fileName.contains('\\') || target.toAbsolutePath().normalize().parent != parent) {
+                throw ScriptEvaluationException(
+                    message = "Refusing to write outside the output directory: '${UiValidation.sanitize(text = fileName)}'",
+                )
+            }
+            val bytes =
+                if (format == "png") {
+                    KumlPngRenderer.toPng(svg = artefact.svg, options = PngRenderOptions(widthPx = width))
+                } else {
+                    artefact.svg.toByteArray(Charsets.UTF_8)
+                }
+            val key = target.toAbsolutePath().normalize()
+            if (!seenKeys.add(key.toString().lowercase())) {
+                throw ScriptEvaluationException(message = "Two UI images would be written to the same file: $fileName")
+            }
+            targets[key] = bytes
+        }
+        for ((path, bytes) in targets) {
+            writeBinary(out = path, bytes = bytes)
+            written.add(path)
         }
     }
 

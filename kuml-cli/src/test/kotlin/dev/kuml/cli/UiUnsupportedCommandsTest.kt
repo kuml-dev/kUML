@@ -19,6 +19,7 @@ import kotlin.script.experimental.api.ResultWithDiagnostics
 /**
  * ADR-0019 wave 1d-2 — every pipeline that cannot process a UI wireframe model yet says so clearly: exit 3,
  * one shared wording ("not yet supported", points to `kuml validate`), no stack trace, no output file.
+ * Since wave 1d-3a `render` and `dump-json` handle UI models (see `RenderCommandUiTest`); export and generate still refuse.
  */
 class UiUnsupportedCommandsTest :
     FunSpec({
@@ -50,34 +51,6 @@ class UiUnsupportedCommandsTest :
             output shouldNotContain "Exception"
             output shouldNotContain "\tat "
             outputs.forEach { it.exists() shouldBe false }
-        }
-
-        test("render") {
-            val out = outDir.resolve("r.svg")
-            expectRefused(listOf("render", script, "--format", "svg", "--output", out.absolutePath), out)
-            val png = outDir.resolve("r.png")
-            expectRefused(listOf("render", script, "--format", "png", "--output", png.absolutePath), png)
-        }
-
-        test("dump-json") {
-            val d = outDir.resolve("d.json")
-            val l = outDir.resolve("l.json")
-            val m = outDir.resolve("m.json")
-            expectRefused(
-                listOf(
-                    "dump-json",
-                    script,
-                    "--diagram-out",
-                    d.absolutePath,
-                    "--layout-out",
-                    l.absolutePath,
-                    "--model-out",
-                    m.absolutePath,
-                ),
-                d,
-                l,
-                m,
-            )
         }
 
         test("export (structurizr, xmi, arxml)") {
