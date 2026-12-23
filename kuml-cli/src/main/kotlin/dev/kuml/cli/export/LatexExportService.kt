@@ -159,6 +159,7 @@ public object LatexExportService {
             is ExtractedDiagram.Sysml2 -> LatexExportSupport.sysml2Reason(extracted.diagram)
             is ExtractedDiagram.Bpmn -> LatexExportSupport.bpmnReason(extracted.diagram)
             is ExtractedDiagram.Uml, is ExtractedDiagram.C4, is ExtractedDiagram.Blueprint -> null
+            is ExtractedDiagram.Ui -> "UI wireframe models have no LaTeX export."
         }
 
     /** The family [extracted] belongs to for the shared preamble, `null` for diagrams without LaTeX output. */
@@ -170,6 +171,7 @@ public object LatexExportService {
             is ExtractedDiagram.Bpmn -> LatexFamily.BPMN
             is ExtractedDiagram.Blueprint -> LatexFamily.BLUEPRINT
             is ExtractedDiagram.Erm -> if (KumlLatexRenderer.ermLatexSupports(extracted.diagram.notation)) LatexFamily.ERM else null
+            is ExtractedDiagram.Ui -> null
         }
 
     private class CoreResult(
@@ -244,5 +246,6 @@ public object LatexExportService {
             is ExtractedDiagram.Bpmn -> extracted.diagram.name
             is ExtractedDiagram.Blueprint -> extracted.diagram.name
             is ExtractedDiagram.Erm -> extracted.diagram.name
+            is ExtractedDiagram.Ui -> extracted.model.name
         }
 }

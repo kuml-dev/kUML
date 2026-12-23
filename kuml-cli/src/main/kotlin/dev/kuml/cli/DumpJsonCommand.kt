@@ -1,6 +1,7 @@
 package dev.kuml.cli
 
 import com.github.ajalt.clikt.core.CliktCommand
+import com.github.ajalt.clikt.core.ProgramResult
 import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.required
@@ -339,6 +340,10 @@ internal class DumpJsonCommand : CliktCommand(name = "dump-json") {
                 writeModel(modelJson.encodeToString(ErmModel.serializer(), extracted.model))
                 writeDiagram(modelJson.encodeToString(ErmDiagram.serializer(), extracted.diagram))
                 writeLayout(modelJson.encodeToString(LayoutResult.serializer(), layout))
+            }
+            is ExtractedDiagram.Ui -> {
+                echo(ExtractedDiagram.Ui.notSupportedMessage("kuml dump-json"), err = true)
+                throw ProgramResult(ExitCodes.SCRIPT_ERROR)
             }
         }
     }

@@ -38,6 +38,7 @@ internal fun isLatexCapable(extracted: ExtractedDiagram): Boolean =
         is ExtractedDiagram.Bpmn -> extracted.diagram is ProcessDiagram || extracted.diagram is CollaborationDiagram
         is ExtractedDiagram.Blueprint -> true
         is ExtractedDiagram.Erm -> LatexExportService.unsupportedReason(extracted) == null
+        is ExtractedDiagram.Ui -> false
     }
 
 /** Why the LaTeX export is unavailable, or `null` when it is available. One cause per answer, in this order. */

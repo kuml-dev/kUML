@@ -20,6 +20,7 @@ import dev.kuml.sysml2.StmDiagram
 import dev.kuml.sysml2.Sysml2Diagram
 import dev.kuml.sysml2.Sysml2Model
 import dev.kuml.sysml2.UcDiagram
+import dev.kuml.ui.UiModel
 import java.io.File
 import kotlin.script.experimental.api.ResultValue
 
@@ -93,6 +94,24 @@ public sealed class ExtractedDiagram {
         val model: ErmModel,
         val diagram: ErmDiagram,
     ) : ExtractedDiagram()
+
+    /**
+     * A UI wireframe model (`ui("…", lang = "…") { screen(…) { … } }`, ADR-0019).
+     *
+     * A [UiModel] has no diagram list: all of its screens are the presentation, so unlike the other
+     * variants there is no `diagram` property. Wave 1d-2 wires extraction and `kuml validate` only;
+     * rendering follows in wave 1d-3.
+     */
+    public data class Ui(
+        val model: UiModel,
+    ) : ExtractedDiagram() {
+        public companion object {
+            /** Single wording for every pipeline that cannot yet process a UI model. */
+            public fun notSupportedMessage(operation: String): String =
+                "UI wireframe models (`ui(...) { }`) are not yet supported by $operation. " +
+                    "Use `kuml validate` (rendering follows in ADR-0019 wave 1d-3)."
+        }
+    }
 }
 
 /**
@@ -308,6 +327,7 @@ object DiagramExtractor {
                     return ExtractedDiagram.Erm(model = value, diagram = it)
                 }
             }
+            if (value is UiModel) return ExtractedDiagram.Ui(model = value)
         }
 
         // Case 2: scan script instance for properties
@@ -406,6 +426,18 @@ object DiagramExtractor {
                     val model = prop.get(instance) as ErmModel
                     return ExtractedDiagram.Erm(model = model, diagram = model.firstDiagramOrNull()!!)
                 }
+
+            // UiModel property (ADR-0019 1d-2). Checked last: UML, C4, SysML 2, BPMN, Blueprint and ERM win.
+            properties
+                .firstOrNull { prop ->
+                    try {
+                        prop.get(instance) is UiModel
+                    } catch (_: Exception) {
+                        false
+                    }
+                }?.let { prop ->
+                    return ExtractedDiagram.Ui(model = prop.get(instance) as UiModel)
+                }
         }
 
         throw ScriptEvaluationException(
@@ -419,7 +451,8 @@ object DiagramExtractor {
                     "`sysml2Model(\"…\") { actDiagram(\"…\") { … } }` (SysML 2 ACT), " +
                     "a `bpmnModel(\"…\") { process(…) { … }; diagram(\"…\", processId = \"…\") }` (BPMN), " +
                     "a `blueprint(\"…\") { … ; journeyDiagram(\"…\") }` (Blueprint / Journey Map), " +
-                    "or an `ermModel(\"…\") { entity(\"…\") { … }; diagram(\"…\") }` (ERM) expression.",
+                    "an `ermModel(\"…\") { entity(\"…\") { … }; diagram(\"…\") }` (ERM), " +
+                    "or a `ui(\"…\", lang = \"…\") { screen(…) { … } }` (UI wireframe) expression.",
         )
     }
 
@@ -451,6 +484,8 @@ object DiagramExtractor {
                         is BpmnModel -> value.diagrams.size
                         is BlueprintModel -> value.diagrams.size
                         is ErmModel -> maxOf(1, value.diagrams.size)
+                        // A UiModel is rendered as a whole, not per screen.
+                        is UiModel -> 1
                         else -> 0
                     }
                 } catch (_: Throwable) {

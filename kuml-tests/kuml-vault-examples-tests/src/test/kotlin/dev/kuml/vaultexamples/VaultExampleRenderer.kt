@@ -767,6 +767,9 @@ object VaultExampleRenderer {
                         }
                     RenderResult(svg = svg, latex = latex, error = null)
                 }
+                // ADR-0019 1d-2: UI wireframe models have no render path yet (wave 1d-3).
+                is ExtractedDiagram.Ui ->
+                    RenderResult(svg = null, latex = null, error = ExtractedDiagram.Ui.notSupportedMessage("the vault-example renderer"))
             }
         } catch (e: Exception) {
             RenderResult(svg = null, latex = null, error = "Render-Exception: ${e.javaClass.simpleName}: ${e.message}")

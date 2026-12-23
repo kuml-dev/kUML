@@ -409,6 +409,10 @@ internal object GradlePipeline {
                         "ERM-Rendering wird noch nicht unterstützt — geplant für kUML V3.4.2. " +
                             "V3.4.1 unterstützt für ERM-Skripte nur `kuml validate`.",
                 )
+            is ExtractedDiagram.Ui ->
+                throw ScriptEvaluationException(
+                    message = ExtractedDiagram.Ui.notSupportedMessage("the kUML Gradle plugin"),
+                )
         }
     }
 
@@ -562,6 +566,10 @@ internal object GradlePipeline {
                         "ERM-Rendering wird noch nicht unterstützt — geplant für kUML V3.4.2. " +
                             "V3.4.1 unterstützt für ERM-Skripte nur `kuml validate`.",
                 )
+            is ExtractedDiagram.Ui ->
+                throw ScriptEvaluationException(
+                    message = ExtractedDiagram.Ui.notSupportedMessage("the kUML Gradle plugin"),
+                )
         }
     }
 
@@ -574,6 +582,7 @@ internal object GradlePipeline {
             is ExtractedDiagram.Bpmn -> extracted.diagram.name
             is ExtractedDiagram.Blueprint -> extracted.diagram.name
             is ExtractedDiagram.Erm -> extracted.diagram.name
+            is ExtractedDiagram.Ui -> extracted.model.name
         }
 
     /** Default (fallback) theme — used when the user's pick fails to resolve. */

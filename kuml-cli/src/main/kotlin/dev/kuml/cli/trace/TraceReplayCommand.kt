@@ -380,6 +380,10 @@ internal class TraceReplayCommand : CliktCommand(name = "replay") {
                 System.err.println("ERM diagrams have no executable behaviour and cannot be replayed.")
                 throw ProgramResult(ExitCodes.SCRIPT_ERROR)
             }
+            is ExtractedDiagram.Ui -> {
+                System.err.println("UI wireframe models have no executable behaviour and cannot be replayed.")
+                throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+            }
         }
     }
 }

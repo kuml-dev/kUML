@@ -16,7 +16,7 @@ All notable changes to this project are documented here. Format follows
 
 - New module `kuml-metamodel-ui` (JVM, JS, Wasm): `UiModel`, `UiScreen`, `UiRegion`, `UiDialog`, the sealed `UiNode` hierarchy (20 node classes), `UiState`, `UiSize`, `FieldKind`, `SectionLayout`, `A11y` and the vocabulary enums. JSON through `UiJson` with `encodeDefaults` and `explicitNulls` and stable short `@type` names. `UiDefaults` holds the defaults table of `schemaVersion` 1, `UiStateMatrix` the building-block by state table as data.
 - Tests run on JVM, JS and Wasm (39 each): construction, round trip of every node class, JSON key sets, defaults and the state matrix cell by cell.
-- Not done: builder, resolver, printer, renderer, validator, CLI. `ModelingLanguage` and `ExtractedDiagram` are untouched. ADR rules are not enforced by the model (validator wave).
+- Not done: builder, resolver, printer, renderer, validator, CLI. `ModelingLanguage` and `ExtractedDiagram` are untouched. ADR rules are not enforced by the model (validator wave). (`ExtractedDiagram.Ui` followed in wave 1d-2, see below.)
 - Upgrade note: no migration, no behaviour change for existing languages.
 
 ### UI design wave 1a-2: @UiDsl builder (ADR-0019)
@@ -39,13 +39,32 @@ All notable changes to this project are documented here. Format follows
 - Not done: printer, renderer, validator, UI-ID-001, UI-ID-004, UI-A11Y-014 (1d), live regions of expansions (slots, field errors, error summary; 1b). The `liveRegion = Polite` of a loading node is a derived value; printer 1a-4 must leave it out, and must compare an explicit screen id with the derivation after collisions.
 - Upgrade note: no migration (model and JSON unchanged, only ids and accessibility get different values). `ui(...)` now returns final ids instead of `~<kind>-<n>`; handle ids are build keys.
 
+### UI design wave 1d-2: pipeline integration (ADR-0019)
+
+- Added: `ExtractedDiagram.Ui(model)`. A script that ends in `ui("...", lang = "...") { screen(...) { ... } }`, or binds a `UiModel` to a `val`, is extracted like every other language (UML, C4, SysML 2, BPMN, Blueprint and ERM win when a script has several). A `UiModel` has no diagram list, so the variant carries only the model and counts as one renderable diagram. `kuml-core-script` now depends on `kuml-metamodel-ui`; the script default imports gain `dev.kuml.ui.*` and `dev.kuml.ui.dsl.*`.
+- Added: the IPC codec of the script sandbox carries a UI model through `UiJson` (strict: `@type`, `schemaVersion` check). A corrupt or hostile child envelope (unknown `@type`, `schemaVersion` 99, truncated payload) throws and becomes an evaluation failure, never a diagram. The sandbox allowlist and the curated classpath needed no change; a test proves a `ui(...)` script compiles and runs in the child process and still cannot read files.
+- Added: `kuml validate` on UI models. It runs `UiRenderValidator.validateAll` (the model rules of `UiValidator` plus the layout and theme rules, default layout, wireframe theme) and prints a `UI validation:` section, in the report shape of the other languages (`structural` JSON section, category `ui`):
+
+  ```
+  UI validation:
+    ERROR [UI-VOC-001] screens[tickets]/elements[tickets.tickets]: Collection "tickets.tickets" has no columns.
+    WARN  [UI-VOC-011] screens[sign-in]/elements[sign-in.welcome-back.email]: Field "..." is not inside a form.
+  ```
+
+  Exit code 5 (`VALIDATION_VIOLATIONS`) for at least one error, 0 for warnings and hints only, 3 for a script error (also a builder error such as `UI-ID-005`). New flag `--verbose`: also show hints (`HINT  [UI-...]`); hints never change the exit code and are not counted. `kuml.validate` of the MCP server does the same (errors make the result invalid; warnings are reported with `constraintName` `ui-warning`). If the validation itself cannot complete (for example a hostile, extremely deep model), the result is one error `UI-INTERNAL`, never a crash and never "valid".
+- Security: every text of a UI finding (rule id, message, path) is sanitized at the output boundary: line breaks become spaces, control and bidirectional control characters are removed, length is cut to 500 characters. Applies to text and JSON output and to the quoted text of a UI builder error.
+- Changed: `kuml render`, `dump-json`, `export`, `generate`, `simulate`, `transform`, `trace replay`, `sandbox validate`, the web renderer, the desktop preview, the Gradle pipeline and the `[kuml]` AsciiDoc macro refuse a UI model with one clear message ("UI wireframe models (`ui(...) { }`) are not yet supported by ... Use `kuml validate`") instead of a stack trace or a blank result. The Gradle tasks `kumlValidate` and `kumlGenerate` skip a UI script with a warning. A UI model has no LaTeX export, no OKF facts and no OKF type.
+- Not done: rendering (`kuml render`, web, desktop, `[kuml]` macro) and reference examples, wave 1d-3. `kuml validate` shows the layout and theme findings of the default layout and the wireframe theme only.
+- Interpretations: the ADR names exit code 1 for errors; the CLI uses 5 for every language (1 is `ONLINE_ERROR`), so UI errors exit with 5. `--verbose` is new on `validate`. `UI-INTERNAL` is a pseudo rule of the CLI, not an ADR rule. The MCP mapper duplicates the small CLI mapper because `kuml-mcp` does not depend on `kuml-cli`.
+- Upgrade note: no migration (no database; the IPC envelope only gains the variant `UI`, and parent and child processes are always the same build).
+
 ### UI design wave 1d-1: validator part 2 (ADR-0019)
 
 - Added: 19 `UI-A11Y` rules and `UI-VOC-007`, so `UiRules.all` lists 67 rules. On the model (`kuml-metamodel-ui`, `UiValidator`): `UI-A11Y-001/004/005/008/009/010/012/013/014/015/017/018/019/020/021`. Layout and theme (`kuml-io-svg`, new package `dev.kuml.io.svg.ui.validate`, `UiRenderValidator.validate/validateAll`): `UI-A11Y-016` (region order), `UI-A11Y-022` (target size, WCAG 2.5.8), `UI-A11Y-011` (error by color only), `UI-A11Y-023` (contrast of the theme) and `UI-VOC-007` (token scales). `UiRule.source` (`UiRuleSource { Model, Builder, Layout, Theme }`) says who checks a rule; `UiRules.diagnostic(...)`, `UiDiagnosticOrder.comparator` and `UiDiagnosticText` are public so that `kuml-io-svg` builds findings with the same levels, order and quoting.
 - Added: `WcagContrast` (relative luminance, ratio not rounded, `null` for a malformed color), `UiThemeValidator`, `UiStatusMarker` and `UiTheme.statusMarker` (default `TextAndIcon`; the renderer ignores it), three more contrast pairs in `UiTheme.contrastPairs()`.
 - ARIA 1.2: `UiAriaConformanceTest` checks the roles and states of all fixture renders. Fixed: `aria-expanded="false"` on a combobox. Known deviation (allow-listed with reason): a `cell` inside a `listitem` in list and card presentations.
 - Interpretations: see the READMEs of `kuml-metamodel-ui` and `kuml-io-svg`.
-- Not done: `ExtractedDiagram.Ui`, codec and `kuml validate` integration (1d-2, 1d-3).
+- Not done: `ExtractedDiagram.Ui`, codec and `kuml validate` integration (done in wave 1d-2, see above), rendering (1d-3).
 - Upgrade note: no migration. `UiTheme` has a new last constructor parameter with a default; the combobox gets one more attribute.
 
 ### UI design wave 1d-0b: validator part 1b (ADR-0019)

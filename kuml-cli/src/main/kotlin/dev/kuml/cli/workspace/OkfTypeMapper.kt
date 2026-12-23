@@ -93,6 +93,8 @@ internal object OkfTypeMapper {
                 }
             is ExtractedDiagram.Blueprint -> OkfType.SERVICE_BLUEPRINT.id
             is ExtractedDiagram.Erm -> OkfType.ERM_DIAGRAM.id
+            // No standard OKF type for UI wireframe models; the caller derives a custom type (ADR-0019 1d-2).
+            is ExtractedDiagram.Ui -> null
         }
 
     /**
@@ -110,6 +112,7 @@ internal object OkfTypeMapper {
         when (extracted) {
             is ExtractedDiagram.Uml -> "Uml${extracted.diagram.type.toPascalCase()}Diagram"
             is ExtractedDiagram.C4 -> "C4${extracted.diagram::class.simpleName}"
+            is ExtractedDiagram.Ui -> "UiWireframeModel"
             else -> extracted::class.simpleName ?: "CustomDiagram"
         }
 
@@ -130,6 +133,7 @@ internal object OkfTypeMapper {
                 is ExtractedDiagram.Bpmn -> extracted.diagram.name
                 is ExtractedDiagram.Blueprint -> extracted.diagram.name
                 is ExtractedDiagram.Erm -> extracted.diagram.name
+                is ExtractedDiagram.Ui -> extracted.model.name
             }
         return name.ifBlank { fallback }
     }

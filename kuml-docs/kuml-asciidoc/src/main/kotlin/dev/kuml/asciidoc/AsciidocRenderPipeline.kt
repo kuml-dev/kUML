@@ -135,6 +135,9 @@ internal object AsciidocRenderPipeline {
             is ExtractedDiagram.Sysml2 -> renderSysml2Svg(extracted = extracted, theme = theme)
             is ExtractedDiagram.Bpmn -> renderBpmnSvg(extracted = extracted, theme = theme)
             is ExtractedDiagram.Erm -> renderErmSvg(extracted = extracted, theme = theme)
+            is ExtractedDiagram.Ui -> throw ScriptEvaluationException(
+                message = ExtractedDiagram.Ui.notSupportedMessage("the [kuml] AsciiDoc macro"),
+            )
         }
 
     internal fun renderPng(
@@ -185,6 +188,9 @@ internal object AsciidocRenderPipeline {
                 val svg = renderErmSvg(extracted = extracted, theme = theme)
                 KumlPngRenderer.toPng(svg = svg, options = PngRenderOptions(widthPx = widthPx))
             }
+            is ExtractedDiagram.Ui -> throw ScriptEvaluationException(
+                message = ExtractedDiagram.Ui.notSupportedMessage("the [kuml] AsciiDoc macro"),
+            )
         }
 
     /** Display name used for `image::…[alt]` alt text and similar. */
@@ -196,6 +202,7 @@ internal object AsciidocRenderPipeline {
             is ExtractedDiagram.Sysml2 -> extracted.diagram.name
             is ExtractedDiagram.Bpmn -> extracted.diagram.name
             is ExtractedDiagram.Erm -> extracted.diagram.name
+            is ExtractedDiagram.Ui -> extracted.model.name
         }
 
     /**

@@ -81,7 +81,7 @@ editor, MCP server and the AI assistant sit on top.
 | User journey maps and service blueprints.
 
 | `kuml-metamodel-ui`
-| UI design model (screens, regions, dialogs, states) and its `@UiDsl` builder with resolver (`ui(...)`) and `UiDslPrinter` (model to script text), screen variants with patches and `applyVariant` (wave 1c); a validator on the resolved model (`UiModel.validate()`, waves 1d-0a and 1d-0b: UI-STR, UI-ID, UI-DLG, UI-VOC (not 007) and UI-STA rules); no renderer in the module (layout in `kuml-ui-layout`, SVG in `kuml-io-svg`).
+| UI design model (screens, regions, dialogs, states) and its `@UiDsl` builder with resolver (`ui(...)`) and `UiDslPrinter` (model to script text), screen variants with patches and `applyVariant` (wave 1c); a validator on the resolved model (`UiModel.validate()`, waves 1d-0a and 1d-0b: UI-STR, UI-ID, UI-DLG, UI-VOC (not 007) and UI-STA rules); scripts ending in `ui(...)` are extracted as `ExtractedDiagram.Ui` and checked by `kuml validate` (errors, warnings, hints with `--verbose`; `kuml render` and the other pipelines answer "not yet supported" until wave 1d-3); no renderer in the module (layout in `kuml-ui-layout`, SVG in `kuml-io-svg`).
 |===
 
 == Layout and rendering

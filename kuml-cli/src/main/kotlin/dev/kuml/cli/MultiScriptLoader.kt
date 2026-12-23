@@ -71,6 +71,7 @@ internal object MultiScriptLoader {
                 val kind =
                     when (extracted) {
                         is ExtractedDiagram.Uml -> "UML ${extracted.diagram.type} diagram"
+                        is ExtractedDiagram.Ui -> "UI wireframe model"
                         else -> extracted::class.simpleName.orEmpty() + " model"
                     }
                 echoErr("'${file.path}' is a $kind; multi-script mode merges UML class diagrams only")

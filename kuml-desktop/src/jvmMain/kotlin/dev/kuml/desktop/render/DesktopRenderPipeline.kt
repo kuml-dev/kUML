@@ -290,6 +290,9 @@ internal object DesktopRenderPipeline {
             is ExtractedDiagram.Blueprint ->
                 KumlSvgRenderer.toSvg(model = extracted.model, diagram = extracted.diagram, theme = env.theme)
             is ExtractedDiagram.Erm -> renderErm(extracted = extracted, env = env)
+            // ADR-0019 1d-2: no rendering of UI wireframe models yet (wave 1d-3); a clear error, no blank preview.
+            is ExtractedDiagram.Ui ->
+                throw ScriptEvaluationException(message = ExtractedDiagram.Ui.notSupportedMessage("the desktop preview"))
         }
 
     /** The desktop ELK engine, unless the diagram metadata names another one. */

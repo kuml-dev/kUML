@@ -30,6 +30,8 @@ public object DiagramFactsExtractor {
             is ExtractedDiagram.Bpmn -> bpmn(extracted)
             is ExtractedDiagram.Erm -> erm(extracted)
             is ExtractedDiagram.Blueprint -> null
+            // UI wireframe models have no OKF facts (ADR-0019 1d-2: no new OKF type).
+            is ExtractedDiagram.Ui -> null
         }
 
     private fun kindOf(e: Any): String =

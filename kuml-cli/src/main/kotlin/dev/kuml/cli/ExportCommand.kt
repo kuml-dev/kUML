@@ -195,6 +195,10 @@ internal class ExportCommand : CliktCommand(name = "export") {
                     )
                     throw ProgramResult(ExitCodes.SCRIPT_ERROR)
                 }
+                is ExtractedDiagram.Ui -> {
+                    System.err.println(ExtractedDiagram.Ui.notSupportedMessage("kuml export"))
+                    throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+                }
             }
 
         writeOutput(outputFile = outputFile, content = text)
@@ -252,6 +256,10 @@ internal class ExportCommand : CliktCommand(name = "export") {
                         "the script '${scriptFile.name}' produces an ERM model. " +
                         "Use `kuml validate` for ERM scripts (rendering/export land in kUML V3.4.2+).",
                 )
+                throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+            }
+            is ExtractedDiagram.Ui -> {
+                System.err.println(ExtractedDiagram.Ui.notSupportedMessage("kuml export"))
                 throw ProgramResult(ExitCodes.SCRIPT_ERROR)
             }
         }
@@ -420,6 +428,10 @@ internal class ExportCommand : CliktCommand(name = "export") {
                             "the script '${scriptFile.name}' produces an ERM model. " +
                             "Use `kuml validate` for ERM scripts (rendering/export land in kUML V3.4.2+).",
                     )
+                    throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+                }
+                is ExtractedDiagram.Ui -> {
+                    System.err.println(ExtractedDiagram.Ui.notSupportedMessage("kuml export"))
                     throw ProgramResult(ExitCodes.SCRIPT_ERROR)
                 }
             }

@@ -124,6 +124,9 @@ public object ValidationService {
 
     /** Findings of an already extracted diagram: notes first, then the layout block. */
     public fun findingsOf(extracted: ExtractedDiagram): List<Finding> {
+        // A UI wireframe model has no notes, no LayoutSpec and no layout graph; its checks are the
+        // UI rules, reported by `kuml validate` (UiValidation), not by this service (ADR-0019 1d-2).
+        if (extracted is ExtractedDiagram.Ui) return emptyList()
         val diagramId = diagramNameOf(extracted)
         val notes =
             NoteChecks.of(extracted = extracted).map { f ->
@@ -301,6 +304,7 @@ public object ValidationService {
             is ExtractedDiagram.Erm -> e.diagram.name
             is ExtractedDiagram.Blueprint -> e.diagram.name
             is ExtractedDiagram.Bpmn -> null
+            is ExtractedDiagram.Ui -> e.model.name
         }
 
     private fun layoutOf(e: ExtractedDiagram): Pair<SpecDiagramKind, LayoutSpec?> =
@@ -313,6 +317,8 @@ public object ValidationService {
                 (if (e.diagram is dev.kuml.blueprint.model.JourneyDiagram) SpecDiagramKind.JOURNEY else SpecDiagramKind.BLUEPRINT) to
                     e.diagram.layout
             is ExtractedDiagram.Bpmn -> SpecDiagramKind.BPMN_PROCESS to null
+            // Unreachable: findingsOf returns early for UI models, which carry no LayoutSpec.
+            is ExtractedDiagram.Ui -> error("UI models carry no layout spec")
         }
 
     /** Ids the layout of [e] will know; the same graph the render builds, but without running an engine. */
@@ -354,6 +360,7 @@ public object ValidationService {
                         is dev.kuml.sysml2.ParDiagram -> Sysml2LayoutBridge.toLayoutGraph(model = e.model, diagram = d)
                         is dev.kuml.sysml2.Sysml2PackageDiagram -> Sysml2LayoutBridge.toLayoutGraph(model = e.model, diagram = d)
                     }
+                // Bpmn, Blueprint and Ui have no layout graph here (a UI model has no layout anchors).
                 else -> null
             }
         }.getOrNull()
@@ -400,6 +407,7 @@ public object ValidationService {
                 e.model.entities
                     .firstOrNull { it.id == id }
                     ?.name
+            // Bpmn, Sysml2 and Ui: no named anchors (a UI model has no layout anchors or notes).
             else -> null
         }
 }

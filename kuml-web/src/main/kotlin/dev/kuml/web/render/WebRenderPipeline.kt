@@ -213,6 +213,8 @@ internal object WebRenderPipeline {
                             watermark = watermark,
                             standaloneTex = standaloneTex,
                         )
+                    is ExtractedDiagram.Ui ->
+                        WebRenderResult.Error(ExtractedDiagram.Ui.notSupportedMessage("the web renderer"))
                 }
             if (result is WebRenderResult.Svg) {
                 val reason = latexUnsupportedReason(extracted = extracted, notationOverride = notation)
@@ -246,7 +248,8 @@ internal object WebRenderPipeline {
                 )
             is ExtractedDiagram.Sysml2 -> LatexExportSupport.sysml2Reason(extracted.diagram)
             is ExtractedDiagram.Bpmn -> LatexExportSupport.bpmnReason(extracted.diagram)
-            is ExtractedDiagram.Uml, is ExtractedDiagram.C4, is ExtractedDiagram.Blueprint -> null
+            // A UI model never reaches a successful Svg result (it is rejected above); no LaTeX path either way.
+            is ExtractedDiagram.Uml, is ExtractedDiagram.C4, is ExtractedDiagram.Blueprint, is ExtractedDiagram.Ui -> null
         }
 
     private fun renderUml(

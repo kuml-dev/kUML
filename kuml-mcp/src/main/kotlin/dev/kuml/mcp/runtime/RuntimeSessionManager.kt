@@ -367,6 +367,7 @@ internal class RuntimeSessionManager(
                 is ExtractedDiagram.Bpmn -> error("BPMN diagrams cannot be simulated as STM")
                 is ExtractedDiagram.Blueprint -> error("Blueprint/Journey-Map diagrams cannot be simulated as STM")
                 is ExtractedDiagram.Erm -> error("ERM diagrams cannot be simulated as STM")
+                is ExtractedDiagram.Ui -> error("UI models cannot be simulated")
             }
 
         // ADR-0015 / security fix B2 (STM counterpart): MCP STM sessions are

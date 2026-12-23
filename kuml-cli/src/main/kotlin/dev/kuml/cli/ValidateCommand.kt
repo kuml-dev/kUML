@@ -11,6 +11,7 @@ import com.github.ajalt.clikt.parameters.types.choice
 import com.github.ajalt.clikt.parameters.types.file
 import dev.kuml.cli.validate.StructuralValidator
 import dev.kuml.cli.validate.StructuralViolation
+import dev.kuml.cli.validate.UiValidation
 import dev.kuml.core.ocl.KumlValidationResult
 import dev.kuml.core.ocl.KumlViolation
 import dev.kuml.core.ocl.OclValidator
@@ -38,6 +39,7 @@ import dev.kuml.sysml2.constraint.StmSeverity
 import dev.kuml.sysml2.constraint.Sysml2ConstraintChecker
 import dev.kuml.sysml2.constraint.Sysml2ReqUcChecker
 import dev.kuml.sysml2.constraint.Sysml2StmChecker
+import dev.kuml.ui.validate.DiagnosticLevel
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -58,6 +60,10 @@ private val kumlPrettyJson = Json { prettyPrint = true }
 // (e.g. a JVM-level scheduling pathology), not the normal timeout path,
 // which NamedArgumentStyleCheck already handles by returning Unavailable.
 private const val STYLE_CHECK_JOIN_TIMEOUT_SECONDS = 20L
+
+// Marks a script error raised by the UI builder (ADR-0019 wave 1d-2); see the script-error path of ValidateCommand.
+private const val UI_BUILD_EXCEPTION = "UiBuildException"
+private const val UI_SCRIPT_ERROR_MAX = 1000
 
 /**
  * The `validate` subcommand.
@@ -104,7 +110,14 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
                 "value parameter must use named arguments). Default: style checks are ON.",
     ).flag(default = false)
 
-    override fun help(context: Context): String = "Validate OCL constraints in a kUML script."
+    private val verbose by option(
+        "--verbose",
+        help = "Also show hints (UI models). Hints never change the exit code.",
+    ).flag(default = false)
+
+    override fun help(context: Context): String =
+        "Validate a kUML script: OCL constraints and structure of UML/SysML 2/BPMN/ERM models; " +
+            "the UI rules (errors, warnings, and with --verbose hints) of UI wireframe models."
 
     override fun run() {
         // 0. Kick off the source-style check (RequireNamedArguments, ported to run
@@ -150,8 +163,13 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
                 ValidationService
                     .validateEvaluated(result = evalResult, source = input.readText(), fileName = input.name)
                     .filter { it.severity == Severity.ERROR }
+            // A UI builder error (UiBuildException) quotes the user's own text (an explicit id); that text is
+            // cleaned like every other UI finding: no line break, no control or bidi character, bounded length.
             val lines =
-                scriptFindings.map { it.format() }.ifEmpty { errors.map { it.message } }
+                scriptFindings
+                    .map { it.format() }
+                    .ifEmpty { errors.map { it.message } }
+                    .map { if (UI_BUILD_EXCEPTION in it) UiValidation.sanitize(text = it, max = UI_SCRIPT_ERROR_MAX) else it }
             echo("Script error: ${lines.joinToString("\n")}", err = true)
             throw ProgramResult(ExitCodes.SCRIPT_ERROR)
         }
@@ -290,6 +308,26 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
             for (ev in ermWarnings) {
                 echo("  WARN  [${ev.id}] ${ev.message}")
             }
+        }
+
+        // 7b-ui. UI wireframe validation (ADR-0019 wave 1d-2) — UiRenderValidator.validateAll: the model rules of
+        //     UiValidator plus layout and theme rules. Errors fail the run (exit 5), warnings and hints never do;
+        //     hints appear only with --verbose. Same StructuralViolation shape (category "ui"), all text sanitized.
+        val uiAllViolations: List<StructuralViolation> =
+            (extracted as? ExtractedDiagram.Ui)
+                ?.let { ui -> UiValidation.check(ui.model) }
+                .orEmpty()
+                .filter { verbose || it.level != DiagnosticLevel.Hint }
+                .map { UiValidation.toViolation(it) }
+        val uiErrors = uiAllViolations.filter { it.severity == "error" }
+        val uiWarnings = uiAllViolations.filter { it.severity == "warning" }
+        val uiHints = uiAllViolations.filter { it.severity == "hint" }
+        // Text mode only: in JSON mode the findings are part of the JSON document and stdout must stay parseable.
+        if (uiAllViolations.isNotEmpty() && outputFormat == "text") {
+            echo("\nUI validation:")
+            for (uv in uiErrors) echo("  ERROR [${uv.id}] ${uv.location}: ${uv.message}")
+            for (uv in uiWarnings) echo("  WARN  [${uv.id}] ${uv.location}: ${uv.message}")
+            for (uv in uiHints) echo("  HINT  [${uv.id}] ${uv.location}: ${uv.message}")
         }
 
         // 7b'. Note validation — structural note findings plus NOTE_TRUNCATED display-limit warnings
@@ -505,6 +543,7 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
                 layoutHintViolations +
                 parViolations +
                 ibdViolations +
+                uiAllViolations +
                 styleViolations
         val combined =
             KumlValidationResult(
@@ -515,6 +554,7 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
                         noteErrors.isEmpty() &&
                         stmErrors.isEmpty() &&
                         reqUcErrors.isEmpty() &&
+                        uiErrors.isEmpty() &&
                         styleErrors.isEmpty(),
                 violations = allViolations,
             )
@@ -556,7 +596,8 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
                     combined = combined,
                     modelViolations = modelResult.violations,
                     stereotypeViolations = stereotypeResult?.violations,
-                    structuralViolations = allStructuralLikeViolations,
+                    // Hints are shown above (with --verbose) but are no violations: they must not count in the total.
+                    structuralViolations = allStructuralLikeViolations.filter { it.severity != "hint" },
                 )
         }
 

@@ -175,6 +175,14 @@ internal class SandboxValidateCommand : CliktCommand(name = "validate") {
                 )
                 throw ProgramResult(ExitCodes.SCRIPT_ERROR)
             }
+            is ExtractedDiagram.Ui -> {
+                echo(
+                    "UI wireframe models have no state-machine guards and cannot be sandbox-validated. " +
+                        "Use `kuml validate` for UI models.",
+                    err = true,
+                )
+                throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+            }
         }
     }
 }

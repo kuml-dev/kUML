@@ -6,6 +6,7 @@ import dev.kuml.c4.model.C4Model
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.erm.model.ErmModel
 import dev.kuml.sysml2.Sysml2Model
+import dev.kuml.ui.UiJson
 import dev.kuml.uml.UmlSerializersModule
 import kotlinx.serialization.json.Json
 
@@ -16,8 +17,8 @@ import kotlinx.serialization.json.Json
  * ## Why a hand-written codec instead of `@Serializable ExtractedDiagram`
  *
  * [ExtractedDiagram] is a sealed class defined in `kuml-core-script`, but its
- * payload types live in six independent metamodel modules
- * ([KumlDiagram], [C4Model], [Sysml2Model], [BpmnModel], [BlueprintModel], [ErmModel]).
+ * payload types live in seven independent metamodel modules
+ * ([KumlDiagram], [C4Model], [Sysml2Model], [BpmnModel], [BlueprintModel], [ErmModel], UiModel).
  * Two of these serialization worlds are incompatible in one `Json` instance:
  *
  *  - **UML** ([KumlDiagram]) needs [UmlSerializersModule] because its
@@ -26,6 +27,10 @@ import kotlinx.serialization.json.Json
  *  - **C4 / SysML 2 / BPMN / Blueprint / ERM** models are *sealed*
  *    `@Serializable` hierarchies that need **no** module — and registering
  *    the UML module for them is harmless but unnecessary.
+ *
+ * The UI variant (ADR-0019 1d-2) uses `UiJson` (strict: `@type` discriminator, `encodeDefaults`,
+ * `explicitNulls`, and a `schemaVersion` check on decode), never [modelJson]: a hostile or corrupt child
+ * envelope therefore throws and becomes an evaluation failure, never a valid diagram.
  *
  * Both worlds also require `classDiscriminator = "@type"` because the default
  * `"type"` key collides with `KumlDiagram.type`.
@@ -59,7 +64,7 @@ internal object ExtractedDiagramCodec {
         }
 
     /** Which metamodel the payload belongs to. */
-    internal enum class Variant { UML, C4, SYSML2, BPMN, BLUEPRINT, ERM }
+    internal enum class Variant { UML, C4, SYSML2, BPMN, BLUEPRINT, ERM, UI }
 
     /** Serializable envelope carrying one [ExtractedDiagram] across the IPC boundary. */
     @kotlinx.serialization.Serializable
@@ -116,6 +121,12 @@ internal object ExtractedDiagramCodec {
                         diagramIndex = extracted.model.diagrams.indexOf(extracted.diagram),
                         payload = modelJson.encodeToString(ErmModel.serializer(), extracted.model),
                     )
+                is ExtractedDiagram.Ui ->
+                    Envelope(
+                        variant = Variant.UI,
+                        diagramIndex = -1,
+                        payload = UiJson.encode(extracted.model),
+                    )
             }
         return envelopeJson.encodeToString(Envelope.serializer(), envelope)
     }
@@ -154,6 +165,7 @@ internal object ExtractedDiagramCodec {
                 val model = modelJson.decodeFromString(ErmModel.serializer(), envelope.payload)
                 ExtractedDiagram.Erm(model = model, diagram = model.diagrams.selected(envelope.diagramIndex))
             }
+            Variant.UI -> ExtractedDiagram.Ui(model = UiJson.decode(envelope.payload))
         }
     }
 

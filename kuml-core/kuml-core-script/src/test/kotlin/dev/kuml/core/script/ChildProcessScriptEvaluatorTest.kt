@@ -93,4 +93,42 @@ class ChildProcessScriptEvaluatorTest :
             val failure = result.shouldBeInstanceOf<EvaluatedScript.Failure>()
             failure.kind shouldBe FailureKind.GUARD
         }
+
+        // ADR-0019 wave 1d-2: kuml-metamodel-ui-jvm is part of the curated sandbox classpath and the UI
+        // packages pass the allowlist, so a ui(...) script really compiles and runs in the child process.
+        test("a ui script runs in the child process and returns ExtractedDiagram.Ui") {
+            val result =
+                ChildProcessScriptEvaluator(timeoutSeconds = 120)
+                    .evaluate(
+                        source =
+                            """
+                            ui(name = "Sandboxed", lang = "en") {
+                                screen(title = "Home") {
+                                    region(kind = RegionKind.Content) {
+                                        action(label = "Go", intent = ActionIntent.Primary)
+                                    }
+                                }
+                            }
+                            """.trimIndent(),
+                    )
+            val success = result.shouldBeInstanceOf<EvaluatedScript.Success>()
+            val ui = success.diagram.shouldBeInstanceOf<ExtractedDiagram.Ui>()
+            ui.model.name shouldBe "Sandboxed"
+            ui.model.screens
+                .single()
+                .title shouldBe "Home"
+        }
+
+        test("a ui script cannot reach the file system in the child process") {
+            val result =
+                ChildProcessScriptEvaluator(timeoutSeconds = 120)
+                    .evaluate(
+                        source =
+                            """
+                            val leaked = java.io.File("/etc/hosts").readText()
+                            ui(name = leaked, lang = "en") { screen(title = "Home") { region(kind = RegionKind.Content) { text(content = "x") } } }
+                            """.trimIndent(),
+                    )
+            result.shouldBeInstanceOf<EvaluatedScript.Failure>()
+        }
     })

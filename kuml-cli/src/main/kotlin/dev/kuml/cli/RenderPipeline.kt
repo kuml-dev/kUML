@@ -441,6 +441,8 @@ internal object RenderPipeline {
                         watermark = watermark,
                         latex = latex,
                     )
+                is ExtractedDiagram.Ui ->
+                    throw ScriptEvaluationException(message = ExtractedDiagram.Ui.notSupportedMessage("kuml render"))
             }
         }
     }

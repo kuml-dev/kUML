@@ -806,6 +806,10 @@ internal class SimulateCommand : CliktCommand(name = "simulate") {
                 )
                 throw ProgramResult(ExitCodes.SCRIPT_ERROR)
             }
+            is ExtractedDiagram.Ui -> {
+                System.err.println("UI wireframe models have no executable behaviour and cannot be simulated.")
+                throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+            }
         }
 
     private fun runInteractive(

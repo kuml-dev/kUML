@@ -65,4 +65,10 @@ class DiagramExtractorCountTest :
                 """.trimIndent(),
             ) shouldBe 1
         }
+
+        test("a ui model counts 1, also when returned and bound to a val") {
+            val ui = """ui(name = "U", lang = "en") { screen(title = "A") { region(kind = RegionKind.Content) { text(content = "x") } } }"""
+            count(ui) shouldBe 1
+            count("val m = $ui\nm") shouldBe 1
+        }
     })

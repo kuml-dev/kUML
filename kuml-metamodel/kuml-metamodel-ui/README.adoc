@@ -4,7 +4,7 @@
 Pure-Kotlin Multiplatform (JVM, JS, Wasm) metamodel for UI design: screens, regions, dialogs,
 content nodes and states. This module holds the model, its JSON form, the defaults data, the
 state matrix data and the `@UiDsl` builder with its resolver (package `dev.kuml.ui.dsl`, waves 1a-2
-and 1a-3) and the printer `UiDslPrinter` (wave 1a-4). Layout lives in `kuml-ui-layout` (wave 1b-1), the SVG renderer in `kuml-io-svg` (wave 1b-2); variants, patches and `applyVariant` are wave 1c; the validator (package `dev.kuml.ui.validate`) is built in waves 1d-0a, 1d-0b and 1d-1; the layout and theme rules live in `kuml-io-svg` (`UiRenderValidator`); the CLI follows in wave 1d-2.
+and 1a-3) and the printer `UiDslPrinter` (wave 1a-4). Layout lives in `kuml-ui-layout` (wave 1b-1), the SVG renderer in `kuml-io-svg` (wave 1b-2); variants, patches and `applyVariant` are wave 1c; the validator (package `dev.kuml.ui.validate`) is built in waves 1d-0a, 1d-0b and 1d-1; the layout and theme rules live in `kuml-io-svg` (`UiRenderValidator`); scripts that end in `ui(...)` are extracted as `ExtractedDiagram.Ui` and checked by `kuml validate` since wave 1d-2 (`kuml-core-script`, `kuml-cli`, `kuml-mcp`); rendering from the CLI follows in wave 1d-3.
 
 == Types
 

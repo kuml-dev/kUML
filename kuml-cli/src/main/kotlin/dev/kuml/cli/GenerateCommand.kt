@@ -218,6 +218,10 @@ internal class GenerateCommand : CliktCommand(name = "generate") {
                         }
                 generator.generate(model = extracted.model, outputDir = outputDir, options = options)
             }
+            is ExtractedDiagram.Ui -> {
+                echo(ExtractedDiagram.Ui.notSupportedMessage("kuml generate"), err = true)
+                throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+            }
             else -> {
                 echo(
                     "kuml generate currently supports UML class diagrams (`classDiagram { … }`) or " +

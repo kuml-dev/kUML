@@ -79,6 +79,16 @@ public abstract class KumlValidateTask
                     logger.lifecycle("kumlValidate: skipping SysML 2 script '${script.name}'")
                     continue
                 }
+                if (extracted is ExtractedDiagram.Ui) {
+                    // ADR-0019 1d-2: UI wireframe models are not handled by this task; say so instead of
+                    // failing on the cast below or skipping unnoticed.
+                    logger.warn(
+                        "kumlValidate: skipping UI wireframe script '${script.name}' — ${ExtractedDiagram.Ui.notSupportedMessage(
+                            "kumlValidate",
+                        )}",
+                    )
+                    continue
+                }
                 val diagram = (extracted as ExtractedDiagram.Uml).diagram
                 val result: KumlValidationResult = OclValidator.validate(diagram)
                 totalChecked++

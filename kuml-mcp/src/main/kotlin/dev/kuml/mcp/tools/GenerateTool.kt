@@ -112,6 +112,8 @@ public object GenerateTool : McpTool {
                         )
                 generator.generate(model = extracted.model, outputDir = outputDir, options = options)
             }
+            is ExtractedDiagram.Ui ->
+                throw ScriptEvaluationException(message = ExtractedDiagram.Ui.notSupportedMessage("kuml.generate"))
             else ->
                 throw ScriptEvaluationException(
                     message =

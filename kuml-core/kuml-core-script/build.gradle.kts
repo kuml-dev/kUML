@@ -23,6 +23,7 @@ dependencies {
     api(project(":kuml-metamodel:kuml-metamodel-bpmn")) // V3.1.6 — BPMN CLI-Integration
     api(project(":kuml-metamodel:kuml-metamodel-blueprint")) // V3.1.24 — Blueprint/Journey-Map-Extraktion
     api(project(":kuml-metamodel:kuml-metamodel-erm")) // V3.4.1 — ERM-Extraktion
+    api(project(":kuml-metamodel:kuml-metamodel-ui")) // ADR-0019 1d-2 — UiModel-Extraktion
 
     // V0.23.3 — JSON (de)serialization for the child-process IPC protocol.
     implementation(libs.kotlinx.serialization.json)

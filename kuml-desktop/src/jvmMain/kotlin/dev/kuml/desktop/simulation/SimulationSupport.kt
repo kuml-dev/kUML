@@ -20,6 +20,7 @@ internal fun isSimulatable(extracted: ExtractedDiagram): Boolean =
     when (extracted) {
         is ExtractedDiagram.Uml -> extracted.diagram.type == DiagramType.STATE
         is ExtractedDiagram.Sysml2 -> extracted.diagram is StmDiagram
+        // C4, Bpmn, Blueprint, Erm and Ui (a UI wireframe model has no behaviour) cannot be simulated.
         else -> false
     }
 

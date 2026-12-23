@@ -135,6 +135,7 @@ Options:
   OCL constraints from profiles); off by default
 * `--no-check-structure` — skip structural checks (duplicate IDs, circular inheritance, dangling references)
 * `--no-check-style` — skip the named-argument source-style check
+* `--verbose` — UI wireframe models: also show hints (never change the exit code)
 
 Output is structured: every violation prints constraint name, host classifier, OCL body,
 and a short failure message. Exit code 5 on violations, 0 on clean. Suitable as a CI step.

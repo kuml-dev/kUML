@@ -141,6 +141,16 @@ public abstract class KumlGenerateTask
                     logger.lifecycle("kumlGenerate: skipping SysML 2 script '${script.name}'")
                     continue
                 }
+                if (extracted is ExtractedDiagram.Ui) {
+                    // ADR-0019 1d-2: UI wireframe models are not handled by this task; say so instead of
+                    // failing on the cast below or skipping unnoticed.
+                    logger.warn(
+                        "kumlGenerate: skipping UI wireframe script '${script.name}' — ${ExtractedDiagram.Ui.notSupportedMessage(
+                            "kumlGenerate",
+                        )}",
+                    )
+                    continue
+                }
                 val diagram = (extracted as ExtractedDiagram.Uml).diagram
                 val written = gen.generate(diagram = diagram, outputDir = out, options = opts)
                 totalFiles += written.size

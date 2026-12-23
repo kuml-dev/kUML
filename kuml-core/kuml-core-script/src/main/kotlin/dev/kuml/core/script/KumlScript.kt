@@ -78,5 +78,8 @@ object KumlScriptCompilationConfiguration : ScriptCompilationConfiguration({
         "dev.kuml.erm.dsl.*",
         // ERM metamodel types (ErmDataType, ErmNotation, Cardinality, ReferentialAction, …)
         "dev.kuml.erm.model.*",
+        // UI wireframe DSL (ui, screen, region, …) — ADR-0019 1d-2
+        "dev.kuml.ui.*",
+        "dev.kuml.ui.dsl.*",
     )
 })

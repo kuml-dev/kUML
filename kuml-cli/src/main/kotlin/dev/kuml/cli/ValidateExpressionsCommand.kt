@@ -162,6 +162,9 @@ internal class ValidateExpressionsCommand : CliktCommand(name = "validate-expres
                 // are raw SQL boolean strings, validated structurally by ErmConstraintChecker,
                 // not by this OCL-guard collector.
             }
+            is ExtractedDiagram.Ui -> {
+                // UI wireframe models have no guard or OCL expressions.
+            }
         }
         return result
     }
