@@ -6,6 +6,20 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### EMF/XMI roundtrip wave F1
+
+- **Packages** (`UmlPackage`, nested, empty ones too) are exported as UML packages that own their classes, interfaces,
+  data types, enumerations and collaborations, and imported again as `UmlPackage` with `members`. Relationships stay
+  top-level. Nesting is limited to 64 levels; deeper or cyclic packages are reported and left flat.
+- **Interface and enumeration generalizations** are imported (before, only class and data type generalizations were).
+- **Type references by id**: an imported type reference carries `referencedId`, and the export resolves a type by that
+  id first, then by qualified name (`pkg::Name`), then by simple name. Same-named classifiers in different packages
+  no longer collapse onto the first one; a simple name held by several classifiers is reported as a warning.
+- **Class subtypes** (Component, Node, StateMachine, ...) are no longer imported as phantom `UmlClass` elements; they
+  are logged as not imported. An `AssociationClass` is still read as an association.
+- Known gaps: `UmlClass` has no active/kind flag; stereotypes of packages are not exported; relationships owned by a
+  package in a foreign XMI are imported top-level; the order of members within a package follows the element kind.
+
 ### Security wave S2
 
 CI and release supply-chain hardening (no change to shipped artefacts).

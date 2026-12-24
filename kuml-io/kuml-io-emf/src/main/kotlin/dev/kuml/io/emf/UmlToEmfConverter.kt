@@ -24,6 +24,7 @@ import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlLink
 import dev.kuml.uml.UmlOperation
+import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlPart
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlSubstitution
@@ -87,6 +88,9 @@ public class UmlToEmfConverter {
     /** Exported classifiers by name (first wins): used to resolve type names, so no stub primitive type is invented. */
     private val nameIndex = LinkedHashMap<String, Classifier>()
 
+    /** Names held by more than one exported classifier (F1): a type reference by name alone is a guess for these. */
+    private val ambiguousNames = HashSet<String>()
+
     /** Exported classifiers by kUML ID (UML-0042: template parameters name their constraining classifiers by ID). */
     private var classifierById: Map<String, NamedElement> = emptyMap()
 
@@ -113,6 +117,15 @@ public class UmlToEmfConverter {
     private val exceptionTypesByName = HashMap<String, org.eclipse.uml2.uml.Class>()
     private var deferredDependencies: List<UmlDependency> = emptyList()
 
+    /** F1: the diagram's elements with the members of its packages flattened in (relationships stay top-level). */
+    private var flatElements: List<KumlElement> = emptyList()
+
+    /** F1: the kUML id of the package that owns an element (by element id); absent for top-level elements. */
+    private val ownerPackageOf = HashMap<String, String>()
+
+    /** F1: exported packages by kUML id. */
+    private val packageById = HashMap<String, org.eclipse.uml2.uml.Package>()
+
     private fun warn(message: String) {
         logger.warn { message.take(MAX_LOG_MESSAGE) }
         warningList += message
@@ -123,6 +136,10 @@ public class UmlToEmfConverter {
         exportedIds.clear()
         warningList.clear()
         nameIndex.clear()
+        ambiguousNames.clear()
+        ownerPackageOf.clear()
+        packageById.clear()
+        flatElements = emptyList()
         partProperties.clear()
         partOwners.clear()
         roleProperties.clear()
@@ -148,12 +165,16 @@ public class UmlToEmfConverter {
         val elementIndex = mutableMapOf<String, NamedElement>()
         classifierById = elementIndex
 
+        // F1: packages (nested), their members flattened into the element list; packages own their members in the XMI.
+        flatElements = flattenPackages(diagram.elements)
+        createPackages(elements = diagram.elements, emfModel = emfModel, index = elementIndex)
+
         // ── Classifier — phase 1: shells, so every type name resolves whatever the order ──
-        val classes = diagram.elements.filterIsInstance<UmlClass>()
-        val interfaces = diagram.elements.filterIsInstance<UmlInterface>()
+        val classes = flatElements.filterIsInstance<UmlClass>()
+        val interfaces = flatElements.filterIsInstance<UmlInterface>()
         val classShells =
             classes.map { cls ->
-                val emfClass = createClassShell(cls = cls, emfModel = emfModel)
+                val emfClass = createClassShell(cls = cls, emfModel = emfModel, container = containerOf(id = cls.id, emfModel = emfModel))
                 elementIndex[cls.id] = emfClass
                 exportedIds[emfClass] = cls.id
                 register(emfClass)
@@ -161,17 +182,18 @@ public class UmlToEmfConverter {
             }
         val interfaceShells =
             interfaces.map { iface ->
-                val emfInterface = createInterfaceShell(iface = iface, emfModel = emfModel)
+                val emfInterface =
+                    createInterfaceShell(iface = iface, emfModel = emfModel, container = containerOf(id = iface.id, emfModel = emfModel))
                 elementIndex[iface.id] = emfInterface
                 exportedIds[emfInterface] = iface.id
                 register(emfInterface)
                 iface to emfInterface
             }
-        val collaborations = diagram.elements.filterIsInstance<UmlCollaboration>()
+        val collaborations = flatElements.filterIsInstance<UmlCollaboration>()
         val collaborationShells =
             collaborations.map { collaboration ->
                 val emfCollaboration =
-                    emfModel.createPackagedElement(
+                    containerOf(id = collaboration.id, emfModel = emfModel).createPackagedElement(
                         collaboration.name,
                         UMLPackage.Literals.COLLABORATION,
                     ) as EmfCollaboration
@@ -182,10 +204,15 @@ public class UmlToEmfConverter {
                 register(emfCollaboration)
                 collaboration to emfCollaboration
             }
-        val dataTypes = diagram.elements.filterIsInstance<UmlDataType>()
+        val dataTypes = flatElements.filterIsInstance<UmlDataType>()
         val dataTypeShells =
             dataTypes.map { dataType ->
-                val emfDataType = createDataTypeShell(dataType = dataType, emfModel = emfModel)
+                val emfDataType =
+                    createDataTypeShell(
+                        dataType = dataType,
+                        emfModel = emfModel,
+                        container = containerOf(id = dataType.id, emfModel = emfModel),
+                    )
                 elementIndex[dataType.id] = emfDataType
                 exportedIds[emfDataType] = dataType.id
                 register(emfDataType)
@@ -203,8 +230,8 @@ public class UmlToEmfConverter {
                 }
             }
         }
-        diagram.elements.filterIsInstance<UmlEnumeration>().forEach { enum ->
-            val emfEnum = convertEnumeration(enum = enum, emfModel = emfModel)
+        flatElements.filterIsInstance<UmlEnumeration>().forEach { enum ->
+            val emfEnum = convertEnumeration(enum = enum, emfModel = emfModel, container = containerOf(id = enum.id, emfModel = emfModel))
             elementIndex[enum.id] = emfEnum
             exportedIds[emfEnum] = enum.id
             register(emfEnum)
@@ -212,7 +239,7 @@ public class UmlToEmfConverter {
 
         // Classifiers implied by the instances of an object diagram (UML-0064).
         // UML-0055: instances nested in a node instance are exported flat; their parent is kept as a comment.
-        val instances = flattenInstances(diagram.elements.filterIsInstance<UmlInstanceSpecification>())
+        val instances = flattenInstances(flatElements.filterIsInstance<UmlInstanceSpecification>())
         val instanceClassifiers = createInstanceClassifiers(instances = instances, emfModel = emfModel, index = elementIndex)
 
         // ── Classifier — phase 2: features ──────────────────────────────────────
@@ -231,42 +258,42 @@ public class UmlToEmfConverter {
 
         // ── Relationships — after all classifiers are indexed ──────────────────
         val associations = mutableMapOf<String, org.eclipse.uml2.uml.Association>()
-        diagram.elements.filterIsInstance<UmlAssociation>().forEach { assoc ->
+        flatElements.filterIsInstance<UmlAssociation>().forEach { assoc ->
             convertAssociation(assoc = assoc, emfModel = emfModel, index = elementIndex)?.let { associations[assoc.id] = it }
         }
         val generalizations = mutableMapOf<String, Generalization>()
-        diagram.elements.filterIsInstance<UmlGeneralization>().forEach { gen ->
+        flatElements.filterIsInstance<UmlGeneralization>().forEach { gen ->
             convertGeneralization(gen = gen, index = elementIndex)?.let { generalizations[gen.id] = it }
         }
-        convertExtendedSignatures(elements = diagram.elements, index = elementIndex)
+        convertExtendedSignatures(elements = flatElements, index = elementIndex)
         convertGeneralizationSets(
-            sets = GeneralizationSets.setsOf(diagram.elements),
+            sets = GeneralizationSets.setsOf(flatElements),
             emfModel = emfModel,
             generalizations = generalizations,
             index = elementIndex,
         )
-        diagram.elements.filterIsInstance<UmlInterfaceRealization>().forEach { real ->
+        flatElements.filterIsInstance<UmlInterfaceRealization>().forEach { real ->
             convertInterfaceRealization(real = real, index = elementIndex)
         }
-        diagram.elements.filterIsInstance<UmlDependency>().forEach { dep ->
+        flatElements.filterIsInstance<UmlDependency>().forEach { dep ->
             convertDependency(dep = dep, emfModel = emfModel, index = elementIndex)
         }
         deferredDependencies =
-            diagram.elements.filterIsInstance<UmlDependency>().filter { it.clientId !in elementIndex || it.supplierId !in elementIndex }
+            flatElements.filterIsInstance<UmlDependency>().filter { it.clientId !in elementIndex || it.supplierId !in elementIndex }
 
-        diagram.elements.filterIsInstance<dev.kuml.uml.UmlRealization>().forEach { real ->
+        flatElements.filterIsInstance<dev.kuml.uml.UmlRealization>().forEach { real ->
             convertRealization(real = real, emfModel = emfModel, index = elementIndex)
         }
 
-        diagram.elements.filterIsInstance<UmlSubstitution>().forEach { substitution ->
+        flatElements.filterIsInstance<UmlSubstitution>().forEach { substitution ->
             convertSubstitution(substitution = substitution, index = elementIndex)
         }
 
-        convertConnectors(connectors = diagram.elements.filterIsInstance<UmlConnector>())
+        convertConnectors(connectors = flatElements.filterIsInstance<UmlConnector>())
 
         convertInstances(
             instances = instances,
-            links = diagram.elements.filterIsInstance<UmlLink>(),
+            links = flatElements.filterIsInstance<UmlLink>(),
             instanceClassifiers = instanceClassifiers,
             emfModel = emfModel,
             associations = associations,
@@ -291,7 +318,7 @@ public class UmlToEmfConverter {
 
         // Last: the primitive types an actual may name exist only after all features are converted.
         convertTemplateBindings(
-            bindings = diagram.elements.filterIsInstance<UmlTemplateBinding>(),
+            bindings = flatElements.filterIsInstance<UmlTemplateBinding>(),
             emfModel = emfModel,
             index = elementIndex,
         )
@@ -301,19 +328,101 @@ public class UmlToEmfConverter {
         return emfModel
     }
 
+    private fun containerOf(
+        id: String,
+        emfModel: EmfModel,
+    ): org.eclipse.uml2.uml.Package = ownerPackageOf[id]?.let { packageById[it] } ?: emfModel
+
+    /**
+     * F1: the diagram's elements with the members of every [UmlPackage] added (pre-order, packages themselves left
+     * out), so the converter sees all of them. Depth and total are limited; an element id met twice is taken once.
+     */
+    private fun flattenPackages(elements: List<KumlElement>): List<KumlElement> {
+        val result = ArrayList<KumlElement>(elements.size)
+        val seen = HashSet<String>()
+        val visiting = java.util.Collections.newSetFromMap(IdentityHashMap<UmlPackage, Boolean>())
+
+        fun visit(
+            element: KumlElement,
+            owner: UmlPackage?,
+            depth: Int,
+        ) {
+            if (element is UmlPackage) {
+                if (depth > MAX_PACKAGE_DEPTH || !visiting.add(element)) {
+                    warn("Package '${element.id.take(MAX_WARN_ID)}' is nested too deeply or cyclic; its members were left out")
+                    return
+                }
+                if (!seen.add(element.id)) {
+                    warn("Package id '${element.id.take(MAX_WARN_ID)}' is used twice; the second package was left out")
+                    visiting.remove(element)
+                    return
+                }
+                element.members.forEach { visit(it as KumlElement, element, depth + 1) }
+                visiting.remove(element)
+                return
+            }
+            if (owner != null) {
+                if (!seen.add(element.id)) {
+                    warn(
+                        "Element '${element.id.take(
+                            MAX_WARN_ID,
+                        )}' of package '${owner.id.take(MAX_WARN_ID)}' repeats an id and was left out",
+                    )
+                    return
+                }
+                ownerPackageOf[element.id] = owner.id
+            }
+            result += element
+        }
+        elements.forEach { visit(it, null, 1) }
+        return result
+    }
+
+    /** F1: creates the EMF packages in tree order (a package is created in its parent) and indexes them. */
+    private fun createPackages(
+        elements: List<KumlElement>,
+        emfModel: EmfModel,
+        index: MutableMap<String, NamedElement>,
+    ) {
+        fun create(
+            pkg: UmlPackage,
+            parent: org.eclipse.uml2.uml.Package,
+            depth: Int,
+        ) {
+            if (depth > MAX_PACKAGE_DEPTH || pkg.id in packageById) return
+            val emfPackage = parent.createNestedPackage(pkg.name)
+            applyVisibility(elem = emfPackage, vis = pkg.visibility)
+            packageById[pkg.id] = emfPackage
+            index[pkg.id] = emfPackage
+            exportedIds[emfPackage] = pkg.id
+            pkg.members.filterIsInstance<UmlPackage>().forEach { create(it, emfPackage, depth + 1) }
+        }
+        elements.filterIsInstance<UmlPackage>().forEach { create(it, emfModel, 1) }
+    }
+
     private fun register(classifier: Classifier) {
-        classifier.name?.let { nameIndex.putIfAbsent(it, classifier) }
+        val name = classifier.name ?: return
+        if (nameIndex.putIfAbsent(name, classifier) != null) ambiguousNames += name
+        // Qualified name (`pkg::Name`), so a type reference may name its package.
+        var owner = classifier.namespace
+        val parts = ArrayDeque<String>()
+        while (owner is org.eclipse.uml2.uml.Package && owner !is EmfModel && parts.size < MAX_PACKAGE_DEPTH) {
+            owner.name?.let { parts.addFirst(it) }
+            owner = owner.namespace
+        }
+        if (parts.isNotEmpty()) nameIndex.putIfAbsent((parts + name).joinToString("::"), classifier)
     }
 
     /** Elements of the diagram that have no XMI counterpart are named, so an export is never silently empty. */
     private fun reportDroppedElements(diagram: KumlDiagram) {
         // UML-0079 / UML-0080: an activity and its nodes, pins and edges are exported (convertActivities), which
         // warns about every part it leaves out itself. Without an activity they have no owner and are reported here.
-        val hasActivity = diagram.elements.any { it is dev.kuml.uml.UmlActivity }
+        val hasActivity = flatElements.any { it is dev.kuml.uml.UmlActivity }
         val dropped =
-            diagram.elements
+            flatElements
                 .filterNot {
-                    it is UmlClass ||
+                    it is UmlPackage ||
+                        it is UmlClass ||
                         it is UmlCollaboration ||
                         it is UmlInterface ||
                         it is UmlDataType ||
@@ -345,7 +454,7 @@ public class UmlToEmfConverter {
         cls: UmlClass,
         emfModel: EmfModel,
     ): EmfClass {
-        val emfClass = createClassShell(cls = cls, emfModel = emfModel)
+        val emfClass = createClassShell(cls = cls, emfModel = emfModel, container = containerOf(id = cls.id, emfModel = emfModel))
         register(emfClass)
         fillClass(cls = cls, emfClass = emfClass, emfModel = emfModel)
         return emfClass
@@ -354,8 +463,9 @@ public class UmlToEmfConverter {
     private fun createClassShell(
         cls: UmlClass,
         emfModel: EmfModel,
+        container: org.eclipse.uml2.uml.Package = emfModel,
     ): EmfClass {
-        val emfClass = emfModel.createOwnedClass(cls.name, cls.isAbstract)
+        val emfClass = container.createOwnedClass(cls.name, cls.isAbstract)
         applyVisibility(elem = emfClass, vis = cls.visibility)
         applyClassifierFlags(emf = emfClass, classifier = cls)
         return emfClass
@@ -477,7 +587,7 @@ public class UmlToEmfConverter {
                 signature.ownedParameters.associateBy { (it.parameteredElement as? NamedElement)?.name }
             binding.substitutions.forEach { substitution ->
                 val formal = formals[substitution.formal]
-                val actual = index[substitution.actual] as? Classifier ?: typesByName[substitution.actual]
+                val actual = index[substitution.actual] as? Classifier ?: typesByName[substitution.actual] ?: nameIndex[substitution.actual]
                 if (formal != null && actual != null) {
                     val emfSubstitution = emfBinding.createParameterSubstitution()
                     emfSubstitution.formal = formal
@@ -491,7 +601,8 @@ public class UmlToEmfConverter {
         iface: UmlInterface,
         emfModel: EmfModel,
     ): EmfInterface {
-        val emfInterface = createInterfaceShell(iface = iface, emfModel = emfModel)
+        val emfInterface =
+            createInterfaceShell(iface = iface, emfModel = emfModel, container = containerOf(id = iface.id, emfModel = emfModel))
         register(emfInterface)
         fillInterface(iface = iface, emfInterface = emfInterface, emfModel = emfModel)
         return emfInterface
@@ -500,8 +611,9 @@ public class UmlToEmfConverter {
     private fun createInterfaceShell(
         iface: UmlInterface,
         emfModel: EmfModel,
+        container: org.eclipse.uml2.uml.Package = emfModel,
     ): EmfInterface {
-        val emfInterface = emfModel.createOwnedInterface(iface.name)
+        val emfInterface = container.createOwnedInterface(iface.name)
         applyVisibility(elem = emfInterface, vis = iface.visibility)
         applyClassifierFlags(emf = emfInterface, classifier = iface)
         return emfInterface
@@ -529,8 +641,9 @@ public class UmlToEmfConverter {
     private fun createDataTypeShell(
         dataType: UmlDataType,
         emfModel: EmfModel,
+        container: org.eclipse.uml2.uml.Package = emfModel,
     ): EmfDataType {
-        val emfDataType = emfModel.createOwnedType(dataType.name, UMLPackage.Literals.DATA_TYPE) as EmfDataType
+        val emfDataType = container.createOwnedType(dataType.name, UMLPackage.Literals.DATA_TYPE) as EmfDataType
         applyVisibility(elem = emfDataType, vis = dataType.visibility)
         applyClassifierFlags(emf = emfDataType, classifier = dataType)
         return emfDataType
@@ -549,7 +662,16 @@ public class UmlToEmfConverter {
             }
         try {
             dataType.attributes.forEach { prop ->
-                val type = if (prop.type.isUntyped) null else resolveType(typeName = prop.type.name, emfModel = emfModel)
+                val type =
+                    if (prop.type.isUntyped) {
+                        null
+                    } else {
+                        resolveType(
+                            typeName = prop.type.name,
+                            emfModel = emfModel,
+                            referencedId = prop.type.referencedId,
+                        )
+                    }
                 val emfProp = emfDataType.createOwnedAttribute(prop.name, type)
                 if (!prop.type.isUntyped) noteUnresolvedType(element = emfProp, typeName = prop.type.name, type = type)
                 applyPropertyDetails(emfProp = emfProp, prop = prop)
@@ -568,8 +690,14 @@ public class UmlToEmfConverter {
     public fun convertEnumeration(
         enum: UmlEnumeration,
         emfModel: EmfModel,
+    ): org.eclipse.uml2.uml.Enumeration = convertEnumeration(enum = enum, emfModel = emfModel, container = emfModel)
+
+    private fun convertEnumeration(
+        enum: UmlEnumeration,
+        emfModel: EmfModel,
+        container: org.eclipse.uml2.uml.Package,
     ): org.eclipse.uml2.uml.Enumeration {
-        val emfEnum = emfModel.createOwnedEnumeration(enum.name)
+        val emfEnum = container.createOwnedEnumeration(enum.name)
         applyVisibility(elem = emfEnum, vis = enum.visibility)
         applyClassifierFlags(emf = emfEnum, classifier = enum)
         enum.literals.forEach { lit ->
@@ -587,7 +715,7 @@ public class UmlToEmfConverter {
         emfModel: EmfModel,
     ) {
         collaboration.roles.forEach { role ->
-            val type = resolveType(typeName = role.type.name, emfModel = emfModel)
+            val type = resolveType(typeName = role.type.name, emfModel = emfModel, referencedId = role.type.referencedId)
             val property = emf.createOwnedAttribute(role.name, type)
             if (!role.type.isUntyped) noteUnresolvedType(element = property, typeName = role.type.name, type = type)
             applyMultiplicity(elem = property, mult = role.multiplicity)
@@ -649,7 +777,16 @@ public class UmlToEmfConverter {
         emfModel: EmfModel,
     ): Property {
         // Untyped attribute (UML-0038): the UML2 type stays unset.
-        val type = if (prop.type.isUntyped) null else resolveType(typeName = prop.type.name, emfModel = emfModel)
+        val type =
+            if (prop.type.isUntyped) {
+                null
+            } else {
+                resolveType(
+                    typeName = prop.type.name,
+                    emfModel = emfModel,
+                    referencedId = prop.type.referencedId,
+                )
+            }
         val emfProp = owner.createOwnedAttribute(prop.name, type)
         if (!prop.type.isUntyped) noteUnresolvedType(element = emfProp, typeName = prop.type.name, type = type)
         applyPropertyDetails(emfProp = emfProp, prop = prop)
@@ -732,7 +869,7 @@ public class UmlToEmfConverter {
         owner: EmfClass,
         emfModel: EmfModel,
     ) {
-        val type = resolveType(typeName = part.type.name, emfModel = emfModel)
+        val type = resolveType(typeName = part.type.name, emfModel = emfModel, referencedId = part.type.referencedId)
         val emfProp = owner.createOwnedAttribute(part.name.takeIf { it.isNotBlank() }, type)
         noteUnresolvedType(element = emfProp, typeName = part.type.name, type = type)
         applyMultiplicity(elem = emfProp, mult = part.multiplicity)
@@ -748,7 +885,16 @@ public class UmlToEmfConverter {
         owner: EmfInterface,
         emfModel: EmfModel,
     ): Property {
-        val type = if (prop.type.isUntyped) null else resolveType(typeName = prop.type.name, emfModel = emfModel)
+        val type =
+            if (prop.type.isUntyped) {
+                null
+            } else {
+                resolveType(
+                    typeName = prop.type.name,
+                    emfModel = emfModel,
+                    referencedId = prop.type.referencedId,
+                )
+            }
         val emfProp = owner.createOwnedAttribute(prop.name, type)
         if (!prop.type.isUntyped) noteUnresolvedType(element = emfProp, typeName = prop.type.name, type = type)
         applyPropertyDetails(emfProp = emfProp, prop = prop)
@@ -909,7 +1055,7 @@ public class UmlToEmfConverter {
         // Return type via createReturnResult
         val returnTypeRef = op.returnType
         if (returnTypeRef != null) {
-            val retType = resolveType(typeName = returnTypeRef.name, emfModel = emfModel)
+            val retType = resolveType(typeName = returnTypeRef.name, emfModel = emfModel, referencedId = returnTypeRef.referencedId)
             val result = emfOp.createReturnResult(null, retType)
             noteUnresolvedType(element = result, typeName = returnTypeRef.name, type = retType)
         }
@@ -917,7 +1063,7 @@ public class UmlToEmfConverter {
         // IN/OUT/INOUT parameters
         val emfParameters = mutableMapOf<String, org.eclipse.uml2.uml.Parameter>()
         op.parameters.forEach { param ->
-            val paramType = resolveType(typeName = param.type.name, emfModel = emfModel)
+            val paramType = resolveType(typeName = param.type.name, emfModel = emfModel, referencedId = param.type.referencedId)
             val emfParam = emfOp.createOwnedParameter(param.name, paramType)
             noteUnresolvedType(element = emfParam, typeName = param.type.name, type = paramType)
             applyParameterDetails(emfParam = emfParam, param = param)
@@ -963,10 +1109,10 @@ public class UmlToEmfConverter {
         diagram: KumlDiagram,
         emfModel: EmfModel,
     ) {
-        val activities = diagram.elements.filterIsInstance<dev.kuml.uml.UmlActivity>()
+        val activities = flatElements.filterIsInstance<dev.kuml.uml.UmlActivity>()
         if (activities.isEmpty()) return
-        val nodes = diagram.elements.filterIsInstance<dev.kuml.uml.UmlActivityNode>()
-        val edges = diagram.elements.filterIsInstance<dev.kuml.uml.UmlActivityEdge>()
+        val nodes = flatElements.filterIsInstance<dev.kuml.uml.UmlActivityNode>()
+        val edges = flatElements.filterIsInstance<dev.kuml.uml.UmlActivityEdge>()
         val exportedParameterIds =
             activities
                 .flatMap { a ->
@@ -981,7 +1127,7 @@ public class UmlToEmfConverter {
         val pinOwners = mutableMapOf<String, String>()
         val grouped =
             dev.kuml.uml.ActivityFrames
-                .mode(diagram.elements) == dev.kuml.uml.ActivityFrames.Mode.GROUPED
+                .mode(flatElements) == dev.kuml.uml.ActivityFrames.Mode.GROUPED
         val parameterOwners =
             dev.kuml.uml.ActivityFrames
                 .parameterOwners(activities)
@@ -1017,7 +1163,7 @@ public class UmlToEmfConverter {
             convertVariables(activity = activity, emfActivity = emfActivity, emfModel = emfModel)
             val emfParameters = mutableMapOf<String, org.eclipse.uml2.uml.Parameter>()
             activity.parameters.take(dev.kuml.uml.UmlActivity.MAX_PARAMETERS).forEach { param ->
-                val paramType = resolveType(typeName = param.type.name, emfModel = emfModel)
+                val paramType = resolveType(typeName = param.type.name, emfModel = emfModel, referencedId = param.type.referencedId)
                 val emfParam = emfActivity.createOwnedParameter(param.name, paramType)
                 noteUnresolvedType(element = emfParam, typeName = param.type.name, type = paramType)
                 applyParameterDetails(emfParam = emfParam, param = param)
@@ -2219,7 +2365,7 @@ public class UmlToEmfConverter {
                     null
                 } else {
                     (qualifier.type.referencedId?.let { index[it] } as? Type)
-                        ?: resolveType(typeName = qualifier.type.name, emfModel = emfModel)
+                        ?: resolveType(typeName = qualifier.type.name, emfModel = emfModel, referencedId = qualifier.type.referencedId)
                 }
             val emfQualifier = property.createQualifier(qualifier.name, type)
             exportedIds[emfQualifier] = qualifier.id
@@ -2680,10 +2826,22 @@ public class UmlToEmfConverter {
     private fun resolveType(
         typeName: String,
         emfModel: EmfModel,
+        referencedId: String? = null,
     ): Type? {
+        // F1: the referenced id is exact; names are ambiguous as soon as two packages hold a classifier of the same name.
+        referencedId?.let { id -> (classifierById[id] as? Type)?.let { return it } }
         if (typeName.isBlank()) return null
         templateTypes[typeName]?.let { return it }
-        nameIndex[typeName]?.let { return it }
+        nameIndex[typeName]?.let { found ->
+            if (typeName in ambiguousNames) {
+                warn(
+                    "Type name '${typeName.take(
+                        MAX_WARN_ID,
+                    )}' is ambiguous; the first classifier of that name was used (give the type reference an id)",
+                )
+            }
+            return found
+        }
         return if (typeName in BUILT_IN_PRIMITIVES) resolveOrCreatePrimitiveType(typeName = typeName, emfModel = emfModel) else null
     }
 
@@ -2808,6 +2966,9 @@ private const val MAX_DIAGRAM_NAME = 200
 
 private const val MAX_WARN_NODES = 20
 private const val MAX_WARN_ID = 80
+
+/** Nesting limit for packages (export and qualified names): hostile or cyclic input never recurses deeper. */
+private const val MAX_PACKAGE_DEPTH = 64
 
 private val BUILT_IN_PRIMITIVES =
     setOf(

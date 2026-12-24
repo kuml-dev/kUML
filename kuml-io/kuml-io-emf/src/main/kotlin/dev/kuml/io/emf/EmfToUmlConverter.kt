@@ -32,7 +32,9 @@ import dev.kuml.uml.UmlInstanceValue
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlLink
+import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlOperation
+import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlParameterNodeRole
 import dev.kuml.uml.UmlPart
@@ -123,14 +125,48 @@ public class EmfToUmlConverter {
         }
     }
 
+    /** The generalizations of [classifier] as [UmlGeneralization]s (F1: one path for classes, interfaces, data types, enumerations). */
+    private fun importGeneralizations(
+        classifier: org.eclipse.uml2.uml.Classifier,
+        specificId: String,
+        elements: MutableList<KumlElement>,
+        generalizationIds: IdentityHashMap<Generalization, String>,
+        uniqueId: (String) -> String,
+    ) {
+        classifier.generalizations.forEach { gen ->
+            val general = gen.general
+            if (general == null || general.eIsProxy()) {
+                logger.warn { "Skipping generalization of '${specificId.take(MAX_LOG_ID)}': general classifier missing or unresolved" }
+                return@forEach
+            }
+            val generalId = typeIdOf(general)
+            val genId = uniqueId(explicitXmiId(gen) ?: "$specificId-gen-$generalId")
+            generalizationIds[gen] = genId
+            elements.add(
+                UmlGeneralization(id = genId, specificId = specificId, generalId = generalId, isSubstitutable = gen.isSubstitutable),
+            )
+        }
+        warnExtendedSignatureWithoutGeneralization(classifier)
+    }
+
     private fun convertModel(emfModel: EmfModel): KumlModel {
         val allElements = emfModel.allOwnedElements().toList()
         val elements = mutableListOf<KumlElement>()
         // An Activity is a UML2 Class too (UML-0079): it is read as an activity, not as a class.
-        val classes =
+        // F1: only a plain Class is a kUML class; Component, Node, StateMachine, ... are Class subtypes without a kUML
+        // counterpart here (an AssociationClass is read as an association) and are reported instead of faked.
+        val classCandidates =
             allElements
                 .filterIsInstance<EmfClass>()
                 .filter { it.owner !is TemplateParameter && it !is org.eclipse.uml2.uml.Activity }
+        val classes = classCandidates.filter { ImportIds.isClassProper(it) }
+        classCandidates
+            .filterNot { ImportIds.isClassProper(it) || it is Association }
+            .groupingBy { it.eClass().name }
+            .eachCount()
+            .forEach { (kind, count) ->
+                logger.warn { "$count element(s) of kind '${kind.take(MAX_LOG_ID)}' are not imported (no kUML counterpart)" }
+            }
         // Enumeration and PrimitiveType are UML2 DataTypes: only a plain DataType becomes a UmlDataType.
         val dataTypes = allElements.filterIsInstance<DataType>().filter { it.isPlainDataType() }
 
@@ -184,20 +220,13 @@ public class EmfToUmlConverter {
         val generalizationIds = IdentityHashMap<Generalization, String>()
         classes.filterNot { it in dropped }.forEach { emfClass ->
             val specificId = idOf(emfClass)
-            emfClass.generalizations.forEach { gen ->
-                val general = gen.general
-                if (general == null || general.eIsProxy()) {
-                    logger.warn { "Skipping generalization of '${specificId.take(MAX_LOG_ID)}': general classifier missing or unresolved" }
-                    return@forEach
-                }
-                val generalId = typeIdOf(general)
-                val genId = uniqueId(explicitXmiId(gen) ?: "$specificId-gen-$generalId")
-                generalizationIds[gen] = genId
-                elements.add(
-                    UmlGeneralization(id = genId, specificId = specificId, generalId = generalId, isSubstitutable = gen.isSubstitutable),
-                )
-            }
-            warnExtendedSignatureWithoutGeneralization(emfClass)
+            importGeneralizations(
+                classifier = emfClass,
+                specificId = specificId,
+                elements = elements,
+                generalizationIds = generalizationIds,
+                uniqueId = ::uniqueId,
+            )
             emfClass.interfaceRealizations.forEach { real ->
                 val contract = real.contract
                 if (contract == null || contract.eIsProxy()) {
@@ -220,21 +249,23 @@ public class EmfToUmlConverter {
         }
         // Generalizations of data types (UML 2.5.1 §10.2).
         dataTypes.forEach { dataType ->
-            val specificId = idOf(dataType)
-            dataType.generalizations.forEach { gen ->
-                val general = gen.general
-                if (general == null || general.eIsProxy()) {
-                    logger.warn { "Skipping generalization of '${specificId.take(MAX_LOG_ID)}': general classifier missing or unresolved" }
-                    return@forEach
-                }
-                val generalId = typeIdOf(general)
-                val genId = uniqueId(explicitXmiId(gen) ?: "$specificId-gen-$generalId")
-                generalizationIds[gen] = genId
-                elements.add(
-                    UmlGeneralization(id = genId, specificId = specificId, generalId = generalId, isSubstitutable = gen.isSubstitutable),
-                )
-            }
-            warnExtendedSignatureWithoutGeneralization(dataType)
+            importGeneralizations(
+                classifier = dataType,
+                specificId = idOf(dataType),
+                elements = elements,
+                generalizationIds = generalizationIds,
+                uniqueId = ::uniqueId,
+            )
+        }
+        // F1: interfaces and enumerations generalize too (UML 2.5.1 §9.9.7, §10.2).
+        (allElements.filterIsInstance<EmfInterface>() + allElements.filterIsInstance<Enumeration>()).forEach { classifier ->
+            importGeneralizations(
+                classifier = classifier,
+                specificId = idOf(classifier),
+                elements = elements,
+                generalizationIds = generalizationIds,
+                uniqueId = ::uniqueId,
+            )
         }
         // Bindings of interfaces, data types and enumerations (UML-0040).
         (allElements.filterIsInstance<EmfInterface>() + dataTypes + allElements.filterIsInstance<Enumeration>()).forEach { classifier ->
@@ -334,6 +365,7 @@ public class EmfToUmlConverter {
                 else -> DiagramType.CLASS
             }
         dropDanglingRepresents(elements)
+        val packaged = nestIntoPackages(emfModel = emfModel, elements = elements)
         val diagram =
             KumlDiagram(
                 id = emfModel.name ?: "emf-import",
@@ -342,7 +374,7 @@ public class EmfToUmlConverter {
                         ?: emfModel.name
                         ?: "EMF Import",
                 type = type,
-                elements = elements,
+                elements = packaged,
             )
         return KumlModel(
             root = diagram,
@@ -351,6 +383,58 @@ public class EmfToUmlConverter {
             name = emfModel.name ?: "EMF Import",
         )
     }
+
+    /**
+     * F1: a plain UML package (not a model, profile or one of their subtypes) becomes a [UmlPackage] that owns the
+     * classifiers, interfaces, enumerations, data types and collaborations it contains in the XMI; packages nest.
+     * Everything else (associations, generalizations, dependencies, ...) stays a top-level element, as the DSL has it.
+     * Nesting deeper than [MAX_PACKAGE_DEPTH] or beyond [MAX_PACKAGES] packages is not followed: those elements stay top-level.
+     */
+    private fun nestIntoPackages(
+        emfModel: EmfModel,
+        elements: List<KumlElement>,
+    ): List<KumlElement> {
+        val roots = emfModel.packagedElements.filterIsInstance<org.eclipse.uml2.uml.Package>().filter { isPlainPackage(it) }
+        if (roots.isEmpty()) return elements
+        val byId =
+            elements
+                .filter { it is UmlClass || it is UmlInterface || it is UmlEnumeration || it is UmlDataType || it is UmlCollaboration }
+                .associateBy { it.id }
+        val nested = HashSet<String>()
+        var packageCount = 0
+
+        fun build(
+            pkg: org.eclipse.uml2.uml.Package,
+            depth: Int,
+        ): UmlPackage? {
+            if (depth > MAX_PACKAGE_DEPTH || packageCount >= MAX_PACKAGES) {
+                logger.warn { "Package nesting or package count exceeds the limit; the rest stays top-level" }
+                return null
+            }
+            packageCount++
+            val members = mutableListOf<UmlNamedElement>()
+            for (member in pkg.packagedElements) {
+                if (member is org.eclipse.uml2.uml.Package && isPlainPackage(member)) {
+                    build(member, depth + 1)?.let { members.add(it) }
+                } else {
+                    val id = ids?.idOf(member) ?: continue
+                    val converted = byId[id] as? UmlNamedElement ?: continue
+                    if (nested.add(id)) members.add(converted)
+                }
+            }
+            return UmlPackage(
+                id = ids?.idOf(pkg) ?: pkg.name.orEmpty(),
+                name = pkg.name.orEmpty(),
+                visibility = convertVisibility(pkg),
+                members = members,
+            )
+        }
+
+        val packages = roots.mapNotNull { build(it, 1) }
+        return elements.filterNot { it.id in nested && byId[it.id] === it } + packages
+    }
+
+    private fun isPlainPackage(pkg: org.eclipse.uml2.uml.Package): Boolean = ImportIds.isPlainPackage(pkg)
 
     /** UML-0090: a `represents` that names no imported element (nor attribute, operation or part) is removed. */
     private fun dropDanglingRepresents(elements: MutableList<KumlElement>) {
@@ -2184,7 +2268,11 @@ public class EmfToUmlConverter {
         type: Type?,
         typed: Element? = null,
     ): UmlTypeRef {
-        if (type != null) return UmlTypeRef(name = type.name ?: "")
+        if (type != null) {
+            // F1: an imported classifier is referenced by its id too, so same-named classifiers stay apart.
+            val referencedId = if (ImportIds.isIdentified(type)) idOf(type).takeIf { it.isNotEmpty() } else null
+            return UmlTypeRef(name = type.name ?: "", referencedId = referencedId)
+        }
         val kept =
             typed
                 ?.ownedComments
@@ -2238,6 +2326,10 @@ public class EmfToUmlConverter {
 
 private val logger = KotlinLogging.logger {}
 private const val MAX_LOG_ID = 80
+
+/** Limits for the package tree of an import (hostile input): nesting depth and number of packages. */
+private const val MAX_PACKAGE_DEPTH = 64
+private const val MAX_PACKAGES = 10_000
 private const val MAX_IMPORT_PARTITION_DEPTH = 16
 private const val MAX_TYPE_NAME = 200
 

@@ -64,9 +64,36 @@ internal class ImportIds(
     fun typeRef(type: Type?): String? = type?.let { ids[it] ?: it.name?.takeIf { n -> n.isNotBlank() } }
 
     companion object {
+        /** `true` for a plain UML `Class` (not one of its many subtypes such as Component, Node or StateMachine). */
+        fun isClassProper(element: EmfClass): Boolean = element.eClass() == org.eclipse.uml2.uml.UMLPackage.Literals.CLASS
+
+        /** A plain `uml:Package` below the model: no model, profile or other Package subtype, and not inside a profile. */
+        fun isPlainPackage(element: org.eclipse.uml2.uml.Package): Boolean {
+            if (element.eClass() != org.eclipse.uml2.uml.UMLPackage.Literals.PACKAGE) return false
+            var parent: EObject? = element.eContainer()
+            var depth = 0
+            while (parent != null && depth++ < MAX_NESTING) {
+                if (parent is org.eclipse.uml2.uml.Package &&
+                    parent !is EmfModel &&
+                    parent.eClass() != org.eclipse.uml2.uml.UMLPackage.Literals.PACKAGE
+                ) {
+                    return false
+                }
+                parent = parent.eContainer()
+            }
+            return true
+        }
+
+        private const val MAX_NESTING = 256
+
         fun isIdentified(element: EObject): Boolean =
             when (element) {
-                is EmfClass -> element.owner !is TemplateParameter
+                is org.eclipse.uml2.uml.Package -> isPlainPackage(element)
+                // F1: a Component, Node, StateMachine ... is a UML2 Class, but no kUML class: it gets no id.
+                // An Activity is imported as an activity, an AssociationClass as an association: both keep their ids.
+                is EmfClass ->
+                    element.owner !is TemplateParameter &&
+                        (isClassProper(element) || element is Association || element is org.eclipse.uml2.uml.Activity)
                 is EmfInterface, is Enumeration, is Association, is org.eclipse.uml2.uml.Collaboration -> true
                 // An Enumeration and a PrimitiveType are UML2 DataTypes too: only a plain data type is a kUML data type.
                 is org.eclipse.uml2.uml.PrimitiveType -> false
