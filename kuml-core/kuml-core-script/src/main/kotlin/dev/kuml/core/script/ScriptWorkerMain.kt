@@ -71,7 +71,9 @@ public object ScriptWorkerMain {
         // Kotlin compiler to stderr, so the *only* thing on our stdout is the
         // ready line (warm mode) and the single response line. System.out is
         // captured before we install the redirect so we can still write those.
-        val realStdout = System.out
+        // Explicit UTF-8: the parent decodes the response as UTF-8, but the default stdout encoding follows
+        // the process locale (ASCII under a POSIX/C locale, e.g. in containers), which turned "—" into "?".
+        val realStdout = java.io.PrintStream(java.io.FileOutputStream(java.io.FileDescriptor.out), false, Charsets.UTF_8)
         val stderrStream = System.err
         System.setOut(stderrStream)
 

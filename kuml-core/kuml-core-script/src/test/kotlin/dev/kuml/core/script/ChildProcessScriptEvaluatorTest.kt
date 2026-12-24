@@ -44,6 +44,17 @@ class ChildProcessScriptEvaluatorTest :
             elapsed shouldBeLessThan 30_000L
         }
 
+        test("non-ASCII text survives the worker round trip regardless of the process locale") {
+            // Regression: the worker wrote its response through a PrintStream in the platform charset
+            // (ASCII under a POSIX locale), so "\u2014" arrived as "?" while the parent decodes UTF-8.
+            val dash = "Banking \u2014 Container View \u00e4\u00f6\u00fc"
+            val source = "diagram(name = \"$dash\", type = DiagramType.CLASS) {}"
+            val result = ChildProcessScriptEvaluator(timeoutSeconds = 60).evaluate(source = source)
+            val success = result.shouldBeInstanceOf<EvaluatedScript.Success>()
+            val uml = success.diagram.shouldBeInstanceOf<ExtractedDiagram.Uml>()
+            uml.diagram.name shouldBe dash
+        }
+
         test("parent stays responsive after a timeout — next evaluation succeeds") {
             // First: a runaway child that will be killed at 3 s.
             val strict = ChildProcessScriptEvaluator(timeoutSeconds = 3)
