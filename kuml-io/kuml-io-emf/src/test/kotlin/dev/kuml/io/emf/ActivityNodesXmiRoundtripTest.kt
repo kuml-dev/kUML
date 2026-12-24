@@ -285,7 +285,7 @@ class ActivityNodesXmiRoundtripTest :
         test("import: an unknown node kind is skipped and the rest stays; a bad flag comment is ignored") {
             val back =
                 foreign(
-                    "<ownedNode xsi:type=\"uml:ConditionalNode\" xmi:id=\"r\" name=\"R\"/>" +
+                    "<ownedNode xsi:type=\"uml:InputPin\" xmi:id=\"r\" name=\"R\"/>" +
                         "<ownedNode xsi:type=\"uml:OpaqueAction\" xmi:id=\"n\" name=\"N\">" +
                         "<outputValue xsi:type=\"uml:OutputPin\" xmi:id=\"o\" name=\"o\">" +
                         "<ownedComment xmi:id=\"c\" body=\"kuml:pin-flags=effect=BOGUS;weird\"/></outputValue></ownedNode>" +

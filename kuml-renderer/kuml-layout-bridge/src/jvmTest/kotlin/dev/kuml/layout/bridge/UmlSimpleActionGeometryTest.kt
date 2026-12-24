@@ -14,7 +14,7 @@ class UmlSimpleActionGeometryTest :
     FunSpec({
         test("keywords and data attributes per kind") {
             UmlActivityNodeKind.entries
-                .dropLast(12)
+                .dropLast(15)
                 .takeLast(6)
                 .map { UmlSimpleActionGeometry.keyword(it) } shouldBe
                 listOf("«create»", "«destroy»", "«readSelf»", "«value»", "«raise»", "«broadcast»")

@@ -631,6 +631,10 @@ public object KumlSvgRenderer {
             val activitiesById =
                 dev.kuml.uml.ActivityFrames
                     .activitiesById(diagram.elements)
+            // Wave D7: decider pins of conditional and loop nodes are drawn as diamonds.
+            val deciderPinIds =
+                dev.kuml.layout.bridge.uml.UmlStructuredControlGeometry
+                    .deciderPinIds(diagram.elements.filterIsInstance<dev.kuml.uml.UmlActivityNode>())
             // UML-0033: only object diagrams carry the option; slot types are shown by default.
             val showSlotTypes = (diagram.config as? ObjectDiagramConfig)?.showSlotTypes ?: true
             // UML-0007: slot values that refer to another instance are drawn with its name.
@@ -693,6 +697,7 @@ public object KumlSvgRenderer {
                             operationDetails = operationDetails,
                             activityParameters = activityParameters,
                             activitiesById = activitiesById,
+                            deciderPinIds = deciderPinIds,
                         )
                     }
                 }
@@ -1047,6 +1052,8 @@ public object KumlSvgRenderer {
             for (plan in activityFramePlans) {
                 dev.kuml.io.svg.uml
                     .renderUmlExpansionNodes(builder = edgesBuilder, plan = plan, padding = padding)
+                dev.kuml.io.svg.uml
+                    .renderUmlControlDetails(builder = edgesBuilder, plan = plan, padding = padding)
             }
         }
     }
@@ -7733,6 +7740,9 @@ public object KumlSvgRenderer {
                                 dev.kuml.uml.UmlActivityNodeKind.CREATE_LINK,
                                 dev.kuml.uml.UmlActivityNodeKind.DESTROY_LINK,
                                 dev.kuml.uml.UmlActivityNodeKind.CLEAR_ASSOCIATION,
+                                dev.kuml.uml.UmlActivityNodeKind.CONDITIONAL_NODE,
+                                dev.kuml.uml.UmlActivityNodeKind.LOOP_NODE,
+                                dev.kuml.uml.UmlActivityNodeKind.SEQUENCE_NODE,
                                 dev.kuml.uml.UmlActivityNodeKind.OBJECT,
                                 dev.kuml.uml.UmlActivityNodeKind.DATA_STORE,
                                 dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER,

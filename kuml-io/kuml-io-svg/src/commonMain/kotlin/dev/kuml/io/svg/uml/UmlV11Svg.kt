@@ -14,6 +14,7 @@ import dev.kuml.layout.bridge.uml.UmlEventActionGeometry
 import dev.kuml.layout.bridge.uml.UmlLinkActionGeometry
 import dev.kuml.layout.bridge.uml.UmlSimpleActionGeometry
 import dev.kuml.layout.bridge.uml.UmlStructuralFeatureActionGeometry
+import dev.kuml.layout.bridge.uml.UmlStructuredControlGeometry
 import dev.kuml.layout.bridge.uml.UmlVariableActionGeometry
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.uml.UmlActivityNode
@@ -270,6 +271,7 @@ internal fun renderUmlActivityNode(
     builder: SvgBuilder,
     parameter: UmlParameter? = null,
     activitiesById: Map<String, dev.kuml.uml.UmlActivity> = emptyMap(),
+    deciderPinIds: Set<String> = emptySet(),
 ) {
     val x = layout.bounds.origin.x
     val y = layout.bounds.origin.y
@@ -348,7 +350,39 @@ internal fun renderUmlActivityNode(
                     attrs = mapOf("width" to fmt(w), "height" to fmt(h), "rx" to "12", "ry" to "12", "class" to "kuml-action"),
                 )
                 activityTitle(title = element.name, partitionLine = partitionLine, w = w, h = h)
-                renderUmlActionPins(pins = element.pins.take(UmlPin.MAX_PER_ACTION), w = w, h = h)
+                renderUmlActionPins(pins = element.pins.take(UmlPin.MAX_PER_ACTION), w = w, h = h, deciderPinIds = deciderPinIds)
+            }
+            // Wave D7: a conditional, loop or sequence node without children is drawn as a small keyword box.
+            UmlActivityNodeKind.CONDITIONAL_NODE,
+            UmlActivityNodeKind.LOOP_NODE,
+            UmlActivityNodeKind.SEQUENCE_NODE,
+            -> {
+                tag(
+                    name = "rect",
+                    attrs =
+                        mapOf(
+                            "width" to fmt(w),
+                            "height" to fmt(h),
+                            "rx" to "6",
+                            "ry" to "6",
+                            "class" to "kuml-action",
+                            "data-kuml-action" to UmlStructuredControlGeometry.dataAttribute(element.kind),
+                        ),
+                )
+                tag(
+                    name = "text",
+                    attrs =
+                        mapOf(
+                            "class" to "kuml-small",
+                            "x" to fmt(w / 2f),
+                            "y" to "13",
+                            "text-anchor" to "middle",
+                            "style" to "font-size:11px",
+                        ),
+                ) { text(UmlStructuredControlGeometry.headerKeyword(element)) }
+                activityTitle(title = element.name, partitionLine = partitionLine, w = w, h = h)
+                val hidden = element.loopVariablePinIds.toSet()
+                renderUmlActionPins(pins = element.pins.take(UmlPin.MAX_PER_ACTION).filter { it.id !in hidden }, w = w, h = h)
             }
             UmlActivityNodeKind.INITIAL ->
                 tag(
@@ -847,6 +881,7 @@ private fun SvgBuilder.renderUmlActionPins(
     w: Float,
     h: Float,
     bottomReserve: Float = 0f,
+    deciderPinIds: Set<String> = emptySet(),
 ) {
     if (pins.isEmpty()) return
     for (direction in UmlPinDirection.entries) {
@@ -855,19 +890,37 @@ private fun SvgBuilder.renderUmlActionPins(
         val isInput = direction == UmlPinDirection.IN
         for ((pin, centre) in placed) {
             val (cx, cy) = centre
-            tag(
-                name = "rect",
-                attrs =
-                    mapOf(
-                        "id" to pin.id, // SvgBuilder escapes attribute values itself
-                        "x" to fmt(cx - UmlPin.SIZE / 2f),
-                        "y" to fmt(cy - UmlPin.SIZE / 2f),
-                        "width" to fmt(UmlPin.SIZE),
-                        "height" to fmt(UmlPin.SIZE),
-                        "class" to "kuml-action kuml-uml-pin",
-                        "data-pin-direction" to if (isInput) "in" else "out",
-                    ),
-            )
+            if (pin.id in deciderPinIds) {
+                // Wave D7: the decider pin of a clause or loop is a diamond.
+                val d = UmlStructuredControlGeometry.DECIDER_PIN_SIZE / 2f
+                tag(
+                    name = "polygon",
+                    attrs =
+                        mapOf(
+                            "id" to pin.id,
+                            "points" to
+                                "${fmt(cx)},${fmt(cy - d)} ${fmt(cx + d)},${fmt(cy)} ${fmt(cx)},${fmt(cy + d)} ${fmt(cx - d)},${fmt(cy)}",
+                            "fill" to "#555555",
+                            "stroke" to "#555555",
+                            "class" to "kuml-action kuml-uml-pin kuml-decider-pin",
+                            "data-pin-direction" to if (isInput) "in" else "out",
+                        ),
+                )
+            } else {
+                tag(
+                    name = "rect",
+                    attrs =
+                        mapOf(
+                            "id" to pin.id, // SvgBuilder escapes attribute values itself
+                            "x" to fmt(cx - UmlPin.SIZE / 2f),
+                            "y" to fmt(cy - UmlPin.SIZE / 2f),
+                            "width" to fmt(UmlPin.SIZE),
+                            "height" to fmt(UmlPin.SIZE),
+                            "class" to "kuml-action kuml-uml-pin",
+                            "data-pin-direction" to if (isInput) "in" else "out",
+                        ),
+                )
+            }
             val inner = UmlPin.SIZE / 2f + UML_PIN_LABEL_GAP
             var labelX = if (isInput) cx + inner else cx - inner
             if (pin.isException && !isInput) {

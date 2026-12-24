@@ -17,12 +17,15 @@ import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
 import dev.kuml.layout.bridge.uml.UmlActivityFrameGeometry
+import dev.kuml.layout.bridge.uml.UmlStructuredControlGeometry
 import dev.kuml.uml.UmlActivity
 import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlExpansionNode
+import dev.kuml.uml.canOwnChildren
 import dev.kuml.uml.isExpansionRegion
+import dev.kuml.uml.isStructuredControlKind
 
 /**
  * Interruptible regions and structured activity nodes as frames (UML-0093).
@@ -52,6 +55,7 @@ internal object UmlActClusterLayout {
     private const val MAX_REGIONS_TOTAL = 128
     private const val MAX_AFFECTED = 8
     internal const val NAME_CHAR_PX = 7.2f
+    private const val KEYWORD_CHAR_PX = 6.6f
     private const val NAME_MAX_WIDTH = 600f
     private const val EPS = 0.01f
 
@@ -83,6 +87,8 @@ internal object UmlActClusterLayout {
         val expansions: Map<String, List<UmlExpansionNode>> = emptyMap(),
         /** Edges between an expansion region and its content at an expansion node; routed after the layout. */
         val internalEdges: List<UmlActivityEdge> = emptyList(),
+        /** Conditional, loop and sequence nodes drawn as frames (wave D7). */
+        val controls: Map<String, UmlActivityNode> = emptyMap(),
     ) {
         val isEmpty: Boolean get() = clusters.isEmpty() && regions.isEmpty() && invalid.isEmpty() && expansions.isEmpty()
 
@@ -127,7 +133,7 @@ internal object UmlActClusterLayout {
         val nodes = elements.filterIsInstance<UmlActivityNode>().distinctBy { it.id }.take(MAX_NODES)
         val byId = nodes.associateBy { it.id }
         val candidates =
-            nodes.filter { it.isStructured && it.kind == UmlActivityNodeKind.ACTION }.map { it.id }.toSet()
+            nodes.filter { it.canOwnChildren }.map { it.id }.toSet()
 
         fun rawParent(n: UmlActivityNode): String? =
             n.parentNodeId?.takeIf { it != n.id && it in candidates && n.kind != UmlActivityNodeKind.ACTIVITY_PARAMETER }
@@ -168,7 +174,14 @@ internal object UmlActClusterLayout {
                 .associate { it.id to it.expansionNodes.take(UmlExpansionNode.MAX_EXPANSION_NODES) }
         val frameDepth = depthOf.filterKeys { it in clusters || it in expansions }
         val withPins =
-            nodes.filter { it.id in candidates && it.pins.isNotEmpty() && (it.id in clusters || it.id in expansions) }.map { it.id }
+            nodes
+                .filter {
+                    it.id in candidates &&
+                        it.pins.isNotEmpty() &&
+                        (it.id in clusters || it.id in expansions) &&
+                        !it.kind.isStructuredControlKind
+                }.map { it.id }
+        val controls = nodes.filter { it.kind.isStructuredControlKind && it.id in clusters }.associateBy { it.id }
 
         // Regions.
         val knownRegionIds = activities.flatMap { a -> a.regions.map { it.id } }.toSet()
@@ -208,6 +221,7 @@ internal object UmlActClusterLayout {
                 withPins = withPins,
                 remapped = elements,
                 expansions = expansions,
+                controls = controls,
             )
         return if (clusters.isEmpty() && expansions.isEmpty()) {
             analysisNoEdges
@@ -305,6 +319,14 @@ internal object UmlActClusterLayout {
             val t = if (e.targetId in clusters) entry(feeds ?: e.targetId) else e.targetId
             out += e.copy(sourceId = s, targetId = t)
         }
+        out +=
+            UmlStructuredControlGeometry.orderingEdges(
+                clusters = clusters,
+                byId = byId,
+                existing = edgesAll,
+                entry = { entry(it) },
+                exit = { exit(it) },
+            )
         return Analysis(
             clusters = clusters,
             depth = depth,
@@ -315,6 +337,7 @@ internal object UmlActClusterLayout {
             remapped = out,
             expansions = expansions,
             internalEdges = internal,
+            controls = controls,
         )
     }
 
@@ -338,6 +361,9 @@ internal object UmlActClusterLayout {
             val sideways = flow == LayoutDirection.LeftToRight || flow == LayoutDirection.RightToLeft
             val across = if (sideways) room else 0f
             val along = if (sideways) 0f else room
+            val control = analysis.controls[id]
+            val topExtra = control?.let(UmlStructuredControlGeometry::topExtra) ?: 0f
+            val leftExtra = control?.let(UmlStructuredControlGeometry::leftExtra) ?: 0f
             out +=
                 level to
                 LayoutGroup(
@@ -345,10 +371,10 @@ internal object UmlActClusterLayout {
                     parent = containerOf(analysis = analysis, nodeId = id, frameGroupOf = frameGroupOf),
                     padding =
                         Insets(
-                            top = UmlActivityFrameGeometry.STRUCT_TOP_PAD,
+                            top = UmlActivityFrameGeometry.STRUCT_TOP_PAD + topExtra,
                             right = UmlActivityFrameGeometry.STRUCT_PAD + across,
                             bottom = UmlActivityFrameGeometry.STRUCT_PAD + along,
-                            left = UmlActivityFrameGeometry.STRUCT_PAD + across,
+                            left = UmlActivityFrameGeometry.STRUCT_PAD + across + leftExtra,
                         ),
                     layoutAsCompound = true,
                     minSize = groupMinSize(id = id, analysis = analysis, name = nameOf(id), flow = flow),
@@ -408,6 +434,7 @@ internal object UmlActClusterLayout {
                     nameWidth(name),
                     sideMin(id = id, analysis = analysis, name = name),
                     cells.width,
+                    keywordWidth(analysis.controls[id]),
                 ),
             height = maxOf(UmlActivityFrameGeometry.STRUCT_MIN_H, cells.height),
         )
@@ -441,6 +468,14 @@ internal object UmlActClusterLayout {
         analysis: Analysis,
         name: String,
     ): Float = if (needsSideRoom(id = id, analysis = analysis)) UmlActivityFrameGeometry.structHeaderSideMinWidth(name) else 0f
+
+    /** Width the first header line of a control node needs (keyword and flags), 0 for other nodes. */
+    private fun keywordWidth(node: UmlActivityNode?): Float =
+        if (node == null) {
+            0f
+        } else {
+            minOf(UmlStructuredControlGeometry.headerKeyword(node).length * KEYWORD_CHAR_PX + 32f, NAME_MAX_WIDTH)
+        }
 
     private fun nameWidth(name: String): Float = if (name.isBlank()) 0f else minOf(name.length * NAME_CHAR_PX + 24f, NAME_MAX_WIDTH)
 
@@ -509,7 +544,12 @@ internal object UmlActClusterLayout {
             frames +=
                 FrameRoom(
                     content = analysis.descendantsOf(id),
-                    top = UmlActivityFrameGeometry.STRUCT_TOP_PAD,
+                    top =
+                        UmlActivityFrameGeometry.STRUCT_TOP_PAD + (
+                            analysis.controls[id]?.let(
+                                UmlStructuredControlGeometry::topExtra,
+                            ) ?: 0f
+                        ),
                     bottom = UmlActivityFrameGeometry.STRUCT_PAD,
                     side = UmlActivityFrameGeometry.STRUCT_PAD,
                     cells = if (cells != null) UmlActivityFrameGeometry.EXPANSION_ROOM else 0f,
@@ -519,6 +559,7 @@ internal object UmlActClusterLayout {
                             nameWidth(name),
                             sideMin(id = id, analysis = analysis, name = name),
                             cells?.width ?: 0f,
+                            keywordWidth(analysis.controls[id]),
                         ),
                     minHeight = maxOf(UmlActivityFrameGeometry.STRUCT_MIN_H, cells?.height ?: 0f),
                 )
@@ -625,6 +666,8 @@ internal object UmlActClusterLayout {
 
         fun boundsOf(id: String): Rect? = rects[id] ?: nodesLayout[NodeId(id)]?.bounds
 
+        fun topExtraOf(id: String): Float = analysis.controls[id]?.let(UmlStructuredControlGeometry::topExtra) ?: 0f
+
         fun boxOf(ids: List<String>): Rect? {
             val rs = ids.mapNotNull(::boundsOf)
             if (rs.isEmpty()) return null
@@ -647,12 +690,14 @@ internal object UmlActClusterLayout {
                         origin =
                             Point(
                                 x = it.origin.x - UmlActivityFrameGeometry.STRUCT_PAD,
-                                y = it.origin.y - UmlActivityFrameGeometry.STRUCT_TOP_PAD,
+                                y = it.origin.y - UmlActivityFrameGeometry.STRUCT_TOP_PAD - topExtraOf(id),
                             ),
                         size =
                             Size(
                                 width = it.size.width + 2 * UmlActivityFrameGeometry.STRUCT_PAD,
-                                height = it.size.height + UmlActivityFrameGeometry.STRUCT_TOP_PAD + UmlActivityFrameGeometry.STRUCT_PAD,
+                                height =
+                                    it.size.height + UmlActivityFrameGeometry.STRUCT_TOP_PAD + topExtraOf(id) +
+                                        UmlActivityFrameGeometry.STRUCT_PAD,
                             ),
                     )
                 } ?: continue
@@ -660,7 +705,7 @@ internal object UmlActClusterLayout {
                 enforceMin(
                     r = raw,
                     nameWidth = nameWidth(names[id].orEmpty()),
-                    sideMin = sideMin(id = id, analysis = analysis, name = names[id].orEmpty()),
+                    sideMin = maxOf(sideMin(id = id, analysis = analysis, name = names[id].orEmpty()), keywordWidth(analysis.controls[id])),
                     cells =
                         analysis.expansions[id]?.let {
                             UmlActExpansionLayout.minSize(nodes = it, flow = snapFlow ?: LayoutDirection.TopToBottom)
@@ -712,7 +757,20 @@ internal object UmlActClusterLayout {
                     name = names[id].orEmpty(),
                     rect = rects.getValue(id),
                     headerHeight = UmlActivityFrameGeometry.STRUCT_HEAD,
-                    keyword = keywords[id] ?: UmlActivityFrameGeometry.STRUCT_LABEL,
+                    keyword =
+                        analysis.controls[id]?.let(UmlStructuredControlGeometry::headerKeyword)
+                            ?: keywords[id]
+                            ?: UmlActivityFrameGeometry.STRUCT_LABEL,
+                    control =
+                        analysis.controls[id]?.let { node ->
+                            controlDetails(
+                                node = node,
+                                rect = rects.getValue(id),
+                                kids = analysis.clusters[id].orEmpty(),
+                                boundsOf = ::boundsOf,
+                                flow = snapFlow,
+                            )
+                        },
                     expansion =
                         analysis.expansions[id]
                             ?.let { nodes ->
@@ -974,6 +1032,150 @@ internal object UmlActClusterLayout {
     ): LayoutResult {
         val drop = (analysis.clusters.keys + analysis.regions.map { it.id }).map { GroupId(it) }.toSet()
         return layout.copy(groups = layout.groups.filterKeys { it !in drop })
+    }
+
+    /** The sections, badges and pins of a frame of a control node, in layout coordinates. */
+    @Suppress("LongMethod", "CyclomaticComplexMethod")
+    private fun controlDetails(
+        node: UmlActivityNode,
+        rect: Rect,
+        kids: List<String>,
+        boundsOf: (String) -> Rect?,
+        flow: LayoutDirection?,
+    ): UmlActivityFrameGeometry.ControlDetails {
+        val geo = UmlStructuredControlGeometry
+        val kidSet = kids.toSet()
+        val left = rect.origin.x
+        val top = rect.origin.y
+        val right = left + rect.size.width
+        val bottom = top + rect.size.height
+        val bodyTop = top + UmlActivityFrameGeometry.STRUCT_HEAD + if (geo.varsLine(node).isEmpty()) 0f else geo.VARS_LINE_H
+        val lines = ArrayList<UmlActivityFrameGeometry.ControlLine>()
+        val labels = ArrayList<UmlActivityFrameGeometry.ControlLabel>()
+        val badges = ArrayList<UmlActivityFrameGeometry.ControlBadge>()
+
+        fun boxOf(ids: List<String>): Rect? {
+            val rs = ids.filter { it in kidSet }.mapNotNull(boundsOf)
+            if (rs.isEmpty()) return null
+            val l = rs.minOf { it.origin.x }
+            val t = rs.minOf { it.origin.y }
+            val r = rs.maxOf { it.origin.x + it.size.width }
+            val b = rs.maxOf { it.origin.y + it.size.height }
+            return Rect(origin = Point(x = l, y = t), size = Size(width = r - l, height = b - t))
+        }
+        val placed = geo.sections(node).mapNotNull { s -> boxOf(s.memberIds.take(64))?.let { s to it } }
+        val horizontal =
+            when (flow) {
+                LayoutDirection.LeftToRight, LayoutDirection.RightToLeft -> true
+                LayoutDirection.TopToBottom, LayoutDirection.BottomToTop -> false
+                else ->
+                    placed.size > 1 &&
+                        (
+                            placed
+                                .last()
+                                .second.origin.x -
+                                placed
+                                    .first()
+                                    .second.origin.x
+                        ) >
+                        (
+                            placed
+                                .last()
+                                .second.origin.y -
+                                placed
+                                    .first()
+                                    .second.origin.y
+                        )
+            }
+        for ((i, pair) in placed.withIndex()) {
+            val (section, box) = pair
+            val width = if (section.clauseStart) geo.CLAUSE_DIVIDER else geo.SECTION_DIVIDER
+            if (!horizontal) {
+                var y = bodyTop
+                if (i > 0) {
+                    val prev = placed[i - 1].second
+                    val prevEnd = prev.origin.y + prev.size.height
+                    y = maxOf(prevEnd + 1f, minOf((prevEnd + box.origin.y) / 2f, box.origin.y - geo.SECTION_LABEL_H - 2f))
+                    lines +=
+                        UmlActivityFrameGeometry.ControlLine(
+                            from = Point(x = left, y = y),
+                            to = Point(x = right, y = y),
+                            strokeWidth = width,
+                        )
+                }
+                labels +=
+                    UmlActivityFrameGeometry.ControlLabel(
+                        origin = Point(x = left + geo.SECTION_PAD, y = y + 11f),
+                        text = section.label,
+                        title = section.title,
+                    )
+            } else {
+                var x = left
+                if (i > 0) {
+                    val prev = placed[i - 1].second
+                    val prevEnd = prev.origin.x + prev.size.width
+                    x = maxOf(prevEnd + 1f, (prevEnd + box.origin.x) / 2f)
+                    lines +=
+                        UmlActivityFrameGeometry.ControlLine(
+                            from = Point(x = x, y = bodyTop),
+                            to = Point(x = x, y = bottom),
+                            strokeWidth = width,
+                        )
+                }
+                labels +=
+                    UmlActivityFrameGeometry.ControlLabel(
+                        origin = Point(x = x + geo.SECTION_PAD, y = bodyTop + 11f),
+                        text = section.label,
+                        title = section.title,
+                    )
+            }
+        }
+        if (node.kind == UmlActivityNodeKind.SEQUENCE_NODE) {
+            val order = geo.sequenceOrder(node = node, childIds = kidSet)
+            for ((i, id) in order.withIndex()) {
+                val b = boundsOf(id) ?: continue
+                val d = geo.BADGE_DIAMETER
+                badges +=
+                    UmlActivityFrameGeometry.ControlBadge(
+                        childId = id,
+                        ordinal = i + 1,
+                        center = Point(x = b.origin.x - geo.BADGE_OFFSET - d / 2f, y = b.origin.y - geo.BADGE_OFFSET - d / 2f),
+                        title = "Step ${i + 1} of ${order.size}",
+                    )
+            }
+        }
+        val hidden = node.loopVariablePinIds.toSet()
+        val shown = node.pins.take(dev.kuml.uml.UmlPin.MAX_PER_ACTION).filter { it.id !in hidden }
+        val pins = ArrayList<UmlActivityFrameGeometry.ControlPin>()
+        for (dir in listOf(dev.kuml.uml.UmlPinDirection.IN, dev.kuml.uml.UmlPinDirection.OUT)) {
+            val group = shown.filter { it.direction == dir }
+            val span = (bottom - 10f) - (bodyTop + 10f)
+            for ((i, pin) in group.withIndex()) {
+                val cy = if (group.size == 1) (bodyTop + bottom) / 2f else bodyTop + 10f + span * i / (group.size - 1)
+                val cx = if (dir == dev.kuml.uml.UmlPinDirection.IN) left else right
+                val h = geo.FRAME_PIN_SIZE / 2f
+                pins +=
+                    UmlActivityFrameGeometry.ControlPin(
+                        id = pin.id,
+                        name = pin.name,
+                        direction = dir,
+                        rect =
+                            Rect(
+                                origin = Point(x = cx - h, y = cy - h),
+                                size = Size(width = geo.FRAME_PIN_SIZE, height = geo.FRAME_PIN_SIZE),
+                            ),
+                        label = pin.displayLabel(),
+                    )
+            }
+        }
+        return UmlActivityFrameGeometry.ControlDetails(
+            kind = node.kind,
+            varsLine = geo.varsLine(node),
+            lines = lines,
+            labels = labels,
+            badges = badges,
+            pins = pins,
+        )
     }
 
     private fun enforceMin(

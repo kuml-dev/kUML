@@ -11,6 +11,7 @@ import dev.kuml.uml.UmlInterruptibleRegion
 import dev.kuml.uml.UmlPinDirection
 import dev.kuml.uml.expansionNode
 import dev.kuml.uml.isExpansionRegion
+import dev.kuml.uml.isStructuredControlKind
 
 /**
  * Checks for interruptible activity regions and structured activity nodes (UML-0090). Codes:
@@ -148,8 +149,8 @@ object ActivityRegionChecks {
                 }
             }
 
-            if (n.isStructured && n.kind != UmlActivityNodeKind.ACTION) {
-                structErr(n.id, "Node '$nodeShort' is structured, but only an action can be.")
+            if (n.isStructured && n.kind != UmlActivityNodeKind.ACTION && !n.kind.isStructuredControlKind) {
+                structErr(n.id, "Node '$nodeShort' is structured, but only an action or a conditional, loop or sequence node can be.")
             }
             val parentId = n.parentNodeId ?: continue
             if (n.kind == UmlActivityNodeKind.ACTIVITY_PARAMETER) {

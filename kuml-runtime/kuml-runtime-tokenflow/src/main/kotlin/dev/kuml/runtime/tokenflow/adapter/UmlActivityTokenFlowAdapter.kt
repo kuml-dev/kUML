@@ -18,6 +18,7 @@ import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlExpansionNode
 import dev.kuml.uml.UmlInterruptibleRegion
 import dev.kuml.uml.isExpansionRegion
+import dev.kuml.uml.isStructuredControlKind
 
 /**
  * Builds a [TokenFlowSpec] from a UML Activity [KumlDiagram] (`type ==
@@ -35,7 +36,8 @@ import dev.kuml.uml.isExpansionRegion
  * it in `regionIds`, plus the children of such a node through `parentNodeId` (transitively), so that a structured node
  * takes its content into the region even when the children carry no `regionIds` of their own (hand-built or imported
  * models). There is no region-in-region relation in UML 2.5.1; nesting comes from the node lists only. A structured node
- * stays a plain action for the token flow.
+ * stays a plain action for the token flow. The same holds for the structured control nodes of wave D7 (conditional, loop,
+ * sequence node), with one warning `STRUCTURED_CONTROL_NOT_SIMULATED` per node.
  *
  * Expansion regions (UML 2.5.1 16.12) are not simulated per element. Each expansion node becomes an object node, so a
  * token flows outside, input node, child, output node, outside; the region itself stays an action for control flows
@@ -44,6 +46,7 @@ import dev.kuml.uml.isExpansionRegion
 public object UmlActivityTokenFlowAdapter {
     private const val META_BPMN_GATEWAY_TYPE = "bpmn.gatewayType"
     private const val MAX_ID_CHARS = 80
+    private const val MAX_CONTROL_WARNINGS = 64
 
     /** @throws IllegalArgumentException if `diagram.type != DiagramType.ACTIVITY`. */
     public fun toSpec(diagram: KumlDiagram): TokenFlowSpec {
@@ -92,6 +95,11 @@ public object UmlActivityTokenFlowAdapter {
                     UmlActivityNodeKind.CREATE_LINK,
                     UmlActivityNodeKind.DESTROY_LINK,
                     UmlActivityNodeKind.CLEAR_ASSOCIATION,
+                    // Wave D7: a conditional, loop or sequence node stays a plain action; its sections are not simulated
+                    // (one warning per node, see STRUCTURED_CONTROL_NOT_SIMULATED).
+                    UmlActivityNodeKind.CONDITIONAL_NODE,
+                    UmlActivityNodeKind.LOOP_NODE,
+                    UmlActivityNodeKind.SEQUENCE_NODE,
                     -> TokenFlowNode(id = n.id, kind = TokenNodeKind.ACTION, name = n.name, actionBody = n.name)
                     UmlActivityNodeKind.ACTIVITY_FINAL -> TokenFlowNode(id = n.id, kind = TokenNodeKind.TERMINATE_FINAL, name = n.name)
                     UmlActivityNodeKind.FLOW_FINAL -> TokenFlowNode(id = n.id, kind = TokenNodeKind.FLOW_FINAL, name = n.name)
@@ -142,6 +150,17 @@ public object UmlActivityTokenFlowAdapter {
             }
 
         val issues = mutableListOf<TokenFlowIssue>()
+        for (control in umlNodes.filter { it.kind.isStructuredControlKind }.take(MAX_CONTROL_WARNINGS)) {
+            issues +=
+                TokenFlowIssue(
+                    severity = TokenFlowSeverity.WARNING,
+                    code = "STRUCTURED_CONTROL_NOT_SIMULATED",
+                    message =
+                        "The ${control.kind.name.lowercase().replace('_', ' ')} '${control.id.take(MAX_ID_CHARS)}' is simulated as one " +
+                            "action; its sections and clauses are not executed.",
+                    elementId = control.id,
+                )
+        }
         val expansion = expansionNodes(umlNodes = umlNodes, issues = issues)
         val edges =
             umlEdges.map { e ->

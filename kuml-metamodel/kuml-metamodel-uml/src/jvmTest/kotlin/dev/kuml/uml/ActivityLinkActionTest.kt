@@ -94,8 +94,8 @@ class ActivityLinkActionTest :
 
         test("the ordinals of the existing kinds stay; the four new kinds are appended") {
             val entries = UmlActivityNodeKind.entries
-            entries.indexOf(UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE) shouldBe entries.size - 5
-            entries.takeLast(4) shouldBe
+            entries.indexOf(UmlActivityNodeKind.REMOVE_STRUCTURAL_FEATURE_VALUE) shouldBe entries.size - 8
+            entries.dropLast(3).takeLast(4) shouldBe
                 listOf(
                     UmlActivityNodeKind.READ_LINK,
                     UmlActivityNodeKind.CREATE_LINK,

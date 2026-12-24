@@ -176,6 +176,45 @@ public fun UmlActivityNode.expansionNode(pinId: String?): UmlExpansionNode? =
         expansionNodes.take(UmlExpansionNode.MAX_EXPANSION_NODES).firstOrNull { it.id == pinId }
     }
 
+/**
+ * One clause of a conditional node (UML 2.5.1 16.11, wave D7): the nodes of the test section, the nodes of the body section,
+ * the decider pin (an output pin of a test node), the body output pins (one per result pin of the conditional) and the
+ * clauses that must be tested before this one (`predecessorClauseIds`).
+ */
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+data class UmlClause(
+    val id: String,
+    val testNodeIds: List<String>,
+    val bodyNodeIds: List<String>,
+    val deciderPinId: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val bodyOutputPinIds: List<String> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val predecessorClauseIds: List<String> = emptyList(),
+) {
+    companion object {
+        /** Upper bound of clauses of one conditional node (DoS cap). */
+        const val MAX_PER_NODE: Int = 16
+
+        /** Upper bound of nodes of one section (test, body, setup) and of pin ID lists (DoS cap). */
+        const val MAX_SECTION_NODES: Int = 64
+    }
+}
+
+/** `true` for the three structured control kinds of wave D7: conditional, loop and sequence node. */
+public val UmlActivityNodeKind.isStructuredControlKind: Boolean
+    get() =
+        this == UmlActivityNodeKind.CONDITIONAL_NODE ||
+            this == UmlActivityNodeKind.LOOP_NODE ||
+            this == UmlActivityNodeKind.SEQUENCE_NODE
+
+/** `true` for a conditional, loop or sequence node (wave D7). */
+public val UmlActivityNode.isStructuredControlNode: Boolean
+    get() = kind.isStructuredControlKind
+
+/** `true` if this node can own child nodes: a structured action or a structured control node (wave D7). */
+public val UmlActivityNode.canOwnChildren: Boolean
+    get() = isStructured && (kind == UmlActivityNodeKind.ACTION || kind.isStructuredControlKind)
+
 /** Kind discriminator for [UmlActivityNode] variants. */
 @Serializable
 public enum class UmlActivityNodeKind {
@@ -307,6 +346,21 @@ public enum class UmlActivityNodeKind {
      * the input pin `object` takes part in. It is no link action in UML 2.5.1 (it has no end data).
      */
     CLEAR_ASSOCIATION,
+
+    /**
+     * Conditional node (UML 2.5.1 16.11, wave D7): a structured node with [UmlActivityNode.clauses]; the first clause whose
+     * test section yields a true decider runs its body section.
+     */
+    CONDITIONAL_NODE,
+
+    /**
+     * Loop node (UML 2.5.1 16.11, wave D7): a structured node with setup, test and body sections, a decider pin and loop
+     * variables ([UmlActivityNode.loopVariablePinIds]).
+     */
+    LOOP_NODE,
+
+    /** Sequence node (UML 2.5.1 16.11, wave D7): a structured node whose direct children run in the order of [UmlActivityNode.executableNodeIds]. */
+    SEQUENCE_NODE,
 }
 
 /**
@@ -488,6 +542,31 @@ data class UmlActivityNode(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val associationName: String? = null,
     /** End data of a link action (wave D6), at most [UmlLinkEndData.MAX_PER_ACTION]; empty on other kinds and on clear association. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val linkEnds: List<UmlLinkEndData> = emptyList(),
+    /** Clauses of a [UmlActivityNodeKind.CONDITIONAL_NODE] (wave D7), at most [UmlClause.MAX_PER_NODE]; empty on other kinds. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val clauses: List<UmlClause> = emptyList(),
+    /** UML `ConditionalNode.isDeterminate` (wave D7); only valid on a conditional node. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isDeterminate: Boolean = false,
+    /** UML `ConditionalNode.isAssured` (wave D7); only valid on a conditional node. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isAssured: Boolean = false,
+    /** IDs of the setup section nodes of a loop node (wave D7); direct children. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val setupNodeIds: List<String> = emptyList(),
+    /** IDs of the test section nodes of a loop node (wave D7); direct children. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val testNodeIds: List<String> = emptyList(),
+    /** IDs of the body section nodes of a loop node (wave D7); direct children. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val bodyNodeIds: List<String> = emptyList(),
+    /** UML `LoopNode.isTestedFirst` (wave D7); only valid on a loop node. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val isTestedFirst: Boolean = false,
+    /** ID of the decider pin of a loop node (wave D7): an output pin of a test node. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val deciderPinId: String? = null,
+    /** IDs of the body output pins of a loop node (wave D7), one per loop variable. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val bodyOutputPinIds: List<String> = emptyList(),
+    /**
+     * IDs of the loop variable pins of a loop node (wave D7): output pins of the container that are not drawn on its border.
+     * The input pins of the loop node are its loop variable inputs.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val loopVariablePinIds: List<String> = emptyList(),
+    /** Execution order of the direct children of a sequence node (wave D7), at most [UmlClause.MAX_SECTION_NODES]. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val executableNodeIds: List<String> = emptyList(),
 ) : UmlNamedElement,
     Stereotypable {
     companion object {

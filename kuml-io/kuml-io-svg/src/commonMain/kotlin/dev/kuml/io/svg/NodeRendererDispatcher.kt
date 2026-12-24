@@ -126,6 +126,7 @@ internal object NodeRendererDispatcher {
         operationDetails: dev.kuml.io.svg.uml.OperationDetails = dev.kuml.io.svg.uml.NO_OPERATION_DETAILS,
         activityParameters: Map<String, dev.kuml.uml.UmlParameter> = emptyMap(),
         activitiesById: Map<String, dev.kuml.uml.UmlActivity> = emptyMap(),
+        deciderPinIds: Set<String> = emptySet(),
     ) {
         when (element) {
             is UmlClass ->
@@ -213,6 +214,7 @@ internal object NodeRendererDispatcher {
                     builder = builder,
                     parameter = element.parameterId?.let { activityParameters[it] },
                     activitiesById = activitiesById,
+                    deciderPinIds = deciderPinIds,
                 )
             is UmlTimingLifeline -> renderUmlTimingLifeline(element = element, layout = layout, theme = theme, builder = builder)
             is UmlLifeline -> renderUmlLifelineHead(element = element, layout = layout, theme = theme, builder = builder)

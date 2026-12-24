@@ -12,9 +12,9 @@ import io.kotest.matchers.shouldBe
 class UmlSimpleActionTokenFlowTest :
     FunSpec({
         test("each simple action maps to an action node with its name as body") {
-            val kinds = UmlActivityNodeKind.entries.dropLast(12).takeLast(6)
+            val kinds = UmlActivityNodeKind.entries.dropLast(15).takeLast(6)
             val spec =
-                UmlActivityNodeKind.entries.dropLast(12).takeLast(6).let {
+                UmlActivityNodeKind.entries.dropLast(15).takeLast(6).let {
                     UmlActivityTokenFlowAdapter.toSpec(
                         KumlDiagram(
                             name = "d",

@@ -16,6 +16,7 @@ import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlActivityPartition
+import dev.kuml.uml.UmlClause
 import dev.kuml.uml.UmlComment
 import dev.kuml.uml.UmlCommentLink
 import dev.kuml.uml.UmlElement
@@ -658,6 +659,9 @@ public class ActivityDiagramBuilder(
                 kind == UmlActivityNodeKind.CREATE_LINK && name.isBlank() -> "createLink"
                 kind == UmlActivityNodeKind.DESTROY_LINK && name.isBlank() -> "destroyLink"
                 kind == UmlActivityNodeKind.CLEAR_ASSOCIATION && name.isBlank() -> "clearAssociation"
+                kind == UmlActivityNodeKind.CONDITIONAL_NODE && name.isBlank() -> "conditional"
+                kind == UmlActivityNodeKind.LOOP_NODE && name.isBlank() -> "loop"
+                kind == UmlActivityNodeKind.SEQUENCE_NODE && name.isBlank() -> "sequence"
                 expansionMode != null && name.isBlank() -> "expansion"
                 else -> name
             }
@@ -703,6 +707,13 @@ public class ActivityDiagramBuilder(
             )
         addNamedElement(n)
         return n
+    }
+
+    /** Replaces the node with the ID of [node] by [node] (used by the structured control builders, wave D7). */
+    internal fun replaceNode(node: UmlActivityNode) {
+        val index = elements.indexOfFirst { it is UmlActivityNode && it.id == node.id }
+        check(index >= 0) { "unknown node: ${node.id.take(80)}" }
+        elements[index] = node
     }
 
     /**
@@ -891,6 +902,26 @@ public class ActivityScope internal constructor(
     internal val variables = mutableListOf<UmlVariable>()
     private val currentRegions = ArrayList<String>()
     private val currentParents = ArrayList<String>()
+    private val sections = ArrayList<SectionSink>()
+
+    private class SectionSink(
+        val ownerId: String,
+        val ids: MutableList<String>,
+    )
+
+    /** Runs [block] and records the direct children of [ownerId] it creates in [ids] (wave D7). */
+    internal fun inSection(
+        ownerId: String,
+        ids: MutableList<String>,
+        block: ActivityScope.() -> Unit,
+    ) {
+        sections += SectionSink(ownerId = ownerId, ids = ids)
+        try {
+            this.block()
+        } finally {
+            sections.removeAt(sections.lastIndex)
+        }
+    }
 
     /**
      * Declares an activity partition (swimlane) named [name] (UML-0082); every node created in [block] is a member of it.
@@ -1036,6 +1067,91 @@ public class ActivityScope internal constructor(
             currentParents.removeAt(currentParents.lastIndex)
         }
         return node
+    }
+
+    /**
+     * Declares a conditional node (UML 2.5.1 16.11, wave D7): a structured node with one or more `clause { test { … } body { … } decider(…) }`
+     * blocks and `result(…)` pins. The nodes created in a `test` or `body` block become the nodes of that section.
+     * [determinate] and [assured] set the UML flags of the same name. At most [UmlClause.MAX_PER_NODE] clauses and
+     * [UmlClause.MAX_SECTION_NODES] nodes per section.
+     *
+     * @throws IllegalArgumentException if a limit is exceeded.
+     * @throws IllegalStateException if the nesting is deeper than [UmlActivityNode.MAX_STRUCTURE_DEPTH].
+     */
+    public fun conditional(
+        name: String = "",
+        determinate: Boolean = false,
+        assured: Boolean = false,
+        block: ConditionalScope.() -> Unit,
+    ): UmlActivityNode =
+        control(name = name, kind = UmlActivityNodeKind.CONDITIONAL_NODE) { node ->
+            val scope = ConditionalScope(host = this, node = node)
+            scope.block()
+            node.copy(pins = scope.pins.toList(), clauses = scope.clauses.toList(), isDeterminate = determinate, isAssured = assured)
+        }
+
+    /**
+     * Declares a loop node (UML 2.5.1 16.11, wave D7) with `setup`, `test` and `body` sections, a `decider`, `loopVariable`
+     * pins and `result` pins. With [testedFirst] the test runs before the first body run (a while loop), otherwise after it.
+     *
+     * @throws IllegalArgumentException if a limit is exceeded.
+     * @throws IllegalStateException if the nesting is deeper than [UmlActivityNode.MAX_STRUCTURE_DEPTH].
+     */
+    public fun loop(
+        name: String = "",
+        testedFirst: Boolean = false,
+        block: LoopScope.() -> Unit,
+    ): UmlActivityNode =
+        control(name = name, kind = UmlActivityNodeKind.LOOP_NODE) { node ->
+            val scope = LoopScope(host = this, node = node)
+            scope.block()
+            node.copy(
+                pins = scope.pins.toList(),
+                setupNodeIds = scope.setup.toList(),
+                testNodeIds = scope.test.toList(),
+                bodyNodeIds = scope.body.toList(),
+                isTestedFirst = testedFirst,
+                deciderPinId = scope.deciderPinId,
+                bodyOutputPinIds = scope.bodyOutputPinIds.toList(),
+                loopVariablePinIds = scope.variablePinIds.toList(),
+            )
+        }
+
+    /**
+     * Declares a sequence node (UML 2.5.1 16.11, wave D7): the nodes created directly in [block] run in the order of their
+     * creation (`executableNodeIds`).
+     *
+     * @throws IllegalArgumentException if there are more than [UmlClause.MAX_SECTION_NODES] children.
+     * @throws IllegalStateException if the nesting is deeper than [UmlActivityNode.MAX_STRUCTURE_DEPTH].
+     */
+    public fun sequence(
+        name: String = "",
+        block: ActivityScope.() -> Unit,
+    ): UmlActivityNode =
+        control(name = name, kind = UmlActivityNodeKind.SEQUENCE_NODE) { node ->
+            val order = mutableListOf<String>()
+            inSection(ownerId = node.id, ids = order, block = block)
+            node.copy(executableNodeIds = order.toList())
+        }
+
+    private fun control(
+        name: String,
+        kind: UmlActivityNodeKind,
+        finish: ActivityScope.(UmlActivityNode) -> UmlActivityNode,
+    ): UmlActivityNode {
+        check(currentParents.size < UmlActivityNode.MAX_STRUCTURE_DEPTH) {
+            "structured nodes nested too deeply: at most ${UmlActivityNode.MAX_STRUCTURE_DEPTH} levels"
+        }
+        val node = node(name = name, kind = kind, isStructured = true)
+        currentParents += node.id
+        val result =
+            try {
+                finish(node)
+            } finally {
+                currentParents.removeAt(currentParents.lastIndex)
+            }
+        owner.replaceNode(result)
+        return result
     }
 
     public fun initial(name: String = "initial"): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.INITIAL)
@@ -1410,6 +1526,61 @@ public class ActivityScope internal constructor(
         structuralFeatureName: String? = null,
         associationName: String? = null,
         linkEnds: List<UmlLinkEndData> = emptyList(),
+    ): UmlActivityNode {
+        val created =
+            createNode(
+                name = name,
+                kind = kind,
+                pinScope = pinScope,
+                calledActivityId = calledActivityId,
+                signalName = signalName,
+                timeExpression = timeExpression,
+                isStructured = isStructured,
+                expansionMode = expansionMode,
+                expansionNodes = expansionNodes,
+                classifierName = classifierName,
+                valueText = valueText,
+                isDestroyLinks = isDestroyLinks,
+                isDestroyOwnedObjects = isDestroyOwnedObjects,
+                variableId = variableId,
+                isReplaceAll = isReplaceAll,
+                isRemoveDuplicates = isRemoveDuplicates,
+                featuringClassifierName = featuringClassifierName,
+                structuralFeatureName = structuralFeatureName,
+                associationName = associationName,
+                linkEnds = linkEnds,
+            )
+        val sink = sections.lastOrNull()
+        if (sink != null && sink.ownerId == currentParents.lastOrNull()) {
+            require(sink.ids.size < UmlClause.MAX_SECTION_NODES) {
+                "too many nodes in a section: at most ${UmlClause.MAX_SECTION_NODES}"
+            }
+            sink.ids += created.id
+        }
+        return created
+    }
+
+    private fun createNode(
+        name: String,
+        kind: UmlActivityNodeKind,
+        pinScope: ActionPinScope?,
+        calledActivityId: String?,
+        signalName: String?,
+        timeExpression: String?,
+        isStructured: Boolean,
+        expansionMode: UmlExpansionKind?,
+        expansionNodes: List<UmlExpansionNode>,
+        classifierName: String?,
+        valueText: String?,
+        isDestroyLinks: Boolean,
+        isDestroyOwnedObjects: Boolean,
+        variableId: String?,
+        isReplaceAll: Boolean,
+        isRemoveDuplicates: Boolean,
+        featuringClassifierName: String?,
+        structuralFeatureName: String?,
+        associationName: String?,
+        linkEnds: List<UmlLinkEndData>,
     ): UmlActivityNode =
         owner.addNode(
             name = name,
@@ -1781,4 +1952,194 @@ internal fun buildLinkEnds(
     require(pinNames.toSet().size == pinNames.size) { "Two pins of the link action would have the same name." }
     require(pinNames.size <= UmlPin.MAX_PER_ACTION) { "A link action has at most ${UmlPin.MAX_PER_ACTION} pins." }
     return pins to data
+}
+
+private fun requirePinRoom(pins: List<UmlPin>) {
+    require(pins.size < UmlPin.MAX_PER_ACTION) { "too many pins: at most ${UmlPin.MAX_PER_ACTION} per node" }
+}
+
+/** Collects the clauses and the result pins of a conditional node (wave D7); see [ActivityScope.conditional]. */
+@KumlDsl
+public class ConditionalScope internal constructor(
+    private val host: ActivityScope,
+    private val node: UmlActivityNode,
+) {
+    internal val clauses = mutableListOf<UmlClause>()
+    internal val pins = mutableListOf<UmlPin>()
+
+    /**
+     * Adds a clause. Its ID is `"<conditionalId>#c<n>"`. A clause needs a `test` and a `body` section and a `decider`;
+     * validation reports the rest (`KUML-UML-E085`, `E086`).
+     *
+     * @throws IllegalArgumentException if the node already has [UmlClause.MAX_PER_NODE] clauses.
+     */
+    public fun clause(block: ClauseScope.() -> Unit): UmlClause {
+        require(clauses.size < UmlClause.MAX_PER_NODE) { "too many clauses: at most ${UmlClause.MAX_PER_NODE} per conditional node" }
+        val scope = ClauseScope(host = host, ownerId = node.id, id = "${node.id}#c${clauses.size + 1}")
+        scope.block()
+        return scope.build().also { clauses += it }
+    }
+
+    /** Adds a result output pin of the conditional node (ID `"<id>.<name>"`). */
+    public fun result(
+        name: String,
+        type: String? = null,
+    ): UmlPin {
+        requirePinRoom(pins)
+        return UmlPin(id = "${node.id}.$name", name = name, direction = UmlPinDirection.OUT, type = type).also { pins += it }
+    }
+
+    /** Adds an input pin of the conditional node (ID `"<id>.<name>"`). */
+    public fun input(
+        name: String,
+        type: String? = null,
+    ): UmlPin {
+        requirePinRoom(pins)
+        return UmlPin(id = "${node.id}.$name", name = name, direction = UmlPinDirection.IN, type = type).also { pins += it }
+    }
+}
+
+/** Collects the sections of one clause of a conditional node (wave D7); see [ConditionalScope.clause]. */
+@KumlDsl
+public class ClauseScope internal constructor(
+    private val host: ActivityScope,
+    private val ownerId: String,
+    private val id: String,
+) {
+    private val testIds = mutableListOf<String>()
+    private val bodyIds = mutableListOf<String>()
+    private var deciderPinId: String = ""
+    private var bodyOutputs: List<String> = emptyList()
+    private val predecessors = mutableListOf<String>()
+
+    /** The nodes created in [block] form the test section. */
+    public fun test(block: ActivityScope.() -> Unit) {
+        host.inSection(ownerId = ownerId, ids = testIds, block = block)
+    }
+
+    /** The nodes created in [block] form the body section. */
+    public fun body(block: ActivityScope.() -> Unit) {
+        host.inSection(ownerId = ownerId, ids = bodyIds, block = block)
+    }
+
+    /** Sets the decider: the ID of an output pin of a test node. */
+    public fun decider(pinId: String) {
+        deciderPinId = pinId
+    }
+
+    /** Sets the decider pin. */
+    public fun decider(pin: UmlPin) {
+        decider(pin.id)
+    }
+
+    /** Sets the body output pins (IDs of output pins of body nodes), one per result pin of the conditional. */
+    public fun bodyOutputs(vararg pinIds: String) {
+        require(pinIds.size <= UmlPin.MAX_PER_ACTION) { "too many body outputs: at most ${UmlPin.MAX_PER_ACTION}" }
+        bodyOutputs = pinIds.toList()
+    }
+
+    /** Sets the body output pins. */
+    public fun bodyOutputs(vararg pins: UmlPin) {
+        bodyOutputs(*pins.map { it.id }.toTypedArray())
+    }
+
+    /** Declares that the clause with ID [clauseId] must be tested before this one. */
+    public fun after(clauseId: String) {
+        require(predecessors.size < UmlClause.MAX_PER_NODE) { "too many predecessors: at most ${UmlClause.MAX_PER_NODE}" }
+        predecessors += clauseId
+    }
+
+    /** Declares that [clause] must be tested before this one. */
+    public fun after(clause: UmlClause) {
+        after(clause.id)
+    }
+
+    internal fun build(): UmlClause =
+        UmlClause(
+            id = id,
+            testNodeIds = testIds.toList(),
+            bodyNodeIds = bodyIds.toList(),
+            deciderPinId = deciderPinId,
+            bodyOutputPinIds = bodyOutputs,
+            predecessorClauseIds = predecessors.toList(),
+        )
+}
+
+/** Collects the sections, decider, loop variables and result pins of a loop node (wave D7); see [ActivityScope.loop]. */
+@KumlDsl
+public class LoopScope internal constructor(
+    private val host: ActivityScope,
+    private val node: UmlActivityNode,
+) {
+    internal val setup = mutableListOf<String>()
+    internal val test = mutableListOf<String>()
+    internal val body = mutableListOf<String>()
+    internal val pins = mutableListOf<UmlPin>()
+    internal val variablePinIds = mutableListOf<String>()
+    internal var bodyOutputPinIds: List<String> = emptyList()
+    internal var deciderPinId: String? = null
+
+    /** The nodes created in [block] form the setup section. */
+    public fun setup(block: ActivityScope.() -> Unit) {
+        host.inSection(ownerId = node.id, ids = setup, block = block)
+    }
+
+    /** The nodes created in [block] form the test section. */
+    public fun test(block: ActivityScope.() -> Unit) {
+        host.inSection(ownerId = node.id, ids = test, block = block)
+    }
+
+    /** The nodes created in [block] form the body section. */
+    public fun body(block: ActivityScope.() -> Unit) {
+        host.inSection(ownerId = node.id, ids = body, block = block)
+    }
+
+    /** Sets the decider: the ID of an output pin of a test node. */
+    public fun decider(pinId: String) {
+        deciderPinId = pinId
+    }
+
+    /** Sets the decider pin. */
+    public fun decider(pin: UmlPin) {
+        decider(pin.id)
+    }
+
+    /** Sets the body output pins (IDs of output pins of body nodes), one per loop variable. */
+    public fun bodyOutputs(vararg pinIds: String) {
+        require(pinIds.size <= UmlPin.MAX_PER_ACTION) { "too many body outputs: at most ${UmlPin.MAX_PER_ACTION}" }
+        bodyOutputPinIds = pinIds.toList()
+    }
+
+    /** Sets the body output pins. */
+    public fun bodyOutputs(vararg pins: UmlPin) {
+        bodyOutputs(*pins.map { it.id }.toTypedArray())
+    }
+
+    /**
+     * Adds a loop variable: an input pin `"<id>.<name>"` (the initial value) and an output pin `"<id>.<name>.var"` (the
+     * current value, addressed inside the loop with `fromPin = "<name>.var"`). The output pin is not drawn on the border.
+     *
+     * @return the input pin.
+     */
+    public fun loopVariable(
+        name: String,
+        type: String? = null,
+    ): UmlPin {
+        require(pins.size + 2 <= UmlPin.MAX_PER_ACTION) { "too many pins: at most ${UmlPin.MAX_PER_ACTION} per node" }
+        val input = UmlPin(id = "${node.id}.$name", name = name, direction = UmlPinDirection.IN, type = type)
+        val variable = UmlPin(id = "${node.id}.$name.var", name = "$name.var", direction = UmlPinDirection.OUT, type = type)
+        pins += input
+        pins += variable
+        variablePinIds += variable.id
+        return input
+    }
+
+    /** Adds a result output pin of the loop node (ID `"<id>.<name>"`). */
+    public fun result(
+        name: String,
+        type: String? = null,
+    ): UmlPin {
+        requirePinRoom(pins)
+        return UmlPin(id = "${node.id}.$name", name = name, direction = UmlPinDirection.OUT, type = type).also { pins += it }
+    }
 }

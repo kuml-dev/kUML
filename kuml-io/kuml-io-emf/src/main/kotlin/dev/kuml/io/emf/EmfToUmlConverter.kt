@@ -47,6 +47,7 @@ import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
 import dev.kuml.uml.isAssociationAction
 import dev.kuml.uml.isStructuralFeatureAction
+import dev.kuml.uml.isStructuredControlKind
 import dev.kuml.uml.isValidMultiplicitySymbol
 import dev.kuml.uml.isVariableAction
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -940,7 +941,9 @@ public class EmfToUmlConverter {
                 if (node is org.eclipse.uml2.uml.StructuredActivityNode) skippedChildren += node.nodes.size
                 continue
             }
-            val isStructured = isImportedStructure(node)
+            val isControl = kind != null && kind.isStructuredControlKind
+            // A control node is always structured (KUML-UML-E084 requires it).
+            val isStructured = isImportedStructure(node) || isControl
             // UML-0083: only a call of an activity is a call behavior action; any other behavior (or none) stays a plain action.
             var calledActivityId: String? = null
             if (node is org.eclipse.uml2.uml.CallBehaviorAction) {
@@ -1035,6 +1038,9 @@ public class EmfToUmlConverter {
                             ?: simple.takeIf { kind == UmlActivityNodeKind.BROADCAST_SIGNAL },
                     timeExpression = eventText.takeIf { kind == UmlActivityNodeKind.ACCEPT_TIME_EVENT },
                     isStructured = isStructured,
+                    isAssured = (node as? org.eclipse.uml2.uml.ConditionalNode)?.isAssured ?: false,
+                    isDeterminate = (node as? org.eclipse.uml2.uml.ConditionalNode)?.isDeterminate ?: false,
+                    isTestedFirst = (node as? org.eclipse.uml2.uml.LoopNode)?.isTestedFirst ?: false,
                     parentNodeId = parentNodeId,
                     classifierName = simple.takeIf { kind == UmlActivityNodeKind.CREATE_OBJECT },
                     valueText = simple.takeIf { kind == UmlActivityNodeKind.VALUE_SPECIFICATION },
@@ -1514,6 +1520,19 @@ public class EmfToUmlConverter {
      */
     private fun activityNodeKind(node: org.eclipse.uml2.uml.ActivityNode): UmlActivityNodeKind? =
         when (node) {
+            // Wave D7: the exact classes first; each extends StructuredActivityNode.
+            is org.eclipse.uml2.uml.ConditionalNode ->
+                if (node.eClass() ==
+                    org.eclipse.uml2.uml.UMLPackage.Literals.CONDITIONAL_NODE
+                ) {
+                    UmlActivityNodeKind.CONDITIONAL_NODE
+                } else {
+                    null
+                }
+            is org.eclipse.uml2.uml.LoopNode ->
+                if (node.eClass() == org.eclipse.uml2.uml.UMLPackage.Literals.LOOP_NODE) UmlActivityNodeKind.LOOP_NODE else null
+            is org.eclipse.uml2.uml.SequenceNode ->
+                if (node.eClass() == org.eclipse.uml2.uml.UMLPackage.Literals.SEQUENCE_NODE) UmlActivityNodeKind.SEQUENCE_NODE else null
             is org.eclipse.uml2.uml.StructuredActivityNode ->
                 if (isImportedStructure(node)) UmlActivityNodeKind.ACTION else null
             // Before `Action`: a call behavior action is an action too (UML-0083).

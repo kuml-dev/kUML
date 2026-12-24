@@ -35,6 +35,7 @@ import dev.kuml.uml.isAssociationAction
 import dev.kuml.uml.isExpansionRegion
 import dev.kuml.uml.isSimpleAction
 import dev.kuml.uml.isStructuralFeatureAction
+import dev.kuml.uml.isStructuredControlKind
 import dev.kuml.uml.isUntyped
 import dev.kuml.uml.isValidMultiplicitySymbol
 import dev.kuml.uml.isVariableAction
@@ -1359,6 +1360,10 @@ public class UmlToEmfConverter {
                         else -> UMLPackage.Literals.OPAQUE_ACTION
                     }
                 dev.kuml.uml.UmlActivityNodeKind.CALL_BEHAVIOR -> UMLPackage.Literals.CALL_BEHAVIOR_ACTION
+                // Wave D7: the structured control nodes are metaclasses of their own; they extend StructuredActivityNode.
+                dev.kuml.uml.UmlActivityNodeKind.CONDITIONAL_NODE -> UMLPackage.Literals.CONDITIONAL_NODE
+                dev.kuml.uml.UmlActivityNodeKind.LOOP_NODE -> UMLPackage.Literals.LOOP_NODE
+                dev.kuml.uml.UmlActivityNodeKind.SEQUENCE_NODE -> UMLPackage.Literals.SEQUENCE_NODE
                 dev.kuml.uml.UmlActivityNodeKind.SEND_SIGNAL -> UMLPackage.Literals.SEND_SIGNAL_ACTION
                 dev.kuml.uml.UmlActivityNodeKind.ACCEPT_EVENT,
                 dev.kuml.uml.UmlActivityNodeKind.ACCEPT_TIME_EVENT,
@@ -1396,6 +1401,23 @@ public class UmlToEmfConverter {
         val emfNode = emfParent?.createNode(node.name, literal) ?: emfActivity.createOwnedNode(node.name, literal)
         exportedIds[emfNode] = node.id
         emfNodes[node.id] = emfNode
+        if (node.kind.isStructuredControlKind) {
+            when (emfNode) {
+                is org.eclipse.uml2.uml.ConditionalNode -> {
+                    emfNode.setIsAssured(node.isAssured)
+                    emfNode.setIsDeterminate(node.isDeterminate)
+                }
+                is org.eclipse.uml2.uml.LoopNode -> emfNode.setIsTestedFirst(node.isTestedFirst)
+                else -> Unit
+            }
+            if (node.kind != dev.kuml.uml.UmlActivityNodeKind.SEQUENCE_NODE) {
+                warn(
+                    "Clauses, sections and loop variables of '${node.id.take(
+                        MAX_WARN_ID,
+                    )}' were not exported; only the node, its flags and its content",
+                )
+            }
+        }
         if (emfNode is org.eclipse.uml2.uml.CallBehaviorAction) {
             val calledId = node.calledActivityId
             if (calledId.isNullOrBlank()) {

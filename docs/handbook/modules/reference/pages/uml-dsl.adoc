@@ -2018,6 +2018,64 @@ Limits: no qualifier values, no ordering or uniqueness rule for `insertAt`, no `
 followed; without the association in the model the export writes no end data (and a warning). Interoperability with Papyrus,
 Enterprise Architect and Cameo was not tested.
 
+=== Structured control nodes (UML conformance wave D7)
+
+UML 2.5.1 clause 16.11 has three structured activity nodes that control the flow of their content: the conditional node
+(clauses with a test, a body and a decider), the loop node (setup, test and body with a decider and loop variables) and the
+sequence node (its children run in a fixed order). They are node kinds of their own (`CONDITIONAL_NODE`, `LOOP_NODE`,
+`SEQUENCE_NODE`), always structured, and own their children through `parentNodeId` like a structured action. A node created
+inside a `test { }`, `body { }` or `setup { }` block is a child of the control node and is recorded in that section.
+
+[source,kotlin]
+----
+sequence(name = "Fulfilment steps") {
+    conditional(name = "Choose carrier", assured = true) {
+        clause {
+            var express: UmlActivityNode? = null
+            var book: UmlActivityNode? = null
+            test { express = action("Express order?") { outputPin("ok", "Boolean") } }
+            body { book = action("Book express") { outputPin("label", "Label") } }
+            decider(express!!.pins.single())
+            bodyOutputs(book!!.pins.single())
+        }
+    }
+    loop(name = "Pack items", testedFirst = true) {
+        loopVariable(name = "left", type = "Integer")
+        var more: UmlActivityNode? = null
+        test { more = action("Items left?") { outputPin("ok", "Boolean") } }
+        body { action("Pack next item") }
+        decider(more!!.pins.single())
+    }
+    action("Hand over to carrier")
+}
+----
+
+[cols="2,3"]
+|===
+| Call | Notes
+
+| `conditional(name, determinate = false, assured = false) { clause { ... } result(..) }` | `clause` has `test`, `body`, `decider(pin)`, `bodyOutputs(pins)` and `after(clause)` for a predecessor; at most 16 clauses
+| `loop(name, testedFirst = false) { setup/test/body { } decider(pin) loopVariable(..) result(..) }` | `loopVariable` makes an input pin (start value) and a hidden output pin `<name>.var` (current value)
+| `sequence(name) { ... }` | The order of creation is the execution order (`executableNodeIds`)
+|===
+
+Checks: `KUML-UML-E084` to `E093` and `W043` to `W045`; at most 16 clauses per conditional node and 64 nodes per section.
+
+[cols="2,5"]
+|===
+| Output | Control nodes
+
+| SVG | A frame like a structured node with the keyword and flags in the header (`+++«conditional» {assured}+++`, `+++«loop» {test first}+++`, `+++«sequence»+++`), solid section dividers, italic section labels (`[1] test`, `[1] body`, `setup`, `test`, `body`) in #555555, a diamond for a decider pin, a `vars:` line for the loop variables and an ordinal badge at each child of a sequence node. The sections follow the flow of the diagram (rows for top to bottom, columns for left to right). The keywords, labels and badges are a kUML presentation extension, not UML notation
+| LaTeX/TikZ, Kuiver | The same frame, dividers, labels and badges
+| XMI (OMG, Eclipse), EMF | `uml:ConditionalNode`, `uml:LoopNode`, `uml:SequenceNode` with `isAssured`, `isDeterminate`, `isTestedFirst` and their children; clauses, sections, deciders and loop variables are not written (a warning)
+| Script renderer | A plain action with a comment; children are written flat
+| BPMN export | A sub-process; a loop gets a standard loop marker, a sequence node gets sequence flows in its order
+| Token flow | One action per node and the warning `STRUCTURED_CONTROL_NOT_SIMULATED`; the sections are not executed
+|===
+
+Limits: no simulation of the clauses and loops, no export of clauses and loop variables to XMI and EMF, no BPMN gateways
+for clauses. Interoperability with Papyrus, Enterprise Architect and Cameo was not tested.
+
 === Data store nodes and exception handlers (UML conformance wave D1)
 
 UML 2.5.1 (clause 15) defines a data store node, an object node whose tokens stay in it after being read, and an

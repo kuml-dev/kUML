@@ -13,6 +13,7 @@ import dev.kuml.uml.isAssociationAction
 import dev.kuml.uml.isExpansionRegion
 import dev.kuml.uml.isSimpleAction
 import dev.kuml.uml.isStructuralFeatureAction
+import dev.kuml.uml.isStructuredControlKind
 import dev.kuml.uml.isVariableAction
 
 /**
@@ -62,7 +63,8 @@ object ActivityPinChecks {
                 !node.kind.isSimpleAction &&
                 !node.kind.isVariableAction &&
                 !node.kind.isStructuralFeatureAction &&
-                !node.kind.isAssociationAction
+                !node.kind.isAssociationAction &&
+                !node.kind.isStructuredControlKind
             ) {
                 add(
                     PIN_ON_NON_ACTION,

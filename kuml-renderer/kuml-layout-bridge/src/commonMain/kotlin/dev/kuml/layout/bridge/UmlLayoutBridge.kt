@@ -794,6 +794,9 @@ public object UmlLayoutBridge {
                             UmlActivityNodeKind.CREATE_LINK,
                             UmlActivityNodeKind.DESTROY_LINK,
                             UmlActivityNodeKind.CLEAR_ASSOCIATION,
+                            UmlActivityNodeKind.CONDITIONAL_NODE,
+                            UmlActivityNodeKind.LOOP_NODE,
+                            UmlActivityNodeKind.SEQUENCE_NODE,
                             -> sizeProvider.sizeOf(elementId = element.id, elementKind = "UmlActivityNode")
                             // UML-0076: parameter node; the renderer moves it onto the frame edge after the layout.
                             UmlActivityNodeKind.ACTIVITY_PARAMETER ->

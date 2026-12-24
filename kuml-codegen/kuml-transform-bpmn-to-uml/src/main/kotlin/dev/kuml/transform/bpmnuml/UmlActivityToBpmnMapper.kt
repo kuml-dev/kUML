@@ -21,6 +21,7 @@ import dev.kuml.bpmn.model.EventPosition
 import dev.kuml.bpmn.model.GatewayDirection
 import dev.kuml.bpmn.model.GatewayType
 import dev.kuml.bpmn.model.SequenceFlow
+import dev.kuml.bpmn.model.StandardLoop
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlMetaValue
@@ -32,9 +33,11 @@ import dev.kuml.uml.UmlActivityEdge
 import dev.kuml.uml.UmlActivityNode
 import dev.kuml.uml.UmlActivityNodeKind
 import dev.kuml.uml.UmlActivityPartition
+import dev.kuml.uml.UmlClause
 import dev.kuml.uml.UmlInterruptibleRegion
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlParameterNodeRole
+import dev.kuml.uml.canOwnChildren
 import dev.kuml.uml.displayName
 import dev.kuml.uml.effectiveParameterRole
 
@@ -42,6 +45,8 @@ import dev.kuml.uml.effectiveParameterRole
  * Reverse mapping from a [KumlDiagram] (type = ACTIVITY) back to a [BpmnProcess].
  *
  * Mapping rules:
+ * - Wave D7: a conditional, loop or sequence node → [BpmnSubProcess] (loop: standard loop marker; sequence: flows in the execution
+ *   order; conditional: content only, clauses are noted as not mapped).
  * - [UmlActivityNodeKind.ACTION] → [BpmnTask]; a structured node (`isStructured`, UML-0092) → [BpmnSubProcess], expanded
  *   with its children and their flows (`parentNodeId`), collapsed when it has none. A flow that crosses the boundary of a
  *   structured node is lifted to the sub-process (a flow between a sub-process and its own content is not exported, and
@@ -397,6 +402,36 @@ internal object UmlActivityToBpmnMapper {
                     umlIdToBpmnId[node.id] = bpmnId
                 }
 
+                // Wave D7: a conditional, loop or sequence node is a sub-process; a loop gets a standard loop marker.
+                UmlActivityNodeKind.CONDITIONAL_NODE,
+                UmlActivityNodeKind.LOOP_NODE,
+                UmlActivityNodeKind.SEQUENCE_NODE,
+                -> {
+                    val bpmnId = nextId("sub")
+                    flowNodes +=
+                        BpmnSubProcess(
+                            id = bpmnId,
+                            name =
+                                node.name.takeIf { it.isNotBlank() } ?: node.kind.name
+                                    .lowercase()
+                                    .replace('_', ' '),
+                            loopCharacteristics =
+                                if (node.kind == UmlActivityNodeKind.LOOP_NODE) StandardLoop(testBefore = node.isTestedFirst) else null,
+                        )
+                    umlIdToBpmnId[node.id] = bpmnId
+                    when (node.kind) {
+                        UmlActivityNodeKind.CONDITIONAL_NODE ->
+                            notes.add { "node '${noteName(node)}': clauses, tests and deciders are not mapped (no gateways are made)" }
+                        UmlActivityNodeKind.LOOP_NODE ->
+                            notes.add {
+                                "node '${noteName(
+                                    node,
+                                )}': sections, decider and loop variables are not mapped (standard loop only)"
+                            }
+                        else -> Unit
+                    }
+                }
+
                 // UML-0083: a call behavior action is a BPMN call activity; calledElement carries the UML activity ID.
                 UmlActivityNodeKind.CALL_BEHAVIOR -> {
                     val bpmnId = nextId("call")
@@ -715,6 +750,25 @@ internal object UmlActivityToBpmnMapper {
             flowsByContainer.getOrPut(candidate.container) { mutableListOf() } += flow
         }
 
+        // Wave D7: the children of a sequence node follow each other in the order of executableNodeIds.
+        for (seq in activityNodes.filter { it.kind == UmlActivityNodeKind.SEQUENCE_NODE }) {
+            val seqBpmn = umlIdToBpmnId[seq.id] ?: continue
+            val order =
+                seq.executableNodeIds
+                    .take(UmlClause.MAX_SECTION_NODES)
+                    .mapNotNull { umlIdToBpmnId[it] }
+                    .filter { parentOf[it] == seqBpmn }
+                    .distinct()
+            for (i in 0 until order.size - 1) {
+                val inner = flowsByContainer.getOrPut(seqBpmn) { mutableListOf() }
+                if (inner.any { it.sourceRef == order[i] && it.targetRef == order[i + 1] }) continue
+                flowCounter++
+                val flow = SequenceFlow(id = "${scope.processId}_flow_$flowCounter", sourceRef = order[i], targetRef = order[i + 1])
+                sequenceFlows += flow
+                inner += flow
+            }
+        }
+
         // Populate incoming/outgoing lists on each flow node by scanning sequence flows
         val incomingFlows = sequenceFlows.groupBy { it.targetRef }.mapValues { it.value.map { f -> f.id } }
         val outgoingFlows = sequenceFlows.groupBy { it.sourceRef }.mapValues { it.value.map { f -> f.id } }
@@ -807,10 +861,10 @@ internal object UmlActivityToBpmnMapper {
         notes: Notes,
     ): Map<String, String> {
         val containers = HashMap<String, UmlActivityNode>()
-        for (node in nodes) if (node.kind == UmlActivityNodeKind.ACTION && node.isStructured) containers[node.id] = node
+        for (node in nodes) if (node.canOwnChildren) containers[node.id] = node
         val parents = LinkedHashMap<String, String>()
         for (node in nodes) {
-            if (node.isStructured && node.kind != UmlActivityNodeKind.ACTION) {
+            if (node.isStructured && !node.canOwnChildren) {
                 notes.add { "node '${noteName(node)}' is marked structured but is not an action; no sub-process" }
             }
             val parentId = node.parentNodeId ?: continue

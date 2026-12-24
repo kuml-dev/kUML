@@ -304,6 +304,56 @@ internal object UmlActivityFrameLatex {
         }
     }
 
+    /**
+     * Wave D7: section dividers (solid hairlines), section labels, sequence badges, frame pins and the loop-variable line of
+     * the conditional, loop and sequence nodes; over the edges. Nothing is written for a diagram without such nodes.
+     */
+    fun appendControlDetails(
+        plan: UmlActivityFrameGeometry.Plan,
+        options: LatexRenderOptions,
+        out: StringBuilder,
+    ) {
+        val i = options.indent
+        for (s in plan.structured) {
+            val c = s.control ?: continue
+            if (c.varsLine.isNotEmpty()) {
+                out.appendLine(
+                    "$i\\node[anchor=north west, inner sep=0pt, font=\\sffamily\\tiny, text=${gray(85)}] at " +
+                        "(${fmtCoord(s.rect.origin.x + UmlActivityFrameGeometry.STRUCT_LABEL_INSET)}pt, " +
+                        "${fmtCoord(-(s.rect.origin.y + s.headerHeight - 11f))}pt) {${escapeLatex(stripControl(c.varsLine))}};",
+                )
+            }
+            for (line in c.lines) {
+                out.appendLine(
+                    "$i\\draw[draw=${gray(85)}, line width=${fmtCoord(line.strokeWidth * 0.75f)}pt] " +
+                        "(${fmtCoord(
+                            line.from.x,
+                        )}pt, ${fmtCoord(-line.from.y)}pt) -- (${fmtCoord(line.to.x)}pt, ${fmtCoord(-line.to.y)}pt);",
+                )
+            }
+            for (label in c.labels) {
+                out.appendLine(
+                    "$i\\node[anchor=base west, inner sep=0pt, font=\\sffamily\\tiny\\itshape, text=${gray(85)}] at " +
+                        "(${fmtCoord(label.origin.x)}pt, ${fmtCoord(-label.origin.y)}pt) {${escapeLatex(stripControl(label.text))}};",
+                )
+            }
+            for (badge in c.badges) {
+                out.appendLine(
+                    "$i\\node[circle, draw=${gray(85)}, fill=white, inner sep=0pt, minimum size=" +
+                        "${fmtCoord(2f * UmlActivityFrameGeometry.CONTROL_BADGE_RADIUS)}pt, font=\\sffamily\\tiny] at " +
+                        "(${fmtCoord(badge.center.x)}pt, ${fmtCoord(-badge.center.y)}pt) {${badge.ordinal}};",
+                )
+            }
+            for (pin in c.pins) {
+                val r = pin.rect
+                out.appendLine(
+                    "$i\\draw[draw=${gray(85)}, fill=white, line width=0.4pt] (${fmtCoord(r.origin.x)}pt, ${fmtCoord(-r.origin.y)}pt) " +
+                        "rectangle (${fmtCoord(r.origin.x + r.size.width)}pt, ${fmtCoord(-(r.origin.y + r.size.height))}pt);",
+                )
+            }
+        }
+    }
+
     fun renderParameterNode(
         label: String,
         nodeId: NodeId,

@@ -222,7 +222,13 @@ internal object UmlActivityScriptRenderer {
             UmlActivityNodeKind.MERGE -> "merge()"
             UmlActivityNodeKind.FORK -> "fork()"
             UmlActivityNodeKind.JOIN -> "join()"
-            UmlActivityNodeKind.ACTION ->
+            // Wave D7: a conditional, loop or sequence node is written like a structured action (the script cannot nest nodes);
+            // appendNodeComments says so. Its sections, clauses and loop variables are not written.
+            UmlActivityNodeKind.ACTION,
+            UmlActivityNodeKind.CONDITIONAL_NODE,
+            UmlActivityNodeKind.LOOP_NODE,
+            UmlActivityNodeKind.SEQUENCE_NODE,
+            ->
                 if (node.pins.isEmpty()) {
                     """action(name = "${escapeString(node.name)}")"""
                 } else {

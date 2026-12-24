@@ -92,7 +92,12 @@ internal object KuiverActivityNodes {
     /** The shape of [kind]; `null` for [UmlActivityNodeKind.ACTIVITY_PARAMETER], which has its own composable. */
     internal fun shapeOf(kind: UmlActivityNodeKind): Shape? =
         when (kind) {
-            UmlActivityNodeKind.ACTION -> Shape.ACTION
+            UmlActivityNodeKind.ACTION,
+            // Wave D7: a conditional, loop or sequence node without a frame is drawn as an action.
+            UmlActivityNodeKind.CONDITIONAL_NODE,
+            UmlActivityNodeKind.LOOP_NODE,
+            UmlActivityNodeKind.SEQUENCE_NODE,
+            -> Shape.ACTION
             UmlActivityNodeKind.CALL_BEHAVIOR -> Shape.CALL_BEHAVIOR
             UmlActivityNodeKind.OBJECT -> Shape.OBJECT
             UmlActivityNodeKind.INITIAL -> Shape.INITIAL
@@ -172,6 +177,16 @@ internal object KuiverActivityNodes {
         return out
     }
 
+    /** Wave D7: the flags of a conditional or loop node, for the accessibility text. */
+    private fun controlFlags(node: UmlActivityNode): String =
+        when (node.kind) {
+            UmlActivityNodeKind.CONDITIONAL_NODE ->
+                listOfNotNull("assured".takeIf { node.isAssured }, "determinate".takeIf { node.isDeterminate })
+                    .let { if (it.isEmpty()) "" else ", " + it.joinToString(", ") }
+            UmlActivityNodeKind.LOOP_NODE -> if (node.isTestedFirst) ", tested first" else ", tested last"
+            else -> ""
+        }
+
     /** The accessibility text of an activity node (never for an activity parameter node, see [KuiverActivityFrames]). */
     internal fun description(
         node: UmlActivityNode,
@@ -181,6 +196,9 @@ internal object KuiverActivityNodes {
         val phrase =
             when (node.kind) {
                 UmlActivityNodeKind.ACTION -> named(prefix = "action", name = name)
+                UmlActivityNodeKind.CONDITIONAL_NODE -> named(prefix = "conditional node", name = name) + controlFlags(node)
+                UmlActivityNodeKind.LOOP_NODE -> named(prefix = "loop node", name = name) + controlFlags(node)
+                UmlActivityNodeKind.SEQUENCE_NODE -> named(prefix = "sequence node", name = name) + controlFlags(node)
                 UmlActivityNodeKind.CALL_BEHAVIOR -> named(prefix = "call behavior action", name = name) + calling(node)
                 UmlActivityNodeKind.OBJECT -> named(prefix = "object node", name = name)
                 UmlActivityNodeKind.INITIAL -> "initial node"

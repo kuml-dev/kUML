@@ -177,7 +177,7 @@ class ActivityRegionXmiRoundtripTest :
                 .regions.size shouldBe UmlActivity.MAX_REGIONS
         }
 
-        test("foreign file with a conditional node is skipped, an expansion region is imported") {
+        test("foreign file with a conditional node imports it with its content (wave D7), next to an expansion region") {
             val back =
                 import(
                     foreign(
@@ -186,7 +186,19 @@ class ActivityRegionXmiRoundtripTest :
                            <ownedNode xsi:type="uml:ExpansionRegion" xmi:id="x" name="expand"/>""",
                     ),
                 )
-            back.filterIsInstance<UmlActivityNode>().map { it.name } shouldBe listOf("one", "expand")
+            back.filterIsInstance<UmlActivityNode>().map { it.name } shouldBe listOf("one", "cond", "inside", "expand")
+            back.filterIsInstance<UmlActivityNode>().first { it.name == "cond" }.kind shouldBe UmlActivityNodeKind.CONDITIONAL_NODE
+        }
+
+        test("foreign file with a node of a kind kUML does not model is skipped") {
+            val back =
+                import(
+                    foreign(
+                        """<ownedNode xsi:type="uml:OpaqueAction" xmi:id="n1" name="one"/>
+                           <ownedNode xsi:type="uml:InputPin" xmi:id="p" name="pin"/>""",
+                    ),
+                )
+            back.filterIsInstance<UmlActivityNode>().map { it.name } shouldBe listOf("one")
         }
 
         test("foreign file with a structured node, children and a region imports") {

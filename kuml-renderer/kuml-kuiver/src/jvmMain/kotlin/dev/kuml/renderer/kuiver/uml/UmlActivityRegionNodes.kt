@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -146,8 +147,72 @@ internal fun UmlStructuredNodeFrame(
                 )
             }
         }
+        band.control?.let { UmlStructuredControlOverlay(band = band, details = it, theme = theme) }
     }
 }
+
+/**
+ * Wave D7: the section dividers, section labels and sequence badges of a conditional, loop or sequence node. The details are in
+ * diagram coordinates; the node box starts at the band origin. Dividers are solid hairlines (no dash).
+ */
+@Composable
+private fun UmlStructuredControlOverlay(
+    band: UmlActivityFrameGeometry.StructuredBand,
+    details: UmlActivityFrameGeometry.ControlDetails,
+    theme: KumlTheme,
+) {
+    val ox = band.rect.origin.x
+    val oy = band.rect.origin.y
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        for (line in details.lines) {
+            drawLine(
+                color = CONTROL_COLOR,
+                start = Offset((line.from.x - ox).dp.toPx(), (line.from.y - oy).dp.toPx()),
+                end = Offset((line.to.x - ox).dp.toPx(), (line.to.y - oy).dp.toPx()),
+                strokeWidth = line.strokeWidth.dp.toPx(),
+            )
+        }
+        for (badge in details.badges) {
+            val r = UmlActivityFrameGeometry.CONTROL_BADGE_RADIUS.dp.toPx()
+            drawCircle(
+                color = Color.White,
+                radius = r,
+                center = Offset((badge.center.x - ox).dp.toPx(), (badge.center.y - oy).dp.toPx()),
+            )
+            drawCircle(
+                color = CONTROL_COLOR,
+                radius = r,
+                center = Offset((badge.center.x - ox).dp.toPx(), (badge.center.y - oy).dp.toPx()),
+                style = Stroke(width = 1.dp.toPx()),
+            )
+        }
+    }
+    for (label in details.labels) {
+        Text(
+            modifier = Modifier.offset(x = (label.origin.x - ox).dp, y = (label.origin.y - oy - CONTROL_LABEL_ASCENT).dp),
+            text = label.text,
+            style = theme.typography.small,
+            color = CONTROL_COLOR,
+            fontStyle = FontStyle.Italic,
+        )
+    }
+    for (badge in details.badges) {
+        val r = UmlActivityFrameGeometry.CONTROL_BADGE_RADIUS
+        Text(
+            modifier = Modifier.offset(x = (badge.center.x - ox - r).dp, y = (badge.center.y - oy - r).dp).width((2 * r).dp),
+            text = badge.ordinal.toString(),
+            style = theme.typography.small,
+            color = CONTROL_COLOR,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** Text and line colour of the control details; #555555 on white has a contrast of 7.46 (the SVG renderer uses the same). */
+private val CONTROL_COLOR = Color(0xFF555555)
+
+/** Distance from the top of a text box to its baseline, in dp, for the small label font. */
+private const val CONTROL_LABEL_ASCENT = 10f
 
 /** The lightning bolt of an interrupting edge (UML-0093); never rotated. The node box has the size of the bolt. */
 @Composable

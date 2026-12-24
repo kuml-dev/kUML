@@ -497,7 +497,7 @@ class ActivityPartitionXmiRoundtripTest :
             val extra =
                 """<ownedNode xmi:type="uml:OpaqueAction" xmi:id="a" name="a" outgoing="ok bad"/>
                    <ownedNode xmi:type="uml:OpaqueAction" xmi:id="b" name="b" incoming="ok"/>
-                   <ownedNode xmi:type="uml:LoopNode" xmi:id="loop" name="loop" incoming="bad"/>
+                   <ownedNode xmi:type="uml:InputPin" xmi:id="loop" name="loop" incoming="bad"/>
                    <edge xmi:type="uml:ControlFlow" xmi:id="ok" source="a" target="b"/>
                    <edge xmi:type="uml:ControlFlow" xmi:id="bad" source="a" target="loop"/>
                    <ownedComment xmi:type="uml:Comment" xmi:id="c"/>"""

@@ -424,6 +424,9 @@ internal object UmlActLaneLayout {
             UmlActivityNodeKind.CREATE_LINK,
             UmlActivityNodeKind.DESTROY_LINK,
             UmlActivityNodeKind.CLEAR_ASSOCIATION,
+            UmlActivityNodeKind.CONDITIONAL_NODE,
+            UmlActivityNodeKind.LOOP_NODE,
+            UmlActivityNodeKind.SEQUENCE_NODE,
             -> ActRouteNodeKind.BOX
         }
 

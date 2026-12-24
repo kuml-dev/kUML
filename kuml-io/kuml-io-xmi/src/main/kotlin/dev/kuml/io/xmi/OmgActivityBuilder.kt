@@ -18,11 +18,13 @@ import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
+import dev.kuml.uml.canOwnChildren
 import dev.kuml.uml.isAssociationAction
 import dev.kuml.uml.isEventAction
 import dev.kuml.uml.isExpansionRegion
 import dev.kuml.uml.isSimpleAction
 import dev.kuml.uml.isStructuralFeatureAction
+import dev.kuml.uml.isStructuredControlKind
 import dev.kuml.uml.isValidMultiplicitySymbol
 import dev.kuml.uml.isVariableAction
 
@@ -359,7 +361,8 @@ internal class OmgActivityBuilder(
         val xml = XNode(tag = "node", xmiType = xmiType, rawId = node.id)
         val container = parent ?: activity
         finishNode(node = node, xml = xml, container = container)
-        if (xmiType == STRUCTURED || xmiType == EXPANSION_REGION) structuredContainers += xml
+        if (xmiType == STRUCTURED || xmiType == EXPANSION_REGION || node.canOwnChildren) structuredContainers += xml
+        if (node.kind.isStructuredControlKind) controlNode(node = node, xml = xml)
         if (node.kind == UmlActivityNodeKind.CALL_BEHAVIOR) {
             val calledId = node.calledActivityId
             if (calledId.isNullOrBlank()) {
@@ -395,6 +398,34 @@ internal class OmgActivityBuilder(
                 limited(key = "pins") {
                     warnings.warn("Pins of activity node '${warnings.safe(node.id)}' were left out: only an action has pins")
                 }
+            }
+        }
+    }
+
+    /**
+     * Wave D7: the flags of a conditional or loop node. The clauses, sections and loop variables are not exported: they are
+     * references between nodes and pins that this builder writes only for the structure it already knows. One warning per
+     * kind says so; the nodes themselves hang in their parent as for a structured node.
+     */
+    private fun controlNode(
+        node: UmlActivityNode,
+        xml: XNode,
+    ) {
+        when (node.kind) {
+            UmlActivityNodeKind.CONDITIONAL_NODE -> {
+                xml.attributes += "isAssured" to node.isAssured.toString()
+                xml.attributes += "isDeterminate" to node.isDeterminate.toString()
+            }
+            UmlActivityNodeKind.LOOP_NODE -> xml.attributes += "isTestedFirst" to node.isTestedFirst.toString()
+            else -> Unit
+        }
+        if (node.kind != UmlActivityNodeKind.SEQUENCE_NODE) {
+            limited(key = "control") {
+                warnings.warn(
+                    "Clauses, sections and loop variables of '${warnings.safe(
+                        node.id,
+                    )}' were not exported; only the node, its flags and its content",
+                )
             }
         }
     }
@@ -630,6 +661,10 @@ internal class OmgActivityBuilder(
                     else -> OPAQUE_ACTION
                 }
             UmlActivityNodeKind.CALL_BEHAVIOR -> CALL_BEHAVIOR_ACTION
+            // Wave D7: the three structured control nodes are metaclasses of their own (UML 2.5.1 16.11).
+            UmlActivityNodeKind.CONDITIONAL_NODE -> "uml:ConditionalNode"
+            UmlActivityNodeKind.LOOP_NODE -> "uml:LoopNode"
+            UmlActivityNodeKind.SEQUENCE_NODE -> "uml:SequenceNode"
             UmlActivityNodeKind.SEND_SIGNAL -> "uml:SendSignalAction"
             UmlActivityNodeKind.ACCEPT_EVENT, UmlActivityNodeKind.ACCEPT_TIME_EVENT -> "uml:AcceptEventAction"
             UmlActivityNodeKind.INITIAL -> "uml:InitialNode"

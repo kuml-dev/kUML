@@ -124,6 +124,131 @@ internal fun renderUmlStructuredNodes(
                         "stroke-width" to "1",
                     ),
             )
+            s.control?.let { renderControlSections(builder = this, control = it, padding = padding) }
+        }
+    }
+}
+
+/** Section dividers (a hairline; the divider before a further clause is heavier) and the section labels. */
+private fun renderControlSections(
+    builder: SvgBuilder,
+    control: Geo.ControlDetails,
+    padding: Float,
+) {
+    for (line in control.lines) {
+        builder.tag(
+            name = "line",
+            attrs =
+                mapOf(
+                    "class" to "kuml-control-section-divider",
+                    "x1" to fmt2(line.from.x + padding),
+                    "y1" to fmt2(line.from.y + padding),
+                    "x2" to fmt2(line.to.x + padding),
+                    "y2" to fmt2(line.to.y + padding),
+                    "stroke" to Geo.STRUCT_COLOR,
+                    "stroke-width" to fmt2(line.strokeWidth),
+                ),
+        )
+    }
+    for (label in control.labels) {
+        builder.tag(
+            name = "text",
+            attrs =
+                mapOf(
+                    "class" to "kuml-small kuml-control-section-label",
+                    "fill" to Geo.STRUCT_COLOR,
+                    "x" to fmt2(label.origin.x + padding),
+                    "y" to fmt2(label.origin.y + padding),
+                    "style" to "font-size:10px;font-style:italic",
+                ),
+        ) {
+            tag(name = "title") { text(label.title) }
+            text(label.text)
+        }
+    }
+}
+
+/** The ordinal badges of a sequence node and the pins of conditional, loop and sequence nodes on their frame, over the edges. */
+internal fun renderUmlControlDetails(
+    builder: SvgBuilder,
+    plan: Geo.Plan,
+    padding: Float,
+) {
+    for (s in plan.structured) {
+        val control = s.control ?: continue
+        if (control.badges.isEmpty() && control.pins.isEmpty()) continue
+        builder.tag(
+            name = "g",
+            attrs =
+                mapOf(
+                    "id" to "umlStructuredControl:${s.id}",
+                    "class" to "kuml-control-details",
+                    "data-kuml-control" to control.kind.name.lowercase(),
+                ),
+        ) {
+            for (pin in control.pins) {
+                tag(
+                    name = "g",
+                    attrs =
+                        mapOf(
+                            "class" to "kuml-control-pin",
+                            "data-kuml-pin" to pin.id,
+                            "data-kuml-pin-direction" to pin.direction.name.lowercase(),
+                        ),
+                ) {
+                    tag(name = "title") { text(pin.label) }
+                    tag(
+                        name = "rect",
+                        attrs =
+                            mapOf(
+                                "x" to fmt2(pin.rect.origin.x + padding),
+                                "y" to fmt2(pin.rect.origin.y + padding),
+                                "width" to fmt2(pin.rect.size.width),
+                                "height" to fmt2(pin.rect.size.height),
+                                "fill" to "#FFFFFF",
+                                "stroke" to Geo.STRUCT_COLOR,
+                                "stroke-width" to "1",
+                            ),
+                    )
+                }
+            }
+            for (badge in control.badges) {
+                tag(
+                    name = "g",
+                    attrs =
+                        mapOf(
+                            "class" to "kuml-sequence-badge",
+                            "data-kuml-child" to badge.childId,
+                            "data-kuml-ordinal" to badge.ordinal.toString(),
+                        ),
+                ) {
+                    tag(name = "title") { text(badge.title) }
+                    tag(
+                        name = "circle",
+                        attrs =
+                            mapOf(
+                                "cx" to fmt2(badge.center.x + padding),
+                                "cy" to fmt2(badge.center.y + padding),
+                                "r" to fmt2(Geo.CONTROL_BADGE_RADIUS),
+                                "fill" to "#FFFFFF",
+                                "stroke" to Geo.STRUCT_COLOR,
+                                "stroke-width" to "1",
+                            ),
+                    )
+                    tag(
+                        name = "text",
+                        attrs =
+                            mapOf(
+                                "class" to "kuml-small",
+                                "text-anchor" to "middle",
+                                "fill" to Geo.STRUCT_COLOR,
+                                "x" to fmt2(badge.center.x + padding),
+                                "y" to fmt2(badge.center.y + padding + 3.5f),
+                                "style" to "font-size:10px",
+                            ),
+                    ) { text(badge.ordinal.toString()) }
+                }
+            }
         }
     }
 }
@@ -272,7 +397,7 @@ internal fun renderUmlActivityClusterHeaders(
                         "y" to fmt2(y + 13f),
                         "style" to "font-size:11px",
                     ),
-            ) { text(Geo.STRUCT_LABEL) }
+            ) { text(s.keyword) }
             lineBackground(1)
             tag(
                 name = "text",
@@ -285,6 +410,21 @@ internal fun renderUmlActivityClusterHeaders(
                         "style" to "font-size:13px;font-weight:600;font-style:normal",
                     ),
             ) { text(s.name) }
+            val vars = s.control?.varsLine.orEmpty()
+            if (vars.isNotEmpty()) {
+                tag(
+                    name = "text",
+                    attrs =
+                        mapOf(
+                            "class" to "kuml-small",
+                            "fill" to Geo.STRUCT_COLOR,
+                            "text-anchor" to anchor,
+                            "x" to fmt2(cx),
+                            "y" to fmt2(y + s.headerHeight + 11f),
+                            "style" to "font-size:10px",
+                        ),
+                ) { text(vars) }
+            }
         }
     }
 }

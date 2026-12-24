@@ -58,7 +58,7 @@ class ActivityParameterTest :
             UmlActivityNodeKind.BROADCAST_SIGNAL.ordinal shouldBe 20
             UmlActivityNodeKind.CLEAR_VARIABLE.ordinal shouldBe 24
             // Wave D5 appended four structural feature actions after CLEAR_VARIABLE.
-            UmlActivityNodeKind.entries.last() shouldBe UmlActivityNodeKind.CLEAR_ASSOCIATION
+            UmlActivityNodeKind.entries.dropLast(3).last() shouldBe UmlActivityNodeKind.CLEAR_ASSOCIATION
             UmlActivityNodeKind.ACCEPT_TIME_EVENT.ordinal shouldBe 13
             UmlActivityNodeKind.CALL_BEHAVIOR.ordinal shouldBe 10
             UmlActivityNodeKind.ACTIVITY_PARAMETER.ordinal shouldBe 9

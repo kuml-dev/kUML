@@ -559,6 +559,7 @@ public object KumlLatexRenderer {
             // UML-0093: bolts over the edges, then the names of regions and the headers of structured nodes.
             for (plan in activityFrames) UmlActivityFrameLatex.appendBolts(plan = plan, options = options, out = this)
             for (plan in activityFrames) UmlActivityFrameLatex.appendClusterHeaders(plan = plan, options = options, out = this)
+            for (plan in activityFrames) UmlActivityFrameLatex.appendControlDetails(plan = plan, options = options, out = this)
 
             appendPictureClose()
 

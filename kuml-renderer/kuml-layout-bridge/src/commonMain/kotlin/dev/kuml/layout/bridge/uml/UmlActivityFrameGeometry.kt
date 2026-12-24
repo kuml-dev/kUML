@@ -107,6 +107,10 @@ public object UmlActivityFrameGeometry {
     public const val BOLT_H: Float = 16f
     public const val MAX_STRUCT_DEPTH: Int = 4
     public const val REGION_COLOR: String = "#666666"
+
+    /** Radius of the ordinal badge of a sequence child (wave D7); the diameter is [UmlStructuredControlGeometry.BADGE_DIAMETER]. */
+    public const val CONTROL_BADGE_RADIUS: Float = UmlStructuredControlGeometry.BADGE_DIAMETER / 2f
+
     public const val STRUCT_COLOR: String = "#555555"
     public const val BOLT_COLOR: String = "#333333"
     public const val STRUCT_HEADER_FILL: String = "#FAFAFA"
@@ -303,9 +307,68 @@ public object UmlActivityFrameGeometry {
         public val keyword: String = STRUCT_LABEL,
         /** Cell rows of the expansion nodes (only with an expansion snap flow, SVG). */
         public val expansion: List<ExpansionGlyph> = emptyList(),
+        /** Sections, badges and pins of a conditional, loop or sequence node (wave D7); `null` for other frames. */
+        public val control: ControlDetails? = null,
     ) {
         /** `true` for the frame of an expansion region. */
-        public val isExpansion: Boolean get() = keyword != STRUCT_LABEL
+        public val isExpansion: Boolean get() = control == null && keyword != STRUCT_LABEL
+    }
+
+    /** A divider line between two sections of a control node frame. */
+    public data class ControlLine(
+        public val from: Point,
+        public val to: Point,
+        public val strokeWidth: Float,
+    )
+
+    /** The label of a section; [origin] is the left end of the text baseline, [title] the tooltip. */
+    public data class ControlLabel(
+        public val origin: Point,
+        public val text: String,
+        public val title: String,
+    )
+
+    /** The ordinal badge of a child of a sequence node; [center] is the circle centre. */
+    public data class ControlBadge(
+        public val childId: String,
+        public val ordinal: Int,
+        public val center: Point,
+        public val title: String,
+    )
+
+    /** An input or output pin of a control node on its frame border. */
+    public data class ControlPin(
+        public val id: String,
+        public val name: String,
+        public val direction: UmlPinDirection,
+        public val rect: Rect,
+        public val label: String,
+    )
+
+    /** What a frame of a conditional, loop or sequence node shows besides the header (wave D7). */
+    public data class ControlDetails(
+        public val kind: UmlActivityNodeKind,
+        public val varsLine: String,
+        public val lines: List<ControlLine>,
+        public val labels: List<ControlLabel>,
+        public val badges: List<ControlBadge>,
+        public val pins: List<ControlPin>,
+    ) {
+        /** These details moved by ([dx], [dy]). */
+        public fun shifted(
+            dx: Float,
+            dy: Float,
+        ): ControlDetails {
+            fun Point.m() = Point(x = x + dx, y = y + dy)
+
+            fun Rect.m() = copy(origin = origin.m())
+            return copy(
+                lines = lines.map { it.copy(from = it.from.m(), to = it.to.m()) },
+                labels = labels.map { it.copy(origin = it.origin.m()) },
+                badges = badges.map { it.copy(center = it.center.m()) },
+                pins = pins.map { it.copy(rect = it.rect.m()) },
+            )
+        }
     }
 
     /** One expansion node drawn as a row of cells; [vertical] rows sit on a left or right frame side. */
@@ -608,7 +671,7 @@ public object UmlActivityFrameGeometry {
                     expansionSnapFlow = expansionSnapFlow,
                 )
                 ?: return null
-        return withClusterWarnings(fitted = fitted, elements = elements)
+        return withClusterWarnings(fitted0 = fitted, elements = elements)
     }
 
     /** The fit of one diagram as a whole (without the partition warning of [fitAuto]); `internal` for the tests. */
@@ -942,7 +1005,11 @@ public object UmlActivityFrameGeometry {
             regions = plan.regions.map { it.copy(rect = it.rect.s()) },
             structured =
                 plan.structured.map { band ->
-                    band.copy(rect = band.rect.s(), expansion = band.expansion.map { it.copy(rect = it.rect.s()) })
+                    band.copy(
+                        rect = band.rect.s(),
+                        expansion = band.expansion.map { it.copy(rect = it.rect.s()) },
+                        control = band.control?.shifted(dx = dx, dy = dy),
+                    )
                 },
             interrupts = plan.interrupts.map { it.copy(center = Point(x = it.center.x + dx, y = it.center.y + dy)) },
         )
@@ -1018,9 +1085,29 @@ public object UmlActivityFrameGeometry {
     }
 
     private fun withClusterWarnings(
-        fitted: FitGrouped,
+        fitted0: FitGrouped,
         elements: List<KumlElement>,
     ): FitGrouped? {
+        // Wave D7: the ordering edges only exist for the layout; no renderer may see them.
+        val fitted =
+            if (fitted0.layout.edges.keys
+                    .any { it.value.startsWith(UmlStructuredControlGeometry.ORDER_EDGE_PREFIX) }
+            ) {
+                FitGrouped(
+                    layout =
+                        fitted0.layout.copy(
+                            edges =
+                                fitted0.layout.edges.filterKeys {
+                                    !it.value.startsWith(
+                                        UmlStructuredControlGeometry.ORDER_EDGE_PREFIX,
+                                    )
+                                },
+                        ),
+                    plans = fitted0.plans,
+                )
+            } else {
+                fitted0
+            }
         val drawn = fitted.plans.any { it.lanes.isNotEmpty() }
         return if (!drawn && UmlActLaneLayout.hasPartitionMembers(elements) && !UmlActLaneLayout.singleFrame(elements)) {
             val warning =
