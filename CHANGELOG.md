@@ -6,6 +6,18 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Security wave S2
+
+CI and release supply-chain hardening (no change to shipped artefacts).
+
+- All GitHub Actions are pinned to commit SHAs with a trailing version comment; Dependabot now also watches `github-actions` and the Gradle version catalog (held-back versions are excluded via `ignore`).
+- Release guard: `scripts/ci/check-release-version.sh` fails `release.yml` and `release-installers.yml` before any publish step if the tag does not equal the `version` in `build.gradle.kts` (`allprojects`). The guard has a self-test that runs in CI on every push.
+- `timeout-minutes` set for every job that had none.
+- `softprops/action-gh-release` in `republish-runtime.yml` replaced by the `gh` CLI (create or update).
+- Script-injection hardening: no `${{ github.* }}` / `${{ inputs.* }}` interpolation inside `run:` blocks; values go through `env:` and tag inputs are format-checked.
+- Top-level `permissions: contents: read` in every workflow; write permissions are granted per job.
+- Gradle distribution checksum (`distributionSha256Sum`) in `gradle-wrapper.properties` and an explicit `gradle/actions/wrapper-validation` step in CI.
+
 ### Security wave S1
 
 #### Breaking

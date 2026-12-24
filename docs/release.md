@@ -123,14 +123,22 @@ brew install kuml
 
 ## Cutting a release
 
-```bash
-# 1. Update version
-sed -i '' 's/0.1.0-SNAPSHOT/0.1.0/' build.gradle.kts
-git commit -am "release: 0.1.0"
+> **The tag must equal the `version` in `build.gradle.kts`.** The project version is a
+> hard-coded string in the `allprojects { }` block, not derived from the git tag. The release
+> workflows run `scripts/ci/check-release-version.sh` before any publish step and abort if the
+> two differ (v0.53.0 incident: the tag was pushed with `version = "0.52.0"`, the Docker push
+> failed and Maven Central, which is immutable, was only saved by a manual cancel).
+> A release also has to run on a tag; starting `release.yml` by hand from a branch fails the guard.
 
-# 2. Tag
-git tag -a v0.1.0 -m "kUML 0.1.0 — first public release"
-git push origin master v0.1.0
+```bash
+# 1. Bump the version (replace 0.61.0 with the new version) and commit
+sed -i '' 's/^    version = ".*"/    version = "0.61.0"/' build.gradle.kts   # GNU sed: drop the ''
+./gradlew properties -q | grep '^version:'                                     # verify
+git commit -am "release: 0.61.0"
+
+# 2. Tag (annotated) and push
+git tag -a v0.61.0 -m "kUML 0.61.0"
+git push origin master v0.61.0
 ```
 
 The `release.yml` workflow then:
@@ -153,12 +161,31 @@ need its own workflow until the release cadence accelerates.
 
 ## After the release
 
-- Bump the in-repo version to the next snapshot:
-  `sed -i '' 's/0.1.0/0.1.1-SNAPSHOT/' build.gradle.kts`.
+- There is no snapshot bump after a release: the next release bumps `version` in
+  `build.gradle.kts` before it is tagged (see above).
 - Verify the Maven Central artefacts at
   `https://repo1.maven.org/maven2/dev/kuml/` (allow up to 30 min).
 - Verify the brew install on a clean machine:
   `brew uninstall kuml; brew untap kuml-dev/kuml; brew tap kuml-dev/kuml; brew install kuml`.
+
+## CI supply chain
+
+- **Actions are pinned to commit SHAs**, written as `uses: owner/repo@<40-hex-sha> # vX.Y.Z`.
+  The comment carries the exact version so Dependabot (`github-actions` ecosystem in
+  `.github/dependabot.yml`) can bump SHA and comment together. Never pin to a moving tag such as
+  `@v4`.
+- **Pinning by hand:** resolve the tag to its commit and dereference annotated tags:
+  `git ls-remote https://github.com/<owner>/<repo> "refs/tags/<tag>" "refs/tags/<tag>^{}"`
+  and use the `^{}` line if there is one (otherwise the plain line). `gh api repos/<owner>/<repo>/git/ref/tags/<tag>`
+  returns the tag object for annotated tags, which is **not** the commit SHA to pin.
+- **Workflow rules:** top-level `permissions: contents: read` in every workflow (job-level
+  `permissions` replace it, so list everything a job needs); `timeout-minutes` on every job; no
+  `${{ github.event.* }}` / `${{ inputs.* }}` / `${{ github.ref_name }}` inside `run:` (pass through
+  `env:` or use `$GITHUB_REF_NAME`).
+- **Gradle wrapper:** `gradle-wrapper.properties` carries `distributionSha256Sum`. When upgrading
+  Gradle update both together:
+  `./gradlew wrapper --gradle-version X --gradle-distribution-sha256-sum <sha256 from https://services.gradle.org/distributions/gradle-X-bin.zip.sha256>`.
+  CI additionally runs `gradle/actions/wrapper-validation` on the wrapper JAR.
 
 ## KMP coordinate matrix (V3.2.7+)
 

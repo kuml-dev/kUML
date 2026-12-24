@@ -219,6 +219,13 @@ python3 -I scripts/ci/check_latex_tests.py   # Skip-Wächter: ungekennzeichnete 
 
 ### Release-Choreographie (kUML ↔ kuml.dev synchron)
 
+> **Guard (seit Security-Welle S2):** `release.yml` und `release-installers.yml` brechen vor jedem
+> Publish ab, wenn der Tag nicht der `version` in `build.gradle.kts` (`allprojects`) entspricht
+> (`scripts/ci/check-release-version.sh`). Version also vor dem Tag bumpen. Beim Gradle-Upgrade
+> immer `distributionSha256Sum` in `gradle-wrapper.properties` mit aktualisieren
+> (`./gradlew wrapper --gradle-version X --gradle-distribution-sha256-sum <sha>`), siehe
+> `docs/release.md` („CI supply chain“).
+
 Bei **jedem neuen kUML-Release** (Tag `v*.*.*` auf `kuml-dev/kUML`) gehört dazu ein
 synchrones Update der kuml.dev-Webseite:
 

@@ -1,9 +1,15 @@
 # Dependabot version updates.
 #
-# Only the npm dependencies of the kuml-web frontend (CodeMirror, Vite, Playwright) are watched:
-# they are pinned in kuml-web/package-lock.json and would otherwise age silently. The Gradle
-# dependencies are managed through the version catalog (gradle/libs.versions.toml) by hand, because
-# some upgrades are deliberately held back (see the comments there).
+# Watched ecosystems:
+#  - npm (/kuml-web): CodeMirror, Vite, Playwright, pinned in kuml-web/package-lock.json.
+#  - github-actions: every `uses:` in .github/workflows is pinned to a commit SHA with a
+#    trailing version comment (`@<sha> # v4.4.0`); Dependabot bumps the SHA and the comment
+#    together. See docs/release.md ("CI supply chain").
+#  - gradle: the version catalog (gradle/libs.versions.toml). Versions that are held back on
+#    purpose are excluded via `ignore` below, with a pointer to the comment in the catalog.
+#    The other held entries are not updated by Dependabot anyway: asciidoctor-intellij-plugin
+#    is a Marketplace plugin, intellij-idea a platform version, and detekt sits on the
+#    2.0.0-alpha line. If Dependabot opens a PR for one of them, add it to `ignore`.
 version: 2
 updates:
   - package-ecosystem: "npm"
@@ -23,3 +29,35 @@ updates:
         patterns:
           - "vite"
           - "@playwright/*"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      kotlin-and-compose:
+        patterns:
+          - "org.jetbrains.kotlin*"
+          - "org.jetbrains.compose*"
+          - "org.jetbrains.kotlinx*"
+    ignore:
+      # Held at 5.3, see the comment above `jsqlparser` in gradle/libs.versions.toml.
+      - dependency-name: "com.github.jsqlparser:jsqlparser"
+        versions: [">=5.4"]

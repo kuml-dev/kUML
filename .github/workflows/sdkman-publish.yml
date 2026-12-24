@@ -24,12 +24,14 @@ jobs:
   publish:
     name: Publish ${{ inputs.version }} to SDKMAN!
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Resolve the universal asset
         id: asset
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ inputs.version }}
+          STABLE: ${{ inputs.stable }}
         run: |
           set -euo pipefail
           case "$VERSION" in
@@ -45,10 +47,10 @@ jobs:
           fi
           echo "url=https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/${name}" >> "$GITHUB_OUTPUT"
           echo "sha256=${sha}" >> "$GITHUB_OUTPUT"
-          echo "tags=$([ "${{ inputs.stable }}" = "true" ] && echo 'stable, latest' || echo 'latest')" >> "$GITHUB_OUTPUT"
+          echo "tags=$([ "$STABLE" = "true" ] && echo 'stable, latest' || echo 'latest')" >> "$GITHUB_OUTPUT"
 
       - name: Release universal build to SDKMAN!
-        uses: sdkman/sdkman-release-action@v1.0.0
+        uses: sdkman/sdkman-release-action@92ab12086a18d531353f9a032eca59a8f9f7d161 # v1.0.0
         with:
           email: ${{ secrets.SDKMAN_EMAIL }}
           password: ${{ secrets.SDKMAN_PASSWORD }}
