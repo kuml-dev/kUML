@@ -9,6 +9,9 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 /** Every bundled example renders to the same SVG through the sandbox pool as in-process (codec fidelity). */
 class WebRenderSandboxFidelityTest :
     FunSpec({
+        // Themes/layout engines are registered once per server start; without this the test only passed
+        // when another spec had already registered them (order-dependent, failed on the CI runner).
+        beforeSpec { EngineRegistration.ensure() }
         val pool = ScriptEvaluators.forMode("pool")
         val local = ScriptEvaluators.forMode("in-process")
         Examples.list().forEach { meta ->
