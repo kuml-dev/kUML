@@ -39,6 +39,16 @@ object ActivityPinChecks {
     private const val MAX_NAME = 80
     private const val MAX_LISTED = 10
 
+    /** `true` for the node kinds that may carry pins: actions of every wave and structured control nodes (E030). */
+    fun canCarryPins(kind: UmlActivityNodeKind): Boolean =
+        kind == UmlActivityNodeKind.ACTION ||
+            kind == UmlActivityNodeKind.CALL_BEHAVIOR ||
+            kind.isSimpleAction ||
+            kind.isVariableAction ||
+            kind.isStructuralFeatureAction ||
+            kind.isAssociationAction ||
+            kind.isStructuredControlKind
+
     fun check(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val flat = UmlModelWalk.flatten(elements)
         val allNodes = flat.filterIsInstance<UmlActivityNode>()
@@ -58,14 +68,7 @@ object ActivityPinChecks {
         val seenIds = mutableSetOf<String>()
         for (node in nodes) {
             val nodeId = node.id.take(MAX_NAME)
-            if (node.kind != UmlActivityNodeKind.ACTION &&
-                node.kind != UmlActivityNodeKind.CALL_BEHAVIOR &&
-                !node.kind.isSimpleAction &&
-                !node.kind.isVariableAction &&
-                !node.kind.isStructuralFeatureAction &&
-                !node.kind.isAssociationAction &&
-                !node.kind.isStructuredControlKind
-            ) {
+            if (!canCarryPins(node.kind)) {
                 add(
                     PIN_ON_NON_ACTION,
                     node.id,

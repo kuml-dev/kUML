@@ -897,6 +897,8 @@ public class EmfToUmlConverter {
         // The top-level order is unchanged, so the IDs of files without structured nodes stay as they were.
         val importedStructures = mutableListOf<org.eclipse.uml2.uml.StructuredActivityNode>()
         val work = ArrayDeque<Triple<org.eclipse.uml2.uml.ActivityNode, String?, Int>>()
+        // Wave D8: the nesting depth of the actions owned by action input pins (they are imported flat, next to their owner).
+        val fromDepth = IdentityHashMap<org.eclipse.uml2.uml.ActivityNode, Int>()
         emf.ownedNodes
             .filterNot { it.eIsProxy() }
             .asReversed()
@@ -996,7 +998,7 @@ public class EmfToUmlConverter {
             val featureOwner = (emfFeature?.eContainer() as? org.eclipse.uml2.uml.NamedElement)?.name?.takeIf { it.isNotBlank() }
             val featureName = emfFeature?.name?.takeIf { it.isNotBlank() }
             if (kind.isStructuralFeatureAction && (featureOwner == null || featureName == null)) kind = UmlActivityNodeKind.ACTION
-            val id = freshId(explicitXmiId(node) ?: "$activityId.node.${node.name ?: kind.name.lowercase()}")
+            val id = nodeIdByEmf[node] ?: freshId(explicitXmiId(node) ?: "$activityId.node.${node.name ?: kind.name.lowercase()}")
             nodeIdByEmf[node] = id
             // UML-0089: an opaque action keeps its pins in inputValue/outputValue, a call behavior action in argument/result
             // (also when it is imported as a plain action because it has no activity behavior).
@@ -1013,7 +1015,51 @@ public class EmfToUmlConverter {
                             )
                     )
                 ) {
-                    convertPins(node = node, nodeId = id, pinIdByEmf = pinIdByEmf, pinOwnerByEmf = pinOwnerByEmf, freshId = ::freshId)
+                    convertPins(
+                        node = node,
+                        nodeId = id,
+                        pinIdByEmf = pinIdByEmf,
+                        pinOwnerByEmf = pinOwnerByEmf,
+                        freshId = ::freshId,
+                        decorate = { emfPin, imported ->
+                            when (emfPin) {
+                                is org.eclipse.uml2.uml.ValuePin -> {
+                                    val text = valueSpecificationText(emfPin.value)
+                                    if (text != null && text.length > UmlActivityNode.MAX_EVENT_TEXT_CHARS) {
+                                        logger.warn {
+                                            "Value of pin '${imported.id.take(
+                                                MAX_LOG_ID,
+                                            )}' is longer than ${UmlActivityNode.MAX_EVENT_TEXT_CHARS} characters and was shortened"
+                                        }
+                                    }
+                                    imported.copy(valueText = (text ?: "").take(UmlActivityNode.MAX_EVENT_TEXT_CHARS))
+                                }
+                                is org.eclipse.uml2.uml.ActionInputPin -> {
+                                    val owned = emfPin.fromAction?.takeIf { !it.eIsProxy() }
+                                    val depth = (fromDepth[node] ?: 0) + 1
+                                    if (owned == null ||
+                                        owned in nodeIdByEmf ||
+                                        owned in fromDepth ||
+                                        depth > dev.kuml.uml.UmlPin.MAX_FROM_ACTION_DEPTH
+                                    ) {
+                                        logger.warn {
+                                            "Action input pin '${imported.id.take(
+                                                MAX_LOG_ID,
+                                            )}' has no usable fromAction (missing, repeated or deeper than ${dev.kuml.uml.UmlPin.MAX_FROM_ACTION_DEPTH}); imported as a plain pin"
+                                        }
+                                        imported
+                                    } else {
+                                        val ownedId = freshId(explicitXmiId(owned) ?: "${imported.id}.from")
+                                        nodeIdByEmf[owned] = ownedId
+                                        fromDepth[owned] = depth
+                                        work.addLast(Triple(owned, null, 0))
+                                        imported.copy(fromActionId = ownedId)
+                                    }
+                                }
+                                else -> imported
+                            }
+                        },
+                    )
                 } else {
                     emptyList()
                 }
@@ -1751,6 +1797,7 @@ public class EmfToUmlConverter {
         pinIdByEmf: IdentityHashMap<org.eclipse.uml2.uml.Pin, String>,
         pinOwnerByEmf: IdentityHashMap<org.eclipse.uml2.uml.Pin, String>,
         freshId: (String) -> String,
+        decorate: (org.eclipse.uml2.uml.Pin, dev.kuml.uml.UmlPin) -> dev.kuml.uml.UmlPin = { _, imported -> imported },
     ): List<dev.kuml.uml.UmlPin> {
         val inputs: List<org.eclipse.uml2.uml.Pin> =
             when (node) {
@@ -1798,18 +1845,29 @@ public class EmfToUmlConverter {
             pinIdByEmf[emfPin] = id
             pinOwnerByEmf[emfPin] = nodeId
             val flags = pinFlags(emfPin)
-            dev.kuml.uml.UmlPin(
-                id = id,
-                name = (emfPin.name ?: "").take(MAX_TYPE_NAME),
-                direction = direction,
-                type = convertTypeRef(type = emfPin.type, typed = emfPin).name.takeIf { it.isNotEmpty() },
-                multiplicity = dev.kuml.uml.multiplicityLabel(multiplicity = convertMultiplicity(emfPin), explicit = false),
-                effect = flags.effect,
-                isException = flags.isException && direction == dev.kuml.uml.UmlPinDirection.OUT,
-                isStream = flags.isStream,
-            )
+            val built =
+                dev.kuml.uml.UmlPin(
+                    id = id,
+                    name = (emfPin.name ?: "").take(MAX_TYPE_NAME),
+                    direction = direction,
+                    type = convertTypeRef(type = emfPin.type, typed = emfPin).name.takeIf { it.isNotEmpty() },
+                    multiplicity = dev.kuml.uml.multiplicityLabel(multiplicity = convertMultiplicity(emfPin), explicit = false),
+                    effect = flags.effect,
+                    isException = flags.isException && direction == dev.kuml.uml.UmlPinDirection.OUT,
+                    isStream = flags.isStream,
+                )
+            decorate(emfPin, built)
         }
     }
+
+    /** The text of the value of a value pin: the first body of an opaque expression, `null` for a null literal, else the literal text. */
+    private fun valueSpecificationText(value: org.eclipse.uml2.uml.ValueSpecification?): String? =
+        when {
+            value == null || value.eIsProxy() -> null
+            value is org.eclipse.uml2.uml.OpaqueExpression -> value.bodies.firstOrNull()
+            value is org.eclipse.uml2.uml.LiteralNull -> "null"
+            else -> value.stringValue()
+        }
 
     private class PinFlags(
         val effect: ParameterEffectKind?,

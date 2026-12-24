@@ -70,6 +70,14 @@ public object KumlKuiverRenderer {
         theme: KumlTheme = PlainTheme,
         modifier: Modifier = Modifier,
     ) {
+        // Wave D8: the actions owned by action input pins are not drawn; the pins show their expression.
+        @Suppress("NAME_SHADOWING")
+        val diagram =
+            remember(diagram) {
+                dev.kuml.layout.bridge.UmlEmbeddedActionView
+                    .apply(diagram)
+            }
+
         // UML-0081: with an activity the frames and parameter nodes are placed as in the SVG and LaTeX output.
         val frameFit =
             remember(diagram, layoutResult) {

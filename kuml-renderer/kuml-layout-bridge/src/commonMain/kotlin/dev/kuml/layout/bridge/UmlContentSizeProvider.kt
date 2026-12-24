@@ -113,7 +113,7 @@ public class UmlContentSizeProvider
         private val layoutDirection: LayoutDirection = LayoutDirection.TopToBottom,
     ) : SizeProvider {
         /** UML-0027: a bound-name binding titles the bound class `Template<T -> Actual>`; the width follows that title. */
-        private val view: KumlDiagram = UmlBoundNameView.apply(diagram)
+        private val view: KumlDiagram = UmlEmbeddedActionView.apply(UmlBoundNameView.apply(diagram))
 
         /**
          * UML-0010: `showVisibility` of the class diagram; every other diagram type keeps the marks.

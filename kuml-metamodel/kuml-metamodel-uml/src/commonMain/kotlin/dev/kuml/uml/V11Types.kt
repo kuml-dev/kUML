@@ -4,6 +4,7 @@ import dev.kuml.core.model.KumlMetaValue
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 // ─────────────────────────────────────────────────────────────────────────────
 // V1.1 — new metamodel types added to support the remaining UML 2.x diagram
@@ -915,15 +916,57 @@ data class UmlPin(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val effect: ParameterEffectKind? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val isException: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val isStream: Boolean = false,
+    /**
+     * Wave D8, UML `ValuePin`: the value of this input pin as text (an opaque expression or a literal); the pin needs no
+     * incoming edge. At most [UmlActivityNode.MAX_EVENT_TEXT_CHARS] characters. Only on input pins; not together with [fromActionId].
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val valueText: String? = null,
+    /**
+     * Wave D8, UML `ActionInputPin`: the ID of the action (a node of the same activity) whose single output is the value of
+     * this input pin. That node is owned by the pin: it is no part of the control or object flow and is not drawn on its
+     * own (see [embeddedActionIds]). Only on input pins; not together with [valueText].
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val fromActionId: String? = null,
+    /**
+     * The expression text of an action input pin as resolved by [UmlPinExpressions.resolve]; part of the drawn view, never
+     * serialized and never part of the model. `null` until the view resolved it.
+     */
+    @Transient val resolvedExpression: String? = null,
 ) {
+    /** `true` for a UML `ValuePin`. */
+    val isValuePin: Boolean get() = valueText != null
+
+    /** `true` for a UML `ActionInputPin`. */
+    val isActionInputPin: Boolean get() = fromActionId != null
+
     /**
      * The label text of this pin: `name : Type [mult] {effect, stream}`. The exception flag has no text (it is a
      * triangle). Shared by the SVG renderer, the layout (text width) and the script renderer.
      */
     fun labelText(): String = activityLabelText(name = name, type = type, multiplicity = multiplicity, effect = effect, isStream = isStream)
 
-    /** [labelText] shortened to [MAX_LABEL_CHARS] characters; what is drawn and measured. */
-    fun displayLabel(): String = shortenActivityLabel(s = labelText())
+    /**
+     * [labelText] shortened to [MAX_LABEL_CHARS] characters; what is drawn and measured. A value pin adds ` = value` and an
+     * action input pin ` = Display(args)`, each expression shortened to [MAX_EXPR_CHARS] characters.
+     */
+    fun displayLabel(): String {
+        val head = shortenActivityLabel(s = labelText())
+        val expr = expressionText() ?: return head
+        return "$head = ${shortenExpression(expr)}"
+    }
+
+    /** The untruncated label (at most [UmlActivityNode.MAX_EVENT_TEXT_CHARS] characters of the expression), for tooltips. */
+    fun fullLabel(): String {
+        val expr = expressionText() ?: return labelText()
+        return "${labelText()} = ${expr.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS)}"
+    }
+
+    private fun expressionText(): String? =
+        when {
+            valueText != null -> cleanExpression(valueText)
+            fromActionId != null -> resolvedExpression?.let { cleanExpression(it) } ?: "\u2026"
+            else -> null
+        }
 
     companion object {
         /** Upper bound of pins per action that validation accepts and layout honours (UML-0074). */
@@ -940,8 +983,29 @@ data class UmlPin(
 
         /** Distance of the first and last pin centre from the top and bottom edge of the action. */
         const val EDGE_PAD: Float = 13f
+
+        /** Upper bound of the nesting depth of action input pins (wave D8); a first `fromAction` has depth 1. */
+        const val MAX_FROM_ACTION_DEPTH: Int = 8
+
+        /** Longest value or expression that is drawn after the pin name; longer text ends in an ellipsis. */
+        const val MAX_EXPR_CHARS: Int = 40
+
+        /** Number of levels of an action input pin expression that are written out; deeper levels show an ellipsis. */
+        const val MAX_EXPR_LEVELS: Int = 3
     }
 }
+
+/** Replaces control characters by blanks (a value is user text and must not break lines in drawn labels). */
+internal fun cleanExpression(s: String): String {
+    var dirty = false
+    for (c in s) if (c < ' ' || c == '\u007f') dirty = true
+    if (!dirty) return s
+    return buildString(s.length) { for (c in s) append(if (c < ' ' || c == '\u007f') ' ' else c) }
+}
+
+/** Shortens an expression to [UmlPin.MAX_EXPR_CHARS] characters, ending in an ellipsis. */
+internal fun shortenExpression(s: String): String =
+    if (s.length <= UmlPin.MAX_EXPR_CHARS) s else s.take(UmlPin.MAX_EXPR_CHARS - 1) + "\u2026"
 
 /**
  * A variable of a [UmlActivity] (UML 2.5.1 16.9, wave D4). Typed like a pin: [type] is a type name, [multiplicity]

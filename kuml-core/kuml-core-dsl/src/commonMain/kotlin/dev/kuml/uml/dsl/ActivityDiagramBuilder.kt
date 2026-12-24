@@ -816,8 +816,65 @@ public data class InoutParameterNodes(
 
 /** Collects the pins of one action (UML-0074); see [ActivityDiagramBuilder.action]. */
 @KumlDsl
-public class ActionPinScope internal constructor() {
+public class ActionPinScope internal constructor(
+    private val host: ActivityScope? = null,
+) {
     internal val pins = mutableListOf<UmlPin>()
+
+    /**
+     * Adds a value pin (UML `ValuePin`, wave D8): an input pin whose value is the constant text [value]. It takes no edge and
+     * is drawn as `name : Type = value`. The text is not interpreted.
+     *
+     * @throws IllegalArgumentException if [value] is longer than [UmlActivityNode.MAX_EVENT_TEXT_CHARS] characters.
+     */
+    public fun valuePin(
+        name: String,
+        value: String,
+        type: String? = null,
+        multiplicity: String? = null,
+    ) {
+        require(value.length <= UmlActivityNode.MAX_EVENT_TEXT_CHARS) {
+            "value of pin '${name.take(80)}' is too long: at most ${UmlActivityNode.MAX_EVENT_TEXT_CHARS} characters"
+        }
+        pins +=
+            UmlPin(
+                id = name,
+                name = name,
+                direction = UmlPinDirection.IN,
+                type = type,
+                multiplicity = multiplicity,
+                valueText = value,
+            )
+    }
+
+    /**
+     * Adds an action input pin (UML `ActionInputPin`, wave D8): an input pin whose value is computed by an action that the pin
+     * owns. [from] creates exactly that action (for example `readVariable(x)`, or an `action` with its own `actionInputPin`s)
+     * and returns it; the action has no edges and is not drawn on its own, the pin is drawn as `name : Type = Display(args)`.
+     * Only available for actions that are declared inside an `activity { }` block.
+     *
+     * @throws IllegalArgumentException if [from] does not create exactly one node, or returns another node.
+     * @throws IllegalStateException if the pin is not declared inside an `activity { }` block, or if action input pins are
+     *   nested deeper than [UmlPin.MAX_FROM_ACTION_DEPTH] levels.
+     */
+    public fun actionInputPin(
+        name: String,
+        type: String? = null,
+        multiplicity: String? = null,
+        from: ActivityScope.() -> UmlActivityNode,
+    ) {
+        val scope = checkNotNull(host) { "actionInputPin is only available for actions declared inside an activity { } block" }
+        val owned = scope.embedAction(from)
+        pins +=
+            UmlPin(
+                id = name,
+                name = name,
+                direction = UmlPinDirection.IN,
+                type = type,
+                multiplicity = multiplicity,
+                fromActionId = owned.id,
+            )
+    }
 
     /** Adds an input pin (drawn on the left). */
     public fun inputPin(
@@ -903,6 +960,35 @@ public class ActivityScope internal constructor(
     private val currentRegions = ArrayList<String>()
     private val currentParents = ArrayList<String>()
     private val sections = ArrayList<SectionSink>()
+    private val embedFrames = ArrayList<EmbedFrame>()
+
+    /** Counts the nodes that one `from` block of an action input pin creates (wave D8). */
+    private class EmbedFrame {
+        var created: Int = 0
+        var lastId: String? = null
+    }
+
+    /**
+     * Runs the `from` block of an action input pin: the block must create exactly one node, which is owned by the pin. It is a
+     * node of the activity (it counts against the node limits) but belongs to no partition, region or structured node.
+     */
+    internal fun embedAction(from: ActivityScope.() -> UmlActivityNode): UmlActivityNode {
+        check(embedFrames.size < UmlPin.MAX_FROM_ACTION_DEPTH) {
+            "action input pins nested too deeply: at most ${UmlPin.MAX_FROM_ACTION_DEPTH} levels"
+        }
+        val frame = EmbedFrame()
+        embedFrames += frame
+        val result =
+            try {
+                this.from()
+            } finally {
+                embedFrames.removeAt(embedFrames.lastIndex)
+            }
+        require(frame.created == 1 && result.id == frame.lastId) {
+            "the from block of an action input pin must create exactly one action and return it (created ${frame.created})"
+        }
+        return result
+    }
 
     private class SectionSink(
         val ownerId: String,
@@ -1166,7 +1252,7 @@ public class ActivityScope internal constructor(
     public fun action(
         name: String,
         block: ActionPinScope.() -> Unit,
-    ): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.ACTION, pinScope = ActionPinScope().apply(block))
+    ): UmlActivityNode = node(name = name, kind = UmlActivityNodeKind.ACTION, pinScope = ActionPinScope(host = this).apply(block))
 
     /** A call behavior action, as [ActivityDiagramBuilder.callBehavior]; the node belongs to this frame. */
     public fun callBehavior(
@@ -1190,7 +1276,7 @@ public class ActivityScope internal constructor(
             name = name,
             kind = UmlActivityNodeKind.CALL_BEHAVIOR,
             calledActivityId = calls,
-            pinScope = ActionPinScope().apply(block),
+            pinScope = ActionPinScope(host = this).apply(block),
         )
 
     /** A call behavior action with pins calling [calls]. */
@@ -1551,7 +1637,7 @@ public class ActivityScope internal constructor(
                 linkEnds = linkEnds,
             )
         val sink = sections.lastOrNull()
-        if (sink != null && sink.ownerId == currentParents.lastOrNull()) {
+        if (embedFrames.isEmpty() && sink != null && sink.ownerId == currentParents.lastOrNull()) {
             require(sink.ids.size < UmlClause.MAX_SECTION_NODES) {
                 "too many nodes in a section: at most ${UmlClause.MAX_SECTION_NODES}"
             }
@@ -1582,32 +1668,38 @@ public class ActivityScope internal constructor(
         associationName: String?,
         linkEnds: List<UmlLinkEndData>,
     ): UmlActivityNode =
-        owner.addNode(
-            name = name,
-            kind = kind,
-            pinScope = pinScope,
-            ownerActivityId = activityId,
-            calledActivityId = calledActivityId,
-            signalName = signalName,
-            timeExpression = timeExpression,
-            partitionIds = listOfNotNull(currentPartition),
-            regionIds = currentRegions.toList(),
-            isStructured = isStructured,
-            parentNodeId = currentParents.lastOrNull(),
-            expansionMode = expansionMode,
-            expansionNodes = expansionNodes,
-            classifierName = classifierName,
-            valueText = valueText,
-            isDestroyLinks = isDestroyLinks,
-            isDestroyOwnedObjects = isDestroyOwnedObjects,
-            variableId = variableId,
-            isReplaceAll = isReplaceAll,
-            isRemoveDuplicates = isRemoveDuplicates,
-            featuringClassifierName = featuringClassifierName,
-            structuralFeatureName = structuralFeatureName,
-            associationName = associationName,
-            linkEnds = linkEnds,
-        )
+        owner
+            .addNode(
+                name = name,
+                kind = kind,
+                pinScope = pinScope,
+                ownerActivityId = activityId,
+                calledActivityId = calledActivityId,
+                signalName = signalName,
+                timeExpression = timeExpression,
+                partitionIds = if (embedFrames.isEmpty()) listOfNotNull(currentPartition) else emptyList(),
+                regionIds = if (embedFrames.isEmpty()) currentRegions.toList() else emptyList(),
+                isStructured = isStructured,
+                parentNodeId = if (embedFrames.isEmpty()) currentParents.lastOrNull() else null,
+                expansionMode = expansionMode,
+                expansionNodes = expansionNodes,
+                classifierName = classifierName,
+                valueText = valueText,
+                isDestroyLinks = isDestroyLinks,
+                isDestroyOwnedObjects = isDestroyOwnedObjects,
+                variableId = variableId,
+                isReplaceAll = isReplaceAll,
+                isRemoveDuplicates = isRemoveDuplicates,
+                featuringClassifierName = featuringClassifierName,
+                structuralFeatureName = structuralFeatureName,
+                associationName = associationName,
+                linkEnds = linkEnds,
+            ).also { node ->
+                embedFrames.lastOrNull()?.let {
+                    it.created++
+                    it.lastId = node.id
+                }
+            }
 
     /**
      * Declares a variable of the activity (UML 2.5.1 16.9, wave D4) and returns a reference for the variable actions

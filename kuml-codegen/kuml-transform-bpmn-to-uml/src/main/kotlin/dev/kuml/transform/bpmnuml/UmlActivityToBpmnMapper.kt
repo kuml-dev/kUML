@@ -284,9 +284,22 @@ internal object UmlActivityToBpmnMapper {
         diagram: KumlDiagram,
         scope: Scope,
     ): ScopeResult {
-        val activityNodes = scope.nodes
-        val activityEdges = scope.edges
         val notes = Notes()
+        // Wave D8: the actions owned by action input pins are not flow nodes (no task for them); the pins are not mapped, which
+        // the conversion notes say once per owner (BPMN has no counterpart of a value pin or an action input pin).
+        val ownedByPins =
+            dev.kuml.uml.UmlPinExpressions
+                .embeddedActionIds(scope.nodes)
+        val activityNodes = scope.nodes.filter { it.id !in ownedByPins }
+        val activityEdges = scope.edges.filter { it.sourceId !in ownedByPins && it.targetId !in ownedByPins }
+        for (n in activityNodes) {
+            if (n.pins.any { it.valueText != null || it.fromActionId != null }) {
+                notes.add {
+                    "Value pins and action input pins of '${n.name.ifBlank { n.id }.take(MAX_NOTE_NAME_CHARS)}' are not mapped; " +
+                        "their values and owned actions are left out"
+                }
+            }
+        }
         // With activity frames a parameter node is a data object, not a flow node (UML-0081).
         val flowUmlNodes =
             activityNodes.filterNot { scope.frames.isNotEmpty() && it.kind == UmlActivityNodeKind.ACTIVITY_PARAMETER }

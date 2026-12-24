@@ -54,8 +54,14 @@ public object UmlActivityTokenFlowAdapter {
             "UmlActivityTokenFlowAdapter requires a diagram of type ACTIVITY, got ${diagram.type}."
         }
 
-        val umlNodes = diagram.elements.filterIsInstance<UmlActivityNode>()
-        val umlEdges = diagram.elements.filterIsInstance<UmlActivityEdge>()
+        val allNodes = diagram.elements.filterIsInstance<UmlActivityNode>()
+        // Wave D8: an action owned by an action input pin runs inside its owner (the value is on the pin before the owner
+        // starts), so it is never a node of its own and no token reaches it.
+        val owned =
+            dev.kuml.uml.UmlPinExpressions
+                .embeddedActionIds(allNodes)
+        val umlNodes = allNodes.filter { it.id !in owned }
+        val umlEdges = diagram.elements.filterIsInstance<UmlActivityEdge>().filter { it.sourceId !in owned && it.targetId !in owned }
 
         val nodes =
             umlNodes.map { n ->

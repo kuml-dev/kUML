@@ -50,7 +50,7 @@ object ActivityParameterChecks {
                 ActivityEventActionChecks.check(flat) + ActivitySimpleActionChecks.check(flat) +
                 ActivityVariableActionChecks.check(flat) + ActivityDataStoreHandlerChecks.check(flat) +
                 ActivityStructuralFeatureActionChecks.check(flat) + ActivityLinkActionChecks.check(flat) +
-                ActivityStructuredControlChecks.check(flat)
+                ActivityStructuredControlChecks.check(flat) + ActivityPinValueChecks.check(flat)
         if (activities.isEmpty() && paramNodes.isEmpty() && strayRoleNodes.isEmpty()) return callFindings
         val buckets = linkedMapOf<String, MutableList<UmlReferenceFinding>>()
 

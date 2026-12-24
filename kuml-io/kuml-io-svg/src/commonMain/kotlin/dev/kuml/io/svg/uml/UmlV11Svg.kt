@@ -916,9 +916,9 @@ private fun SvgBuilder.renderUmlActionPins(
                             "y" to fmt(cy - UmlPin.SIZE / 2f),
                             "width" to fmt(UmlPin.SIZE),
                             "height" to fmt(UmlPin.SIZE),
-                            "class" to "kuml-action kuml-uml-pin",
+                            "class" to "kuml-action kuml-uml-pin" + pinKindClass(pin),
                             "data-pin-direction" to if (isInput) "in" else "out",
-                        ),
+                        ) + pinKindAttrs(pin),
                 )
             }
             val inner = UmlPin.SIZE / 2f + UML_PIN_LABEL_GAP
@@ -936,10 +936,33 @@ private fun SvgBuilder.renderUmlActionPins(
                         "y" to fmt(cy + 4f),
                         "text-anchor" to if (isInput) "start" else "end",
                     ),
-            ) { text(pin.displayLabel()) }
+            ) {
+                text(pin.displayLabel())
+                // Wave D8: the full text of a value or action input pin as tooltip when the label is shortened.
+                val full = pin.fullLabel()
+                if ((pin.isValuePin || pin.isActionInputPin) && full != pin.displayLabel()) {
+                    tag(name = "title", attrs = emptyMap()) { text(full) }
+                }
+            }
         }
     }
 }
+
+/** Extra CSS classes of a value pin or action input pin (wave D8). */
+private fun pinKindClass(pin: UmlPin): String =
+    when {
+        pin.isValuePin -> " kuml-value-pin"
+        pin.isActionInputPin -> " kuml-action-input-pin"
+        else -> ""
+    }
+
+/** The `data-pin-kind` attribute of a value pin or action input pin (wave D8). */
+private fun pinKindAttrs(pin: UmlPin): Map<String, String> =
+    when {
+        pin.isValuePin -> mapOf("data-pin-kind" to "value")
+        pin.isActionInputPin -> mapOf("data-pin-kind" to "action-input")
+        else -> emptyMap()
+    }
 
 internal fun renderUmlTimingLifeline(
     element: UmlTimingLifeline,

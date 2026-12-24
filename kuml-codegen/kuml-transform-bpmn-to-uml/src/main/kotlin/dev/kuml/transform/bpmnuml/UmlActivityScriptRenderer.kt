@@ -11,7 +11,9 @@ import dev.kuml.uml.UmlActivityPartition
 import dev.kuml.uml.UmlExpansionNode
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlParameterNodeRole
+import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
+import dev.kuml.uml.UmlPinExpressions
 import dev.kuml.uml.isExpansionRegion
 import dev.kuml.uml.multiplicityLabel
 
@@ -213,6 +215,7 @@ internal object UmlActivityScriptRenderer {
         scoped: Boolean,
         indent: String,
         variableVals: Map<String, String> = emptyMap(),
+        owned: Map<String, UmlActivityNode>? = null,
     ): String =
         when (node.kind) {
             UmlActivityNodeKind.INITIAL -> if (scoped) "initial()" else "initialNode()"
@@ -232,7 +235,13 @@ internal object UmlActivityScriptRenderer {
                 if (node.pins.isEmpty()) {
                     """action(name = "${escapeString(node.name)}")"""
                 } else {
-                    pinBlock(header = """action(name = "${escapeString(node.name)}")""", node = node, indent = indent)
+                    pinBlock(
+                        header = """action(name = "${escapeString(node.name)}")""",
+                        node = node,
+                        indent = indent,
+                        owned = owned,
+                        variableVals = variableVals,
+                    )
                 }
             // UML-0083: the ID is written as a string; it matches when the activity got its ID from the DSL (the round trip).
             UmlActivityNodeKind.CALL_BEHAVIOR -> {
@@ -244,7 +253,17 @@ internal object UmlActivityScriptRenderer {
                         """callBehavior(name = "${escapeString(node.name)}", calls = "$calls")"""
                     }
                 // UML-0089: pins as a block after the call; without pins the line is unchanged.
-                if (node.pins.isEmpty()) header else pinBlock(header = header, node = node, indent = indent)
+                if (node.pins.isEmpty()) {
+                    header
+                } else {
+                    pinBlock(
+                        header = header,
+                        node = node,
+                        indent = indent,
+                        owned = owned,
+                        variableVals = variableVals,
+                    )
+                }
             }
             // Wave 79: event actions; an empty name is left out, as for callBehavior.
             UmlActivityNodeKind.SEND_SIGNAL ->
@@ -531,7 +550,9 @@ internal object UmlActivityScriptRenderer {
         val idToVal = nodeNames(model)
 
         // Emit node declarations
+        val embeddedIds = UmlPinExpressions.embeddedActionIds(model.nodes)
         for (node in model.nodes) {
+            if (node.id in embeddedIds) continue
             val valName = idToVal[node.id] ?: continue
             if (node.partitionIds.isNotEmpty()) appendUnrepresentableMembership(sb = sb, node = node, indent = "    ")
             appendNodeComments(sb = sb, node = node, indent = "    ")
@@ -636,6 +657,9 @@ internal object UmlActivityScriptRenderer {
         val lateVars = mutableListOf<String>()
         val body = StringBuilder()
         val visited = HashSet<String>()
+        // Wave D8: the actions owned by action input pins are written inside their pin, not as nodes of their own.
+        val embeddedIds = UmlPinExpressions.embeddedActionIds(model.nodes)
+        val ownedById = model.nodes.associateBy { it.id }
         // Wave D4: variable ID -> identifier of the `val` in its activity block; `currentVariables` is that of the block being written.
         val takenIdents = idToVal.values.toMutableSet()
         val variableIdents = HashMap<String, String>()
@@ -661,13 +685,20 @@ internal object UmlActivityScriptRenderer {
             node: UmlActivityNode,
             indent: String,
         ) {
+            if (node.id in embeddedIds) return
             val valName = idToVal[node.id] ?: return
             lateVars += valName
             val content = blocks[node.id]
             if (content == null) {
                 appendNodeComments(sb = body, node = node, indent = indent, structuredChildren = structuredChildren)
                 body.appendLine(
-                    "$indent$valName = ${nodeCall(node = node, scoped = true, indent = indent, variableVals = currentVariables)}",
+                    "$indent$valName = ${nodeCall(
+                        node = node,
+                        scoped = true,
+                        indent = indent,
+                        variableVals = currentVariables,
+                        owned = ownedById,
+                    )}",
                 )
                 return
             }
@@ -807,7 +838,7 @@ internal object UmlActivityScriptRenderer {
         if (plan.omitted.isNotEmpty() || plan.topLevel.isNotEmpty()) body.appendLine()
 
         for (node in plan.freeNodes) {
-            if (node.id in inBlock) continue
+            if (node.id in inBlock || node.id in embeddedIds) continue
             if (node.isExpansionRegion) {
                 body.appendLine(
                     "    // expansion region '${commentText(node.name.take(OMITTED_NAME_CHARS))}' belongs to no activity; " +
@@ -982,26 +1013,112 @@ internal object UmlActivityScriptRenderer {
     /**
      * `<header> { inputPin(…) … }` for an action (UML-0074) or call behavior action (UML-0089) with pins; [header] is
      * the call without the block. Pin IDs are derived by the DSL.
+     *
+     * The pin block of an action. Wave D8: a value pin is written `valuePin(...)`, an action input pin `actionInputPin(...) { … }`
+     * with the action it owns written inside (found in [owned]; nesting up to [UmlPin.MAX_FROM_ACTION_DEPTH], a cycle or a
+     * missing action is a comment and a plain input pin). Without [owned] (outside an `activity { }` block) such pins are written as
+     * plain input pins with a comment, because the builder has no `actionInputPin` there.
      */
     private fun pinBlock(
         header: String,
         node: UmlActivityNode,
         indent: String,
+        owned: Map<String, UmlActivityNode>? = null,
+        variableVals: Map<String, String> = emptyMap(),
+        depth: Int = 0,
+        path: Set<String> = emptySet(),
     ): String =
         buildString {
             appendLine("$header {")
             for (pin in node.pins) {
-                val call = if (pin.direction == UmlPinDirection.IN) "inputPin" else "outputPin"
                 val args = mutableListOf("""name = "${escapeString(pin.name)}"""")
                 pin.type?.let { args += """type = "${escapeString(it)}"""" }
                 pin.multiplicity?.let { args += """multiplicity = "${escapeString(it)}"""" }
+                val inner = "$indent    "
+                val isInput = pin.direction == UmlPinDirection.IN
+                val value = pin.valueText
+                val from = pin.fromActionId
+                if (isInput && value != null && from == null && owned != null) {
+                    appendLine(
+                        "${inner}valuePin(${(
+                            args.take(
+                                1,
+                            ) + listOf("""value = "${escapeString(value)}"""") + args.drop(1)
+                        ).joinToString(", ")})",
+                    )
+                    continue
+                }
+                val child = if (isInput && value == null && from != null && owned != null) owned[from] else null
+                if (child != null && depth < UmlPin.MAX_FROM_ACTION_DEPTH && child.id !in path && child.id != node.id) {
+                    appendLine("${inner}actionInputPin(${args.joinToString(", ")}) {")
+                    val call =
+                        if (child.pins.isEmpty() ||
+                            (child.kind != UmlActivityNodeKind.ACTION && child.kind != UmlActivityNodeKind.CALL_BEHAVIOR)
+                        ) {
+                            nodeCall(node = child, scoped = true, indent = "$inner    ", variableVals = variableVals, owned = owned)
+                        } else {
+                            nodeCallWithPath(
+                                child = child,
+                                indent = "$inner    ",
+                                variableVals = variableVals,
+                                owned = checkNotNull(owned),
+                                depth =
+                                    depth + 1,
+                                path = path + node.id,
+                            )
+                        }
+                    appendLine("$inner    $call")
+                    appendLine("$inner}")
+                    continue
+                }
+                if (isInput && (value != null || from != null)) {
+                    appendLine(
+                        "$inner// value or action of pin '${commentText(
+                            pin.name.take(OMITTED_NAME_CHARS),
+                        )}' is not expressible here; written as a plain pin",
+                    )
+                }
+                val call = if (isInput) "inputPin" else "outputPin"
                 pin.effect?.let { args += "effect = dev.kuml.uml.ParameterEffectKind.${it.name}" }
                 if (pin.isException) args += "isException = true"
                 if (pin.isStream) args += "isStream = true"
-                appendLine("$indent    $call(${args.joinToString(", ")})")
+                appendLine("$inner$call(${args.joinToString(", ")})")
             }
             append("$indent}")
         }
+
+    /** The call of an owned action whose pins are written with the nesting [depth] and the owners on [path] (wave D8). */
+    private fun nodeCallWithPath(
+        child: UmlActivityNode,
+        indent: String,
+        variableVals: Map<String, String>,
+        owned: Map<String, UmlActivityNode>,
+        depth: Int,
+        path: Set<String>,
+    ): String {
+        val header =
+            if (child.kind == UmlActivityNodeKind.CALL_BEHAVIOR) {
+                val calls = escapeString(child.calledActivityId.orEmpty())
+                if (child.name.isBlank()) {
+                    """callBehavior(calls = "$calls")"""
+                } else {
+                    """callBehavior(name = "${escapeString(
+                        child.name,
+                    )}", calls = "$calls")"""
+                }
+            } else {
+                """action(name = "${escapeString(child.name)}")"""
+            }
+        return pinBlock(
+            header = header,
+            node = child,
+            indent = indent,
+            owned = owned,
+            variableVals = variableVals,
+            depth = depth,
+            path = path,
+        )
+    }
 
     /** Converts a BPMN element id to a valid Kotlin identifier (camelCase, no spaces). */
     private fun toKotlinIdent(id: String): String {

@@ -1291,7 +1291,13 @@ public class UmlToEmfConverter {
         pinOwners: MutableMap<String, String>,
         pendingCalls: MutableList<Pair<org.eclipse.uml2.uml.CallBehaviorAction, String>>,
     ) {
-        val candidates = nodes.filter { it.kind != dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER }
+        // Wave D8: the actions owned by an action input pin are created inside their pin (`fromAction`), not in the activity.
+        nodesInActivity = nodes.associateBy { it.id }
+        emfNodesSeen.clear()
+        val ownedByPins =
+            dev.kuml.uml.UmlPinExpressions
+                .embeddedActionIds(nodes)
+        val candidates = nodes.filter { it.kind != dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER && it.id !in ownedByPins }
         if (candidates.size > dev.kuml.uml.UmlActivity.MAX_NODES) {
             warn(
                 "${candidates.size - dev.kuml.uml.UmlActivity.MAX_NODES} activity node(s) beyond the limit of ${dev.kuml.uml.UmlActivity.MAX_NODES} were left out",
@@ -1337,8 +1343,15 @@ public class UmlToEmfConverter {
         }
     }
 
+    /** The nodes of the activity that is converted just now, by ID (to find the action an action input pin owns, wave D8). */
+    private var nodesInActivity: Map<String, dev.kuml.uml.UmlActivityNode> = emptyMap()
+
+    /** Nesting depth of the action input pin that is converted just now. */
+    private var embedDepth: Int = 0
+
     private fun exportActivityNode(
         node: dev.kuml.uml.UmlActivityNode,
+        fromPin: org.eclipse.uml2.uml.ActionInputPin? = null,
         emfParent: org.eclipse.uml2.uml.StructuredActivityNode?,
         emfActivity: org.eclipse.uml2.uml.Activity,
         emfModel: EmfModel,
@@ -1398,7 +1411,10 @@ public class UmlToEmfConverter {
                 dev.kuml.uml.UmlActivityNodeKind.DATA_STORE -> UMLPackage.Literals.DATA_STORE_NODE
                 dev.kuml.uml.UmlActivityNodeKind.ACTIVITY_PARAMETER -> return
             }
-        val emfNode = emfParent?.createNode(node.name, literal) ?: emfActivity.createOwnedNode(node.name, literal)
+        val emfNode =
+            fromPin?.createFromAction(node.name, literal)
+                ?: emfParent?.createNode(node.name, literal)
+                ?: emfActivity.createOwnedNode(node.name, literal)
         exportedIds[emfNode] = node.id
         emfNodes[node.id] = emfNode
         if (node.kind.isStructuredControlKind) {
@@ -1462,6 +1478,19 @@ public class UmlToEmfConverter {
                     emfModel = emfModel,
                     emfPins = emfPins,
                     pinOwners = pinOwners,
+                    exportOwned = { owned, pin ->
+                        exportActivityNode(
+                            node = owned,
+                            fromPin = pin,
+                            emfParent = null,
+                            emfActivity = emfActivity,
+                            emfModel = emfModel,
+                            emfNodes = emfNodes,
+                            emfPins = emfPins,
+                            pinOwners = pinOwners,
+                            pendingCalls = pendingCalls,
+                        )
+                    },
                 )
             } else {
                 warn("Pins of activity node '${node.id.take(MAX_WARN_ID)}' were left out: only an action has pins")
@@ -1896,6 +1925,7 @@ public class UmlToEmfConverter {
         emfModel: EmfModel,
         emfPins: MutableMap<String, org.eclipse.uml2.uml.ActivityNode>,
         pinOwners: MutableMap<String, String>,
+        exportOwned: (dev.kuml.uml.UmlActivityNode, org.eclipse.uml2.uml.ActionInputPin) -> Unit,
     ) {
         if (node.pins.size > dev.kuml.uml.UmlPin.MAX_PER_ACTION) {
             warn("Action '${node.id.take(MAX_WARN_ID)}' has more than ${dev.kuml.uml.UmlPin.MAX_PER_ACTION} pins; the rest were left out")
@@ -1908,6 +1938,25 @@ public class UmlToEmfConverter {
             val typeName = pin.type.orEmpty()
             val type = resolveType(typeName = typeName, emfModel = emfModel)
             val isInput = pin.direction == dev.kuml.uml.UmlPinDirection.IN
+            // Wave D8: a value pin or action input pin keeps its metaclass in an opaque or call behavior action.
+            val ownedAction = if (isInput && pin.valueText == null) pin.fromActionId?.let { nodesInActivity[it] } else null
+            val pinClass =
+                when {
+                    !isInput -> UMLPackage.Literals.INPUT_PIN
+                    pin.valueText != null && pin.fromActionId == null -> UMLPackage.Literals.VALUE_PIN
+                    ownedAction != null && embedDepth < dev.kuml.uml.UmlPin.MAX_FROM_ACTION_DEPTH && ownedAction.id !in emfNodesSeen ->
+                        UMLPackage.Literals.ACTION_INPUT_PIN
+                    else -> UMLPackage.Literals.INPUT_PIN
+                }
+            if (isInput && pinClass == UMLPackage.Literals.INPUT_PIN && (pin.valueText != null || pin.fromActionId != null)) {
+                warn("Value or action of pin '${pin.id.take(MAX_WARN_ID)}' could not be exported; written as a plain input pin")
+            } else if (isInput &&
+                pinClass != UMLPackage.Literals.INPUT_PIN &&
+                emfAction !is org.eclipse.uml2.uml.CallBehaviorAction &&
+                emfAction !is org.eclipse.uml2.uml.OpaqueAction
+            ) {
+                warn("Value or action of pin '${pin.id.take(MAX_WARN_ID)}' is only exported for opaque and call behavior actions")
+            }
             // UML-0089: a call behavior action holds its pins in argument/result, an opaque action in inputValue/outputValue.
             val emfPin: org.eclipse.uml2.uml.Pin =
                 if (emfAction is org.eclipse.uml2.uml.CallBehaviorAction) {
@@ -1915,14 +1964,14 @@ public class UmlToEmfConverter {
                         emfAction.createArgument(
                             pin.name,
                             type,
-                            UMLPackage.Literals.INPUT_PIN,
+                            pinClass,
                         )
                     } else {
                         emfAction.createResult(pin.name, type)
                     }
                 } else if (emfAction is org.eclipse.uml2.uml.OpaqueAction) {
                     if (isInput) {
-                        emfAction.createInputValue(pin.name, type, UMLPackage.Literals.INPUT_PIN)
+                        emfAction.createInputValue(pin.name, type, pinClass)
                     } else {
                         emfAction.createOutputValue(pin.name, type)
                     }
@@ -1960,8 +2009,26 @@ public class UmlToEmfConverter {
                     if (pin.isException) "exception" else null,
                 )
             if (flags.isNotEmpty()) emfPin.createOwnedComment().body = "$PIN_FLAGS_COMMENT_PREFIX${flags.joinToString(";")}"
+            if (emfPin is org.eclipse.uml2.uml.ValuePin) {
+                val text = pin.valueText.orEmpty().take(dev.kuml.uml.UmlActivityNode.MAX_EVENT_TEXT_CHARS)
+                (emfPin.createValue("", null, UMLPackage.Literals.OPAQUE_EXPRESSION) as org.eclipse.uml2.uml.OpaqueExpression)
+                    .bodies
+                    .add(text)
+            }
+            if (emfPin is org.eclipse.uml2.uml.ActionInputPin && ownedAction != null) {
+                emfNodesSeen += ownedAction.id
+                embedDepth++
+                try {
+                    exportOwned(ownedAction, emfPin)
+                } finally {
+                    embedDepth--
+                }
+            }
         }
     }
+
+    /** The IDs of the actions that were already created inside an action input pin (bounds cycles and shared actions, wave D8). */
+    private val emfNodesSeen = HashSet<String>()
 
     private fun convertActivityEdges(
         edges: List<dev.kuml.uml.UmlActivityEdge>,

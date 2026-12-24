@@ -268,7 +268,7 @@ public object UmlLayoutBridge {
         // UML-0027: bound-name bindings are titles, not edges; a template that only served them is not a node.
         // UML-0093: structured activity nodes and interruptible regions become compound groups; edges that end at a
         // structured node move to its entry/exit child. Empty (and nothing changes) without regions and structured nodes.
-        val bound = UmlBoundNameView.apply(diagram)
+        val bound = UmlEmbeddedActionView.apply(UmlBoundNameView.apply(diagram))
         val clusterAnalysis = UmlActClusterLayout.analyze(bound.elements)
 
         @Suppress("NAME_SHADOWING")

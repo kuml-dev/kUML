@@ -2710,6 +2710,39 @@ Limits:
 - The script interpreter has no collaboration, so its printer writes `// TODO` markers; the compiler printer writes `collaborationUse(...)` with the collaboration id.
 - XMI: see xref:emf.adoc[Model XMI] (top level classes, interfaces and collaborations only).
 
+=== Value pins and action input pins (UML conformance wave D8)
+
+UML 2.5.1 clause 16.4 has two input pins that carry a value without an incoming edge. A *value pin* holds a constant
+(`valuePin(name, value, type, multiplicity)`); an *action input pin* owns an action that produces the value
+(`actionInputPin(name, type, multiplicity) { <action> }`). The owned action is an ordinary activity node, but it is not
+drawn: its result is written into the pin label (`rate : Real = 0.1`, `total : Money = Add(subtotal, shipping)`). The spec
+defines no graphical notation for the action input pin; kUML shows the label only.
+
+[source,kotlin]
+----
+activity(name = "Pricing") {
+    val v = variable(name = "subtotal", type = "Money")
+    action("Add shipping") {
+        valuePin(name = "rate", value = "0.1", type = "Real")
+        actionInputPin(name = "total", type = "Money") { readVariable(variable = v) }
+    }
+}
+----
+
+Limits: a value up to 200 characters (the label shows 40, three levels of nesting; the SVG title shows more); an owned
+action nests up to 8 levels; the owned action has input pins that are action input pins only, exactly one output pin and no
+edges, and a structured control node cannot be an owned action. Both calls need an `activity { }` block. The checks are
+KUML-UML-E094 to E104 (value on an output pin, value and action together, incoming edge on a value pin, invalid owned action,
+output pin count, non-action input pin, edge on the owned action, shared owned action, cycle, depth over 8, value too long),
+W046 (incoming edge on an action input pin) and W048 (type mismatch between pin and owned result). A warning W047 for an
+action that is never activated is deliberately not issued: UML starts an action without incoming edges at the start of the
+activity.
+
+Other formats: XMI and EMF write `uml:ValuePin` (value as an opaque expression) and `uml:ActionInputPin` (`fromAction`) for
+opaque and call behavior actions; other owner kinds are written as plain input pins with a warning. The BPMN mapper does not
+map value or action input pins (a conversion note says so) and makes no task of an owned action. The token flow does not run
+owned actions. The script printer writes `valuePin` and a nested `actionInputPin { }`.
+
 == Composing diagrams
 
 A single script can contain multiple diagrams by wrapping them in `umlModel`:

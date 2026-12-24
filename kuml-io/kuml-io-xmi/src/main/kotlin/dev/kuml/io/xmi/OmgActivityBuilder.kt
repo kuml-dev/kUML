@@ -18,6 +18,7 @@ import dev.kuml.uml.UmlNamedElement
 import dev.kuml.uml.UmlParameter
 import dev.kuml.uml.UmlPin
 import dev.kuml.uml.UmlPinDirection
+import dev.kuml.uml.UmlPinExpressions
 import dev.kuml.uml.canOwnChildren
 import dev.kuml.uml.isAssociationAction
 import dev.kuml.uml.isEventAction
@@ -307,7 +308,10 @@ internal class OmgActivityBuilder(
     // ── Nodes ───────────────────────────────────────────────────────────────────
 
     private fun activityNodes(content: Content) {
-        val candidates = content.nodes.filter { it.kind != UmlActivityNodeKind.ACTIVITY_PARAMETER }
+        // Wave D8: the actions owned by an action input pin hang below their pin (`fromAction`), not in the activity.
+        nodesInContent = content.nodes.associateBy { it.id }
+        val owned = UmlPinExpressions.embeddedActionIds(content.nodes)
+        val candidates = content.nodes.filter { it.kind != UmlActivityNodeKind.ACTIVITY_PARAMETER && it.id !in owned }
         if (candidates.size > UmlActivity.MAX_NODES) {
             warnings.warn(
                 "${candidates.size - UmlActivity.MAX_NODES} activity node(s) beyond the limit of ${UmlActivity.MAX_NODES} were left out",
@@ -348,17 +352,24 @@ internal class OmgActivityBuilder(
         }
     }
 
+    /** The nodes of the activity that is exported just now, by ID (to find the action an action input pin owns, wave D8). */
+    private var nodesInContent: Map<String, UmlActivityNode> = emptyMap()
+
+    /** Nesting depth of the action input pin that is exported just now; bounded by [UmlPin.MAX_FROM_ACTION_DEPTH]. */
+    private var embedDepth: Int = 0
+
     private fun exportNode(
         node: UmlActivityNode,
         parent: XNode?,
         activity: XNode,
+        tag: String = "node",
     ) {
         if (node.id in nodeXml) {
             limited(key = "dup") { warnings.warn("Activity node '${warnings.safe(node.id)}' repeats an id and was left out") }
             return
         }
         val xmiType = xmiType(node) ?: return
-        val xml = XNode(tag = "node", xmiType = xmiType, rawId = node.id)
+        val xml = XNode(tag = tag, xmiType = xmiType, rawId = node.id)
         val container = parent ?: activity
         finishNode(node = node, xml = xml, container = container)
         if (xmiType == STRUCTURED || xmiType == EXPANSION_REGION || node.canOwnChildren) structuredContainers += xml
@@ -757,9 +768,36 @@ internal class OmgActivityBuilder(
                     call -> if (isInput) "argument" else "result"
                     else -> if (isInput) "inputValue" else "outputValue"
                 }
-            val xml = XNode(tag = tag, xmiType = if (isInput) "uml:InputPin" else "uml:OutputPin", rawId = pin.id)
+            val owned = if (isInput) pin.fromActionId?.let { nodesInContent[it] } else null
+            val pinType =
+                when {
+                    !isInput -> "uml:OutputPin"
+                    pin.valueText != null && pin.fromActionId == null -> "uml:ValuePin"
+                    owned != null &&
+                        pin.valueText == null &&
+                        embedDepth < UmlPin.MAX_FROM_ACTION_DEPTH &&
+                        owned.id !in nodeXml -> "uml:ActionInputPin"
+                    else -> "uml:InputPin"
+                }
+            val xml = XNode(tag = tag, xmiType = pinType, rawId = pin.id)
             val label = "pin '${warnings.safe(pin.name.ifEmpty { pin.id })}'"
             registerNode(pin.id, xml, true)
+            if (isInput && pinType == "uml:InputPin" && (pin.valueText != null || pin.fromActionId != null)) {
+                limited(key = "pin-value") {
+                    warnings.warn(
+                        "Value or action of $label could not be exported (both set, action missing, repeated or too deep); written as a plain input pin",
+                    )
+                }
+            }
+            if (pinType == "uml:ValuePin") {
+                val expression = XNode(tag = "value", xmiType = "uml:OpaqueExpression", rawId = "${pin.id}::value")
+                expression.children +=
+                    XChild.Text(
+                        tag = "body",
+                        value = sanitizeText(cut(text = pin.valueText.orEmpty(), max = UmlActivityNode.MAX_EVENT_TEXT_CHARS), label),
+                    )
+                xml.add(expression)
+            }
             if (pin.name.isNotEmpty()) setAttribute(xml, "name", pin.name, label)
             pin.type?.takeIf { it.isNotBlank() }?.let { typeByName(xml, it, label) }
             pin.multiplicity?.let { spec ->
@@ -776,6 +814,14 @@ internal class OmgActivityBuilder(
             action.add(xml)
             pinXml[pin.id] = xml
             pinOwner[pin.id] = node.id
+            if (pinType == "uml:ActionInputPin" && owned != null) {
+                embedDepth++
+                try {
+                    exportNode(node = owned, parent = xml, activity = xml, tag = "fromAction")
+                } finally {
+                    embedDepth--
+                }
+            }
         }
     }
 
