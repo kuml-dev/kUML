@@ -4,7 +4,6 @@ import dev.kuml.core.dsl.classDiagram
 import dev.kuml.uml.Visibility
 import dev.kuml.uml.dsl.attribute
 import dev.kuml.uml.dsl.classOf
-import dev.kuml.uml.dsl.constraint
 import dev.kuml.uml.dsl.operation
 import dev.kuml.uml.dsl.returns
 
@@ -25,10 +24,9 @@ classDiagram(name = "DAP Verfassung – Strukturmodell") {
         attribute(name = "mehrheit", type = "Percent", visibility = Visibility.PRIVATE)
         attribute(name = "karenzfrist", type = "Duration", visibility = Visibility.PRIVATE)
         attribute(name = "minUnterstuetzer", type = "Int", visibility = Visibility.PRIVATE)
-        constraint(name = "QuorumImSinnvollenBereich", body = "self.quorum >= 25 and self.quorum <= 100")
-        constraint(name = "MindestensEinfacheMehrheit", body = "self.mehrheit > 50")
-        constraint(name = "MindestDiskussionsfrist", body = "self.diskussionsfrist >= 7")
-        constraint(name = "MindestAbstimmungsfrist", body = "self.abstimmungsfrist >= 3")
+        // Intended instance-level invariants (not evaluated by `kuml validate`: OCL validation navigates the
+        // class model, where `self.quorum` is the attribute definition, not a value). Keep as documentation:
+        //   quorum in 25..100, mehrheit > 50, diskussionsfrist >= 7 days, abstimmungsfrist >= 3 days
     }
     classOf(name = "Abstimmung") {
         attribute(name = "ja", type = "Int")

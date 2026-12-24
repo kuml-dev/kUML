@@ -9,6 +9,8 @@ import ch.qos.logback.core.ConsoleAppender
 import ch.qos.logback.core.status.NopStatusListener
 import dev.kuml.mcp.JsonRpcResponse
 import dev.kuml.mcp.McpServer
+import dev.kuml.mcp.configureLogging
+import io.github.oshai.kotlinlogging.KotlinLoggingConfiguration
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
@@ -16,6 +18,8 @@ import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import org.slf4j.LoggerFactory
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -125,6 +129,71 @@ class McpStdoutPurityTest :
             outLines.forEach { line ->
                 val response = McpServer.json.decodeFromString(JsonRpcResponse.serializer(), line)
                 response.jsonrpc shouldBe "2.0"
+            }
+        }
+
+        test("every stdout line of a session with tool calls (valid, broken script, unknown tool) is a JSON-RPC message") {
+            val origIn = System.`in`
+            val origOut = System.out
+            val origErr = System.err
+            val capturedOut = ByteArrayOutputStream()
+            val capturedErr = ByteArrayOutputStream()
+            val sharedContext = LoggerFactory.getILoggerFactory() as LoggerContext
+
+            fun reconfigure() {
+                sharedContext.reset()
+                JoranConfigurator().apply { context = sharedContext }.doConfigure(classpathLogbackXml())
+            }
+
+            fun call(
+                id: Int,
+                tool: String,
+                script: String,
+            ): String {
+                val args = buildJsonObject { put("script", JsonPrimitive(script)) }
+                val params =
+                    buildJsonObject {
+                        put("name", JsonPrimitive(tool))
+                        put("arguments", args)
+                    }
+                return """{"jsonrpc":"2.0","id":$id,"method":"tools/call","params":$params}"""
+            }
+
+            val good = "classDiagram(name = \"Ok\") {\n    classOf(name = \"Foo\")\n}\n"
+            val broken = "classDiagram(name = \"x\") { foo( }\n"
+            val requests =
+                listOf(
+                    """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}""",
+                    """{"jsonrpc":"2.0","id":2,"method":"tools/list"}""",
+                    call(id = 3, tool = "kuml.validate", script = good),
+                    call(id = 4, tool = "kuml.validate", script = broken),
+                    call(id = 5, tool = "kuml.render", script = good),
+                    call(id = 6, tool = "kuml.render", script = broken),
+                    call(id = 7, tool = "kuml.does-not-exist", script = good),
+                )
+            val origStartupMessage = KotlinLoggingConfiguration.logStartupMessage
+            try {
+                // Same banner suppression as production's main(); must run before the first logger use.
+                configureLogging()
+                System.setIn(ByteArrayInputStream((requests.joinToString("\n") + "\n").toByteArray(StandardCharsets.UTF_8)))
+                System.setOut(PrintStream(capturedOut, true, StandardCharsets.UTF_8))
+                System.setErr(PrintStream(capturedErr, true, StandardCharsets.UTF_8))
+                reconfigure()
+                McpServer.run()
+            } finally {
+                System.setIn(origIn)
+                System.setOut(origOut)
+                System.setErr(origErr)
+                reconfigure()
+                KotlinLoggingConfiguration.logStartupMessage = origStartupMessage
+            }
+
+            val outText = capturedOut.toString(StandardCharsets.UTF_8)
+            outText shouldNotContain "kotlin-logging"
+            val outLines = outText.lines().filter { it.isNotBlank() }
+            outLines shouldHaveSize requests.size
+            outLines.forEach { line ->
+                McpServer.json.decodeFromString(JsonRpcResponse.serializer(), line).jsonrpc shouldBe "2.0"
             }
         }
     })

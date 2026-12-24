@@ -9,7 +9,7 @@ activityDiagram(name = "Order storage") {
     val end = finalNode()
 
     edge(from = start, to = receive)
-    edge(from = receive, to = orders)
-    edge(from = orders, to = ship)
+    edge(from = receive, to = orders, objectFlow = true)
+    edge(from = orders, to = ship, objectFlow = true)
     edge(from = ship, to = end)
 }

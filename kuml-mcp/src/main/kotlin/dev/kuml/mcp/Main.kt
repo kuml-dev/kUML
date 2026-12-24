@@ -1,5 +1,7 @@
 package dev.kuml.mcp
 
+import io.github.oshai.kotlinlogging.KotlinLoggingConfiguration
+
 /**
  * Entry point for the kUML MCP server.
  *
@@ -29,6 +31,9 @@ public fun main() {
  */
 internal fun configureLogging() {
     normalizeInvalidLogLevel(MCP_DEFAULT_LOG_LEVEL)
+    // kotlin-logging prints a one-line startup banner with println (= stdout) on first logger use; stdout carries
+    // the JSON-RPC protocol here, so the banner must never be written.
+    KotlinLoggingConfiguration.logStartupMessage = false
 }
 
 /**

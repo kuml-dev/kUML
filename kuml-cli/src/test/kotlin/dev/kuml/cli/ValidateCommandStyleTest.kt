@@ -22,9 +22,11 @@ class ValidateCommandStyleTest :
         val exemptionsFixture = File("src/test/resources/style/exemptions.kuml.kts")
         val combinedFixture = File("src/test/resources/style/combined-ocl-and-style.kuml.kts")
 
-        test("a positional dev.kuml.* argument is rejected with exit code 5") {
+        test("a positional dev.kuml.* argument is a warning (exit 0), exit 5 with --strict") {
             val result = KumlCli().test(listOf("validate", positionalFixture.absolutePath))
-            result.statusCode shouldBe ExitCodes.VALIDATION_VIOLATIONS
+            result.statusCode shouldBe 0
+            KumlCli().test(listOf("validate", positionalFixture.absolutePath, "--strict")).statusCode shouldBe
+                ExitCodes.VALIDATION_VIOLATIONS
             result.output shouldContain "Style validation:"
             result.output shouldContain "POSITIONAL_ARGUMENT"
             result.output shouldContain "classOf"
@@ -32,8 +34,9 @@ class ValidateCommandStyleTest :
 
         test("a positional dev.kuml.* argument is reported with category \"style\" in --output json") {
             val result = KumlCli().test(listOf("validate", positionalFixture.absolutePath, "--output", "json"))
-            result.statusCode shouldBe ExitCodes.VALIDATION_VIOLATIONS
-            result.output shouldContain "\"valid\": false"
+            result.statusCode shouldBe 0
+            result.output shouldContain "\"valid\": true"
+            result.output shouldContain "\"severity\": \"warning\""
             result.output shouldContain "\"category\": \"style\""
             result.output shouldContain "\"id\": \"POSITIONAL_ARGUMENT\""
         }

@@ -6,6 +6,53 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### First-use paths: quickstart, validate JSON, exit codes, style warnings (wave B1)
+
+#### Changed - BREAKING
+
+- **Source-style findings are warnings.** `kuml validate` reports positional arguments (`POSITIONAL_ARGUMENT`) as
+  `WARN` (severity `warning` in `--output json`, `valid` stays `true`) and exits 0. `--strict` restores the failing
+  exit code 5 (it also covers the existing expression and state-machine warnings). `STYLE_CHECK_UNAVAILABLE` never fails
+  a run, not even with `--strict`. The MCP tool `kuml.validate` follows: `styleViolations` are warnings and no longer
+  make `valid` false.
+- **Exit codes match the documentation.** A missing input file (or a directory where a file is expected) now exits `4`
+  (was `1`, for every command that takes an input path); usage errors (unknown option, missing argument, unknown
+  command) exit `2` (was `1`). Code `1` remains for `kuml update check` offline and unexpected internal errors.
+- **`kuml validate --output json` is one JSON document.** With a script error (exit 3) stdout now has
+  `{"valid": false, "violations": ..., "scriptError": {"message", "findings": [{code, message, line, column}]}}`;
+  an unreadable file (exit 4) gives `ioError`. The text sections (expression, constraint, structural, ERM, note, state
+  machine and style blocks) are no longer printed to stdout in JSON mode. The `Script error:` line stays on stderr.
+  The new fields are optional and absent otherwise, so existing consumers keep working.
+
+#### Fixed
+
+- The kotlin-logging startup line (`kotlin-logging: initializing... active logger factory: ...`) was written to
+  **stdout** by `kuml` (for example before `Wrote o1.svg`, and into the stream of `kuml-mcp`, which speaks JSON-RPC on
+  stdout). It is switched off in `kuml` and `kuml-mcp`. Not covered: `kuml-lsp` and the desktop app were not changed.
+- The runtime image (`runtimeZip`, Homebrew) lacked the module `jdk.jfr`, so the source-style check ended in
+  `STYLE_CHECK_UNAVAILABLE: NoClassDefFoundError: jdk/jfr/Event`. The module is now included (verified with the
+  jlink runtime built locally; the Homebrew formula takes it with the next release).
+- **Quickstart and handbook:** the three quickstart scripts did not compile (`sourceMultiplicity`, `stateMachine`,
+  `initial`, `final`, ...); they now validate, and the commands were corrected (`kuml simulate <script> <events> --out`,
+  `kuml generate --input`, output file names). The state-machine examples in `simulate.adoc` and `uml-dsl.adoc` use the
+  real `stateDiagram` DSL. `cli.adoc` and `validate.adoc` document the exit codes, `--strict`, the style warnings and
+  the JSON error document.
+- Five examples failed `kuml validate`: `c4/component/api-components`, `c4/dynamic/order-processing` (containers declared
+  inside the `softwareSystem` block were referenced outside it), `activity/datastore-orders` (control flows at a data
+  store; now object flows) and both copies of `dap-constitution-structure` (class-level OCL cannot read attribute
+  values, so the four instance invariants became comments).
+
+#### Tests
+
+- `DocsAndExamplesCompileTest` runs every `*.kuml.kts` example (63 files) and every `[source,kotlin]` / `[source,kuml]`
+  block of README and handbook (202 blocks) through `kuml validate`. Quickstart and README blocks may never fail. 83
+  handbook blocks are known to be broken and are listed in `kuml-cli/src/test/resources/docs/known-broken-doc-blocks.txt`
+  (the list can only shrink); about half are not standalone scripts (Gradle files, library code) and still need a
+  `// kuml-test: skip <reason>` marker, the rest use DSL calls that do not exist (`stateMachine { }`, ...).
+- `FirstUsePathsTest` (JSON on script errors, style warnings, exit-code mapping, exit-code table in `cli.adoc` against
+  `ExitCodes`), child-process checks in `DistributionSmokeTest` (stdout carries no logging banner, exit codes of the
+  packaged CLI) and a full tool-call session in `McpStdoutPurityTest`.
+
 ### Code generator, validator and pin multiplicity fixes (wave F2)
 
 - **Java and Kotlin generators** now generate classifiers inside `UmlPackage`s: the package line and directory follow the

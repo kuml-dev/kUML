@@ -72,9 +72,11 @@ private const val UI_SCRIPT_ERROR_MAX = 1000
  * When [checkStereotypes] is `true`, additionally runs [StereotypeValidator].
  *
  * Exit codes:
- * - 0: no violations
+ * - 0: no violations (source-style findings are warnings and do not fail the run)
  * - 3: script error
- * - 5: violations found (see [ExitCodes.VALIDATION_VIOLATIONS])
+ * - 4: input file missing or unreadable
+ * - 5: violations found (see [ExitCodes.VALIDATION_VIOLATIONS]); with `--strict` also warnings of the
+ *   expression, state-machine and source-style checks
  */
 internal class ValidateCommand : CliktCommand(name = "validate") {
     private val input by argument(help = "Path to *.kuml.kts script")
@@ -95,7 +97,9 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
 
     private val strict by option(
         "--strict",
-        help = "Fail on any expression parse warning in addition to OCL violations (V2.0.20b).",
+        help =
+            "Fail (exit 5) on expression parse warnings, constraint type errors, state-machine warnings and " +
+                "source-style findings (positional arguments) in addition to violations.",
     ).flag(default = false)
 
     private val noCheckStructure by option(
@@ -119,6 +123,9 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
         "Validate a kUML script: OCL constraints and structure of UML/SysML 2/BPMN/ERM models; " +
             "the UI rules (errors, warnings, and with --verbose hints) of UI wireframe models."
 
+    /** Text mode prints human-readable sections; JSON mode must leave stdout as exactly one JSON document. */
+    private val textMode: Boolean get() = outputFormat == "text"
+
     override fun run() {
         // 0. Kick off the source-style check (RequireNamedArguments, ported to run
         //    against real source text — see :kuml-style-worker) on a background
@@ -127,11 +134,17 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
         //    only statically resolves symbols in it), so running them in parallel
         //    keeps the added wall-clock cost close to zero against the ~1.2s the
         //    style check's own child-process worker takes.
+        val inputSource: String =
+            try {
+                input.readText()
+            } catch (e: java.io.IOException) {
+                reportIoError(e)
+            }
         val styleCheckTask: FutureTask<StyleCheckResult>? =
             if (noCheckStyle) {
                 null
             } else {
-                val source = input.readText()
+                val source = inputSource
                 FutureTask { NamedArgumentStyleCheck.check(source = source, fileName = input.name) }.also {
                     Thread(it, "kuml-validate-style-check").apply { isDaemon = true }.start()
                 }
@@ -146,22 +159,16 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
         //     may still have named-argument violations worth reporting, and the
         //     style check tolerates partially-broken input; see NamedArgumentStyleCheck).
         val styleViolations: List<StructuralViolation> = collectStyleViolations(styleCheckTask)
-        val styleErrors = styleViolations.filter { it.severity == "error" }
-        val styleWarnings = styleViolations.filter { it.severity == "warning" }
 
         // A script that threw while running is a "successful" evaluation with an error return value (UML-0022).
         val threw = (evalResult as? ResultWithDiagnostics.Success)?.value?.returnValue is ResultValue.Error
 
         if (errors.isNotEmpty() || evalResult is ResultWithDiagnostics.Failure || threw) {
-            if (styleViolations.isNotEmpty()) {
-                echo("\nStyle validation:")
-                for (sv in styleErrors) echo("  ERROR [${sv.id}] ${sv.location}: ${sv.message}")
-                for (sv in styleWarnings) echo("  WARN  [${sv.id}] ${sv.message}")
-            }
+            if (styleViolations.isNotEmpty() && textMode) printStyleViolations(styleViolations)
             // Same findings (with line and column) the desktop app shows: one service, one wording.
             val scriptFindings =
                 ValidationService
-                    .validateEvaluated(result = evalResult, source = input.readText(), fileName = input.name)
+                    .validateEvaluated(result = evalResult, source = inputSource, fileName = input.name)
                     .filter { it.severity == Severity.ERROR }
             // A UI builder error (UiBuildException) quotes the user's own text (an explicit id); that text is
             // cleaned like every other UI finding: no line break, no control or bidi character, bounded length.
@@ -170,12 +177,52 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
                     .map { it.format() }
                     .ifEmpty { errors.map { it.message } }
                     .map { if (UI_BUILD_EXCEPTION in it) UiValidation.sanitize(text = it, max = UI_SCRIPT_ERROR_MAX) else it }
-            echo("Script error: ${lines.joinToString("\n")}", err = true)
+            val scriptErrorText = lines.joinToString("\n")
+            if (!textMode) {
+                echo(
+                    kumlPrettyJson.encodeToString(
+                        ValidateJsonOutput(
+                            valid = false,
+                            violations =
+                                ValidateViolationSplit(
+                                    model = emptyList(),
+                                    stereotype = emptyList(),
+                                    structural = styleViolations.map { it.toJsonViolation() },
+                                ),
+                            scriptError =
+                                ValidateScriptError(
+                                    message = scriptErrorText,
+                                    findings =
+                                        scriptFindings.map {
+                                            ValidateScriptFinding(
+                                                code = it.code,
+                                                message = it.message,
+                                                line = it.line,
+                                                column = it.column,
+                                            )
+                                        },
+                                ),
+                        ),
+                    ),
+                )
+            }
+            echo("Script error: $scriptErrorText", err = true)
             throw ProgramResult(ExitCodes.SCRIPT_ERROR)
         }
         val success =
             evalResult as? ResultWithDiagnostics.Success
                 ?: run {
+                    if (!textMode) {
+                        echo(
+                            kumlPrettyJson.encodeToString(
+                                ValidateJsonOutput(
+                                    valid = false,
+                                    violations = ValidateViolationSplit(model = emptyList(), stereotype = emptyList()),
+                                    scriptError = ValidateScriptError(message = "Script evaluation produced no result"),
+                                ),
+                            ),
+                        )
+                    }
                     echo("Script evaluation produced no result", err = true)
                     throw ProgramResult(ExitCodes.SCRIPT_ERROR)
                 }
@@ -230,7 +277,7 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
 
         // 5. Expression validation (V2.0.20b — always runs; strict controls exit code)
         val exprErrors = validateExpressions(extracted)
-        if (exprErrors.isNotEmpty()) {
+        if (exprErrors.isNotEmpty() && textMode) {
             echo("\nExpression validation:")
             for (msg in exprErrors) {
                 echo("  WARN  $msg")
@@ -242,7 +289,7 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
 
         // 6. PAR constraint type-check (V2.0.20b)
         val constraintErrors = validateConstraints(extracted)
-        if (constraintErrors.isNotEmpty()) {
+        if (constraintErrors.isNotEmpty() && textMode) {
             echo("\nConstraint type-check:")
             for (err in constraintErrors) {
                 echo("  FAIL  [${err.constraintId}] '${err.expression}': ${err.message}")
@@ -269,7 +316,7 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
         val structuralErrors = structuralViolations.filter { it.severity == "error" }
         val structuralWarnings = structuralViolations.filter { it.severity == "warning" }
 
-        if (structuralViolations.isNotEmpty()) {
+        if (structuralViolations.isNotEmpty() && textMode) {
             echo("\nStructural validation:")
             for (sv in structuralErrors) {
                 echo("  ERROR [${sv.id}] ${sv.message}")
@@ -300,7 +347,7 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
         val ermErrors = ermViolations.filter { it.severity == "error" }
         val ermWarnings = ermViolations.filter { it.severity == "warning" }
 
-        if (ermViolations.isNotEmpty()) {
+        if (ermViolations.isNotEmpty() && textMode) {
             echo("\nERM validation:")
             for (ev in ermErrors) {
                 echo("  ERROR [${ev.id}] ${ev.message}")
@@ -323,7 +370,7 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
         val uiWarnings = uiAllViolations.filter { it.severity == "warning" }
         val uiHints = uiAllViolations.filter { it.severity == "hint" }
         // Text mode only: in JSON mode the findings are part of the JSON document and stdout must stay parseable.
-        if (uiAllViolations.isNotEmpty() && outputFormat == "text") {
+        if (uiAllViolations.isNotEmpty() && textMode) {
             echo("\nUI validation:")
             for (uv in uiErrors) echo("  ERROR [${uv.id}] ${uv.location}: ${uv.message}")
             for (uv in uiWarnings) echo("  WARN  [${uv.id}] ${uv.location}: ${uv.message}")
@@ -364,7 +411,7 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
             } ?: emptyList()
         val noteErrors = noteViolations.filter { it.severity == "error" }
         val noteWarnings = noteViolations.filter { it.severity == "warning" }
-        if (noteViolations.isNotEmpty()) {
+        if (noteViolations.isNotEmpty() && textMode) {
             echo("\nNote validation:")
             for (nv in noteErrors) echo("  ERROR [${nv.id}] ${nv.message}")
             for (nv in noteWarnings) echo("  WARN  [${nv.id}] ${nv.message}")
@@ -387,7 +434,7 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
                 } ?: emptyList()
         val stmErrors = stmViolations.filter { it.severity == "error" }
         val stmWarnings = stmViolations.filter { it.severity == "warning" }
-        if (stmViolations.isNotEmpty()) {
+        if (stmViolations.isNotEmpty() && textMode) {
             echo("\nState machine validation:")
             for (sv in stmErrors) echo("  ERROR [${sv.id}] ${sv.location}: ${sv.message}")
             for (sv in stmWarnings) echo("  WARN  [${sv.id}] ${sv.location}: ${sv.message}")
@@ -503,12 +550,13 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
                 it.severity ==
                     "warning"
             }
-        if (reqUcViolations.isNotEmpty() ||
-            valueViolations.isNotEmpty() ||
-            layoutHintViolations.isNotEmpty() ||
-            parViolations.isNotEmpty() ||
-            ibdViolations.isNotEmpty()
-        ) {
+        val reqUcAny =
+            reqUcViolations.isNotEmpty() ||
+                valueViolations.isNotEmpty() ||
+                layoutHintViolations.isNotEmpty() ||
+                parViolations.isNotEmpty() ||
+                ibdViolations.isNotEmpty()
+        if (textMode && reqUcAny) {
             echo("\nRequirement / use case validation:")
             for (rv in reqUcErrors) echo("  ERROR [${rv.id}] ${rv.location}: ${rv.message}")
             for (rv in reqUcWarnings) echo("  WARN  [${rv.id}] ${rv.location}: ${rv.message}")
@@ -520,14 +568,8 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
         //     source-style nature of these findings stays visually distinct, even
         //     though it flows into the same allStructuralLikeViolations /
         //     `category: "style"` JSON section as structural/ERM findings below.
-        if (styleViolations.isNotEmpty()) {
-            echo("\nStyle validation:")
-            for (sv in styleErrors) {
-                echo("  ERROR [${sv.id}] ${sv.location}: ${sv.message}")
-            }
-            for (sv in styleWarnings) {
-                echo("  WARN  [${sv.id}] ${sv.message}")
-            }
+        if (styleViolations.isNotEmpty() && textMode) {
+            printStyleViolations(styleViolations)
         }
 
         // 8. Output
@@ -554,8 +596,7 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
                         noteErrors.isEmpty() &&
                         stmErrors.isEmpty() &&
                         reqUcErrors.isEmpty() &&
-                        uiErrors.isEmpty() &&
-                        styleErrors.isEmpty(),
+                        uiErrors.isEmpty(),
                 violations = allViolations,
             )
 
@@ -602,7 +643,10 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
         }
 
         if (!combined.valid) throw ProgramResult(ExitCodes.VALIDATION_VIOLATIONS)
-        if (strict && (exprErrors.isNotEmpty() || constraintErrors.isNotEmpty() || stmWarnings.isNotEmpty())) {
+        // --strict also fails on source-style findings. STYLE_CHECK_UNAVAILABLE never counts: a broken
+        // installation is not a defect in the user's script.
+        val styleFindingsPresent = styleViolations.any { it.id != "STYLE_CHECK_UNAVAILABLE" }
+        if (strict && (exprErrors.isNotEmpty() || constraintErrors.isNotEmpty() || stmWarnings.isNotEmpty() || styleFindingsPresent)) {
             throw ProgramResult(ExitCodes.VALIDATION_VIOLATIONS)
         }
     }
@@ -681,8 +725,8 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
      * Waits for the background [styleCheckTask] (started in step 0 of [run])
      * and converts its [StyleCheckResult] into [StructuralViolation]s.
      *
-     * [StyleCheckResult.Ok] findings become `severity = "error"` violations
-     * with `id = "POSITIONAL_ARGUMENT"`. [StyleCheckResult.Unavailable] — the
+     * [StyleCheckResult.Ok] findings become `severity = "warning"` violations
+     * with `id = "POSITIONAL_ARGUMENT"` (they fail the run only with `--strict`). [StyleCheckResult.Unavailable] — the
      * worker library was missing, the child process failed to start, or it
      * timed out — becomes a single `severity = "warning"` violation with
      * `id = "STYLE_CHECK_UNAVAILABLE"`: deliberately a WARNING, never an
@@ -713,14 +757,41 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
         }
     }
 
+    // Source-style findings are warnings by design: the script is valid, only its notation is discouraged.
+    // `--strict` turns them back into a failing exit code.
     private fun StyleFinding.toStructuralViolation(): StructuralViolation =
         StructuralViolation(
             id = id,
-            severity = severity,
+            severity = "warning",
             message = message,
             location = location,
             category = "style",
         )
+
+    private fun printStyleViolations(violations: List<StructuralViolation>) {
+        echo("\nStyle validation:")
+        for (sv in violations) {
+            echo("  WARN  [${sv.id}] ${sv.location?.let { "$it: " } ?: ""}${sv.message}")
+        }
+    }
+
+    /** Reports an unreadable input file (JSON mode: one JSON document on stdout) and exits with [ExitCodes.IO_ERROR]. */
+    private fun reportIoError(e: java.io.IOException): Nothing {
+        val message = "Cannot read ${input.name}: ${e.message ?: e::class.simpleName}"
+        if (!textMode) {
+            echo(
+                kumlPrettyJson.encodeToString(
+                    ValidateJsonOutput(
+                        valid = false,
+                        violations = ValidateViolationSplit(model = emptyList(), stereotype = emptyList()),
+                        ioError = message,
+                    ),
+                ),
+            )
+        }
+        echo("Error: $message", err = true)
+        throw ProgramResult(ExitCodes.IO_ERROR)
+    }
 
     private fun printText(
         combined: KumlValidationResult,
@@ -728,8 +799,11 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
         stereotypeViolations: List<KumlViolation>?,
         structuralViolations: List<StructuralViolation> = emptyList(),
     ) {
-        if (combined.valid && structuralViolations.isEmpty()) {
-            echo("${input.name}: valid — no violations.")
+        if (combined.valid) {
+            // Warnings (style, structural, notes) are listed above and never make a script invalid.
+            val warnings = structuralViolations.count { it.severity == "warning" }
+            val suffix = if (warnings > 0) " ($warnings warning(s), see above)" else ""
+            echo("${input.name}: valid — no violations.$suffix")
             return
         }
         echo("Validating ${input.name}...\n")
@@ -769,6 +843,25 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
 internal data class ValidateJsonOutput(
     val valid: Boolean,
     val violations: ValidateViolationSplit,
+    /** Set (exit 3) when the script itself failed to compile or run; `null` and therefore omitted otherwise. */
+    val scriptError: ValidateScriptError? = null,
+    /** Set (exit 4) when the input file could not be read; `null` and therefore omitted otherwise. */
+    val ioError: String? = null,
+)
+
+/** The script failure of a `validate --output json` run: the message plus one entry per located finding. */
+@Serializable
+internal data class ValidateScriptError(
+    val message: String,
+    val findings: List<ValidateScriptFinding> = emptyList(),
+)
+
+@Serializable
+internal data class ValidateScriptFinding(
+    val code: String,
+    val message: String,
+    val line: Int? = null,
+    val column: Int? = null,
 )
 
 @Serializable

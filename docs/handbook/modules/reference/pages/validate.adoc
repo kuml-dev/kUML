@@ -23,8 +23,8 @@ example in a shell loop.
 
 | `--strict`
 | off
-| Fail on any expression parse warning (guards, effects, parametric constraints) in
-  addition to OCL violations.
+| Fail (exit 5) on expression parse warnings (guards, effects, parametric constraints), constraint
+  type errors, state-machine warnings and source-style findings in addition to OCL violations.
 
 | `--check-stereotypes`
 | off
@@ -41,7 +41,10 @@ example in a shell loop.
 | `--no-check-style`
 | off
 | Skip the named-argument source-style check (calls into `dev.kuml.*` with more than one
-  value parameter must use named arguments).
+  value parameter must use named arguments). Findings of this check (`POSITIONAL_ARGUMENT`) are
+  *warnings*: they are printed (`WARN  [POSITIONAL_ARGUMENT]`) and carry severity `warning` in the JSON
+  output, but they do not change the exit code. Use `--strict` to fail on them. If the check cannot run
+  (broken installation), a `STYLE_CHECK_UNAVAILABLE` warning is printed; `--strict` never fails on it.
 
 | `--verbose`
 | off
@@ -50,9 +53,11 @@ example in a shell loop.
 
 | `-o`, `--output`, `--format`
 | `text`
-| `text` or `json`. With `json`, all violations are written to stdout as a JSON array. Exit
-  code semantics are unchanged. Useful for tooling integration (IDE plugins, custom
-  reporters).
+| `text` or `json`. With `json`, stdout is exactly one JSON document (violations are listed in it,
+  no text sections are printed). Exit code semantics are unchanged. Useful for tooling
+  integration (IDE plugins, custom reporters). If the script fails to compile or throws (exit 3),
+  the document has `"valid": false` and a `scriptError` object; if the file cannot be read (exit 4),
+  an `ioError` string. The readable `Script error: ...` text goes to stderr.
 |===
 
 == Same result in CLI and Desktop
@@ -79,20 +84,24 @@ xref:tooling:cli.adoc[the CLI reference]); `kuml export` and `kuml generate` do 
 | Code | Meaning
 
 | 0
-| All checks passed — no structural violations, no OCL violations.
+| All checks passed — no structural violations, no OCL violations. Warnings (including source-style
+  findings) are printed but do not change the exit code.
 
 | 2
-| Usage error — bad argument combination.
+| Usage error — unknown option, missing argument or bad argument combination.
 
 | 3
 | Script error — compilation failed, missing imports, or the script threw at build time.
 
 | 4
-| I/O error — input file not found or unreadable.
+| I/O error — input file not found, a directory, or unreadable.
 
 | 5
-| Validation error — at least one structural or OCL violation found.
+| Validation error — at least one structural or OCL violation found; with `--strict` also expression,
+  state-machine and source-style warnings.
 |===
+
+The complete list of exit codes of all commands is in xref:tooling:cli.adoc[the CLI reference].
 
 These codes are stable across kUML versions. CI scripts can branch on them.
 

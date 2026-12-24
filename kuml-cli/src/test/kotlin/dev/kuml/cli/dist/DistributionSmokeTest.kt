@@ -4,6 +4,9 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
@@ -157,6 +160,54 @@ class DistributionSmokeTest :
                 val rev = runKuml(dir, "reverse", arxmlDir.absolutePath, "--format", "arxml", "--output", "rev.kuml.kts")
                 rev.exit shouldBe 0
                 File(dir, "rev.kuml.kts").readText() shouldContain "SpeedSensorSwc"
+            } finally {
+                dir.deleteRecursively()
+            }
+        }
+
+        // Wave B1 — first-use paths of the packaged CLI: stdout is the data channel, exit codes are the contract.
+        test("[$kind] stdout carries only data: no kotlin-logging banner on validate or render") {
+            if (!enabled) return@test
+            val dir = newDir()
+            try {
+                File(dir, "ok.kuml.kts").writeText("classDiagram(name = \"Ok\") {\n    classOf(name = \"Foo\")\n}\n")
+                val v = runKuml(dir, "validate", "ok.kuml.kts", "--output", "json", "--no-check-style")
+                v.exit shouldBe 0
+                v.stdout shouldNotContain "kotlin-logging"
+                // exactly one JSON document
+                Json.parseToJsonElement(v.stdout)
+
+                val r = runKuml(dir, "render", "ok.kuml.kts", "--output", "ok.svg")
+                r.exit shouldBe 0
+                r.stdout shouldNotContain "kotlin-logging"
+                r.stdout.trim().lines() shouldBe listOf("Wrote ok.svg")
+                File(dir, "ok.svg").readText() shouldContain "<svg"
+            } finally {
+                dir.deleteRecursively()
+            }
+        }
+
+        test("[$kind] exit codes: missing file 4, usage error 2, script error 3 (JSON on stdout), success 0") {
+            if (!enabled) return@test
+            val dir = newDir()
+            try {
+                runKuml(dir, "validate", "nonexistent.kuml.kts").exit shouldBe 4
+                runKuml(dir, "validate", "--bogus").exit shouldBe 2
+                runKuml(dir, "validate").exit shouldBe 2
+
+                File(dir, "bad.kuml.kts").writeText("classDiagram(name = \"x\") { foo( }\n")
+                val text = runKuml(dir, "validate", "bad.kuml.kts", "--no-check-style")
+                text.exit shouldBe 3
+                text.stderr shouldContain "Script error"
+
+                val json = runKuml(dir, "validate", "bad.kuml.kts", "--output", "json", "--no-check-style")
+                json.exit shouldBe 3
+                val doc: JsonObject = Json.parseToJsonElement(json.stdout).jsonObject
+                doc["valid"].toString() shouldBe "false"
+                (doc["scriptError"] != null) shouldBe true
+
+                File(dir, "ok.kuml.kts").writeText("classDiagram(name = \"Ok\") {\n    classOf(name = \"Foo\")\n}\n")
+                runKuml(dir, "validate", "ok.kuml.kts", "--no-check-style").exit shouldBe 0
             } finally {
                 dir.deleteRecursively()
             }

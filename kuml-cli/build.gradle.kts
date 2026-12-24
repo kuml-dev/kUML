@@ -51,6 +51,7 @@ dependencies {
         implementation(project(path = ":kuml-ai:kuml-ai-tools")) // V3.1.16 — kuml ai tools commands
     }
     implementation(libs.clikt)
+    implementation(libs.kotlin.logging) // Main.configureLogging(): silence the startup banner on stdout
     implementation(project(path = ":kuml-plugin-loader")) // V3.0.29 — kuml plugin subcommand group
     implementation(project(path = ":kuml-web")) // V2.0.34 — kuml serve subcommand
     implementation(project(path = ":kuml-codegen:kuml-codegen-api"))
@@ -273,6 +274,8 @@ val copyStyleWorkerLibForTest =
 
 tasks.withType<Test>().configureEach {
     dependsOn(copyStyleWorkerLibForTest)
+    // Repository root for tests that read docs and examples (never guess it from the working directory).
+    systemProperty("kuml.repo.root", rootProject.projectDir.absolutePath)
     systemProperty(
         "kuml.style.lib",
         layout.buildDirectory
@@ -491,6 +494,7 @@ val jlinkModules =
         "jdk.unsupported", // Kotlin compiler sun.misc.Unsafe
         "jdk.zipfs", // Kotlin scripting JAR classpath access
         "jdk.crypto.ec", // TLS for any HTTPS callers
+        "jdk.jfr", // kotlin-compiler of the style worker references jdk.jfr.Event (NoClassDefFoundError without it)
     )
 
 val jlinkOutputDir = layout.buildDirectory.dir("jlink")

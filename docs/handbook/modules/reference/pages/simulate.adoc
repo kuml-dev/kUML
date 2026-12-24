@@ -16,16 +16,14 @@ Given a state machine:
 ----
 // order-lifecycle.kuml.kts
 stateDiagram(name = "Order lifecycle") {
-    stateMachine(name = "Order") {
-        initial("start")
-        state("draft")
-        state("confirmed")
-        state("shipped") { final() }
+    val start = initialState()
+    val draft = state(name = "Draft")
+    val confirmed = state(name = "Confirmed")
+    val shipped = finalState(name = "Shipped")
 
-        transition(from = "start", to = "draft")
-        transition(from = "draft", to = "confirmed", trigger = "confirm")
-        transition(from = "confirmed", to = "shipped", trigger = "ship")
-    }
+    transition(source = start, target = draft)
+    transition(source = draft, target = confirmed) { trigger = "confirm" }
+    transition(source = confirmed, target = shipped) { trigger = "ship" }
 }
 ----
 
@@ -44,7 +42,7 @@ Run:
 
 [source,bash]
 ----
-kuml simulate order-lifecycle.kuml.kts events.json
+kuml simulate order-lifecycle.kuml.kts events.json --out trace.json
 ----
 
 You'll get a trace listing every step: the initial transition fired, `draft` entered,

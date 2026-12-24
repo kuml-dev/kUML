@@ -65,13 +65,14 @@ class ValidateToolTest :
             }
             """.trimIndent()
 
-        test("a positional dev.kuml.* argument makes valid=false and is reported in styleViolations") {
+        test("a positional dev.kuml.* argument is a warning: valid stays true and it is reported in styleViolations") {
             val result = ValidateTool.call(args("script" to positionalScript))
             val response = json.parseToJsonElement(result[0].text!!).jsonObject
-            response["valid"]!!.jsonPrimitive.content shouldBe "false"
+            response["valid"]!!.jsonPrimitive.content shouldBe "true"
             response["violations"]!!.jsonArray.shouldBeEmpty()
             val style = response["styleViolations"]!!.jsonArray
             style shouldHaveSize 1
+            style[0].jsonObject["severity"]!!.jsonPrimitive.content shouldBe "warning"
             style[0].jsonObject["id"]!!.jsonPrimitive.content shouldBe "POSITIONAL_ARGUMENT"
             style[0].jsonObject["category"]!!.jsonPrimitive.content shouldBe "style"
         }

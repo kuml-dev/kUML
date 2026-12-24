@@ -616,7 +616,7 @@ kuml simulate thermostat.kuml.kts --events thermostat-events.json
 See xref:simulate.adoc[State-Machine Simulation] for the full events/trace format, golden
 trace verification, and interactive REPL mode.
 
-NOTE: `kuml simulate` supports both UML `stateDiagram { stateMachine { ... } }` and
+NOTE: `kuml simulate` supports both UML `stateDiagram { ... }` and
 SysML 2 `sysml2Model { stateDef / transition }` syntaxes. The underlying runtime is shared.
 
 === Composite states, regions and pseudo-states

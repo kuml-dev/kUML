@@ -16,6 +16,7 @@ application {
 
 dependencies {
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlin.logging) // Main.configureLogging(): silence the startup banner on stdout
     implementation(project(":kuml-codegen:kuml-codegen-api"))
     implementation(project(":kuml-codegen:kuml-gen-kotlin"))
     implementation(project(":kuml-codegen:kuml-gen-java"))

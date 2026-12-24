@@ -44,7 +44,7 @@ container.
 | Spatially-ordered interaction: lifelines connected by numbered messages.
 
 | State machine
-| `stateDiagram(name) { stateMachine(name) { ... } }`
+| `stateDiagram(name) { ... }`
 | Discrete behaviour: states, transitions, triggers, guards, effects.
 
 | Activity
@@ -1268,28 +1268,30 @@ State machines have their own scope inside a `stateDiagram { ... }`.
 [source,kotlin]
 ----
 stateDiagram(name = "Order lifecycle") {
-    stateMachine(name = "Order") {
-        initial(name = "start")
-        state(name = "draft")
-        state(name = "confirmed")
-        state(name = "shipped") { final() }
+    val start = initialState()
+    val draft = state(name = "Draft")
+    val confirmed = state(name = "Confirmed")
+    val shipped = finalState(name = "Shipped")
 
-        // Composite state with substates
-        state(name = "processing") {
-            initial(name = "picking")
-            state(name = "picking")
-            state(name = "packing")
-            transition(from = "picking", to = "packing", trigger = "packed")
-        }
-
-        // Transitions: trigger, guard, effect
-        transition(from = "start", to = "draft")
-        transition(from = "draft", to = "confirmed", trigger = "confirm",
-                   guard = "self.total > 0", effect = "log('confirmed')")
-        transition(from = "confirmed", to = "shipped", trigger = "ship")
-        transition(from = "confirmed", to = "processing", trigger = "process")
-        transition(from = "processing", to = "shipped", trigger = "complete")
+    // Composite state with substates
+    val processing = compositeState(name = "Processing") {
+        state(name = "Picking")
+        state(name = "Packing")
     }
+    val picking = processing.substates[0]
+    val packing = processing.substates[1]
+    transition(source = picking, target = packing) { trigger = "packed" }
+
+    // Transitions: trigger, guard, effect
+    transition(source = start, target = draft)
+    transition(source = draft, target = confirmed) {
+        trigger = "confirm"
+        guard = "[total > 0]"
+        effect = "log()"
+    }
+    transition(source = confirmed, target = shipped) { trigger = "ship" }
+    transition(source = confirmed, target = processing) { trigger = "process" }
+    transition(source = processing, target = shipped) { trigger = "complete" }
 }
 ----
 

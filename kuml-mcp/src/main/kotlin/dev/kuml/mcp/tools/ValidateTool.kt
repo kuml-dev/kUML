@@ -55,7 +55,8 @@ internal object ValidateTool : McpTool {
                     "the constraint body). Also runs a named-argument source-style check (dev.kuml.* " +
                     "calls with more than one value parameter must use named arguments, per " +
                     "CLAUDE.md's 'Named Parameters — PFLICHT' rule) and returns any findings as a " +
-                    "separate styleViolations list; set checkStyle=false to skip it. Also validates ui(...) " +
+                    "separate styleViolations list (warnings only: they do not change \"valid\"); " +
+                    "set checkStyle=false to skip it. Also validates ui(...) " +
                     "wireframe scripts (rule ids such as UI-ID-003 are returned as constraintId).",
             inputSchema =
                 buildJsonObject {
@@ -136,7 +137,8 @@ internal object ValidateTool : McpTool {
 
         val response =
             ValidateToolResponse(
-                valid = result.valid && styleViolations.none { it.severity == "error" },
+                // Source-style findings are warnings: they never make a script invalid.
+                valid = result.valid,
                 violations = result.violations,
                 styleViolations = styleViolations,
             )
@@ -207,7 +209,7 @@ internal object ValidateTool : McpTool {
     private fun StyleFinding.toValidateStyleViolation(): ValidateStyleViolation =
         ValidateStyleViolation(
             id = id,
-            severity = severity,
+            severity = "warning",
             message = message,
             line = line,
             column = column,
@@ -219,8 +221,8 @@ internal object ValidateTool : McpTool {
  * `kuml.validate`'s response envelope. Additive over the pre-existing
  * `{valid, violations}` shape (see `KumlValidationResult`) — `styleViolations`
  * is a new field, `valid`/`violations` keep their exact paths and semantics,
- * so existing consumers that only read those two fields are unaffected; only
- * `valid` can newly become `false` because of a style finding.
+ * so existing consumers that only read those two fields are unaffected; style findings are warnings and never
+ * change `valid`.
  */
 @Serializable
 internal data class ValidateToolResponse(

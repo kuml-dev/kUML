@@ -1,16 +1,53 @@
 package dev.kuml.cli
 
-import com.github.ajalt.clikt.core.main as cliktMain
+import com.github.ajalt.clikt.core.BadParameterValue
+import com.github.ajalt.clikt.core.CliktError
+import com.github.ajalt.clikt.core.PrintHelpMessage
+import com.github.ajalt.clikt.core.UsageError
+import com.github.ajalt.clikt.core.parse
+import io.github.oshai.kotlinlogging.KotlinLoggingConfiguration
+import kotlin.system.exitProcess
 
 /**
  * Entry point for the kUML CLI.
  *
- * Delegates to [KumlCli] which registers all subcommands.
+ * Delegates to [KumlCli] which registers all subcommands. Parsing errors are mapped to the documented exit codes
+ * by [exitCodeFor] (Clikt itself would exit with 1 for every usage error).
  */
 public fun main(args: Array<String>) {
     configureLogging()
-    KumlCli().cliktMain(args)
+    val cli = KumlCli()
+    try {
+        cli.parse(args)
+    } catch (e: CliktError) {
+        cli.echoFormattedHelp(e)
+        exitProcess(exitCodeFor(e))
+    }
 }
+
+/**
+ * Maps a Clikt parse failure to the CLI exit code documented in `cli.adoc`:
+ * a missing, unreadable or wrongly typed input path is [ExitCodes.IO_ERROR] (4), every other usage error
+ * (unknown option, missing argument, bad value) and a help page shown because of invalid usage is
+ * [ExitCodes.USAGE] (2); all other errors keep the status code they carry (for example a `ProgramResult`).
+ * Visible for testing.
+ */
+internal fun exitCodeFor(error: CliktError): Int =
+    when {
+        error is BadParameterValue && isPathProblem(error) -> ExitCodes.IO_ERROR
+        error is UsageError -> ExitCodes.USAGE
+        error is PrintHelpMessage && error.statusCode != 0 -> ExitCodes.USAGE
+        else -> error.statusCode
+    }
+
+// Clikt's `file(mustExist = ..., canBeDir = ..., canBeFile = ...)` reports a path problem as a BadParameterValue
+// with a fixed English text; there is no structured kind to branch on.
+private fun isPathProblem(error: BadParameterValue): Boolean {
+    val text = error.message.orEmpty()
+    return PATH_PROBLEM_MARKERS.any { it in text }
+}
+
+private val PATH_PROBLEM_MARKERS = listOf("does not exist", "is a directory", "is a file", "is not readable", "is not writable")
 
 /**
  * Selects the CLI-specific Logback configuration before any class holding an
@@ -24,6 +61,9 @@ public fun main(args: Array<String>) {
  */
 internal fun configureLogging() {
     normalizeInvalidLogLevel(CLI_DEFAULT_LOG_LEVEL)
+    // kotlin-logging prints a one-line startup banner with println (= stdout) on first logger use; stdout is the
+    // data channel, so the banner must never be written.
+    KotlinLoggingConfiguration.logStartupMessage = false
     if (System.getProperty("logback.configurationFile") == null) {
         System.setProperty("logback.configurationFile", "logback-kuml-cli.xml")
     }

@@ -73,8 +73,9 @@ class ShadowJarStyleCheckTest :
             output shouldNotContain "STYLE_CHECK_UNAVAILABLE"
             output shouldContain "Style validation:"
             output shouldContain "POSITIONAL_ARGUMENT"
-            // ExitCodes.VALIDATION_VIOLATIONS in :kuml-cli — hardcoded here since
-            // :kuml-packaging deliberately has no compile dependency on :kuml-cli.
-            process.exitValue() shouldBe 5
+            // A positional argument is a source-style WARNING since wave B1: the finding is printed, the exit code
+            // stays 0 (ExitCodes.VALIDATION_VIOLATIONS = 5 only with --strict; hardcoded knowledge here since
+            // :kuml-packaging deliberately has no compile dependency on :kuml-cli).
+            process.exitValue() shouldBe 0
         }
     })

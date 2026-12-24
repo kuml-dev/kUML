@@ -3,11 +3,17 @@
 import dev.kuml.c4.dsl.*
 import dev.kuml.c4.model.*
 
+// Containers are created inside the softwareSystem block, so they are declared
+// as nullable variables first and assigned there (same pattern as the Structurizr import).
+var webApp: C4Container? = null
+var apiServer: C4Container? = null
+var database: C4Container? = null
+
 c4Model("Internet Banking System") {
     val system = softwareSystem("Internet Banking") {
-        val webApp = container("Web Application")
+        webApp = container("Web Application")
 
-        val apiServer = container("API Server") {
+        apiServer = container("API Server") {
             component("Login Component") {
                 technology = "Spring Security"
                 description = "Handles user authentication"
@@ -29,11 +35,11 @@ c4Model("Internet Banking System") {
             }
         }
 
-        val database = container("Database")
+        database = container("Database")
     }
 
-    relationship(webApp, apiServer)
-    relationship(apiServer, database)
+    relationship(webApp!!, apiServer!!)
+    relationship(apiServer!!, database!!)
 
     componentDiagram("API Server - Components") {
         this.container = apiServer

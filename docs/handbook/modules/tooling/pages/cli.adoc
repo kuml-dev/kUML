@@ -156,15 +156,24 @@ kuml validate [options] <script>
 Options:
 
 * `-o`, `--output`, `--format text|json` — output format (default: human-readable `text`)
-* `--strict` — also fail on any expression parse warning (guards, effects, parametric constraints)
+* `--strict` — also fail (exit 5) on expression parse warnings (guards, effects, parametric constraints), state-machine
+  warnings and source-style findings (see `--no-check-style`)
 * `--check-stereotypes` — additionally validate stereotype applications (required properties,
   OCL constraints from profiles); off by default
 * `--no-check-structure` — skip structural checks (duplicate IDs, circular inheritance, dangling references)
-* `--no-check-style` — skip the named-argument source-style check
+* `--no-check-style` — skip the named-argument source-style check. Its findings (`POSITIONAL_ARGUMENT`, a
+  `dev.kuml.*` call with more than one value parameter that passes an argument positionally) are *warnings*:
+  they are printed and appear with severity `warning` in the JSON output, but do not change the exit code unless
+  `--strict` is given
 * `--verbose` — UI wireframe models: also show hints (never change the exit code)
 
 Output is structured: every violation prints constraint name, host classifier, OCL body,
-and a short failure message. Exit code 5 on violations, 0 on clean. Suitable as a CI step.
+and a short failure message. Exit code 5 on violations, 0 on clean, 3 if the script does not compile or throws,
+4 if the file is missing or unreadable. Suitable as a CI step.
+
+With `--output json`, stdout is always exactly one JSON document. If the script itself fails (exit 3), it has
+`"valid": false` and a `scriptError` object (`message` plus `findings` with `code`, `message`, `line`, `column`); the
+human-readable `Script error: ...` line goes to stderr. A file that cannot be read (exit 4) gives an `ioError` string.
 
 See xref:reference:validate.adoc[Validation Reference] for full flag details, exit codes,
 and a GitHub Actions integration example.
@@ -859,16 +868,17 @@ verbosity.
 | Success.
 
 | 1
-| `kuml update check` could not reach GitHub.
+| `kuml update check` could not reach GitHub, or an unexpected internal error (uncaught exception).
 
 | 2
-| Usage error (missing or invalid arguments).
+| Usage error: unknown option, missing or invalid argument, unknown command. Applies to every command.
 
 | 3
 | Script error (compilation or model evaluation failed).
 
 | 4
-| I/O error while reading input or writing output.
+| I/O error while reading input or writing output; also an input file or directory argument that does not exist
+  (or is a directory where a file is expected).
 
 | 5
 | OCL constraint violations found (`kuml validate`).

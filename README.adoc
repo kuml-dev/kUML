@@ -219,7 +219,7 @@ A shorter table is on https://kuml.dev/comparison[kuml.dev/comparison].
 ----
 kuml render model.kuml.kts            # SVG (also --format png|latex)
 kuml watch model.kuml.kts             # re-render on every save
-kuml validate model.kuml.kts          # OCL constraints (add --strict for typed expressions)
+kuml validate model.kuml.kts          # OCL constraints (--strict also fails on typed-expression and source-style warnings)
 kuml fmt model.kuml.kts               # canonical formatting (--check for CI)
 kuml generate --plugin kotlin ...     # code generation (kotlin, java, sql, exposed)
 kuml simulate model.kuml.kts          # execute a state machine, activity or BPMN process
