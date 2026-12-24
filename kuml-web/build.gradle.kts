@@ -46,6 +46,9 @@ dependencies {
     implementation(libs.ktor.server.status.pages)
     implementation(libs.ktor.serialization.json)
 
+    implementation(libs.slf4j.api)
+    runtimeOnly(libs.logback.classic)
+
     // Clikt (CLI for kuml serve)
     implementation(libs.clikt)
 

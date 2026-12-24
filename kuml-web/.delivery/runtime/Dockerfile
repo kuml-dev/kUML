@@ -17,9 +17,17 @@ RUN chmod +x gradlew \
 
 FROM eclipse-temurin:21-jre-noble
 
+# Run unprivileged: the code is owned by root and only readable for the service user.
+RUN groupadd --system kuml \
+    && useradd --system --gid kuml --home-dir /opt/kuml --shell /usr/sbin/nologin kuml
+
 WORKDIR /opt/kuml
-COPY --from=build /workspace/kuml-cli/build/install/kuml/ ./
+COPY --from=build --chown=root:root /workspace/kuml-cli/build/install/kuml/ ./
 
 EXPOSE 8080
+
+# Binding to 0.0.0.0 inside the container requires authentication: set KUML_SERVE_TOKEN (the server refuses to
+# start otherwise). The host port mapping stays on loopback in compose.yml.
+USER kuml
 
 ENTRYPOINT ["/opt/kuml/bin/kuml", "serve", "--host", "0.0.0.0", "--port", "8080"]

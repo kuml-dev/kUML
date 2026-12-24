@@ -30,7 +30,9 @@ Claude Desktop (and other clients) connect to this process over stdio.
 
 | `kuml.run.start`
 | Start a new runtime session from a `.kuml.kts` file (or inline script). Auto-detects
-  `stm` (state machine) vs `act` (activity).
+  `stm` (state machine) vs `act` (activity). A file path is only read when it resolves (symlinks
+  followed) to a `.kuml.kts` file inside the workspace root (`KUML_MCP_WORKSPACE_ROOT`, default: the
+  server's working directory); any other path is rejected.
 | `{ "source": "<path-or-inline-script>", "kind"?: "stm"\|"act", "element"?: "<diagram-name>" }`
 | `{ "sessionId": "rs-...", "kind": "stm", "activeStates": [ ... ], "trace": [] }`
 

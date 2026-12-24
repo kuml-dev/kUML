@@ -15,8 +15,13 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.io.ByteArrayOutputStream
 import java.net.BindException
+import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.Base64
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 
@@ -32,12 +37,18 @@ import java.util.concurrent.Executors
  *  - `POST /run/stop` — terminate and shutdown server
  *  - `GET /run/health` — health check
  *
- * Binds to [requestedPort] (0 = OS-assigned random port).
+ * Binds to [requestedPort] (0 = OS-assigned random port) on [bindAddress], which defaults to the
+ * loopback interface only. Every request must carry `Authorization: Bearer <token>`, a loopback
+ * `Host` header, and no `Origin` header (there is no browser client); bodies are capped at
+ * [maxBodyBytes].
  */
 @Suppress("DEPRECATION") // com.sun.net.httpserver is intentional JDK API usage
 internal class McpHttpAdapter(
     private val manager: RunSessionManager,
     private val requestedPort: Int = 0,
+    private val bindAddress: InetAddress = InetAddress.getLoopbackAddress(),
+    val token: String = generateToken(),
+    private val maxBodyBytes: Int = 64 * 1024,
 ) {
     private lateinit var server: HttpServer
     private val stopLatch = CountDownLatch(1)
@@ -46,22 +57,95 @@ internal class McpHttpAdapter(
     /** Starts the HTTP server. Returns the bound port. */
     fun start(): Int {
         try {
-            server = HttpServer.create(InetSocketAddress(requestedPort), 0)
+            server = HttpServer.create(InetSocketAddress(bindAddress, requestedPort), 0)
         } catch (_: BindException) {
             System.err.println("kuml run: port $requestedPort is busy")
             throw McpPortBusyException(requestedPort)
         }
-        server.executor = Executors.newCachedThreadPool()
+        server.executor = Executors.newFixedThreadPool(4)
 
-        server.createContext("/run/event") { exchange -> handleEvent(exchange) }
-        server.createContext("/run/snapshot") { exchange -> handleSnapshot(exchange) }
-        server.createContext("/run/patch") { exchange -> handlePatch(exchange) }
-        server.createContext("/run/stop") { exchange -> handleStop(exchange) }
-        server.createContext("/run/health") { exchange -> handleHealth(exchange) }
+        guarded(path = "/run/event") { exchange -> handleEvent(exchange) }
+        guarded(path = "/run/snapshot") { exchange -> handleSnapshot(exchange) }
+        guarded(path = "/run/patch") { exchange -> handlePatch(exchange) }
+        guarded(path = "/run/stop") { exchange -> handleStop(exchange) }
+        guarded(path = "/run/health") { exchange -> handleHealth(exchange) }
 
         server.start()
         return (server.address as InetSocketAddress).port
     }
+
+    private fun guarded(
+        path: String,
+        handler: (HttpExchange) -> Unit,
+    ) {
+        server.createContext(path) { exchange ->
+            try {
+                if (!authorised(exchange)) return@createContext
+                handler(exchange)
+            } finally {
+                exchange.close()
+            }
+        }
+    }
+
+    /** Rejects (and answers) requests that fail the token, Host or Origin check. */
+    private fun authorised(exchange: HttpExchange): Boolean {
+        val host =
+            exchange.requestHeaders
+                .getFirst("Host")
+                ?.substringBeforeLast(':', "")
+                ?.ifEmpty { null }
+        val rawHost = exchange.requestHeaders.getFirst("Host")
+        val hostName =
+            when {
+                rawHost == null -> null
+                rawHost.startsWith("[") -> rawHost.substringBefore(']') + "]"
+                else -> host ?: rawHost
+            }?.lowercase()
+        if (hostName !in ALLOWED_HOSTS) {
+            sendJson(exchange = exchange, statusCode = 403, body = """{"error":"forbidden host"}""")
+            return false
+        }
+        if (exchange.requestHeaders.getFirst("Origin") != null) {
+            sendJson(exchange = exchange, statusCode = 403, body = """{"error":"forbidden origin"}""")
+            return false
+        }
+        val presented =
+            exchange.requestHeaders.getFirst("Authorization")?.removePrefix("Bearer ")?.takeIf {
+                exchange.requestHeaders.getFirst("Authorization")!!.startsWith("Bearer ")
+            }
+        if (presented == null || !tokenEquals(a = presented, b = token)) {
+            sendJson(exchange = exchange, statusCode = 401, body = """{"error":"unauthorized"}""")
+            return false
+        }
+        return true
+    }
+
+    /** Reads the request body, or answers 413 and returns null if it exceeds [maxBodyBytes]. */
+    private fun readBody(exchange: HttpExchange): String? {
+        val declared = exchange.requestHeaders.getFirst("Content-Length")?.toLongOrNull()
+        if (declared != null && declared > maxBodyBytes) {
+            sendJson(exchange = exchange, statusCode = 413, body = """{"error":"request body too large"}""")
+            return null
+        }
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        exchange.requestBody.use { input ->
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                out.write(buf, 0, n)
+                if (out.size() > maxBodyBytes) {
+                    sendJson(exchange = exchange, statusCode = 413, body = """{"error":"request body too large"}""")
+                    return null
+                }
+            }
+        }
+        return out.toString(Charsets.UTF_8)
+    }
+
+    /** The address the server is bound to (for tests and diagnostics). */
+    fun boundAddress(): InetSocketAddress = server.address
 
     /** Blocks until `POST /run/stop` is called or the session terminates. */
     fun awaitTermination() {
@@ -81,7 +165,7 @@ internal class McpHttpAdapter(
             sendJson(exchange = exchange, statusCode = 405, body = """{"error":"method not allowed"}""")
             return
         }
-        val body = exchange.requestBody.bufferedReader().readText()
+        val body = readBody(exchange) ?: return
         val (eventName, payload) =
             try {
                 val obj = json.parseToJsonElement(body).jsonObject
@@ -90,7 +174,7 @@ internal class McpHttpAdapter(
                 val payloadMap = jsonObjectToMap(payloadObj)
                 name to payloadMap
             } catch (e: Exception) {
-                sendJson(exchange = exchange, statusCode = 400, body = """{"error":"invalid JSON: ${e.message?.replace("\"", "\\\"")}"}""")
+                sendJson(exchange = exchange, statusCode = 400, body = """{"error":"invalid JSON"}""")
                 return
             }
 
@@ -108,7 +192,7 @@ internal class McpHttpAdapter(
                     )}}"""
 
                 is SessionResult.Terminated ->
-                    """{"fired":false,"terminated":true,"totalSteps":${result.totalSteps},"message":"${result.message}"}"""
+                    """{"fired":false,"terminated":true,"totalSteps":${result.totalSteps},"message":${jsonString(result.message)}}"""
 
                 is SessionResult.Error ->
                     """{"error":${jsonString(result.message)}}"""
@@ -142,7 +226,7 @@ internal class McpHttpAdapter(
             sendJson(exchange = exchange, statusCode = 405, body = """{"error":"method not allowed"}""")
             return
         }
-        val body = exchange.requestBody.bufferedReader().readText()
+        val body = readBody(exchange) ?: return
         val (variables, forceState) =
             try {
                 val obj = json.parseToJsonElement(body).jsonObject
@@ -150,7 +234,7 @@ internal class McpHttpAdapter(
                 val fs = obj["forceState"]?.jsonPrimitive?.content
                 vars to fs
             } catch (e: Exception) {
-                sendJson(exchange = exchange, statusCode = 400, body = """{"error":"invalid JSON: ${e.message?.replace("\"", "\\\"")}"}""")
+                sendJson(exchange = exchange, statusCode = 400, body = """{"error":"invalid JSON"}""")
                 return
             }
 
@@ -236,6 +320,24 @@ internal class McpHttpAdapter(
 
     private fun List<String>.asJsonArray(): String = joinToString(",", "[", "]") { "\"$it\"" }
 }
+
+private val ALLOWED_HOSTS = setOf("localhost", "127.0.0.1", "[::1]")
+
+internal fun generateToken(): String {
+    val bytes = ByteArray(32)
+    SecureRandom().nextBytes(bytes)
+    return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+}
+
+/** Constant-time comparison of two secrets (compares fixed-length digests). */
+internal fun tokenEquals(
+    a: String,
+    b: String,
+): Boolean =
+    MessageDigest.isEqual(
+        MessageDigest.getInstance("SHA-256").digest(a.toByteArray(Charsets.UTF_8)),
+        MessageDigest.getInstance("SHA-256").digest(b.toByteArray(Charsets.UTF_8)),
+    )
 
 internal class McpPortBusyException(
     port: Int,

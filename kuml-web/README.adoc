@@ -137,6 +137,21 @@ frontend is bundled with Vite during `processResources` (`npm ci`; network acces
 | HTTP port the server listens on.
 
 | `--host`
-| `0.0.0.0`
-| Host/interface to bind to. Use `127.0.0.1` for localhost-only access.
+| `127.0.0.1`
+| Host/interface to bind to. Loopback by default; a non-loopback host needs a token.
+
+| `--token` / `KUML_SERVE_TOKEN`
+| none
+| Shared secret (`Authorization: Bearer`, or `/?token=` once for a session cookie). `--generate-token` creates one.
+
+| `--insecure-no-auth`
+| off
+| Allow a non-loopback bind without authentication (not recommended).
+
+| `--allowed-host`, `--allowed-origin`
+| none
+| Extra accepted `Host` names / `Origin` values (repeatable); needed behind a reverse proxy.
 |===
+
+Scripts are evaluated in the sandbox worker pool, not in the server process. The Docker image runs as
+an unprivileged user and requires `KUML_SERVE_TOKEN`.

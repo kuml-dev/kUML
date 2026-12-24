@@ -52,6 +52,11 @@ public data class PluginRegistryEntry(
      * Served from `plugins.kuml.dev/screenshots/<id>/<n>.png`. May be empty.
      */
     val screenshotUrls: List<String> = emptyList(),
+    /**
+     * Optional hex SHA-256 of the artefact at [downloads] (S1). When present the downloader verifies it;
+     * absent in older indexes (backward compatible).
+     */
+    val sha256: String? = null,
 ) {
     /**
      * Returns up to [limit] reviews sorted by [PluginReview.date] descending

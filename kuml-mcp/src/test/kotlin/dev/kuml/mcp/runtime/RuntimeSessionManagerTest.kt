@@ -93,7 +93,13 @@ class RuntimeSessionManagerTest :
         }
 
         test("start STM from file path also works") {
-            val manager = RuntimeSessionManager()
+            val manager =
+                RuntimeSessionManager(
+                    workspaceRoot =
+                        java.nio.file.Path
+                            .of(System.getProperty("java.io.tmpdir"))
+                            .toRealPath(),
+                )
             val file = writeScript(thermostatStmScript)
             try {
                 val result = manager.start(source = file.absolutePath, kind = "stm", elementName = null) as SessionResult.Started
@@ -134,7 +140,13 @@ class RuntimeSessionManagerTest :
         }
 
         test("start with malicious script from file path is rejected by KumlScriptGuard, not executed") {
-            val manager = RuntimeSessionManager()
+            val manager =
+                RuntimeSessionManager(
+                    workspaceRoot =
+                        java.nio.file.Path
+                            .of(System.getProperty("java.io.tmpdir"))
+                            .toRealPath(),
+                )
             val maliciousScript =
                 """
                 import dev.kuml.sysml2.dsl.sysml2Model

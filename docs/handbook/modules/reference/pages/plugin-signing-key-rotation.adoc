@@ -125,6 +125,15 @@ During the 90 days after introducing the new key:
 The CLI reports: `Signing keys: 2 active, 1 revoked`. Verification succeeds as long as
 the downloaded JAR's `.sig` file was produced by either of the two active keys.
 
+== Trust anchors (S1)
+
+`kuml plugin install <jar>` never trusts the key declared inside the plugin's own manifest. Add the
+publisher's key to the local keyring (`kuml plugin trust add <keyId> <publicKeyBase64> [--plugin
+dev.kuml.*]`, stored in `~/.kuml/trusted-plugin-keys.json`) or pass `--trusted-key` for one install.
+`kuml plugin upgrade` trusts the `signingKeys` of the registry entry. Without a trusted key or
+without a `.sig`, install and upgrade fail unless `--allow-unsigned` is given; an invalid signature
+always fails. The optional `sha256` field of a registry entry is verified when present.
+
 == Backward compatibility
 
 Registry entries that still carry the legacy `signaturePublicKey` field are automatically

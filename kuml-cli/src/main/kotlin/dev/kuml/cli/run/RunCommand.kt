@@ -194,7 +194,13 @@ internal class RunCommand : CliktCommand(name = "run") {
                 }
 
                 "mcp" -> {
-                    val httpAdapter = McpHttpAdapter(manager = manager, requestedPort = port)
+                    val envToken = System.getenv("KUML_RUN_TOKEN")?.takeIf { it.isNotBlank() }
+                    val httpAdapter =
+                        if (envToken != null) {
+                            McpHttpAdapter(manager = manager, requestedPort = port, token = envToken)
+                        } else {
+                            McpHttpAdapter(manager = manager, requestedPort = port)
+                        }
                     val boundPort =
                         try {
                             httpAdapter.start()
@@ -202,7 +208,9 @@ internal class RunCommand : CliktCommand(name = "run") {
                             System.err.println(e.message)
                             throw ProgramResult(ExitCodes.RUN_PORT_BUSY)
                         }
-                    echo("kuml run listening on http://localhost:$boundPort (adapter=mcp)")
+                    // A generated token must be shown to the caller; a token supplied via KUML_RUN_TOKEN is never printed.
+                    val tokenInfo = if (envToken == null) ", token=${httpAdapter.token}" else ", token from KUML_RUN_TOKEN"
+                    System.err.println("kuml run listening on http://127.0.0.1:$boundPort (adapter=mcp$tokenInfo)")
                     httpAdapter.awaitTermination()
                     0
                 }

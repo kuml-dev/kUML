@@ -1,15 +1,15 @@
 package dev.kuml.web.api
 
 import dev.kuml.core.model.KumlDiagram
-import dev.kuml.core.script.DiagramExtractor
 import dev.kuml.core.script.ExtractedDiagram
-import dev.kuml.core.script.KumlScriptGuard
-import dev.kuml.core.script.KumlScriptHost
+import dev.kuml.core.script.ScriptEvaluator
 import dev.kuml.layout.bridge.LayoutHintWriter
 import dev.kuml.uml.dsl.print.UmlModelDslPrinter
+import dev.kuml.web.WebServerConfig
 import dev.kuml.web.layout.LayoutHintService
 import dev.kuml.web.render.WebRenderPipeline
 import dev.kuml.web.render.WebRenderResult
+import dev.kuml.web.render.WebScriptEvaluation
 import dev.kuml.web.render.toBase64
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
@@ -19,9 +19,10 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
-import java.io.File
-import kotlin.script.experimental.api.ResultWithDiagnostics
-import kotlin.script.experimental.api.ScriptDiagnostic
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withTimeout
+import java.util.concurrent.Semaphore
 
 /**
  * REST API routes for the kUML Web UI.
@@ -34,10 +35,30 @@ import kotlin.script.experimental.api.ScriptDiagnostic
  * - `GET  /api/examples/{name}` — fetch a specific example script by name
  * - `GET  /api/health`          — server health check
  */
-internal fun Application.configureApiRoutes(version: String = "0.6.0") {
+internal fun Application.configureApiRoutes(
+    config: WebServerConfig = WebServerConfig(),
+    version: String = "0.6.0",
+) {
+    val evaluator = config.evaluator
+    val renderSlots = Semaphore(config.maxConcurrentRenders, true)
+
+    /** Runs [block] under the concurrency cap and the wall-clock budget; `null` means "busy" (503). */
+    suspend fun <T> bounded(block: () -> T): T? {
+        // Non-blocking: never park a request-handling thread waiting for a slot; answer 503 at once.
+        if (!renderSlots.tryAcquire()) return null
+        try {
+            // ELK layout in this JVM is not cooperatively cancellable: runInterruptible only returns once
+            // the block returns, so the timeout fires late (or not at all) while layout runs. The semaphore
+            // keeps concurrency bounded at maxConcurrentRenders, but slow renders can occupy all slots.
+            return withTimeout(config.renderTimeoutMillis) { runInterruptible(Dispatchers.IO, block) }
+        } finally {
+            renderSlots.release()
+        }
+    }
+
     val layoutHintService =
         LayoutHintService(
-            parse = ::parseUmlDiagram,
+            parse = { parseUmlDiagram(script = it, evaluator = evaluator) },
             print = UmlModelDslPrinter::print,
         )
     routing {
@@ -46,15 +67,21 @@ internal fun Application.configureApiRoutes(version: String = "0.6.0") {
             post("/render") {
                 val req = call.receive<RenderRequest>()
                 val result =
-                    WebRenderPipeline.render(
-                        script = req.script,
-                        format = req.format,
-                        themeName = req.theme,
-                        layoutOverride = req.layout,
-                        widthPx = req.widthPx,
-                        standaloneTex = req.standaloneTex,
-                        notation = req.notation,
-                        watermark = req.watermark,
+                    bounded {
+                        WebRenderPipeline.render(
+                            script = req.script,
+                            format = req.format,
+                            themeName = req.theme,
+                            layoutOverride = req.layout,
+                            widthPx = req.widthPx.coerceIn(WebServerConfig.MIN_WIDTH_PX, WebServerConfig.MAX_WIDTH_PX),
+                            standaloneTex = req.standaloneTex,
+                            notation = req.notation,
+                            watermark = req.watermark,
+                            evaluator = evaluator,
+                        )
+                    } ?: return@post call.respond(
+                        HttpStatusCode.ServiceUnavailable,
+                        RenderResponse(ok = false, error = "Server busy, try again later"),
                     )
                 val response =
                     when (result) {
@@ -98,10 +125,15 @@ internal fun Application.configureApiRoutes(version: String = "0.6.0") {
             post("/layout/hint") {
                 val req = call.receive<LayoutHintRequest>()
                 val result =
-                    layoutHintService.applyDrop(
-                        script = req.script,
-                        elementId = req.elementId,
-                        cell = LayoutHintWriter.GridCell(col = req.col, row = req.row),
+                    bounded {
+                        layoutHintService.applyDrop(
+                            script = req.script,
+                            elementId = req.elementId,
+                            cell = LayoutHintWriter.GridCell(col = req.col, row = req.row),
+                        )
+                    } ?: return@post call.respond(
+                        HttpStatusCode.ServiceUnavailable,
+                        LayoutHintResponse(ok = false, error = "Server busy, try again later"),
                     )
                 val response =
                     result.fold(
@@ -148,7 +180,7 @@ internal fun Application.configureApiRoutes(version: String = "0.6.0") {
 /**
  * Evaluates [script] and extracts a UML class-diagram [KumlDiagram].
  *
- * Mirrors the front half of [WebRenderPipeline.render] (guard → eval →
+ * Mirrors the front half of [WebRenderPipeline.render] (sandboxed eval →
  * extract) but throws [IllegalArgumentException] instead of returning a
  * result type — [dev.kuml.web.layout.LayoutHintService.applyDrop] wraps this
  * call in `runCatching`, so any thrown exception (including
@@ -159,26 +191,11 @@ internal fun Application.configureApiRoutes(version: String = "0.6.0") {
  * this path is a pure model transform (parse → rewrite metadata → print),
  * it never touches a layout engine or renderer.
  */
-internal fun parseUmlDiagram(script: String): KumlDiagram {
-    KumlScriptGuard.validate(script)
-    val evalResult = KumlScriptHost.eval(code = script)
-    val errors = evalResult.reports.filter { it.severity == ScriptDiagnostic.Severity.ERROR }
-    if (errors.isNotEmpty() || evalResult is ResultWithDiagnostics.Failure) {
-        val msg = errors.joinToString("\n") { it.message }
-        throw IllegalArgumentException(msg.ifBlank { "Script evaluation failed" })
-    }
-    val successResult =
-        evalResult as? ResultWithDiagnostics.Success
-            ?: throw IllegalArgumentException("Script evaluation did not produce a result")
-
-    return when (
-        val extracted =
-            DiagramExtractor.extractAny(
-                returnValue = successResult.value.returnValue,
-                input = File("inline.kuml.kts"),
-            )
-    ) {
+internal fun parseUmlDiagram(
+    script: String,
+    evaluator: ScriptEvaluator = WebScriptEvaluation.default,
+): KumlDiagram =
+    when (val extracted = WebScriptEvaluation.extract(evaluator = evaluator, script = script)) {
         is ExtractedDiagram.Uml -> extracted.diagram
         else -> throw IllegalArgumentException("Only UML class diagrams support grid hints (got ${extracted::class.simpleName})")
     }
-}

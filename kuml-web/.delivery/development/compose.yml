@@ -11,6 +11,8 @@ services:
       - npm-cache:/root/.npm
     environment:
       KUML_WEB_URL: http://127.0.0.1:8080
+      # Throwaway test container without bubblewrap privileges: opt out of the OS cage explicitly.
+      KUML_MCP_SANDBOX_OS_ISOLATION: best-effort
     command: ["/opt/kuml/scripts/test-browser.sh"]
 
 volumes:

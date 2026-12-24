@@ -31,18 +31,18 @@ class PluginDownloaderTest :
             val downloader = PluginDownloader()
             val ex =
                 shouldThrow<PluginRegistryException> {
-                    downloader.download("file:///etc/passwd")
+                    downloader.download(downloadsUrl = "file:///etc/passwd")
                 }
-            ex.message shouldContain "http or https"
+            ex.message shouldContain "https"
         }
 
         test("ftp:// scheme is rejected with PluginRegistryException") {
             val downloader = PluginDownloader()
             val ex =
                 shouldThrow<PluginRegistryException> {
-                    downloader.download("ftp://plugins.example.com/plugin.jar")
+                    downloader.download(downloadsUrl = "ftp://plugins.example.com/plugin.jar")
                 }
-            ex.message shouldContain "http or https"
+            ex.message shouldContain "https"
         }
 
         // ── 2. Private/loopback host rejection ────────────────────────────────
@@ -51,7 +51,7 @@ class PluginDownloaderTest :
             val downloader = PluginDownloader()
             val ex =
                 shouldThrow<PluginRegistryException> {
-                    downloader.download("http://127.0.0.1:9999/plugin.jar")
+                    downloader.download(downloadsUrl = "https://127.0.0.1:9999/plugin.jar")
                 }
             ex.message shouldContain "private/loopback"
         }
@@ -60,7 +60,7 @@ class PluginDownloaderTest :
             val downloader = PluginDownloader()
             val ex =
                 shouldThrow<PluginRegistryException> {
-                    downloader.download("http://192.168.1.1/plugin.jar")
+                    downloader.download(downloadsUrl = "https://192.168.1.1/plugin.jar")
                 }
             ex.message shouldContain "private/loopback"
         }
@@ -69,7 +69,7 @@ class PluginDownloaderTest :
             val downloader = PluginDownloader()
             val ex =
                 shouldThrow<PluginRegistryException> {
-                    downloader.download("http://10.0.0.1/plugin.jar")
+                    downloader.download(downloadsUrl = "https://10.0.0.1/plugin.jar")
                 }
             ex.message shouldContain "private/loopback"
         }
@@ -78,29 +78,141 @@ class PluginDownloaderTest :
             val downloader = PluginDownloader()
             val ex =
                 shouldThrow<PluginRegistryException> {
-                    downloader.download("http://[::1]/plugin.jar")
+                    downloader.download(downloadsUrl = "https://[::1]/plugin.jar")
                 }
             ex.message shouldContain "private/loopback"
         }
 
-        // ── 3. Unresolvable hostname passes (intentional) ─────────────────────
-        //
-        // When DNS resolution fails, isPrivateOrLoopback() cannot confirm the host
-        // is private, so isHostAllowed() returns true and the download is attempted.
-        // This is intentional: blocking unresolvable hostnames would create a DoS
-        // vector where transient DNS failures block legitimate plugin downloads.
-        // The actual network attempt fails at connect time and throws
-        // PluginRegistryException with a "Download failed" message — NOT a
-        // "private/loopback" message.
-        //
-        test("unresolvable hostname passes SSRF guard and fails at connect, not at host-check") {
+        test("plain http is rejected") {
+            val ex = shouldThrow<PluginRegistryException> { PluginDownloader().download(downloadsUrl = "http://plugins.example.com/p.jar") }
+            ex.message shouldContain "https"
+        }
+
+        test("CGNAT 100.64.0.1 and unique-local fd00::1 are rejected") {
+            shouldThrow<PluginRegistryException> { PluginDownloader().download(downloadsUrl = "https://100.64.0.1/p.jar") }
+                .message shouldContain "private/loopback"
+            shouldThrow<PluginRegistryException> { PluginDownloader().download(downloadsUrl = "https://[fd00::1]/p.jar") }
+                .message shouldContain "private/loopback"
+        }
+
+        // Fail closed: a host that does not resolve is rejected by the SSRF guard (it used to pass).
+        test("unresolvable hostname is rejected by the SSRF guard (fail closed)") {
             val downloader = PluginDownloader(timeoutSeconds = 2)
             val ex =
                 shouldThrow<PluginRegistryException> {
-                    downloader.download("http://this-host-does-not-exist-kuml.invalid/plugin.jar")
+                    downloader.download(downloadsUrl = "https://this-host-does-not-exist-kuml.invalid/plugin.jar")
                 }
-            // The error must not be about the SSRF guard
-            ex.message shouldContain "Download failed"
+            ex.message shouldContain "SSRF guard"
+        }
+
+        test("redirect to a blocked host (link-local metadata address) is rejected") {
+            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+            server.createContext("/r.jar") { exchange ->
+                exchange.responseHeaders.add("Location", "http://169.254.169.254/latest/meta-data")
+                exchange.sendResponseHeaders(302, -1)
+                exchange.close()
+            }
+            server.start()
+            try {
+                val ex =
+                    shouldThrow<PluginRegistryException> {
+                        LoopbackPermissiveDownloader().download(
+                            downloadsUrl = "http://127.0.0.1:${server.address.port}/r.jar",
+                        )
+                    }
+                ex.message shouldContain "SSRF guard"
+            } finally {
+                server.stop(0)
+            }
+        }
+
+        test("more than five redirects are rejected") {
+            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+            server.createContext("/loop") { exchange ->
+                exchange.responseHeaders.add("Location", "/loop")
+                exchange.sendResponseHeaders(302, -1)
+                exchange.close()
+            }
+            server.start()
+            try {
+                val ex =
+                    shouldThrow<PluginRegistryException> {
+                        LoopbackPermissiveDownloader().download(
+                            downloadsUrl = "http://127.0.0.1:${server.address.port}/loop",
+                        )
+                    }
+                ex.message shouldContain "Too many redirects"
+            } finally {
+                server.stop(0)
+            }
+        }
+
+        test("a relative redirect to the same host is followed") {
+            val jar = byteArrayOf(0x50, 0x4B, 0x03, 0x04)
+            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+            server.createContext("/a.jar") { exchange ->
+                if (exchange.requestURI.path.endsWith(".sig")) {
+                    exchange.sendResponseHeaders(404, -1)
+                } else {
+                    exchange.responseHeaders.add("Location", "/b.jar")
+                    exchange.sendResponseHeaders(302, -1)
+                }
+                exchange.close()
+            }
+            server.createContext("/b.jar") { exchange ->
+                exchange.sendResponseHeaders(200, jar.size.toLong())
+                exchange.responseBody.use { it.write(jar) }
+            }
+            server.start()
+            try {
+                LoopbackPermissiveDownloader()
+                    .download(downloadsUrl = "http://127.0.0.1:${server.address.port}/a.jar")
+                    .jar
+                    .toFile()
+                    .readBytes() shouldBe
+                    jar
+            } finally {
+                server.stop(0)
+            }
+        }
+
+        test("SHA-256: wrong digest is rejected, right digest is verified") {
+            val jar = byteArrayOf(0x50, 0x4B, 0x03, 0x04)
+            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+            server.createContext("/h.jar") { exchange ->
+                if (exchange.requestURI.path.endsWith(".sig")) {
+                    exchange.sendResponseHeaders(404, -1)
+                    exchange.close()
+                } else {
+                    exchange.sendResponseHeaders(200, jar.size.toLong())
+                    exchange.responseBody.use { it.write(jar) }
+                }
+            }
+            server.start()
+            try {
+                val url = "http://127.0.0.1:${server.address.port}/h.jar"
+                val good =
+                    java.security.MessageDigest
+                        .getInstance("SHA-256")
+                        .digest(jar)
+                        .joinToString("") { "%02x".format(it) }
+                shouldThrow<PluginRegistryException> {
+                    LoopbackPermissiveDownloader().download(
+                        downloadsUrl = url,
+                        expectedSha256 = "00".repeat(32),
+                    )
+                }.message shouldContain "SHA-256 mismatch"
+                shouldThrow<PluginRegistryException> {
+                    LoopbackPermissiveDownloader().download(
+                        downloadsUrl = url,
+                        expectedSha256 = "not-hex",
+                    )
+                }
+                LoopbackPermissiveDownloader().download(downloadsUrl = url, expectedSha256 = good).sha256Verified shouldBe true
+                LoopbackPermissiveDownloader().download(downloadsUrl = url, expectedSha256 = null).sha256Verified shouldBe false
+            } finally {
+                server.stop(0)
+            }
         }
 
         // ── 4. DoS: maxBytes cap ──────────────────────────────────────────────
@@ -122,7 +234,7 @@ class PluginDownloaderTest :
                 val downloader = LoopbackPermissiveDownloader(maxBytes = maxBytes)
                 val ex =
                     shouldThrow<PluginRegistryException> {
-                        downloader.download("http://127.0.0.1:$port/plugin.jar")
+                        downloader.download(downloadsUrl = "http://127.0.0.1:$port/plugin.jar")
                     }
                 ex.message shouldContain "size limit"
             } finally {
@@ -151,7 +263,7 @@ class PluginDownloaderTest :
 
             try {
                 val downloader = LoopbackPermissiveDownloader()
-                val result = downloader.download("http://127.0.0.1:$port/nosig.jar")
+                val result = downloader.download(downloadsUrl = "http://127.0.0.1:$port/nosig.jar")
 
                 result.jar.shouldNotBeNull()
                 result.jar.toFile().exists() shouldBe true
@@ -184,7 +296,7 @@ class PluginDownloaderTest :
 
             try {
                 val downloader = LoopbackPermissiveDownloader()
-                val result = downloader.download("http://127.0.0.1:$port/withsig.jar")
+                val result = downloader.download(downloadsUrl = "http://127.0.0.1:$port/withsig.jar")
 
                 result.jar.shouldNotBeNull()
                 result.sig.shouldNotBeNull()
@@ -198,12 +310,15 @@ class PluginDownloaderTest :
 /**
  * Test-only subclass of [PluginDownloader] that allows loopback addresses.
  *
- * Overrides [isHostAllowed] to return `true` for all hosts, enabling
+ * Overrides [isSchemeAllowed] and [isHostAllowed] to allow plain http to 127.0.0.1 only, enabling
  * tests to use a real [HttpServer] bound to 127.0.0.1 without triggering
  * the SSRF guard. **Never use this class in production code.**
  */
 private class LoopbackPermissiveDownloader(
     maxBytes: Long = 64L * 1024 * 1024,
 ) : PluginDownloader(timeoutSeconds = 10, maxBytes = maxBytes) {
-    override fun isHostAllowed(host: String): Boolean = true
+    override fun isSchemeAllowed(scheme: String): Boolean = scheme == "http" || scheme == "https"
+
+    // Only the local test server is reachable; everything else (e.g. a redirect target) stays blocked.
+    override fun isHostAllowed(host: String): Boolean = host == "127.0.0.1"
 }

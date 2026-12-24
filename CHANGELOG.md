@@ -6,6 +6,38 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Security wave S1
+
+#### Breaking
+
+- `kuml serve` binds to `127.0.0.1` by default (was `0.0.0.0`). A non-loopback bind needs `--token`, `KUML_SERVE_TOKEN` or `--generate-token`, or the explicit `--insecure-no-auth`. `kumlWebModule()` and `KumlWebServer.start(host, port)` keep working (the latter is deprecated in favour of `start(WebServerConfig)`).
+- The Docker image of `kuml-web` runs as a non-root user and needs `KUML_SERVE_TOKEN` (compose sets `KUML_MCP_SANDBOX_OS_ISOLATION=best-effort` because bubblewrap needs extra privileges in a default container).
+- `kuml plugin install` and `upgrade` refuse unsigned plugins and plugins without a trusted key unless `--allow-unsigned` is given; the key declared in a plugin's own manifest no longer counts as a trust anchor. Trust keys with `kuml plugin trust add` or `--trusted-key`. Registry plugins are currently not signed, so `kuml plugin upgrade` needs `--allow-unsigned` until they are.
+- Plugin downloads use https only; redirects are followed manually (max 5) and every hop is validated; hosts that do not resolve are rejected.
+- `kuml run --adapter mcp` listens on loopback only and requires `Authorization: Bearer <token>` (generated and printed to stderr, or `KUML_RUN_TOKEN`).
+- OS isolation of script workers defaults to `required` on Linux (it already was on macOS): without a working `bwrap` the worker launch fails closed. Set `KUML_MCP_SANDBOX_OS_ISOLATION=best-effort` to opt out. The repository's Gradle tests do this automatically when `CI=true`.
+- The code generators for Kotlin and Java reject class names and `package` options that are not valid identifiers, or that would leave the output directory (path traversal through model content). Names that used to produce invalid code with spaces now fail with a clear error.
+- `kuml_run_start` reads a script file only inside the workspace root (`KUML_MCP_WORKSPACE_ROOT`, default the working directory), only `.kuml.kts`, and not above the script size limit; other paths are rejected uniformly.
+
+#### Fixed
+
+- `kuml serve`: scripts were evaluated inside the server JVM (render and layout-hint). They now go through the sandbox worker pool. Added host and origin checks (DNS rebinding, cross-site requests), token authentication with an `HttpOnly` `SameSite=Strict` cookie, a 512 KiB request limit, a render concurrency cap and timeout, clamping of `widthPx` (16..8192, also in the MCP `kuml.render` tool), and generic error responses with a reference id instead of exception text.
+- `KumlScriptGuard` also scans a normalised form of the script (backticks removed, `::` read as `.`) and rejects callable references to forbidden functions, so `` `exec`(...) `` and `Runtime::getRuntime` no longer slip through. The guard is documented as defence in depth, not as the security boundary.
+- `kuml run --adapter mcp`: bounded request bodies (64 KiB), fixed thread pool, no parser text in errors, and the `Terminated` message is now JSON-escaped (it was written unescaped).
+- The OS sandbox on Linux logs a warning once when it runs without `bwrap` under `best-effort`.
+- Plugin downloader: SHA-256 check when the registry provides `sha256` (new optional index field); CGNAT and IPv6 unique-local ranges are blocked.
+
+#### Not done
+
+- Declared plugin permissions are shown and stored but not enforced; plugins in `~/.kuml/plugins` are loaded at startup without a signature check.
+- ELK layout in the server JVM is not cancellable: a timeout returns an error while the thread may run on briefly (bounded by the concurrency cap).
+- The downloader does not close DNS rebinding between the host check and the connection.
+- `sha256` is not yet filled in the registry index (companion repository `plugins.kuml.dev`); the `install <jar>` path has no online registry key lookup.
+- The desktop application still evaluates scripts in-process (the user's own local scripts).
+- The VS Code extension cannot send a token; it works against a tokenless loopback server only.
+- The same path-name weakness may exist in `kuml-gen-sql` (`FlywayFileNaming`) and `ErmExposedGenerator`; not changed here.
+- Linux behaviour (bubblewrap default, CI) and the Docker image were not verified on this machine.
+
 ### Added
 
 - UML conformance wave D8: value pins and action input pins. `valuePin(name, value, type)` and `actionInputPin(name, type) { <action> }` in `action { }` and `callBehavior { }` blocks; the pin label shows the value or the owned action (`rate : Real = 0.1`, `total : Money = Add(a, b)`), the owned action is not drawn. New checks KUML-UML-E094 to E104, W046 and W048 (W047 is deliberately not issued). SVG, LaTeX, Kuiver, XMI, EMF (export and import), script printer. The token flow does not run owned actions; the BPMN mapper does not map the pins and says so in the conversion notes. Limits: value up to 200 characters, label 40 characters, owned actions nest up to 8 levels. Interoperability with other tools was not tested.

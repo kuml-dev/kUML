@@ -6,11 +6,9 @@ import dev.kuml.bpmn.model.ConversationDiagram
 import dev.kuml.bpmn.model.ProcessDiagram
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
-import dev.kuml.core.script.DiagramExtractor
 import dev.kuml.core.script.ExtractedDiagram
-import dev.kuml.core.script.KumlScriptGuard
-import dev.kuml.core.script.KumlScriptHost
 import dev.kuml.core.script.ScriptEvaluationException
+import dev.kuml.core.script.ScriptEvaluator
 import dev.kuml.erm.constraint.ErmConstraintChecker
 import dev.kuml.erm.constraint.ViolationSeverity
 import dev.kuml.erm.model.ErmNotation
@@ -55,8 +53,6 @@ import dev.kuml.ui.validate.DiagnosticLevel
 import dev.kuml.web.api.GridGeometry
 import dev.kuml.web.api.NodeBox
 import java.util.Base64
-import kotlin.script.experimental.api.ResultWithDiagnostics
-import kotlin.script.experimental.api.ScriptDiagnostic
 
 /**
  * Result type for [WebRenderPipeline.render].
@@ -127,25 +123,11 @@ internal object WebRenderPipeline {
         standaloneTex: Boolean = false,
         notation: String? = null,
         watermark: Boolean = false,
+        evaluator: ScriptEvaluator = WebScriptEvaluation.default,
     ): WebRenderResult {
         val startMs = System.currentTimeMillis()
         return try {
-            KumlScriptGuard.validate(script)
-            val evalResult = KumlScriptHost.eval(code = script)
-            val errors = evalResult.reports.filter { it.severity == ScriptDiagnostic.Severity.ERROR }
-            if (errors.isNotEmpty() || evalResult is ResultWithDiagnostics.Failure) {
-                val msg = errors.joinToString("\n") { it.message }
-                return WebRenderResult.Error(msg.ifBlank { "Script evaluation failed" })
-            }
-            val successResult =
-                evalResult as? ResultWithDiagnostics.Success
-                    ?: return WebRenderResult.Error("Script evaluation did not produce a result")
-
-            val extracted =
-                DiagramExtractor.extractAny(
-                    returnValue = successResult.value.returnValue,
-                    input = java.io.File("inline.kuml.kts"),
-                )
+            val extracted = WebScriptEvaluation.extract(evaluator = evaluator, script = script)
 
             val resolvedThemeName = themeName ?: "kuml"
             val theme: KumlTheme =

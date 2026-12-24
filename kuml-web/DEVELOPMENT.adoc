@@ -62,4 +62,4 @@ Open `http://127.0.0.1:8080`. The Compose mapping is localhost-only. Stop it wit
 
 `processResources` depends on `installWebDependencies` and `buildWebFrontend`. Therefore every Gradle distribution build packages the Vite-generated `/assets/app.js` bundle.
 
-Do not expose `kuml serve` publicly without authentication, restricted networking, resource limits, and isolated runtime storage: submitted kUML scripts execute Kotlin code.
+`kuml serve` binds to `127.0.0.1` by default and refuses a non-loopback bind without a token (`--token`, `KUML_SERVE_TOKEN`, `--generate-token`) or the explicit `--insecure-no-auth`. Submitted scripts are evaluated in the sandbox worker pool, never in the server JVM, but still do not expose the server publicly without authentication, restricted networking and isolated runtime storage.

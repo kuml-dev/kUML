@@ -5,3 +5,9 @@ services:
       dockerfile: kuml-web/.delivery/runtime/Dockerfile
     ports:
       - "127.0.0.1:8080:8080"
+    environment:
+      # Required: the server refuses a non-loopback bind without a token.
+      KUML_SERVE_TOKEN: ${KUML_SERVE_TOKEN:?set KUML_SERVE_TOKEN}
+      # bubblewrap needs extra privileges that a default Docker container does not have; without this the
+      # worker launch would fail closed. Process, heap and timeout containment still apply.
+      KUML_MCP_SANDBOX_OS_ISOLATION: best-effort

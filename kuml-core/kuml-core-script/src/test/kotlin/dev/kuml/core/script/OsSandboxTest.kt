@@ -161,14 +161,27 @@ class OsSandboxTest :
 
         // ── Mode resolution / fail-closed policy (platform-independent) ────────
 
-        test("OS-isolation mode defaults to required on macOS, best-effort elsewhere") {
+        test("OS-isolation mode defaults to required on macOS and Linux, best-effort elsewhere") {
             OsSandbox.modeFrom(raw = null, platform = OsSandbox.Platform.MAC) shouldBe OsSandbox.Mode.REQUIRED
-            OsSandbox.modeFrom(raw = null, platform = OsSandbox.Platform.LINUX) shouldBe OsSandbox.Mode.BEST_EFFORT
+            OsSandbox.modeFrom(raw = null, platform = OsSandbox.Platform.LINUX) shouldBe OsSandbox.Mode.REQUIRED
             OsSandbox.modeFrom(raw = null, platform = OsSandbox.Platform.WINDOWS) shouldBe OsSandbox.Mode.BEST_EFFORT
             OsSandbox.modeFrom(raw = null, platform = OsSandbox.Platform.OTHER) shouldBe OsSandbox.Mode.BEST_EFFORT
             OsSandbox.modeFrom(raw = "best-effort", platform = OsSandbox.Platform.MAC) shouldBe OsSandbox.Mode.BEST_EFFORT
             OsSandbox.modeFrom(raw = "required", platform = OsSandbox.Platform.LINUX) shouldBe OsSandbox.Mode.REQUIRED
             OsSandbox.modeFrom(raw = "  REQUIRED  ", platform = OsSandbox.Platform.LINUX) shouldBe OsSandbox.Mode.REQUIRED
+        }
+
+        test("Linux without bwrap: required fails closed, best-effort returns the command unchanged") {
+            io.kotest.assertions.throwables.shouldThrow<SandboxUnavailableException> {
+                OsSandbox.wrapLinux(command = listOf("java"), canonicalWorkDir = "/tmp", mode = OsSandbox.Mode.REQUIRED, bwrap = null)
+            }
+            OsSandbox.wrapLinux(
+                command = listOf("java"),
+                canonicalWorkDir = "/tmp",
+                mode = OsSandbox.Mode.BEST_EFFORT,
+                bwrap = null,
+            ) shouldBe
+                listOf("java")
         }
 
         test("on macOS, OS isolation is reported available (sandbox-exec + profile present)") {

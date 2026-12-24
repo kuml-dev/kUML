@@ -40,7 +40,7 @@ class LayoutHintServiceTest :
 
             // True round-trip: re-feed the printed script through the parser and
             // assert the grid hint survived on the same element id.
-            val reparsed = parseUmlDiagram(script)
+            val reparsed = parseUmlDiagram(script = script)
             val alpha = reparsed.elements.first { it.id == "Alpha" } as UmlNamedElement
             (alpha.metadata[LayoutMetadataKeys.GRID_COL] as KumlMetaValue.Integer).value shouldBe 1L
             (alpha.metadata[LayoutMetadataKeys.GRID_ROW] as KumlMetaValue.Integer).value shouldBe 0L
@@ -119,7 +119,7 @@ class LayoutHintServiceTest :
                     association(source = a, target = b)
                 }
                 """.trimIndent()
-            val diagram = parseUmlDiagram(scriptWithAssociation)
+            val diagram = parseUmlDiagram(script = scriptWithAssociation)
             val assocId =
                 diagram.elements
                     .filterIsInstance<UmlAssociation>()

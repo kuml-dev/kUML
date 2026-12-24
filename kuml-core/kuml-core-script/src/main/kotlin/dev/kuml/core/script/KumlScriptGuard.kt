@@ -16,7 +16,11 @@ package dev.kuml.core.script
  * dangerous operations. Rejection is fast (pure-Kotlin regex) and happens before
  * the Kotlin compiler is invoked.
  *
- * **Scope**: this guard is one defence-in-depth layer, not a complete sandbox.
+ * **Scope**: this guard is one defence-in-depth layer (layer 1), not a security boundary.
+ * The boundary is the sandbox worker (child process, heap limit, timeout, OS cage,
+ * classloader allowlist). Do not rely on this guard alone.
+ *
+ * This guard is one defence-in-depth layer, not a complete sandbox.
  * The underlying JVM grants the script process-level access; full sandboxing
  * would require a separate classloader + SecurityManager replacement (Project
  * Loom virtual-thread isolation or GraalVM Polyglot context). This guard
@@ -43,15 +47,30 @@ object KumlScriptGuard {
                 "kUML script rejected: exceeds maximum length of $MAX_SCRIPT_LENGTH characters.",
             )
         }
-        FORBIDDEN_PATTERNS.forEach { (pattern, reason) ->
-            if (pattern.containsMatchIn(script)) {
-                throw ScriptSecurityException(
-                    "kUML script rejected: $reason. " +
-                        "Only kUML DSL constructs are permitted in scripts submitted via MCP or API.",
-                )
+        val normalized = normalizedForScan(script)
+        // Scan both the original and the normalised text: the normalised form defeats
+        // backtick identifiers (`exec`(...)) and callable-reference spellings (Runtime::getRuntime).
+        val candidates = if (normalized == script) listOf(script) else listOf(script, normalized)
+        candidates.forEach { text ->
+            FORBIDDEN_PATTERNS.forEach { (pattern, reason) ->
+                if (pattern.containsMatchIn(text)) {
+                    throw ScriptSecurityException(
+                        "kUML script rejected: $reason. " +
+                            "Only kUML DSL constructs are permitted in scripts submitted via MCP or API.",
+                    )
+                }
             }
         }
     }
+
+    /**
+     * Returns [script] with all backticks removed and `::` replaced by `.`.
+     *
+     * Not a blanket ban: backticks (comments, notes) and `::` (SysML qualified names) are common in
+     * legitimate scripts. Normalising only removes the spellings that hide a denylisted name from the
+     * word-based patterns.
+     */
+    internal fun normalizedForScan(script: String): String = script.replace("`", "").replace("::", ".")
 
     // ── Forbidden pattern catalogue ──────────────────────────────────────────
 
@@ -127,6 +146,10 @@ object KumlScriptGuard {
             Regex("""(?i)\bSystem\s*\.\s*getProperties\b""") to "System.getProperties() call",
             Regex("""(?i)\bSystem\s*\.\s*setProperty\b""") to "System.setProperty() call",
             Regex("""(?i)\bkotlin\.system\b""") to "kotlin.system reference",
+            // Callable references to denylisted functions (Runtime::getRuntime, Class::forName ...)
+            Regex(
+                """(?i)::\s*(exec|getRuntime|forName|invoke|loadClass|newInstance|getDeclared\w*|getMethod\w*|exitProcess|getenv|getProperty|setAccessible|readText|writeText|readBytes|writeBytes)\b""",
+            ) to "callable reference to a forbidden function",
             // Dynamic code loading
             Regex("""(?i)\beval\s*\(""") to "eval() call",
             Regex("""(?i)\bgroovy\b""") to "Groovy scripting reference",

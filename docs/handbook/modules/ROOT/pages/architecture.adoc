@@ -241,7 +241,7 @@ editor, MCP server and the AI assistant sit on top.
 | The plugin API: one core module plus one per plugin category.
 
 | `kuml-plugin-loader`
-| Discovery, Ed25519 signature verification and permission handling for plugin JARs.
+| Discovery, Ed25519 signature verification (trusted keys only) and permission declaration for plugin JARs; permissions are declared, not enforced at runtime.
 
 | `kuml-plugin-examples`
 | Example plugins (themes, renderers, generators and reverse engines) used as templates.

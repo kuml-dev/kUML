@@ -18,7 +18,7 @@ import dev.kuml.uml.UmlNamedElement
  *
  * @param parse Parses a script into a [KumlDiagram]. Wraps
  *   [dev.kuml.core.script.KumlScriptGuard.validate] +
- *   [dev.kuml.core.script.KumlScriptHost.eval] +
+ *   the sandboxed script evaluator +
  *   [dev.kuml.core.script.DiagramExtractor.extractAny] — injected so tests can
  *   use the real script host without this class depending on Ktor internals.
  * @param print Serializes the updated diagram back to `.kuml.kts` source.

@@ -186,6 +186,10 @@ The *kUML: Open Live Preview* panel renders via two strategies, in order:
   the panel shells out to `kuml render` against a temp-file snapshot of the buffer
   (works for unsaved/dirty documents too).
 
+NOTE: the extension cannot send an authentication token. Use it against a loopback
+`kuml serve` without a token; a server started with `--token` answers 401 and the panel falls back
+to the CLI.
+
 Only SVG is inlined into the webview. The panel re-renders on save and whenever you
 switch to another `*.kuml.kts` editor tab.
 

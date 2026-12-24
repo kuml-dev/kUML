@@ -28,7 +28,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import java.io.File
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -47,6 +46,7 @@ import java.util.concurrent.TimeUnit
  */
 internal class RuntimeSessionManager(
     val ttlMs: Long = 30 * 60 * 1000L,
+    private val workspaceRoot: java.nio.file.Path = WorkspaceRoot.resolve(),
 ) {
     // ── session storage ───────────────────────────────────────────────────────
 
@@ -85,7 +85,11 @@ internal class RuntimeSessionManager(
         // `source` may be a file path or inline script text. Read a file path
         // to text so the evaluator (which takes source, not a File) can run it
         // out of process — the sandbox child never touches the caller's path.
-        val scriptText = readSourceOrInline(source)
+        val scriptText =
+            when (val resolved = readSourceOrInline(source)) {
+                is SourceResolution.Text -> resolved.text
+                is SourceResolution.Rejected -> return SessionResult.Error(resolved.message)
+            }
 
         val extracted =
             when (val result = McpScriptEvaluator.evaluate(script = scriptText, fileName = "run.kuml.kts")) {
@@ -299,17 +303,65 @@ internal class RuntimeSessionManager(
         sessions.entries.removeIf { (_, session) -> now - session.lastAccessMs > ttlMs }
     }
 
+    private sealed interface SourceResolution {
+        data class Text(
+            val text: String,
+        ) : SourceResolution
+
+        data class Rejected(
+            val message: String,
+        ) : SourceResolution
+    }
+
     /**
      * Resolves [source] to script text.
      *
-     * If [source] is an existing file path, read its contents; otherwise treat
-     * it as inline script content. The evaluator takes source text and runs it
-     * in the sandbox, so we never hand a caller-controlled file path to the
-     * evaluation itself.
+     * Path-shaped input (single line, up to 4096 chars, ending in `.kts` or starting like a path) is
+     * *only* read when it resolves (symlinks followed) to a `.kuml.kts` file inside [workspaceRoot]
+     * and is not larger than the guard limit. Everything else about such input is rejected with one
+     * uniform message, independent of whether the file exists, so the tool is no existence oracle and
+     * cannot be used to exfiltrate files such as `~/.ssh/id_rsa` through compiler diagnostics.
+     * All other input is an inline script.
      */
-    private fun readSourceOrInline(source: String): String {
-        val asFile = File(source)
-        return if (asFile.exists() && asFile.isFile) asFile.readText() else source
+    private fun readSourceOrInline(source: String): SourceResolution {
+        if (!looksLikePath(source)) return SourceResolution.Text(source)
+        val rejected = SourceResolution.Rejected("source path is outside the workspace root or not a .kuml.kts file")
+        return try {
+            val candidate =
+                java.nio.file.Path
+                    .of(source.trim())
+            val absolute = if (candidate.isAbsolute) candidate else workspaceRoot.resolve(candidate)
+            if (!absolute.fileName.toString().endsWith(".kuml.kts")) return rejected
+            val real = absolute.toRealPath()
+            if (!real.startsWith(workspaceRoot) ||
+                !java.nio.file.Files
+                    .isRegularFile(real)
+            ) {
+                return rejected
+            }
+            if (java.nio.file.Files
+                    .size(real) > dev.kuml.core.script.KumlScriptGuard.MAX_SCRIPT_LENGTH
+            ) {
+                return rejected
+            }
+            SourceResolution.Text(
+                java.nio.file.Files
+                    .readString(real),
+            )
+        } catch (_: Exception) {
+            rejected
+        }
+    }
+
+    private fun looksLikePath(source: String): Boolean {
+        if (source.length > 4096 || source.any { it == '\n' || it == '\r' }) return false
+        val t = source.trim()
+        return t.endsWith(".kts") ||
+            t.startsWith("/") ||
+            t.startsWith("~") ||
+            t.startsWith("./") ||
+            t.startsWith("../") ||
+            Regex("^[A-Za-z]:[\\\\/]").containsMatchIn(t)
     }
 
     private fun resolveKind(

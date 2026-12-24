@@ -23,8 +23,14 @@ import dev.kuml.plugin.loader.registry.PluginRegistry
 import dev.kuml.plugin.loader.registry.PluginRegistryClient
 import dev.kuml.plugin.loader.registry.PluginRegistryEntry
 import dev.kuml.plugin.loader.registry.PluginRegistryException
+import dev.kuml.plugin.loader.registry.PluginSigningKey
 import dev.kuml.plugin.loader.registry.PluginStatsFormat
 import dev.kuml.plugin.loader.scan.PluginScanPath
+import dev.kuml.plugin.loader.signature.PluginSignatureVerifier
+import dev.kuml.plugin.loader.signature.SignaturePolicy
+import dev.kuml.plugin.loader.signature.SignaturePolicyOutcome
+import dev.kuml.plugin.loader.signature.TrustedKey
+import dev.kuml.plugin.loader.signature.TrustedKeyring
 import java.io.File
 import java.io.IOException
 import java.util.zip.ZipFile
@@ -43,6 +49,7 @@ import java.util.zip.ZipFile
  * - `init`          — scaffold a new plugin project
  * - `check-updates` — compare installed versions against registry (V3.1.11)
  * - `upgrade`       — upgrade one or all plugins to the latest registry version (V3.1.11)
+ * - `trust`         — manage locally trusted plugin signing keys (S1)
  */
 internal class PluginCommand : CliktCommand(name = "plugin") {
     init {
@@ -57,6 +64,7 @@ internal class PluginCommand : CliktCommand(name = "plugin") {
             PluginInitCommand(),
             PluginCheckUpdatesCommand(),
             PluginUpgradeCommand(),
+            PluginTrustCommand(),
         )
     }
 
@@ -199,7 +207,9 @@ internal class PluginSearchCommand(
 //   Dann: fetchIndex().find(id) → HTTP-Download in Temp-Dir → bestehende Validierungs-
 //   Pipeline (Manifest-Parse, Version-Check, Signaturprüfung, Copy, Load) anwenden.
 
-internal class PluginInstallCommand : CliktCommand(name = "install") {
+internal class PluginInstallCommand(
+    private val keyring: TrustedKeyring = TrustedKeyring(),
+) : CliktCommand(name = "install") {
     private val jarFile by argument(help = "Path to the plugin JAR file")
         .file(mustExist = true, canBeDir = false, mustBeReadable = true)
 
@@ -207,8 +217,18 @@ internal class PluginInstallCommand : CliktCommand(name = "install") {
 
     private val skipSignatureCheck by option(
         "--skip-signature-check",
-        help = "Skip Ed25519 signature verification (unsafe, use only for local development JARs)",
+        help = "Skip Ed25519 signature verification entirely (unsafe, use only for local development JARs)",
     ).flag(default = false)
+
+    private val allowUnsigned by option(
+        "--allow-unsigned",
+        help = "Install even if the plugin has no signature or no trusted key is known (an INVALID signature is still refused)",
+    ).flag(default = false)
+
+    private val trustedKey by option(
+        "--trusted-key",
+        help = "Base64 Ed25519 public key (X.509 DER) to trust for this install only",
+    )
 
     override fun help(context: Context): String = "Install a kUML plugin from a JAR file. The JAR must contain a kuml-plugin.json manifest."
 
@@ -243,31 +263,41 @@ internal class PluginInstallCommand : CliktCommand(name = "install") {
             throw ProgramResult(ExitCodes.PLUGIN_VERSION_INCOMPATIBLE)
         }
 
-        // 3. Signature check
-        if (!skipSignatureCheck) {
-            val sigContent =
-                dev.kuml.plugin.loader.signature.PluginSignatureVerifier
-                    .readSigFile(jarFile)
-            if (sigContent != null) {
-                val result =
-                    dev.kuml.plugin.loader.signature.PluginSignatureVerifier.verify(
-                        jarBytes = jarFile.readBytes(),
-                        signatureBase64 = sigContent,
-                        publicKeyBase64 = manifest.signature,
-                    )
-                when (result) {
-                    is dev.kuml.plugin.loader.signature.SignatureVerificationResult.Invalid -> {
-                        System.err.println("Warning: Signature verification FAILED: ${result.reason}")
-                        System.err.println("Use --skip-signature-check to install anyway (not recommended).")
-                        throw ProgramResult(ExitCodes.PLUGIN_SIGNATURE_INVALID)
+        // 3. Signature check. Trust anchors: --trusted-key and the local keyring. The key declared inside the
+        //    plugin's own manifest is NOT a trust anchor (anyone can self-sign their own JAR).
+        if (skipSignatureCheck) {
+            System.err.println("WARNING: signature verification skipped for '${manifest.id}'. Only do this for trusted local builds.")
+        } else {
+            val keys =
+                buildList {
+                    trustedKey?.let {
+                        add(
+                            PluginSigningKey(publicKey = it, keyId = "cli", validFrom = "1970-01-01"),
+                        )
                     }
-                    is dev.kuml.plugin.loader.signature.SignatureVerificationResult.Valid ->
-                        echo("Signature verified (key: ${result.publicKeyFingerprint})")
-                    dev.kuml.plugin.loader.signature.SignatureVerificationResult.Unsigned ->
-                        echo("Warning: Plugin is unsigned. Install with caution.")
+                    addAll(
+                        try {
+                            keyring.keysFor(manifest.id)
+                        } catch (e: IllegalStateException) {
+                            System.err.println("Error: ${e.message}")
+                            throw ProgramResult(ExitCodes.PLUGIN_SIGNATURE_INVALID)
+                        },
+                    )
                 }
-            } else {
-                echo("Warning: No .sig file found — plugin is unsigned.")
+            val outcome =
+                SignaturePolicy.evaluate(
+                    jarBytes = jarFile.readBytes(),
+                    signatureBase64 =
+                        PluginSignatureVerifier.readSigFile(jarFile),
+                    trustedKeys = keys,
+                    allowUnsigned = allowUnsigned,
+                )
+            when (outcome) {
+                is SignaturePolicyOutcome.Rejected -> {
+                    echo("Error: ${outcome.message}", err = true)
+                    throw ProgramResult(ExitCodes.PLUGIN_SIGNATURE_INVALID)
+                }
+                is SignaturePolicyOutcome.Accepted -> echo(outcome.message)
             }
         }
 
@@ -305,7 +335,7 @@ internal class PluginInstallCommand : CliktCommand(name = "install") {
 
         echo("Installed: ${manifest.name} v${manifest.version} (${manifest.id})")
         if (manifest.permissions.isNotEmpty()) {
-            echo("  Permissions: ${manifest.permissions.joinToString(", ")}")
+            echo("  Declared permissions (not enforced at runtime): ${manifest.permissions.joinToString(", ")}")
         }
     }
 }
@@ -401,7 +431,7 @@ internal class PluginInfoCommand(
             when {
                 rawSig != null -> {
                     val fp =
-                        dev.kuml.plugin.loader.signature.PluginSignatureVerifier
+                        PluginSignatureVerifier
                             .publicKeyFingerprint(rawSig)
                     "signed (fingerprint: ${fp ?: "unknown"})"
                 }
@@ -518,3 +548,58 @@ internal fun ensureLoaded() {
 internal fun parseRuntimeVersion(): PluginVersion =
     runCatching { PluginVersion.parse(KumlVersion.version) }
         .getOrDefault(PluginVersion(major = 0, minor = 12, patch = 0))
+
+// ── `kuml plugin trust` ───────────────────────────────────────────────────────
+
+internal class PluginTrustCommand : CliktCommand(name = "trust") {
+    init {
+        subcommands(PluginTrustAddCommand(), PluginTrustListCommand())
+    }
+
+    override fun help(context: Context): String = "Manage locally trusted plugin signing keys."
+
+    override fun run() = Unit
+}
+
+internal class PluginTrustAddCommand(
+    private val keyring: TrustedKeyring = TrustedKeyring(),
+) : CliktCommand(name = "add") {
+    private val keyId by argument(help = "A name for the key")
+    private val publicKey by argument(help = "Base64 Ed25519 public key (X.509 DER)")
+    private val plugin by option(
+        "--plugin",
+        help = "Plugin id or prefix pattern (e.g. dev.kuml.*) this key may sign; default: any",
+    ).default("*")
+
+    override fun help(context: Context): String = "Trust a signing key for plugin installs."
+
+    override fun run() {
+        val fingerprint =
+            PluginSignatureVerifier.publicKeyFingerprint(publicKey)
+                ?: run {
+                    System.err.println("Error: not a valid Base64 public key.")
+                    throw ProgramResult(ExitCodes.USAGE)
+                }
+        keyring.add(TrustedKey(keyId = keyId, publicKey = publicKey, pluginIdPattern = plugin))
+        echo("Trusted key '$keyId' ($fingerprint) for plugins matching '$plugin'.")
+    }
+}
+
+internal class PluginTrustListCommand(
+    private val keyring: TrustedKeyring = TrustedKeyring(),
+) : CliktCommand(name = "list") {
+    override fun help(context: Context): String = "List locally trusted plugin signing keys."
+
+    override fun run() {
+        val keys = keyring.load()
+        if (keys.isEmpty()) {
+            echo("No trusted keys.")
+            return
+        }
+        keys.forEach {
+            val fp =
+                PluginSignatureVerifier.publicKeyFingerprint(it.publicKey)
+            echo("${it.keyId}  $fp  plugins=${it.pluginIdPattern}  added=${it.addedAt}")
+        }
+    }
+}

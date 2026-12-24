@@ -84,6 +84,28 @@ attempt disallowed operations (this is the standard sandboxing already applied t
 `kuml render`/`kuml validate` on the CLI). `kuml.examples` does not evaluate any script —
 it only serves bundled, pre-curated example text — and needs no sandboxing.
 
+== Sandbox and OS isolation
+
+The guard is defence in depth (layer 1, a denylist that also normalises backticks and `::`
+spellings), *not* the security boundary. The boundary is the sandbox worker: a child JVM with heap
+and time limits, a classloader allowlist, and an OS cage. The same sandbox serves `kuml serve`
+(`KUML_MCP_SANDBOX_MODE`: `pool` (default), `child-process`, `in-process` as an explicit opt-out).
+
+`KUML_MCP_SANDBOX_OS_ISOLATION` selects how strictly the cage is required:
+
+[cols="1,2"]
+|===
+| OS | Default
+
+| macOS | `required` (`sandbox-exec`); fails closed if the cage cannot be applied
+| Linux | `required` (needs `bubblewrap`: `apt install bubblewrap`); a missing or non-functional `bwrap` stops the worker launch with a clear message
+| Windows | `best-effort` (no OS cage implemented; process, heap and timeout containment only)
+|===
+
+`best-effort` is an explicit opt-out for hosts that cannot run bubblewrap (for example a default
+Docker container or a hosted CI runner); the server then logs a warning once. The repository's own
+Gradle test tasks set `best-effort` automatically when `CI=true`.
+
 == Minimal example: `kuml.render`
 
 Request:

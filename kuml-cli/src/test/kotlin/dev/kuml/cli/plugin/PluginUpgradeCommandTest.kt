@@ -149,7 +149,10 @@ class PluginUpgradeCommandTest :
         fun fakeDownloader(jar: java.io.File): PluginDownloader {
             val jarPath = jar.toPath()
             return object : PluginDownloader() {
-                override fun download(downloadsUrl: String): DownloadedPlugin = DownloadedPlugin(jar = jarPath, sig = null)
+                override fun download(
+                    downloadsUrl: String,
+                    expectedSha256: String?,
+                ): DownloadedPlugin = DownloadedPlugin(jar = jarPath, sig = null)
             }
         }
 
@@ -270,6 +273,15 @@ class PluginUpgradeCommandTest :
             result.statusCode shouldNotBe ExitCodes.ONLINE_ERROR
         }
 
+        "upgrade is rejected when the downloaded JAR declares a different plugin id" {
+            registerFake("p.victim", "1.0.0")
+            val foreignJar = buildFakeJar("p.other", "2.0.0")
+            val cmd = command(serviceWith(fakeIndex(fakeEntry("p.victim", "2.0.0"))), fakeDownloader(foreignJar))
+            val result = cmd.test("p.victim --skip-signature-check")
+            result.statusCode shouldBe ExitCodes.PLUGIN_UPGRADE_FAILED
+            PluginRegistry.get("p.victim")?.manifest?.version shouldBe "1.0.0"
+        }
+
         // ── Partial upgrade failure (--all) ───────────────────────────────────
 
         "--all exits PLUGIN_UPGRADE_FAILED (45) when at least one plugin fails" {
@@ -278,8 +290,10 @@ class PluginUpgradeCommandTest :
             // Downloader throws for any URL — simulates network/download failure
             val failingDownloader =
                 object : PluginDownloader() {
-                    override fun download(downloadsUrl: String): DownloadedPlugin =
-                        throw PluginRegistryException(message = "simulated download error")
+                    override fun download(
+                        downloadsUrl: String,
+                        expectedSha256: String?,
+                    ): DownloadedPlugin = throw PluginRegistryException(message = "simulated download error")
                 }
             val cmd =
                 command(
@@ -420,7 +434,10 @@ class PluginUpgradeCommandTest :
         ): PluginDownloader {
             val jarPath = jar.toPath()
             return object : PluginDownloader() {
-                override fun download(downloadsUrl: String): DownloadedPlugin = DownloadedPlugin(jar = jarPath, sig = sig)
+                override fun download(
+                    downloadsUrl: String,
+                    expectedSha256: String?,
+                ): DownloadedPlugin = DownloadedPlugin(jar = jarPath, sig = sig)
             }
         }
 
@@ -489,8 +506,33 @@ class PluginUpgradeCommandTest :
                 }
             // Must fail — no usable key to verify with.
             val errText = capturedErr.toString(Charsets.UTF_8)
-            errText shouldContain "no active signing keys"
+            errText shouldContain "no trusted signing key"
             // Single-plugin failure exits PLUGIN_UPGRADE_FAILED (45).
             result.statusCode shouldBe ExitCodes.PLUGIN_UPGRADE_FAILED
+        }
+
+        // ── S1: unsigned upgrades are refused unless --allow-unsigned ──────────
+
+        "missing .sig is refused without --allow-unsigned and accepted with it" {
+            registerFake("p.nosig", "1.0.0")
+            // The command deletes the downloaded JAR when it is done, so each run gets a fresh one.
+            val downloader =
+                object : PluginDownloader() {
+                    override fun download(
+                        downloadsUrl: String,
+                        expectedSha256: String?,
+                    ): DownloadedPlugin = DownloadedPlugin(jar = buildFakeJar("p.nosig", "2.0.0").toPath(), sig = null)
+                }
+            val capturedErr = java.io.ByteArrayOutputStream()
+            val origErr = System.err
+            try {
+                System.setErr(java.io.PrintStream(capturedErr))
+                command(serviceWith(fakeIndex(fakeEntry("p.nosig", "2.0.0"))), downloader).test("p.nosig")
+            } finally {
+                System.setErr(origErr)
+            }
+            capturedErr.toString(Charsets.UTF_8) shouldContain "unsigned plugin"
+            val allowed = command(serviceWith(fakeIndex(fakeEntry("p.nosig", "2.0.0"))), downloader).test("p.nosig --allow-unsigned")
+            (allowed.output + allowed.stderr) shouldContain "WARNING: no signature present"
         }
     })

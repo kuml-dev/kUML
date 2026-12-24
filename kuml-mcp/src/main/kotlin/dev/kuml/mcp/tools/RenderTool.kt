@@ -87,7 +87,7 @@ internal object RenderTool : McpTool {
             arguments["script"]?.jsonPrimitive?.content
                 ?: throw IllegalArgumentException("Missing required argument: script")
         val format = arguments["format"]?.jsonPrimitive?.content ?: "svg"
-        val width = arguments["width"]?.jsonPrimitive?.int ?: 1024
+        val width = (arguments["width"]?.jsonPrimitive?.int ?: 1024).coerceIn(16, 8192)
         val theme = arguments["theme"]?.jsonPrimitive?.content
 
         // V0.23.3 — evaluation runs through the sandboxed evaluator (guard is

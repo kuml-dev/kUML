@@ -228,11 +228,11 @@ internal object OsSandbox {
     fun mode(): Mode = modeFrom(raw = System.getenv(ENV_OS_ISOLATION), platform = platform)
 
     /**
-     * Testable resolver. Default is `required` **only on macOS** (where the OS
-     * mechanism is present on every host and verified); everywhere else the
-     * default is `best-effort`, so a missing `bwrap` (Linux) or an unimplemented
-     * platform (Windows/other) does not silently break rendering — but an
-     * operator can opt into `required` to fail closed.
+     * Testable resolver. Default is `required` on macOS and Linux (fail closed:
+     * a missing `bwrap` stops the worker launch instead of silently running
+     * un-caged); on Windows/other the default stays `best-effort` because no OS
+     * cage is implemented there. `best-effort` is an explicit operator opt-out
+     * on macOS/Linux.
      */
     fun modeFrom(
         raw: String?,
@@ -241,7 +241,7 @@ internal object OsSandbox {
         when (raw?.trim()?.lowercase()) {
             MODE_REQUIRED -> Mode.REQUIRED
             MODE_BEST_EFFORT -> Mode.BEST_EFFORT
-            else -> if (platform == Platform.MAC) Mode.REQUIRED else Mode.BEST_EFFORT
+            else -> if (platform == Platform.MAC || platform == Platform.LINUX) Mode.REQUIRED else Mode.BEST_EFFORT
         }
 
     /**
@@ -454,12 +454,12 @@ internal object OsSandbox {
 
     // ── Linux: bubblewrap (Welle 5, UNTESTED on real Linux) ───────────────────
 
-    private fun wrapLinux(
+    internal fun wrapLinux(
         command: List<String>,
         canonicalWorkDir: String,
         mode: Mode,
+        bwrap: String? = bwrapPathOrNull(),
     ): List<String> {
-        val bwrap = bwrapPathOrNull()
         if (bwrap == null) {
             if (mode == Mode.REQUIRED) {
                 throw SandboxUnavailableException(
@@ -469,6 +469,7 @@ internal object OsSandbox {
                         "OS cage. Refusing to launch an un-caged worker.",
                 )
             }
+            logBwrapMissingOnce()
             return command
         }
         if (!bwrapActuallyWorks(bwrap)) {
@@ -493,6 +494,19 @@ internal object OsSandbox {
     @Volatile private var cachedBwrapFailureReason: String? = null
 
     @Volatile private var loggedBwrapSmokeTestFailure = false
+
+    @Volatile private var loggedBwrapMissing = false
+
+    @Synchronized
+    private fun logBwrapMissingOnce() {
+        if (loggedBwrapMissing) return
+        loggedBwrapMissing = true
+        System.err.println(
+            "[kuml-os-sandbox] WARNING: running script workers WITHOUT OS isolation because " +
+                "$ENV_OS_ISOLATION=$MODE_BEST_EFFORT and `bwrap` (bubblewrap) was not found. Only process/heap/timeout " +
+                "containment applies.",
+        )
+    }
 
     /**
      * Runs a minimal, real `bwrap --unshare-all … -- true` invocation once per

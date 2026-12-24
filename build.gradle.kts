@@ -196,6 +196,12 @@ val latexTestModules = setOf(":kuml-io:kuml-io-latex", ":kuml-docs:kuml-workspac
 subprojects {
     val modulePath = path
     tasks.withType<Test>().configureEach {
+        // S1/T7: the OS-isolation default is `required` on Linux (fail closed). Hosted CI runners
+        // (GitHub ubuntu-latest) cannot run bwrap's network-namespace setup, so tests opt out there
+        // explicitly. Never applies to a normal developer/production run.
+        if (System.getenv("KUML_MCP_SANDBOX_OS_ISOLATION") == null && System.getenv("CI") == "true") {
+            environment("KUML_MCP_SANDBOX_OS_ISOLATION", "best-effort")
+        }
         if (latexRequire.get()) systemProperty("kuml.latex.require", "true")
         if (latexOnly.get() && modulePath in latexTestModules) {
             filter {

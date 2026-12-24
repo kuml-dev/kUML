@@ -620,7 +620,38 @@ and layout selection, and SVG / PNG / LaTeX download.
 [source,bash]
 ----
 kuml serve [--port <n>] [--host <address>]
+           [--token <secret> | --generate-token | --insecure-no-auth]
+           [--allowed-host <name>]... [--allowed-origin <origin>]...
 ----
+
+The server is *secure by default*:
+
+* It binds to `127.0.0.1` (loopback). Binding to another address (for example `--host 0.0.0.0`)
+  requires authentication: `--token`, the `KUML_SERVE_TOKEN` environment variable, or
+  `--generate-token` (prints a login URL once). `--insecure-no-auth` is the explicit, loudly
+  warned opt-out for a trusted network.
+* Clients present the token as `Authorization: Bearer <token>`, or open `/?token=<token>` once in
+  the browser: the server sets an `HttpOnly`, `SameSite=Strict` session cookie and redirects (303)
+  so the token does not stay in the address bar. A token given by flag or environment is never
+  printed. `/api/health` stays reachable without a token (container health checks) and reveals no
+  version when authentication is on.
+* The `Host` header must be `localhost`, `127.0.0.1`, `[::1]`, the bound host, or listed with
+  `--allowed-host` (protection against DNS rebinding). Behind a reverse proxy or in a container,
+  add the public name. A request with an `Origin` header must come from an allowed host or be
+  listed with `--allowed-origin`; requests without `Origin` (curl, the VS Code extension) pass.
+* Request bodies are limited to 512 KiB (413) and need a `Content-Length` (411). `widthPx` is
+  clamped to 16..8192. At most four renders run at once (503 when busy), each within 30 s.
+* Scripts are *never* evaluated in the server process. They run in the same sandbox as the MCP
+  server: a pool of child JVMs with heap and time limits, an OS cage (see the MCP sandbox
+  section of the authoring reference) and a classloader allowlist. `KUML_MCP_SANDBOX_MODE`,
+  `KUML_MCP_SANDBOX_OS_ISOLATION` and the other sandbox variables apply to `kuml serve` too;
+  `in-process` is an explicit operator opt-out.
+* Unexpected errors return a generic message with a reference id; details are logged on the
+  server only.
+
+Limits: the layout engine (ELK) runs in the server JVM and cannot be cancelled cooperatively. On a
+timeout the client gets the error while the worker thread may run on briefly; the concurrency cap
+keeps this bounded. The Docker image runs as an unprivileged user and requires `KUML_SERVE_TOKEN`.
 
 The frontend is bundled with the distribution and loads no script from a third-party CDN.
 
@@ -660,7 +691,10 @@ kuml run [--adapter stdin|mcp|batch|chain-evm] [options] <script>
 
 | `mcp`
 | Local REST server (`POST /run/event`, `GET /run/snapshot`, `POST /run/patch`, `POST /run/stop`,
-`GET /run/health`); `--port` (`0` = random free port).
+`GET /run/health`); `--port` (`0` = random free port). Listens on loopback (`127.0.0.1`) only.
+Every request needs `Authorization: Bearer <token>`: the token is generated at start and printed
+to stderr, or taken from `KUML_RUN_TOKEN` (then not printed). Requests with a foreign `Host` or
+any `Origin` header get 403; bodies above 64 KiB get 413.
 
 | `batch`
 | Replays `--events <file.json>`; writes the trace with `--out`.
@@ -723,19 +757,29 @@ Install and manage kUML plugins (Theme, Renderer, Layout, Codegen, Reverse).
 ----
 kuml plugin list                          # installed plugins
 kuml plugin search [query] [--category <c>] [--sort rating|downloads|name]
-kuml plugin install [--force] <plugin.jar>
+kuml plugin install [--force] [--allow-unsigned] [--trusted-key <base64>] <plugin.jar>
+kuml plugin trust add <keyId> <publicKeyBase64> [--plugin <id-or-prefix*>]
+kuml plugin trust list
 kuml plugin remove <id>
 kuml plugin info <id>
 kuml plugin permissions <id>              # declared permissions
 kuml plugin check-updates                 # exit 44 if updates are available
-kuml plugin upgrade [--all] [-y] [<id>]   # exit 45 if --all and one upgrade failed
+kuml plugin upgrade [--all] [-y] [--allow-unsigned] [<id>]   # exit 45 if --all and one upgrade failed
 kuml plugin reload                        # re-read plugins from disk (development)
 kuml plugin init [<category>] [--id <id>] [--name <name>] [--output <dir>]
 ----
 
-`install` verifies the plugin's Ed25519 signature; `--skip-signature-check` exists only for local
-development JARs. Plugins that touch the file system must declare permissions, which `install` and
-`upgrade` ask you to confirm (`-y` accepts them). `init` scaffolds a starter project for one of the
+`install` verifies the plugin's Ed25519 signature against a *trusted* key: one added with
+`kuml plugin trust add` (stored in `~/.kuml/trusted-plugin-keys.json`), passed once with
+`--trusted-key`, or, for `upgrade`, listed in the registry entry's `signingKeys`. The key declared
+in the plugin's own manifest is not a trust anchor. A missing `.sig` or no trusted key is an error
+(exit 43) unless `--allow-unsigned` is given; an invalid signature is always an error.
+`--skip-signature-check` skips verification entirely and is meant for local development JARs.
+Downloads use https only; redirects are re-validated per hop and a registry-provided `sha256` is
+checked when present. Plugins declare permissions, which `install` and `upgrade` show and ask you to
+confirm (`-y` accepts them). Declared permissions are *displayed and stored but not enforced at
+runtime*: plugin code runs with the full rights of the kUML process, and plugins found in
+`~/.kuml/plugins` at startup are loaded without a signature check, so protect that directory. `init` scaffolds a starter project for one of the
 five categories (`theme`, `renderer`, `layout`, `codegen`, `reverse`); the template repository is
 `kuml-dev/plugin-template`. The registry is https://plugins.kuml.dev[plugins.kuml.dev].
 

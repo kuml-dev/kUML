@@ -8,6 +8,8 @@ import io.kotest.matchers.string.shouldContain
 import java.net.HttpURLConnection
 import java.net.URI
 
+private const val TEST_TOKEN = "test-token-123"
+
 private val STM_SCRIPT =
     """
     stateDiagram(name = "TrafficLight") {
@@ -36,8 +38,10 @@ private fun httpPost(
     port: Int,
     path: String,
     body: String,
+    headers: Map<String, String> = mapOf("Authorization" to "Bearer $TEST_TOKEN"),
 ): Pair<Int, String> {
     val conn = URI("http://localhost:$port$path").toURL().openConnection() as HttpURLConnection
+    headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
     conn.requestMethod = "POST"
     conn.doOutput = true
     conn.setRequestProperty("Content-Type", "application/json")
@@ -57,8 +61,10 @@ private fun httpPost(
 private fun httpGet(
     port: Int,
     path: String,
+    headers: Map<String, String> = mapOf("Authorization" to "Bearer $TEST_TOKEN"),
 ): Pair<Int, String> {
     val conn = URI("http://localhost:$port$path").toURL().openConnection() as HttpURLConnection
+    headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
     conn.requestMethod = "GET"
     val code = conn.responseCode
     val text =
@@ -77,7 +83,7 @@ class McpHttpAdapterTest :
 
         test("POST /run/event returns active states") {
             val manager = makeManager()
-            val adapter = McpHttpAdapter(manager = manager, requestedPort = 0)
+            val adapter = McpHttpAdapter(manager = manager, requestedPort = 0, token = TEST_TOKEN)
             val port = adapter.start()
             try {
                 val (code, body) = httpPost(port = port, path = "/run/event", body = """{"name":"timer60s"}""")
@@ -93,7 +99,7 @@ class McpHttpAdapterTest :
 
         test("GET /run/snapshot returns state info") {
             val manager = makeManager()
-            val adapter = McpHttpAdapter(manager = manager, requestedPort = 0)
+            val adapter = McpHttpAdapter(manager = manager, requestedPort = 0, token = TEST_TOKEN)
             val port = adapter.start()
             try {
                 val (code, body) = httpGet(port = port, path = "/run/snapshot")
@@ -108,7 +114,7 @@ class McpHttpAdapterTest :
 
         test("POST /run/patch updates variables") {
             val manager = makeManager()
-            val adapter = McpHttpAdapter(manager = manager, requestedPort = 0)
+            val adapter = McpHttpAdapter(manager = manager, requestedPort = 0, token = TEST_TOKEN)
             val port = adapter.start()
             try {
                 val (code, body) = httpPost(port = port, path = "/run/patch", body = """{"variables":{"counter":1}}""")
@@ -123,7 +129,7 @@ class McpHttpAdapterTest :
 
         test("GET /run/health returns ok") {
             val manager = makeManager()
-            val adapter = McpHttpAdapter(manager = manager, requestedPort = 0)
+            val adapter = McpHttpAdapter(manager = manager, requestedPort = 0, token = TEST_TOKEN)
             val port = adapter.start()
             try {
                 val (code, body) = httpGet(port = port, path = "/run/health")
@@ -139,7 +145,7 @@ class McpHttpAdapterTest :
 
         test("POST /run/stop terminates server") {
             val manager = makeManager()
-            val adapter = McpHttpAdapter(manager = manager, requestedPort = 0)
+            val adapter = McpHttpAdapter(manager = manager, requestedPort = 0, token = TEST_TOKEN)
             val port = adapter.start()
             val (code, body) = httpPost(port = port, path = "/run/stop", body = "")
             code shouldBe 200
@@ -152,10 +158,117 @@ class McpHttpAdapterTest :
 
         test("port 0 binds random free port") {
             val manager = makeManager()
-            val adapter = McpHttpAdapter(manager = manager, requestedPort = 0)
+            val adapter = McpHttpAdapter(manager = manager, requestedPort = 0, token = TEST_TOKEN)
             val port = adapter.start()
             try {
                 port shouldBeGreaterThan 0
+            } finally {
+                adapter.stop()
+            }
+        }
+
+        // ── S1/T4: hardening ──────────────────────────────────────────────────
+
+        test("request without token is rejected with 401") {
+            val adapter = McpHttpAdapter(manager = makeManager(), requestedPort = 0, token = TEST_TOKEN)
+            val port = adapter.start()
+            try {
+                httpGet(port = port, path = "/run/health", headers = emptyMap()).first shouldBe 401
+            } finally {
+                adapter.stop()
+            }
+        }
+
+        test("request with wrong token is rejected with 401") {
+            val adapter = McpHttpAdapter(manager = makeManager(), requestedPort = 0, token = TEST_TOKEN)
+            val port = adapter.start()
+            try {
+                httpGet(port = port, path = "/run/health", headers = mapOf("Authorization" to "Bearer nope")).first shouldBe 401
+            } finally {
+                adapter.stop()
+            }
+        }
+
+        test("foreign Host header is rejected with 403") {
+            val adapter = McpHttpAdapter(manager = makeManager(), requestedPort = 0, token = TEST_TOKEN)
+            val port = adapter.start()
+            try {
+                // HttpURLConnection restricts the Host header; use a raw socket instead.
+                java.net.Socket("127.0.0.1", port).use { s ->
+                    s.getOutputStream().write(
+                        "GET /run/health HTTP/1.1\r\nHost: evil.example\r\nAuthorization: Bearer $TEST_TOKEN\r\nConnection: close\r\n\r\n"
+                            .toByteArray(),
+                    )
+                    s.getInputStream().bufferedReader().readLine() shouldContain "403"
+                }
+            } finally {
+                adapter.stop()
+            }
+        }
+
+        test("request with an Origin header is rejected with 403") {
+            val adapter = McpHttpAdapter(manager = makeManager(), requestedPort = 0, token = TEST_TOKEN)
+            val port = adapter.start()
+            try {
+                java.net.Socket("127.0.0.1", port).use { s ->
+                    s.getOutputStream().write(
+                        "GET /run/health HTTP/1.1\r\nHost: localhost\r\nOrigin: http://evil.example\r\nAuthorization: Bearer $TEST_TOKEN\r\nConnection: close\r\n\r\n"
+                            .toByteArray(),
+                    )
+                    s.getInputStream().bufferedReader().readLine() shouldContain "403"
+                }
+            } finally {
+                adapter.stop()
+            }
+        }
+
+        test("oversized body is rejected with 413") {
+            val adapter = McpHttpAdapter(manager = makeManager(), requestedPort = 0, token = TEST_TOKEN)
+            val port = adapter.start()
+            try {
+                // Send only the headers with an oversized Content-Length: the server answers 413 from the
+                // declared length without draining the body, so writing a real body would race with the reset.
+                java.net.Socket("127.0.0.1", port).use { s ->
+                    s.soTimeout = 10_000
+                    s.getOutputStream().write(
+                        (
+                            "POST /run/event HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer $TEST_TOKEN\r\n" +
+                                "Content-Type: application/json\r\nContent-Length: ${1024 * 1024 + 64}\r\nConnection: close\r\n\r\n"
+                        ).toByteArray(),
+                    )
+                    s.getOutputStream().flush()
+                    s.getInputStream().bufferedReader().readLine() shouldContain "413"
+                }
+            } finally {
+                adapter.stop()
+            }
+        }
+
+        test("server is bound to a loopback address only") {
+            val adapter = McpHttpAdapter(manager = makeManager(), requestedPort = 0, token = TEST_TOKEN)
+            adapter.start()
+            try {
+                java.net.InetAddress
+                    .getLoopbackAddress()
+                    .isLoopbackAddress shouldBe true
+                adapter.boundAddress().address.isLoopbackAddress shouldBe true
+            } finally {
+                adapter.stop()
+            }
+        }
+
+        test("terminated message containing quotes still yields valid JSON") {
+            val manager = makeManager()
+            val adapter = McpHttpAdapter(manager = manager, requestedPort = 0, token = TEST_TOKEN)
+            val port = adapter.start()
+            try {
+                httpPost(port = port, path = "/run/event", body = """{"name":"timer60s"}""")
+                val (_, body) = httpPost(port = port, path = "/run/event", body = """{"name":"powerOff"}""")
+                val (_, after) = httpPost(port = port, path = "/run/event", body = """{"name":"x\"y"}""")
+                kotlinx.serialization.json.Json
+                    .parseToJsonElement(body)
+                kotlinx.serialization.json.Json
+                    .parseToJsonElement(after)
             } finally {
                 adapter.stop()
             }

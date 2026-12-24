@@ -1,6 +1,7 @@
 package dev.kuml.codegen.kotlin
 
 import dev.kuml.codegen.api.KumlCodeGenerator
+import dev.kuml.codegen.api.SafeOutput
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.UmlClass
@@ -42,7 +43,7 @@ public class KotlinCodeGenerator : KumlCodeGenerator {
         outputDir: File,
         options: Map<String, String>,
     ): List<File> {
-        val packageName = options["package"]?.takeIf { it.isNotBlank() }
+        val packageName = options["package"]?.takeIf { it.isNotBlank() }?.let(SafeOutput::requirePackageName)
         outputDir.mkdirs()
 
         // Build index: id → element (for inheritance resolution)
@@ -102,7 +103,8 @@ public class KotlinCodeGenerator : KumlCodeGenerator {
                     is UmlEnumeration -> element.name to generateEnum(enum = element, packageName = packageName)
                     else -> continue
                 }
-            val file = outputDir.resolve("${name.capitalizeFirst()}.kt")
+            val fileBase = SafeOutput.requireIdentifier(name = name.capitalizeFirst(), what = "class name of element '${element.id}'")
+            val file = SafeOutput.resolveInside(root = outputDir, relative = "$fileBase.kt")
             file.writeText(code)
             written += file
         }

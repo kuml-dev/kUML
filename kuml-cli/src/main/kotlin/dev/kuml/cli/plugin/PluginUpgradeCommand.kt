@@ -25,8 +25,8 @@ import dev.kuml.plugin.loader.registry.PluginUpdateInfo
 import dev.kuml.plugin.loader.registry.UpdateCheckResult
 import dev.kuml.plugin.loader.registry.UpdateCheckService
 import dev.kuml.plugin.loader.scan.PluginScanPath
-import dev.kuml.plugin.loader.signature.PluginSignatureVerifier
-import dev.kuml.plugin.loader.signature.SignatureVerificationResult
+import dev.kuml.plugin.loader.signature.SignaturePolicy
+import dev.kuml.plugin.loader.signature.SignaturePolicyOutcome
 import java.io.File
 import java.io.IOException
 
@@ -51,6 +51,11 @@ internal class PluginUpgradeCommand(
     private val skipSignatureCheck by option(
         "--skip-signature-check",
         help = "Skip Ed25519 signature verification (unsafe; use only for local development).",
+    ).flag(default = false)
+
+    private val allowUnsigned by option(
+        "--allow-unsigned",
+        help = "Upgrade even if the new version is unsigned or no signing key is listed (an INVALID signature is still refused).",
     ).flag(default = false)
 
     private val assumeYes by option(
@@ -153,7 +158,7 @@ internal class PluginUpgradeCommand(
         // 1. Download JAR (and optional .sig)
         val downloaded: DownloadedPlugin =
             try {
-                downloader.download(entry.downloads)
+                downloader.download(downloadsUrl = entry.downloads, expectedSha256 = entry.sha256)
             } catch (e: PluginRegistryException) {
                 throw PluginUpgradeException(message = "Download failed: ${e.message}", cause = e)
             }
@@ -170,6 +175,13 @@ internal class PluginUpgradeCommand(
                 } catch (e: ManifestParseException) {
                     throw PluginUpgradeException(message = "Invalid manifest in downloaded JAR: ${e.message}", cause = e)
                 }
+
+            // 2b. The downloaded JAR must declare the plugin id being upgraded
+            if (newManifest.id != info.id) {
+                throw PluginUpgradeException(
+                    message = "Downloaded JAR declares plugin id '${newManifest.id}' but '${info.id}' is being upgraded",
+                )
+            }
 
             // 3. Version compatibility check
             if (!KumlVersionRange(newManifest.kumlVersionRange).contains(runtimeVersion)) {
@@ -259,41 +271,22 @@ internal class PluginUpgradeCommand(
         signingKeys: List<PluginSigningKey>,
     ) {
         // For registry-download upgrades the trust anchor MUST be the registry's signingKeys list.
-        // Falling back to manifest.signature (the self-declared key embedded in the downloaded JAR)
-        // would allow a malicious actor to supply their own key and a matching self-signed .sig,
-        // making signature verification meaningless.
-        val activeKeys = signingKeys.filter { it.isUsable() }
-        if (activeKeys.isEmpty()) {
-            throw PluginUpgradeException(
-                message =
-                    "Registry entry for '${manifest.id}' has no active signing keys — " +
-                        "cannot verify authenticity. Use --skip-signature-check to bypass " +
-                        "(not recommended).",
-            )
+        // The manifest's self-declared key would let anyone supply their own key and a matching .sig.
+        if (!downloaded.sha256Verified) {
+            echo("  Note: the registry lists no SHA-256 for '${manifest.id}'; integrity is covered by the signature only.")
         }
-        val sigContent = downloaded.sig
-
-        if (sigContent != null) {
-            val result =
-                PluginSignatureVerifier.verifyWithKeys(
+        when (
+            val outcome =
+                SignaturePolicy.evaluate(
                     jarBytes = downloaded.jar.toFile().readBytes(),
-                    signatureBase64 = sigContent,
-                    signingKeys = signingKeys,
+                    signatureBase64 = downloaded.sig,
+                    trustedKeys = signingKeys,
+                    allowUnsigned = allowUnsigned,
                 )
-            when (result) {
-                is SignatureVerificationResult.Invalid ->
-                    throw PluginUpgradeException(
-                        message =
-                            "Signature verification FAILED for '${manifest.id}': ${result.reason}. " +
-                                "Use --skip-signature-check to install anyway (not recommended).",
-                    )
-                is SignatureVerificationResult.Valid ->
-                    echo("  Signature verified (key: ${result.keyId ?: result.publicKeyFingerprint})")
-                SignatureVerificationResult.Unsigned ->
-                    echo("  Warning: No signature present — install with caution.")
-            }
-        } else {
-            echo("  Warning: No .sig file found — plugin is unsigned.")
+        ) {
+            is SignaturePolicyOutcome.Rejected ->
+                throw PluginUpgradeException(message = "'${manifest.id}': ${outcome.message}")
+            is SignaturePolicyOutcome.Accepted -> echo("  ${outcome.message}")
         }
     }
 
