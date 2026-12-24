@@ -3,15 +3,21 @@ package dev.kuml.codegen.java
 import dev.kuml.codegen.api.KumlCodeGenerator
 import dev.kuml.codegen.api.SafeOutput
 import dev.kuml.core.model.KumlDiagram
+import dev.kuml.uml.Multiplicity
+import dev.kuml.uml.ParameterDirection
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlOperation
 import dev.kuml.uml.UmlProperty
+import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
 import dev.kuml.uml.withOwnedEndAttributes
+import io.github.oshai.kotlinlogging.KotlinLogging
 import java.io.File
+
+private val logger = KotlinLogging.logger {}
 
 /**
  * V1.1.4 — Java POJO Code Generator.
@@ -40,33 +46,40 @@ public class JavaCodeGenerator : KumlCodeGenerator {
         val pkg = options["package"]?.takeIf { it.isNotBlank() }?.let(SafeOutput::requirePackageName)
         val style = JavaStyle.from(options["java-style"] ?: "pojo")
 
-        val packageDir =
-            if (pkg != null) SafeOutput.resolveInside(root = outputDir, relative = pkg.replace('.', File.separatorChar)) else outputDir
-        packageDir.mkdirs()
+        outputDir.mkdirs()
+        val index = ModelIndex.build(roots = diagram.elements, rootPackage = pkg)
 
         val written = mutableListOf<File>()
         // Collaboration uses and representation (UML-0045) and node and artifact instances (UML-0055) are modelling-level
-        // notation and are deliberately not generated.
-        for (element in diagram.elements) {
-            val file: File? =
-                when (element) {
-                    is UmlClass ->
-                        renderClass(
-                            cls = element.withOwnedEndAttributes(diagram.elements),
-                            packageDir = packageDir,
-                            pkg = pkg,
-                            style = style,
-                        )
+        // notation and are deliberately not generated. Classifiers inside packages get their own package directory.
+        for (placed in index.placed) {
+            val packageDir =
+                placed.packageName?.let {
+                    SafeOutput.resolveInside(root = outputDir, relative = placed.pkg.joinToString(File.separator))
+                } ?: outputDir
+            packageDir.mkdirs()
+            val ctx = Ctx(index = index, placed = placed, packageDir = packageDir, style = style)
+            val file: File =
+                when (val element = placed.element) {
+                    is UmlClass -> renderClass(cls = element.withOwnedEndAttributes(diagram.elements), ctx = ctx)
                     // A data type is generated like a value class: a record, a POJO or a Lombok class by [style].
-                    is UmlDataType -> renderClass(cls = element.asClass(), packageDir = packageDir, pkg = pkg, style = style)
-                    is UmlInterface -> renderInterface(iface = element, packageDir = packageDir, pkg = pkg)
-                    is UmlEnumeration -> renderEnum(en = element, packageDir = packageDir, pkg = pkg)
-                    else -> null
+                    is UmlDataType -> renderClass(cls = element.asClass(), ctx = ctx)
+                    is UmlInterface -> renderInterface(iface = element, ctx = ctx)
+                    is UmlEnumeration -> renderEnum(en = element, ctx = ctx)
+                    else -> continue
                 }
-            if (file != null) written += file
+            written += file
         }
         return written
     }
+
+    /** Everything one rendered file needs to know about the model around it. */
+    private class Ctx(
+        val index: ModelIndex,
+        val placed: Placed,
+        val packageDir: File,
+        val style: JavaStyle,
+    )
 
     private fun UmlDataType.asClass(): UmlClass =
         UmlClass(
@@ -81,25 +94,77 @@ public class JavaCodeGenerator : KumlCodeGenerator {
             appliedStereotypes = appliedStereotypes,
         )
 
+    private fun opKey(op: UmlOperation): String =
+        op.name + op.parameters.filter { it.direction != ParameterDirection.RETURN }.joinToString(",", "(", ")") { it.type.name }
+
+    private fun fileFor(ctx: Ctx): File =
+        SafeOutput.resolveInside(
+            root = ctx.packageDir,
+            relative = "${SafeOutput.requireIdentifier(name = ctx.placed.name, what = "class name")}.java",
+        )
+
+    /** `package` and `import` lines; imports are only generated for classifiers of other packages. */
+    private fun StringBuilder.appendPackageAndImports(
+        ctx: Ctx,
+        types: List<UmlTypeRef>,
+    ) {
+        ctx.placed.packageName?.let { appendLine("package $it;").appendLine() }
+        val imports = sortedSetOf<String>()
+        val taken = mutableMapOf<String, String>()
+        for (t in types) {
+            val target = ctx.index.resolve(t) ?: continue
+            val targetPkg = target.packageName ?: continue
+            if (targetPkg == ctx.placed.packageName) continue
+            val qualified = target.qualifiedName
+            val previous = taken.putIfAbsent(target.name, qualified)
+            if (previous == null) imports += qualified
+        }
+        if (imports.isNotEmpty()) {
+            imports.forEach { appendLine("import $it;") }
+            appendLine()
+        }
+    }
+
+    private fun typeRefsOf(ops: List<UmlOperation>): List<UmlTypeRef> =
+        ops.flatMap { op -> listOfNotNull(op.returnType) + op.parameters.map { it.type } }
+
     // ── Class ────────────────────────────────────────────────────────────────
 
     private fun renderClass(
         cls: UmlClass,
-        packageDir: File,
-        pkg: String?,
-        style: JavaStyle,
+        ctx: Ctx,
     ): File {
+        val style = ctx.style
+        val index = ctx.index
+        val placed = ctx.placed
         val visibleAttrs =
             cls.attributes.filterNot { JavaStereotypeMapper.isExcluded(it.appliedStereotypes) }
-        val file =
-            SafeOutput.resolveInside(
-                root = packageDir,
-                relative = "${SafeOutput.requireIdentifier(name = cls.name, what = "class name")}.java",
-            )
-        val sb = StringBuilder()
+        val file = fileFor(ctx)
 
+        val superClass = if (style == JavaStyle.RECORDS) null else index.superClass(placed)
+        val ignored =
+            index.ignoredSuperClasses(placed) +
+                (if (style == JavaStyle.RECORDS) listOfNotNull(index.superClass(placed)) else emptyList())
+        val interfaces = index.interfaces(placed)
+        val ancestors = index.superClassChain(placed)
+        val declared = cls.operations.map(::opKey).toSet() + ancestors.flatMap { a -> a.operations.map(::opKey) }
+        val interfaceOps = index.inheritedInterfaceOperations(placed)
+        val interfaceKeys = interfaceOps.map(::opKey).toSet()
+        val publicInherited = ancestors.flatMap { a -> a.operations.filter { it.visibility == Visibility.PUBLIC }.map(::opKey) }.toSet()
+        val stubs =
+            if (cls.isAbstract) {
+                emptyList()
+            } else {
+                interfaceOps.filter { opKey(it) !in declared }.distinctBy(::opKey)
+            }
+
+        val sb = StringBuilder()
         sb.appendLine("// Generated by kUML — do not edit by hand.")
-        if (pkg != null) sb.appendLine("package $pkg;").appendLine()
+        val types =
+            visibleAttrs.map { it.type } + typeRefsOf(cls.operations) + typeRefsOf(stubs) +
+                listOfNotNull(superClass?.let { UmlTypeRef(name = it.name, referencedId = it.id) }) +
+                interfaces.map { UmlTypeRef(name = it.name, referencedId = it.id) }
+        sb.appendPackageAndImports(ctx = ctx, types = types)
 
         // Class-level annotations from stereotypes
         for (stereo in cls.appliedStereotypes) {
@@ -107,9 +172,21 @@ public class JavaCodeGenerator : KumlCodeGenerator {
         }
         if (style == JavaStyle.LOMBOK) {
             sb.appendLine("@lombok.Data")
+            if (superClass != null) {
+                sb.appendLine("@lombok.EqualsAndHashCode(callSuper = true)")
+                sb.appendLine("@lombok.ToString(callSuper = true)")
+            }
             sb.appendLine("@lombok.NoArgsConstructor")
             sb.appendLine("@lombok.AllArgsConstructor")
         }
+        for (extra in ignored) {
+            sb.appendLine("// kUML: additional superclass ${extra.name} ignored (${style.ignoreReason()})")
+        }
+        if (ignored.isNotEmpty()) logger.warn { "Class '${placed.name.take(64)}': ${ignored.size} additional superclass(es) ignored." }
+
+        val implementsClause = if (interfaces.isEmpty()) "" else " implements " + interfaces.joinToString(", ") { it.name }
+        val extendsClause = superClass?.let { " extends ${it.name}" }.orEmpty()
+        val publicKeys = interfaceKeys + publicInherited
 
         // Class declaration — records get a different head
         val abstractMod = if (cls.isAbstract) "abstract " else ""
@@ -120,9 +197,17 @@ public class JavaCodeGenerator : KumlCodeGenerator {
                 visibleAttrs.joinToString(", ") {
                     "${JavaTypeMapper.toJavaType(typeRef = it.type, multiplicity = it.multiplicity)} ${it.name}"
                 }
-            sb.appendLine("public record ${cls.name}($params) {}")
+            val needsBody = stubs.isNotEmpty() || cls.operations.any { opKey(it) in interfaceKeys }
+            if (needsBody) {
+                sb.appendLine("public record ${cls.name}($params)$implementsClause {").appendLine()
+                renderOperations(sb = sb, operations = cls.operations.filter { opKey(it) in interfaceKeys }, publicKeys = publicKeys)
+                renderStubs(sb = sb, stubs = stubs)
+                sb.appendLine("}")
+            } else {
+                sb.appendLine("public record ${cls.name}($params)$implementsClause {}")
+            }
         } else {
-            sb.append("public ${abstractMod}class ${cls.name}")
+            sb.append("public ${abstractMod}class ${cls.name}$extendsClause$implementsClause")
             sb.appendLine(" {").appendLine()
             when (style) {
                 JavaStyle.POJO -> renderPojoBody(sb = sb, cls = cls, attrs = visibleAttrs)
@@ -130,13 +215,23 @@ public class JavaCodeGenerator : KumlCodeGenerator {
                 JavaStyle.RECORDS -> Unit // already emitted above
             }
             // Operations as TODO method stubs
-            renderOperations(sb = sb, operations = cls.operations)
+            renderOperations(sb = sb, operations = cls.operations, publicKeys = publicKeys)
+            renderStubs(sb = sb, stubs = stubs)
             sb.appendLine("}")
         }
 
         file.writeText(sb.toString())
         return file
     }
+
+    private fun JavaStyle.ignoreReason(): String =
+        if (this ==
+            JavaStyle.RECORDS
+        ) {
+            "records cannot extend a class"
+        } else {
+            "Java has single inheritance"
+        }
 
     private fun renderPojoBody(
         sb: StringBuilder,
@@ -195,72 +290,73 @@ public class JavaCodeGenerator : KumlCodeGenerator {
     private fun renderOperations(
         sb: StringBuilder,
         operations: List<UmlOperation>,
+        publicKeys: Set<String> = emptySet(),
     ) {
         for (op in operations) {
-            val visibility = op.visibility.toJavaModifier()
-            val returnType =
-                if (op.returnType == null) {
-                    "void"
-                } else {
-                    JavaTypeMapper.toJavaType(
-                        typeRef = op.returnType!!,
-                        multiplicity = dev.kuml.uml.Multiplicity(lower = 1, upper = 1),
-                    )
+            // An operation that implements or overrides a public one must not weaken its access.
+            val modifier =
+                when {
+                    opKey(op) in publicKeys -> "public "
+                    op.visibility == Visibility.UNSPECIFIED -> ""
+                    else -> "${op.visibility.toJavaModifier()} "
                 }
-            val params =
-                op.parameters
-                    .filter { it.direction != dev.kuml.uml.ParameterDirection.RETURN }
-                    .joinToString(", ") {
-                        "${JavaTypeMapper.toJavaType(
-                            typeRef = it.type,
-                            multiplicity = dev.kuml.uml.Multiplicity(lower = 1, upper = 1),
-                        )} ${it.name}"
-                    }
-            sb.appendLine("    ${if (op.visibility == Visibility.UNSPECIFIED) "" else "$visibility "}$returnType ${op.name}($params) {")
-            sb.appendLine("        throw new UnsupportedOperationException(\"Not implemented yet\");")
-            sb.appendLine("    }").appendLine()
+            appendStub(sb = sb, op = op, modifier = modifier)
         }
     }
+
+    /** Stubs for interface operations a concrete class does not declare itself. */
+    private fun renderStubs(
+        sb: StringBuilder,
+        stubs: List<UmlOperation>,
+    ) {
+        for (op in stubs) appendStub(sb = sb, op = op, modifier = "public ")
+    }
+
+    private fun appendStub(
+        sb: StringBuilder,
+        op: UmlOperation,
+        modifier: String,
+    ) {
+        sb.appendLine("    $modifier${javaReturnType(op)} ${op.name}(${javaParams(op)}) {")
+        sb.appendLine("        throw new UnsupportedOperationException(\"Not implemented yet\");")
+        sb.appendLine("    }").appendLine()
+    }
+
+    private fun javaReturnType(op: UmlOperation): String =
+        if (op.returnType == null) {
+            "void"
+        } else {
+            JavaTypeMapper.toJavaType(typeRef = op.returnType!!, multiplicity = Multiplicity(lower = 1, upper = 1))
+        }
+
+    private fun javaParams(op: UmlOperation): String =
+        op.parameters
+            .filter { it.direction != ParameterDirection.RETURN }
+            .joinToString(", ") {
+                "${JavaTypeMapper.toJavaType(typeRef = it.type, multiplicity = Multiplicity(lower = 1, upper = 1))} ${it.name}"
+            }
 
     // ── Interface ────────────────────────────────────────────────────────────
 
     private fun renderInterface(
         iface: UmlInterface,
-        packageDir: File,
-        pkg: String?,
+        ctx: Ctx,
     ): File {
-        val file =
-            SafeOutput.resolveInside(
-                root = packageDir,
-                relative = "${SafeOutput.requireIdentifier(name = iface.name, what = "class name")}.java",
-            )
+        val file = fileFor(ctx)
+        val parents = ctx.index.interfaces(ctx.placed)
         val sb = StringBuilder()
         sb.appendLine("// Generated by kUML — do not edit by hand.")
-        if (pkg != null) sb.appendLine("package $pkg;").appendLine()
+        sb.appendPackageAndImports(
+            ctx = ctx,
+            types = typeRefsOf(iface.operations) + parents.map { UmlTypeRef(name = it.name, referencedId = it.id) },
+        )
         for (stereo in iface.appliedStereotypes) {
             JavaStereotypeMapper.toAnnotation(stereo)?.let { sb.appendLine(it) }
         }
-        sb.appendLine("public interface ${iface.name} {").appendLine()
+        val extendsClause = if (parents.isEmpty()) "" else " extends " + parents.joinToString(", ") { it.name }
+        sb.appendLine("public interface ${iface.name}$extendsClause {").appendLine()
         for (op in iface.operations) {
-            val returnType =
-                if (op.returnType == null) {
-                    "void"
-                } else {
-                    JavaTypeMapper.toJavaType(
-                        typeRef = op.returnType!!,
-                        multiplicity = dev.kuml.uml.Multiplicity(lower = 1, upper = 1),
-                    )
-                }
-            val params =
-                op.parameters
-                    .filter { it.direction != dev.kuml.uml.ParameterDirection.RETURN }
-                    .joinToString(", ") {
-                        "${JavaTypeMapper.toJavaType(
-                            typeRef = it.type,
-                            multiplicity = dev.kuml.uml.Multiplicity(lower = 1, upper = 1),
-                        )} ${it.name}"
-                    }
-            sb.appendLine("    $returnType ${op.name}($params);")
+            sb.appendLine("    ${javaReturnType(op)} ${op.name}(${javaParams(op)});")
         }
         sb.appendLine("}")
         file.writeText(sb.toString())
@@ -271,17 +367,12 @@ public class JavaCodeGenerator : KumlCodeGenerator {
 
     private fun renderEnum(
         en: UmlEnumeration,
-        packageDir: File,
-        pkg: String?,
+        ctx: Ctx,
     ): File {
-        val file =
-            SafeOutput.resolveInside(
-                root = packageDir,
-                relative = "${SafeOutput.requireIdentifier(name = en.name, what = "class name")}.java",
-            )
+        val file = fileFor(ctx)
         val sb = StringBuilder()
         sb.appendLine("// Generated by kUML — do not edit by hand.")
-        if (pkg != null) sb.appendLine("package $pkg;").appendLine()
+        ctx.placed.packageName?.let { sb.appendLine("package $it;").appendLine() }
         sb.appendLine("public enum ${en.name} {")
         sb.appendLine(en.literals.joinToString(",\n") { "    ${it.name}" })
         sb.appendLine("}")

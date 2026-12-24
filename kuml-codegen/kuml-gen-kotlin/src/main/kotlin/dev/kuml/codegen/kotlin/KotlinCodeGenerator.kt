@@ -7,13 +7,16 @@ import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlDataType
 import dev.kuml.uml.UmlEnumeration
-import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.UmlInterface
-import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.UmlOperation
+import dev.kuml.uml.UmlProperty
+import dev.kuml.uml.UmlTypeRef
 import dev.kuml.uml.Visibility
 import dev.kuml.uml.withOwnedEndAttributes
+import io.github.oshai.kotlinlogging.KotlinLogging
 import java.io.File
+
+private val logger = KotlinLogging.logger {}
 
 /**
  * Built-in Kotlin code generator for kUML class diagrams.
@@ -46,71 +49,68 @@ public class KotlinCodeGenerator : KumlCodeGenerator {
         val packageName = options["package"]?.takeIf { it.isNotBlank() }?.let(SafeOutput::requirePackageName)
         outputDir.mkdirs()
 
-        // Build index: id → element (for inheritance resolution)
-        val elementById = diagram.elements.associateBy { it.id }
+        val index = ModelIndex.build(roots = diagram.elements, rootPackage = packageName)
 
-        // Collect relationships
-        val generalizations = diagram.elements.filterIsInstance<UmlGeneralization>()
-        val realizations = diagram.elements.filterIsInstance<UmlInterfaceRealization>()
-
-        // superTypes[classId] = list of parent type names (classes or interfaces)
-        val classParents: MutableMap<String, MutableList<String>> = mutableMapOf()
-        for (gen in generalizations) {
-            val parentEl = elementById[gen.generalId]
-            val parentName =
-                when (parentEl) {
-                    is UmlClass -> parentEl.name + "()"
-                    is UmlDataType -> parentEl.name + "()"
-                    is UmlInterface -> parentEl.name
-                    else -> continue
-                }
-            classParents.getOrPut(gen.specificId) { mutableListOf() }.add(parentName)
-        }
-        for (real in realizations) {
-            val iface = elementById[real.interfaceId] as? UmlInterface ?: continue
-            classParents.getOrPut(real.implementingId) { mutableListOf() }.add(iface.name)
-        }
+        // The classes as they are generated (owned association ends included), by ID: the constructor of a subclass
+        // passes the parameters of its superclass through, so the superclass has to be known before rendering.
+        val effective: Map<String, UmlClass> =
+            index.placed
+                .mapNotNull { p ->
+                    when (val e = p.element) {
+                        is UmlClass -> p.id to e.withOwnedEndAttributes(diagram.elements)
+                        is UmlDataType -> p.id to e.asClass()
+                        else -> null
+                    }
+                }.toMap()
+        val parentIds = index.placed.mapNotNull { index.superClass(it)?.id }.toSet()
+        val model = Model(index = index, effective = effective, hasChildren = parentIds)
 
         val written = mutableListOf<File>()
 
         // Collaboration uses and representation (UML-0045) and node and artifact instances (UML-0055) are modelling-level
         // notation and are deliberately not generated.
-        for (element in diagram.elements) {
-            val (name, code) =
-                when (element) {
-                    is UmlClass ->
-                        element.name to
-                            generateClass(
-                                cls = element.withOwnedEndAttributes(diagram.elements),
-                                packageName = packageName,
-                                parents =
-                                    classParents[element.id] ?: emptyList(),
-                            )
-                    is UmlDataType -> {
-                        // A data class cannot be a parent or have one: with a parent a plain class is generated.
-                        val parents = classParents[element.id] ?: emptyList()
-                        element.name to
-                            generateClass(
-                                cls = element.asClass(),
-                                packageName = packageName,
-                                parents = parents,
-                                allowDataClass = parents.isEmpty(),
-                            )
-                    }
-                    is UmlInterface ->
-                        element.name to
-                            generateInterface(iface = element, packageName = packageName, parents = classParents[element.id] ?: emptyList())
-                    is UmlEnumeration -> element.name to generateEnum(enum = element, packageName = packageName)
+        for (placed in index.placed) {
+            val code =
+                when (val element = placed.element) {
+                    is UmlClass, is UmlDataType ->
+                        generateClass(
+                            cls = effective.getValue(placed.id),
+                            placed = placed,
+                            model = model,
+                            allowDataClass = element is UmlClass || index.superClass(placed) == null,
+                        )
+                    is UmlInterface -> generateInterface(iface = element, placed = placed, model = model)
+                    is UmlEnumeration -> generateEnum(enum = element, packageName = placed.packageName)
                     else -> continue
                 }
-            val fileBase = SafeOutput.requireIdentifier(name = name.capitalizeFirst(), what = "class name of element '${element.id}'")
-            val file = SafeOutput.resolveInside(root = outputDir, relative = "$fileBase.kt")
+            val fileBase = SafeOutput.requireIdentifier(name = placed.name.capitalizeFirst(), what = "class name of element '${placed.id}'")
+            // Classifiers in model packages get a package directory; the `package` option alone keeps the flat layout.
+            val dir =
+                if (placed.modelDepth > 0) {
+                    SafeOutput.resolveInside(root = outputDir, relative = placed.pkg.joinToString(File.separator)).also { it.mkdirs() }
+                } else {
+                    outputDir
+                }
+            val file = SafeOutput.resolveInside(root = dir, relative = "$fileBase.kt")
             file.writeText(code)
             written += file
         }
 
         return written
     }
+
+    /** What the rendering of one classifier needs to know about the model around it. */
+    private class Model(
+        val index: ModelIndex,
+        val effective: Map<String, UmlClass>,
+        val hasChildren: Set<String>,
+    )
+
+    /** A constructor parameter: [passThrough] ones belong to a superclass and are only handed on. */
+    private class CtorParam(
+        val prop: UmlProperty,
+        val passThrough: Boolean,
+    )
 
     private fun UmlDataType.asClass(): UmlClass =
         UmlClass(
@@ -125,77 +125,138 @@ public class KotlinCodeGenerator : KumlCodeGenerator {
             appliedStereotypes = appliedStereotypes,
         )
 
+    private fun opKey(op: UmlOperation): String = op.name + op.parameters.joinToString(",", "(", ")") { it.type.name }
+
+    /** All constructor parameters of [placed]: those of its superclass (passed through) first, then its own attributes. */
+    private fun ctorParams(
+        placed: Placed,
+        model: Model,
+    ): List<CtorParam> {
+        val inherited =
+            model.index
+                .superClass(placed)
+                ?.let { sup ->
+                    ctorParams(placed = sup, model = model).map { CtorParam(prop = it.prop, passThrough = true) }
+                }.orEmpty()
+        val taken = inherited.map { it.prop.name }.toSet()
+        val own =
+            model.effective
+                .getValue(
+                    placed.id,
+                ).attributes
+                .filter { it.name !in taken }
+                .map { CtorParam(prop = it, passThrough = false) }
+        return inherited + own
+    }
+
     private fun generateClass(
         cls: UmlClass,
-        packageName: String?,
-        parents: List<String>,
-        allowDataClass: Boolean = true,
+        placed: Placed,
+        model: Model,
+        allowDataClass: Boolean,
     ): String {
-        val sb = StringBuilder()
-        sb.append(fileHeader(packageName))
+        val index = model.index
+        val superClass = index.superClass(placed)
+        val ignored = index.ignoredSuperClasses(placed)
+        val interfaces = index.interfaces(placed)
+        val ancestors = index.superClassChain(placed)
+        val params = ctorParams(placed = placed, model = model)
+        val inheritedParams = params.filter { it.passThrough }
+        val hasChildren = placed.id in model.hasChildren
 
-        val isDataClass = allowDataClass && !cls.isAbstract && cls.attributes.isNotEmpty() && cls.operations.isEmpty()
+        val ancestorOps = ancestors.flatMap { it.operations }.map(::opKey).toSet()
+        val interfaceOps = index.inheritedInterfaceOperations(placed)
+        val interfaceKeys = interfaceOps.map(::opKey).toSet()
+        val declared = cls.operations.map(::opKey).toSet() + ancestorOps
+        val stubs =
+            if (cls.isAbstract) emptyList() else interfaceOps.filter { opKey(it) !in declared }.distinctBy(::opKey)
+        val overridden = ancestorOps + interfaceKeys
+
+        val isDataClass =
+            allowDataClass &&
+                !cls.isAbstract &&
+                !hasChildren &&
+                inheritedParams.isEmpty() &&
+                cls.attributes.isNotEmpty() &&
+                cls.operations.isEmpty() &&
+                stubs.isEmpty()
         val classKeyword =
             when {
                 cls.isAbstract -> "abstract class"
                 isDataClass -> "data class"
+                hasChildren -> "open class"
                 else -> "class"
             }
 
+        val sb = StringBuilder()
+        sb.append(fileHeader(placed.packageName))
+
         val visStr = cls.visibility.toKotlin()
 
-        // Collect imports
-        val imports = mutableSetOf<String>()
-        cls.attributes.forEach { prop ->
-            KotlinImportCollector.collectForType(prop.type.name)?.let { imports += it }
-        }
-        cls.operations.forEach { op ->
-            op.returnType?.let { KotlinImportCollector.collectForType(it.name)?.let { imp -> imports += imp } }
-            op.parameters.forEach { param ->
-                KotlinImportCollector.collectForType(param.type.name)?.let { imports += it }
-            }
-        }
+        // Collect imports: built-in mappings and classifiers of other packages
+        val imports = sortedSetOf<String>()
+        val typeRefs =
+            params.map { it.prop.type } + typeRefsOf(cls.operations) + typeRefsOf(stubs) +
+                listOfNotNull(superClass?.let { UmlTypeRef(name = it.name, referencedId = it.id) }) +
+                interfaces.map { UmlTypeRef(name = it.name, referencedId = it.id) }
+        typeRefs.forEach { t -> KotlinImportCollector.collectForType(t.name)?.let { imports += it } }
+        imports += modelImports(placed = placed, model = model, types = typeRefs)
         if (imports.isNotEmpty()) {
-            imports.sorted().forEach { sb.appendLine("import $it") }
+            imports.forEach { sb.appendLine("import $it") }
             sb.appendLine()
         }
+        for (extra in ignored) {
+            sb.appendLine("// kUML: additional superclass ${extra.name} ignored (Kotlin has single class inheritance)")
+        }
+        if (ignored.isNotEmpty()) logger.warn { "Class '${placed.name.take(64)}': ${ignored.size} additional superclass(es) ignored." }
 
         // Class declaration
         if (isDataClass) {
             sb.append("${visStr.asPrefix()}$classKeyword ${cls.name}(")
-            val ctorParams =
+            val ctorParamsText =
                 cls.attributes.joinToString(",\n    ") { prop ->
                     val type = KotlinTypeMapper.toKotlinType(typeRef = prop.type, multiplicity = prop.multiplicity)
                     "    val ${prop.name}: $type" + (if (prop.defaultValue != null) " = ${prop.defaultValue}" else "")
                 }
             if (cls.attributes.size > 1) {
-                sb.appendLine("\n$ctorParams,")
+                sb.appendLine("\n$ctorParamsText,")
                 sb.append(")")
             } else if (cls.attributes.size == 1) {
-                sb.append("\n$ctorParams\n)")
+                sb.append("\n$ctorParamsText\n)")
             }
         } else {
             sb.append("${visStr.asPrefix()}$classKeyword ${cls.name}")
-            if (cls.attributes.isNotEmpty()) {
+            if (params.isNotEmpty()) {
                 sb.append("(\n")
-                cls.attributes.forEach { prop ->
-                    val valOrVar = if (prop.isReadOnly) "val" else "var"
+                params.forEach { param ->
+                    val prop = param.prop
                     val type = KotlinTypeMapper.toKotlinType(typeRef = prop.type, multiplicity = prop.multiplicity)
-                    sb.appendLine("    $valOrVar ${prop.name}: $type,")
+                    if (param.passThrough) {
+                        sb.appendLine("    ${prop.name}: $type${prop.defaultValue?.let { " = $it" }.orEmpty()},")
+                    } else {
+                        val valOrVar = if (prop.isReadOnly) "val" else "var"
+                        sb.appendLine("    $valOrVar ${prop.name}: $type,")
+                    }
                 }
                 sb.append(")")
             }
         }
 
-        // Inheritance
+        // Inheritance: the superclass call hands the inherited parameters on
+        val parents = mutableListOf<String>()
+        if (superClass != null) parents += "${superClass.name}(${inheritedParams.joinToString(", ") { it.prop.name }})"
+        interfaces.forEach { parents += it.name }
         if (parents.isNotEmpty()) {
             sb.append(" : ${parents.joinToString(", ")}")
         }
 
         // Body
-        if (cls.operations.isNotEmpty() || (!isDataClass && cls.attributes.isEmpty())) {
+        if (cls.operations.isNotEmpty() || stubs.isNotEmpty() || (!isDataClass && params.isEmpty())) {
             sb.appendLine(" {")
-            cls.operations.forEach { op -> sb.append(generateOperation(op = op, indent = "    ")) }
+            cls.operations.forEach { op ->
+                sb.append(generateOperation(op = op, indent = "    ", isOverride = opKey(op) in overridden, makeOpen = hasChildren))
+            }
+            stubs.forEach { op -> sb.append(generateOperation(op = op, indent = "    ", isOverride = true, makeOpen = false)) }
             sb.appendLine("}")
         } else {
             sb.appendLine()
@@ -204,18 +265,49 @@ public class KotlinCodeGenerator : KumlCodeGenerator {
         return sb.toString()
     }
 
+    private fun typeRefsOf(ops: List<UmlOperation>): List<UmlTypeRef> =
+        ops.flatMap { op -> listOfNotNull(op.returnType) + op.parameters.map { it.type } }
+
+    /** `import` targets for classifiers of other packages that [types] refer to. */
+    private fun modelImports(
+        placed: Placed,
+        model: Model,
+        types: List<UmlTypeRef>,
+    ): Set<String> {
+        val out = sortedSetOf<String>()
+        val taken = mutableMapOf<String, String>()
+        for (t in types) {
+            val target = model.index.resolve(t) ?: continue
+            val targetPkg = target.packageName ?: continue
+            if (targetPkg == placed.packageName) continue
+            if (taken.putIfAbsent(target.name, target.qualifiedName) == null) out += target.qualifiedName
+        }
+        return out
+    }
+
     private fun generateInterface(
         iface: UmlInterface,
-        packageName: String?,
-        parents: List<String>,
+        placed: Placed,
+        model: Model,
     ): String {
         val sb = StringBuilder()
-        sb.append(fileHeader(packageName))
+        sb.append(fileHeader(placed.packageName))
 
         val visStr = iface.visibility.toKotlin()
+        val parents = model.index.interfaces(placed)
+        val imports =
+            modelImports(
+                placed = placed,
+                model = model,
+                types = typeRefsOf(iface.operations) + parents.map { UmlTypeRef(name = it.name, referencedId = it.id) },
+            )
+        if (imports.isNotEmpty()) {
+            imports.forEach { sb.appendLine("import $it") }
+            sb.appendLine()
+        }
 
         sb.append("${visStr.asPrefix()}interface ${iface.name}")
-        if (parents.isNotEmpty()) sb.append(" : ${parents.joinToString(", ")}")
+        if (parents.isNotEmpty()) sb.append(" : ${parents.joinToString(", ") { it.name }}")
         sb.appendLine(" {")
 
         iface.operations.forEach { op ->
@@ -248,18 +340,26 @@ public class KotlinCodeGenerator : KumlCodeGenerator {
     private fun generateOperation(
         op: UmlOperation,
         indent: String,
+        isOverride: Boolean = false,
+        makeOpen: Boolean = false,
     ): String {
         val sb = StringBuilder()
-        val visStr = op.visibility.toKotlin()
         val returnType = KotlinTypeMapper.toKotlinReturnType(op.returnType)
         val params =
             op.parameters.joinToString(", ") { p ->
                 "${p.name}: ${KotlinTypeMapper.toKotlinType(typeRef = p.type, multiplicity = Multiplicity())}"
             }
-        val abstractMod = if (op.isAbstract) "abstract " else ""
+        // An override inherits its visibility: a weaker explicit modifier would not compile.
+        val modifiers =
+            when {
+                isOverride -> "override "
+                op.isAbstract -> "${op.visibility.toKotlin().asPrefix()}abstract "
+                makeOpen && op.visibility != Visibility.PRIVATE -> "${op.visibility.toKotlin().asPrefix()}open "
+                else -> op.visibility.toKotlin().asPrefix()
+            }
 
-        sb.append("$indent${visStr.asPrefix()}${abstractMod}fun ${op.name}($params): $returnType")
-        if (op.isAbstract) {
+        sb.append("$indent${modifiers}fun ${op.name}($params): $returnType")
+        if (op.isAbstract && !isOverride) {
             sb.appendLine()
         } else {
             sb.appendLine(" {")

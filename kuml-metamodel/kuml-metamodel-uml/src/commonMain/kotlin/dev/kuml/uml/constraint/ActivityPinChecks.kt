@@ -23,7 +23,8 @@ import dev.kuml.uml.isVariableAction
  * is repeated), `E035` (a pin is both a stream and an exception, as for parameters in `E006`), `E036` (an action has
  * more than [UmlPin.MAX_PER_ACTION] pins). UML-0075 adds `E037` (an edge names a pin its end node does not have) and
  * `E038` (an edge starts at an input pin or ends at an output pin). UML-0076 adds `E039`-`E043` for activity parameters,
- * see [ActivityParameterChecks]. Messages name IDs only; names are shortened.
+ * see [ActivityParameterChecks]. Wave F2 adds `E105` (a pin multiplicity is malformed or an inverted range such as
+ * `5..2`). Messages name IDs only; names are shortened.
  */
 object ActivityPinChecks {
     const val PIN_ON_NON_ACTION: String = "KUML-UML-E030"
@@ -35,6 +36,9 @@ object ActivityPinChecks {
     const val PIN_TOO_MANY: String = "KUML-UML-E036"
     const val PIN_EDGE_UNKNOWN: String = "KUML-UML-E037"
     const val PIN_EDGE_DIRECTION: String = "KUML-UML-E038"
+
+    /** `KUML-UML-E105`: the multiplicity text of a pin is malformed or an inverted range such as `5..2` (wave F2). */
+    const val PIN_MULTIPLICITY_INVALID: String = "KUML-UML-E105"
 
     private const val MAX_NAME = 80
     private const val MAX_LISTED = 10
@@ -90,6 +94,14 @@ object ActivityPinChecks {
                 }
                 if (pin.isException && pin.isStream) {
                     add(PIN_STREAM_AND_EXCEPTION, pin.id, "Pin '$pinId' of node '$nodeId' is both a stream and an exception.")
+                }
+                if (PinMultiplicityText.isInvalid(pin.multiplicity)) {
+                    add(
+                        PIN_MULTIPLICITY_INVALID,
+                        pin.id,
+                        "Pin '$pinId' of node '$nodeId' has the invalid multiplicity '${pin.multiplicity.orEmpty().take(MAX_NAME)}'; " +
+                            "use n, *, a..b or a..* with a lower bound that does not exceed the upper bound.",
+                    )
                 }
                 val badEffect =
                     (pin.effect == ParameterEffectKind.CREATE && pin.direction == UmlPinDirection.IN) ||

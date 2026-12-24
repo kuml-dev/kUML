@@ -317,7 +317,7 @@ object ActivityLinkActionChecks {
         node: UmlActivityNode,
         sink: Sink,
     ) {
-        if (!pin.multiplicity.isNullOrBlank() && pin.multiplicity != "1") {
+        if (!PinMultiplicityText.isExactlyOne(pin.multiplicity)) {
             sink.error(LINK_PINS_INVALID, node.id, "Pin '${pin.name.take(MAX_NAME)}' of link action '$id' must have multiplicity 1..1.")
         }
         val type = pin.type
@@ -348,7 +348,7 @@ object ActivityLinkActionChecks {
             )
             return
         }
-        if (!obj.multiplicity.isNullOrBlank() && obj.multiplicity != "1") {
+        if (!PinMultiplicityText.isExactlyOne(obj.multiplicity)) {
             sink.error(LINK_PINS_INVALID, node.id, "Pin '$PIN_OBJECT' of '$id' must have multiplicity 1..1.")
         }
         val type = obj.type

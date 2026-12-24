@@ -72,7 +72,7 @@ internal object StructuralValidator {
         val all = allElements(diagram.elements)
         val knownIds = all.map { it.id }.toSet()
 
-        violations += checkDuplicateIds(diagram)
+        violations += checkDuplicateIds(all)
         violations += checkParts(all)
         violations +=
             (UmlReferenceChecks.templateProblems(all) + UmlReferenceChecks.boundNameProblems(all)).map {
@@ -159,7 +159,7 @@ internal object StructuralValidator {
                     location = it.subjectId,
                 )
             }
-        violations += checkCircularInheritance(diagram)
+        violations += checkCircularInheritance(all)
         violations += checkDanglingReferences(elements = all, knownIds = knownIds)
         violations += checkMissingRequiredStereotypeProperties(diagram)
 
@@ -190,10 +190,11 @@ internal object StructuralValidator {
 
     // ── Check 1: Duplicate IDs ────────────────────────────────────────────────
 
-    private fun checkDuplicateIds(diagram: KumlDiagram): List<StructuralViolation> {
+    /** Duplicate IDs over the whole model, including everything nested in packages, components and nodes. */
+    private fun checkDuplicateIds(all: List<KumlElement>): List<StructuralViolation> {
         val seen = mutableSetOf<String>()
-        val duplicates = mutableSetOf<String>()
-        for (element in diagram.elements) {
+        val duplicates = linkedSetOf<String>()
+        for (element in all) {
             if (!seen.add(element.id)) {
                 duplicates.add(element.id)
             }
@@ -250,55 +251,66 @@ internal object StructuralValidator {
     // ── Check 2: Circular inheritance ────────────────────────────────────────
 
     /**
-     * Build a parent-map from [UmlGeneralization] edges, then for every
-     * classifier walk up the chain looking for a cycle.
+     * Builds the parent graph from every [UmlGeneralization] of the whole model (also inside packages) and reports
+     * the nodes that lie on a cycle. A classifier may have several parents, so the graph is a multimap. Iterative
+     * three-colour depth-first search: deep chains cannot overflow the stack, and nodes that merely lead into a
+     * cycle (tails) are not reported.
      */
-    private fun checkCircularInheritance(diagram: KumlDiagram): List<StructuralViolation> {
-        // specificId → generalId (child → parent)
-        val parentMap = mutableMapOf<String, String>()
-        for (element in diagram.elements) {
+    private fun checkCircularInheritance(all: List<KumlElement>): List<StructuralViolation> {
+        val parents = linkedMapOf<String, MutableList<String>>()
+        for (element in all) {
             if (element is UmlGeneralization) {
-                parentMap[element.specificId] = element.generalId
+                parents.getOrPut(element.specificId) { mutableListOf() } += element.generalId
             }
         }
+        if (parents.isEmpty()) return emptyList()
 
-        val violations = mutableListOf<StructuralViolation>()
-        val allClassifierIds =
-            diagram.elements
-                .map { it.id }
-                .filter { parentMap.containsKey(it) || parentMap.containsValue(it) }
-                .toSet()
-
-        for (startId in allClassifierIds) {
-            if (hasCycle(current = startId, parentMap = parentMap, visited = mutableSetOf())) {
-                violations.add(
-                    StructuralViolation(
-                        id = "CIRCULAR_INHERITANCE",
-                        severity = "error",
-                        message =
-                            "Circular inheritance detected starting from element '$startId'. " +
-                                "Inheritance chains must be acyclic.",
-                        location = startId,
-                    ),
-                )
+        val onCycle = linkedSetOf<String>()
+        val state = mutableMapOf<String, Int>() // 1 = on the current path (grey), 2 = done (black)
+        for (start in parents.keys.toList()) {
+            if (state.containsKey(start)) continue
+            val path = ArrayList<String>()
+            val cursor = ArrayList<Int>()
+            path += start
+            cursor += 0
+            state[start] = 1
+            while (path.isNotEmpty()) {
+                val node = path.last()
+                val next = parents[node].orEmpty()
+                val i = cursor.last()
+                if (i >= next.size) {
+                    state[node] = 2
+                    path.removeAt(path.lastIndex)
+                    cursor.removeAt(cursor.lastIndex)
+                    continue
+                }
+                cursor[cursor.lastIndex] = i + 1
+                val target = next[i]
+                when (state[target]) {
+                    1 -> {
+                        // back edge: everything on the path from `target` to the top lies on a cycle
+                        val from = path.lastIndexOf(target)
+                        for (k in from until path.size) onCycle += path[k]
+                    }
+                    null -> {
+                        state[target] = 1
+                        path += target
+                        cursor += 0
+                    }
+                    else -> Unit
+                }
             }
         }
-        // De-duplicate — each cycle is reported once per starting node; collapse to unique messages
-        return violations.distinctBy { it.location }
-    }
-
-    /**
-     * Return `true` if following the parent chain from [current] leads back to
-     * any node already in [visited].
-     */
-    private fun hasCycle(
-        current: String,
-        parentMap: Map<String, String>,
-        visited: MutableSet<String>,
-    ): Boolean {
-        val parent = parentMap[current] ?: return false
-        if (!visited.add(current)) return true
-        return hasCycle(current = parent, parentMap = parentMap, visited = visited)
+        return onCycle.map { id ->
+            StructuralViolation(
+                id = "CIRCULAR_INHERITANCE",
+                severity = "error",
+                message =
+                    "Circular inheritance detected starting from element '$id'. " +
+                        "Inheritance chains must be acyclic.",
+                location = id,
+            )
+        }
     }
 
     // ── Check 3: Dangling references ─────────────────────────────────────────

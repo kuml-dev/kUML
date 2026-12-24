@@ -211,7 +211,7 @@ object ActivityVariableActionChecks {
         }
         for (name in listOf(PIN_VALUE, PIN_INSERT_AT, PIN_REMOVE_AT)) {
             val pin = single[name] ?: continue
-            if (!pin.multiplicity.isNullOrBlank() && pin.multiplicity != "1") {
+            if (!PinMultiplicityText.isExactlyOne(pin.multiplicity)) {
                 error(VARIABLE_PINS_INVALID, node.id, "Pin '$name' of variable action '$id' must have multiplicity 1..1.")
             }
             if ((name == PIN_INSERT_AT || name == PIN_REMOVE_AT) && pin.type != UNLIMITED_NATURAL) {

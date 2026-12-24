@@ -357,4 +357,10 @@ class ActivityLinkActionTest :
             val many = (1..500).map { create(id = "n$it").copy(associationName = " ") }
             ActivityLinkActionChecks.check(many).size shouldBe 201
         }
+
+        test("F2: a 1..1 multiplicity counts as exactly one on the link pins") {
+            codes("KUML-UML-E082", create().copy(pins = create().pins.map { it.copy(multiplicity = "1..1") })) shouldBe emptyList()
+            codes("KUML-UML-E082", create().copy(pins = create().pins.map { it.copy(multiplicity = " 1 .. 1 ") })) shouldBe emptyList()
+            codes("KUML-UML-E082", create().copy(pins = create().pins.map { it.copy(multiplicity = "0..1") })).size shouldBe 2
+        }
     })

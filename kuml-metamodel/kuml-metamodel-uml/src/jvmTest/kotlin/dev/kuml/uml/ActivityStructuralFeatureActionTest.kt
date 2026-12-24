@@ -232,4 +232,11 @@ class ActivityStructuralFeatureActionTest :
         test("duplicate IDs do not crash") {
             ActivityParameterChecks.check(listOf(activity, order, read("r"), read("r"))).filter { it.isError } shouldBe emptyList()
         }
+
+        test("F2: a 1..1 multiplicity counts as exactly one on the object pin") {
+            val e = ActivityStructuralFeatureActionChecks.FEATURE_PINS_INVALID
+            codes(e, clear("c").copy(pins = listOf(pin("c", "object", UmlPinDirection.IN, "Order", "1..1")))) shouldBe emptyList()
+            codes(e, clear("c").copy(pins = listOf(pin("c", "object", UmlPinDirection.IN, "Order", "1")))) shouldBe emptyList()
+            codes(e, clear("c").copy(pins = listOf(pin("c", "object", UmlPinDirection.IN, "Order", "1..*")))).size shouldBe 1
+        }
     })

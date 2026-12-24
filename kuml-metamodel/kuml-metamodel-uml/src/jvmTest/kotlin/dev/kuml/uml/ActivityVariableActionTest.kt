@@ -271,4 +271,12 @@ class ActivityVariableActionTest :
             codes(w, activity(plain), clear("c")).size shouldBe 1
             codes(w, activity(plain)).single().isError shouldBe false
         }
+
+        test("F2: a 1..1 multiplicity counts as exactly one on the value pin") {
+            val e = ActivityVariableActionChecks.VARIABLE_PINS_INVALID
+            codes(e, activity(plain), add("a").copy(pins = listOf(pin("a", "value", UmlPinDirection.IN, "Integer", "1..1")))) shouldBe
+                emptyList()
+            codes(e, activity(plain), add("a").copy(pins = listOf(pin("a", "value", UmlPinDirection.IN, "Integer", "1..*")))).size shouldBe
+                1
+        }
     })

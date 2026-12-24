@@ -6,6 +6,29 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Code generator, validator and pin multiplicity fixes (wave F2)
+
+- **Java and Kotlin generators** now generate classifiers inside `UmlPackage`s: the package line and directory follow the
+  model packages (below the `package` option as prefix), classifiers of other packages are imported. The Kotlin generator
+  only uses package directories when the model has packages; the `package` option alone keeps the flat layout.
+  Package names must be valid identifiers; nesting is limited to 64 levels, cyclic packages are visited once, and two
+  types with the same name in one package are rejected instead of silently overwritten.
+- **Java**: generalizations and realizations become `extends` / `implements` (interface `extends A, B`); a concrete
+  class gets `public` stubs for interface operations it does not declare, and operations that implement an interface
+  operation are forced to `public`. Lombok subclasses get `callSuper = true`. Records can implement but not extend.
+- **Kotlin**: parents with children become `open class` (never `data class`), a subclass hands the constructor
+  parameters of its superclass through (`class B(id: Long, ...) : A(id)`), interface operations become `override fun`
+  stubs, and overriding operations are marked `override` / `open`.
+- **StructuralValidator**: duplicate IDs and circular inheritance are now checked over the whole model (packages,
+  components, nodes), multiple inheritance is followed over every parent, the search is iterative (20,000-deep chains
+  are fine) and only classifiers on a cycle are reported.
+- **Pin multiplicity**: `1..1` is accepted wherever exactly one is required (link, structural feature and variable
+  action pins). New `KUML-UML-E105` reports malformed or inverted pin multiplicities such as `5..2` or `abc`.
+- Known limits: classes with several superclasses use the first one and keep the rest as a comment (a log warning is
+  written); a simple type name that exists in several packages without a type reference ID is not imported; generics
+  beyond one level, enumeration generalization and overload resolution by parameter type (name plus type names only)
+  are not handled; the Kotlin and Java generators of the plugin examples are unchanged.
+
 ### EMF/XMI roundtrip wave F1
 
 - **Packages** (`UmlPackage`, nested, empty ones too) are exported as UML packages that own their classes, interfaces,

@@ -59,6 +59,9 @@ class UmlDataTypeKotlinTest :
                 )
             files.keys shouldBe setOf("Base.kt", "Derived.kt")
             files.getValue("Derived.kt") shouldNotContain "data class"
-            files.getValue("Derived.kt") shouldContain ": Base()"
+            // Wave F2: the subclass hands the inherited parameter on, and its parent is open.
+            files.getValue("Derived.kt") shouldContain ": Base(amount)"
+            files.getValue("Base.kt") shouldContain "open class Base"
+            files.getValue("Base.kt") shouldNotContain "data class"
         }
     })

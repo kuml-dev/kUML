@@ -584,4 +584,86 @@ class StructuralValidatorTest :
             codes(q("k")) shouldBe emptyList()
             codes(q("k"), q("k"), q("m", ref = "nowhere")) shouldBe listOf("KUML-UML-E015", "KUML-UML-E016")
         }
+
+        // ── Wave F2: recursive duplicate/cycle checks ───────────────────────────
+
+        fun pkgDiagram(vararg elements: KumlElement) = KumlDiagram(name = "T", type = DiagramType.CLASS, elements = elements.toList())
+
+        fun gen(
+            id: String,
+            specific: String,
+            general: String,
+        ) = UmlGeneralization(id = id, specificId = specific, generalId = general)
+
+        fun cycles(vararg elements: KumlElement) =
+            StructuralValidator
+                .validate(pkgDiagram(*elements))
+                .filter { it.id == "CIRCULAR_INHERITANCE" }
+                .map { it.location.orEmpty() }
+                .sorted()
+
+        fun duplicates(vararg elements: KumlElement) =
+            StructuralValidator
+                .validate(pkgDiagram(*elements))
+                .filter { it.id == "DUPLICATE_ID" }
+                .map { it.location.orEmpty() }
+
+        test("F2: a cycle between two classes inside a package is reported") {
+            val pkg = UmlPackage(id = "p", name = "p", members = listOf(UmlClass(id = "A", name = "A"), UmlClass(id = "B", name = "B")))
+            cycles(pkg, gen("g1", "A", "B"), gen("g2", "B", "A")) shouldBe listOf("A", "B")
+        }
+
+        test("F2: a cycle across packages and a three-node cycle are reported") {
+            val p1 = UmlPackage(id = "p1", name = "p1", members = listOf(UmlClass(id = "A", name = "A")))
+            val p2 = UmlPackage(id = "p2", name = "p2", members = listOf(UmlClass(id = "B", name = "B"), UmlClass(id = "C", name = "C")))
+            cycles(p1, p2, gen("g1", "A", "B"), gen("g2", "B", "C"), gen("g3", "C", "A")) shouldBe listOf("A", "B", "C")
+        }
+
+        test("F2: a cycle through the second parent of multiple inheritance is found") {
+            val a = UmlClass(id = "A", name = "A")
+            val b = UmlClass(id = "B", name = "B")
+            val c = UmlClass(id = "C", name = "C")
+            val d = UmlClass(id = "D", name = "D")
+            // A has parents D and B; B -> C -> B closes the cycle behind the second parent
+            cycles(a, b, c, d, gen("g1", "A", "D"), gen("g2", "A", "B"), gen("g3", "B", "C"), gen("g4", "C", "B")) shouldBe listOf("B", "C")
+        }
+
+        test("F2: a tail leading into a cycle is not reported") {
+            val classes = listOf("A", "B", "C").map { UmlClass(id = it, name = it) }
+            cycles(*classes.toTypedArray(), gen("g1", "A", "B"), gen("g2", "B", "C"), gen("g3", "C", "B")) shouldBe listOf("B", "C")
+        }
+
+        test("F2: a self generalization is a cycle; a diamond is not") {
+            cycles(UmlClass(id = "A", name = "A"), gen("g", "A", "A")) shouldBe listOf("A")
+            val classes = listOf("A", "B", "C", "D").map { UmlClass(id = it, name = it) }
+            cycles(
+                *classes.toTypedArray(),
+                gen("g1", "A", "B"),
+                gen("g2", "A", "C"),
+                gen("g3", "B", "D"),
+                gen("g4", "C", "D"),
+            ) shouldBe emptyList()
+        }
+
+        test("F2: a very deep inheritance chain neither overflows nor reports a cycle") {
+            val n = 20_000
+            val elements = ArrayList<KumlElement>()
+            for (i in 0..n) elements += UmlClass(id = "C$i", name = "C$i")
+            for (i in 0 until n) elements += gen("g$i", "C$i", "C${i + 1}")
+            cycles(*elements.toTypedArray()) shouldBe emptyList()
+        }
+
+        test("F2: duplicate ids across top level, packages and nested children are found once each") {
+            val inner =
+                UmlPackage(id = "inner", name = "inner", members = listOf(UmlClass(id = "X", name = "X"), UmlClass(id = "X", name = "X2")))
+            val outer = UmlPackage(id = "outer", name = "outer", members = listOf(inner, UmlClass(id = "T", name = "T")))
+            duplicates(UmlClass(id = "T", name = "Top"), outer) shouldBe listOf("X", "T")
+        }
+
+        test("F2: a duplicate id inside a component or node child is found") {
+            val component = UmlComponent(id = "outer", name = "o", nestedComponents = listOf(UmlComponent(id = "k", name = "k")))
+            duplicates(component, UmlClass(id = "k", name = "k")) shouldBe listOf("k")
+            val node = UmlNode(id = "n", name = "n", artifacts = listOf(UmlArtifact(id = "jar", name = "a")))
+            duplicates(node, UmlClass(id = "jar", name = "j")) shouldBe listOf("jar")
+        }
     })

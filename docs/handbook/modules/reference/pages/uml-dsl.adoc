@@ -2738,6 +2738,9 @@ W046 (incoming edge on an action input pin) and W048 (type mismatch between pin 
 action that is never activated is deliberately not issued: UML starts an action without incoming edges at the start of the
 activity.
 
+Pin multiplicities such as `1..1` are accepted where exactly one is required. A malformed or inverted multiplicity
+text on a pin (`abc`, `1..`, `5..2`) is reported as KUML-UML-E105.
+
 Other formats: XMI and EMF write `uml:ValuePin` (value as an opaque expression) and `uml:ActionInputPin` (`fromAction`) for
 opaque and call behavior actions; other owner kinds are written as plain input pins with a warning. The BPMN mapper does not
 map value or action input pins (a conversion note says so) and makes no task of an owned action. The token flow does not run

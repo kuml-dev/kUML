@@ -122,7 +122,7 @@ class GenerateCommandMultiScriptTest :
                     )
                 result.statusCode shouldBe 0
                 val customer = out.walkTopDown().first { it.name == "Customer.kt" }.readText()
-                Regex("Person\\(\\)").findAll(customer).count() shouldBe 1
+                Regex(": Person\\(").findAll(customer).count() shouldBe 1
             } finally {
                 out.deleteRecursively()
             }
