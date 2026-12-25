@@ -1,16 +1,14 @@
 package dev.kuml.mcp
 
-import dev.kuml.core.model.KumlDiagram
-import dev.kuml.io.png.KumlPngRenderer
-import dev.kuml.io.png.PngRenderOptions
-import dev.kuml.io.svg.KumlSvgRenderer
-import dev.kuml.io.svg.toSvgFile
-import dev.kuml.layout.LayoutEngineRegistry
-import dev.kuml.layout.bridge.DiagramLayoutSetup
-import dev.kuml.layout.elk.ElkLayoutEngine
-import dev.kuml.layout.elk.ElkLayoutEngineProvider
-import dev.kuml.layout.grid.GridLayoutEngineProvider
+import dev.kuml.core.script.ExtractedDiagram
+import dev.kuml.core.script.ScriptEvaluationException
+import dev.kuml.io.svg.ui.UiRenderSelection
 import dev.kuml.mcp.tools.McpToolException
+import dev.kuml.render.ExtractedDiagramRenderer
+import dev.kuml.render.RenderFormat
+import dev.kuml.render.RenderOutput
+import dev.kuml.render.RenderRequest
+import dev.kuml.render.RenderUnsupportedException
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.renderer.theme.core.ThemeRegistry
 import kotlinx.serialization.encodeToString
@@ -21,17 +19,18 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
-import java.nio.file.Files
 
 /** Built-in default theme name — matches the CLI default (see kuml-cli RenderPipeline). */
 internal const val DEFAULT_THEME_NAME: String = "kuml"
 
 internal object McpRenderPipeline {
-    private val layoutEngine = ElkLayoutEngine()
     private val json = Json { prettyPrint = false }
 
     internal object ErrorCodes {
         const val UNKNOWN_THEME = "KUML-MCP-E-RENDER-UNKNOWN-THEME"
+        const val UNKNOWN_FORMAT = "KUML-MCP-E-RENDER-UNKNOWN-FORMAT"
+        const val FORMAT_UNSUPPORTED = "KUML-MCP-E-RENDER-FORMAT-UNSUPPORTED"
+        const val UNKNOWN_NOTATION = "KUML-MCP-E-RENDER-UNKNOWN-NOTATION"
     }
 
     /**
@@ -42,85 +41,102 @@ internal object McpRenderPipeline {
      * @throws McpToolException if [themeName] is not a registered theme.
      */
     internal fun resolveTheme(themeName: String? = null): KumlTheme {
-        if (ThemeRegistry.names().isEmpty()) {
-            ThemeRegistry.loadFromClasspath()
-        }
+        ExtractedDiagramRenderer.ensureRegistries()
         val resolved = themeName?.takeIf { it.isNotBlank() } ?: DEFAULT_THEME_NAME
         return ThemeRegistry.get(resolved)
             ?: throw McpToolException(message = unknownThemeError(resolved))
     }
 
     private fun unknownThemeError(themeName: String): String =
+        structuredError(
+            code = ErrorCodes.UNKNOWN_THEME,
+            message = "Unknown theme '$themeName'.",
+            listName = "validThemes",
+            listValues = ThemeRegistry.names().toList(),
+        )
+
+    /** `{error:{code,message,<listName>:[…]}}` — the shape every structured render error uses. */
+    internal fun structuredError(
+        code: String,
+        message: String,
+        listName: String,
+        listValues: List<String>,
+    ): String =
         json.encodeToString(
             buildJsonObject {
                 putJsonObject("error") {
-                    put("code", ErrorCodes.UNKNOWN_THEME)
-                    put("message", "Unknown theme '$themeName'.")
-                    putJsonArray("validThemes") {
-                        ThemeRegistry.names().forEach { add(JsonPrimitive(it)) }
-                    }
+                    put("code", code)
+                    put("message", message)
+                    putJsonArray(listName) { listValues.forEach { add(JsonPrimitive(it)) } }
                 }
             },
         )
 
+    /** The formats a client may request, in wire spelling. */
+    internal val validFormats: List<String> = RenderFormat.entries.map { it.wireName }
+
     /**
-     * Lays out and renders an already-extracted UML [diagram].
+     * Renders an already-extracted diagram of **any** family through the shared in-memory pipeline
+     * (`kuml-render-extracted`); script evaluation stays in the sandboxed [McpScriptEvaluator].
      *
-     * V0.23.3: script evaluation + extraction moved out of this pipeline into
-     * the sandboxed [dev.kuml.core.script.ScriptEvaluator] (see
-     * [McpScriptEvaluator]); this method now only does layout + render, which
-     * are pure/trusted operations on a validated model.
-     *
-     * @param themeName Optional registered theme name; `null` → the built-in default
-     *   `"kuml"` (same default as the CLI).
-     * @throws McpToolException if [themeName] is not a registered theme.
-     * @return (SVG string, null) or (null, PNG bytes).
+     * @throws McpToolException with a structured JSON message for an unknown format/theme/notation, a format the
+     *   diagram has no output for, or a diagram the renderer rejects.
      */
     internal fun render(
-        diagram: KumlDiagram,
+        extracted: ExtractedDiagram,
         format: String,
         widthPx: Int = 1024,
         themeName: String? = null,
-    ): RenderResult {
-        // UML-0024: same hints, sizes, engine choice and layout-spec handling as `kuml render`.
-        if (LayoutEngineRegistry.ids().isEmpty()) {
-            LayoutEngineRegistry.register(ElkLayoutEngineProvider())
-            LayoutEngineRegistry.register(GridLayoutEngineProvider())
-        }
-        val layoutResult = DiagramLayoutSetup.derive(diagram = diagram).layout(diagram = diagram).result
+        notation: String? = null,
+        ui: UiRenderSelection = UiRenderSelection(),
+    ): RenderOutput {
+        val renderFormat =
+            RenderFormat.parse(value = format)
+                ?: throw McpToolException(
+                    message =
+                        structuredError(
+                            code = ErrorCodes.UNKNOWN_FORMAT,
+                            message = "Unknown format '${sanitize(format)}'.",
+                            listName = "validFormats",
+                            listValues = validFormats,
+                        ),
+                )
         val theme = resolveTheme(themeName = themeName)
-
-        return when (format) {
-            "svg" -> {
-                val tmp = Files.createTempFile("kuml-mcp-", ".svg")
-                try {
-                    KumlSvgRenderer.toSvgFile(diagram = diagram, layoutResult = layoutResult, out = tmp, theme = theme)
-                    RenderResult.Svg(tmp.toFile().readText())
-                } finally {
-                    tmp.toFile().delete()
-                }
-            }
-            "png" -> {
-                val bytes =
-                    KumlPngRenderer.toPng(
-                        diagram = diagram,
-                        layoutResult = layoutResult,
-                        theme = theme,
-                        options = PngRenderOptions(widthPx = widthPx),
+        return try {
+            ExtractedDiagramRenderer.render(
+                extracted = extracted,
+                request = RenderRequest(theme = theme, format = renderFormat, widthPx = widthPx, notation = notation, ui = ui),
+            )
+        } catch (e: RenderUnsupportedException) {
+            when (e.code) {
+                RenderUnsupportedException.CODE_FORMAT_UNSUPPORTED ->
+                    throw McpToolException(
+                        message =
+                            structuredError(
+                                code = ErrorCodes.FORMAT_UNSUPPORTED,
+                                message = sanitize(e.message ?: "Format not supported for this diagram"),
+                                listName = "validFormats",
+                                listValues = e.validFormats,
+                            ),
                     )
-                RenderResult.Png(bytes)
+                RenderUnsupportedException.CODE_UNKNOWN_NOTATION ->
+                    throw McpToolException(
+                        message =
+                            structuredError(
+                                code = ErrorCodes.UNKNOWN_NOTATION,
+                                message = sanitize(e.message ?: "Unknown notation"),
+                                listName = "validNotations",
+                                listValues = listOf("martin", "bachman", "chen", "idef1x"),
+                            ),
+                    )
+                // The model itself cannot be rendered (UI validation, structural ERM errors): same contract as before.
+                else -> throw ScriptEvaluationException(message = e.message ?: "Rendering failed")
             }
-            else -> throw IllegalArgumentException("Unsupported format: $format")
         }
     }
 
-    internal sealed class RenderResult {
-        internal data class Svg(
-            val content: String,
-        ) : RenderResult()
+    /** Client-supplied text echoed into an error: single line, bounded, no control characters. */
+    private fun sanitize(text: String): String = text.replace(Regex("[\\p{Cntrl}]"), " ").take(MAX_ECHO)
 
-        internal data class Png(
-            val bytes: ByteArray,
-        ) : RenderResult()
-    }
+    private const val MAX_ECHO = 200
 }

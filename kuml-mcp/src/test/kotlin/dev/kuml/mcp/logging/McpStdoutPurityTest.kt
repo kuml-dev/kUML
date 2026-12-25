@@ -10,6 +10,7 @@ import ch.qos.logback.core.status.NopStatusListener
 import dev.kuml.mcp.JsonRpcResponse
 import dev.kuml.mcp.McpServer
 import dev.kuml.mcp.configureLogging
+import dev.kuml.mcp.examples.ExampleCatalog
 import io.github.oshai.kotlinlogging.KotlinLoggingConfiguration
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldHaveSize
@@ -194,6 +195,60 @@ class McpStdoutPurityTest :
             outLines shouldHaveSize requests.size
             outLines.forEach { line ->
                 McpServer.json.decodeFromString(JsonRpcResponse.serializer(), line).jsonrpc shouldBe "2.0"
+            }
+        }
+
+        test("kuml.render of every diagram family keeps stdout pure JSON-RPC (wave B2)") {
+            val origIn = System.`in`
+            val origOut = System.out
+            val origErr = System.err
+            val capturedOut = ByteArrayOutputStream()
+            val capturedErr = ByteArrayOutputStream()
+            val sharedContext = LoggerFactory.getILoggerFactory() as LoggerContext
+
+            fun reconfigure() {
+                sharedContext.reset()
+                JoranConfigurator().apply { context = sharedContext }.doConfigure(classpathLogbackXml())
+            }
+
+            val families =
+                ExampleCatalog.languages().map { language ->
+                    ExampleCatalog.loadScript(example = ExampleCatalog.entries.first { it.language == language })
+                }
+            val requests =
+                listOf("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}""") +
+                    families.mapIndexed { index, script ->
+                        val params =
+                            buildJsonObject {
+                                put("name", JsonPrimitive("kuml.render"))
+                                put("arguments", buildJsonObject { put("script", JsonPrimitive(script)) })
+                            }
+                        """{"jsonrpc":"2.0","id":${index + 2},"method":"tools/call","params":$params}"""
+                    }
+            val origStartupMessage = KotlinLoggingConfiguration.logStartupMessage
+            try {
+                configureLogging()
+                System.setIn(ByteArrayInputStream((requests.joinToString("\n") + "\n").toByteArray(StandardCharsets.UTF_8)))
+                System.setOut(PrintStream(capturedOut, true, StandardCharsets.UTF_8))
+                System.setErr(PrintStream(capturedErr, true, StandardCharsets.UTF_8))
+                reconfigure()
+                McpServer.run()
+            } finally {
+                System.setIn(origIn)
+                System.setOut(origOut)
+                System.setErr(origErr)
+                reconfigure()
+                KotlinLoggingConfiguration.logStartupMessage = origStartupMessage
+            }
+
+            val outText = capturedOut.toString(StandardCharsets.UTF_8)
+            outText shouldNotContain "kotlin-logging"
+            val outLines = outText.lines().filter { it.isNotBlank() }
+            outLines shouldHaveSize requests.size
+            outLines.forEach { line ->
+                val response = McpServer.json.decodeFromString(JsonRpcResponse.serializer(), line)
+                response.jsonrpc shouldBe "2.0"
+                (response.result != null || response.error != null) shouldBe true
             }
         }
     })

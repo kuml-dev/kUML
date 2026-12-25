@@ -17,7 +17,7 @@ The server shares its model-evaluation pipeline with `kuml-cli` via the public
 |===
 | Tool                  | Description
 
-| `kuml.render`         | Render a `*.kuml.kts` model to SVG or PNG (returns base64 for PNG). UI wireframes render one image; `screen`, `variant` and `textScale` select it.
+| `kuml.render`         | Render a `*.kuml.kts` model of any family (UML, C4, SysML 2, BPMN, Blueprint, ERM, UI) to SVG, PNG (base64) or LaTeX/TikZ. `notation` overrides the ERM notation; for UI wireframes `screen`, `variant` and `textScale` select the image. Errors are structured JSON with `KUML-MCP-E-RENDER-*` codes.
 | `kuml.validate`       | Run OCL constraints against the model; returns `{violations: [...]}`.
 | `kuml.list_elements`  | List every classifier / package / relationship in the model with a stable ID.
 | `kuml.describe`       | Return the structured representation of a single element by ID.

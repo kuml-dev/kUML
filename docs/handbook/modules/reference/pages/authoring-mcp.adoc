@@ -32,13 +32,19 @@ Claude Desktop (and other MCP clients) connect to this process over stdio. kUML 
 
 | `kuml.render`
 | `script` (required, string — inline `*.kuml.kts` content) +
-  `format` (optional, `svg`\|`png`, default `svg`) +
+  `format` (optional, `svg`\|`png`\|`latex`, default `svg`) +
   `width` (optional, integer, PNG only, default `1024`) +
+  `notation` (optional, ERM diagrams only: `martin`\|`bachman`\|`chen`\|`idef1x`) +
   `theme` (optional, string, default `kuml` — the kUML house theme; any other
   registered theme name, e.g. `plain`, `elegant`, `playful`, can be requested; an
-  unknown name throws a structured error listing the registered themes)
-| SVG: one `text` content block with the SVG markup. +
-  PNG: one `image` content block, base64-encoded, `mimeType: image/png`.
+  unknown name throws a structured error listing the registered themes). The theme does
+  not apply to Blueprint and UI wireframes. +
+  UI wireframes only: `screen`, `variant`, `textScale`.
+| SVG and LaTeX: one `text` content block with the markup / TikZ source. +
+  PNG: one `image` content block, base64-encoded, `mimeType: image/png`. +
+  Hints that are not part of the picture (UI wireframes: what is not shown) come as a second `text` block. +
+  User errors are JSON `{"error":{"code","message","validFormats"\|"validThemes"\|"validNotations"}}` with the codes
+  `KUML-MCP-E-RENDER-UNKNOWN-FORMAT`, `-FORMAT-UNSUPPORTED`, `-UNKNOWN-NOTATION`, `-UNKNOWN-THEME`.
 
 | `kuml.validate`
 | `script` (required, string — inline script with `constraint()` declarations)
@@ -134,6 +140,15 @@ Response (abridged):
   ]
 }
 ----
+
+`kuml.render` handles every diagram family: UML (`classDiagram { }` / `diagram { }`), C4 (`c4Model { }`),
+SysML 2 (`sysml2Model { }` — BDD, IBD, use case, requirement, state machine, activity, sequence, parametric, package),
+BPMN (`bpmnModel { }`), Service Blueprint / User Journey, ERM (`ermModel { }`) and UI wireframes (`ui(...) { }`).
+LaTeX/TikZ output is available where the CLI offers it (UML, C4, Blueprint, most SysML 2 and BPMN diagrams, the Martin
+and Bachman ERM notations); it is not available for UI wireframes. Asking for a format a diagram has no output for returns
+`KUML-MCP-E-RENDER-FORMAT-UNSUPPORTED` with the formats that do work. SysML 2 animation (SMIL) is not part of this tool.
+All families share one in-memory render pipeline (module `kuml-render-extracted`, also used by the web server); the CLI,
+desktop app and Gradle plugin still run their own orchestration.
 
 Requesting `"format": "png"` instead returns a single `image` content block with
 base64-encoded PNG bytes:

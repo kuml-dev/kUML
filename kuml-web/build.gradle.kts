@@ -32,6 +32,7 @@ dependencies {
     implementation(project(":kuml-io:kuml-io-svg"))
     implementation(project(":kuml-io:kuml-io-png"))
     implementation(project(":kuml-io:kuml-io-latex"))
+    implementation(project(":kuml-io:kuml-render-extracted")) // wave B2 — shared render of all families
 
     // Scripting (needed for KumlScriptHost)
     implementation(libs.kotlin.scripting.common)

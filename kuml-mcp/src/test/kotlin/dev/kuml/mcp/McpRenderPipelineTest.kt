@@ -1,7 +1,9 @@
 package dev.kuml.mcp
 
 import dev.kuml.core.dsl.classDiagram
+import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.mcp.tools.McpToolException
+import dev.kuml.render.RenderOutput
 import dev.kuml.renderer.theme.core.ThemeRegistry
 import dev.kuml.uml.dsl.attribute
 import dev.kuml.uml.dsl.classOf
@@ -32,15 +34,19 @@ class McpRenderPipelineTest :
             }
 
         test("render defaults to the kuml theme when themeName is null") {
-            val result = McpRenderPipeline.render(diagram = diagram, format = "svg") as McpRenderPipeline.RenderResult.Svg
-            result.content shouldContain "#1D2B4F"
-            result.content shouldContain "#F8F5F0"
+            val result = McpRenderPipeline.render(extracted = ExtractedDiagram.Uml(diagram = diagram), format = "svg") as RenderOutput.Svg
+            result.svg shouldContain "#1D2B4F"
+            result.svg shouldContain "#F8F5F0"
         }
 
         test("render honors an explicit theme name") {
             val result =
-                McpRenderPipeline.render(diagram = diagram, format = "svg", themeName = "plain") as McpRenderPipeline.RenderResult.Svg
-            result.content shouldNotContain "#1D2B4F"
+                McpRenderPipeline.render(
+                    extracted = ExtractedDiagram.Uml(diagram = diagram),
+                    format = "svg",
+                    themeName = "plain",
+                ) as RenderOutput.Svg
+            result.svg shouldNotContain "#1D2B4F"
         }
 
         test("resolveTheme loads the registry from the classpath on first use") {

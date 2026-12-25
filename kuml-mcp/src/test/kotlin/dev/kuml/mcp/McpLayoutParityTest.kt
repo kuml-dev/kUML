@@ -32,7 +32,14 @@ class McpLayoutParityTest :
         fun render(mergeEdges: Boolean): String {
             val value = KumlScriptHost.eval(code = script(mergeEdges), fileName = "m.kuml.kts").valueOrThrow().returnValue
             val diagram = DiagramExtractor.extract(returnValue = value, input = File("m.kuml.kts"))
-            return (McpRenderPipeline.render(diagram = diagram, format = "svg") as McpRenderPipeline.RenderResult.Svg).content
+            return (
+                McpRenderPipeline.render(
+                    extracted =
+                        dev.kuml.core.script.ExtractedDiagram
+                            .Uml(diagram = diagram),
+                    format = "svg",
+                ) as dev.kuml.render.RenderOutput.Svg
+            ).svg
         }
 
         test("generalizations are merged and the general class is on top") {

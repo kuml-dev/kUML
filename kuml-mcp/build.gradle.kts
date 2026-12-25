@@ -42,6 +42,7 @@ dependencies {
     implementation(project(":kuml-renderer:kuml-themes-core"))
     implementation(project(":kuml-io:kuml-io-svg"))
     implementation(project(":kuml-io:kuml-io-png"))
+    implementation(project(":kuml-io:kuml-render-extracted")) // wave B2 — shared render of all diagram families
     implementation(project(":kuml-metamodel:kuml-metamodel-uml"))
     implementation(project(":kuml-metamodel:kuml-metamodel-c4"))
     implementation(project(":kuml-metamodel:kuml-metamodel-ui"))
@@ -112,6 +113,8 @@ tasks.withType<Test>().configureEach {
 distributions {
     main {
         contents {
+            // Gradle 9 strict duplicate check: a transitive Compose artifact can land twice on the runtime classpath.
+            duplicatesStrategy = DuplicatesStrategy.EXCLUDE
             from(styleWorkerRuntime) { into("lib/style") }
         }
     }

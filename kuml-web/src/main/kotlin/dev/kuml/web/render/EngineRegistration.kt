@@ -1,25 +1,15 @@
 package dev.kuml.web.render
 
-import dev.kuml.layout.LayoutEngineRegistry
-import dev.kuml.layout.elk.ElkLayoutEngineProvider
-import dev.kuml.layout.grid.GridLayoutEngineProvider
-import dev.kuml.renderer.theme.core.ThemeRegistry
+import dev.kuml.render.ExtractedDiagramRenderer
 
 /**
- * Idempotent registration of layout engines and themes.
+ * Idempotent registration of layout engines and themes (delegates to the shared render module).
  *
  * Call [ensure] once at server startup (in [dev.kuml.web.KumlWebServer] module).
- * Safe to call multiple times — checks prevent double-registration.
+ * Safe to call multiple times.
  */
 internal object EngineRegistration {
     fun ensure() {
-        if (LayoutEngineRegistry.ids().isEmpty()) {
-            // Grid first so pickFor(kind, null) prefers grid for class/component/use-case diagrams
-            LayoutEngineRegistry.register(GridLayoutEngineProvider())
-            LayoutEngineRegistry.register(ElkLayoutEngineProvider())
-        }
-        if (ThemeRegistry.names().isEmpty()) {
-            ThemeRegistry.loadFromClasspath()
-        }
+        ExtractedDiagramRenderer.ensureRegistries()
     }
 }

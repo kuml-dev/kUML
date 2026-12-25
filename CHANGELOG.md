@@ -6,6 +6,32 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### MCP render: all diagram families (wave B2)
+
+#### Added
+
+- `kuml.render` now renders **every** diagram family (UML, C4, SysML 2, BPMN, Blueprint/Journey, ERM, UI wireframes)
+  instead of UML and UI only; C4, SysML 2, BPMN, Blueprint and ERM scripts no longer fail with
+  "currently supports UML diagrams".
+- New output format `latex` (LaTeX/TikZ) where the CLI offers it; new optional argument `notation` (ERM override).
+- Structured render errors `{error:{code,message,validFormats|validThemes|validNotations}}` with the new codes
+  `KUML-MCP-E-RENDER-UNKNOWN-FORMAT`, `-FORMAT-UNSUPPORTED` and `-UNKNOWN-NOTATION`; an unknown format no
+  longer surfaces as a raw exception.
+- New module `:kuml-io:kuml-render-extracted` (`dev.kuml.render`): file-less, in-memory render of any
+  `ExtractedDiagram` to SVG/PNG/LaTeX, moved out of the web server's render pipeline.
+
+#### Changed
+
+- The web server's `WebRenderPipeline` delegates to the new module (evaluation, theme lookup, timing and node geometry
+  stay in the web adapter). The MCP UML path no longer writes a temporary file.
+- Layout-engine registration order is unified (grid before ELK) for MCP and web.
+
+#### Remaining
+
+- The CLI, desktop app, Gradle plugin and AsciiDoc/Markdown pipelines still carry their own render orchestration; only
+  MCP and web share the new module. SysML 2 animation (SMIL), layout-spec findings and the notes collector of the CLI
+  are not part of the MCP render (wave B3).
+
 ### Internal: Koog isolated behind kUML types (wave K1)
 
 No user-visible change; no settings migration, the vault key strings are unchanged.

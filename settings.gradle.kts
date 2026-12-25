@@ -133,6 +133,7 @@ include(
     "kuml-io:kuml-io-png",          // Phase 1 — PNG-Export via Batik (Fat-JAR only)
     "kuml-io:kuml-io-json",         // Phase 2 — Modell-Persistenz (kotlinx.serialization)
     "kuml-io:kuml-io-latex",        // V2.0.2 — LaTeX/TikZ-Export (MVP: Klassendiagramme, plain theme, snippet)
+    "kuml-io:kuml-render-extracted",   // Wave B2 — file-less render of all diagram families (shared by MCP + web)
     // "kuml-io:kuml-io-structurizr",  // V1.1 — C4 ⇌ Structurizr DSL
     "kuml-io:kuml-io-emf",             // V3.0.15 — OPTIONAL XMI ⇌ Eclipse UML2 (JVM-only)
     "kuml-io:kuml-io-xmi",             // UML waves 68–81 — EMF-free OMG XMI 2.5.1 writer and reader (UML-0086)

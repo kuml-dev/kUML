@@ -678,7 +678,7 @@ Der MCP-Server läuft via Stdio oder SSE. Tools:
 | Tool | Funktion |
 |---|---|
 | `kuml.validate(code)` | Strukturierte Fehlerliste (JSON) |
-| `kuml.render(code, format)` | SVG / PNG / ASCII inline |
+| `kuml.render(script, format, theme, notation)` | SVG / PNG / LaTeX für alle sieben Familien (UML, C4, SysML 2, BPMN, Blueprint, ERM, UI); strukturierte Fehler `KUML-MCP-E-RENDER-*`. Pipeline: `:kuml-io:kuml-render-extracted` (geteilt mit `kuml-web`) |
 | `kuml.describe(code)` | Natursprachliche Beschreibung |
 | `kuml.list_elements(code)` | Alle Klassen/Beziehungen |
 | `kuml.suggest(partial)` | Autovervollständigung |
