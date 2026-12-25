@@ -1,7 +1,6 @@
 package dev.kuml.io.svg.bpmn.edge
 
 import dev.kuml.bpmn.model.MessageFlow
-import dev.kuml.io.svg.EdgeLabelGeometry
 import dev.kuml.io.svg.SvgBuilder
 import dev.kuml.io.svg.fmt2
 import dev.kuml.io.svg.renderEdgeLabelWithHalo
@@ -73,30 +72,8 @@ internal fun renderBpmnMessageFlow(
         """<circle cx="${fmtF(src.x)}" cy="${fmtF(src.y)}" r="4" fill="$nodeFill" stroke="$edgeColor" stroke-width="1"/>""",
     )
 
-    // Optional label placed on the *longest* polyline segment (not the array
-    // midpoint / corner kink), offset perpendicular to that segment, with a
-    // halo so it stays readable even where it crosses the dashed line.
-    //
-    // Fix: the previous implementation anchored the label at `allPts[size/2]`
-    // — for an L-shaped two-pool message flow that is the bend corner, so the
-    // label was crammed 4 px next to the line and the "Purchase Order" glyphs
-    // collided with the dashed edge. Reusing [EdgeLabelGeometry] (same path
-    // C4/UML edges take) puts the label in the open whitespace beside the long
-    // vertical run with proper clearance.
-    val flowName = flow.name
-    if (!flowName.isNullOrBlank()) {
-        val anchor = EdgeLabelGeometry.midAnchor(route)
-        val (labelX, labelY, textAnchor) =
-            when (anchor.direction) {
-                EdgeLabelGeometry.SegmentDirection.Horizontal ->
-                    // Label centred a few px above the horizontal segment.
-                    Triple(anchor.x, anchor.y - 4f, "middle")
-                EdgeLabelGeometry.SegmentDirection.Vertical ->
-                    // Label to the right of the vertical segment, left-aligned,
-                    // with enough gap that the halo edge clears the line.
-                    Triple(anchor.x + 10f, anchor.y + 4f, "start")
-            }
-        builder.renderEdgeLabelWithHalo(label = flowName, x = labelX, y = labelY, textAnchor = textAnchor)
+    messageFlowLabel(flow = flow, route = route)?.let {
+        builder.renderEdgeLabelWithHalo(label = it.text, x = it.x, y = it.y, textAnchor = it.textAnchor)
     }
 }
 

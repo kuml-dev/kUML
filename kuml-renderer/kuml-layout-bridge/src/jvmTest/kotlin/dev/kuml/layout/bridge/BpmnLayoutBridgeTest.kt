@@ -1,9 +1,13 @@
 package dev.kuml.layout.bridge
 
+import dev.kuml.bpmn.model.BpmnCollaboration
+import dev.kuml.bpmn.model.BpmnLane
 import dev.kuml.bpmn.model.BpmnModel
+import dev.kuml.bpmn.model.BpmnParticipant
 import dev.kuml.bpmn.model.BpmnProcess
 import dev.kuml.bpmn.model.BpmnSubProcess
 import dev.kuml.bpmn.model.BpmnTask
+import dev.kuml.bpmn.model.CollaborationDiagram
 import dev.kuml.bpmn.model.ProcessDiagram
 import dev.kuml.bpmn.model.SequenceFlow
 import dev.kuml.layout.GroupId
@@ -214,5 +218,66 @@ class BpmnLayoutBridgeTest :
 
             val ids = process.renderableElements().map { it.id }.toSet()
             ids shouldBe setOf("outer", "sp", "inner", "isf")
+        }
+
+        fun participantsGraph(
+            title: String,
+            horizontal: Boolean,
+        ) = BpmnLayoutBridge.toLayoutGraph(
+            model =
+                BpmnModel(
+                    name = "M",
+                    collaborations =
+                        listOf(
+                            BpmnCollaboration(
+                                id = "c",
+                                participants =
+                                    listOf(
+                                        BpmnParticipant(id = "ext", name = title, horizontal = horizontal),
+                                        BpmnParticipant(
+                                            id = "laned",
+                                            name = "Laned",
+                                            horizontal = horizontal,
+                                            lanes = listOf(BpmnLane(id = "lane", name = title)),
+                                        ),
+                                    ),
+                            ),
+                        ),
+                ),
+            diagram = CollaborationDiagram(name = "d", collaborationId = "c"),
+        )
+
+        test("a black box pool gets a phantom node long enough for its title, in either orientation") {
+            val across = participantsGraph(title = "x".repeat(20), horizontal = true)
+            across.nodes
+                .first { it.id == NodeId("ext") }
+                .intrinsicSize.height shouldBe 112f
+            val down = participantsGraph(title = "x".repeat(20), horizontal = false)
+            down.nodes
+                .first { it.id == NodeId("ext") }
+                .intrinsicSize.width shouldBe 112f
+        }
+
+        test("title driven sizes are capped for very long names") {
+            val graph = participantsGraph(title = "x".repeat(10_000), horizontal = true)
+            graph.nodes
+                .first { it.id == NodeId("ext") }
+                .intrinsicSize.height shouldBe 426f
+            graph.groups
+                .first { it.id == GroupId("lane") }
+                .minSize
+                ?.height shouldBe 480f
+        }
+
+        test("pools and lanes reserve the length of their title") {
+            val graph = participantsGraph(title = "x".repeat(20), horizontal = true)
+            graph.groups
+                .first { it.id == GroupId("ext") }
+                .minSize
+                ?.height shouldBe 166f
+            graph.groups
+                .first { it.id == GroupId("lane") }
+                .minSize
+                ?.height shouldBe 166f
         }
     })

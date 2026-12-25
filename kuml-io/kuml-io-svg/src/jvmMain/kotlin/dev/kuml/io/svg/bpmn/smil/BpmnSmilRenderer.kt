@@ -3,6 +3,7 @@ package dev.kuml.io.svg.bpmn.smil
 import dev.kuml.bpmn.model.BpmnFlowNode
 import dev.kuml.bpmn.model.BpmnProcess
 import dev.kuml.bpmn.model.SequenceFlow
+import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.io.svg.KumlSvgRenderer
 import dev.kuml.io.svg.SvgRenderOptions
@@ -79,7 +80,20 @@ public object BpmnSmilRenderer {
         context: BpmnAnimationContext = BpmnAnimationContext.DEFAULT,
     ): AnimatedBpmnRenderResult {
         // Render the static base SVG (always needed)
-        val baseSvg = KumlSvgRenderer.toSvg(diagram = diagram, layoutResult = layoutResult, theme = theme, options = options)
+        // Process diagrams are prepared exactly once: the drawing and the token paths share the refined geometry, and
+        // note-placement findings are not reported twice.
+        val prepared =
+            if (diagram.type == DiagramType.BPMN_PROCESS) {
+                KumlSvgRenderer.prepareBpmnProcess(diagram = diagram, layoutResult = layoutResult)
+            } else {
+                null
+            }
+        val baseSvg =
+            if (prepared != null) {
+                KumlSvgRenderer.renderPreparedBpmnProcess(diagram = diagram, prepared = prepared, theme = theme, options = options)
+            } else {
+                KumlSvgRenderer.toSvg(diagram = diagram, layoutResult = layoutResult, theme = theme, options = options)
+            }
 
         // Static path: null trace → byte-identical output
         if (trace == null) {
@@ -113,7 +127,7 @@ public object BpmnSmilRenderer {
         val edgePaths =
             BpmnFlowPathResolver.buildEdgePaths(
                 process = process,
-                layoutResult = layoutResult,
+                layoutResult = prepared ?: layoutResult,
                 padding = options.paddingPx,
             )
 

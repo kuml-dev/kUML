@@ -83,6 +83,7 @@ import dev.kuml.layout.bridge.Sysml2LayoutBridge
 import dev.kuml.layout.bridge.UmlBoundNameView
 import dev.kuml.layout.bridge.UmlEmbeddedActionView
 import dev.kuml.layout.bridge.UmlTemplateGeometry
+import dev.kuml.layout.bridge.bpmn.BpmnLayoutRefinement
 import dev.kuml.layout.bridge.erm.ErmChenLayoutBridge
 import dev.kuml.layout.bridge.erm.ErmIdef1xLayoutBridge
 import dev.kuml.layout.bridge.normalizeActLayout
@@ -7917,62 +7918,90 @@ public object KumlSvgRenderer {
 
     private fun fmt(v: Float): String = fmt2(v)
 
-    // ── BPMN label-overflow margins ────────────────────────────────────────────
-    // Approx. width of a BPMN label glyph (11px sans-serif, ~0.56 em + slack).
-    private const val BPMN_LABEL_CHAR_PX: Float = 6.2f
-
-    // y-offset of the label baseline below the shape (matches BpmnEventSvg /
-    // BpmnGatewaySvg) plus the descent below the baseline.
-    private const val BPMN_LABEL_BELOW_PX: Float = 12f
-    private const val BPMN_LABEL_DESCENT_PX: Float = 4f
+    // ── BPMN content margins ───────────────────────────────────────────────────
 
     /**
-     * BPMN events and gateways render their text label *below and centred on*
-     * the shape — i.e. OUTSIDE the node footprint that
-     * [dev.kuml.layout.LayoutResult.canvas] is sized from (ResultMapper only
-     * sees node/group/edge geometry, never text). A node near the canvas edge
-     * therefore has its wider/taller label clipped by the viewBox. This computes
-     * how far those labels overflow the layout canvas on each side.
-     *
-     * @return `[left, top, right, bottom]` overflow in px (each ≥ 0).
+     * Draws the planned event and gateway labels above all edges. The halo takes the colour of the area the label lies
+     * on: the node fill inside a sub-process or pool, else the page background.
      */
-    private fun bpmnLabelMargins(
-        elements: List<dev.kuml.core.model.KumlElement>,
+    private fun renderBpmnSymbolLabels(
+        elementIndex: Map<String, KumlElement>,
+        layoutResult: LayoutResult,
+        filledGroupIds: Set<String>,
+        theme: KumlTheme,
+        padding: Float,
+        builder: SvgBuilder,
+    ) {
+        val filled = layoutResult.groups.filterKeys { it.value in filledGroupIds }.values
+        for ((nodeId, nodeLayout) in layoutResult.nodes) {
+            val box = nodeLayout.labels[BpmnLayoutRefinement.NODE_LABEL_KEY] ?: continue
+            val name = (elementIndex[nodeId.value] as? dev.kuml.bpmn.model.BpmnFlowNode)?.name ?: continue
+            val cx = box.origin.x + box.size.width / 2f
+            val cy = box.origin.y + box.size.height / 2f
+            val inside =
+                filled.any {
+                    val b = it.bounds
+                    cx >= b.origin.x && cx <= b.origin.x + b.size.width && cy >= b.origin.y && cy <= b.origin.y + b.size.height
+                }
+            dev.kuml.io.svg.bpmn.renderBpmnSymbolLabel(
+                elementId = nodeId.value,
+                label = name,
+                box = box.copy(origin = Point(x = box.origin.x + padding, y = box.origin.y + padding)),
+                haloFill = if (inside) theme.colors.effectiveNodeFill.toHex() else theme.colors.background.toHex(),
+                theme = theme,
+                builder = builder,
+            )
+        }
+    }
+
+    /**
+     * How far anything the BPMN renderer draws (edge labels, symbol labels, moved notes, nodes, groups, routes)
+     * reaches beyond the layout canvas, per side: `[left, top, right, bottom]` in px (each >= 0).
+     */
+    private fun bpmnContentMargins(
+        elements: Collection<KumlElement>,
         layoutResult: LayoutResult,
     ): FloatArray {
-        val elementIndex = elements.associateBy { it.id }
-        var left = 0f
-        var right = 0f
-        var bottom = 0f
-        val w = layoutResult.canvas.width
-        val h = layoutResult.canvas.height
-        for ((nodeId, nodeLayout) in layoutResult.nodes) {
-            val name =
-                when (val el = elementIndex[nodeId.value]) {
-                    is dev.kuml.bpmn.model.BpmnEvent -> el.name
-                    is dev.kuml.bpmn.model.BpmnGateway -> el.name
+        var minX = 0f
+        var minY = 0f
+        var maxX = layoutResult.canvas.width
+        var maxY = layoutResult.canvas.height
+
+        fun add(
+            x0: Float,
+            y0: Float,
+            x1: Float,
+            y1: Float,
+        ) {
+            if (!x0.isFinite() || !y0.isFinite() || !x1.isFinite() || !y1.isFinite()) return
+            minX = minOf(minX, x0)
+            minY = minOf(minY, y0)
+            maxX = maxOf(maxX, x1)
+            maxY = maxOf(maxY, y1)
+        }
+
+        fun add(r: Rect) = add(x0 = r.origin.x, y0 = r.origin.y, x1 = r.origin.x + r.size.width, y1 = r.origin.y + r.size.height)
+
+        layoutResult.nodes.values.forEach { node ->
+            add(node.bounds)
+            node.labels.values.forEach { add(it) }
+        }
+        layoutResult.groups.values.forEach { add(it.bounds) }
+        val index = elements.associateBy { it.id }
+        for ((edgeId, route) in layoutResult.edges) {
+            val label =
+                when (val element = index[edgeId.value]) {
+                    is dev.kuml.bpmn.model.SequenceFlow ->
+                        dev.kuml.io.svg.bpmn.edge
+                            .sequenceFlowLabel(flow = element, route = route)
+                    is dev.kuml.bpmn.model.MessageFlow ->
+                        dev.kuml.io.svg.bpmn.edge
+                            .messageFlowLabel(flow = element, route = route)
                     else -> null
                 }
-            if (name.isNullOrBlank()) continue
-            val b = nodeLayout.bounds
-            val cx = b.origin.x + b.size.width / 2f
-            // The label is rendered at y + SHAPE_H + 12, not y + bounds.h + 12.
-            // Use the actual shape height so the margin reflects the true label position.
-            val shapeH =
-                when (elementIndex[nodeId.value]) {
-                    is dev.kuml.bpmn.model.BpmnEvent -> 36f
-                    is dev.kuml.bpmn.model.BpmnGateway -> 50f
-                    else -> b.size.height
-                }
-            val halfTextW = name.length * BPMN_LABEL_CHAR_PX / 2f
-            val labelLeft = cx - halfTextW
-            val labelRight = cx + halfTextW
-            val labelBottom = b.origin.y + shapeH + BPMN_LABEL_BELOW_PX + BPMN_LABEL_DESCENT_PX
-            if (-labelLeft > left) left = -labelLeft
-            if (labelRight - w > right) right = labelRight - w
-            if (labelBottom - h > bottom) bottom = labelBottom - h
+            label?.let { add(it.box()) }
         }
-        return floatArrayOf(maxOf(left, 0f), 0f, maxOf(right, 0f), maxOf(bottom, 0f))
+        return floatArrayOf(-minX, -minY, maxX - layoutResult.canvas.width, maxY - layoutResult.canvas.height)
     }
 
     /**
@@ -7997,7 +8026,14 @@ public object KumlSvgRenderer {
                     width = layoutResult.canvas.width + left + right,
                     height = layoutResult.canvas.height + top + bottom,
                 ),
-            nodes = layoutResult.nodes.mapValues { (_, n) -> n.copy(bounds = n.bounds.shifted()) },
+            nodes =
+                layoutResult.nodes.mapValues { (_, n) ->
+                    n.copy(
+                        bounds = n.bounds.shifted(),
+                        ports = n.ports.mapValues { (_, p) -> Point(x = p.x + left, y = p.y + top) },
+                        labels = n.labels.mapValues { (_, r) -> r.shifted() },
+                    )
+                },
             groups = layoutResult.groups.mapValues { (_, g) -> g.copy(bounds = g.bounds.shifted()) },
             edges = layoutResult.edges.mapValues { (_, r) -> shiftRoute(route = r, dx = left, dy = top) },
         )
@@ -8221,9 +8257,21 @@ public object KumlSvgRenderer {
                     title = diagram.name,
                 ) { _, _ -> }
 
+        val refined = BpmnLayoutRefinement.refineCollaboration(model = model, diagram = diagram, layout = layoutResult)
         // Nacharbeit 103: annotations with a side hint are placed after the layout (unchanged layout without one).
+        val placed = BpmnNotePlacement.placeCollaboration(model = model, diagram = diagram, layout = refined).layout
+        val edgeElements: List<KumlElement> =
+            collaboration.messageFlows +
+                collaboration.participants.flatMap { p ->
+                    model.processes
+                        .firstOrNull { it.id == p.processRef }
+                        ?.sequenceFlows
+                        .orEmpty()
+                }
+        val (mLeft, mTop, mRight, mBottom) = bpmnContentMargins(elements = edgeElements, layoutResult = placed)
+
         @Suppress("NAME_SHADOWING")
-        val layoutResult = BpmnNotePlacement.placeCollaboration(model = model, diagram = diagram, layout = layoutResult).layout
+        val layoutResult = applyCanvasMargins(layoutResult = placed, left = mLeft, top = mTop, right = mRight, bottom = mBottom)
 
         // Build element index: participants, lanes (flat), message flows, and
         // flow-nodes from referenced processes.
@@ -8399,6 +8447,14 @@ public object KumlSvgRenderer {
                 val shiftedRoute = shiftRoute(route = route, dx = padding)
                 EdgeRendererDispatcher.dispatch(relationship = element, route = shiftedRoute, theme = theme, builder = edgesBuilder)
             }
+            renderBpmnSymbolLabels(
+                elementIndex = allElementIndex,
+                layoutResult = layoutResult,
+                filledGroupIds = participantIndex.keys,
+                theme = theme,
+                padding = padding,
+                builder = edgesBuilder,
+            )
         }
     }
 
@@ -8619,10 +8675,36 @@ public object KumlSvgRenderer {
         layoutResult: LayoutResult,
         theme: KumlTheme,
         options: SvgRenderOptions,
-    ): String {
+    ): String =
+        renderPreparedBpmnProcess(
+            diagram = diagram,
+            prepared = prepareBpmnProcess(diagram = diagram, layoutResult = layoutResult),
+            theme = theme,
+            options = options,
+        )
+
+    /**
+     * Everything that changes the geometry of a BPMN process before drawing: readability refinement, placement of hinted
+     * notes and canvas margins. The result is what [renderPreparedBpmnProcess] draws, so token paths built from it match.
+     */
+    internal fun prepareBpmnProcess(
+        diagram: KumlDiagram,
+        layoutResult: LayoutResult,
+    ): LayoutResult {
+        val refined = BpmnLayoutRefinement.refineProcess(elements = diagram.elements, layout = layoutResult)
         // Nacharbeit 103: annotations with a side hint are placed after the layout (unchanged layout without one).
-        @Suppress("NAME_SHADOWING")
-        val layoutResult = BpmnNotePlacement.placeProcess(diagram = diagram, layout = layoutResult).layout
+        val placed = BpmnNotePlacement.placeProcess(diagram = diagram, layout = refined).layout
+        val (left, top, right, bottom) = bpmnContentMargins(elements = diagram.elements, layoutResult = placed)
+        return applyCanvasMargins(layoutResult = placed, left = left, top = top, right = right, bottom = bottom)
+    }
+
+    internal fun renderPreparedBpmnProcess(
+        diagram: KumlDiagram,
+        prepared: LayoutResult,
+        theme: KumlTheme,
+        options: SvgRenderOptions,
+    ): String {
+        val renderLayout = prepared
         // Build a flat element index (id → element) for all BPMN elements.
         // BPMN diagrams are flat (no recursive containers beyond SubProcess, which
         // the bridge handles as a group rather than nesting in the element list).
@@ -8636,11 +8718,6 @@ public object KumlSvgRenderer {
                 .filter { it.expanded }
                 .map { it.id }
                 .toSet()
-
-        // Inflate the canvas so event/gateway labels rendered outside the node
-        // footprint (below + horizontally centred) are not clipped at the edge.
-        val (mLeft, mTop, mRight, mBottom) = bpmnLabelMargins(elements = diagram.elements, layoutResult = layoutResult)
-        val renderLayout = applyCanvasMargins(layoutResult = layoutResult, left = mLeft, top = mTop, right = mRight, bottom = mBottom)
 
         return SvgDocument.render(
             layoutResult = renderLayout,
@@ -8745,16 +8822,22 @@ public object KumlSvgRenderer {
                 NodeRendererDispatcher.dispatch(element = element, layout = shifted, theme = theme, builder = nodesBuilder)
             }
 
-            // 3. Edges LAST — SequenceFlows and any other BPMN edges render on top.
-            // Note: no endpoint clipper here. Events and gateways use enlarged layout
-            // bounds (shape height + 20 px label space below) so ELK already routes
-            // edges from below the label area. Applying a clipper would snap the route
-            // start back into the label space, re-introducing the coverage issue.
+            // 3. Edges LAST — SequenceFlows and any other BPMN edges render on top. The refinement pass has already
+            // cut them at the event and gateway contours.
             for ((edgeId, route) in renderLayout.edges) {
                 val element = elementIndex[edgeId.value] ?: continue
                 val shiftedRoute = shiftRoute(route = route, dx = padding)
                 EdgeRendererDispatcher.dispatch(relationship = element, route = shiftedRoute, theme = theme, builder = edgesBuilder)
             }
+            // 4. Event and gateway labels above the edges.
+            renderBpmnSymbolLabels(
+                elementIndex = elementIndex,
+                layoutResult = renderLayout,
+                filledGroupIds = expandedSubProcessIds,
+                theme = theme,
+                padding = padding,
+                builder = edgesBuilder,
+            )
         }
     }
 

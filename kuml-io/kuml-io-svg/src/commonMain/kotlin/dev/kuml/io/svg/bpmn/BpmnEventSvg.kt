@@ -95,7 +95,8 @@ internal fun renderBpmnEvent(
 
         // Label unterhalb des Events
         val label = event.name
-        if (!label.isNullOrBlank()) {
+        // The refinement pass places the label itself; it is then drawn above the edges.
+        if (!label.isNullOrBlank() && "node" !in layout.labels) {
             tag(
                 name = "text",
                 attrs =

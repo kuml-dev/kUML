@@ -31,6 +31,7 @@ import dev.kuml.layout.bridge.DiagramLayoutSetup
 import dev.kuml.layout.bridge.Sysml2LayoutBridge
 import dev.kuml.layout.bridge.bpmn.BpmnContentSizeProvider
 import dev.kuml.layout.bridge.bpmn.BpmnLayoutBridge
+import dev.kuml.layout.bridge.bpmn.BpmnLayoutRefinement
 import dev.kuml.layout.bridge.bpmn.ChoreographyGridLayout
 import dev.kuml.layout.bridge.erm.ErmChenLayoutBridge
 import dev.kuml.layout.bridge.erm.ErmChenSizeProvider
@@ -266,15 +267,34 @@ internal class DumpJsonCommand : CliktCommand(name = "dump-json") {
                 ?: error("ELK layout engine not available for BPMN diagrams.")
         return when (val diagram = extracted.diagram) {
             is ChoreographyDiagram -> ChoreographyGridLayout.layout(model = model, diagram = diagram)
-            is ProcessDiagram ->
-                engine.layout(
-                    graph = BpmnLayoutBridge.toLayoutGraph(model = model, diagram = diagram, sizeProvider = BpmnContentSizeProvider(model)),
-                    hints = LayoutHints.DEFAULT,
-                )
+            is ProcessDiagram -> {
+                val layout =
+                    engine.layout(
+                        graph =
+                            BpmnLayoutBridge.toLayoutGraph(model = model, diagram = diagram, sizeProvider = BpmnContentSizeProvider(model)),
+                        hints = LayoutHints.DEFAULT,
+                    )
+                val process = model.processes.firstOrNull { it.id == diagram.processId }
+                if (process == null) {
+                    layout
+                } else {
+                    BpmnLayoutRefinement.refineProcess(elements = process.renderableElements(), layout = layout)
+                }
+            }
             is CollaborationDiagram ->
-                engine.layout(
-                    graph = BpmnLayoutBridge.toLayoutGraph(model = model, diagram = diagram, sizeProvider = BpmnContentSizeProvider(model)),
-                    hints = LayoutHints.DEFAULT,
+                BpmnLayoutRefinement.refineCollaboration(
+                    model = model,
+                    diagram = diagram,
+                    layout =
+                        engine.layout(
+                            graph =
+                                BpmnLayoutBridge.toLayoutGraph(
+                                    model = model,
+                                    diagram = diagram,
+                                    sizeProvider = BpmnContentSizeProvider(model),
+                                ),
+                            hints = LayoutHints.DEFAULT,
+                        ),
                 )
             is ConversationDiagram ->
                 engine.layout(

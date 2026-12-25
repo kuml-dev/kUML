@@ -410,6 +410,7 @@ public object BpmnLayoutBridge {
         fun registerLanes(
             lanes: List<BpmnLane>,
             poolId: String,
+            horizontal: Boolean,
             parentGroupId: GroupId?,
         ) {
             for (lane in lanes) {
@@ -427,17 +428,21 @@ public object BpmnLayoutBridge {
                                 left = LANE_TITLE_INSET,
                             ),
                         layoutAsCompound = true,
+                        minSize = titleMinSize(title = lane.name, horizontal = horizontal),
                     ),
                 )
                 // Recurse into child lanes
                 if (lane.childLanes.isNotEmpty()) {
-                    registerLanes(lane.childLanes, poolId, laneGroupId)
+                    registerLanes(lane.childLanes, poolId, horizontal, laneGroupId)
                 }
             }
         }
 
         for (participant in collaboration.participants) {
             val poolGroupId = GroupId(participant.id)
+
+            // A black box pool has no content, so only its phantom node gives it room for the title.
+            val blackBox = participant.processRef?.let { ref -> model.processes.firstOrNull { it.id == ref } } == null
 
             // Pool as a compound group
             groups.add(
@@ -452,15 +457,22 @@ public object BpmnLayoutBridge {
                             left = POOL_TITLE_INSET,
                         ),
                     layoutAsCompound = true,
+                    minSize = titleMinSize(title = participant.name, horizontal = participant.horizontal),
                 ),
             )
 
             // Phantom node for the pool itself (as anchor for message flows targeting the pool)
-            nodes.add(LayoutNode(id = NodeId(participant.id), intrinsicSize = Size(width = 0f, height = 0f), groupId = poolGroupId))
+            val phantomSize =
+                if (blackBox) {
+                    blackBoxPhantomSize(title = participant.name, horizontal = participant.horizontal)
+                } else {
+                    Size(width = 0f, height = 0f)
+                }
+            nodes.add(LayoutNode(id = NodeId(participant.id), intrinsicSize = phantomSize, groupId = poolGroupId))
             addedNodeIds.add(participant.id)
 
             // Register all lanes of this pool
-            registerLanes(participant.lanes, participant.id, poolGroupId)
+            registerLanes(participant.lanes, participant.id, participant.horizontal, poolGroupId)
 
             // Build lane → flowNodeRefs index for this pool
             val laneByFlowNode: Map<String, String> =
@@ -710,6 +722,39 @@ public object BpmnLayoutBridge {
     }
 
     // ── Swimlane sizing constants ─────────────────────────────────────────────
+
+    private const val TITLE_CHAR_PX = 7.5f
+    private const val TITLE_PAD_PX = 16f
+
+    /**
+     * Upper bound of the room a pool or lane title reserves. The title comes from the model, so without a cap a huge
+     * name would blow up the layout (denial of service); longer titles are compressed by the renderer.
+     */
+    private const val MAX_TITLE_PX = 480f
+
+    /** Height (width for a vertical pool) of the title band padding of a black box pool group: top plus bottom. */
+    private const val BLACK_BOX_GROUP_PADDING_PX = 54f
+    private const val MIN_BLACK_BOX_PHANTOM_PX = 40f
+
+    private fun titleLength(title: String?): Float = minOf((title?.length ?: 0) * TITLE_CHAR_PX + TITLE_PAD_PX, MAX_TITLE_PX)
+
+    /** Minimum extent of a pool or lane along its title; null without a title. */
+    private fun titleMinSize(
+        title: String?,
+        horizontal: Boolean,
+    ): Size? {
+        if (title.isNullOrBlank()) return null
+        val length = titleLength(title)
+        return if (horizontal) Size(width = 0f, height = length) else Size(width = length, height = 0f)
+    }
+
+    private fun blackBoxPhantomSize(
+        title: String?,
+        horizontal: Boolean,
+    ): Size {
+        val length = (titleLength(title) - BLACK_BOX_GROUP_PADDING_PX).coerceIn(MIN_BLACK_BOX_PHANTOM_PX, MAX_TITLE_PX)
+        return if (horizontal) Size(width = 0f, height = length) else Size(width = length, height = 0f)
+    }
 
     /** Inset reserved for the pool title band (left/top depending on orientation). */
     private const val POOL_TITLE_INSET = 34f

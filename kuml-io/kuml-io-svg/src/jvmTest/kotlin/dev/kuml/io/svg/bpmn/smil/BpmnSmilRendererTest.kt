@@ -201,7 +201,8 @@ class BpmnSmilRendererTest :
             val edgePaths =
                 BpmnFlowPathResolver.buildEdgePaths(
                     process = process,
-                    layoutResult = layoutResult,
+                    // The renderer refines the layout first (contour clipping), token paths follow that geometry.
+                    layoutResult = KumlSvgRenderer.prepareBpmnProcess(diagram = diagram, layoutResult = layoutResult),
                     padding = padding,
                 )
             val trace = simpleTrace("start1", "task1")
@@ -211,7 +212,8 @@ class BpmnSmilRendererTest :
             // The flow1 path should be embedded in the animateMotion path attribute
             val flow1Path = edgePaths["flow1"]
             require(flow1Path != null) { "flow1 path not found" }
-            result.svg shouldContain flow1Path
+            result.svg shouldContain "<path d=\"$flow1Path\""
+            result.svg shouldContain "path=\"$flow1Path\""
         }
 
         // ── (5) Token circle injected with configured tokenColor ──

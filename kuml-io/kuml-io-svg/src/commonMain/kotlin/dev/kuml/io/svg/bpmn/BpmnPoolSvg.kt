@@ -61,6 +61,19 @@ internal fun renderBpmnLane(
 internal const val POOL_TITLE_BAND_WIDTH = 30f
 internal const val LANE_TITLE_BAND_WIDTH = 24f
 
+private const val TITLE_CHAR_PX = 7.5f
+
+/** A title longer than [available] is compressed into it instead of running past the frame. */
+private fun titleFit(
+    title: String,
+    available: Float,
+): String =
+    if (title.length * TITLE_CHAR_PX > available && available > 0f) {
+        """ textLength="${fmtF(available)}" lengthAdjust="spacingAndGlyphs""""
+    } else {
+        ""
+    }
+
 internal fun renderPoolFrame(
     participant: BpmnParticipant,
     x: Float,
@@ -94,7 +107,8 @@ internal fun renderPoolFrame(
             builder.rawXml(
                 """<text x="${fmtF(tx)}" y="${fmtF(ty)}" text-anchor="middle" dominant-baseline="middle" """ +
                     """font-family="$fontFamily" font-size="12" font-weight="bold" fill="$textColor" """ +
-                    """transform="rotate(-90,${fmtF(tx)},${fmtF(ty)})">${xmlEscapeContent(poolName)}</text>""",
+                    """transform="rotate(-90,${fmtF(tx)},${fmtF(ty)})"${titleFit(title = poolName, available = h - 8f)}>""" +
+                    """${xmlEscapeContent(poolName)}</text>""",
             )
         }
     } else {
@@ -109,9 +123,8 @@ internal fun renderPoolFrame(
             val ty = y + POOL_TITLE_BAND_WIDTH / 2f + 4f
             builder.rawXml(
                 """<text x="${fmtF(tx)}" y="${fmtF(ty)}" text-anchor="middle" """ +
-                    """font-family="$fontFamily" font-size="12" font-weight="bold" fill="$textColor">${xmlEscapeContent(
-                        poolName,
-                    )}</text>""",
+                    """font-family="$fontFamily" font-size="12" font-weight="bold" fill="$textColor"""" +
+                    """${titleFit(title = poolName, available = w - 8f)}>${xmlEscapeContent(poolName)}</text>""",
             )
         }
     }
@@ -151,7 +164,8 @@ internal fun renderLaneFrame(
             builder.rawXml(
                 """<text x="${fmtF(tx)}" y="${fmtF(ty)}" text-anchor="middle" dominant-baseline="middle" """ +
                     """font-family="$fontFamily" font-size="11" fill="$mutedColor" """ +
-                    """transform="rotate(-90,${fmtF(tx)},${fmtF(ty)})">${xmlEscapeContent(laneName)}</text>""",
+                    """transform="rotate(-90,${fmtF(tx)},${fmtF(ty)})"${titleFit(title = laneName, available = h - 8f)}>""" +
+                    """${xmlEscapeContent(laneName)}</text>""",
             )
         }
     } else {
@@ -166,7 +180,8 @@ internal fun renderLaneFrame(
             val ty = y + LANE_TITLE_BAND_WIDTH / 2f + 4f
             builder.rawXml(
                 """<text x="${fmtF(tx)}" y="${fmtF(ty)}" text-anchor="middle" """ +
-                    """font-family="$fontFamily" font-size="11" fill="$mutedColor">${xmlEscapeContent(laneName)}</text>""",
+                    """font-family="$fontFamily" font-size="11" fill="$mutedColor"""" +
+                    """${titleFit(title = laneName, available = w - 8f)}>${xmlEscapeContent(laneName)}</text>""",
             )
         }
     }

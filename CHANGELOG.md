@@ -6,6 +6,29 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### BPMN diagram readability (wave L1b)
+
+*Fixed*
+
+- Sequence and message flows end on the circle of an event and on the diamond of a gateway instead of below the label.
+- Event and gateway labels are placed beside or below the symbol and drawn above the edges with a halo, so they are not crossed out by their own flows where a free side exists.
+- Conditions of sequence flows without a name are shown (for example `approved`); with both a name and a condition only the name is shown.
+- Edge labels and symbol labels no longer get cut off at the edge of the canvas.
+- Sub-processes, pools and lanes grow to hold their event and gateway labels; content of a pool stays clear of the title columns.
+- Very large or deeply nested BPMN diagrams (for example more than 200 sub-processes, pools and lanes, or nesting deeper than 16) skip frame growth and obstacle-aware label placement, so rendering time stays bounded; their labels are placed below the symbol.
+- A black box pool is tall enough for its title and message flows end on its frame.
+- Horizontal pools share their left and right edge; lanes are full-width stripes and tile their pool when all of its nodes are in lanes.
+- The SMIL animation and `dump-json` use the same refined layout as the SVG output.
+
+*Known limits*
+
+- Sub-process titles can touch the first event inside the frame.
+- Where every side of a symbol is crossed by a line, the label stays below it with the line running behind the halo. Edge labels are not taken into account when symbol labels are placed, and edge labels can overlap each other or a line.
+- Lanes of a pool that has nodes outside every lane, interleaved lane contents or nested lanes are widened at most, they do not tile the pool.
+- Where neighbours block a frame on every side a label could use, the label can still cross that frame.
+- Boundary events are not attached to their host, unconnected data objects stay unconnected, and BPMN diagrams remain tall and narrow.
+
+
 ### Accessibility of rendered diagrams (wave L1a)
 
 #### Changed

@@ -15,6 +15,7 @@ import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
+import dev.kuml.layout.bridge.bpmn.BpmnLayoutRefinement
 
 /**
  * Note placement for BPMN process and collaboration diagrams (Nacharbeit 103). BPMN text annotations are ordinary ELK
@@ -134,7 +135,16 @@ public object BpmnNotePlacement {
     ): ObstacleIndex =
         Sysml2NotePlacement.obstaclesOf(
             layout = layout,
-            nodeObstacle = { id, r -> nodeObstacle(id = id, r = r, labelled = labelled) },
+            // A label placed by the readability refinement is exact; without one (LaTeX) the estimate applies.
+            nodeObstacle = { id, r ->
+                val label =
+                    layout.nodes.entries
+                        .firstOrNull { it.key.value == id }
+                        ?.value
+                        ?.labels
+                        ?.get(BpmnLayoutRefinement.NODE_LABEL_KEY)
+                if (label != null) r.union(label) else nodeObstacle(id = id, r = r, labelled = labelled)
+            },
             groupTitle = { id, b ->
                 val band = bands[id]
                 if (band == null) {
@@ -296,8 +306,14 @@ public object BpmnNotePlacement {
                 laneInset = 16f,
                 laneOuterGap = 24f,
             ).toConfig(config)
-        // Pool phantom nodes (0 x 0, id = pool id) are anchor stand-ins, not obstacles.
-        val drawn = base.copy(nodes = base.nodes.filterValues { it.bounds.size.width > 0f || it.bounds.size.height > 0f })
+        // Pool phantom nodes (id = pool id; a black box pool's has a size) are anchor stand-ins, not obstacles.
+        val drawn =
+            base.copy(
+                nodes =
+                    base.nodes.filter { (id, n) ->
+                        id.value !in bands && (n.bounds.size.width > 0f || n.bounds.size.height > 0f)
+                    },
+            )
         val placed =
             NotePlacer.place(
                 layout = base,

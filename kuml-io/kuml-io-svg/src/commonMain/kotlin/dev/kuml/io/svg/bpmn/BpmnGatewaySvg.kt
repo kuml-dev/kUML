@@ -126,7 +126,8 @@ internal fun renderBpmnGateway(
 
         // Label
         val label = gw.name
-        if (!label.isNullOrBlank()) {
+        // The refinement pass places the label itself; it is then drawn above the edges.
+        if (!label.isNullOrBlank() && "node" !in layout.labels) {
             tag(
                 name = "text",
                 attrs =

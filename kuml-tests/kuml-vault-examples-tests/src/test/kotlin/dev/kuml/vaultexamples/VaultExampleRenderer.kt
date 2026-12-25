@@ -23,6 +23,7 @@ import dev.kuml.layout.bridge.SpecDiagramKind
 import dev.kuml.layout.bridge.Sysml2LayoutBridge
 import dev.kuml.layout.bridge.UmlContentSizeProvider
 import dev.kuml.layout.bridge.UmlLayoutBridge
+import dev.kuml.layout.bridge.bpmn.BpmnContentSizeProvider
 import dev.kuml.layout.bridge.bpmn.BpmnLayoutBridge
 import dev.kuml.layout.bridge.bpmn.ChoreographyGridLayout
 import dev.kuml.layout.bridge.erm.ErmChenLayoutBridge
@@ -233,6 +234,29 @@ object VaultExampleRenderer {
                 sysml2Layout(engine = engine, model = model, diagram = diagram, rooms = rooms)
             },
         )
+    }
+
+    /**
+     * Wave L1b: model, diagram and the raw ELK layout of a BPMN script, laid out like the CLI does (content-aware
+     * [BpmnContentSizeProvider], default hints); `null` when the script is no BPMN process or collaboration.
+     */
+    internal fun bpmnLayoutOf(script: String): Pair<ExtractedDiagram.Bpmn, dev.kuml.layout.LayoutResult>? {
+        ensureInit()
+        val success = KumlScriptHost.eval(code = script) as? ResultWithDiagnostics.Success ?: return null
+        val extracted =
+            DiagramExtractor.extractAny(returnValue = success.value.returnValue, input = File("inline.kuml.kts"))
+                as? ExtractedDiagram.Bpmn ?: return null
+        val engine = LayoutEngineRegistry.get("elk.layered") ?: return null
+        val provider = BpmnContentSizeProvider(extracted.model)
+        val graph =
+            when (val diagram = extracted.diagram) {
+                is ProcessDiagram ->
+                    BpmnLayoutBridge.toLayoutGraph(model = extracted.model, diagram = diagram, sizeProvider = provider)
+                is CollaborationDiagram ->
+                    BpmnLayoutBridge.toLayoutGraph(model = extracted.model, diagram = diagram, sizeProvider = provider)
+                else -> return null
+            }
+        return extracted to engine.layout(graph = graph, hints = LayoutHints.DEFAULT)
     }
 
     /**
