@@ -2,6 +2,7 @@ package dev.kuml.ai.provider
 
 import ai.koog.prompt.executor.clients.LLMClient
 import ai.koog.prompt.llm.LLMProvider
+import dev.kuml.ai.spi.KumlProviderId
 import dev.kuml.ai.spi.ModelDescriptor
 
 /**
@@ -25,8 +26,11 @@ public data class KumlLlmProvider(
     /**
      * The underlying Koog LLMProvider sealed-class instance.
      * Null for custom SPI providers — Koog's sealed class cannot be extended.
+     *
+     * `internal` since wave K1 (ADR-0017): other modules use [providerId] and the adapter
+     * package `dev.kuml.ai.koog`, never the Koog type itself.
      */
-    val koogProvider: LLMProvider?,
+    internal val koogProvider: LLMProvider?,
     /** True if this provider does NOT call out to a third party (e.g. Ollama). */
     val isLocal: Boolean,
     /**
@@ -35,7 +39,7 @@ public data class KumlLlmProvider(
      * Clients are loaded reflectively (V3.1.15 tree-shaking) so missing client JARs
      * produce a [ClassNotFoundException] at call time, not at startup.
      */
-    val clientFactory: (apiKey: String?) -> LLMClient,
+    internal val clientFactory: (apiKey: String?) -> LLMClient,
     /**
      * Models this provider advertises.
      * Empty for providers with dynamic model ids (e.g. Ollama).
@@ -44,6 +48,9 @@ public data class KumlLlmProvider(
      */
     val supportedModels: List<ModelDescriptor> = emptyList(),
 ) {
+    /** Backend-neutral identity of this provider (same string as [id]). */
+    val providerId: KumlProviderId get() = KumlProviderId(value = id)
+
     /**
      * True for custom SPI providers (those registered via [dev.kuml.ai.spi.KumlLlmProviderSpi]).
      * Custom providers cannot currently be used as the active execution provider.

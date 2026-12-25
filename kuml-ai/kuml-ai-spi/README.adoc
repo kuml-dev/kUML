@@ -1,0 +1,22 @@
+= kuml-ai-spi - Provider SPI for kUML AI
+
+Backend-neutral service provider interface of the kUML AI layer. It has **no dependency on any
+agent framework** (Koog or otherwise); this is enforced by `KoogImportBoundaryTest` in
+`kuml-ai-core`.
+
+== Contents
+
+* `KumlLlmProviderSpi` - implement and register via `ServiceLoader` to add a custom provider
+  (currently listed and inspectable, not yet executable).
+* `KumlToolSetFactory` - SPI for contributing tool sets.
+* `ModelDescriptor` - provider-agnostic description of a model.
+* `KumlProviderId` - stable identity of a provider (value class, so custom providers can use
+  arbitrary ids). The same string is persisted in `ai-settings.json`.
+* `KumlModelRef` - provider plus configured model id. Identity only: capabilities, context length
+  and legacy-alias resolution live in the backend adapter (`kuml-ai-core`, package
+  `dev.kuml.ai.koog`).
+
+== Rule
+
+Do not add framework types to this module. Backend adapters belong in `kuml-ai-core`.
+See `docs/adr/ADR-0017-koog-isolation-behind-kuml-types.md`.

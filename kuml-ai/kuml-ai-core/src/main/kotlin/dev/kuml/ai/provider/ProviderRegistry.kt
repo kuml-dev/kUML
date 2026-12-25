@@ -1,9 +1,10 @@
 package dev.kuml.ai.provider
 
-import ai.koog.prompt.executor.clients.LLMClient
-import ai.koog.prompt.llm.LLMProvider
-import ai.koog.prompt.llm.LLModel
+import dev.kuml.ai.koog.KoogClients
+import dev.kuml.ai.koog.resolveKoogModel
 import dev.kuml.ai.spi.KumlLlmProviderSpi
+import dev.kuml.ai.spi.KumlModelRef
+import dev.kuml.ai.spi.KumlProviderId
 import dev.kuml.ai.spi.validateBaseUrl
 import org.slf4j.LoggerFactory
 import java.util.ServiceLoader
@@ -11,8 +12,8 @@ import java.util.ServiceLoader
 /**
  * Lookup registry of kUML-known providers.
  *
- * Koog's [LLMProvider] is sealed, so we wrap it in [KumlLlmProvider]
- * with a stable string id for settings serialization.
+ * Providers are wrapped in [KumlLlmProvider] with a stable string id for settings
+ * serialization; the backend (Koog) types stay inside the adapter package.
  *
  * Built-in providers (OpenAI, Anthropic, Google, Ollama, Gonka) always win on
  * id collision with custom SPI providers — see [discover].
@@ -27,24 +28,25 @@ public class ProviderRegistry private constructor(
     public fun get(id: String): KumlLlmProvider? = byId[id]
 
     /**
-     * Lookup by Koog [LLMProvider] instance.
-     * Returns null for custom SPI providers (their [KumlLlmProvider.koogProvider] is null).
+     * Lookup by backend-neutral [KumlProviderId].
+     * Returns null for ids that are not registered.
      */
-    public fun byKoogProvider(koog: LLMProvider): KumlLlmProvider? = byId.values.firstOrNull { it.koogProvider == koog }
+    public fun byProviderId(id: KumlProviderId): KumlLlmProvider? = byId[id.value]
 
     /**
-     * Resolve a model string to a Koog LLModel for the given provider id.
+     * Resolve a provider id and a configured model string to a backend-neutral [KumlModelRef].
      *
-     * Returns null for unknown models or for custom SPI providers (which have no
-     * Koog LLMProvider mapping). Callers should fall back to the provider's default model.
+     * Returns null for unregistered providers, unknown models and custom SPI providers (which
+     * have no executable backend mapping). The reference carries the configured [modelId]
+     * unchanged; catalog resolution (legacy aliases etc.) is applied when a call is made.
      */
-    public fun resolveModel(
+    public fun resolveModelRef(
         providerId: String,
         modelId: String,
-    ): LLModel? {
+    ): KumlModelRef? {
         val provider = get(providerId) ?: return null
-        val koog = provider.koogProvider ?: return null // custom providers not resolvable
-        return resolveModelForProvider(koogProvider = koog, modelId = modelId)
+        resolveKoogModel(providerId = providerId, modelId = modelId) ?: return null
+        return KumlModelRef(provider = provider.providerId, modelId = modelId)
     }
 
     public companion object {
@@ -108,27 +110,6 @@ public class ProviderRegistry private constructor(
         internal fun resetCacheForTest() {
             synchronized(this) { cached = null }
         }
-
-        private fun resolveModelForProvider(
-            koogProvider: LLMProvider,
-            modelId: String,
-        ): LLModel? {
-            // V3.0.23 carry-over: replaced reflection lookup with explicit ModelCatalog table.
-            // Ollama accepts any model id the user has pulled locally — use pass-through.
-            if (koogProvider == LLMProvider.Ollama) return ModelCatalog.resolveOllama(modelId)
-            // Gonka: dynamic, network-hosted model catalog (like Ollama) — no static ModelCatalog table.
-            if (koogProvider.id == BuiltInProviders.GONKA_PROVIDER_ID) return LLModel(koogProvider, modelId)
-
-            val providerId =
-                when (koogProvider) {
-                    LLMProvider.OpenAI -> "openai"
-                    LLMProvider.Anthropic -> "anthropic"
-                    LLMProvider.Google -> "google"
-                    else -> return null
-                }
-            // Table lookup first; fall back to generic LLModel constructor for unknown ids.
-            return ModelCatalog.resolve(providerId = providerId, modelId = modelId) ?: LLModel(koogProvider, modelId)
-        }
     }
 }
 
@@ -187,7 +168,7 @@ internal fun KumlLlmProviderSpi.toKumlProvider(): KumlLlmProvider {
                 validateBaseUrl(url = baseUrl, isLocalProvider = spiRef.isLocalProvider)
             }
             @Suppress("UNCHECKED_CAST")
-            spiRef.buildClient(apiKey = key ?: "", options = options) as LLMClient
+            KoogClients.fromSpiClient(spiRef.buildClient(apiKey = key ?: "", options = options))
         },
         supportedModels = models,
     )

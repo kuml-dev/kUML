@@ -1,7 +1,8 @@
 package dev.kuml.ai.provider
 
-import ai.koog.prompt.llm.LLMProvider
+import dev.kuml.ai.koog.resolveKoogModel
 import dev.kuml.ai.spi.KumlLlmProviderSpi
+import dev.kuml.ai.spi.KumlProviderId
 import dev.kuml.ai.spi.ModelDescriptor
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -56,7 +57,7 @@ class ProviderRegistryTest :
             val found = registry.get("my-custom-llm")
             found.shouldNotBeNull()
             found.displayName shouldBe "Stub my-custom-llm"
-            found.koogProvider.shouldBeNull() // custom — no sealed LLMProvider instance
+            found.isCustomProvider shouldBe true // custom — no executable backend mapping
         }
 
         // ── 4. built-in WINS on id collision (V3.1.15 rule) ─────────────────
@@ -74,7 +75,8 @@ class ProviderRegistryTest :
             val openAi = registry.get("openai")
             openAi.shouldNotBeNull()
             openAi.displayName shouldBe "OpenAI" // real built-in display name
-            openAi.koogProvider shouldBe LLMProvider.OpenAI // built-in has non-null koogProvider
+            openAi.providerId shouldBe KumlProviderId.OPENAI // built-in is executable
+            openAi.isCustomProvider shouldBe false
         }
 
         // ── 5. discover() caches — two calls return the same instance ────────
@@ -97,9 +99,10 @@ class ProviderRegistryTest :
 
         // ── 7. byKoogProvider returns null for unknown sealed type ───────────
 
-        test("byKoogProvider returns null for unknown koog provider type") {
+        test("byProviderId returns null for an unregistered provider id") {
             val registry = ProviderRegistry.builtIns()
-            registry.byKoogProvider(LLMProvider.MistralAI).shouldBeNull()
+            registry.byProviderId(KumlProviderId(value = "mistral")).shouldBeNull()
+            registry.byProviderId(KumlProviderId.OPENAI).shouldNotBeNull()
         }
 
         // ── 8. resolveModel returns null for custom (null koogProvider) ──────
@@ -107,7 +110,8 @@ class ProviderRegistryTest :
         test("resolveModel returns null for custom provider with null koogProvider") {
             val custom = StubSpiProvider(id = "custom-null-koog")
             val registry = ProviderRegistry.discoverFrom(listOf(custom))
-            registry.resolveModel(providerId = "custom-null-koog", modelId = "some-model").shouldBeNull()
+            registry.resolveKoogModel(providerId = "custom-null-koog", modelId = "some-model").shouldBeNull()
+            registry.resolveModelRef(providerId = "custom-null-koog", modelId = "some-model").shouldBeNull()
         }
 
         // ── 9. multiple custom providers all registered when ids are unique ───
@@ -125,7 +129,7 @@ class ProviderRegistryTest :
 
         test("resolveModel returns a pass-through LLModel for Gonka (dynamic catalog)") {
             val registry = ProviderRegistry.builtIns()
-            val resolved = registry.resolveModel(providerId = "gonka", modelId = "some-network-hosted-model")
+            val resolved = registry.resolveKoogModel(providerId = "gonka", modelId = "some-network-hosted-model")
             resolved.shouldNotBeNull()
             resolved.id shouldBe "some-network-hosted-model"
         }

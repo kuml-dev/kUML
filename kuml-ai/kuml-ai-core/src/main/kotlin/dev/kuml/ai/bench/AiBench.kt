@@ -1,9 +1,8 @@
 package dev.kuml.ai.bench
 
-import ai.koog.prompt.dsl.prompt
-import ai.koog.prompt.llm.LLModel
 import dev.kuml.ai.KumlAiExecutor
 import dev.kuml.ai.provider.ProviderRegistry
+import dev.kuml.ai.spi.KumlModelRef
 
 /**
  * Executes a list of [BenchTask]s against a [KumlAiExecutor] and produces a [BenchReport].
@@ -28,14 +27,14 @@ public object AiBench {
      * @param tasks List of tasks to run (typically from [BenchTaskSuite]).
      * @param executor Configured [KumlAiExecutor] pointing at the target provider.
      * @param provider Provider id string for the report (e.g. "ollama").
-     * @param model Koog [LLModel] to dispatch to.
+     * @param model Backend-neutral reference of the model to dispatch to.
      * @throws ProviderUnreachableException if the very first task fails with a connection error.
      */
     public suspend fun run(
         tasks: List<BenchTask>,
         executor: KumlAiExecutor,
         provider: String,
-        model: LLModel,
+        model: KumlModelRef,
     ): BenchReport {
         val results = mutableListOf<BenchTaskResult>()
         var firstTask = true
@@ -43,18 +42,14 @@ public object AiBench {
         for (task in tasks) {
             val startMs = System.currentTimeMillis()
             try {
-                val koogPrompt =
-                    prompt(task.id) {
-                        if (task.systemPrompt.isNotBlank()) system(task.systemPrompt)
-                        user(task.userPrompt)
-                    }
-
-                val response = executor.execute(prompt = koogPrompt, model = model)
+                val actual =
+                    executor.completeText(
+                        promptId = task.id,
+                        systemPrompt = task.systemPrompt,
+                        userPrompt = task.userPrompt,
+                        model = model,
+                    )
                 val latencyMs = System.currentTimeMillis() - startMs
-
-                // Koog 1.0.0: execute() returns Message.Assistant directly.
-                // textContent() collapses all text parts into a single String.
-                val actual = response.textContent()
 
                 val pass =
                     task.expectedSubstrings.all { expected ->
@@ -95,7 +90,7 @@ public object AiBench {
             firstTask = false
         }
 
-        return BenchReport(provider = provider, model = model.id, results = results)
+        return BenchReport(provider = provider, model = executor.resolvedModelId(model), results = results)
     }
 
     private fun isConnectionError(e: Exception): Boolean {
@@ -117,10 +112,10 @@ public object AiBench {
 }
 
 /**
- * Resolve the Koog [LLModel] for a given [providerId] and [modelId].
+ * Resolve the [KumlModelRef] for a given [providerId] and [modelId].
  * Returns null if the pair cannot be resolved from the built-in registry.
  */
 public fun resolveModel(
     providerId: String,
     modelId: String,
-): LLModel? = ProviderRegistry.builtIns().resolveModel(providerId = providerId, modelId = modelId)
+): KumlModelRef? = ProviderRegistry.builtIns().resolveModelRef(providerId = providerId, modelId = modelId)

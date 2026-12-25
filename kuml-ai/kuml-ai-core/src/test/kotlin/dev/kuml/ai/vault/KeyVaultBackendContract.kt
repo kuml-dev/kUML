@@ -1,6 +1,6 @@
 package dev.kuml.ai.vault
 
-import ai.koog.prompt.llm.LLMProvider
+import dev.kuml.ai.spi.KumlProviderId
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -25,8 +25,8 @@ internal fun FunSpec.keyVaultBackendContract(
     backendName: String,
     factory: () -> KeyVaultBackend?,
 ) {
-    val keyA = KeyVaultBackend.keyFor(LLMProvider.OpenAI)
-    val keyB = KeyVaultBackend.keyFor(LLMProvider.Anthropic)
+    val keyA = KeyVaultBackend.keyFor(KumlProviderId.OPENAI)
+    val keyB = KeyVaultBackend.keyFor(KumlProviderId.ANTHROPIC)
 
     val backend: KeyVaultBackend? = factory()
 

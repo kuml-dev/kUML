@@ -1,7 +1,8 @@
 package dev.kuml.ai.vault
 
-import ai.koog.prompt.llm.LLMProvider
 import dev.kuml.ai.KumlAiException
+import dev.kuml.ai.koog.vaultKeyName
+import dev.kuml.ai.spi.KumlProviderId
 
 /**
  * Lower-level interface implemented per-OS.
@@ -57,6 +58,6 @@ public interface KeyVaultBackend {
 
     public companion object {
         /** Canonical key namespace — provider-scoped key. */
-        public fun keyFor(provider: LLMProvider): String = "kuml.ai.${provider::class.simpleName?.lowercase()}.apiKey"
+        public fun keyFor(provider: KumlProviderId): String = "kuml.ai.${vaultKeyName(provider)}.apiKey"
     }
 }

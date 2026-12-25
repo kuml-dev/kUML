@@ -140,6 +140,20 @@ shipped in later waves:
 * Patch apply, structural/type validation, and render-smoke checks — `kuml-ai-tools` (V3.0.25)
 * Ollama local mode, privacy-mode enforcement, and Langfuse telemetry (V3.0.26)
 
+== Koog isolation (wave K1)
+
+The public API of this module speaks kUML types, not Koog types: providers are identified by
+`KumlProviderId` and models by `KumlModelRef` (both in `kuml-ai-spi`). All Koog provider markers,
+the model table (`KoogCatalog`), the reflective client factories and the mappings between kUML and
+Koog types live in the adapter package `dev.kuml.ai.koog`.
+
+Import rule: only the adapter package and an explicit whitelist of remaining users may import
+`ai.koog.*`. The whitelist (with a reason and the removing wave for each entry) is enforced by
+`KoogImportBoundaryTest`; it can only shrink. Remaining Koog users until wave K2 are
+`KumlAiExecutor` (prompt/message/stream types), `kuml-ai-tools` (annotation-driven tools) and the
+desktop agent loop. `koog-agents-jvm` therefore stays an `api` dependency for now. Background and
+trade-offs: `docs/adr/ADR-0017-koog-isolation-behind-kuml-types.md`.
+
 == Architecture
 
 [kuml, kuml-ai-core-overview, svg]

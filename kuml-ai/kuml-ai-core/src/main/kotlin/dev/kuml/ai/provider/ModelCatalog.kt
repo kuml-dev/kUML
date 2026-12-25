@@ -1,17 +1,13 @@
 package dev.kuml.ai.provider
 
-import ai.koog.prompt.executor.clients.anthropic.AnthropicModels
-import ai.koog.prompt.executor.clients.openai.OpenAIModels
-import ai.koog.prompt.llm.LLMProvider
-import ai.koog.prompt.llm.LLModel
+import dev.kuml.ai.koog.KoogCatalog
 import dev.kuml.ai.spi.ModelDescriptor
 
 /**
- * Explicit declarative table mapping (providerId, modelId) string pairs to
- * Koog LLModel instances.
- *
- * Replaces the reflection lookup that V3.0.22 used in ProviderRegistry.resolveModel
- * (V3.0.23 carry-over). Adding a new model = adding one line here, no reflection.
+ * Koog-free view of the model catalog: known model ids, display names and context windows per
+ * provider id. The (providerId, modelId) to Koog `LLModel` table itself lives in the adapter
+ * package (`dev.kuml.ai.koog.KoogCatalog`) since wave K1 (ADR-0017); adding a new model means
+ * one line there plus its display name / context window here.
  *
  * Koog 1.0.0 changes (V3.1.20):
  * - AnthropicModels.Haiku_3 removed — replaced by Haiku_4_5 as the entry-level model.
@@ -21,42 +17,6 @@ import dev.kuml.ai.spi.ModelDescriptor
  *   does not depend on the google client at compile time.
  */
 public object ModelCatalog {
-    private val table: Map<Pair<String, String>, LLModel> =
-        mapOf(
-            // ── OpenAI ───────────────────────────────────────────────────────
-            ("openai" to "gpt-4o") to OpenAIModels.Chat.GPT4o,
-            ("openai" to "gpt-4o-mini") to OpenAIModels.Chat.GPT4oMini,
-            ("openai" to "gpt-4.1") to OpenAIModels.Chat.GPT4_1,
-            ("openai" to "gpt-4.1-mini") to OpenAIModels.Chat.GPT4_1Mini,
-            ("openai" to "o1") to OpenAIModels.Chat.O1,
-            ("openai" to "o3") to OpenAIModels.Chat.O3,
-            ("openai" to "o3-mini") to OpenAIModels.Chat.O3Mini,
-            // ── Anthropic ────────────────────────────────────────────────────
-            // Note: Haiku_3 removed in koog 1.0.0 — Haiku_4_5 is the new entry-level model.
-            // Legacy "claude-haiku-3" id still maps to Haiku_4_5 for settings compatibility.
-            ("anthropic" to "claude-haiku-3") to AnthropicModels.Haiku_4_5,
-            ("anthropic" to "claude-haiku-4-5") to AnthropicModels.Haiku_4_5,
-            ("anthropic" to "claude-sonnet-4") to AnthropicModels.Sonnet_4,
-            ("anthropic" to "claude-sonnet-4-5") to AnthropicModels.Sonnet_4_5,
-            ("anthropic" to "claude-opus-4") to AnthropicModels.Opus_4,
-            ("anthropic" to "claude-opus-4-5") to AnthropicModels.Opus_4_5,
-            ("anthropic" to "claude-opus-4-6") to AnthropicModels.Opus_4_6,
-            // ── Google ───────────────────────────────────────────────────────
-            // Google models expressed as raw LLModel instances to avoid compile-time
-            // dependency on prompt-executor-google-client (pinned at beta-preview7).
-            // Koog 1.0.0-beta-preview7 GoogleModels: Gemini2_5Pro, Gemini2_5Flash,
-            // Gemini2_5FlashLite, Gemini2_0FlashLite001, Gemini3_Flash_Preview, Gemini3_Pro_Preview.
-            ("google" to "gemini-2.0-flash-lite") to LLModel(LLMProvider.Google, "gemini-2.0-flash-lite-001"),
-            ("google" to "gemini-2.5-pro") to LLModel(LLMProvider.Google, "gemini-2.5-pro"),
-            ("google" to "gemini-2.5-flash") to LLModel(LLMProvider.Google, "gemini-2.5-flash"),
-            ("google" to "gemini-2.5-flash-lite") to LLModel(LLMProvider.Google, "gemini-2.5-flash-lite"),
-            // Legacy aliases for compatibility with settings that used old model ids
-            ("google" to "gemini-2.0-flash") to LLModel(LLMProvider.Google, "gemini-2.0-flash-lite-001"),
-            ("google" to "gemini-2.0-pro") to LLModel(LLMProvider.Google, "gemini-2.5-pro"),
-            ("google" to "gemini-1.5-pro") to LLModel(LLMProvider.Google, "gemini-2.5-pro"),
-            ("google" to "gemini-1.5-flash") to LLModel(LLMProvider.Google, "gemini-2.0-flash-lite-001"),
-        )
-
     /**
      * Context window sizes (in tokens) for known models.
      * Used to populate [ModelDescriptor.contextWindowTokens] in built-in provider listings.
@@ -115,25 +75,8 @@ public object ModelCatalog {
             ("google" to "gemini-2.5-flash-lite") to "Gemini 2.5 Flash Lite",
         )
 
-    /**
-     * Resolves (providerId, modelId) to a Koog LLModel.
-     *
-     * Returns null if not in the table — callers should fall back to LLModel constructor
-     * for Ollama (accepts any model name) or return a provider-default.
-     */
-    public fun resolve(
-        providerId: String,
-        modelId: String,
-    ): LLModel? = table[providerId to modelId]
-
-    /**
-     * For Ollama (and other local providers that accept arbitrary model names),
-     * wraps the model id directly in a LLModel — no table lookup needed.
-     */
-    public fun resolveOllama(modelId: String): LLModel = LLModel(LLMProvider.Ollama, modelId)
-
     /** Returns all known model ids for a given provider. */
-    public fun modelsFor(providerId: String): List<String> = table.keys.filter { it.first == providerId }.map { it.second }
+    public fun modelsFor(providerId: String): List<String> = KoogCatalog.keys.filter { it.first == providerId }.map { it.second }
 
     /**
      * Returns [ModelDescriptor] entries for all known models of a given provider.

@@ -63,7 +63,7 @@ internal class AiBenchCommand(
     override fun run() {
         val settings = buildSettings()
         val resolvedModel = resolveModelId(settings)
-        val koogModel =
+        val modelRef =
             resolveModel(providerId = provider, modelId = resolvedModel)
                 ?: run {
                     System.err.println(
@@ -85,7 +85,7 @@ internal class AiBenchCommand(
             buildExecutor(settings).use { executor ->
                 runBlocking {
                     try {
-                        AiBench.run(tasks = suite, executor = executor, provider = provider, model = koogModel)
+                        AiBench.run(tasks = suite, executor = executor, provider = provider, model = modelRef)
                     } catch (e: AiBench.ProviderUnreachableException) {
                         System.err.println("Provider '$provider' is not reachable: ${e.message}")
                         System.err.println(

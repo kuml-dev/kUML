@@ -1,7 +1,7 @@
 package dev.kuml.ai.vault
 
-import ai.koog.prompt.llm.LLMProvider
 import dev.kuml.ai.settings.XdgPaths
+import dev.kuml.ai.spi.KumlProviderId
 import org.slf4j.LoggerFactory
 
 /**
@@ -23,7 +23,7 @@ public class ApiKeyVault internal constructor(
     public val backend: KeyVaultBackend get() = _backend
 
     /** Read an API key for a provider. */
-    public fun get(provider: LLMProvider): String? = _backend.get(KeyVaultBackend.keyFor(provider))
+    public fun get(provider: KumlProviderId): String? = _backend.get(KeyVaultBackend.keyFor(provider))
 
     /**
      * Tri-state existence probe for [provider] — see [KeyVaultBackend.has]'s contract. Prefer
@@ -32,16 +32,16 @@ public class ApiKeyVault internal constructor(
      * "no key configured" from "the backend itself failed to answer" instead of silently
      * collapsing both into `false`.
      */
-    public fun has(provider: LLMProvider): Boolean? = _backend.has(KeyVaultBackend.keyFor(provider))
+    public fun has(provider: KumlProviderId): Boolean? = _backend.has(KeyVaultBackend.keyFor(provider))
 
     /** Store an API key. */
     public fun put(
-        provider: LLMProvider,
+        provider: KumlProviderId,
         key: String,
     ): Unit = _backend.put(key = KeyVaultBackend.keyFor(provider), secret = key)
 
     /** Delete an API key. */
-    public fun delete(provider: LLMProvider): Unit = _backend.delete(KeyVaultBackend.keyFor(provider))
+    public fun delete(provider: KumlProviderId): Unit = _backend.delete(KeyVaultBackend.keyFor(provider))
 
     /** True if running on a fallback (plain-text) backend — UI should warn the user. */
     public val isFallback: Boolean

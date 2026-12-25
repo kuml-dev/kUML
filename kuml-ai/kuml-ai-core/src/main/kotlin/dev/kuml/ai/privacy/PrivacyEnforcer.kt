@@ -1,7 +1,7 @@
 package dev.kuml.ai.privacy
 
-import ai.koog.prompt.llm.LLMProvider
 import dev.kuml.ai.KumlAiException
+import dev.kuml.ai.spi.KumlProviderId
 
 /**
  * Stateless enforcer that guards against cloud API calls when privacy mode is on.
@@ -20,7 +20,7 @@ public class PrivacyEnforcer(
      * Throws [KumlAiException.PrivacyModeViolation] when [privacyMode] is true
      * and the provider is not in [PrivacyMode.LOCAL_PROVIDERS].
      */
-    public fun guard(provider: LLMProvider): LLMProvider {
+    public fun guard(provider: KumlProviderId): KumlProviderId {
         if (privacyMode && !PrivacyMode.isLocal(provider)) {
             throw KumlAiException.PrivacyModeViolation(provider)
         }
@@ -28,5 +28,5 @@ public class PrivacyEnforcer(
     }
 
     /** True if the provider is permitted under the current mode. */
-    public fun isAllowed(provider: LLMProvider): Boolean = !privacyMode || PrivacyMode.isLocal(provider)
+    public fun isAllowed(provider: KumlProviderId): Boolean = !privacyMode || PrivacyMode.isLocal(provider)
 }

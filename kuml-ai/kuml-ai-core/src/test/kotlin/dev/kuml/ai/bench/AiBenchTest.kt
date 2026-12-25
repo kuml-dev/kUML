@@ -4,7 +4,6 @@ import ai.koog.agents.core.tools.ToolDescriptor
 import ai.koog.prompt.Prompt
 import ai.koog.prompt.dsl.ModerationResult
 import ai.koog.prompt.executor.model.PromptExecutor
-import ai.koog.prompt.llm.LLMProvider
 import ai.koog.prompt.llm.LLModel
 import ai.koog.prompt.message.AssistantMessageBuilder
 import ai.koog.prompt.message.Message
@@ -13,6 +12,8 @@ import dev.kuml.ai.KumlAiExecutor
 import dev.kuml.ai.privacy.PrivacyEnforcer
 import dev.kuml.ai.provider.ProviderRegistry
 import dev.kuml.ai.settings.KumlAiSettings
+import dev.kuml.ai.spi.KumlModelRef
+import dev.kuml.ai.spi.KumlProviderId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -89,7 +90,7 @@ private fun fakeExecutor(
 class AiBenchTest :
     FunSpec({
 
-        val ollamaModel = LLModel(LLMProvider.Ollama, "llama3.2")
+        val ollamaModel = KumlModelRef(provider = KumlProviderId.OLLAMA, modelId = "llama3.2")
 
         // ── Test 1: all tasks pass when response contains expected substrings ──
 

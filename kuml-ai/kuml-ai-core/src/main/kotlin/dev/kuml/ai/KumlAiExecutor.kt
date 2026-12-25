@@ -2,16 +2,21 @@ package dev.kuml.ai
 
 import ai.koog.agents.core.tools.ToolDescriptor
 import ai.koog.prompt.Prompt
+import ai.koog.prompt.dsl.prompt
 import ai.koog.prompt.executor.llms.MultiLLMPromptExecutor
 import ai.koog.prompt.executor.model.PromptExecutor
 import ai.koog.prompt.llm.LLModel
 import ai.koog.prompt.message.Message
 import ai.koog.prompt.streaming.StreamFrame
 import dev.kuml.ai.budget.BudgetGuard
+import dev.kuml.ai.koog.resolveKoogModel
+import dev.kuml.ai.koog.toKoogModel
+import dev.kuml.ai.koog.toKumlProviderId
 import dev.kuml.ai.pricing.ProviderPricingService
 import dev.kuml.ai.privacy.PrivacyEnforcer
 import dev.kuml.ai.provider.ProviderRegistry
 import dev.kuml.ai.settings.KumlAiSettings
+import dev.kuml.ai.spi.KumlModelRef
 import dev.kuml.ai.vault.ApiKeyVault
 import kotlinx.coroutines.flow.Flow
 import org.slf4j.LoggerFactory
@@ -52,9 +57,41 @@ public class KumlAiExecutor private constructor(
     public suspend fun execute(prompt: Prompt): Message.Assistant {
         val model = resolveDefaultModel()
         budgetGuard?.checkBeforeCall()
-        privacy.guard(model.provider)
+        privacy.guard(model.provider.toKumlProviderId())
         return delegate.execute(prompt, model)
     }
+
+    /**
+     * Backend-neutral overload: executes [prompt] against the model identified by [model].
+     * Resolves the reference through the model catalog (legacy aliases, capabilities) exactly
+     * as the default-model path does. Throws [KumlAiException.UnknownProvider] if the reference
+     * has no executable mapping (custom SPI provider).
+     */
+    public suspend fun execute(
+        prompt: Prompt,
+        model: KumlModelRef,
+    ): Message.Assistant = execute(prompt = prompt, model = requireKoogModel(model))
+
+    /**
+     * Backend-neutral single-turn text completion (system + user prompt, text result).
+     * Lets callers such as the benchmark run without touching prompt/message types.
+     */
+    public suspend fun completeText(
+        promptId: String,
+        systemPrompt: String,
+        userPrompt: String,
+        model: KumlModelRef,
+    ): String {
+        val koogPrompt =
+            prompt(promptId) {
+                if (systemPrompt.isNotBlank()) system(systemPrompt)
+                user(userPrompt)
+            }
+        return execute(prompt = koogPrompt, model = model).textContent()
+    }
+
+    /** The model id a call for [model] is actually sent with (after catalog/alias resolution). */
+    public fun resolvedModelId(model: KumlModelRef): String = model.toKoogModel()?.id ?: model.modelId
 
     /**
      * Execute a prompt with an explicit model override.
@@ -68,7 +105,7 @@ public class KumlAiExecutor private constructor(
         model: LLModel,
     ): Message.Assistant {
         budgetGuard?.checkBeforeCall()
-        privacy.guard(model.provider)
+        privacy.guard(model.provider.toKumlProviderId())
         return delegate.execute(prompt, model)
     }
 
@@ -91,7 +128,7 @@ public class KumlAiExecutor private constructor(
         tools: List<ToolDescriptor>,
     ): Message.Assistant {
         budgetGuard?.checkBeforeCall()
-        privacy.guard(model.provider)
+        privacy.guard(model.provider.toKumlProviderId())
         return delegate.execute(prompt, model, tools)
     }
 
@@ -121,7 +158,7 @@ public class KumlAiExecutor private constructor(
     ): Flow<StreamFrame> {
         // Eager guard — throw before building the Flow
         budgetGuard?.checkBeforeCall()
-        privacy.guard(model.provider)
+        privacy.guard(model.provider.toKumlProviderId())
         return delegate.executeStreaming(prompt, model)
     }
 
@@ -181,7 +218,7 @@ public class KumlAiExecutor private constructor(
             }
 
             // Eagerly check privacy mode against the default provider
-            privacy.guard(defaultProvider.koogProvider)
+            privacy.guard(defaultProvider.providerId)
 
             // Build (provider, client) pairs for all enabled providers.
             // Custom providers (koogProvider == null) are skipped silently — they cannot
@@ -197,8 +234,8 @@ public class KumlAiExecutor private constructor(
                             // absent (see MacOsKeychainBackend's class KDoc on the two-prompt
                             // stdin desync). Treating that as present would build a client with
                             // an empty Authorization header instead of failing locally here.
-                            vault.get(koog)?.takeIf { it.isNotBlank() }
-                                ?: throw KumlAiException.MissingApiKey(koog)
+                            vault.get(kumlProvider.providerId)?.takeIf { it.isNotBlank() }
+                                ?: throw KumlAiException.MissingApiKey(kumlProvider.providerId)
                         } else {
                             null
                         }
@@ -235,13 +272,16 @@ public class KumlAiExecutor private constructor(
             KumlAiExecutor(delegate = delegate, settings = settings, privacy = privacy, registry = registry, budgetGuard = budgetGuard)
     }
 
+    private fun requireKoogModel(model: KumlModelRef): LLModel =
+        model.toKoogModel() ?: throw KumlAiException.UnknownProvider(model.provider.value)
+
     private fun resolveDefaultModel(): LLModel {
         val providerId = settings.defaultProvider
         val modelId =
             settings.defaultModels[providerId]
                 ?: error("No default model configured for provider '$providerId'")
 
-        return registry.resolveModel(providerId = providerId, modelId = modelId)
+        return registry.resolveKoogModel(providerId = providerId, modelId = modelId)
             ?: error("Cannot resolve model '$modelId' for provider '$providerId'")
     }
 }

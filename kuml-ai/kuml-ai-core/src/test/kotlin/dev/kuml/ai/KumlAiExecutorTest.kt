@@ -246,7 +246,7 @@ class KumlAiExecutorTest :
             val tempDir = Files.createTempDirectory("kuml-vault-test-gonka-blank")
             try {
                 val registry = testRegistry()
-                val gonkaKoogProvider = registry.get("gonka")!!.koogProvider!!
+                val gonkaKoogProvider = registry.get("gonka")!!.providerId
                 val vault = ApiKeyVault(PlainJsonFallbackBackend(tempDir.resolve("secrets.json")))
                 vault.put(provider = gonkaKoogProvider, key = "   ") // simulate a corrupted, blank-valued entry
                 shouldThrow<KumlAiException.MissingApiKey> {

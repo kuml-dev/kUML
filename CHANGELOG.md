@@ -6,6 +6,28 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Internal: Koog isolated behind kUML types (wave K1)
+
+No user-visible change; no settings migration, the vault key strings are unchanged.
+
+#### Changed
+
+- New backend-neutral types in `kuml-ai-spi`: `KumlProviderId` (value class) and `KumlModelRef` (provider + configured
+  model id). All Koog provider markers, the model table, the reflective client factories and the mappings now live in
+  the adapter package `dev.kuml.ai.koog` of `kuml-ai-core`.
+- `KumlAiException.PrivacyModeViolation/MissingApiKey`, `PrivacyEnforcer`, `PrivacyMode`, `ApiKeyVault`,
+  `KeyVaultBackend.keyFor` and `AiBench.run` take the kUML types instead of Koog's `LLMProvider`/`LLModel`.
+  `ProviderRegistry` gains `byProviderId` and `resolveModelRef`; `byKoogProvider`, `resolveModel` and
+  `ModelCatalog.resolve` are removed. `KumlLlmProvider.koogProvider`/`clientFactory` are internal.
+  `KumlAiExecutor` gains `execute(prompt, KumlModelRef)` and `completeText(...)`.
+- New architecture test `KoogImportBoundaryTest` (whitelist of remaining Koog users) and lossless-mapping tests incl. a
+  golden table of all model resolutions and a vault-key stability pin.
+
+#### Remaining (wave K2)
+
+- Prompt/message/stream types in `KumlAiExecutor`, the desktop agent loop and the annotation-driven tools in
+  `kuml-ai-tools` still use Koog; `koog-agents-jvm` stays an `api` dependency until then. See ADR-0017.
+
 ### First-use paths: quickstart, validate JSON, exit codes, style warnings (wave B1)
 
 #### Changed - BREAKING

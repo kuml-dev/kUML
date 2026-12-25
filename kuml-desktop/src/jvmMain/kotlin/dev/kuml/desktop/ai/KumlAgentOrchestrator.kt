@@ -6,6 +6,7 @@ import ai.koog.prompt.llm.LLModel
 import ai.koog.prompt.message.Message
 import ai.koog.prompt.message.MessagePart
 import dev.kuml.ai.KumlAiExecutor
+import dev.kuml.ai.koog.resolveKoogModel
 import dev.kuml.ai.provider.ProviderRegistry
 import dev.kuml.ai.tools.context.AgentEditingContext
 import dev.kuml.ai.tools.patch.PatchApplyEngine
@@ -192,7 +193,7 @@ class KumlAgentOrchestrator(
             executor.execute(prompt = koogPrompt, model = model)
         }
 
-    private fun resolveModel(): LLModel? = registry.resolveModel(providerId = providerId, modelId = modelId)
+    private fun resolveModel(): LLModel? = registry.resolveKoogModel(providerId = providerId, modelId = modelId)
 
     /**
      * Builds the routing prompt.

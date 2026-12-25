@@ -284,7 +284,7 @@ private fun ProviderSettingsRow(
         }
 
         // A custom-SPI provider (row.needsKey = !isLocal, so this can be true for one) always
-        // has koogProvider == null (sealed LLMProvider — see ProviderRegistry's KDoc), which
+        // is a custom SPI provider (no executable backend mapping — see ProviderRegistry's KDoc), which
         // makes AiProviderSettingsState.saveApiKey() a silent no-op. Showing the key field for
         // such a NOT_EXECUTABLE row would let the user type a key, click Save, watch the field
         // clear — and nothing gets persisted, with no feedback that it didn't. Not reachable

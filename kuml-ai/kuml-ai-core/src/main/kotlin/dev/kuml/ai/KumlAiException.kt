@@ -1,6 +1,6 @@
 package dev.kuml.ai
 
-import ai.koog.prompt.llm.LLMProvider
+import dev.kuml.ai.spi.KumlProviderId
 
 /** Sealed exception family for AI-core failure modes. Each subtype carries an enum-stable error code. */
 public sealed class KumlAiException(
@@ -9,7 +9,7 @@ public sealed class KumlAiException(
 ) : RuntimeException(message, cause) {
     /** Privacy mode is on but a cloud provider was requested. Code: KUML-AI-E-001. */
     public class PrivacyModeViolation(
-        public val attemptedProvider: LLMProvider,
+        public val attemptedProvider: KumlProviderId,
     ) : KumlAiException(
             "KUML-AI-E-001: Privacy mode is enabled — provider '$attemptedProvider' is not allowed. " +
                 "Only local providers (Ollama) may be used.",
@@ -17,7 +17,7 @@ public sealed class KumlAiException(
 
     /** Required API key is missing from vault. Code: KUML-AI-E-002. */
     public class MissingApiKey(
-        public val provider: LLMProvider,
+        public val provider: KumlProviderId,
     ) : KumlAiException(
             "KUML-AI-E-002: No API key stored for provider '$provider'. " +
                 "Use ApiKeyVault.put(provider, key).",

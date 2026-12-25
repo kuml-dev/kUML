@@ -13,6 +13,7 @@ import ai.koog.serialization.JSONObject
 import ai.koog.serialization.JSONSerializer
 import ai.koog.serialization.kotlinx.KotlinxSerializer
 import dev.kuml.ai.KumlAiExecutor
+import dev.kuml.ai.koog.resolveKoogModel
 import dev.kuml.ai.provider.ProviderRegistry
 import dev.kuml.ai.tools.context.AgentEditingContext
 import dev.kuml.ai.tools.context.ModelPatch
@@ -272,7 +273,7 @@ class AgentRunner(
         argsJson: String,
     ): ModelPatch? = decoder.decode(toolName = toolName, argsJson = argsJson)
 
-    private fun resolveModel(): LLModel? = registry.resolveModel(providerId = providerId, modelId = modelId)
+    private fun resolveModel(): LLModel? = registry.resolveKoogModel(providerId = providerId, modelId = modelId)
 
     internal fun buildPrompt(
         history: List<ConversationMessage>,

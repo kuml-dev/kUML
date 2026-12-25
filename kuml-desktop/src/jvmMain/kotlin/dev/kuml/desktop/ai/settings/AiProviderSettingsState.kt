@@ -323,18 +323,18 @@ internal class AiProviderSettingsState(
     ) {
         val trimmed = apiKey.trim()
         if (trimmed.isEmpty() || trimmed.length > MAX_API_KEY_LENGTH) return
-        val koog = registry.get(providerId)?.koogProvider ?: return
+        val kumlProvider = registry.get(providerId)?.takeUnless { it.isCustomProvider } ?: return
         // Never surface the raw exception (could echo backend/path details) — a failed save
         // simply leaves the row locked, which is itself an honest signal to retry.
-        withContext(ioDispatcher) { runCatching { vault.put(provider = koog, key = trimmed) } }
+        withContext(ioDispatcher) { runCatching { vault.put(provider = kumlProvider.providerId, key = trimmed) } }
         rebuildRows()
     }
 
     /** Deletes the key AND removes the provider from enabledProviders (see KDoc on [sanitizeSettings]). */
     suspend fun deleteApiKey(providerId: String) {
-        val koog = registry.get(providerId)?.koogProvider
-        if (koog != null) {
-            withContext(ioDispatcher) { runCatching { vault.delete(koog) } }
+        val kumlProvider = registry.get(providerId)?.takeUnless { it.isCustomProvider }
+        if (kumlProvider != null) {
+            withContext(ioDispatcher) { runCatching { vault.delete(kumlProvider.providerId) } }
         }
         mutate { it.copy(enabledProviders = it.enabledProviders - providerId) }
     }
@@ -557,8 +557,8 @@ internal class AiProviderSettingsState(
      * keystore's own exit code instead.
      */
     private fun keyPresence(providerId: String): Boolean? {
-        val koog = registry.get(providerId)?.koogProvider ?: return false
-        return runCatching { vault.has(koog) }.getOrNull()
+        val kumlProvider = registry.get(providerId)?.takeUnless { it.isCustomProvider } ?: return false
+        return runCatching { vault.has(kumlProvider.providerId) }.getOrNull()
     }
 
     /** UI-facing boolean — collapses a vault error (see [keyPresence]) to "no key" for display. */
@@ -572,7 +572,7 @@ internal class AiProviderSettingsState(
 
     private fun buildRow(provider: KumlLlmProvider): ProviderRow {
         val id = provider.id
-        val isExecutable = provider.koogProvider != null
+        val isExecutable = !provider.isCustomProvider
         // Uses the provider's OWN declared static catalog (ModelCatalog-backed for built-ins),
         // NOT modelsFor()'s pricing.json fallback — pricing.json lists a few suggested Ollama
         // models for cost display, which would otherwise wrongly turn off the free-text field
@@ -581,7 +581,7 @@ internal class AiProviderSettingsState(
         val hasDynamicCatalog =
             isExecutable &&
                 declaredModels.isEmpty() &&
-                registry.resolveModel(providerId = id, modelId = MODEL_PROBE_ID) != null
+                registry.resolveModelRef(providerId = id, modelId = MODEL_PROBE_ID) != null
         val isSelectable = isExecutable && (declaredModels.isNotEmpty() || hasDynamicCatalog)
         val needsKey = !provider.isLocal
         val hasKey = needsKey && hasKeyBlocking(id)

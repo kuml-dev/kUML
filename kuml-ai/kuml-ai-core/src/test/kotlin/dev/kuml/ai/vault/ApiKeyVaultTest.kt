@@ -1,7 +1,7 @@
 package dev.kuml.ai.vault
 
-import ai.koog.prompt.llm.LLMProvider
 import dev.kuml.ai.provider.BuiltInProviders
+import dev.kuml.ai.spi.KumlProviderId
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
@@ -62,18 +62,18 @@ class ApiKeyVaultTest :
 
         test("put then get returns stored secret") {
             val vault = ApiKeyVault(FakeKeyVaultBackend())
-            vault.put(provider = LLMProvider.OpenAI, key = "sk-test-123")
-            vault.get(LLMProvider.OpenAI) shouldBe "sk-test-123"
+            vault.put(provider = KumlProviderId.OPENAI, key = "sk-test-123")
+            vault.get(KumlProviderId.OPENAI) shouldBe "sk-test-123"
         }
 
         test("delete removes secret idempotently") {
             val vault = ApiKeyVault(FakeKeyVaultBackend())
-            vault.put(provider = LLMProvider.Anthropic, key = "ant-key-abc")
-            vault.delete(LLMProvider.Anthropic)
-            vault.get(LLMProvider.Anthropic).shouldBeNull()
+            vault.put(provider = KumlProviderId.ANTHROPIC, key = "ant-key-abc")
+            vault.delete(KumlProviderId.ANTHROPIC)
+            vault.get(KumlProviderId.ANTHROPIC).shouldBeNull()
             // Second delete is a no-op
-            vault.delete(LLMProvider.Anthropic)
-            vault.get(LLMProvider.Anthropic).shouldBeNull()
+            vault.delete(KumlProviderId.ANTHROPIC)
+            vault.get(KumlProviderId.ANTHROPIC).shouldBeNull()
         }
 
         test("put then get then delete roundtrips for the Gonka provider marker") {
@@ -82,7 +82,7 @@ class ApiKeyVaultTest :
             // KeyVaultBackend.keyFor's ::class.simpleName-based vault key stays distinct and
             // collision-free — this exercises that end-to-end through the real ApiKeyVault API.
             val vault = ApiKeyVault(FakeKeyVaultBackend())
-            val gonka = BuiltInProviders.gonka().koogProvider!!
+            val gonka = BuiltInProviders.gonka().providerId
             vault.put(provider = gonka, key = "gonka-broker-key-123")
             vault.get(gonka) shouldBe "gonka-broker-key-123"
             vault.delete(gonka)
@@ -104,16 +104,16 @@ class ApiKeyVaultTest :
 
         test("has() defaults to get() != null for a backend with no override") {
             val vault = ApiKeyVault(FakeKeyVaultBackend())
-            vault.has(LLMProvider.OpenAI) shouldBe false
-            vault.put(provider = LLMProvider.OpenAI, key = "sk-test-123")
-            vault.has(LLMProvider.OpenAI) shouldBe true
-            vault.delete(LLMProvider.OpenAI)
-            vault.has(LLMProvider.OpenAI) shouldBe false
+            vault.has(KumlProviderId.OPENAI) shouldBe false
+            vault.put(provider = KumlProviderId.OPENAI, key = "sk-test-123")
+            vault.has(KumlProviderId.OPENAI) shouldBe true
+            vault.delete(KumlProviderId.OPENAI)
+            vault.has(KumlProviderId.OPENAI) shouldBe false
         }
 
         test("has() propagates a backend's null (vault error) faithfully — not collapsed to false") {
             val vault = ApiKeyVault(FakeVaultErrorBackend())
-            vault.has(LLMProvider.OpenAI).shouldBeNull()
+            vault.has(KumlProviderId.OPENAI).shouldBeNull()
         }
 
         test("MasterPasswordVaultBackend.has() delegates straight to inner, bypassing decryption entirely") {
