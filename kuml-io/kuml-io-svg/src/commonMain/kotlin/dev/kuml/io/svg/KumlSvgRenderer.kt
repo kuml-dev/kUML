@@ -487,6 +487,7 @@ public object KumlSvgRenderer {
             layoutResult = effectiveLayoutResult,
             theme = theme,
             options = effectiveOptions,
+            title = diagram.name,
             frameName = diagram.name.takeIf { frameTypeLabel != null },
             frameTypeLabel = frameTypeLabel,
         ) { nodesBuilder, edgesBuilder ->
@@ -1106,6 +1107,7 @@ public object KumlSvgRenderer {
             layoutResult = layoutResult,
             theme = theme,
             options = options,
+            title = diagram.name,
             frameName = diagram.name,
             frameTypeLabel = c4TypeLabel,
         ) { nodesBuilder, edgesBuilder ->
@@ -1375,7 +1377,12 @@ public object KumlSvgRenderer {
     ): String {
         val interaction =
             diagram.elements.filterIsInstance<UmlInteraction>().firstOrNull()
-                ?: return SvgDocument.render(layoutResult = layoutResult, theme = theme, options = options) { _, _ -> } // fallback
+                ?: return SvgDocument.render(
+                    layoutResult = layoutResult,
+                    theme = theme,
+                    options = options,
+                    title = diagram.name,
+                ) { _, _ -> } // fallback
 
         @Suppress("NAME_SHADOWING")
         val layoutResult =
@@ -1438,6 +1445,7 @@ public object KumlSvgRenderer {
             layoutResult = effectiveLayoutResult,
             theme = theme,
             options = effectiveOptions,
+            title = diagram.name,
             frameName = diagram.name,
             frameTypeLabel = "sequence",
         ) { nodesBuilder, edgesBuilder ->
@@ -2416,7 +2424,12 @@ public object KumlSvgRenderer {
     ): String {
         val sm =
             diagram.elements.filterIsInstance<UmlStateMachine>().firstOrNull()
-                ?: return SvgDocument.render(layoutResult = rawLayoutResult, theme = theme, options = options) { _, _ -> } // fallback
+                ?: return SvgDocument.render(
+                    layoutResult = rawLayoutResult,
+                    theme = theme,
+                    options = options,
+                    title = diagram.name,
+                ) { _, _ -> } // fallback
 
         // Flatten all vertices (including substates) into a lookup map
         val vertexIndex = mutableMapOf<String, dev.kuml.uml.UmlVertex>()
@@ -2443,7 +2456,12 @@ public object KumlSvgRenderer {
                 padding = options.paddingPx,
             )
 
-        return SvgDocument.render(layoutResult = layoutResult, theme = theme, options = options) { nodesBuilder, edgesBuilder ->
+        return SvgDocument.render(
+            layoutResult = layoutResult,
+            theme = theme,
+            options = options,
+            title = diagram.name,
+        ) { nodesBuilder, edgesBuilder ->
             val padding = options.paddingPx
 
             // 1. Render state machine frame (group background) and composite state frames.
@@ -2761,6 +2779,7 @@ public object KumlSvgRenderer {
                 layoutResult = docLayout,
                 theme = theme,
                 options = options,
+                title = synthetic.name,
                 frameName = synthetic.name,
                 frameTypeLabel = typeLabel,
                 viewOrigin = viewBox?.origin ?: dev.kuml.layout.Point(x = 0f, y = 0f),
@@ -4227,6 +4246,7 @@ public object KumlSvgRenderer {
             layoutResult = layoutResult,
             theme = theme,
             options = options,
+            title = diagram.name,
             frameName = diagram.name,
             frameTypeLabel = "activity",
         ) { nodesBuilder, edgesBuilder ->
@@ -4892,6 +4912,7 @@ public object KumlSvgRenderer {
             layoutResult = layoutResult,
             theme = theme,
             options = effectiveOptions,
+            title = diagram.name,
             frameName = diagram.name,
             frameTypeLabel = "sequence",
         ) { nodesBuilder, edgesBuilder ->
@@ -6747,6 +6768,7 @@ public object KumlSvgRenderer {
             layoutResult = layoutResult,
             theme = theme,
             options = options,
+            title = diagram.name,
             frameName = diagram.name,
             frameTypeLabel = frameTypeLabel,
         ) { nodesBuilder, edgesBuilder ->
@@ -6901,6 +6923,7 @@ public object KumlSvgRenderer {
             layoutResult = layoutResult,
             theme = theme,
             options = options,
+            title = diagram.name,
             frameName = diagram.name,
             frameTypeLabel = "erm/chen",
         ) { nodesBuilder, edgesBuilder ->
@@ -7043,6 +7066,7 @@ public object KumlSvgRenderer {
             layoutResult = layoutResult,
             theme = theme,
             options = options,
+            title = diagram.name,
             frameName = diagram.name,
             frameTypeLabel = "erm/idef1x",
         ) { nodesBuilder, edgesBuilder ->
@@ -8190,7 +8214,12 @@ public object KumlSvgRenderer {
     ): String {
         val collaboration =
             model.collaborations.firstOrNull { it.id == diagram.collaborationId }
-                ?: return SvgDocument.render(layoutResult = layoutResult, theme = theme, options = options) { _, _ -> }
+                ?: return SvgDocument.render(
+                    layoutResult = layoutResult,
+                    theme = theme,
+                    options = options,
+                    title = diagram.name,
+                ) { _, _ -> }
 
         // Nacharbeit 103: annotations with a side hint are placed after the layout (unchanged layout without one).
         @Suppress("NAME_SHADOWING")
@@ -8264,6 +8293,7 @@ public object KumlSvgRenderer {
             layoutResult = layoutResult,
             theme = theme,
             options = options,
+            title = diagram.name,
             frameName = diagram.name,
             frameTypeLabel = "collaboration",
         ) { nodesBuilder, edgesBuilder ->
@@ -8439,7 +8469,12 @@ public object KumlSvgRenderer {
     ): String {
         val choreography =
             model.choreographies.firstOrNull { it.id == diagram.choreographyId }
-                ?: return SvgDocument.render(layoutResult = layoutResult, theme = theme, options = options) { _, _ -> }
+                ?: return SvgDocument.render(
+                    layoutResult = layoutResult,
+                    theme = theme,
+                    options = options,
+                    title = diagram.name,
+                ) { _, _ -> }
 
         // Build element index
         val taskById: Map<String, ChoreographyTask> = choreography.tasks.associateBy { it.id }
@@ -8451,6 +8486,7 @@ public object KumlSvgRenderer {
             layoutResult = layoutResult,
             theme = theme,
             options = options,
+            title = diagram.name,
             frameName = diagram.name,
             frameTypeLabel = "choreography",
         ) { nodesBuilder, edgesBuilder ->
@@ -8506,7 +8542,12 @@ public object KumlSvgRenderer {
     ): String {
         val conversation: BpmnConversation =
             model.conversations.firstOrNull { it.id == diagram.conversationId }
-                ?: return SvgDocument.render(layoutResult = layoutResult, theme = theme, options = options) { _, _ -> }
+                ?: return SvgDocument.render(
+                    layoutResult = layoutResult,
+                    theme = theme,
+                    options = options,
+                    title = diagram.name,
+                ) { _, _ -> }
 
         // Build element indexes
         val participantNames: Set<String> = conversation.participants.toSet()
@@ -8517,6 +8558,7 @@ public object KumlSvgRenderer {
             layoutResult = layoutResult,
             theme = theme,
             options = options,
+            title = diagram.name,
             frameName = diagram.name,
             frameTypeLabel = "conversation",
         ) { nodesBuilder, edgesBuilder ->
@@ -8604,6 +8646,7 @@ public object KumlSvgRenderer {
             layoutResult = renderLayout,
             theme = theme,
             options = options,
+            title = diagram.name,
             frameName = diagram.name,
             frameTypeLabel = "process",
         ) { nodesBuilder, edgesBuilder ->

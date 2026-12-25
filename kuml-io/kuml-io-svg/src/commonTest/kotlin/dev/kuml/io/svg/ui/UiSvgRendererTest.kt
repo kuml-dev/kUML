@@ -14,7 +14,6 @@ import dev.kuml.ui.layout.UiLayoutCodes
 import dev.kuml.ui.layout.UiLayoutTokens
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import kotlin.test.Test
@@ -56,8 +55,11 @@ class UiSvgRendererTest {
                 val root = MiniXml.parse(svg)
                 (name to root.name) shouldBe (name to "svg")
                 root.attr("role") shouldBe "document"
-                root.attr("aria-labelledby") shouldBe "t"
-                root.children.first().attr("id") shouldBe "t"
+                root.attr("aria-labelledby") shouldBe null
+                val title = root.children.first()
+                title.name shouldBe "title"
+                title.attr("id") shouldBe null
+                title.text.isNotBlank() shouldBe true
             }
         }
     }
@@ -229,9 +231,18 @@ class UiSvgRendererTest {
         root.children.any { it.name == "rect" && it.attr("fill-opacity") == "0.5" } shouldBe true
         val dlg = root.flatten().first { it.attr("role") == "dialog" }
         dlg.attr("aria-modal") shouldBe "true"
-        val labelled = dlg.attr("aria-labelledby")
-        labelled shouldNotBe null
-        root.flatten().any { it.attr("id") == labelled } shouldBe true
+        dlg.attr("aria-labelledby") shouldBe null
+        dlg.attr("aria-label") shouldBe "Hilfe zur Anmeldung"
+    }
+
+    @Test
+    fun inlinedScreensAndDialogsShareNoTitleOrDialogIds() {
+        val combined =
+            listOf(loginModel(openDialog = true), loginModel())
+                .flatMap { render(model = it).second.allSvgs() }
+                .joinToString(separator = "")
+        combined shouldNotContain "id=\"t\""
+        combined shouldNotContain "dlgt"
     }
 
     @Test

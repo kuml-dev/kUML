@@ -17,7 +17,7 @@ package dev.kuml.renderer.theme.core
  * | background   | #F4EDDD  | Pergament-Cream (Canvas)             |
  * | foreground   | #1C1814  | Espresso-Schwarz (Texte)             |
  * | border       | #4A2F22  | Mahagoni-Tinte (Knoten-Rahmen)       |
- * | muted        | #8B7A66  | Taupe (Stereotypen, Annotat.)        |
+ * | muted        | #786854  | Taupe (Stereotypen, Annotat.)        |
  * | accent       | #7A1F2D  | Tiefer Bordeaux (Hervorhebungen)     |
  * | edge         | #3D2418  | Sepia-Tinte (Kanten)                 |
  * | edgeMuted    | #B5A38B  | Champagner (gestrichelte Kanten)     |
@@ -44,7 +44,7 @@ public fun ElegantTheme(): KumlTheme {
             background = KumlColor(0xF4EDDD), // Pergament-Cream
             foreground = KumlColor(0x1C1814), // Espresso-Schwarz
             border = KumlColor(0x4A2F22), // Mahagoni-Tinte
-            muted = KumlColor(0x8B7A66), // Taupe
+            muted = KumlColor(0x786854), // Taupe
             accent = KumlColor(0x7A1F2D), // Tiefer Bordeaux
             edge = KumlColor(0x3D2418), // Sepia-Tinte
             edgeMuted = KumlColor(0xB5A38B), // Champagner

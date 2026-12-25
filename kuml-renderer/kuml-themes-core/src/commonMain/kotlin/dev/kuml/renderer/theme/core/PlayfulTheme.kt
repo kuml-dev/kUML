@@ -12,7 +12,7 @@ package dev.kuml.renderer.theme.core
  * | background   | #FFFDF7  | Pastell-Creme (Canvas)             |
  * | foreground   | #1A1240  | Tinten-Indigo (Texte)              |
  * | border       | #5E3FBE  | Helles Royal-Violett (Rahmen)      |
- * | muted        | #E89AB8  | Soft-Pink (Stereotypen)            |
+ * | muted        | #A55D7B  | Dusty Rose (Stereotypen)           |
  * | accent       | #FF7A45  | Lebendiges Korallenrot (Akzent)    |
  * | edge         | #2DB39A  | Frisches Teal (Kanten)             |
  * | edgeMuted    | #B9E0D6  | Mint (gestrichelte Kanten)         |
@@ -39,7 +39,7 @@ public fun PlayfulTheme(): KumlTheme {
             background = KumlColor(0xFFFDF7), // Pastell-Creme
             foreground = KumlColor(0x1A1240), // Tinten-Indigo
             border = KumlColor(0x5E3FBE), // Helles Royal-Violett
-            muted = KumlColor(0xE89AB8), // Soft-Pink
+            muted = KumlColor(0xA55D7B), // Dusty Rose
             accent = KumlColor(0xFF7A45), // Lebendiges Korallenrot
             edge = KumlColor(0x2DB39A), // Frisches Teal
             edgeMuted = KumlColor(0xB9E0D6), // Mint

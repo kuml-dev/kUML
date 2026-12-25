@@ -24,6 +24,10 @@ class PlayfulThemeTest :
             theme.colors.foreground.toHex() shouldBe "#1A1240"
         }
 
+        test("PlayfulTheme muted is a dusty rose with at least 4.5:1 contrast") {
+            PlayfulTheme().colors.muted.toHex() shouldBe "#A55D7B"
+        }
+
         test("PlayfulTheme accent is coral") {
             PlayfulTheme().colors.accent.toHex() shouldBe "#FF7A45"
         }

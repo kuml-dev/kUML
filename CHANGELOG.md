@@ -6,6 +6,41 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Accessibility of rendered diagrams (wave L1a)
+
+#### Changed
+
+- Text colours of the built-in themes now reach at least 4.5:1 (WCAG 1.4.3):
+
+  | Token | Before | After | Contrast on canvas / node fill |
+  |---|---|---|---|
+  | `kuml` `muted` | `#6B7A99` | `#616F8E` | 5.03 / 4.63 |
+  | `elegant` `muted` | `#8B7A66` | `#786854` | 4.61 / 4.61 |
+  | `playful` `muted` | `#E89AB8` | `#A55D7B` (dusty rose) | 4.64 / 4.64 |
+  | external C4 fill (all themes without their own) | `#8A8A8A` | `#757575` | white text 4.61 |
+
+  The side faces of deployment cubes and the artifact ear use `muted` as fill and become darker too. NOTE and
+  DEPRECATED symbols in `playful` are now drawn in the rose `muted` tone instead of `foreground`.
+  This also resolves the earlier follow-up on the contrast of the `«datastore»` stereotype line.
+
+#### Added
+
+- Diagram SVGs have `role="img"` on the root element and a `<title>` with the diagram name as its first child
+  (`kUML diagram` if the name is blank).
+
+#### Fixed
+
+- UI wireframe SVGs no longer use the fixed ids `t` and `dlgt<n>`, which collided when several SVGs were inlined.
+- The IBD view box reads CSS font sizes from `<style>` elements only.
+
+#### Known limits
+
+- To a screen reader a diagram is one image with a name; the text inside the diagram is not exposed.
+- Browsers show the name as a tooltip.
+- Other ids and the global CSS classes still collide when several SVGs are inlined.
+- Control characters in visible frame text can still make the XML invalid.
+- `edgeMuted` stays below 3:1 in `plain`, `elegant` and `playful`.
+
 ### MCP render: all diagram families (wave B2)
 
 #### Added

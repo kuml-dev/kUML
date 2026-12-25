@@ -150,6 +150,23 @@ internal object IbdViewBox {
             .replace("&apos;", "'")
             .replace("&amp;", "&")
 
+    /** Concatenated content of all `<style>` elements of [svg]; linear scan. */
+    private fun styleContent(svg: String): String {
+        val out = StringBuilder()
+        var pos = 0
+        while (true) {
+            val open = svg.indexOf("<style", pos)
+            if (open < 0) break
+            val start = svg.indexOf('>', open)
+            if (start < 0) break
+            val end = svg.indexOf("</style>", start + 1)
+            if (end < 0) break
+            out.append(svg, start + 1, end).append('\n')
+            pos = end + "</style>".length
+        }
+        return out.toString()
+    }
+
     /**
      * Boxes of all `<text>` elements of [svg] in SVG user space. `translate(...)` transforms of enclosing groups are
      * applied; the font size comes from the `font-size` attribute or the first CSS class with a font size. The box
@@ -161,7 +178,8 @@ internal object IbdViewBox {
         measure: (String, Float) -> Float = ::measure,
     ): List<TextBox> {
         val classFont = HashMap<String, Float>()
-        for (m in cssRuleRegex.findAll(svg)) classFont.getOrPut(m.groupValues[1]) { m.groupValues[2].toFloat() }
+        // Only `<style>` content is CSS: the root `<title>` (an untrusted diagram name) stands before it.
+        for (m in cssRuleRegex.findAll(styleContent(svg = svg))) classFont.getOrPut(m.groupValues[1]) { m.groupValues[2].toFloat() }
         val out = ArrayList<TextBox>()
         val stack = ArrayList<Pair<Float, Float>>()
         stack += 0f to 0f

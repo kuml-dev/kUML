@@ -16,7 +16,6 @@ import dev.kuml.uml.UmlInteraction
 import dev.kuml.uml.UmlLifeline
 import dev.kuml.uml.UmlMessage
 import io.kotest.core.spec.style.StringSpec
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 
@@ -70,6 +69,7 @@ class UmlSeqHeadWrapSvgTest :
         "short UML names keep the keyword and add no title" {
             val svg = render("Client")
             svg shouldContain "«lifeline»"
-            (svg.contains("<title>")) shouldBe false
+            // Only the diagram body: the root element always carries the diagram title.
+            svg.substring(svg.indexOf("<g id=\"nodes\"")) shouldNotContain "<title>"
         }
     })

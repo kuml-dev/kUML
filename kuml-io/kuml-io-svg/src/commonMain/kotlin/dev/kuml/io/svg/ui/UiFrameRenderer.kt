@@ -53,7 +53,6 @@ internal class UiFrameRenderer(
     private val warnCodes: Map<String, String>,
     private val rendererWarnings: MutableList<UiLayoutWarning>,
     private val reportedIds: MutableSet<String>,
-    private val dialogIndex: Int,
     private val out: SvgOut,
 ) {
     private val metrics = UiTextMetrics()
@@ -111,7 +110,6 @@ internal class UiFrameRenderer(
     ): Array<Attr> {
         val a = ArrayList<Attr>()
         readingIndex[n.id]?.let { a += "id" to "u$it" }
-        if (n.kind == UiLayoutKind.Heading && item is UiDialog && n.id == "${item.id}/title") a += "id" to "dlgt$dialogIndex"
         a += "data-kuml-id" to n.id
         val a11y: A11y? = if (main) a11yOfItem(item) else null
         val hidden = a11y != null && (a11y.hidden || a11y.decorative)
@@ -125,7 +123,8 @@ internal class UiFrameRenderer(
             UiLayoutKind.Heading -> a += "aria-level" to headingLevel(n = n, item = item).toString()
             UiLayoutKind.Dialog -> {
                 a += "aria-modal" to "true"
-                a += "aria-labelledby" to "dlgt$dialogIndex"
+                // A label, not `aria-labelledby`: an id reference collides when several SVGs are inlined.
+                a += "aria-label" to ((item as? UiDialog)?.title?.takeIf { it.isNotBlank() } ?: n.id)
             }
             UiLayoutKind.Input -> {
                 val f = item as? UiField

@@ -7,6 +7,8 @@ without forking the renderer.
 
 == Built-in themes
 
+Text in the built-in themes reaches a contrast of at least 4.5:1 (WCAG 1.4.3) on the canvas and on the node fill.
+
 [cols="1,3"]
 |===
 | Name | Character

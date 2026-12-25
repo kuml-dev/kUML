@@ -32,6 +32,10 @@ class ElegantThemeTest :
             theme.colors.foreground.toHex() shouldBe "#1C1814"
         }
 
+        test("ElegantTheme muted is a taupe with at least 4.5:1 contrast") {
+            ElegantTheme().colors.muted.toHex() shouldBe "#786854"
+        }
+
         test("ElegantTheme accent is deep bordeaux") {
             ElegantTheme().colors.accent.toHex() shouldBe "#7A1F2D"
         }

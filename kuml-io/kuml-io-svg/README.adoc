@@ -10,6 +10,7 @@ or file — without Skiko, Compose, or AWT. GraalVM Native Image compatible.
 == Features
 
 * Semantic SVG output (`<rect>`, `<text>`, `<path>`, `<line>`) with `<defs>/<style>`
+* Accessible root element: diagram SVGs have `role="img"` and a `<title>` with the diagram name
 * All element types across four modelling languages: UML, SysML 2, C4, and BPMN 2.0
 * Edge routing: `Direct`, `OrthogonalRounded`, `Bezier`
 * Theme-driven CSS classes for easy styling

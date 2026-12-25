@@ -13,10 +13,13 @@ package dev.kuml.renderer.theme.core
  * | nodeFill     | #F8F5F0  | Off-White (Knoten-Inneres, dezent)   |
  * | foreground   | #0D1525  | Ink (Texte, Icons)                   |
  * | border       | #1D2B4F  | Navy (Knoten-Rahmen)                 |
- * | muted        | #6B7A99  | Slate-blue (Stereotypen, Annotat.)   |
+ * | muted        | #616F8E  | Slate-blue (Stereotypen, Annotat.)   |
  * | accent       | #C49A2E  | Gold (Hervorhebungen)                |
  * | edge         | #1D2B4F  | Navy (Pfeile, Beziehungen)           |
  * | edgeMuted    | #6B7A99  | Slate-blue (gestrichelte Kanten)     |
+ *
+ * Einzige Abweichung vom Token-Set: `muted` ist abgedunkelt, damit Text 4,5:1 (WCAG 1.4.3) erreicht;
+ * `edgeMuted` behält den Token-Wert.
  *
  * **Canvas vs. Knoten**: Der Diagramm-Hintergrund ist **reines Weiß** (#FFFFFF),
  * damit sich Diagramme nahtlos in jeden weißen Kontext einfügen (Webseite,
@@ -44,7 +47,7 @@ public fun KumlBrandTheme(): KumlTheme {
             background = KumlColor(0xFFFFFF), // Reines Weiß (Canvas neutral)
             foreground = KumlColor(0x0D1525), // Ink
             border = KumlColor(0x1D2B4F), // Navy
-            muted = KumlColor(0x6B7A99), // Slate-blue
+            muted = KumlColor(0x616F8E), // Slate-blue, 4.63:1 on node fill
             accent = KumlColor(0xC49A2E), // Gold
             edge = KumlColor(0x1D2B4F), // Navy
             edgeMuted = KumlColor(0x6B7A99), // Slate-blue

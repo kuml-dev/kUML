@@ -13,7 +13,7 @@ import dev.kuml.renderer.theme.core.KumlTheme
  *
  * Beispiel:
  * ```kotlin
- * val svg = SvgDocument.render(layoutResult, theme, options) { nodeGroup, edgeGroup ->
+ * val svg = SvgDocument.render(layoutResult = layoutResult, theme = theme, options = options, title = diagram.name) { nodeGroup, edgeGroup ->
  *     nodeGroup.tag("rect", ...)
  *     edgeGroup.tag("line", ...)
  * }
@@ -21,7 +21,7 @@ import dev.kuml.renderer.theme.core.KumlTheme
  */
 internal object SvgDocument {
     /** Neutral grey of an external C4 element when the theme defines none (PAL wave 2G-b). */
-    private const val C4_EXTERNAL_FILL: Int = 0x8A8A8A
+    private const val C4_EXTERNAL_FILL: Int = 0x757575
     private const val C4_EXTERNAL_BORDER: Int = 0x6B6B6B
 
     private fun isDarkColor(c: KumlColor): Boolean {
@@ -71,6 +71,8 @@ internal object SvgDocument {
         layoutResult: LayoutResult,
         theme: KumlTheme,
         options: SvgRenderOptions,
+        // No default: every caller must decide which accessible name the root gets (it never draws a frame).
+        title: String?,
         frameName: String? = null,
         frameTypeLabel: String? = null,
         viewOrigin: Point = Point(x = 0f, y = 0f),
@@ -122,6 +124,7 @@ internal object SvgDocument {
                 "viewBox" to "${fmt(viewOrigin.x)} ${fmt(viewOrigin.y)} ${fmt(canvasW)} ${fmt(canvasH)}",
                 "width" to fmt(canvasW),
                 "height" to fmt(canvasH),
+                "role" to "img",
             )
 
         val defsBuilder = SvgBuilder(pretty = p, indent = if (p) 2 else 0)
@@ -149,6 +152,10 @@ internal object SvgDocument {
         val svgAttrsStr = svgAttrs.entries.joinToString(if (p) "\n     " else " ") { (k, v) -> """$k="$v"""" }
         root.append("<svg $svgAttrsStr>")
         if (p) root.append("\n")
+
+        // Accessible name: must be the first child of the root element.
+        val titleElement = svgRootTitleElement(name = title)
+        root.append(if (p) "  $titleElement\n" else titleElement)
 
         // <defs>
         root.append(if (p) "  <defs>\n" else "<defs>")

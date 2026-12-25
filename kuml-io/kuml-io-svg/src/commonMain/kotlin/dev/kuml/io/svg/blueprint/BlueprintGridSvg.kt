@@ -14,6 +14,7 @@ import dev.kuml.io.svg.SvgBuilder
 import dev.kuml.io.svg.SvgDocument
 import dev.kuml.io.svg.blueprint.edge.renderConnection
 import dev.kuml.io.svg.renderNote
+import dev.kuml.io.svg.svgRootTitleElement
 import dev.kuml.io.svg.xmlEscapeContent
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.renderer.theme.core.PlainTheme
@@ -82,8 +83,12 @@ internal fun renderBlueprintJourney(
                 "width" to f(geo.totalWidth),
                 "height" to f(geo.totalHeight),
                 "viewBox" to "0 0 ${f(geo.totalWidth)} ${f(geo.totalHeight)}",
+                "role" to "img",
             ),
     ) {
+        // Accessible name, first child of the root. Written to `b`, not to the block's receiver: `buildDefs(b = b)`
+        // below writes into the outer builder, so anything written through the receiver lands after `<style>`.
+        b.rawXml(markup = svgRootTitleElement(name = diagram.name))
         // Arrowhead marker — emitted once per SVG in the root <defs> block.
         rawXml(
             """<defs><marker id="bp-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">""" +

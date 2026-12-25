@@ -56,9 +56,9 @@ class KumlBrandThemeTest :
             theme.colors.accent.toHex() shouldBe "#C49A2E"
         }
 
-        test("KumlBrandTheme muted and edgeMuted are Slate-blue") {
+        test("KumlBrandTheme muted is a darker Slate-blue than edgeMuted") {
             val theme = KumlBrandTheme()
-            theme.colors.muted.toHex() shouldBe "#6B7A99"
+            theme.colors.muted.toHex() shouldBe "#616F8E"
             theme.colors.edgeMuted.toHex() shouldBe "#6B7A99"
         }
 

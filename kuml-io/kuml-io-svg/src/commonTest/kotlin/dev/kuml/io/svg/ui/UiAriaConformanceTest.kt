@@ -232,7 +232,8 @@ class UiAriaConformanceTest {
             for (svg in render(model = model).second.allSvgs()) {
                 val root = MiniXml.parse(svg)
                 (name to root.attr("role")) shouldBe (name to "document")
-                (name to (root.attr("aria-label").isNullOrBlank() && root.attr("aria-labelledby").isNullOrBlank())) shouldBe (name to false)
+                val accessibleName = root.children.firstOrNull { it.name == "title" }?.text
+                (name to accessibleName.isNullOrBlank()) shouldBe (name to false)
                 (name to root.attr("lang").isNullOrBlank()) shouldBe (name to false)
             }
         }

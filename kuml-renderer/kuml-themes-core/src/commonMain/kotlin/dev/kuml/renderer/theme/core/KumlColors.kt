@@ -26,7 +26,10 @@ public data class KumlColors(
     public val foreground: KumlColor,
     /** Standard-Rahmenfarbe für Knoten. */
     public val border: KumlColor,
-    /** Sekundäre / gedämpfte Textfarbe (Stereotypen, Annotationen). */
+    /**
+     * Sekundäre / gedämpfte Textfarbe (Stereotypen, Annotationen). In den eingebauten Themes erreicht sie
+     * mindestens 4,5:1 (WCAG 1.4.3) auf [background] und [effectiveNodeFill] — nicht auf getönten Bändern.
+     */
     public val muted: KumlColor,
     /** Akzent-Hervorhebung (in PlainTheme identisch mit foreground). */
     public val accent: KumlColor,

@@ -88,7 +88,7 @@ public object UiSvgRenderer {
         val h = frame.rect.height
         val title = screen?.title ?: sl.screenId
         val desc = "${sl.device.name}, ${sl.regions.size} regions"
-        val openDialogs = sl.dialogs.withIndex().filter { (_, d) -> (ctx.lookup.item(d.id) as? UiDialog)?.open == true }
+        val openDialogs = sl.dialogs.filter { d -> (ctx.lookup.item(d.id) as? UiDialog)?.open == true }
 
         val out = SvgOut()
         rootOpen(out = out, ctx = ctx, w = w, h = h, title = title, desc = desc)
@@ -100,11 +100,10 @@ public object UiSvgRenderer {
             warnCodes = ctx.codes,
             rendererWarnings = ctx.warnings,
             reportedIds = ctx.reported,
-            dialogIndex = -1,
             out = out,
         ).node(n = frame, parent = null, depth = 0)
         out.close()
-        for ((k, d) in openDialogs) {
+        for (d in openDialogs) {
             out.leaf(
                 name = "rect",
                 "x" to "0",
@@ -125,18 +124,14 @@ public object UiSvgRenderer {
                 warnCodes = ctx.codes,
                 rendererWarnings = ctx.warnings,
                 reportedIds = ctx.reported,
-                dialogIndex = k,
                 out = out,
             ).node(n = d, parent = null, depth = 0)
             out.close()
         }
         out.close()
         val dialogs =
-            sl.dialogs.mapIndexed {
-                k,
-                d,
-                ->
-                UiSvgDialog(dialogId = d.id, svg = renderDialog(ctx = ctx, d = d, k = k, reading = reading))
+            sl.dialogs.map { d ->
+                UiSvgDialog(dialogId = d.id, svg = renderDialog(ctx = ctx, d = d, reading = reading))
             }
         return UiSvgScreen(screenId = sl.screenId, svg = out.result(), dialogs = dialogs)
     }
@@ -144,7 +139,6 @@ public object UiSvgRenderer {
     private fun renderDialog(
         ctx: Ctx,
         d: UiLayoutNode,
-        k: Int,
         reading: Map<String, Int>,
     ): String {
         val dialog = ctx.lookup.item(d.id) as? UiDialog
@@ -161,7 +155,6 @@ public object UiSvgRenderer {
             warnCodes = ctx.codes,
             rendererWarnings = ctx.warnings,
             reportedIds = ctx.reported,
-            dialogIndex = k,
             out = out,
         ).node(n = d, parent = null, depth = 0)
         out.close()
@@ -181,14 +174,14 @@ public object UiSvgRenderer {
             name = "svg",
             "xmlns" to SVG_NS,
             "role" to "document",
-            "aria-labelledby" to "t",
             "lang" to ctx.lang,
             "width" to w.s(),
             "height" to h.s(),
             "viewBox" to "0 0 ${w.s()} ${h.s()}",
             "font-family" to ctx.theme.fontFamily,
         )
-        out.text(name = "title", content = title, "id" to "t")
+        // No id / aria-labelledby: ids collide when several SVGs are inlined; `<title>` names the root by itself.
+        out.text(name = "title", content = title)
         out.text(name = "desc", content = desc)
     }
 
