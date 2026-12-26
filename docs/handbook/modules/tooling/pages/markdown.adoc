@@ -59,6 +59,15 @@ kuml markdown --input README.md --output README.rendered.md \
 `kuml render` and use the theme `kuml`; `--theme <name>` selects another one (`plain`, `elegant`, ...). An unknown name is
 an error.
 
+== Supported diagrams
+
+All families that `kuml render` knows: UML, C4, SysML 2, BPMN, Blueprint / Journey Map, ERM and UI
+wireframes. `layout { }` findings and ERM constraint violations are written to stderr; an ERM model
+with structural errors is still drawn. Blueprint diagrams use the theme, unlike in `kuml render`.
+
+A UI wireframe block shows the first screen only (there are no `screen` or `variant` attributes, use
+the AsciiDoc processor or `kuml render` for those) and ignores `--theme`.
+
 == Programmatic usage
 
 [source,kotlin]
@@ -81,66 +90,40 @@ result.assets.forEach { println("Wrote ${it.path}") }
 
 == Integrations
 
-=== MkDocs Material
+=== MkDocs Material and Docusaurus
 
-Add a build hook that runs the Markdown preprocessor before MkDocs sees the source:
-
-[source,yaml]
-----
-# mkdocs.yml
-hooks:
-  - hooks/kuml.py
-----
-
-[source,python]
-----
-# hooks/kuml.py
-import subprocess
-
-def on_files(files, config):
-    subprocess.run([
-        "kuml", "render", "docs/",
-        "--markdown",
-        "--mode", "inline-svg",
-    ], check=True)
-    return files
-----
-
-The hook runs once per `mkdocs serve` / `mkdocs build`, and the resulting Markdown is
-ready for MkDocs to consume normally.
-
-=== Docusaurus
-
-Docusaurus 2+ supports MDX, which passes HTML through. Inline SVG output works out of
-the box:
+`kuml markdown` processes one file per call. Keep the sources outside the folder your site
+generator reads and render them into it before the build:
 
 [source,bash]
 ----
-kuml render docs/ --markdown --mode inline-svg
-yarn build
+for f in docs-src/*.md; do
+    kuml markdown -i "$f" -o "docs/$(basename "$f")"
+done
+mkdocs build
 ----
 
-For LinkedSvg/Png, ensure your asset paths align with Docusaurus's static asset folder
-(`static/img/...`).
+The default mode writes inline SVG, which MkDocs and MDX pass through. For `linked-svg` or
+`linked-png`, set `--assets-dir` to a folder your generator publishes (for Docusaurus, a folder
+under `static/`).
 
 === GitHub README
 
-GitHub renders inline SVG that's embedded directly in Markdown:
+GitHub removes inline SVG from rendered Markdown, so use linked images and keep the source file
+separate from the generated one:
 
-````markdown
-```kuml
-classDiagram(name = "Hello") { classOf(name = "World") }
-```
-````
+[source,bash]
+----
+kuml markdown -i README.src.md -o README.md --mode linked-svg --assets-dir assets
+----
 
-After `kuml render README.md --markdown --mode inline-svg`, the fence becomes raw SVG
-that GitHub displays in the repo's README. Run it as a `pre-commit` hook.
+The image links contain the file name only; adjust them if the assets are not next to the README.
 
 === Pandoc
 
 [source,bash]
 ----
-kuml render input.md --markdown --output preprocessed.md
+kuml markdown -i input.md -o preprocessed.md
 pandoc preprocessed.md -o output.pdf
 ----
 
@@ -149,8 +132,7 @@ Pandoc treats embedded HTML/SVG as raw blocks — pass `--from markdown+raw_html
 == Tradeoffs vs. AsciiDoc
 
 * AsciiDoc's `kuml::file[]` block macro lets you reference external files. The Markdown
-  pipeline supports the same via filename hints in the fence (`{path=diagrams/order.kuml.kts}`),
-  but the syntax is uglier — Markdown doesn't have block macros as a primitive.
+  pipeline has no equivalent: the script has to be in the fence.
 * AsciiDoc has better cross-reference and admonition support, useful for engineering docs.
 * Markdown wins on ecosystem reach: every static site generator and Wiki supports it
   natively.
@@ -166,4 +148,4 @@ fence. The substitution preserves surrounding whitespace and other Markdown stru
 verbatim.
 
 Comparison-equivalent to the AsciiDoc preprocessor (`AsciidocProcessor`), both are in
-`kuml-docs/`. Each ~150 LOC, deliberately simple. Bug-for-bug fixes propagate easily.
+`kuml-docs/`. Both draw through the shared renderer, so fixes there reach both.

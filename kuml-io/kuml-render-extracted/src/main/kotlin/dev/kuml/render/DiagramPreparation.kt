@@ -85,14 +85,16 @@ public object DiagramPreparation {
     /**
      * @param layoutOverride layout engine (`null`/`auto`/`elk`/`grid`); UML only.
      * @param notation ERM notation override (`martin`, `bachman`, `chen`, `idef1x`); `null` keeps the diagram's own.
-     * @throws RenderUnsupportedException for UI diagrams, structural ERM errors, an unknown ERM notation or a missing
-     *   layout engine.
+     * @param blockOnErmErrors `true` refuses ERM diagrams with structural errors; `false` draws them anyway.
+     * @throws RenderUnsupportedException for UI diagrams, structural ERM errors (see [blockOnErmErrors]), an unknown ERM
+     *   notation or a missing layout engine.
      */
     public fun prepare(
         extracted: ExtractedDiagram,
         layoutOverride: String? = null,
         notation: String? = null,
         watermark: Boolean = false,
+        blockOnErmErrors: Boolean = true,
     ): PreparedDiagram {
         ExtractedDiagramRenderer.ensureRegistries()
         return when (extracted) {
@@ -107,7 +109,13 @@ public object DiagramPreparation {
                     watermark = watermark,
                     findings = blueprintFindings(extracted),
                 )
-            is ExtractedDiagram.Erm -> prepareErm(extracted = extracted, notationOverride = notation, watermark = watermark)
+            is ExtractedDiagram.Erm ->
+                prepareErm(
+                    extracted = extracted,
+                    notationOverride = notation,
+                    watermark = watermark,
+                    blockOnErrors = blockOnErmErrors,
+                )
             is ExtractedDiagram.Ui -> fail(extracted = extracted, message = "UI diagrams are not laid out by this pipeline")
         }
     }
@@ -351,11 +359,18 @@ public object DiagramPreparation {
         extracted: ExtractedDiagram.Erm,
         notationOverride: String?,
         watermark: Boolean,
+        blockOnErrors: Boolean,
     ): PreparedDiagram {
         val model = extracted.model
         val diagram = extracted.diagram
-        // Unlike the CLI (stderr, renders anyway) there is no channel for warnings here: structural errors block.
-        val errors = ErmConstraintChecker().check(model).filter { it.severity == ViolationSeverity.ERROR }
+        // Callers without a channel for warnings (web, MCP) block on structural errors; the others (like the CLI) report
+        // them on stderr themselves and render anyway.
+        val errors =
+            if (blockOnErrors) {
+                ErmConstraintChecker().check(model).filter { it.severity == ViolationSeverity.ERROR }
+            } else {
+                emptyList()
+            }
         if (errors.isNotEmpty()) {
             fail(
                 extracted = extracted,

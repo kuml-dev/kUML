@@ -199,9 +199,12 @@ classDiagram(name = "Zoo") {
   `KUML-LAYOUT-E001` (the value is ignored).
 * `KUML-LAYOUT-W001` only names options set in the script, not values kUML chooses itself (such as the automatic
   `wrapColumns` of wide class diagrams).
-* Availability: the block is evaluated by `kuml render` and `kuml validate` (CLI), by kUML Desktop (render and
-  validate) and by the vault tests. Web, MCP, Asciidoc, Markdown and Gradle ignore it, so the same script can
-  render differently there.
+* Availability: the block is evaluated by `kuml render`, `kuml markdown` and `kuml validate` (CLI), by the AsciiDoc
+  processor, the web application, MCP, kUML Desktop (render and validate) and by the vault tests. `kuml markdown` and
+  the AsciiDoc processor write the findings to stderr; web and MCP do not show them yet. The Gradle plugin and the AI
+  rendering tool apply the block to UML diagrams only in full: for SysML 2 they pick up what the layout bridge applies
+  itself (such as `wrapColumns`, `sameLayer`, `first` and `last`), but not `aspectRatio` or `maxWidth`, and for C4 they
+  ignore the block, so the same script can render differently there. Neither reports layout findings.
 * Unknown ids, more than 32 `sameLayer` groups or 64 ids per group, and ids in both `first` and `last`
   are reported (`KUML-LAYOUT-W004`, `KUML-LAYOUT-E001`, `KUML-LAYOUT-W001`).
 * A `sameLayer(a, b)` group whose members do not end up in one layer reports `KUML-LAYOUT-W014` (a warning, PAL Welle T) in

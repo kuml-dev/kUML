@@ -14,15 +14,11 @@ dependencies {
 
     // Internal pipeline glue
     implementation(project(":kuml-core:kuml-core-dsl"))
-    implementation(project(":kuml-renderer:kuml-layout-api"))
-    implementation(project(":kuml-renderer:kuml-layout-bridge"))
-    implementation(project(":kuml-renderer:kuml-layout-elk"))
-    implementation(project(":kuml-renderer:kuml-layout-grid"))
+    implementation(project(":kuml-io:kuml-render-extracted"))
     implementation(project(":kuml-renderer:kuml-themes-core"))
-    implementation(project(":kuml-io:kuml-io-svg"))
-    implementation(project(":kuml-io:kuml-io-png"))
     implementation(project(":kuml-metamodel:kuml-metamodel-uml"))
     implementation(project(":kuml-metamodel:kuml-metamodel-c4"))
+    implementation(project(":kuml-metamodel:kuml-metamodel-erm"))
     implementation(libs.kotlin.scripting.common)
     implementation(libs.kotlin.scripting.jvm)
     implementation(libs.kotlin.scripting.jvm.host)

@@ -57,7 +57,7 @@ public object ErmLayoutBridge {
      * This constant is the single source of truth for that tuning — every
      * production ERM render path (`kuml-cli`'s `RenderPipeline.renderErm` and
      * `DumpJsonCommand.ermLayout`, `kuml-web`'s `WebRenderPipeline`,
-     * `kuml-docs/kuml-asciidoc`'s `AsciidocRenderPipeline`) plus the vault
+     * `kuml-render-extracted` (web, MCP, AsciiDoc, Markdown)) plus the vault
      * example renderer (`kuml-tests/kuml-vault-examples-tests`'s
      * `VaultExampleRenderer`) reference it instead of duplicating the
      * literals, which previously had to be kept in lock-step by hand across

@@ -177,8 +177,11 @@ The processor is a straightforward four-stage pipeline:
   a list of `AsciidocKumlBlock` instances with their line ranges and source text.
 . *Evaluate* — for each block, the kUML script is evaluated via `AsciidocRenderPipeline.evaluate`
   (block macros read the external file relative to `baseDir`).
-. *Render* — depending on the output mode, the diagram becomes inline SVG, an external
-  SVG file, or a rasterized PNG.
+. *Render* — layout and drawing are done by the shared renderer (`kuml-render-extracted`), so
+  the diagram looks like the output of `kuml render`, including its `layout { }` block.
+  Depending on the output mode it becomes inline SVG, an external SVG file, or a rasterized PNG.
+  `layout { }` findings and ERM constraint violations go to stderr; an ERM model with structural
+  errors is still drawn. Unlike `kuml render`, Blueprint and Journey diagrams use the theme.
 . *Splice* — replace the original block lines (in reverse order, so indices stay stable)
   with the replacement output.
 
@@ -221,11 +224,9 @@ CI before deploying to https://docs.kuml.dev. Because the script passes
 `--with-source`, every handbook diagram is published with both its DSL source and its
 rendered image — see <<Showing the DSL source alongside the diagram>>.
 
-**Coverage** (V0.23.3): all five diagram families render — UML
-(`classDiagram`/`stateDiagram`/… family), C4, SysML 2 (all nine diagram types),
-BPMN (Process/Collaboration/Choreography/Conversation), and Blueprint (Service
-Blueprint / Journey Map). Dispatch mirrors `kuml-cli`'s `RenderPipeline` (same
-bridges, same ELK engine).
+**Coverage**: all seven diagram families render — UML (`classDiagram`/`stateDiagram`/…
+family), C4, SysML 2 (all nine diagram types), BPMN (Process/Collaboration/Choreography/
+Conversation), Blueprint (Service Blueprint / Journey Map), ERM and UI wireframes.
 
 Each block also accepts an optional `theme` attribute to render with a theme other
 than the pipeline default (`kuml`, the same as `kuml render`; `theme=plain` gives the

@@ -19,6 +19,9 @@ toc::[]
 The CLI subcommand `kuml markdown` (see `kuml-cli`) wraps the library for
 shell-driven workflows.
 
+All diagram families of `kuml render` work: UML, C4, SysML 2, BPMN, Blueprint,
+ERM and UI wireframes (first screen only).
+
 == Installation (library)
 
 [source,kotlin]
@@ -119,6 +122,5 @@ Attributes:
 == Related modules
 
 * `kuml-core:kuml-core-script` — Kotlin Scripting host (reused)
-* `kuml-renderer:kuml-layout-elk` — ELK layout engine
-* `kuml-io:kuml-io-svg` — SVG renderer
+* `kuml-io:kuml-render-extracted` — shared layout and SVG/PNG renderer
 * `kuml-cli` — `kuml markdown` subcommand

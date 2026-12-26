@@ -227,7 +227,7 @@ class AsciidocProcessorTest :
             }
         }
 
-        test("C4 diagrams throw a clear ScriptEvaluationException (not yet supported)") {
+        test("a C4 script that does not evaluate throws a ScriptEvaluationException naming C4") {
             val processor = AsciidocProcessor()
             val c4Script =
                 """

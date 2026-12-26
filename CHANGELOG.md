@@ -6,6 +6,28 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### AsciiDoc and Markdown render like `kuml render` (wave A1b)
+
+*Added*
+
+- `kuml markdown` now also renders C4, SysML 2, BPMN, Blueprint, ERM and UI diagrams (UI: first screen only).
+
+*Fixed*
+
+- `layout {}` now takes effect in AsciiDoc for C4, SysML 2 and ERM diagrams.
+- Dynamic C4 spacing in AsciiDoc matches the CLI.
+
+*Changed*
+
+- Requirement, state machine, activity and package diagrams have a 64 px margin in AsciiDoc (SVG and PNG), so canvas sizes change.
+- AsciiDoc and Markdown write `layout {}` findings to stderr. UML images do not change.
+
+*Known limits*
+
+- The warning about an unreached aspect ratio is missing for UML state diagrams and SysML 2 STM, ACT, BDD and use case diagrams (the CLI measures it on the final image).
+- Blueprint diagrams keep the theme in AsciiDoc and Markdown; `kuml render` draws them without.
+- `kuml markdown` has no `screen` or `variant` attribute, and `--theme` does not apply to UI wireframes.
+
 ### Web and MCP render like `kuml render` (wave A1a)
 
 *Fixed*
@@ -63,7 +85,7 @@ All notable changes to this project are documented here. Format follows
 
 *Known limits*
 
-- The warnings appear in the CLI and the shared renderer log only, not in Gradle, Desktop, Asciidoc or the web playground.
+- The warnings appear in the CLI (including `kuml asciidoc` and `kuml markdown`) and the shared renderer log only, not in Gradle, Desktop or the web playground.
 - A diagram whose boundary events no longer take a place of their own can become narrower at the same height. Vault example 31 went from 578 to 519 px width at 2355 px height (height to width 4.07 to 4.54).
 - Where every place around a boundary event is crossed by a line, its label lies on a line, behind the halo.
 - If an activity has more boundary events than its border can hold, the surplus events can overlap other events, markers or flows.

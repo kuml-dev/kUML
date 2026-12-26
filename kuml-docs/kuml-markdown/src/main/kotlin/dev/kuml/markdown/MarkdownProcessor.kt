@@ -1,5 +1,6 @@
 package dev.kuml.markdown
 
+import dev.kuml.render.displayName
 import java.io.File
 
 /**
@@ -69,7 +70,7 @@ public class MarkdownProcessor {
                         val file = File(mode.assetsDir, "$stem.svg")
                         file.writeText(MarkdownRenderPipeline.renderSvg(diagram = diagram, theme = theme), Charsets.UTF_8)
                         assets.add(file)
-                        listOf("![${diagram.name}](${relativize(file)})")
+                        listOf("![${diagram.displayName}](${relativize(file)})")
                     }
                     is MarkdownOutputMode.LinkedPng -> {
                         mode.assetsDir.mkdirs()
@@ -78,7 +79,7 @@ public class MarkdownProcessor {
                         val file = File(mode.assetsDir, "$stem.png")
                         file.writeBytes(MarkdownRenderPipeline.renderPng(diagram = diagram, widthPx = width, theme = theme))
                         assets.add(file)
-                        listOf("![${diagram.name}](${relativize(file)})")
+                        listOf("![${diagram.displayName}](${relativize(file)})")
                     }
                 }
 

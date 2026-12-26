@@ -44,6 +44,10 @@ public data class RenderRequest(
     val watermark: Boolean = false,
     /** UI wireframes only: which screen/variant, text scale. */
     val ui: UiRenderSelection = UiRenderSelection(),
+    /** `false` draws ERM diagrams with structural errors anyway (for callers that report them themselves). */
+    val blockOnErmErrors: Boolean = true,
+    /** `true` passes [theme] to Blueprint/Journey diagrams; `false` draws them without theme, like `kuml render`. */
+    val themeBlueprint: Boolean = false,
 )
 
 /**
@@ -54,18 +58,23 @@ public sealed interface RenderOutput {
     public val notes: List<String>
     public val layoutFindings: List<LayoutSpecFinding>
 
+    /** The entries of [notes] that are warnings (UI wireframes only). */
+    public val warningNotes: List<String> get() = emptyList()
+
     public data class Svg(
         val svg: String,
         override val notes: List<String> = emptyList(),
         /** Layout the SVG was drawn from; only set for UML (lets callers derive node geometry without re-layouting). */
         val layoutResult: LayoutResult? = null,
         override val layoutFindings: List<LayoutSpecFinding> = emptyList(),
+        override val warningNotes: List<String> = emptyList(),
     ) : RenderOutput
 
     public class Png(
         public val bytes: ByteArray,
         override val notes: List<String> = emptyList(),
         override val layoutFindings: List<LayoutSpecFinding> = emptyList(),
+        override val warningNotes: List<String> = emptyList(),
     ) : RenderOutput
 
     public data class Latex(
@@ -74,6 +83,28 @@ public sealed interface RenderOutput {
         override val layoutFindings: List<LayoutSpecFinding> = emptyList(),
     ) : RenderOutput
 }
+
+/** stderr lines in the `[kuml]` style of the CLI: UI notes/warnings and `layout { }` findings. */
+public fun RenderOutput.diagnosticLines(): List<String> =
+    buildList {
+        notes.forEach { note -> add(if (note in warningNotes) "[kuml] WARNING $note" else "[kuml] NOTE $note") }
+        layoutFindings.forEach { finding ->
+            add("[kuml] ${if (finding.isError) "ERROR" else "WARNING"} [${finding.code}] ${finding.message}")
+        }
+    }
+
+/** Name used for image alt texts. */
+public val ExtractedDiagram.displayName: String
+    get() =
+        when (this) {
+            is ExtractedDiagram.Uml -> diagram.name
+            is ExtractedDiagram.C4 -> diagram.name
+            is ExtractedDiagram.Sysml2 -> diagram.name
+            is ExtractedDiagram.Bpmn -> diagram.name
+            is ExtractedDiagram.Blueprint -> diagram.name
+            is ExtractedDiagram.Erm -> diagram.name
+            is ExtractedDiagram.Ui -> model.name
+        }
 
 /**
  * The diagram cannot be rendered as requested. [code] is one of [CODE_FORMAT_UNSUPPORTED] / [CODE_RENDER_FAILED];
@@ -176,17 +207,29 @@ public object ExtractedDiagramRenderer {
                 layoutOverride = request.layoutOverride,
                 notation = request.notation,
                 watermark = request.watermark,
+                blockOnErmErrors = request.blockOnErmErrors,
             )
         return when (request.format) {
             RenderFormat.SVG ->
                 RenderOutput.Svg(
-                    svg = DiagramEmitter.svg(prepared = prepared, theme = request.theme),
+                    svg =
+                        DiagramEmitter.svg(
+                            prepared = prepared,
+                            theme = request.theme,
+                            themeBlueprint = request.themeBlueprint,
+                        ),
                     layoutResult = prepared.layoutResult.takeIf { extracted is ExtractedDiagram.Uml },
                     layoutFindings = prepared.layoutFindings,
                 )
             RenderFormat.PNG ->
                 RenderOutput.Png(
-                    bytes = DiagramEmitter.png(prepared = prepared, theme = request.theme, widthPx = request.widthPx),
+                    bytes =
+                        DiagramEmitter.png(
+                            prepared = prepared,
+                            theme = request.theme,
+                            widthPx = request.widthPx,
+                            themeBlueprint = request.themeBlueprint,
+                        ),
                     layoutFindings = prepared.layoutFindings,
                 )
             RenderFormat.LATEX ->
@@ -216,18 +259,16 @@ public object ExtractedDiagramRenderer {
                     validFormats = listOf(RenderFormat.SVG.wireName, RenderFormat.PNG.wireName),
                 )
             }
-        val notes =
-            buildList {
-                addAll(out.notes)
-                out.warnings.forEach { add("[${it.code}] ${UiRendering.sanitize(text = it.message)}") }
-            }
+        val warnings = out.warnings.map { "[${it.code}] ${UiRendering.sanitize(text = it.message)}" }
+        val notes = out.notes + warnings
         return if (request.format == RenderFormat.PNG) {
             RenderOutput.Png(
                 bytes = KumlPngRenderer.toPng(svg = svg, options = PngRenderOptions(widthPx = request.widthPx)),
                 notes = notes,
+                warningNotes = warnings,
             )
         } else {
-            RenderOutput.Svg(svg = svg, notes = notes)
+            RenderOutput.Svg(svg = svg, notes = notes, warningNotes = warnings)
         }
     }
 }

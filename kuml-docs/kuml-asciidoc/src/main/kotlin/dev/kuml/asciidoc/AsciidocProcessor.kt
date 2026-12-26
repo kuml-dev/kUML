@@ -1,6 +1,7 @@
 package dev.kuml.asciidoc
 
 import dev.kuml.core.script.ExtractedDiagram
+import dev.kuml.render.displayName
 import java.io.File
 
 /**
@@ -109,7 +110,7 @@ public class AsciidocProcessor(
                             Charsets.UTF_8,
                         )
                         assets += file
-                        listOf("image::${file.name}[${AsciidocRenderPipeline.diagramName(extracted)}]")
+                        listOf("image::${file.name}[${extracted.displayName}]")
                     }
                     is AsciidocOutputMode.LinkedPng -> {
                         mode.assetsDir.mkdirs()
@@ -125,7 +126,7 @@ public class AsciidocProcessor(
                             ),
                         )
                         assets += file
-                        listOf("image::${file.name}[${AsciidocRenderPipeline.diagramName(extracted)}]")
+                        listOf("image::${file.name}[${extracted.displayName}]")
                     }
                 }
 

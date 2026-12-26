@@ -28,6 +28,7 @@ internal object DiagramEmitter {
     fun svg(
         prepared: PreparedDiagram,
         theme: KumlTheme,
+        themeBlueprint: Boolean = false,
     ): String {
         val options = prepared.svgOptions
         return when (val extracted = prepared.extracted) {
@@ -48,8 +49,13 @@ internal object DiagramEmitter {
                 )
             is ExtractedDiagram.Sysml2 -> sysml2Svg(prepared = prepared, extracted = extracted, theme = theme)
             is ExtractedDiagram.Bpmn -> bpmnSvg(prepared = prepared, extracted = extracted, theme = theme)
-            // Fixed grid geometry: no theme, no options (and so no watermark), exactly like the CLI.
-            is ExtractedDiagram.Blueprint -> KumlSvgRenderer.toSvg(model = extracted.model, diagram = extracted.diagram)
+            // Fixed grid geometry: no options (and so no watermark); the theme only on request, the CLI draws without.
+            is ExtractedDiagram.Blueprint ->
+                if (themeBlueprint) {
+                    KumlSvgRenderer.toSvg(model = extracted.model, diagram = extracted.diagram, theme = theme)
+                } else {
+                    KumlSvgRenderer.toSvg(model = extracted.model, diagram = extracted.diagram)
+                }
             is ExtractedDiagram.Erm ->
                 KumlSvgRenderer.toSvg(
                     model = extracted.model,
@@ -68,7 +74,12 @@ internal object DiagramEmitter {
         prepared: PreparedDiagram,
         theme: KumlTheme,
         widthPx: Int,
-    ): ByteArray = KumlPngRenderer.toPng(svg = svg(prepared = prepared, theme = theme), options = PngRenderOptions(widthPx = widthPx))
+        themeBlueprint: Boolean = false,
+    ): ByteArray =
+        KumlPngRenderer.toPng(
+            svg = svg(prepared = prepared, theme = theme, themeBlueprint = themeBlueprint),
+            options = PngRenderOptions(widthPx = widthPx),
+        )
 
     fun latex(
         prepared: PreparedDiagram,
