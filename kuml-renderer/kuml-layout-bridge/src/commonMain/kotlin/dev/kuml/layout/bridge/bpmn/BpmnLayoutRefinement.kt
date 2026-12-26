@@ -49,8 +49,9 @@ public object BpmnLayoutRefinement {
             val before = sceneOf(clipped)
             val placed = placeBoundaryEvents(scene = before, layout = clipped, events = before.boundary, canGrow = false)
             val after = sceneOf(placed)
-            val boxes = simpleLabelBoxes(scene = after, layout = placed)
-            return normalize(placeSymbolLabels(scene = after, layout = placed, boxes = boxes))
+            val parted = separateBoundaryDataPorts(scene = after, layout = placed)
+            val boxes = simpleLabelBoxes(scene = after, layout = parted)
+            return normalize(placeSymbolLabels(scene = after, layout = parted, boxes = boxes))
         }
         var current = settle(scene = scene, layout = layout)
         // Hosts inside a sub-process first: their frame has to grow before an expanded host gets its events.
@@ -64,7 +65,9 @@ public object BpmnLayoutRefinement {
             val next = placeBoundaryEvents(scene = now, layout = current, events = stage, canGrow = true)
             if (next !== current) current = settle(scene = sceneOf(next), layout = next)
         }
-        return normalize(placeSymbolLabels(scene = sceneOf(current), layout = current))
+        val final = sceneOf(current)
+        val routed = avoidSubProcessTitles(scene = final, layout = separateBoundaryDataPorts(scene = final, layout = current))
+        return normalize(placeSymbolLabels(scene = final, layout = routed))
     }
 
     /** A shortened route can free a blocked growth, so the geometry stages repeat until stable (bounded). */

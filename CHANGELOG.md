@@ -6,6 +6,23 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### BPMN data elements (wave L1d)
+
+*Added*
+
+- Data associations and referenced data stores are drawn in process diagrams.
+
+*Changed*
+
+- A data association that cannot be drawn is reported with the reason.
+- Data object names are drawn above the edges, with a halo.
+- The layout box of a data object is 40x75 px (was 40x55), which also changes the layout of diagrams without associations.
+
+*Known limits*
+
+- Data elements in collaborations and inside expanded sub-processes are still not connected: collaborations draw no data objects, data stores or data associations, and nodes in nested sub-processes are no ends of associations.
+- No data inputs and outputs and no association names; the LaTeX export has no data elements.
+
 ### Browser editor accessibility (wave W1)
 
 *Added*
@@ -34,7 +51,6 @@ All notable changes to this project are documented here. Format follows
 *Known limits*
 
 - The warnings appear in the CLI and the shared renderer log only, not in Gradle, Desktop, Asciidoc or the web playground.
-- Data associations and data stores are not drawn.
 - A diagram whose boundary events no longer take a place of their own can become narrower at the same height. Vault example 31 went from 578 to 519 px width at 2355 px height (height to width 4.07 to 4.54).
 - Where every place around a boundary event is crossed by a line, its label lies on a line, behind the halo.
 - If an activity has more boundary events than its border can hold, the surplus events can overlap other events, markers or flows.

@@ -20,6 +20,7 @@ import dev.kuml.bpmn.model.MessageFlow
 import dev.kuml.bpmn.model.ProcessDiagram
 import dev.kuml.bpmn.model.SequenceFlow
 import dev.kuml.bpmn.model.SubConversation
+import dev.kuml.bpmn.model.dataElements
 import dev.kuml.layout.EdgeHints
 import dev.kuml.layout.EdgeId
 import dev.kuml.layout.EndpointRef
@@ -40,7 +41,8 @@ import dev.kuml.layout.bridge.SizeProvider
  * - Task / CallActivity: 120×60
  * - Gateway: 50×50
  * - Event: 36×36
- * - DataObject: 40×55
+ * - DataObject: 40×75 (Form 40×55, darunter Platz für das Label)
+ * - DataStore: 50×70 (Zylinder 50×50, darunter Platz für das Label)
  * - SubProcess (collapsed): 120×60
  *
  * Ist [ProcessDiagram.elementIds] **leer** (Default beim DSL-Aufruf
@@ -48,6 +50,10 @@ import dev.kuml.layout.bridge.SizeProvider
  * Elemente des Prozesses angezeigt — Konvention wie in [dev.kuml.layout.bridge.Sysml2LayoutBridge].
  * Ist die Liste nicht leer, wirkt sie als Filter: nur die gelisteten Elemente
  * werden aufgenommen, nicht auflösbare IDs werden schweigend übersprungen.
+ *
+ * Data Stores und Data Associations kommen aus [dataElements] (nur Prozessdiagramme). Gibt es mindestens eine
+ * Datenkante, behalten die Sequenzflüsse ihre Richtung (`keepDirection`), damit Lesen und Schreiben eines Stores den
+ * Sequenzfluss nicht umdreht.
  *
  * V3.1.3 — BPMN Process SVG-Renderer
  *
@@ -73,7 +79,16 @@ public object BpmnLayoutBridge {
     public const val BPMN_EVENT_SHAPE_H: Float = 36f
 
     /** Standard-Knotengröße für BPMN-DataObjects (Breite × Höhe). */
-    public val DEFAULT_DATA_OBJECT_SIZE: Size = Size(width = 40f, height = 55f)
+    public val DEFAULT_DATA_OBJECT_SIZE: Size = Size(width = 40f, height = 75f) // 55 shape + 20 label space
+
+    /** Tatsächliche Formhöhe eines DataObjects (obere 55 px der Bounds). */
+    public const val BPMN_DATA_OBJECT_SHAPE_H: Float = 55f
+
+    /** Standard-Knotengröße für BPMN-DataStores (Breite × Höhe). */
+    public val DEFAULT_DATA_STORE_SIZE: Size = Size(width = 50f, height = 70f) // 50 shape + 20 label space
+
+    /** Tatsächliche Formhöhe eines DataStore-Zylinders (obere 50 px der Bounds). */
+    public const val BPMN_DATA_STORE_SHAPE_H: Float = 50f
 
     /** Standard-Knotengröße für BPMN-Choreography-Tasks (Breite × Höhe). */
     public val DEFAULT_CHOREO_TASK_SIZE: Size = Size(width = 160f, height = 80f)
@@ -280,6 +295,15 @@ public object BpmnLayoutBridge {
             nodes.add(LayoutNode(id = NodeId(dataId), intrinsicSize = size))
         }
 
+        // Referenced data stores → LayoutNodes; a store whose id is taken is skipped.
+        val data = model.dataElements(diagram)
+        val takenIds = nodes.mapTo(HashSet()) { it.id.value }.apply { addAll(expandedSubProcessGroupIds) }
+        for (store in data.stores) {
+            if (!takenIds.add(store.id)) continue
+            val size = sizeProvider?.sizeOf(elementId = store.id, elementKind = "BpmnDataStore") ?: DEFAULT_DATA_STORE_SIZE
+            nodes.add(LayoutNode(id = NodeId(store.id), intrinsicSize = size))
+        }
+
         // SequenceFlows → LayoutEdges
         // Expanded SubProcess ids are valid edge endpoints even though they are
         // not emitted as LayoutNodes — they resolve to the compound LayoutGroup
@@ -290,6 +314,19 @@ public object BpmnLayoutBridge {
             val flow = seqFlowIndex[flowId] ?: continue
             attachedEdge(id = flowId, sourceRef = flow.sourceRef, targetRef = flow.targetRef, attach = attach, present = nodeIdSet)
                 ?.let { edges.add(it) }
+        }
+
+        // Data associations → LayoutEdges. Without any, the graph stays exactly as before.
+        val edgeIds = edges.mapTo(HashSet()) { it.id.value }
+        val dataEnds = nodeIdSet + takenIds
+        val dataEdges =
+            data.associations.mapNotNull { a ->
+                if (!edgeIds.add(a.id)) return@mapNotNull null
+                attachedEdge(id = a.id, sourceRef = a.sourceRef, targetRef = a.targetRef, attach = attach, present = dataEnds)
+            }
+        if (dataEdges.isNotEmpty()) {
+            for (i in edges.indices) edges[i] = edges[i].copy(hints = edges[i].hints.copy(keepDirection = true))
+            edges.addAll(dataEdges)
         }
 
         return LayoutGraph(nodes = nodes, edges = edges, groups = groups).withBpmnNotes(

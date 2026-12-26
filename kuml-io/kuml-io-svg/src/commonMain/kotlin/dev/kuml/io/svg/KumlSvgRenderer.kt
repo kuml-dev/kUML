@@ -7921,7 +7921,7 @@ public object KumlSvgRenderer {
     // ── BPMN content margins ───────────────────────────────────────────────────
 
     /**
-     * Draws the planned event and gateway labels above all edges. The halo takes the colour of the area the label lies
+     * Draws the planned labels of events, gateways, data stores and data objects above all edges. The halo takes the colour of the area the label lies
      * on: the node fill inside a sub-process or pool, else the page background.
      */
     private fun renderBpmnSymbolLabels(
@@ -7935,7 +7935,13 @@ public object KumlSvgRenderer {
         val filled = layoutResult.groups.filterKeys { it.value in filledGroupIds }.values
         for ((nodeId, nodeLayout) in layoutResult.nodes) {
             val box = nodeLayout.labels[BpmnLayoutRefinement.NODE_LABEL_KEY] ?: continue
-            val name = (elementIndex[nodeId.value] as? dev.kuml.bpmn.model.BpmnFlowNode)?.name ?: continue
+            val name =
+                when (val element = elementIndex[nodeId.value]) {
+                    is dev.kuml.bpmn.model.BpmnFlowNode -> element.name
+                    is dev.kuml.bpmn.model.BpmnDataObject -> element.name
+                    is dev.kuml.bpmn.model.BpmnDataStore -> element.name
+                    else -> null
+                } ?: continue
             val cx = box.origin.x + box.size.width / 2f
             val cy = box.origin.y + box.size.height / 2f
             val inside =

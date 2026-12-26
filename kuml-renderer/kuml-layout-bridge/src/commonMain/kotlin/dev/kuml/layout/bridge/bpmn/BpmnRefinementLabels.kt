@@ -50,7 +50,7 @@ private fun titleObstacle(
     }
 
 /**
- * The label rectangle of every labelled event and gateway, in the order of the layout nodes: below the symbol when
+ * The label rectangle of every labelled event, gateway, data store and data object, in the order of the layout nodes: below the symbol when
  * nothing crosses that place, else right, else left, else below with the line running behind it (halo). [maxWidth]
  * caps the width used for container growth.
  */
@@ -96,8 +96,19 @@ internal fun symbolLabelBoxes(
             return !crossed && clearOfShapes(box)
         }
 
-        val centreY = if (symbol.isGateway) bounds.top + GATEWAY_HALF_H_PX else bounds.top + EVENT_CENTRE_Y_PX
-        val halfShape = if (symbol.isGateway) bounds.size.width / 2f else EVENT_RADIUS_PX
+        val centreY =
+            bounds.top +
+                when (symbol.shape) {
+                    SymbolShape.GATEWAY -> GATEWAY_HALF_H_PX
+                    SymbolShape.EVENT -> EVENT_CENTRE_Y_PX
+                    SymbolShape.STORE -> STORE_SHAPE_H_PX / 2f
+                    SymbolShape.DATA_OBJECT -> DATA_OBJECT_SHAPE_H_PX / 2f
+                }
+        val halfShape =
+            when (symbol.shape) {
+                SymbolShape.GATEWAY, SymbolShape.STORE, SymbolShape.DATA_OBJECT -> bounds.size.width / 2f
+                SymbolShape.EVENT -> EVENT_RADIUS_PX
+            }
         val size = Size(width = width, height = LABEL_BOX_HEIGHT_PX)
         val below = belowBox(symbol = symbol, bounds = bounds, width = width)
         val sideY = centreY - LABEL_BOX_HEIGHT_PX / 2f

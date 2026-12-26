@@ -1,11 +1,13 @@
 package dev.kuml.io.svg
 
 import dev.kuml.bpmn.model.BpmnAssociation
+import dev.kuml.bpmn.model.DataAssociation
 import dev.kuml.bpmn.model.MessageFlow
 import dev.kuml.bpmn.model.SequenceFlow
 import dev.kuml.c4.model.C4Relationship
 import dev.kuml.core.model.KumlElement
 import dev.kuml.erm.model.ErmNoteLink
+import dev.kuml.io.svg.bpmn.edge.renderBpmnDataAssociation
 import dev.kuml.io.svg.bpmn.edge.renderBpmnMessageFlow
 import dev.kuml.io.svg.bpmn.edge.renderBpmnSequenceFlow
 import dev.kuml.io.svg.c4.renderC4Relationship
@@ -212,6 +214,8 @@ internal object EdgeRendererDispatcher {
                 is SequenceFlow -> renderBpmnSequenceFlow(flow = relationship, route = route, builder = this, theme = theme)
                 // BPMN — V3.1.5 Collaboration
                 is MessageFlow -> renderBpmnMessageFlow(flow = relationship, route = route, builder = this, theme = theme)
+                is DataAssociation ->
+                    renderBpmnDataAssociation(association = relationship, route = route, theme = theme, builder = this)
                 else -> renderFallbackEdge(route = route, builder = this)
             }
         }

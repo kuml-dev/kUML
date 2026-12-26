@@ -2,6 +2,7 @@ package dev.kuml.io.svg
 
 import dev.kuml.bpmn.model.BpmnCallActivity
 import dev.kuml.bpmn.model.BpmnDataObject
+import dev.kuml.bpmn.model.BpmnDataStore
 import dev.kuml.bpmn.model.BpmnEvent
 import dev.kuml.bpmn.model.BpmnGateway
 import dev.kuml.bpmn.model.BpmnLane
@@ -18,6 +19,7 @@ import dev.kuml.core.model.KumlElement
 import dev.kuml.erm.model.ErmNote
 import dev.kuml.io.svg.bpmn.renderBpmnCallActivity
 import dev.kuml.io.svg.bpmn.renderBpmnDataObject
+import dev.kuml.io.svg.bpmn.renderBpmnDataStore
 import dev.kuml.io.svg.bpmn.renderBpmnEvent
 import dev.kuml.io.svg.bpmn.renderBpmnGateway
 import dev.kuml.io.svg.bpmn.renderBpmnLane
@@ -271,6 +273,7 @@ internal object NodeRendererDispatcher {
             is BpmnSubProcess -> renderBpmnSubProcess(sp = element, layout = layout, theme = theme, builder = builder)
             is BpmnCallActivity -> renderBpmnCallActivity(ca = element, layout = layout, theme = theme, builder = builder)
             is BpmnDataObject -> renderBpmnDataObject(data = element, layout = layout, theme = theme, builder = builder)
+            is BpmnDataStore -> renderBpmnDataStore(store = element, layout = layout, theme = theme, builder = builder)
             // BPMN — V3.1.4 Collaboration
             is BpmnParticipant -> renderBpmnParticipant(participant = element, layout = layout, theme = theme, builder = builder)
             is BpmnLane -> renderBpmnLane(lane = element, layout = layout, horizontal = true, theme = theme, builder = builder)

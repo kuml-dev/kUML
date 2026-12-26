@@ -114,15 +114,23 @@ data class ProcessDiagram(
  * The elements of the process of [diagram] that the diagram shows, as a flat list for the renderers and the layout
  * refinement. With a non-empty [ProcessDiagram.elementIds] the boundary events and sequence flows that are not listed
  * are left out (the bridge leaves them out of the layout too, and the refinement would otherwise add them back).
- * Everything else is unfiltered. An unknown process gives an empty list.
+ * Everything else of the process is unfiltered. The data stores and data associations of [dataElements] follow at the
+ * end; one whose id is already taken by an element of the process is left out. An unknown process gives an empty list.
  */
 fun BpmnModel.renderableElements(diagram: ProcessDiagram): List<KumlElement> {
     val process = processes.firstOrNull { it.id == diagram.processId } ?: return emptyList()
     val all = process.renderableElements()
-    if (diagram.elementIds.isEmpty()) return all
     val listed = diagram.elementIds.toHashSet()
-    return all.filter { element ->
-        val optional = element is SequenceFlow || (element is BpmnEvent && element.attachedToRef != null)
-        !optional || element.id in listed
-    }
+    val base =
+        if (listed.isEmpty()) {
+            all
+        } else {
+            all.filter { element ->
+                val optional = element is SequenceFlow || (element is BpmnEvent && element.attachedToRef != null)
+                !optional || element.id in listed
+            }
+        }
+    val data = dataElements(diagram)
+    val taken = base.mapTo(HashSet()) { it.id }
+    return base + data.stores.filter { taken.add(it.id) } + data.associations.filter { taken.add(it.id) }
 }

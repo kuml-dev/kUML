@@ -3,6 +3,9 @@ package dev.kuml.layout.bridge.bpmn
 import dev.kuml.bpmn.model.BpmnActivity
 import dev.kuml.bpmn.model.BpmnAssociation
 import dev.kuml.bpmn.model.BpmnCallActivity
+import dev.kuml.bpmn.model.BpmnDataObject
+import dev.kuml.bpmn.model.BpmnDataStore
+import dev.kuml.bpmn.model.BpmnElement
 import dev.kuml.bpmn.model.BpmnEvent
 import dev.kuml.bpmn.model.BpmnFlowNode
 import dev.kuml.bpmn.model.BpmnGateway
@@ -12,6 +15,7 @@ import dev.kuml.bpmn.model.BpmnSubProcess
 import dev.kuml.bpmn.model.BpmnTask
 import dev.kuml.bpmn.model.BpmnTextAnnotation
 import dev.kuml.bpmn.model.CollaborationDiagram
+import dev.kuml.bpmn.model.DataAssociation
 import dev.kuml.bpmn.model.MessageFlow
 import dev.kuml.bpmn.model.SequenceFlow
 import dev.kuml.core.model.KumlElement
@@ -37,11 +41,14 @@ internal data class RefineContainer(
     val hasLanes: Boolean,
 )
 
-/** An event or gateway: it has a contour and an external label. */
+/** Form of a symbol whose routes end at its contour. */
+internal enum class SymbolShape { EVENT, GATEWAY, STORE, DATA_OBJECT }
+
+/** An event, gateway, data store or data object: it has a contour and an external label. */
 internal data class RefineSymbol(
     val nodeId: String,
     val label: String?,
-    val isGateway: Boolean,
+    val shape: SymbolShape,
     val containerId: String?,
 )
 
@@ -66,6 +73,8 @@ internal data class RefineScene(
     val boundary: List<RefineBoundary> = emptyList(),
     /** Boundary events that are nodes of the layout. */
     val placedIds: Set<String> = emptySet(),
+    /** Ids of the data associations among [edgeEnds]. */
+    val dataEdgeIds: Set<String> = emptySet(),
 ) {
     private val hostOfEvent: Map<String, String> by lazy { boundary.associate { it.eventId to it.hostId } }
     private val frozenHosts: Set<String> by lazy { boundary.filter { it.eventId in placedIds }.mapTo(HashSet()) { it.hostId } }
@@ -171,12 +180,18 @@ internal fun processScene(
     val memberOf = membersInside(declared = declared, layout = layout)
     return RefineScene(
         containers = containers,
-        symbols = symbolsOf(nodes = nodes, memberOf = memberOf, layout = layout),
+        symbols =
+            symbolsOf(
+                nodes = nodes + elements.filterIsInstance<BpmnDataObject>() + elements.filterIsInstance<BpmnDataStore>(),
+                memberOf = memberOf,
+                layout = layout,
+            ),
         edgeEnds = edgeEndsOf(elements),
         noteIds = elements.filterIsInstance<BpmnTextAnnotation>().map { it.id }.toSet(),
         memberOf = memberOf,
         boundary = boundary,
         placedIds = placedIdsOf(boundary = boundary, layout = layout),
+        dataEdgeIds = elements.filterIsInstance<DataAssociation>().mapTo(LinkedHashSet()) { it.id },
     )
 }
 
@@ -306,18 +321,23 @@ private fun membersInside(
     }
 
 private fun symbolsOf(
-    nodes: List<BpmnFlowNode>,
+    nodes: List<BpmnElement>,
     memberOf: Map<String, String>,
     layout: LayoutResult,
 ): List<RefineSymbol> {
     val byId = nodes.associateBy { it.id }
     // Order of the layout nodes: the placement order of the labels must not depend on the model's order.
     return layout.nodes.keys.mapNotNull { id ->
-        when (val node = byId[id.value]) {
-            is BpmnEvent -> RefineSymbol(nodeId = node.id, label = node.name, isGateway = false, containerId = memberOf[node.id])
-            is BpmnGateway -> RefineSymbol(nodeId = node.id, label = node.name, isGateway = true, containerId = memberOf[node.id])
-            else -> null
-        }
+        val node = byId[id.value] ?: return@mapNotNull null
+        val shape =
+            when (node) {
+                is BpmnEvent -> SymbolShape.EVENT
+                is BpmnGateway -> SymbolShape.GATEWAY
+                is BpmnDataStore -> SymbolShape.STORE
+                is BpmnDataObject -> SymbolShape.DATA_OBJECT
+                else -> return@mapNotNull null
+            }
+        RefineSymbol(nodeId = node.id, label = node.name, shape = shape, containerId = memberOf[node.id])
     }
 }
 
@@ -328,6 +348,7 @@ private fun edgeEndsOf(elements: List<KumlElement>): Map<String, Pair<String, St
                 is SequenceFlow -> put(e.id, e.sourceRef to e.targetRef)
                 is MessageFlow -> put(e.id, e.sourceRef to e.targetRef)
                 is BpmnAssociation -> put(e.id, e.link.noteId to e.link.targetId)
+                is DataAssociation -> put(e.id, e.sourceRef to e.targetRef)
                 else -> Unit
             }
         }

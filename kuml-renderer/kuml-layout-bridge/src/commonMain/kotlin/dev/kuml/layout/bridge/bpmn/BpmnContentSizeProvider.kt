@@ -95,6 +95,7 @@ public class BpmnContentSizeProvider(
             "BpmnGateway" -> BpmnLayoutBridge.DEFAULT_GATEWAY_SIZE
             "BpmnEvent" -> BpmnLayoutBridge.DEFAULT_EVENT_SIZE
             "BpmnDataObject" -> BpmnLayoutBridge.DEFAULT_DATA_OBJECT_SIZE
+            "BpmnDataStore" -> BpmnLayoutBridge.DEFAULT_DATA_STORE_SIZE
             "ChoreographyTask" -> BpmnLayoutBridge.DEFAULT_CHOREO_TASK_SIZE
             "ChoreographyGateway" -> BpmnLayoutBridge.DEFAULT_GATEWAY_SIZE
             "ChoreographyEvent" -> BpmnLayoutBridge.DEFAULT_EVENT_SIZE

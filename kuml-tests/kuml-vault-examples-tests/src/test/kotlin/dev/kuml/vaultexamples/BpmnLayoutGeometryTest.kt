@@ -1,5 +1,6 @@
 package dev.kuml.vaultexamples
 
+import dev.kuml.bpmn.constraint.displayWarnings
 import dev.kuml.bpmn.model.BpmnEvent
 import dev.kuml.bpmn.model.BpmnGateway
 import dev.kuml.bpmn.model.CollaborationDiagram
@@ -17,9 +18,11 @@ import dev.kuml.layout.Rect
 import dev.kuml.layout.bridge.bpmn.BpmnLayoutRefinement
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.floats.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.floats.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -266,6 +269,22 @@ class BpmnLayoutGeometryTest :
         test("31: the drawing is not taller than before the boundary event moved onto its host") {
             val (_, height) = drawnSize(examples.getValue("31").kumlScript)
             height shouldBeLessThanOrEqual 2355f
+        }
+
+        test("30: the data associations and the data store are drawn and nothing is left out") {
+            val (extracted, raw) = VaultExampleRenderer.bpmnLayoutOf(examples.getValue("30").kumlScript)!!
+            val model = extracted.model
+            val diagram = extracted.diagram as ProcessDiagram
+            val svg =
+                KumlSvgRenderer.toSvg(
+                    diagram =
+                        KumlDiagram(name = diagram.name, type = DiagramType.BPMN_PROCESS, elements = model.renderableElements(diagram)),
+                    layoutResult = raw,
+                )
+            val associations = model.processes.flatMap { it.dataAssociations }
+            associations.size shouldBe 2
+            (associations.map { it.id } + model.dataStores.map { it.id }).forEach { svg shouldContain "id=\"$it\"" }
+            model.displayWarnings(diagram).shouldBeEmpty()
         }
 
         test("31: the boundary event sits on the border of its sub-process and everything is drawn") {
