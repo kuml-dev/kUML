@@ -6,6 +6,19 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Web and MCP render like `kuml render` (wave A1a)
+
+*Fixed*
+
+- `layout {}` now takes effect for C4, SysML 2 and ERM diagrams.
+- Requirement diagram spacing and dynamic C4 spacing match the CLI.
+- The watermark appears in PNG output (web).
+
+*Changed*
+
+- Requirement and package diagrams have a 64 px margin (SVG and PNG); state machine and activity diagrams now have it in PNG too. Canvas sizes and, in part, LaTeX coordinates change.
+- `RenderOutput.layoutFindings` is new. Web and MCP do not show the findings yet.
+
 ### BPMN data elements (wave L1d)
 
 *Added*

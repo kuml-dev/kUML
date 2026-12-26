@@ -140,15 +140,7 @@ internal class DumpJsonCommand : CliktCommand(name = "dump-json") {
         val engine =
             LayoutEngineRegistry.get("elk.layered")
                 ?: error("ELK layout engine not available for C4 diagrams.")
-        val hints =
-            if (extracted.diagram is dev.kuml.c4.model.DynamicDiagram) {
-                LayoutHints.DEFAULT.copy(
-                    spacing = LayoutHints.DEFAULT.spacing.copy(nodeToNode = 100f, edgeToEdge = 28f, layerToLayer = 120f),
-                )
-            } else {
-                LayoutHints.DEFAULT
-            }
-        return engine.layout(graph = layoutGraph, hints = hints)
+        return engine.layout(graph = layoutGraph, hints = C4LayoutBridge.layoutHintsFor(extracted.diagram))
     }
 
     // ── SysML 2 ──────────────────────────────────────────────────────────

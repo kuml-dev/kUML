@@ -136,6 +136,7 @@ dependencies {
     runtimeOnly(libs.logback.classic)
 
     testImplementation(libs.pdfbox) // WorkspaceExportCommandTest inspects the exported PDFs
+    testImplementation(project(":kuml-io:kuml-render-extracted")) // SharedRenderParityTest
     testImplementation(libs.kotest.runner.junit5)
     testImplementation(libs.kotest.assertions.core)
     // CliLoggingConfigTest inspects the parsed Logback configuration directly

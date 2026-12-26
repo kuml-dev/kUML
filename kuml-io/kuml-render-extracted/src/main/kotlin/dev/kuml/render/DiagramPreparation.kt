@@ -1,0 +1,440 @@
+package dev.kuml.render
+
+import dev.kuml.bpmn.constraint.displayWarningLines
+import dev.kuml.bpmn.model.ChoreographyDiagram
+import dev.kuml.bpmn.model.CollaborationDiagram
+import dev.kuml.bpmn.model.ConversationDiagram
+import dev.kuml.bpmn.model.ProcessDiagram
+import dev.kuml.bpmn.model.renderableElements
+import dev.kuml.core.model.DiagramType
+import dev.kuml.core.model.KumlDiagram
+import dev.kuml.core.model.layout.LayoutCodes
+import dev.kuml.core.model.layout.LayoutSpec
+import dev.kuml.core.script.ExtractedDiagram
+import dev.kuml.erm.constraint.ErmConstraintChecker
+import dev.kuml.erm.constraint.ViolationSeverity
+import dev.kuml.erm.model.ErmNotation
+import dev.kuml.io.svg.SvgRenderOptions
+import dev.kuml.layout.KumlLayoutEngine
+import dev.kuml.layout.LayoutEngineRegistry
+import dev.kuml.layout.LayoutGraph
+import dev.kuml.layout.LayoutHints
+import dev.kuml.layout.LayoutResult
+import dev.kuml.layout.NodeId
+import dev.kuml.layout.NoteRoom
+import dev.kuml.layout.bridge.C4ContentSizeProvider
+import dev.kuml.layout.bridge.C4LayoutBridge
+import dev.kuml.layout.bridge.DiagramLayoutSetup
+import dev.kuml.layout.bridge.ElementLayoutHintCheck
+import dev.kuml.layout.bridge.LayoutSpecFinding
+import dev.kuml.layout.bridge.LayoutSpecRunner
+import dev.kuml.layout.bridge.SpecDiagramKind
+import dev.kuml.layout.bridge.Sysml2LayoutBridge
+import dev.kuml.layout.bridge.UmlLayoutBridge
+import dev.kuml.layout.bridge.bpmn.BpmnContentSizeProvider
+import dev.kuml.layout.bridge.bpmn.BpmnLayoutBridge
+import dev.kuml.layout.bridge.bpmn.ChoreographyGridLayout
+import dev.kuml.layout.bridge.erm.ErmRenderPlan
+import dev.kuml.layout.bridge.layoutHintsFor
+import dev.kuml.layout.bridge.withNoteRooms
+import dev.kuml.sysml2.ActDiagram
+import dev.kuml.sysml2.BdDiagram
+import dev.kuml.sysml2.IbdDiagram
+import dev.kuml.sysml2.ParDiagram
+import dev.kuml.sysml2.ReqDiagram
+import dev.kuml.sysml2.SeqDiagram
+import dev.kuml.sysml2.StmDiagram
+import dev.kuml.sysml2.Sysml2PackageDiagram
+import dev.kuml.sysml2.UcDiagram
+import org.slf4j.LoggerFactory
+
+/**
+ * A diagram that is laid out and ready to be drawn in any format. Produced by [DiagramPreparation.prepare].
+ *
+ * @property extracted the diagram this was prepared from.
+ * @property layoutResult the layout; `null` only for Blueprint/Journey (fixed grid geometry, no layout engine).
+ * @property svgOptions padding of the diagram type plus the watermark flag; SVG and PNG use the same ones.
+ * @property ibdRelayout SysML 2 IBD only: second layout with room for notes, asked for by the SVG renderer.
+ * @property bpmnProcessView BPMN process diagrams only: the flat view the SVG renderer draws.
+ * @property ermNotation ERM only: the effective notation (override or the diagram's own).
+ * @property layoutFindings diagnostics of the `layout { }` block and of element hints.
+ */
+public class PreparedDiagram internal constructor(
+    public val extracted: ExtractedDiagram,
+    public val layoutResult: LayoutResult?,
+    public val svgOptions: SvgRenderOptions,
+    public val ibdRelayout: ((Map<NodeId, NoteRoom>) -> LayoutResult)?,
+    public val bpmnProcessView: KumlDiagram?,
+    public val ermNotation: ErmNotation?,
+    public val layoutFindings: List<LayoutSpecFinding>,
+)
+
+/**
+ * Turns an extracted diagram into a [PreparedDiagram]: layout graph, hints, engine, `layout { }` spec, IBD relayout,
+ * padding and findings. It does what `kuml render` does, so that web and MCP draw the same picture. It knows nothing
+ * about output formats and does not handle UI diagrams.
+ */
+public object DiagramPreparation {
+    private val logger = LoggerFactory.getLogger(DiagramPreparation::class.java)
+
+    private const val ENGINE_ID = "elk.layered"
+
+    /** Padding of REQ, STM, ACT and Package diagrams (edge labels and frames need more room). */
+    private const val WIDE_PADDING_PX = 64f
+
+    /**
+     * @param layoutOverride layout engine (`null`/`auto`/`elk`/`grid`); UML only.
+     * @param notation ERM notation override (`martin`, `bachman`, `chen`, `idef1x`); `null` keeps the diagram's own.
+     * @throws RenderUnsupportedException for UI diagrams, structural ERM errors, an unknown ERM notation or a missing
+     *   layout engine.
+     */
+    public fun prepare(
+        extracted: ExtractedDiagram,
+        layoutOverride: String? = null,
+        notation: String? = null,
+        watermark: Boolean = false,
+    ): PreparedDiagram {
+        ExtractedDiagramRenderer.ensureRegistries()
+        return when (extracted) {
+            is ExtractedDiagram.Uml -> prepareUml(extracted = extracted, layoutOverride = layoutOverride, watermark = watermark)
+            is ExtractedDiagram.C4 -> prepareC4(extracted = extracted, watermark = watermark)
+            is ExtractedDiagram.Sysml2 -> prepareSysml2(extracted = extracted, watermark = watermark)
+            is ExtractedDiagram.Bpmn -> prepareBpmn(extracted = extracted, watermark = watermark)
+            is ExtractedDiagram.Blueprint ->
+                prepared(
+                    extracted = extracted,
+                    layoutResult = null,
+                    watermark = watermark,
+                    findings = blueprintFindings(extracted),
+                )
+            is ExtractedDiagram.Erm -> prepareErm(extracted = extracted, notationOverride = notation, watermark = watermark)
+            is ExtractedDiagram.Ui -> fail(extracted = extracted, message = "UI diagrams are not laid out by this pipeline")
+        }
+    }
+
+    /** The Blueprint grid is fixed geometry: every option of its `layout { }` block is reported as having no effect. */
+    internal fun blueprintFindings(extracted: ExtractedDiagram.Blueprint): List<LayoutSpecFinding> {
+        val diagram = extracted.diagram
+        return LayoutSpecRunner.noEffectFindings(
+            spec = diagram.layout,
+            kind = if (diagram is dev.kuml.blueprint.model.JourneyDiagram) SpecDiagramKind.JOURNEY else SpecDiagramKind.BLUEPRINT,
+            diagramName = diagram.name,
+        )
+    }
+
+    private fun prepareUml(
+        extracted: ExtractedDiagram.Uml,
+        layoutOverride: String?,
+        watermark: Boolean,
+    ): PreparedDiagram {
+        val diagram = extracted.diagram
+        // UML-0024: same hints, sizes, engine choice and layout-spec handling as `kuml render`.
+        val setup = DiagramLayoutSetup.derive(diagram = diagram, engineOverride = layoutOverride)
+        val engine = setup.engine()
+        val hintFindings =
+            ElementLayoutHintCheck.findings(
+                graph = UmlLayoutBridge.toLayoutGraph(diagram = diagram, sizeProvider = setup.sizeProvider),
+                engineId = engine.id,
+                capabilities = engine.capabilities,
+                kind = setup.specKind,
+            )
+        val outcome = setup.layout(diagram = diagram, engine = engine)
+        // STATE: the CLI measures the aspect ratio on the final image; the runner's value would be wrong.
+        val specFindings =
+            if (diagram.type == DiagramType.STATE) withoutAspectFinding(outcome.findings) else outcome.findings
+        return prepared(
+            extracted = extracted,
+            layoutResult = outcome.result,
+            watermark = watermark,
+            findings = hintFindings + specFindings,
+        )
+    }
+
+    private fun prepareC4(
+        extracted: ExtractedDiagram.C4,
+        watermark: Boolean,
+    ): PreparedDiagram {
+        val diagram = extracted.diagram
+        val graph =
+            C4LayoutBridge.toLayoutGraph(
+                diagram = diagram,
+                model = extracted.model,
+                sizeProvider = C4ContentSizeProvider(model = extracted.model),
+            )
+        val engine = engine(extracted = extracted, unavailable = "ELK layout engine not available")
+        val hintFindings =
+            ElementLayoutHintCheck.findings(
+                graph = graph,
+                engineId = engine.id,
+                capabilities = engine.capabilities,
+                kind = SpecDiagramKind.C4,
+            )
+        val outcome =
+            LayoutSpecRunner.layout(
+                engine = engine,
+                graph = graph,
+                hints = C4LayoutBridge.layoutHintsFor(diagram),
+                spec = diagram.layout,
+                kind = SpecDiagramKind.C4,
+                diagramName = diagram.name,
+            )
+        return prepared(
+            extracted = extracted,
+            layoutResult = outcome.result,
+            watermark = watermark,
+            findings = hintFindings + outcome.findings,
+        )
+    }
+
+    private fun prepareSysml2(
+        extracted: ExtractedDiagram.Sysml2,
+        watermark: Boolean,
+    ): PreparedDiagram {
+        val model = extracted.model
+        val engine = engine(extracted = extracted, unavailable = "ELK layout engine not available for SysML 2")
+        val graph: LayoutGraph
+        val hints: LayoutHints
+        val spec: LayoutSpec?
+        val kind: SpecDiagramKind
+        val name: String
+        var paddingPx = SvgRenderOptions.DEFAULT.paddingPx
+        // STM, ACT, BDD and UC: the CLI measures the aspect ratio on the final image instead of the engine canvas.
+        var measuredOnFinalImage = false
+        when (val diagram = extracted.diagram) {
+            is BdDiagram -> {
+                graph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
+                hints = Sysml2LayoutBridge.layoutHintsFor(model = model, diagram = diagram)
+                spec = diagram.layout
+                kind = SpecDiagramKind.SYSML2_BDD
+                name = diagram.name
+                measuredOnFinalImage = true
+            }
+            is IbdDiagram -> {
+                graph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
+                hints = Sysml2LayoutBridge.layoutHintsFor(model = model, diagram = diagram)
+                spec = diagram.layout
+                kind = SpecDiagramKind.SYSML2_IBD
+                name = diagram.name
+            }
+            is UcDiagram -> {
+                graph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
+                hints = Sysml2LayoutBridge.layoutHintsFor(model = model, diagram = diagram)
+                spec = diagram.layout
+                kind = SpecDiagramKind.SYSML2_UC
+                name = diagram.name
+                measuredOnFinalImage = true
+            }
+            is ReqDiagram -> {
+                graph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
+                hints = Sysml2LayoutBridge.layoutHintsFor(model = model, diagram = diagram)
+                spec = diagram.layout
+                kind = SpecDiagramKind.SYSML2_REQ
+                name = diagram.name
+                paddingPx = WIDE_PADDING_PX
+            }
+            is StmDiagram -> {
+                graph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
+                hints = Sysml2LayoutBridge.layoutHintsFor(model = model, diagram = diagram)
+                spec = diagram.layout
+                kind = SpecDiagramKind.SYSML2_STM
+                name = diagram.name
+                paddingPx = WIDE_PADDING_PX
+                measuredOnFinalImage = true
+            }
+            is ActDiagram -> {
+                graph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
+                hints = Sysml2LayoutBridge.layoutHintsFor(model = model, diagram = diagram)
+                spec = diagram.layout
+                kind = SpecDiagramKind.SYSML2_ACT
+                name = diagram.name
+                paddingPx = WIDE_PADDING_PX
+                measuredOnFinalImage = true
+            }
+            is SeqDiagram -> {
+                graph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
+                hints = Sysml2LayoutBridge.layoutHintsFor(model = model, diagram = diagram)
+                spec = diagram.layout
+                kind = SpecDiagramKind.SYSML2_SEQ
+                name = diagram.name
+            }
+            is ParDiagram -> {
+                graph =
+                    Sysml2LayoutBridge.toLayoutGraph(
+                        model = model,
+                        diagram = diagram,
+                        sizeProvider = Sysml2LayoutBridge.parContentAwareSizeProvider(model),
+                    )
+                hints = Sysml2LayoutBridge.layoutHintsFor(model = model, diagram = diagram)
+                spec = diagram.layout
+                kind = SpecDiagramKind.SYSML2_PAR
+                name = diagram.name
+            }
+            is Sysml2PackageDiagram -> {
+                graph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
+                hints = Sysml2LayoutBridge.layoutHintsFor(model = model, diagram = diagram)
+                spec = diagram.layout
+                kind = SpecDiagramKind.SYSML2_PKG
+                name = diagram.name
+                paddingPx = WIDE_PADDING_PX
+            }
+        }
+        val outcome =
+            LayoutSpecRunner.layout(engine = engine, graph = graph, hints = hints, spec = spec, kind = kind, diagramName = name)
+        // PAL wave Y4: second layout with note room, only asked for when a note hint is missed; its findings are dropped
+        // (the ones of the first layout stand), like in the CLI.
+        val relayout: ((Map<NodeId, NoteRoom>) -> LayoutResult)? =
+            if (kind == SpecDiagramKind.SYSML2_IBD) {
+                { rooms ->
+                    LayoutSpecRunner
+                        .layout(
+                            engine = engine,
+                            graph = graph.withNoteRooms(rooms),
+                            hints = hints,
+                            spec = spec,
+                            kind = kind,
+                            diagramName = name,
+                        ).result
+                }
+            } else {
+                null
+            }
+        return prepared(
+            extracted = extracted,
+            layoutResult = outcome.result,
+            watermark = watermark,
+            paddingPx = paddingPx,
+            relayout = relayout,
+            findings = if (measuredOnFinalImage) withoutAspectFinding(outcome.findings) else outcome.findings,
+        )
+    }
+
+    private fun prepareBpmn(
+        extracted: ExtractedDiagram.Bpmn,
+        watermark: Boolean,
+    ): PreparedDiagram {
+        val model = extracted.model
+        val diagram = extracted.diagram
+        // The text is an argument, never the format string: it repeats ids from the model.
+        model.displayWarningLines(diagram = diagram).forEach { logger.warn("{}", it) }
+        val engine = engine(extracted = extracted, unavailable = "ELK layout engine not available for BPMN rendering")
+
+        fun elkLayout(graph: LayoutGraph): LayoutResult = engine.layout(graph = graph, hints = LayoutHints.DEFAULT)
+        var processView: KumlDiagram? = null
+        val layoutResult: LayoutResult =
+            when (diagram) {
+                is ProcessDiagram -> {
+                    processView =
+                        KumlDiagram(
+                            name = diagram.name,
+                            type = DiagramType.BPMN_PROCESS,
+                            elements = model.renderableElements(diagram),
+                        )
+                    elkLayout(
+                        BpmnLayoutBridge.toLayoutGraph(model = model, diagram = diagram, sizeProvider = BpmnContentSizeProvider(model)),
+                    )
+                }
+                is CollaborationDiagram ->
+                    elkLayout(
+                        BpmnLayoutBridge.toLayoutGraph(model = model, diagram = diagram, sizeProvider = BpmnContentSizeProvider(model)),
+                    )
+                // V3.2.2: choreography bypasses ELK with a deterministic grid layout.
+                is ChoreographyDiagram -> ChoreographyGridLayout.layout(model = model, diagram = diagram)
+                is ConversationDiagram ->
+                    elkLayout(
+                        BpmnLayoutBridge.toLayoutGraph(model = model, diagram = diagram, sizeProvider = BpmnContentSizeProvider(model)),
+                    )
+            }
+        return prepared(extracted = extracted, layoutResult = layoutResult, watermark = watermark, bpmnProcessView = processView)
+    }
+
+    private fun prepareErm(
+        extracted: ExtractedDiagram.Erm,
+        notationOverride: String?,
+        watermark: Boolean,
+    ): PreparedDiagram {
+        val model = extracted.model
+        val diagram = extracted.diagram
+        // Unlike the CLI (stderr, renders anyway) there is no channel for warnings here: structural errors block.
+        val errors = ErmConstraintChecker().check(model).filter { it.severity == ViolationSeverity.ERROR }
+        if (errors.isNotEmpty()) {
+            fail(
+                extracted = extracted,
+                notation = notationOverride,
+                message = errors.joinToString("\n") { "[ERM ERROR] ${it.elementId ?: "model"}: ${it.message}" },
+            )
+        }
+        val override =
+            notationOverride?.let {
+                try {
+                    ErmNotation.valueOf(it.uppercase())
+                } catch (e: IllegalArgumentException) {
+                    fail(
+                        extracted = extracted,
+                        notation = notationOverride,
+                        message = "Unknown ERM notation: '$notationOverride'. Use martin, bachman, chen, or idef1x.",
+                        code = RenderUnsupportedException.CODE_UNKNOWN_NOTATION,
+                    )
+                }
+            }
+        val plan = ErmRenderPlan.of(model = model, diagram = diagram, notationOverride = override)
+        val engine =
+            engine(extracted = extracted, notation = notationOverride, unavailable = "ELK layout engine not available for ERM diagrams")
+        val outcome =
+            LayoutSpecRunner.layout(
+                engine = engine,
+                graph = plan.graph,
+                hints = plan.hints,
+                spec = diagram.layout,
+                kind = SpecDiagramKind.ERM,
+                diagramName = diagram.name,
+            )
+        return prepared(
+            extracted = extracted,
+            layoutResult = outcome.result,
+            watermark = watermark,
+            ermNotation = plan.notation,
+            findings = outcome.findings,
+        )
+    }
+
+    private fun withoutAspectFinding(findings: List<LayoutSpecFinding>): List<LayoutSpecFinding> =
+        findings.filter { it.code != LayoutCodes.ASPECT_UNREACHED }
+
+    private fun prepared(
+        extracted: ExtractedDiagram,
+        layoutResult: LayoutResult?,
+        watermark: Boolean,
+        paddingPx: Float = SvgRenderOptions.DEFAULT.paddingPx,
+        relayout: ((Map<NodeId, NoteRoom>) -> LayoutResult)? = null,
+        bpmnProcessView: KumlDiagram? = null,
+        ermNotation: ErmNotation? = null,
+        findings: List<LayoutSpecFinding> = emptyList(),
+    ): PreparedDiagram =
+        PreparedDiagram(
+            extracted = extracted,
+            layoutResult = layoutResult,
+            svgOptions = SvgRenderOptions(paddingPx = paddingPx, watermark = watermark),
+            ibdRelayout = relayout,
+            bpmnProcessView = bpmnProcessView,
+            ermNotation = ermNotation,
+            layoutFindings = findings,
+        )
+
+    private fun engine(
+        extracted: ExtractedDiagram,
+        unavailable: String,
+        notation: String? = null,
+    ): KumlLayoutEngine = LayoutEngineRegistry.get(ENGINE_ID) ?: fail(extracted = extracted, notation = notation, message = unavailable)
+
+    private fun fail(
+        extracted: ExtractedDiagram,
+        message: String,
+        notation: String? = null,
+        code: String = RenderUnsupportedException.CODE_RENDER_FAILED,
+    ): Nothing =
+        throw RenderUnsupportedException(
+            code = code,
+            message = message,
+            validFormats = ExtractedDiagramRenderer.supportedFormats(extracted = extracted, notation = notation).map { it.wireName },
+        )
+}

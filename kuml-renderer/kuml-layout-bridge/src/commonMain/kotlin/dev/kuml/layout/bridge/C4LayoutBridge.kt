@@ -15,6 +15,7 @@ import dev.kuml.layout.Insets
 import dev.kuml.layout.LayoutEdge
 import dev.kuml.layout.LayoutGraph
 import dev.kuml.layout.LayoutGroup
+import dev.kuml.layout.LayoutHints
 import dev.kuml.layout.LayoutNode
 import dev.kuml.layout.NodeId
 
@@ -62,6 +63,31 @@ public object C4LayoutBridge {
      * als UML-Klassen und dichteres Andocken visuell drückend wirkt.
      */
     internal val C4_BOUNDARY_INSETS: Insets = Insets(top = 36f, right = 20f, bottom = 20f, left = 20f)
+
+    /**
+     * Layout hints of a C4 diagram; dynamic diagrams get more room for their sequence labels.
+     *
+     * Dynamic diagrams typically carry request/response pairs between the same nodes. ELK puts both arrows on
+     * narrow parallel tracks, so the sequence number labels (description plus optional `[Tech]` suffix) stack
+     * visually at default spacing:
+     * - `nodeToNode`: twice the track distance, so the request/response bundle between the nodes is wide enough.
+     * - `layerToLayer`: longer arrows, so the pair-aware 1/3 and 2/3 offsets of the renderer create real distance
+     *   instead of a phase shift only.
+     * - `edgeToEdge`: parallel tracks further apart.
+     */
+    public fun layoutHintsFor(diagram: C4Diagram): LayoutHints =
+        if (diagram is DynamicDiagram) {
+            LayoutHints.DEFAULT.copy(
+                spacing =
+                    LayoutHints.DEFAULT.spacing.copy(
+                        nodeToNode = 100f,
+                        edgeToEdge = 28f,
+                        layerToLayer = 120f,
+                    ),
+            )
+        } else {
+            LayoutHints.DEFAULT
+        }
 
     /**
      * Übersetzt [diagram] mithilfe von [model] als Lookup-Kontext in einen [LayoutGraph].

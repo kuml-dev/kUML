@@ -10,6 +10,7 @@ import dev.kuml.io.svg.ui.UiRenderSelection
 import dev.kuml.io.svg.ui.UiRendering
 import dev.kuml.layout.LayoutEngineRegistry
 import dev.kuml.layout.LayoutResult
+import dev.kuml.layout.bridge.LayoutSpecFinding
 import dev.kuml.layout.elk.ElkLayoutEngineProvider
 import dev.kuml.layout.grid.GridLayoutEngineProvider
 import dev.kuml.renderer.theme.core.KumlTheme
@@ -45,25 +46,32 @@ public data class RenderRequest(
     val ui: UiRenderSelection = UiRenderSelection(),
 )
 
-/** Rendered result. [notes] carry hints that are not part of the picture (UI wireframes: what is not shown). */
+/**
+ * Rendered result. [notes] carry hints that are not part of the picture (UI wireframes: what is not shown),
+ * [layoutFindings] the diagnostics of the `layout { }` block (not shown by web and MCP yet).
+ */
 public sealed interface RenderOutput {
     public val notes: List<String>
+    public val layoutFindings: List<LayoutSpecFinding>
 
     public data class Svg(
         val svg: String,
         override val notes: List<String> = emptyList(),
         /** Layout the SVG was drawn from; only set for UML (lets callers derive node geometry without re-layouting). */
         val layoutResult: LayoutResult? = null,
+        override val layoutFindings: List<LayoutSpecFinding> = emptyList(),
     ) : RenderOutput
 
     public class Png(
         public val bytes: ByteArray,
         override val notes: List<String> = emptyList(),
+        override val layoutFindings: List<LayoutSpecFinding> = emptyList(),
     ) : RenderOutput
 
     public data class Latex(
         val tex: String,
         override val notes: List<String> = emptyList(),
+        override val layoutFindings: List<LayoutSpecFinding> = emptyList(),
     ) : RenderOutput
 }
 
@@ -151,81 +159,40 @@ public object ExtractedDiagramRenderer {
                 validFormats = supported.map { it.wireName },
             )
         }
-        val format = request.format.wireName
-        val theme = request.theme
-        val width = request.widthPx
-        val res: Res =
-            when (extracted) {
-                is ExtractedDiagram.Uml ->
-                    FamilyRenderers.renderUml(
-                        extracted = extracted,
-                        format = format,
-                        theme = theme,
-                        layoutOverride = request.layoutOverride,
-                        widthPx = width,
-                        standaloneTex = request.standaloneTex,
-                        watermark = request.watermark,
-                    )
-                is ExtractedDiagram.C4 ->
-                    FamilyRenderers.renderC4(
-                        extracted = extracted,
-                        format = format,
-                        theme = theme,
-                        widthPx = width,
-                        standaloneTex = request.standaloneTex,
-                        watermark = request.watermark,
-                    )
-                is ExtractedDiagram.Sysml2 ->
-                    FamilyRenderers.renderSysml2(
-                        extracted = extracted,
-                        format = format,
-                        theme = theme,
-                        widthPx = width,
-                        standaloneTex = request.standaloneTex,
-                        watermark = request.watermark,
-                    )
-                is ExtractedDiagram.Bpmn ->
-                    FamilyRenderers.renderBpmn(
-                        extracted = extracted,
-                        format = format,
-                        theme = theme,
-                        widthPx = width,
-                        standaloneTex = request.standaloneTex,
-                        watermark = request.watermark,
-                    )
-                is ExtractedDiagram.Blueprint ->
-                    FamilyRenderers.renderBlueprint(
-                        extracted = extracted,
-                        format = format,
-                        widthPx = width,
-                        standaloneTex = request.standaloneTex,
-                    )
-                is ExtractedDiagram.Erm ->
-                    FamilyRenderers.renderErm(
-                        extracted = extracted,
-                        format = format,
-                        theme = theme,
-                        widthPx = width,
-                        notationOverride = request.notation,
-                        watermark = request.watermark,
-                        standaloneTex = request.standaloneTex,
-                    )
-                is ExtractedDiagram.Ui -> return renderUi(extracted = extracted, request = request)
-            }
-        return when (res) {
-            is Res.Svg -> RenderOutput.Svg(svg = res.svg, layoutResult = res.layoutResult)
-            is Res.Png -> RenderOutput.Png(bytes = res.pngBytes)
-            is Res.Latex -> RenderOutput.Latex(tex = res.tex)
-            is Res.Error ->
-                throw RenderUnsupportedException(
-                    code =
-                        if (res.message.startsWith("Unknown ERM notation")) {
-                            RenderUnsupportedException.CODE_UNKNOWN_NOTATION
-                        } else {
-                            RenderUnsupportedException.CODE_RENDER_FAILED
-                        },
-                    message = res.message,
-                    validFormats = supported.map { it.wireName },
+        if (extracted is ExtractedDiagram.Ui) return renderUi(extracted = extracted, request = request)
+        if (request.format == RenderFormat.LATEX &&
+            (extracted is ExtractedDiagram.Bpmn || extracted is ExtractedDiagram.Blueprint)
+        ) {
+            // Nacharbeit 128: no layout engine needed, like the CLI.
+            return RenderOutput.Latex(
+                tex = DiagramEmitter.layoutFreeLatex(extracted = extracted, standalone = request.standaloneTex),
+                layoutFindings =
+                    (extracted as? ExtractedDiagram.Blueprint)?.let { DiagramPreparation.blueprintFindings(it) }.orEmpty(),
+            )
+        }
+        val prepared =
+            DiagramPreparation.prepare(
+                extracted = extracted,
+                layoutOverride = request.layoutOverride,
+                notation = request.notation,
+                watermark = request.watermark,
+            )
+        return when (request.format) {
+            RenderFormat.SVG ->
+                RenderOutput.Svg(
+                    svg = DiagramEmitter.svg(prepared = prepared, theme = request.theme),
+                    layoutResult = prepared.layoutResult.takeIf { extracted is ExtractedDiagram.Uml },
+                    layoutFindings = prepared.layoutFindings,
+                )
+            RenderFormat.PNG ->
+                RenderOutput.Png(
+                    bytes = DiagramEmitter.png(prepared = prepared, theme = request.theme, widthPx = request.widthPx),
+                    layoutFindings = prepared.layoutFindings,
+                )
+            RenderFormat.LATEX ->
+                RenderOutput.Latex(
+                    tex = DiagramEmitter.latex(prepared = prepared, standalone = request.standaloneTex),
+                    layoutFindings = prepared.layoutFindings,
                 )
         }
     }

@@ -13,7 +13,9 @@ dependencies {
     api(project(":kuml-core:kuml-core-script")) // ExtractedDiagram
     api(project(":kuml-renderer:kuml-layout-api")) // LayoutResult
     api(project(":kuml-renderer:kuml-themes-core")) // KumlTheme
-    api(project(":kuml-io:kuml-io-svg")) // UiRenderSelection
+    api(project(":kuml-io:kuml-io-svg")) // UiRenderSelection, SvgRenderOptions
+    api(project(":kuml-renderer:kuml-layout-bridge")) // LayoutSpecFinding
+    api(project(":kuml-metamodel:kuml-metamodel-erm")) // ErmNotation
 
     implementation(project(":kuml-core:kuml-core-model"))
     implementation(project(":kuml-metamodel:kuml-metamodel-uml"))
@@ -21,10 +23,8 @@ dependencies {
     implementation(project(":kuml-metamodel:kuml-metamodel-sysml2"))
     implementation(project(":kuml-metamodel:kuml-metamodel-kerml"))
     implementation(project(":kuml-metamodel:kuml-metamodel-bpmn"))
-    implementation(project(":kuml-metamodel:kuml-metamodel-erm"))
     implementation(project(":kuml-metamodel:kuml-metamodel-blueprint"))
     implementation(project(":kuml-metamodel:kuml-metamodel-ui"))
-    implementation(project(":kuml-renderer:kuml-layout-bridge"))
     implementation(project(":kuml-renderer:kuml-layout-elk"))
     implementation(project(":kuml-renderer:kuml-layout-grid"))
     implementation(project(":kuml-io:kuml-io-png"))

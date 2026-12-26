@@ -1644,36 +1644,11 @@ internal object RenderPipeline {
                 kind = SpecDiagramKind.C4,
             ),
         )
-        // Dynamic-Diagramme tragen typischerweise Request/Response-Paare
-        // zwischen denselben Knoten — ELK platziert die beiden Pfeile auf
-        // engen Parallelbahnen, sodass die Sequenznummer-Labels (jeweils
-        // mit Description + optionalem `[Tech]`-Suffix) sich bei Default-
-        // Spacing visuell stapeln. Wir geben dem Layout deutlich mehr Luft,
-        // analog zu den Spacing-Tweaks für REQ/STM/ACT in renderSysml2:
-        //  - nodeToNode: doppelte Bahn-Distanz, damit das Request/Response-
-        //    Bündel zwischen den Knoten breit genug ist
-        //  - layerToLayer: längere Pfeile, damit die paar-bewussten ⅓/⅔-
-        //    Längsversätze in renderC4Interaction tatsächlich Distanz
-        //    schaffen statt nur Phasenshift
-        //  - edgeToEdge: parallele Bahnen weiter auseinander
-        val hints: LayoutHints =
-            if (diagram is dev.kuml.c4.model.DynamicDiagram) {
-                LayoutHints.DEFAULT.copy(
-                    spacing =
-                        LayoutHints.DEFAULT.spacing.copy(
-                            nodeToNode = 100f,
-                            edgeToEdge = 28f,
-                            layerToLayer = 120f,
-                        ),
-                )
-            } else {
-                LayoutHints.DEFAULT
-            }
         val layoutResult: LayoutResult =
             layoutWithSpec(
                 engine = c4Engine,
                 graph = layoutGraph,
-                hints = hints,
+                hints = C4LayoutBridge.layoutHintsFor(diagram),
                 spec = diagram.layout,
                 kind = SpecDiagramKind.C4,
                 diagramName = diagram.name,
