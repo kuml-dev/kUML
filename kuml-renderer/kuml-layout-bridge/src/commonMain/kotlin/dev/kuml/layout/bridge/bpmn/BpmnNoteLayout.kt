@@ -19,15 +19,18 @@ import dev.kuml.layout.bridge.NoteLayout
  * Visibility: with no [filterIds] (diagram shows everything) all annotations
  * are shown; otherwise an annotation is shown when its id is listed or at
  * least one anchor is visible. Associations to invisible targets are dropped.
- * Annotations whose id collides with an existing node id are skipped.
+ * Annotations whose id collides with an existing node id are skipped. [aliases] maps elements that are no layout
+ * node (boundary events) to the node that stands in for them.
  */
 internal fun LayoutGraph.withBpmnNotes(
     annotations: List<BpmnTextAnnotation>,
     associations: List<BpmnAssociation>,
     filterIds: Set<String>?,
+    aliases: Map<String, String> = emptyMap(),
 ): LayoutGraph {
     if (annotations.isEmpty()) return this
-    val present = nodes.map { it.id.value }.toSet()
+    // An alias (boundary event) counts as shown; its notes are wired to the host.
+    val present = nodes.map { it.id.value }.toSet() + aliases.keys
     val anchoredVisible =
         associations
             .filter { it.link.targetId in present }
@@ -53,7 +56,7 @@ internal fun LayoutGraph.withBpmnNotes(
                 LayoutEdge(
                     id = EdgeId(it.id),
                     source = EndpointRef(nodeId = NodeId(it.link.noteId)),
-                    target = EndpointRef(nodeId = NodeId(it.link.targetId)),
+                    target = EndpointRef(nodeId = NodeId(aliases[it.link.targetId] ?: it.link.targetId)),
                     hints = EdgeHints.NONE,
                 )
             }

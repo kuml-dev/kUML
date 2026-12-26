@@ -4,10 +4,12 @@ import dev.kuml.blueprint.model.BlueprintDiagram
 import dev.kuml.blueprint.model.BlueprintModel
 import dev.kuml.bpmn.constraint.BpmnConstraintChecker
 import dev.kuml.bpmn.constraint.ViolationSeverity
+import dev.kuml.bpmn.constraint.displayWarningLines
 import dev.kuml.bpmn.model.ChoreographyDiagram
 import dev.kuml.bpmn.model.CollaborationDiagram
 import dev.kuml.bpmn.model.ConversationDiagram
 import dev.kuml.bpmn.model.ProcessDiagram
+import dev.kuml.bpmn.model.renderableElements
 import dev.kuml.cli.validate.UiValidation
 import dev.kuml.core.config.KumlConfig
 import dev.kuml.core.model.DiagramType
@@ -1747,6 +1749,10 @@ internal object RenderPipeline {
             val prefix = if (v.severity == ViolationSeverity.ERROR) "BPMN ERROR" else "BPMN WARNING"
             System.err.println("[$prefix] ${v.elementId ?: "model"}: ${v.message}")
         }
+        // What the model has but the diagram cannot show; LaTeX has its own layout.
+        if (format != "latex") {
+            model.displayWarningLines(diagram = bpmnDiagram).forEach { System.err.println("[BPMN WARNING] $it") }
+        }
 
         ensureEnginesRegistered()
         val bpmnEngine =
@@ -1757,9 +1763,8 @@ internal object RenderPipeline {
             is ProcessDiagram -> {
                 // Build a KumlDiagram view for the SVG renderer:
                 // collect all flow nodes + sequence flows of the referenced process.
-                val process = model.processes.firstOrNull { it.id == bpmnDiagram.processId }
                 val elements: List<dev.kuml.core.model.KumlElement> =
-                    process?.renderableElements() ?: emptyList()
+                    model.renderableElements(bpmnDiagram)
                 val kumlDiagram =
                     KumlDiagram(
                         name = bpmnDiagram.name,

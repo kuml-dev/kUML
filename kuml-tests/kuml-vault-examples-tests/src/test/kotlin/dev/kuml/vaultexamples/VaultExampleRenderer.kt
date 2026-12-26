@@ -5,6 +5,7 @@ import dev.kuml.bpmn.model.ChoreographyDiagram
 import dev.kuml.bpmn.model.CollaborationDiagram
 import dev.kuml.bpmn.model.ConversationDiagram
 import dev.kuml.bpmn.model.ProcessDiagram
+import dev.kuml.bpmn.model.renderableElements
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.script.DiagramExtractor
@@ -665,14 +666,12 @@ object VaultExampleRenderer {
                     val svg =
                         when (val diagram = extracted.diagram) {
                             is ProcessDiagram -> {
-                                val process =
-                                    extracted.model.processes.firstOrNull { it.id == diagram.processId }
                                 // renderableElements() flattens expanded SubProcess
                                 // children into the element list — without it the inner
                                 // flow-nodes are laid out but silently dropped at render
                                 // time (mirrors the CLI RenderPipeline.renderBpmn path).
                                 val elements =
-                                    process?.renderableElements() ?: emptyList()
+                                    extracted.model.renderableElements(diagram)
                                 val kumlDiagram =
                                     KumlDiagram(
                                         name = diagram.name,

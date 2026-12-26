@@ -83,4 +83,31 @@ class DesktopRenderPipelineFamiliesTest :
             val viewBox = Regex("""viewBox="([^"]+)"""")
             viewBox.find(stm.svg)!!.groupValues[1] shouldBe viewBox.find(sim.svg)!!.groupValues[1]
         }
+
+        test("BPMN: a boundary event inside an expanded sub-process is drawn, a hidden one is not") {
+            val result =
+                DesktopRenderPipeline.render(
+                    script =
+                        """
+                        |import dev.kuml.bpmn.dsl.*
+                        |import dev.kuml.bpmn.model.*
+                        |
+                        |bpmnModel(name = "M") {
+                        |    process(id = "p", name = "P") {
+                        |        subProcess(name = "Outer", expanded = true) {
+                        |            val work = task(name = "Work")
+                        |            sequenceFlow(from = boundaryEvent(attachedTo = work, name = "ShownTimer"), to = work)
+                        |        }
+                        |        val other = task(name = "Other")
+                        |        sequenceFlow(from = boundaryEvent(attachedTo = other, name = "HiddenTimer"), to = other)
+                        |    }
+                        |    diagram(name = "D", processId = "p") { include("p_sub_1", "p_sub_1_task_1", "p_sub_1_boundary_2", "p_task_2") }
+                        |}
+                        """.trimMargin(),
+                    themeName = "kuml",
+                )
+            val svg = result.shouldBeInstanceOf<DesktopRenderResult.Svg>().svg
+            svg shouldContain "ShownTimer"
+            svg shouldNotContain "HiddenTimer"
+        }
     })

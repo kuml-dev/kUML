@@ -51,12 +51,14 @@ internal fun renderBpmnSubProcess(
         val borderColor = theme.colors.border.toHex()
         val textColor = theme.colors.foreground.toHex()
         val fontFamily = theme.typography.body.family
+        // BPMN: an event sub-process has a dotted outline.
+        val dash = if (sp.triggeredByEvent) "2,3" else null
 
         if (sp.expanded) {
             // Expanded SubProcess: the frame contains its child flow-nodes, so
             // the name must NOT be centred (it would collide with the children).
             // BPMN convention places the name at the top of the frame.
-            renderActivityBox(layout = layout, builder = this, strokeWidth = 1.5f, label = null, rx = 8f, theme = theme)
+            renderActivityBox(layout = layout, builder = this, strokeWidth = 1.5f, label = null, rx = 8f, theme = theme, dash = dash)
             if (!sp.name.isNullOrBlank()) {
                 tag(
                     name = "text",
@@ -73,7 +75,15 @@ internal fun renderBpmnSubProcess(
                 ) { text(sp.name!!) }
             }
         } else {
-            renderActivityBox(layout = layout, builder = this, strokeWidth = 1.5f, label = sp.name, rx = 8f, theme = theme)
+            renderActivityBox(
+                layout = layout,
+                builder = this,
+                strokeWidth = 1.5f,
+                label = sp.name,
+                rx = 8f,
+                theme = theme,
+                dash = dash,
+            )
         }
         renderBpmnTaskMarkers(activity = sp, layout = layout, builder = this, theme = theme)
 
@@ -127,6 +137,7 @@ private fun renderActivityBox(
     rx: Float = 6f,
     boxId: String? = null,
     theme: KumlTheme,
+    dash: String? = null,
 ) {
     val x = layout.bounds.origin.x
     val y = layout.bounds.origin.y
@@ -139,9 +150,10 @@ private fun renderActivityBox(
     val fontFamily = theme.typography.body.family
 
     val idAttr = if (boxId != null) """id="${xmlEscapeAttr(boxId)}" """ else ""
+    val dashAttr = if (dash != null) """ stroke-dasharray="$dash"""" else ""
     builder.rawXml(
         """<rect ${idAttr}x="${fmtF(x)}" y="${fmtF(y)}" width="${fmtF(w)}" height="${fmtF(h)}" """ +
-            """rx="${fmtF(rx)}" fill="$nodeFill" stroke="$borderColor" stroke-width="${fmtF(strokeWidth)}"/>""",
+            """rx="${fmtF(rx)}" fill="$nodeFill" stroke="$borderColor" stroke-width="${fmtF(strokeWidth)}"$dashAttr/>""",
     )
 
     // Overlay-Rect ohne eigenes stroke-width-Presentation-Attribut: SMIL <animate> auf

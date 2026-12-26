@@ -4,6 +4,7 @@ import dev.kuml.bpmn.model.ChoreographyDiagram
 import dev.kuml.bpmn.model.CollaborationDiagram
 import dev.kuml.bpmn.model.ConversationDiagram
 import dev.kuml.bpmn.model.ProcessDiagram
+import dev.kuml.bpmn.model.renderableElements
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.script.DiagramExtractor
@@ -330,9 +331,7 @@ internal object GradlePipeline {
             is ExtractedDiagram.Bpmn -> {
                 when (val diagram = extracted.diagram) {
                     is ProcessDiagram -> {
-                        val process = extracted.model.processes.firstOrNull { it.id == diagram.processId }
-                        val elements: List<dev.kuml.core.model.KumlElement> =
-                            if (process != null) process.flowNodes + process.sequenceFlows + process.dataObjects else emptyList()
+                        val elements = extracted.model.renderableElements(diagram)
                         val kumlDiagram = KumlDiagram(name = diagram.name, type = DiagramType.BPMN_PROCESS, elements = elements)
                         val layout =
                             layoutEngine.layout(
@@ -472,9 +471,7 @@ internal object GradlePipeline {
             is ExtractedDiagram.Bpmn -> {
                 when (val diagram = extracted.diagram) {
                     is ProcessDiagram -> {
-                        val process = extracted.model.processes.firstOrNull { it.id == diagram.processId }
-                        val elements: List<dev.kuml.core.model.KumlElement> =
-                            if (process != null) process.flowNodes + process.sequenceFlows + process.dataObjects else emptyList()
+                        val elements = extracted.model.renderableElements(diagram)
                         val kumlDiagram = KumlDiagram(name = diagram.name, type = DiagramType.BPMN_PROCESS, elements = elements)
                         val layout =
                             layoutEngine.layout(

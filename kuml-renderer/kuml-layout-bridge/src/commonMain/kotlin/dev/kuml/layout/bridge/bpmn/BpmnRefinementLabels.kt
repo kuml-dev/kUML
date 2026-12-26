@@ -18,12 +18,17 @@ import dev.kuml.layout.bridge.note.right
 import dev.kuml.layout.bridge.note.segmentIntersectsRect
 import dev.kuml.layout.bridge.note.top
 import kotlin.math.abs
+import kotlin.math.hypot
 
 internal const val LABEL_BOX_HEIGHT_PX: Float = 14f
 private const val LABEL_GAP_BELOW_PX: Float = 2f
 private const val LABEL_GAP_SIDE_PX: Float = 4f
 private const val LABEL_ARROW_DROP_PX: Float = 12f
 private const val LABEL_STACK_PX: Float = 16f
+
+/** Room an arrow head takes at the end of a route: its length along the last segment and half its width. */
+private const val ARROW_HEAD_LENGTH_PX: Float = 12f
+private const val ARROW_HEAD_HALF_PX: Float = 6f
 
 /** Where the title of an expanded sub-process is drawn: centred, from 8 to 24 px below its top. */
 internal fun subProcessTitle(
@@ -67,6 +72,7 @@ internal fun symbolLabelBoxes(
     val frames =
         scene.containers.mapNotNull { c -> layout.groups[GroupId(c.id)]?.let { c to it.bounds } }
     val arrowBelow = symbolsWithArrowBelow(scene = scene, layout = layout)
+    val arrowHeads = arrowHeads(scene = scene, routes = layout.edges.mapKeys { it.key.value }.mapValues { it.value.points() })
     for (symbol in scene.symbols) {
         val name = symbol.label?.takeIf { it.isNotBlank() } ?: continue
         val bounds = layout.nodes[NodeId(symbol.nodeId)]?.bounds ?: continue
@@ -101,6 +107,20 @@ internal fun symbolLabelBoxes(
 
         fun fits(box: Rect): Boolean = canHoldLabel(scene = scene, layout = layout, containerId = symbol.containerId, box = box)
 
+        val boundary = boundaryCandidates(scene = scene, layout = layout, symbol = symbol, bounds = bounds, width = width)
+        if (boundary != null) {
+            fun headFree(box: Rect): Boolean = box.inflated(-0.5f).let { core -> arrowHeads.none { core.intersects(it) } }
+
+            // Free of lines first, then a line behind the halo, and only as a last resort over an arrow head.
+            val places = boundary.preferred + boundary.fallbacks
+            placed[symbol.nodeId] =
+                places.firstOrNull { free(it) && headFree(it) && fits(it) }
+                    ?: places.firstOrNull { clearOfShapes(it) && headFree(it) && fits(it) }
+                    ?: places.firstOrNull { clearOfShapes(it) && fits(it) }
+                    ?: boundary.preferred.first()
+            continue
+        }
+
         // Fallbacks under the symbol, further down when a neighbour is in the way.
         val stacked = listOf(0f, 1f, 2f).map { dropped.copy(origin = dropped.origin.copy(y = dropped.origin.y + it * LABEL_STACK_PX)) }
         placed[symbol.nodeId] =
@@ -109,6 +129,65 @@ internal fun symbolLabelBoxes(
                 ?: dropped
     }
     return placed
+}
+
+private data class LabelCandidates(
+    val preferred: List<Rect>,
+    val fallbacks: List<Rect>,
+)
+
+/** Label places of a boundary event, all outside its host; null for every other symbol. */
+private fun boundaryCandidates(
+    scene: RefineScene,
+    layout: LayoutResult,
+    symbol: RefineSymbol,
+    bounds: Rect,
+    width: Float,
+): LabelCandidates? {
+    val hostId = scene.hostOf(symbol.nodeId) ?: return null
+    val host = hostRect(layout = layout, hostId = hostId) ?: return null
+    val cx = bounds.cx
+    val cy = bounds.top + EVENT_CENTRE_Y_PX
+
+    fun box(
+        x: Float,
+        y: Float,
+    ) = Rect(origin = Point(x = x, y = y), size = Size(width = width, height = LABEL_BOX_HEIGHT_PX))
+
+    fun shifted(
+        base: Rect,
+        step: Float,
+    ) = listOf(1f, 2f).map { base.lowered(it * step) }
+    return when (sideOf(host = host, p = Point(x = cx, y = cy))) {
+        Side.BOTTOM -> {
+            val under = box(x = cx - width / 2f, y = cy + 18f)
+            LabelCandidates(
+                preferred = listOf(box(x = cx + 20f, y = host.bottom + 4f), box(x = cx - 20f - width, y = host.bottom + 4f), under),
+                fallbacks = shifted(base = under, step = LABEL_STACK_PX),
+            )
+        }
+        Side.TOP -> {
+            val over = box(x = cx - width / 2f, y = cy - 32f)
+            LabelCandidates(
+                preferred = listOf(box(x = cx + 20f, y = host.top - 18f), box(x = cx - 20f - width, y = host.top - 18f), over),
+                fallbacks = shifted(base = over, step = -LABEL_STACK_PX),
+            )
+        }
+        Side.RIGHT -> {
+            val lower = box(x = host.right + 4f, y = cy + 18f)
+            LabelCandidates(
+                preferred = listOf(box(x = host.right + 4f, y = cy - 32f), lower, box(x = cx + 20f, y = cy - 7f)),
+                fallbacks = shifted(base = lower, step = LABEL_STACK_PX),
+            )
+        }
+        Side.LEFT -> {
+            val lower = box(x = host.left - 4f - width, y = cy + 18f)
+            LabelCandidates(
+                preferred = listOf(box(x = host.left - 4f - width, y = cy - 32f), lower, box(x = cx - 20f - width, y = cy - 7f)),
+                fallbacks = shifted(base = lower, step = LABEL_STACK_PX),
+            )
+        }
+    }
 }
 
 private fun belowBox(
@@ -122,6 +201,30 @@ private fun belowBox(
     )
 
 private fun Rect.lowered(by: Float): Rect = copy(origin = origin.copy(y = origin.y + by))
+
+/** The places of the arrow heads at the targets of all flows; associations of notes have none. */
+private fun arrowHeads(
+    scene: RefineScene,
+    routes: Map<String, List<Point>>,
+): List<Rect> =
+    routes.mapNotNull { (id, pts) ->
+        if (pts.size < 2 || scene.edgeEnds[id]?.first in scene.noteIds) return@mapNotNull null
+        val tip = pts.last()
+        val previous = pts[pts.size - 2]
+        val length = hypot(tip.x - previous.x, tip.y - previous.y)
+        if (!(length > 0f)) return@mapNotNull null
+        val ux = (tip.x - previous.x) / length
+        val uy = (tip.y - previous.y) / length
+        val base = Point(x = tip.x - ux * ARROW_HEAD_LENGTH_PX, y = tip.y - uy * ARROW_HEAD_LENGTH_PX)
+        val halfX = abs(uy) * ARROW_HEAD_HALF_PX
+        val halfY = abs(ux) * ARROW_HEAD_HALF_PX
+        rectOf(
+            left = minOf(tip.x, base.x) - halfX,
+            top = minOf(tip.y, base.y) - halfY,
+            right = maxOf(tip.x, base.x) + halfX,
+            bottom = maxOf(tip.y, base.y) + halfY,
+        )
+    }
 
 /** Ids of the nodes where an arrow head arrives at the lower side or a message flow leaves there. */
 private fun symbolsWithArrowBelow(
@@ -154,7 +257,13 @@ internal fun simpleLabelBoxes(
         for (symbol in scene.symbols) {
             val name = symbol.label?.takeIf { it.isNotBlank() } ?: continue
             val bounds = layout.nodes[NodeId(symbol.nodeId)]?.bounds ?: continue
-            val below = belowBox(symbol = symbol, bounds = bounds, width = name.length * BpmnLayoutRefinement.LABEL_CHAR_PX)
+            val width = name.length * BpmnLayoutRefinement.LABEL_CHAR_PX
+            val boundary = boundaryCandidates(scene = scene, layout = layout, symbol = symbol, bounds = bounds, width = width)
+            if (boundary != null) {
+                put(symbol.nodeId, boundary.preferred.first())
+                continue
+            }
+            val below = belowBox(symbol = symbol, bounds = bounds, width = width)
             put(symbol.nodeId, if (symbol.nodeId in arrowBelow) below.lowered(LABEL_ARROW_DROP_PX) else below)
         }
     }

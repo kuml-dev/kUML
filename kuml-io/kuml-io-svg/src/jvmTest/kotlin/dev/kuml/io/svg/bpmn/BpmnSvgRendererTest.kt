@@ -16,6 +16,7 @@ import dev.kuml.bpmn.model.StandardLoop
 import dev.kuml.bpmn.model.TaskType
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
+import dev.kuml.io.svg.KumlSvgRenderer
 import dev.kuml.layout.EdgeId
 import dev.kuml.layout.EdgeRoute
 import dev.kuml.layout.GroupId
@@ -29,6 +30,7 @@ import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
 import dev.kuml.renderer.theme.core.PlainTheme
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 
@@ -885,5 +887,29 @@ class BpmnSvgRendererTest :
 
             // Mindestens ein Pfeilkopf-Marker
             svg shouldContain "<marker"
+        }
+
+        test("an event sub-process has a dotted frame, exactly once, expanded, collapsed and transactional") {
+            fun svgOf(sub: BpmnSubProcess) =
+                KumlSvgRenderer.toSvg(
+                    diagram = KumlDiagram(name = "d", type = DiagramType.BPMN_PROCESS, elements = listOf(sub)),
+                    layoutResult = singleNodeLayout(id = sub.id),
+                )
+
+            fun dashes(svg: String) = Regex("""stroke-dasharray="2,3"""").findAll(svg).count()
+            for (expanded in listOf(false, true)) {
+                for (transactional in listOf(false, true)) {
+                    val event =
+                        BpmnSubProcess(
+                            id = "s",
+                            name = "S",
+                            expanded = expanded,
+                            triggeredByEvent = true,
+                            transactional = transactional,
+                        )
+                    dashes(svgOf(event)) shouldBe 1
+                    dashes(svgOf(event.copy(triggeredByEvent = false))) shouldBe 0
+                }
+            }
         }
     })

@@ -1,5 +1,6 @@
 package dev.kuml.layout.bridge.bpmn
 
+import dev.kuml.layout.EdgeId
 import dev.kuml.layout.GroupId
 import dev.kuml.layout.GroupLayout
 import dev.kuml.layout.LayoutResult
@@ -31,9 +32,11 @@ internal fun growContainers(
     layout: LayoutResult,
 ): LayoutResult {
     val boxes = symbolLabelBoxes(scene = scene, layout = layout, maxWidth = MAX_GROWTH_LABEL_PX)
+    val footprints = boundaryFootprints(scene = scene, layout = layout)
     var current = layout
     for (container in scene.containers.sortedByDescending { scene.chainOf(it.id).size }) {
-        current = growOne(scene = scene, layout = current, container = container, boxes = boxes)
+        current =
+            growOne(scene = scene, layout = current, container = container, boxes = boxes, extra = footprints[container.id].orEmpty())
     }
     return current
 }
@@ -43,11 +46,12 @@ private fun growOne(
     layout: LayoutResult,
     container: RefineContainer,
     boxes: Map<String, Rect>,
+    extra: List<Rect>,
 ): LayoutResult {
     val old = layout.groups[GroupId(container.id)]?.bounds ?: return layout
 
     // What the frame has to hold: labels (preferably with a margin) and child frames.
-    val labels = scene.directMembers[container.id].orEmpty().mapNotNull { boxes[it] }
+    val labels = scene.directMembers[container.id].orEmpty().mapNotNull { boxes[it] } + extra
     val children =
         scene.childrenOf[container.id]
             .orEmpty()
@@ -66,7 +70,38 @@ private fun growOne(
     return if (frame == old) layout else withFrame(scene = scene, layout = layout, containerId = container.id, frame = frame)
 }
 
-private val RefineContainer.titleBandPx: Float
+/**
+ * What boundary events need in their containers besides the labels: the event circles and the flows that lead to or
+ * from them, each flow in the innermost container holding both of its ends.
+ */
+private fun boundaryFootprints(
+    scene: RefineScene,
+    layout: LayoutResult,
+): Map<String, List<Rect>> {
+    if (scene.placedIds.isEmpty()) return emptyMap()
+    val out = HashMap<String, MutableList<Rect>>()
+    for (id in scene.placedIds) {
+        val container = scene.memberOf[id] ?: continue
+        val bounds = layout.nodes[NodeId(id)]?.bounds ?: continue
+        out.getOrPut(container) { mutableListOf() }.add(bounds)
+    }
+    for ((id, ends) in scene.edgeEnds) {
+        if (ends.first !in scene.placedIds && ends.second !in scene.placedIds) continue
+        val points = layout.edges[EdgeId(id)]?.points() ?: continue
+        val container = scene.innermostCommon(a = ends.first, b = ends.second) ?: continue
+        out.getOrPut(container) { mutableListOf() }.add(
+            rectOf(
+                left = points.minOf { it.x },
+                top = points.minOf { it.y },
+                right = points.maxOf { it.x },
+                bottom = points.maxOf { it.y },
+            ),
+        )
+    }
+    return out
+}
+
+internal val RefineContainer.titleBandPx: Float
     get() =
         when (kind) {
             ContainerKind.POOL -> BpmnNotePlacement.POOL_BAND_PX
@@ -114,6 +149,8 @@ private fun grownFrame(
     flush: Rect,
 ): Rect? {
     var frame = layout.groups[GroupId(containerId)]?.bounds ?: return null
+    // Checked here and not in the caller, so that canHoldLabel gives the same answer.
+    if (scene.isFrozen(containerId)) return frame
     for (side in Side.entries) {
         for (needed in listOf(preferred, flush)) {
             val grown =
@@ -274,7 +311,7 @@ internal fun isBlocked(
     if (foreignFrame) return true
     if (!checkEdges) return false
 
-    fun own(id: String) = id in members || id in ancestors
+    fun own(id: String) = scene.anchor(id).let { it in members || it in ancestors }
     return layout.edges.any { (id, route) ->
         val ends = scene.edgeEnds[id.value]
         if (ends != null && (own(ends.first) || own(ends.second))) return@any false
@@ -311,10 +348,12 @@ internal fun withFrame(
     val edges =
         layout.edges.mapValues { (edgeId, route) ->
             val ends = scene.edgeEnds[edgeId.value] ?: return@mapValues route
-            if (ends.first != containerId && ends.second != containerId) return@mapValues route
+            val atStart = scene.anchor(ends.first) == containerId
+            val atEnd = scene.anchor(ends.second) == containerId
+            if (!atStart && !atEnd) return@mapValues route
             val pts = route.points().toMutableList()
-            if (ends.first == containerId) pts[0] = follow(pts[0])
-            if (ends.second == containerId) pts[pts.size - 1] = follow(pts[pts.size - 1])
+            if (atStart) pts[0] = follow(pts[0])
+            if (atEnd) pts[pts.size - 1] = follow(pts[pts.size - 1])
             route.withPoints(pts)
         }
     return layout.copy(groups = layout.groups + (id to GroupLayout(bounds = frame)), edges = edges)

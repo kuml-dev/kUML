@@ -4,6 +4,7 @@ import dev.kuml.bpmn.model.ChoreographyDiagram
 import dev.kuml.bpmn.model.CollaborationDiagram
 import dev.kuml.bpmn.model.ConversationDiagram
 import dev.kuml.bpmn.model.ProcessDiagram
+import dev.kuml.bpmn.model.renderableElements
 import dev.kuml.cli.NoteChecks
 import dev.kuml.cli.Severity
 import dev.kuml.cli.ValidationService
@@ -567,13 +568,7 @@ internal object DesktopRenderPipeline {
         return when (val diagram = extracted.diagram) {
             is ProcessDiagram -> {
                 // A process diagram renders as a plain KumlDiagram of the process' own elements.
-                val process = model.processes.firstOrNull { it.id == diagram.processId }
-                val elements =
-                    if (process != null) {
-                        process.flowNodes + process.sequenceFlows + process.dataObjects
-                    } else {
-                        emptyList()
-                    }
+                val elements = model.renderableElements(diagram)
                 val kumlDiagram = KumlDiagram(name = diagram.name, type = DiagramType.BPMN_PROCESS, elements = elements)
                 env.layoutThenRender(
                     graph = BpmnLayoutBridge.toLayoutGraph(model = model, diagram = diagram, sizeProvider = sizeProvider),

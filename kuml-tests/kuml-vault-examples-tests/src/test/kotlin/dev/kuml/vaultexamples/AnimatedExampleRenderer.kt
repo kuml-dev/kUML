@@ -1,6 +1,7 @@
 package dev.kuml.vaultexamples
 
 import dev.kuml.bpmn.model.ProcessDiagram
+import dev.kuml.bpmn.model.renderableElements
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.script.DiagramExtractor
@@ -108,13 +109,7 @@ internal object AnimatedExampleRenderer {
             "Erwartet ProcessDiagram für SMIL, erhalten: ${diagram::class.simpleName}"
         }
 
-        val process = extracted.model.processes.firstOrNull { it.id == diagram.processId }
-        val elements =
-            if (process != null) {
-                process.flowNodes + process.sequenceFlows + process.dataObjects
-            } else {
-                emptyList()
-            }
+        val elements = extracted.model.renderableElements(diagram)
         val kumlDiagram =
             KumlDiagram(
                 name = diagram.name,

@@ -4,6 +4,7 @@ import dev.kuml.bpmn.model.BpmnEvent
 import dev.kuml.bpmn.model.BpmnGateway
 import dev.kuml.bpmn.model.CollaborationDiagram
 import dev.kuml.bpmn.model.ProcessDiagram
+import dev.kuml.bpmn.model.renderableElements
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.io.svg.KumlSvgRenderer
@@ -33,6 +34,8 @@ class BpmnLayoutGeometryTest :
             val again: LayoutResult,
             val symbols: Map<String, Boolean>,
             val messageTargets: Map<String, String>,
+            /** Boundary event to the activity it sits on. */
+            val hosts: Map<String, String>,
         )
 
         fun refine(script: String): Refined {
@@ -42,7 +45,7 @@ class BpmnLayoutGeometryTest :
                 when (val diagram = extracted.diagram) {
                     is ProcessDiagram -> { input ->
                         BpmnLayoutRefinement.refineProcess(
-                            elements = model.processes.first { it.id == diagram.processId }.renderableElements(),
+                            elements = model.renderableElements(diagram),
                             layout = input,
                         )
                     }
@@ -58,7 +61,20 @@ class BpmnLayoutGeometryTest :
                     .filter { it is BpmnEvent || it is BpmnGateway }
                     .associate { it.id to (it is BpmnGateway) }
             val targets = model.collaborations.flatMap { it.messageFlows }.associate { it.id to it.targetRef }
-            return Refined(raw = raw, layout = layout, again = once(layout), symbols = symbols, messageTargets = targets)
+            val hosts =
+                model.processes
+                    .flatMap { p -> p.renderableElements() }
+                    .filterIsInstance<BpmnEvent>()
+                    .mapNotNull { event -> event.attachedToRef?.let { event.id to it } }
+                    .toMap()
+            return Refined(
+                raw = raw,
+                layout = layout,
+                again = once(layout),
+                symbols = symbols,
+                messageTargets = targets,
+                hosts = hosts,
+            )
         }
 
         fun points(r: EdgeRoute): List<Point> =
@@ -111,6 +127,11 @@ class BpmnLayoutGeometryTest :
                 val cy = node.origin.y + node.size.height / 2f
                 for ((groupId, group) in l.groups) {
                     val f = group.bounds
+                    // The label of a boundary event stands outside the sub-process the event sits on.
+                    if (r.hosts[id] == groupId.value) {
+                        if (box.hits(f)) hits += "label $id cuts its host ${groupId.value}"
+                        continue
+                    }
                     if (cx < f.origin.x || cx > f.right() || cy < f.origin.y || cy > f.bottom()) continue
                     val inside =
                         box.origin.x >= f.origin.x - 0.01f &&
@@ -204,8 +225,8 @@ class BpmnLayoutGeometryTest :
             }
         }
 
-        /** Height to width of the drawn SVG, i.e. with canvas margins and frame. */
-        fun drawnRatio(script: String): Float {
+        /** Width and height of the drawn SVG, i.e. with canvas margins and frame. */
+        fun drawnSize(script: String): Pair<Float, Float> {
             val (extracted, raw) = VaultExampleRenderer.bpmnLayoutOf(script)!!
             val model = extracted.model
             val svg =
@@ -216,7 +237,7 @@ class BpmnLayoutGeometryTest :
                                 KumlDiagram(
                                     name = diagram.name,
                                     type = DiagramType.BPMN_PROCESS,
-                                    elements = model.processes.first { it.id == diagram.processId }.renderableElements(),
+                                    elements = model.renderableElements(diagram),
                                 ),
                             layoutResult = raw,
                         )
@@ -229,14 +250,54 @@ class BpmnLayoutGeometryTest :
                     .groupValues[1]
                     .split(" ")
                     .map { it.toFloat() }
-            return height / width
+            return width to height
         }
 
-        test("30 to 32: the drawn height to width ratio stays within 5.0 and is not worse than before the wave") {
-            // Ratios of the drawn SVG before wave L1b.
-            for ((name, before) in listOf("30" to 3.8f, "31" to 4.35f, "32" to 5.0f)) {
-                val ratio = drawnRatio(examples.getValue(name).kumlScript)
-                withClue("$name ratio $ratio") { ratio shouldBeLessThanOrEqual before }
+        test("30 to 32: the drawn height to width ratio stays within its limit") {
+            // Ratios of the drawn SVG before wave L1b, except 31: wave L1c took the boundary event out of the layers,
+            // so 31 got narrower (578 to 519 px) at the same height (2355 px) and its ratio rose from 4.07 to 4.54.
+            for ((name, limit) in listOf("30" to 3.8f, "31" to 4.6f, "32" to 5.0f)) {
+                val (width, height) = drawnSize(examples.getValue(name).kumlScript)
+                val ratio = height / width
+                withClue("$name ratio $ratio") { ratio shouldBeLessThanOrEqual limit }
+            }
+        }
+
+        test("31: the drawing is not taller than before the boundary event moved onto its host") {
+            val (_, height) = drawnSize(examples.getValue("31").kumlScript)
+            height shouldBeLessThanOrEqual 2355f
+        }
+
+        test("31: the boundary event sits on the border of its sub-process and everything is drawn") {
+            val r = refine(examples.getValue("31").kumlScript)
+            val (eventId, hostId) =
+                r.hosts.entries
+                    .single()
+                    .toPair()
+            hostId shouldBe "p_review_sub_2"
+            val host =
+                r.layout.groups
+                    .getValue(GroupId(hostId))
+                    .bounds
+            val event =
+                r.layout.nodes
+                    .getValue(NodeId(eventId))
+                    .bounds
+            val cx = event.origin.x + event.size.width / 2f
+            val cy = event.origin.y + event.size.height / 2f
+            val onBorder =
+                abs(cx - host.origin.x) <= 0.5f ||
+                    abs(cx - host.right()) <= 0.5f ||
+                    abs(cy - host.origin.y) <= 0.5f ||
+                    abs(cy - host.bottom()) <= 0.5f
+            onBorder shouldBe true
+            val (extracted, _) = VaultExampleRenderer.bpmnLayoutOf(examples.getValue("31").kumlScript)!!
+            val elements = extracted.model.renderableElements(extracted.diagram as ProcessDiagram)
+            for (flow in elements.filterIsInstance<dev.kuml.bpmn.model.SequenceFlow>()) {
+                withClue(flow.id) {
+                    r.layout.edges.keys
+                        .any { it.value == flow.id } shouldBe true
+                }
             }
         }
 

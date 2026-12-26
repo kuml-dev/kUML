@@ -30,6 +30,8 @@ dependencies {
     implementation(project(":kuml-io:kuml-io-png"))
     implementation(project(":kuml-io:kuml-io-latex"))
 
+    implementation(libs.slf4j.api)
+
     testImplementation(libs.kotest.runner.junit5)
     testImplementation(libs.kotest.assertions.core)
     testImplementation(project(":kuml-core:kuml-core-dsl"))

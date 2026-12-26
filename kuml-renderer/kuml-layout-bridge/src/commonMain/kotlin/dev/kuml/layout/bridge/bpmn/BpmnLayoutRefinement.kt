@@ -23,7 +23,7 @@ public object BpmnLayoutRefinement {
     public fun refineProcess(
         elements: List<KumlElement>,
         layout: LayoutResult,
-    ): LayoutResult = refine(scene = processScene(elements = elements, layout = layout), layout = layout)
+    ): LayoutResult = refine(sceneOf = { processScene(elements = elements, layout = it) }, layout = layout)
 
     /** Refines the layout of a collaboration diagram; an unknown collaboration leaves [layout] unchanged. */
     public fun refineCollaboration(
@@ -31,21 +31,48 @@ public object BpmnLayoutRefinement {
         diagram: CollaborationDiagram,
         layout: LayoutResult,
     ): LayoutResult {
-        val scene = collaborationScene(model = model, diagram = diagram, layout = layout) ?: return layout
-        return refine(scene = scene, layout = layout)
+        if (model.collaborations.none { it.id == diagram.collaborationId }) return layout
+        return refine(
+            sceneOf = { requireNotNull(collaborationScene(model = model, diagram = diagram, layout = it)) },
+            layout = layout,
+        )
     }
 
+    /** [sceneOf] is asked again after every placement, because new nodes change the scene. */
     private fun refine(
+        sceneOf: (LayoutResult) -> RefineScene,
+        layout: LayoutResult,
+    ): LayoutResult {
+        val scene = sceneOf(layout)
+        if (!fitsFullRefinement(scene = scene, layout = layout)) {
+            val clipped = clipToContours(scene = scene, layout = layout)
+            val before = sceneOf(clipped)
+            val placed = placeBoundaryEvents(scene = before, layout = clipped, events = before.boundary, canGrow = false)
+            val after = sceneOf(placed)
+            val boxes = simpleLabelBoxes(scene = after, layout = placed)
+            return normalize(placeSymbolLabels(scene = after, layout = placed, boxes = boxes))
+        }
+        var current = settle(scene = scene, layout = layout)
+        // Hosts inside a sub-process first: their frame has to grow before an expanded host gets its events.
+        for (insideSubProcess in listOf(true, false)) {
+            val now = sceneOf(current)
+            val stage =
+                now.boundary.filter { event ->
+                    val container = now.memberOf[event.hostId]?.let { now.container(it) }
+                    (container?.kind == ContainerKind.SUBPROCESS) == insideSubProcess
+                }
+            val next = placeBoundaryEvents(scene = now, layout = current, events = stage, canGrow = true)
+            if (next !== current) current = settle(scene = sceneOf(next), layout = next)
+        }
+        return normalize(placeSymbolLabels(scene = sceneOf(current), layout = current))
+    }
+
+    /** A shortened route can free a blocked growth, so the geometry stages repeat until stable (bounded). */
+    private fun settle(
         scene: RefineScene,
         layout: LayoutResult,
     ): LayoutResult {
-        if (!fitsFullRefinement(scene = scene, layout = layout)) {
-            val clipped = clipToContours(scene = scene, layout = layout)
-            val boxes = simpleLabelBoxes(scene = scene, layout = clipped)
-            return normalize(placeSymbolLabels(scene = scene, layout = clipped, boxes = boxes))
-        }
         var current = layout
-        // A shortened route can free a blocked growth, so the geometry stages repeat until stable (bounded).
         for (round in 0 until MAX_GEOMETRY_ROUNDS) {
             val clipped = clipToContours(scene = scene, layout = current)
             val grown = growContainers(scene = scene, layout = alignPools(scene = scene, layout = clipped))
@@ -54,7 +81,7 @@ public object BpmnLayoutRefinement {
             current = next
             if (stable) break
         }
-        return normalize(placeSymbolLabels(scene = scene, layout = current))
+        return current
     }
 
     /**
@@ -69,9 +96,13 @@ public object BpmnLayoutRefinement {
         if (scene.containers.size > MAX_CONTAINERS) return false
         val depth = scene.maxDepth()
         if (depth > MAX_NESTING_DEPTH) return false
-        val shapes = layout.nodes.size + layout.groups.size + layout.edges.size
+        // Events and host loops that are still to be added count already, so a second pass takes the same way.
+        val unplaced = scene.boundary.filter { it.eventId !in scene.placedIds }
+        val shapes =
+            layout.nodes.size + layout.groups.size + layout.edges.size +
+                unplaced.size + missingHostLoops(scene = scene, layout = layout).size
         if (shapes > MAX_SHAPES) return false
-        val labels = scene.symbols.count { !it.label.isNullOrBlank() }
+        val labels = scene.symbols.count { !it.label.isNullOrBlank() } + unplaced.count { it.named }
         return labels.toLong() * maxOf(depth, 1) * shapes <= MAX_LABEL_WORK
     }
 

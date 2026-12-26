@@ -1,5 +1,6 @@
 package dev.kuml.bpmn.model
 
+import dev.kuml.core.model.KumlElement
 import dev.kuml.core.model.KumlMetaValue
 import kotlinx.serialization.Serializable
 
@@ -108,3 +109,20 @@ data class ProcessDiagram(
     val processId: String,
     override val elementIds: List<String> = emptyList(),
 ) : BpmnDiagram
+
+/**
+ * The elements of the process of [diagram] that the diagram shows, as a flat list for the renderers and the layout
+ * refinement. With a non-empty [ProcessDiagram.elementIds] the boundary events and sequence flows that are not listed
+ * are left out (the bridge leaves them out of the layout too, and the refinement would otherwise add them back).
+ * Everything else is unfiltered. An unknown process gives an empty list.
+ */
+fun BpmnModel.renderableElements(diagram: ProcessDiagram): List<KumlElement> {
+    val process = processes.firstOrNull { it.id == diagram.processId } ?: return emptyList()
+    val all = process.renderableElements()
+    if (diagram.elementIds.isEmpty()) return all
+    val listed = diagram.elementIds.toHashSet()
+    return all.filter { element ->
+        val optional = element is SequenceFlow || (element is BpmnEvent && element.attachedToRef != null)
+        !optional || element.id in listed
+    }
+}

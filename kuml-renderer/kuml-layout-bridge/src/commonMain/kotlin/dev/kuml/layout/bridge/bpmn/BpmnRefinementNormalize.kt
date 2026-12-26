@@ -19,7 +19,12 @@ internal fun EdgeRoute.withPoints(points: List<Point>): EdgeRoute {
     val last = points.last()
     val inner = points.subList(1, points.size - 1)
     return when (this) {
-        is EdgeRoute.Direct -> copy(source = first, target = last)
+        is EdgeRoute.Direct ->
+            if (inner.isEmpty()) {
+                copy(source = first, target = last)
+            } else {
+                EdgeRoute.OrthogonalRounded(source = first, target = last, waypoints = inner, cornerRadiusPx = 0f)
+            }
         is EdgeRoute.OrthogonalRounded -> copy(source = first, target = last, waypoints = inner)
         is EdgeRoute.TreeRounded -> copy(source = first, target = last, waypoints = inner)
         is EdgeRoute.Bezier -> copy(source = first, target = last, controlPoints = inner)

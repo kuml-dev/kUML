@@ -1,9 +1,11 @@
 package dev.kuml.render
 
+import dev.kuml.bpmn.constraint.displayWarningLines
 import dev.kuml.bpmn.model.ChoreographyDiagram
 import dev.kuml.bpmn.model.CollaborationDiagram
 import dev.kuml.bpmn.model.ConversationDiagram
 import dev.kuml.bpmn.model.ProcessDiagram
+import dev.kuml.bpmn.model.renderableElements
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.script.ExtractedDiagram
@@ -44,6 +46,7 @@ import dev.kuml.sysml2.SeqDiagram
 import dev.kuml.sysml2.StmDiagram
 import dev.kuml.sysml2.Sysml2Model
 import dev.kuml.sysml2.UcDiagram
+import org.slf4j.LoggerFactory
 
 // Moved from the web pipeline (wave B2). Internal intermediate result; mapped to the public RenderOutput by ExtractedDiagramRenderer.
 internal sealed class Res {
@@ -66,6 +69,8 @@ internal sealed class Res {
 }
 
 internal object FamilyRenderers {
+    private val logger = LoggerFactory.getLogger(FamilyRenderers::class.java)
+
     fun renderUml(
         extracted: ExtractedDiagram.Uml,
         format: String,
@@ -764,14 +769,15 @@ internal object FamilyRenderers {
                 }
             return Res.Latex(tex = tex)
         }
+        // The text is an argument, never the format string: it repeats ids from the model.
+        model.displayWarningLines(diagram = bpmnDiagram).forEach { logger.warn("{}", it) }
         val bpmnEngine =
             LayoutEngineRegistry.get("elk.layered")
                 ?: return Res.Error("ELK layout engine not available for BPMN rendering")
         return when (bpmnDiagram) {
             is ProcessDiagram -> {
-                val process = model.processes.firstOrNull { it.id == bpmnDiagram.processId }
                 val elements: List<dev.kuml.core.model.KumlElement> =
-                    process?.renderableElements() ?: emptyList()
+                    model.renderableElements(bpmnDiagram)
                 val kumlDiagram =
                     KumlDiagram(
                         name = bpmnDiagram.name,

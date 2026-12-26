@@ -12,6 +12,7 @@ import dev.kuml.bpmn.model.ChoreographyDiagram
 import dev.kuml.bpmn.model.CollaborationDiagram
 import dev.kuml.bpmn.model.ConversationDiagram
 import dev.kuml.bpmn.model.ProcessDiagram
+import dev.kuml.bpmn.model.renderableElements
 import dev.kuml.c4.model.C4Diagram
 import dev.kuml.c4.model.C4Model
 import dev.kuml.core.model.KumlDiagram
@@ -274,12 +275,7 @@ internal class DumpJsonCommand : CliktCommand(name = "dump-json") {
                             BpmnLayoutBridge.toLayoutGraph(model = model, diagram = diagram, sizeProvider = BpmnContentSizeProvider(model)),
                         hints = LayoutHints.DEFAULT,
                     )
-                val process = model.processes.firstOrNull { it.id == diagram.processId }
-                if (process == null) {
-                    layout
-                } else {
-                    BpmnLayoutRefinement.refineProcess(elements = process.renderableElements(), layout = layout)
-                }
+                BpmnLayoutRefinement.refineProcess(elements = model.renderableElements(diagram), layout = layout)
             }
             is CollaborationDiagram ->
                 BpmnLayoutRefinement.refineCollaboration(

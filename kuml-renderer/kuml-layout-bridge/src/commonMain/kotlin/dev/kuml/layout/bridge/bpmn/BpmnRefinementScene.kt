@@ -1,12 +1,15 @@
 package dev.kuml.layout.bridge.bpmn
 
+import dev.kuml.bpmn.model.BpmnActivity
 import dev.kuml.bpmn.model.BpmnAssociation
+import dev.kuml.bpmn.model.BpmnCallActivity
 import dev.kuml.bpmn.model.BpmnEvent
 import dev.kuml.bpmn.model.BpmnFlowNode
 import dev.kuml.bpmn.model.BpmnGateway
 import dev.kuml.bpmn.model.BpmnLane
 import dev.kuml.bpmn.model.BpmnModel
 import dev.kuml.bpmn.model.BpmnSubProcess
+import dev.kuml.bpmn.model.BpmnTask
 import dev.kuml.bpmn.model.BpmnTextAnnotation
 import dev.kuml.bpmn.model.CollaborationDiagram
 import dev.kuml.bpmn.model.MessageFlow
@@ -42,6 +45,15 @@ internal data class RefineSymbol(
     val containerId: String?,
 )
 
+/** A boundary event whose host is part of the layout. */
+internal data class RefineBoundary(
+    val eventId: String,
+    val hostId: String,
+    /** The host draws a loop or `+` marker in the middle of its lower side. */
+    val hasMarker: Boolean,
+    val named: Boolean,
+)
+
 internal data class RefineScene(
     val containers: List<RefineContainer>,
     val symbols: List<RefineSymbol>,
@@ -51,7 +63,35 @@ internal data class RefineScene(
     val memberOf: Map<String, String>,
     /** Ids of the message flows among [edgeEnds]. */
     val messageFlowIds: Set<String> = emptySet(),
+    val boundary: List<RefineBoundary> = emptyList(),
+    /** Boundary events that are nodes of the layout. */
+    val placedIds: Set<String> = emptySet(),
 ) {
+    private val hostOfEvent: Map<String, String> by lazy { boundary.associate { it.eventId to it.hostId } }
+    private val frozenHosts: Set<String> by lazy { boundary.filter { it.eventId in placedIds }.mapTo(HashSet()) { it.hostId } }
+
+    /** The layout element that stands for [id]: a placed event is itself, an unplaced one is its host. */
+    fun anchor(id: String): String = if (id in placedIds) id else hostOfEvent[id] ?: id
+
+    /** An expanded host with a placed event keeps its size, or the event would leave its border. */
+    fun isFrozen(containerId: String): Boolean = containerId in frozenHosts
+
+    fun hostOf(eventId: String): String? = hostOfEvent[eventId]
+
+    /** The innermost container that holds both ends, or null. */
+    fun innermostCommon(
+        a: String,
+        b: String,
+    ): String? {
+        fun around(id: String): Set<String> {
+            val anchored = anchor(id)
+            val own = container(anchored)
+            return chainOf(if (own != null) own.parentId else memberOf[anchored])
+        }
+        val other = around(b)
+        return around(a).firstOrNull { it in other }
+    }
+
     /*
      * Indexes over the containers, built once per scene: the refinement asks for them inside its innermost loops. They
      * are lazy, so a scene above the limits of [fitsFullRefinement] never builds the quadratically sized ones.
@@ -123,8 +163,11 @@ internal fun processScene(
                 hasLanes = false,
             )
         }
-    val declared = buildMap { for (sp in expanded) for (child in sp.flowElementNodes) put(child.id, sp.id) }
+    val declared = LinkedHashMap<String, String>()
+    for (sp in expanded) for (child in sp.flowElementNodes) declared[child.id] = sp.id
     val nodes = elements.filterIsInstance<BpmnFlowNode>()
+    val boundary = boundaryOf(nodes = nodes, layout = layout)
+    declareWithHost(declared = declared, boundary = boundary)
     val memberOf = membersInside(declared = declared, layout = layout)
     return RefineScene(
         containers = containers,
@@ -132,6 +175,8 @@ internal fun processScene(
         edgeEnds = edgeEndsOf(elements),
         noteIds = elements.filterIsInstance<BpmnTextAnnotation>().map { it.id }.toSet(),
         memberOf = memberOf,
+        boundary = boundary,
+        placedIds = placedIdsOf(boundary = boundary, layout = layout),
     )
 }
 
@@ -185,6 +230,9 @@ internal fun collaborationScene(
         for (node in process.flowNodes) declared[node.id] = p.id
         lanes(list = p.lanes, parentId = p.id, horizontal = p.horizontal)
     }
+    val boundary = boundaryOf(nodes = processes.flatMap { it.flowNodes }, layout = layout)
+    // After the lanes: an event is rarely listed in one, it belongs where its host is.
+    declareWithHost(declared = declared, boundary = boundary)
     val memberOf = membersInside(declared = declared, layout = layout)
     val elements: List<KumlElement> =
         collaboration.messageFlows + collaboration.associations + processes.flatMap { it.sequenceFlows + it.associations }
@@ -195,8 +243,56 @@ internal fun collaborationScene(
         noteIds = (collaboration.textAnnotations + processes.flatMap { it.textAnnotations }).map { it.id }.toSet(),
         memberOf = memberOf,
         messageFlowIds = collaboration.messageFlows.map { it.id }.toSet(),
+        boundary = boundary,
+        placedIds = placedIdsOf(boundary = boundary, layout = layout),
     )
 }
+
+private fun boundaryOf(
+    nodes: List<BpmnFlowNode>,
+    layout: LayoutResult,
+): List<RefineBoundary> {
+    val events = nodes.filterIsInstance<BpmnEvent>()
+    val activities =
+        nodes
+            .filterIsInstance<BpmnActivity>()
+            .filter { layout.nodes.containsKey(NodeId(it.id)) || layout.groups.containsKey(GroupId(it.id)) }
+            .associateBy { it.id }
+    val attach = boundaryAttachments(events = events, activityIds = activities.keys)
+    return events.mapNotNull { event ->
+        val hostId = attach[event.id] ?: return@mapNotNull null
+        val host = activities.getValue(hostId)
+        RefineBoundary(
+            eventId = event.id,
+            hostId = hostId,
+            hasMarker = hasMarker(host),
+            named = !event.name.isNullOrBlank(),
+        )
+    }
+}
+
+/** A call activity draws no marker. */
+private fun hasMarker(host: BpmnActivity): Boolean =
+    when (host) {
+        is BpmnTask -> host.loopCharacteristics != null
+        is BpmnSubProcess -> host.loopCharacteristics != null || !host.expanded
+        is BpmnCallActivity -> false
+    }
+
+private fun declareWithHost(
+    declared: MutableMap<String, String>,
+    boundary: List<RefineBoundary>,
+) {
+    for (event in boundary) {
+        val container = declared[event.hostId]
+        if (container == null) declared.remove(event.eventId) else declared[event.eventId] = container
+    }
+}
+
+private fun placedIdsOf(
+    boundary: List<RefineBoundary>,
+    layout: LayoutResult,
+): Set<String> = boundary.mapNotNullTo(HashSet()) { b -> b.eventId.takeIf { layout.nodes.containsKey(NodeId(it)) } }
 
 /** Only containers that really hold the node's centre count; the model alone can be wrong (unknown ids, filtered views). */
 private fun membersInside(

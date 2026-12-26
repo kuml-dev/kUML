@@ -19,6 +19,26 @@ All notable changes to this project are documented here. Format follows
 - Errors are announced to screen readers, after a typing pause for script errors.
 - Wide diagrams are no longer cut off on the left or shrunk without a way to enlarge them; the preview scrollbars are 24 px wide where the browser allows styling them.
 
+### BPMN boundary events and warnings (wave L1c)
+
+*Added*
+
+- Warnings for message flows, lane references and data associations that cannot be shown.
+
+*Fixed*
+
+- Boundary events sit on the border of their host activity, and their flows start or end there.
+- Event sub-processes have a dotted outline.
+- Desktop and Gradle now draw the content of expanded sub-processes and text annotations in BPMN process diagrams.
+
+*Known limits*
+
+- The warnings appear in the CLI and the shared renderer log only, not in Gradle, Desktop, Asciidoc or the web playground.
+- Data associations and data stores are not drawn.
+- A diagram whose boundary events no longer take a place of their own can become narrower at the same height. Vault example 31 went from 578 to 519 px width at 2355 px height (height to width 4.07 to 4.54).
+- Where every place around a boundary event is crossed by a line, its label lies on a line, behind the halo.
+- If an activity has more boundary events than its border can hold, the surplus events can overlap other events, markers or flows.
+
 ### BPMN diagram readability (wave L1b)
 
 *Fixed*
@@ -39,7 +59,7 @@ All notable changes to this project are documented here. Format follows
 - Where every side of a symbol is crossed by a line, the label stays below it with the line running behind the halo. Edge labels are not taken into account when symbol labels are placed, and edge labels can overlap each other or a line.
 - Lanes of a pool that has nodes outside every lane, interleaved lane contents or nested lanes are widened at most, they do not tile the pool.
 - Where neighbours block a frame on every side a label could use, the label can still cross that frame.
-- Boundary events are not attached to their host, unconnected data objects stay unconnected, and BPMN diagrams remain tall and narrow.
+- Unconnected data objects stay unconnected, and BPMN diagrams remain tall and narrow.
 
 
 ### Accessibility of rendered diagrams (wave L1a)

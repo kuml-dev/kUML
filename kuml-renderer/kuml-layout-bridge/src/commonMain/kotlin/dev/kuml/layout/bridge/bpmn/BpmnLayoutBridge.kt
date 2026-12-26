@@ -1,5 +1,6 @@
 package dev.kuml.layout.bridge.bpmn
 
+import dev.kuml.bpmn.model.BpmnActivity
 import dev.kuml.bpmn.model.BpmnCallActivity
 import dev.kuml.bpmn.model.BpmnEvent
 import dev.kuml.bpmn.model.BpmnGateway
@@ -171,6 +172,22 @@ public object BpmnLayoutBridge {
         val innerFlowIds = mutableSetOf<String>()
         val expandedSubProcessGroupIds = mutableSetOf<String>()
 
+        // Boundary events with a visible host never become layout nodes (the refinement puts them on the host's
+        // border); all edge ends that name them go to the host.
+        val visibleElements =
+            allFlowNodeIds.mapNotNull { flowNodeIndex[it] }.flatMap { element ->
+                if (element is BpmnSubProcess && element.expanded) {
+                    listOf(element) + element.flowElementNodes.filter { filterIds == null || it.id in filterIds }
+                } else {
+                    listOf(element)
+                }
+            }
+        val attach =
+            boundaryAttachments(
+                events = visibleElements.filterIsInstance<BpmnEvent>(),
+                activityIds = visibleElements.filterIsInstance<BpmnActivity>().mapTo(HashSet()) { it.id },
+            )
+
         for (nodeId in allFlowNodeIds) {
             val sp = flowNodeIndex[nodeId] as? BpmnSubProcess ?: continue
             if (!sp.expanded) continue
@@ -215,6 +232,7 @@ public object BpmnLayoutBridge {
             for (child in sp.flowElementNodes) {
                 if (filterIds != null && child.id !in filterIds) continue
                 childNodeIds.add(child.id)
+                if (child.id in attach) continue
                 val defaultSize =
                     when (child) {
                         is BpmnGateway -> DEFAULT_GATEWAY_SIZE
@@ -239,6 +257,7 @@ public object BpmnLayoutBridge {
         for (nodeId in allFlowNodeIds) {
             if (nodeId in childNodeIds) continue // already added as grouped child
             if (nodeId in expandedSubProcessGroupIds) continue // represented by LayoutGroup
+            if (nodeId in attach) continue // boundary event, placed on its host after layout
             val element = flowNodeIndex[nodeId] ?: continue
             val defaultSize =
                 when (element) {
@@ -266,79 +285,18 @@ public object BpmnLayoutBridge {
         // not emitted as LayoutNodes — they resolve to the compound LayoutGroup
         // boundary in the ELK graph builder (groupMap fallback).
         val nodeIdSet = nodes.map { it.id.value }.toSet() + expandedSubProcessGroupIds
-        for (flowId in allSeqFlowIds) {
+        // Outer flows first, then the inner flows of expanded SubProcesses.
+        for (flowId in allSeqFlowIds + innerFlowIds) {
             val flow = seqFlowIndex[flowId] ?: continue
-            // Nur emittieren, wenn beide Endpunkte im Graphen vorhanden sind
-            if (flow.sourceRef !in nodeIdSet || flow.targetRef !in nodeIdSet) continue
-            edges.add(
-                LayoutEdge(
-                    id = EdgeId(flowId),
-                    source = EndpointRef(nodeId = NodeId(flow.sourceRef)),
-                    target = EndpointRef(nodeId = NodeId(flow.targetRef)),
-                    hints = EdgeHints.NONE,
-                ),
-            )
-        }
-
-        // Inner SequenceFlows of expanded SubProcesses → LayoutEdges
-        for (flowId in innerFlowIds) {
-            val flow = seqFlowIndex[flowId] ?: continue
-            if (flow.sourceRef !in nodeIdSet || flow.targetRef !in nodeIdSet) continue
-            edges.add(
-                LayoutEdge(
-                    id = EdgeId(flowId),
-                    source = EndpointRef(nodeId = NodeId(flow.sourceRef)),
-                    target = EndpointRef(nodeId = NodeId(flow.targetRef)),
-                    hints = EdgeHints.NONE,
-                ),
-            )
-        }
-
-        // Boundary-Events: als zusätzliche Knoten mit Attachment-Kante zur Host-Activity.
-        // (Boundary-Events haben attachedToRef gesetzt.)
-        //
-        // Wichtig: ohne eine LayoutEdge zwischen Boundary-Event und Host positioniert
-        // die Layout-Engine das Event unabhängig irgendwo auf dem Canvas — es
-        // „floated" statt am Rand der Host-Activity zu kleben. Die Attachment-Kante
-        // signalisiert dem ELK-Algorithmus, dass das Event in der Nähe des Hosts
-        // platziert werden soll; der Renderer snapped es anschließend visuell an
-        // den Host-Rand. Ohne Kante wäre das Ergebnis eine willkürliche Position.
-        if (process != null) {
-            // nodeIdSet ist hier noch das Set vor dem Hinzufügen der Boundary-Nodes —
-            // wird unten nach dem Aufbau erweitert, damit die Kante beide Endpunkte findet.
-            val mutableNodeIdSet = nodeIdSet.toMutableSet()
-            val boundaryEvents =
-                process.flowNodes
-                    .filterIsInstance<BpmnEvent>()
-                    .filter { it.attachedToRef != null }
-            for (be in boundaryEvents) {
-                if (filterIds != null && be.id !in filterIds) continue
-                if (be.id in mutableNodeIdSet) continue // bereits hinzugefügt
-                val size =
-                    sizeProvider?.sizeOf(elementId = be.id, elementKind = "BpmnEvent") ?: DEFAULT_EVENT_SIZE
-                nodes.add(LayoutNode(id = NodeId(be.id), intrinsicSize = size))
-                mutableNodeIdSet.add(be.id)
-
-                // Attachment-Kante: Boundary-Event → Host-Activity.
-                // Nur emittieren, wenn der Host auch im Layout-Graph vorhanden ist.
-                val hostId = be.attachedToRef!!
-                if (hostId in mutableNodeIdSet) {
-                    edges.add(
-                        LayoutEdge(
-                            id = EdgeId("boundary-attach-${be.id}"),
-                            source = EndpointRef(nodeId = NodeId(be.id)),
-                            target = EndpointRef(nodeId = NodeId(hostId)),
-                            hints = EdgeHints.NONE,
-                        ),
-                    )
-                }
-            }
+            attachedEdge(id = flowId, sourceRef = flow.sourceRef, targetRef = flow.targetRef, attach = attach, present = nodeIdSet)
+                ?.let { edges.add(it) }
         }
 
         return LayoutGraph(nodes = nodes, edges = edges, groups = groups).withBpmnNotes(
             annotations = process?.textAnnotations.orEmpty(),
             associations = process?.associations.orEmpty(),
             filterIds = diagram.elementIds.takeIf { it.isNotEmpty() }?.toSet(),
+            aliases = attach,
         )
     }
 
@@ -397,12 +355,19 @@ public object BpmnLayoutBridge {
         // Track all node IDs actually added so edge endpoints can be verified
         val addedNodeIds = mutableSetOf<String>()
 
-        // Collect all flow nodes from all referenced processes for edge lookup
-        val allFlowNodeIds: Set<String> =
-            collaboration.participants
-                .mapNotNull { p -> p.processRef?.let { model.processes.firstOrNull { proc -> proc.id == it } } }
-                .flatMap { proc -> proc.flowNodes.map { it.id } }
-                .toSet()
+        // Boundary events with their host in the same process are no layout nodes; edge ends go to the host.
+        val attach =
+            buildMap {
+                for (participant in collaboration.participants) {
+                    val process = model.processes.firstOrNull { it.id == participant.processRef } ?: continue
+                    putAll(
+                        boundaryAttachments(
+                            events = process.flowNodes.filterIsInstance<BpmnEvent>(),
+                            activityIds = process.flowNodes.filterIsInstance<BpmnActivity>().mapTo(HashSet()) { it.id },
+                        ),
+                    )
+                }
+            }
 
         // Build flat lane → pool mapping and lane → parent-lane mapping
         val laneToPoolId: MutableMap<String, String> = mutableMapOf()
@@ -495,6 +460,7 @@ public object BpmnLayoutBridge {
             if (process != null) {
                 // Add flow nodes — each into its lane group (if lanes exist) or directly into the pool group
                 for (flowNode in process.flowNodes) {
+                    if (flowNode.id in attach) continue
                     val defaultSize =
                         when (flowNode) {
                             is BpmnGateway -> DEFAULT_GATEWAY_SIZE
@@ -513,16 +479,13 @@ public object BpmnLayoutBridge {
 
                 // Add sequence flows within the process
                 for (sf in process.sequenceFlows) {
-                    if (sf.sourceRef in addedNodeIds && sf.targetRef in addedNodeIds) {
-                        edges.add(
-                            LayoutEdge(
-                                id = EdgeId(sf.id),
-                                source = EndpointRef(nodeId = NodeId(sf.sourceRef)),
-                                target = EndpointRef(nodeId = NodeId(sf.targetRef)),
-                                hints = EdgeHints.NONE,
-                            ),
-                        )
-                    }
+                    attachedEdge(
+                        id = sf.id,
+                        sourceRef = sf.sourceRef,
+                        targetRef = sf.targetRef,
+                        attach = attach,
+                        present = addedNodeIds,
+                    )?.let { edges.add(it) }
                 }
             } else {
                 // Black-Box Pool — just the phantom node, no children
@@ -532,20 +495,9 @@ public object BpmnLayoutBridge {
 
         // Add message flows (cross-pool edges)
         for (mf in collaboration.messageFlows) {
-            // Only add if both endpoints exist in the layout graph
-            // Endpoints can be pool IDs, flow-node IDs, or element IDs in the collaboration
-            val srcInGraph = mf.sourceRef in addedNodeIds || mf.sourceRef in allFlowNodeIds
-            val tgtInGraph = mf.targetRef in addedNodeIds || mf.targetRef in allFlowNodeIds
-            if (srcInGraph && tgtInGraph) {
-                edges.add(
-                    LayoutEdge(
-                        id = EdgeId(mf.id),
-                        source = EndpointRef(nodeId = NodeId(mf.sourceRef)),
-                        target = EndpointRef(nodeId = NodeId(mf.targetRef)),
-                        hints = EdgeHints.NONE,
-                    ),
-                )
-            }
+            // Only add if both endpoints exist in the layout graph (pool ids and flow node ids).
+            attachedEdge(id = mf.id, sourceRef = mf.sourceRef, targetRef = mf.targetRef, attach = attach, present = addedNodeIds)
+                ?.let { edges.add(it) }
         }
 
         val referencedProcesses =
@@ -555,6 +507,7 @@ public object BpmnLayoutBridge {
             annotations = collaboration.textAnnotations + referencedProcesses.flatMap { it.textAnnotations },
             associations = collaboration.associations + referencedProcesses.flatMap { it.associations },
             filterIds = diagram.elementIds.takeIf { it.isNotEmpty() }?.toSet(),
+            aliases = attach,
         )
     }
 
@@ -767,4 +720,39 @@ public object BpmnLayoutBridge {
 
     /** General content padding inside a lane. */
     private const val LANE_CONTENT_PADDING = 16f
+}
+
+/**
+ * Boundary events whose host activity is shown: event id to host id. Such an event is no layout node; its edge ends
+ * go to the host. An event without a shown host stays a normal node.
+ */
+internal fun boundaryAttachments(
+    events: List<BpmnEvent>,
+    activityIds: Set<String>,
+): Map<String, String> =
+    buildMap {
+        for (event in events) {
+            val host = event.attachedToRef ?: continue
+            if (host in activityIds && event.id !in activityIds) put(event.id, host)
+        }
+    }
+
+/** Null: end missing, or both ends fall together only because a boundary event was replaced by its host. */
+private fun attachedEdge(
+    id: String,
+    sourceRef: String,
+    targetRef: String,
+    attach: Map<String, String>,
+    present: Set<String>,
+): LayoutEdge? {
+    val source = attach[sourceRef] ?: sourceRef
+    val target = attach[targetRef] ?: targetRef
+    if (source !in present || target !in present) return null
+    if (source == target && (sourceRef in attach || targetRef in attach)) return null
+    return LayoutEdge(
+        id = EdgeId(id),
+        source = EndpointRef(nodeId = NodeId(source)),
+        target = EndpointRef(nodeId = NodeId(target)),
+        hints = EdgeHints.NONE,
+    )
 }

@@ -8,6 +8,7 @@ import dev.kuml.bpmn.model.ChoreographyDiagram
 import dev.kuml.bpmn.model.CollaborationDiagram
 import dev.kuml.bpmn.model.ConversationDiagram
 import dev.kuml.bpmn.model.ProcessDiagram
+import dev.kuml.bpmn.model.renderableElements
 import dev.kuml.c4.model.C4Diagram
 import dev.kuml.c4.model.C4Model
 import dev.kuml.core.model.DiagramType
@@ -401,8 +402,7 @@ public fun renderBpmnDiagramJson(
     val options = SvgRenderOptions.DEFAULT
     return when (diagram) {
         is ProcessDiagram -> {
-            val process = model.processes.firstOrNull { it.id == diagram.processId }
-            val elements: List<KumlElement> = process?.renderableElements() ?: emptyList()
+            val elements: List<KumlElement> = model.renderableElements(diagram)
             val kumlDiagram =
                 KumlDiagram(
                     name = diagram.name,

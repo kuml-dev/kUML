@@ -4,6 +4,7 @@ import dev.kuml.bpmn.model.ChoreographyDiagram
 import dev.kuml.bpmn.model.CollaborationDiagram
 import dev.kuml.bpmn.model.ConversationDiagram
 import dev.kuml.bpmn.model.ProcessDiagram
+import dev.kuml.bpmn.model.renderableElements
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.script.DiagramExtractor
@@ -440,8 +441,7 @@ internal object AsciidocRenderPipeline {
         val model = extracted.model
         return when (val diagram = extracted.diagram) {
             is ProcessDiagram -> {
-                val process = model.processes.firstOrNull { it.id == diagram.processId }
-                val elements = process?.renderableElements() ?: emptyList()
+                val elements = model.renderableElements(diagram)
                 val kumlDiagram = KumlDiagram(name = diagram.name, type = DiagramType.BPMN_PROCESS, elements = elements)
                 val layoutGraph =
                     BpmnLayoutBridge.toLayoutGraph(
