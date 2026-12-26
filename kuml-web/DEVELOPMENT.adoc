@@ -29,8 +29,27 @@ drift apart. When a Dependabot PR bumps Playwright, change the image tags in bot
 * `frontend/viewport.js` — zoom and pan of the diagram preview.
 * `src/main/resources/web/static/` — Ktor static resources.
 * `src/main/resources/web/static/assets/` — generated Vite bundle; ignored by Git.
-* `tests/editor.spec.mjs` — browser regression tests (rendering, focus, names, announcements, zoom, pan, node drag). No CI workflow runs them; run them locally or with the Docker setup below.
+* `tests/editor.spec.mjs` — browser regression tests (rendering, focus, names, announcements, zoom, pan, node drag). The CI job `Web Browser Tests` runs them; run them locally as described below.
+* `tests/check-results.mjs` — fails the run if a test was skipped, flaky or failed, or if no test ran at all.
 * `tests/.output/` — generated test reports, artifacts, and server log.
+
+== Browser tests in CI and locally
+
+The job `Web Browser Tests` in `.github/workflows/ci.yml` and a local run use the same script,
+`scripts/ci/run-web-browser-tests.sh`. It starts the installed distribution on `127.0.0.1:8080` (the port must
+be free), waits for a first successful render and runs the tests. Extra arguments are passed to Playwright.
+
+[source,bash]
+----
+./gradlew clean :kuml-web:installDist
+(cd kuml-web && npm ci && npx --no-install playwright install --only-shell chromium)
+CI=true KUML_MCP_SANDBOX_OS_ISOLATION=best-effort bash scripts/ci/run-web-browser-tests.sh
+----
+
+* `KUML_MCP_SANDBOX_OS_ISOLATION=best-effort` is needed on Linux hosts without a working `bwrap`, such as the
+  GitHub runners. The CI therefore tests the editor without the OS cage.
+* `KUML_WEB_TEST_OUTPUT` sets the directory for the report, traces, `results.json` and the server log.
+  The default is `kuml-web/tests/.output/`; CI uses the runner's temp directory and uploads it on failure.
 
 == Containerized Testing
 

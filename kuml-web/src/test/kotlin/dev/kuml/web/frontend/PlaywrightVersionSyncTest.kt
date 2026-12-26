@@ -16,9 +16,9 @@ import java.io.File
  * The npm package `@playwright/test` and the browsers inside the Docker image
  * `mcr.microsoft.com/playwright:v<version>-<distro>` must be the same Playwright version: each release
  * expects specific browser builds, and a mismatched npm version fails with "Executable doesn't exist"
- * inside the container. Dependabot bumps the npm side on its own, and its CI is green anyway, because the
- * container test is not part of CI. This test turns that silent drift into a red build, so the Dockerfiles
- * are bumped in the same change.
+ * inside the container. Dependabot bumps the npm side on its own, and its CI is green anyway: CI runs the
+ * browser tests with the npm side only, not with the Docker images. This test turns that silent drift into
+ * a red build, so the Dockerfiles are bumped in the same change.
  */
 class PlaywrightVersionSyncTest :
     FunSpec({

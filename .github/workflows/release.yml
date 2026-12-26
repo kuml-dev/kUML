@@ -70,7 +70,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y bubblewrap
 
       # The tagged commit was normally built and tested by the CI before the tag
-      # was pushed. If that run (Build & Test, Vault Examples and the LaTeX job) succeeded,
+      # was pushed. If that run (Build & Test, Vault Examples, the LaTeX job and Web Browser Tests) succeeded,
       # repeating the full test build here only costs about 15 minutes.
       # Without a green CI run for this exact commit (or if the lookup fails)
       # the build below runs as before.

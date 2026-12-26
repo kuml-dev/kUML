@@ -17,11 +17,14 @@ test('editor accepts kUML and renders without a CodeMirror extension error', asy
   }
 
   await editor.click();
+  // The first render compiles a script in a cold worker and can take longer than the default expect timeout.
+  const rendered = page.waitForResponse((r) => r.url().endsWith('/api/render') && r.request().method() === 'POST');
   await page.keyboard.insertText(`
     classDiagram(name = "Smoke") {
       classOf(name = "Alpha")
     }
   `);
+  await rendered;
 
   await expect(page.locator('#preview svg')).toBeVisible();
   expect(pageErrors.join('\n')).not.toContain('Unrecognized extension value in extension set');
