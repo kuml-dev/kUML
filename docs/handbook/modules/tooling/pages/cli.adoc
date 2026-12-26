@@ -660,6 +660,27 @@ The server is *secure by default*:
 * Unexpected errors return a generic message with a reference id; details are logged on the
   server only.
 
+.Preview controls
+[cols="1,2",options="header"]
+|===
+| Input | Effect
+
+| `+` / `=`, `-` (preview focused), buttons `+` / `−`
+| Zoom in / out in fixed steps, up to 800 %.
+
+| `0` (preview focused), button `Fit`
+| Fit the diagram to the width of the preview (never larger than the original size). This is the initial view.
+
+| Arrow keys, PageUp / PageDown (preview focused)
+| Scroll the preview.
+
+| Ctrl/Cmd + mouse wheel, trackpad pinch
+| Zoom around the pointer (instead of zooming the page).
+
+| Drag with the left mouse button
+| Pan an oversized diagram. Draggable class diagram nodes and links are not affected.
+|===
+
 Limits: the layout engine (ELK) runs in the server JVM and cannot be cancelled cooperatively. On a
 timeout the client gets the error while the worker thread may run on briefly; the concurrency cap
 keeps this bounded. The Docker image runs as an unprivileged user and requires `KUML_SERVE_TOKEN`.

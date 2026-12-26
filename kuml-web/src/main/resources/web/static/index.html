@@ -10,9 +10,9 @@
   <header>
     <h1>kUML Web</h1>
     <div class="controls">
-      <select id="examples-select"><option value="">Examples...</option></select>
-      <select id="theme-select"><option value="">Theme: auto</option></select>
-      <select id="layout-select">
+      <select id="examples-select" aria-label="Examples" data-testid="examples-select"><option value="">Examples...</option></select>
+      <select id="theme-select" aria-label="Theme" data-testid="theme-select"><option value="">Theme: auto</option></select>
+      <select id="layout-select" aria-label="Layout" data-testid="layout-select">
         <option value="auto">Layout: auto</option>
         <option value="grid">grid</option>
         <option value="elk">elk</option>
@@ -29,13 +29,24 @@
   </header>
   <main>
     <div id="editor-container">
-      <div id="editor"></div>
+      <div id="editor" data-testid="kuml-editor"></div>
     </div>
     <div id="preview-container">
-      <div id="preview"><em>Type a kUML script to preview...</em></div>
-      <div id="error-banner" class="hidden"></div>
+      <div id="zoom-bar" role="group" aria-label="Zoom">
+        <button type="button" id="zoom-out" aria-label="Zoom out" data-testid="zoom-out">&minus;</button>
+        <span id="zoom-level" data-testid="zoom-level">&ndash;</span>
+        <button type="button" id="zoom-in" aria-label="Zoom in" data-testid="zoom-in">+</button>
+        <button type="button" id="zoom-fit" aria-label="Fit to width" data-testid="zoom-fit">Fit</button>
+      </div>
+      <div id="preview" tabindex="0" role="region" aria-label="Diagram preview" aria-describedby="preview-help"
+           data-testid="kuml-preview"><em>Type a kUML script to preview...</em></div>
+      <span id="preview-help" class="sr-only">Press plus or minus to zoom, 0 to fit to width, and arrow keys to scroll.</span>
+      <div id="error-banner" class="hidden" tabindex="0" role="region" aria-label="Error details"
+           data-testid="error-panel"></div>
     </div>
   </main>
+  <div id="sr-alert" role="alert" class="sr-only" data-testid="error-announcer"></div>
+  <div id="sr-status" role="status" class="sr-only" data-testid="status-announcer"></div>
   <script type="module" src="/assets/app.js"></script>
 </body>
 </html>

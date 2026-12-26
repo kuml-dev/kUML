@@ -16,6 +16,7 @@
   --error-border: #dc2626;
   --error-text: #fca5a5;
   --header-height: 56px;
+  --focus: #c4b5fd;
 }
 
 html, body {
@@ -25,6 +26,49 @@ html, body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: var(--bg);
   color: var(--text);
+}
+
+/* ── Focus ────────────────────────────────────────────────────── */
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* CodeMirror: draw the focus frame above the gutters (z-index 200) instead of its own dotted outline. */
+#editor .cm-editor.cm-focused {
+  outline: none;
+}
+
+#editor .cm-editor.cm-focused::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--focus);
+  pointer-events: none;
+  z-index: 400;
+}
+
+/* These fill their clipping container, so the outline goes inwards. */
+#preview:focus-visible,
+#error-banner:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Note links sit on the white diagram background. */
+#preview svg a:focus-visible {
+  outline-color: #5b21b6;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ── Header ───────────────────────────────────────────────────── */
@@ -64,7 +108,6 @@ header h1 {
   background: var(--bg);
   color: var(--text);
   cursor: pointer;
-  outline: none;
 }
 
 .controls select:focus,
@@ -80,6 +123,12 @@ header h1 {
 
 .controls button:hover {
   background: var(--accent-hover);
+}
+
+button:disabled,
+input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 #render-time {
@@ -146,26 +195,101 @@ main {
   position: relative;
 }
 
+#zoom-bar {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  font-size: 13px;
+}
+
+#zoom-bar button {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid #64748b;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+#zoom-bar button:hover {
+  background: var(--surface);
+}
+
+/* No opacity here: it would dim the focus ring as well. */
+#zoom-bar button[aria-disabled="true"] {
+  border-color: var(--border);
+  background: var(--bg);
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+#zoom-level {
+  min-width: 80px;
+  text-align: center;
+}
+
 #preview {
   flex: 1;
   overflow: auto;
-  padding: 16px;
+  border: 4px solid var(--bg);
+  padding: 12px;
+  scrollbar-gutter: stable;
   display: flex;
   align-items: flex-start;
-  justify-content: center;
 }
 
-#preview svg {
-  max-width: 100%;
-  height: auto;
+/* Auto margins centre a small diagram; a wide one starts at the left edge and stays scrollable. */
+#preview > * {
+  margin-inline: auto;
+}
+
+/* Only the diagram must not shrink; the placeholder text has to wrap. */
+#preview > svg {
+  flex: none;
   border-radius: 4px;
   background: white;
 }
 
-#preview em {
+#preview > em {
   color: var(--text-muted);
   font-style: italic;
   margin-top: 40px;
+}
+
+#preview.pannable {
+  cursor: grab;
+}
+
+#preview.panning {
+  user-select: none;
+  cursor: grabbing;
+}
+
+/* 24 px scrollbars (WCAG 2.5.8). Do not set `scrollbar-width` / `scrollbar-color` on #preview: Chromium would then
+   ignore these rules. Firefox keeps its native scrollbars. */
+#preview::-webkit-scrollbar {
+  width: 24px;
+  height: 24px;
+}
+
+#preview::-webkit-scrollbar-track,
+#preview::-webkit-scrollbar-corner {
+  background: var(--bg);
+}
+
+#preview::-webkit-scrollbar-thumb {
+  min-width: 24px;
+  min-height: 24px;
+  background: #64748b;
 }
 
 /* ── Error Banner ─────────────────────────────────────────────── */

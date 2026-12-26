@@ -25,9 +25,11 @@ drift apart. When a Dependabot PR bumps Playwright, change the image tags in bot
 == Files
 
 * `frontend/app.js` — browser application source.
+* `frontend/announce.js` — screen-reader announcements (errors and zoom level).
+* `frontend/viewport.js` — zoom and pan of the diagram preview.
 * `src/main/resources/web/static/` — Ktor static resources.
 * `src/main/resources/web/static/assets/` — generated Vite bundle; ignored by Git.
-* `tests/editor.spec.mjs` — browser regression test.
+* `tests/editor.spec.mjs` — browser regression tests (rendering, focus, names, announcements, zoom, pan, node drag). No CI workflow runs them; run them locally or with the Docker setup below.
 * `tests/.output/` — generated test reports, artifacts, and server log.
 
 == Containerized Testing

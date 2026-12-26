@@ -6,6 +6,19 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Browser editor accessibility (wave W1)
+
+*Added*
+
+- The preview of `kuml serve` can be zoomed and panned with buttons, keyboard and mouse, including Ctrl/Cmd + wheel and pinch.
+
+*Fixed*
+
+- Every control of the browser editor shows a visible focus indicator.
+- The drop-downs and the script editor have accessible names.
+- Errors are announced to screen readers, after a typing pause for script errors.
+- Wide diagrams are no longer cut off on the left or shrunk without a way to enlarge them; the preview scrollbars are 24 px wide where the browser allows styling them.
+
 ### BPMN diagram readability (wave L1b)
 
 *Fixed*

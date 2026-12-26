@@ -7,6 +7,8 @@ import { EditorView, keymap } from '@codemirror/view';
 import { EditorState } from '@codemirror/state';
 import { defaultKeymap } from '@codemirror/commands';
 import { oneDark } from '@codemirror/theme-one-dark';
+import { createAnnouncer } from './announce.js';
+import { createViewport } from './viewport.js';
 
 // ── DOM refs ─────────────────────────────────────────────────────────────────
 const previewEl = document.getElementById('preview');
@@ -31,10 +33,27 @@ let debounceTimer = null;
 let currentNodes = []; // NodeBox[]  {id,x,y,w,h}  in viewBox user-space
 let currentGrid = null; // GridGeometry|null {cols,rows,cellW,cellH,originX,originY}
 let dragController = null; // constructed in init(), used by renderSvg()
+// Set when an example is chosen: its first successful render starts at "fit" again.
+let pendingViewReset = false;
+
+// ── Accessibility and view ────────────────────────────────────────────────────
+const announcer = createAnnouncer({
+  alertEl: document.getElementById('sr-alert'),
+  statusEl: document.getElementById('sr-status'),
+});
+const viewport = createViewport({
+  previewEl,
+  zoomOutBtn: document.getElementById('zoom-out'),
+  zoomInBtn: document.getElementById('zoom-in'),
+  zoomFitBtn: document.getElementById('zoom-fit'),
+  levelEl: document.getElementById('zoom-level'),
+  announce: (text) => announcer.status(text),
+});
 
 // ── Editor ────────────────────────────────────────────────────────────────────
 const updateListener = EditorView.updateListener.of((update) => {
   if (update.docChanged) {
+    announcer.noteInput();
     scheduleRender();
   }
 });
@@ -42,7 +61,13 @@ const updateListener = EditorView.updateListener.of((update) => {
 const editorView = new EditorView({
   state: EditorState.create({
     doc: '',
-    extensions: [basicSetup, oneDark, keymap.of(defaultKeymap), updateListener],
+    extensions: [
+      basicSetup,
+      oneDark,
+      keymap.of(defaultKeymap),
+      EditorView.contentAttributes.of({ 'aria-label': 'kUML script' }),
+      updateListener,
+    ],
   }),
   parent: document.getElementById('editor'),
 });
@@ -65,11 +90,13 @@ function setLatexAvailability(available, reason) {
 }
 
 async function renderSvg() {
+  // Read at the start, so an older request that is still in flight cannot consume the flag.
+  const resetView = pendingViewReset;
   const script = editorView.state.doc.toString().trim();
   if (!script) {
     previewEl.innerHTML = '<em>Type a kUML script to preview...</em>';
-    errorBannerEl.textContent = '';
-    errorBannerEl.classList.add('hidden');
+    viewport.clear();
+    hideErrorBanner();
     lastSvg = null;
     lastLatex = null;
     setLatexAvailability(false, null);
@@ -94,9 +121,11 @@ async function renderSvg() {
 
     if (data.ok && data.svg) {
       lastSvg = data.svg;
+      const snap = viewport.snapshot();
       previewEl.innerHTML = data.svg;
-      errorBannerEl.textContent = '';
-      errorBannerEl.classList.add('hidden');
+      viewport.afterRender(snap, { resetView });
+      if (resetView) pendingViewReset = false;
+      hideErrorBanner();
       renderTimeEl.textContent = `Rendered in ${data.durationMs}ms`;
       setLatexAvailability(data.latexSupported !== false, data.latexUnsupportedReason);
       currentNodes = data.nodes || [];
@@ -104,7 +133,7 @@ async function renderSvg() {
       dragController?.setDraggable(currentGrid !== null);
       if (currentGrid !== null) dragController?.decorate();
     } else {
-      showError(data.error || 'Unknown error');
+      showRenderError(data.error || 'Unknown error');
       renderTimeEl.textContent = '';
       setLatexAvailability(false, null);
       currentNodes = [];
@@ -112,7 +141,7 @@ async function renderSvg() {
       dragController?.setDraggable(false);
     }
   } catch (err) {
-    showError(`Network error: ${err.message}`);
+    showRenderError(`Network error: ${err.message}`);
     renderTimeEl.textContent = '';
     currentNodes = [];
     currentGrid = null;
@@ -120,26 +149,58 @@ async function renderSvg() {
   }
 }
 
-function showError(msg) {
+// ── Error banner ──────────────────────────────────────────────────────────────
+// The banner shows errors immediately; the announcer decides when a screen reader hears them.
+let dropErrorTimer = null;
+
+function resetDropState() {
+  clearTimeout(dropErrorTimer);
+  errorBannerEl.classList.remove('drop-error');
+}
+
+function showBanner(msg) {
   errorBannerEl.textContent = msg;
   errorBannerEl.classList.remove('hidden');
 }
 
-let dropErrorTimer = null;
+function emptyBanner() {
+  errorBannerEl.textContent = '';
+  errorBannerEl.classList.add('hidden');
+}
+
+/** The script does not render. */
+function showRenderError(msg) {
+  resetDropState();
+  showBanner(msg);
+  announcer.renderError(msg);
+}
+
+/** A user action (download) failed. */
+function showActionError(msg) {
+  resetDropState();
+  showBanner(msg);
+  announcer.actionError(msg);
+}
+
+/** Successful render or empty editor. */
+function hideErrorBanner() {
+  resetDropState();
+  emptyBanner();
+  announcer.renderOk();
+}
+
 // Drop errors (non-UML diagram, occupied cell, unknown/relationship target) are
 // transient user-action feedback, not a persistent render failure — show the
 // server's exact message in an amber banner that auto-clears. Safe to reuse the
 // render banner element: a drop only happens on an already-successfully-rendered
 // class diagram, so no render error is competing for it.
 function showDropError(msg) {
-  errorBannerEl.textContent = msg;
-  errorBannerEl.classList.remove('hidden');
+  showActionError(msg);
   errorBannerEl.classList.add('drop-error');
-  clearTimeout(dropErrorTimer);
   dropErrorTimer = setTimeout(() => {
-    errorBannerEl.classList.add('hidden');
-    errorBannerEl.classList.remove('drop-error');
-    errorBannerEl.textContent = '';
+    resetDropState();
+    emptyBanner();
+    announcer.clearAlert();
   }, 4000);
 }
 
@@ -166,6 +227,7 @@ examplesSelect.addEventListener('change', async () => {
     const res = await fetch(`/api/examples/${name}`);
     if (res.ok) {
       const source = await res.text();
+      pendingViewReset = true; // before dispatch, which schedules the render
       editorView.dispatch({
         changes: { from: 0, to: editorView.state.doc.length, insert: source },
       });
@@ -225,10 +287,10 @@ downloadPngBtn.addEventListener('click', async () => {
       const blob = new Blob([bytes], { type: 'image/png' });
       triggerDownload(blob, 'diagram.png');
     } else {
-      showError(data.error || 'PNG render failed');
+      showActionError(data.error || 'PNG render failed');
     }
   } catch (err) {
-    showError(`PNG download error: ${err.message}`);
+    showActionError(`PNG download error: ${err.message}`);
   }
 });
 
@@ -256,10 +318,10 @@ downloadLatexBtn.addEventListener('click', async () => {
       a.href = url; a.download = 'diagram.tex';
       a.click(); URL.revokeObjectURL(url);
     } else {
-      showError(data.error || 'LaTeX render failed');
+      showActionError(data.error || 'LaTeX render failed');
     }
   } catch (err) {
-    showError(`LaTeX download error: ${err.message}`);
+    showActionError(`LaTeX download error: ${err.message}`);
   }
 });
 
@@ -274,7 +336,7 @@ function triggerDownload(blob, filename) {
 
 // ── Drag-and-drop gesture (V3.2 Wave 3) ────────────────────────────────────────
 // Maps a client (screen) coordinate to SVG root/viewBox user-space, cancelling
-// the CSS scaling applied by `#preview svg { max-width:100% }`. All hit-testing
+// the scaling applied by the preview zoom (see viewport.js). All hit-testing
 // and cell math below happens in user units so it matches NodeBox/GridGeometry
 // (both come from the same /api/render response — see Wave 2 payload).
 function clientToUser(svg, clientX, clientY) {
@@ -336,6 +398,10 @@ class DragController {
 
   setDraggable(enabled) {
     this.container.classList.toggle('drag-enabled', enabled);
+    // A failed render keeps the old SVG: untag its nodes, so that they can be used to pan again.
+    if (!enabled) {
+      this.container.querySelectorAll('.kuml-draggable').forEach((g) => g.classList.remove('kuml-draggable'));
+    }
   }
 
   // Tags exactly the currently-draggable node groups (membership in currentNodes)
