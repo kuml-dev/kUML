@@ -45,6 +45,9 @@ tasks.withType<Test>().configureEach {
     useJUnitPlatform()
     // Script compilation is memory-intensive
     jvmArgs("-Xmx2g")
+    // At most two forks: this module takes by far the longest. It is safe here because the test
+    // classes read nothing from build/sample-output and no two of them write the same file name.
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 2)
     // Declare sample-output as an explicit task output so that:
     //   • Gradle build cache stores SVGs/PNGs/index alongside test results
     //   • `clean` removes it correctly (it is inside build/ anyway, but the

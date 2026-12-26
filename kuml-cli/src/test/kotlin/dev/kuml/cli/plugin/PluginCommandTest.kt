@@ -8,6 +8,7 @@ import dev.kuml.plugin.loader.manifest.PluginManifest
 import dev.kuml.plugin.loader.registry.PluginRegistry
 import dev.kuml.plugin.loader.registry.PluginRegistryClient
 import dev.kuml.plugin.loader.scan.PluginScanPath
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -232,9 +233,9 @@ class PluginCommandTest :
         "search: lists all plugins when no query given" {
             val (server, port) = startMockRegistry(MOCK_INDEX_JSON)
             try {
-                val cmd = PluginSearchCommand(PluginRegistryClient(baseUrl = "http://localhost:$port"))
+                val cmd = PluginSearchCommand(mockRegistryClient(port))
                 val result = cmd.test("")
-                result.statusCode shouldBe 0
+                withClue(result.output) { result.statusCode shouldBe 0 }
                 result.output shouldContain "Available plugins (2)"
                 result.output shouldContain "dev.kuml.plugin.pdv-theme"
                 result.output shouldContain "dev.kuml.plugin.elk-layout"
@@ -246,9 +247,9 @@ class PluginCommandTest :
         "search: filters by query substring (case-insensitive)" {
             val (server, port) = startMockRegistry(MOCK_INDEX_JSON)
             try {
-                val cmd = PluginSearchCommand(PluginRegistryClient(baseUrl = "http://localhost:$port"))
+                val cmd = PluginSearchCommand(mockRegistryClient(port))
                 val result = cmd.test("elk")
-                result.statusCode shouldBe 0
+                withClue(result.output) { result.statusCode shouldBe 0 }
                 result.output shouldContain "Matching plugins (1)"
                 result.output shouldContain "dev.kuml.plugin.elk-layout"
                 result.output shouldNotContain "pdv-theme"
@@ -260,9 +261,9 @@ class PluginCommandTest :
         "search: --category filter shows only matching category" {
             val (server, port) = startMockRegistry(MOCK_INDEX_JSON)
             try {
-                val cmd = PluginSearchCommand(PluginRegistryClient(baseUrl = "http://localhost:$port"))
+                val cmd = PluginSearchCommand(mockRegistryClient(port))
                 val result = cmd.test("--category theme")
-                result.statusCode shouldBe 0
+                withClue(result.output) { result.statusCode shouldBe 0 }
                 result.output shouldContain "Matching plugins (1)"
                 result.output shouldContain "dev.kuml.plugin.pdv-theme"
                 result.output shouldNotContain "elk-layout"
@@ -274,9 +275,9 @@ class PluginCommandTest :
         "search: no results prints hint to broaden query" {
             val (server, port) = startMockRegistry(MOCK_INDEX_JSON)
             try {
-                val cmd = PluginSearchCommand(PluginRegistryClient(baseUrl = "http://localhost:$port"))
+                val cmd = PluginSearchCommand(mockRegistryClient(port))
                 val result = cmd.test("zzz-no-match")
-                result.statusCode shouldBe 0
+                withClue(result.output) { result.statusCode shouldBe 0 }
                 result.output shouldContain "No plugins found"
                 result.output shouldContain "without filters"
             } finally {
@@ -287,9 +288,9 @@ class PluginCommandTest :
         "search: shows kumlVersionRange when present" {
             val (server, port) = startMockRegistry(MOCK_INDEX_JSON)
             try {
-                val cmd = PluginSearchCommand(PluginRegistryClient(baseUrl = "http://localhost:$port"))
+                val cmd = PluginSearchCommand(mockRegistryClient(port))
                 val result = cmd.test("pdv")
-                result.statusCode shouldBe 0
+                withClue(result.output) { result.statusCode shouldBe 0 }
                 result.output shouldContain ">=0.13.0"
             } finally {
                 server.stop(0)
@@ -334,9 +335,9 @@ class PluginCommandTest :
             val (server, port) = startMockRegistry(indexWithStats)
             try {
                 registerFake(id = "dev.kuml.plugin.info-stats", name = "Info Stats Plugin", version = "1.0.0")
-                val cmd = PluginInfoCommand(PluginRegistryClient(baseUrl = "http://localhost:$port"))
+                val cmd = PluginInfoCommand(mockRegistryClient(port))
                 val result = cmd.test("dev.kuml.plugin.info-stats")
-                result.statusCode shouldBe 0
+                withClue(result.output) { result.statusCode shouldBe 0 }
                 result.output shouldContain "4.3/5.0"
                 result.output shouldContain "1,847"
                 result.output shouldContain "alice"
@@ -351,7 +352,7 @@ class PluginCommandTest :
             registerFake(id = "dev.kuml.plugin.offline-test", name = "Offline Test", version = "2.0.0")
             val cmd = PluginInfoCommand(PluginRegistryClient(baseUrl = "http://127.0.0.1:1", timeoutSeconds = 2))
             val result = cmd.test("dev.kuml.plugin.offline-test")
-            result.statusCode shouldBe 0
+            withClue(result.output) { result.statusCode shouldBe 0 }
             result.output shouldContain "Offline Test"
             result.output shouldContain "2.0.0"
             result.output shouldContain "dev.kuml.plugin.offline-test"
@@ -364,9 +365,9 @@ class PluginCommandTest :
             val (server, port) = startMockRegistry(emptyIndex)
             try {
                 registerFake(id = "dev.kuml.plugin.not-listed", name = "Not Listed", version = "1.0.0")
-                val cmd = PluginInfoCommand(PluginRegistryClient(baseUrl = "http://localhost:$port"))
+                val cmd = PluginInfoCommand(mockRegistryClient(port))
                 val result = cmd.test("dev.kuml.plugin.not-listed")
-                result.statusCode shouldBe 0
+                withClue(result.output) { result.statusCode shouldBe 0 }
                 result.output shouldContain "Not Listed"
                 result.output shouldNotContain "Rating:"
                 result.output shouldNotContain "Downloads:"
@@ -380,9 +381,9 @@ class PluginCommandTest :
         "search --sort=downloads orders by download count descending" {
             val (server, port) = startMockRegistry(MOCK_INDEX_WITH_STATS_JSON)
             try {
-                val cmd = PluginSearchCommand(PluginRegistryClient(baseUrl = "http://localhost:$port"))
+                val cmd = PluginSearchCommand(mockRegistryClient(port))
                 val result = cmd.test("--sort downloads")
-                result.statusCode shouldBe 0
+                withClue(result.output) { result.statusCode shouldBe 0 }
                 // elk-layout has 5000 downloads vs pdv-theme 1847 → elk appears first
                 val elkPos = result.output.indexOf("elk-layout")
                 val pdvPos = result.output.indexOf("pdv-theme")
@@ -395,9 +396,9 @@ class PluginCommandTest :
         "search --sort=rating orders highest rating first" {
             val (server, port) = startMockRegistry(MOCK_INDEX_WITH_STATS_JSON)
             try {
-                val cmd = PluginSearchCommand(PluginRegistryClient(baseUrl = "http://localhost:$port"))
+                val cmd = PluginSearchCommand(mockRegistryClient(port))
                 val result = cmd.test("--sort rating")
-                result.statusCode shouldBe 0
+                withClue(result.output) { result.statusCode shouldBe 0 }
                 // pdv-theme rating=4.8 > elk-layout rating=4.2 → pdv appears first
                 val pdvPos = result.output.indexOf("pdv-theme")
                 val elkPos = result.output.indexOf("elk-layout")
@@ -410,9 +411,9 @@ class PluginCommandTest :
         "search --sort=name (default) orders alphabetically by name" {
             val (server, port) = startMockRegistry(MOCK_INDEX_WITH_STATS_JSON)
             try {
-                val cmd = PluginSearchCommand(PluginRegistryClient(baseUrl = "http://localhost:$port"))
+                val cmd = PluginSearchCommand(mockRegistryClient(port))
                 val result = cmd.test("--sort name")
-                result.statusCode shouldBe 0
+                withClue(result.output) { result.statusCode shouldBe 0 }
                 // "ELK Layout Engine" < "PdV Branding Theme" alphabetically → elk first
                 val elkPos = result.output.indexOf("elk-layout")
                 val pdvPos = result.output.indexOf("pdv-theme")
@@ -425,9 +426,9 @@ class PluginCommandTest :
         "search shows stars and download count in output" {
             val (server, port) = startMockRegistry(MOCK_INDEX_WITH_STATS_JSON)
             try {
-                val cmd = PluginSearchCommand(PluginRegistryClient(baseUrl = "http://localhost:$port"))
+                val cmd = PluginSearchCommand(mockRegistryClient(port))
                 val result = cmd.test("")
-                result.statusCode shouldBe 0
+                withClue(result.output) { result.statusCode shouldBe 0 }
                 // Should show star glyphs and the download arrow
                 result.output shouldContain "▼"
                 result.output shouldContain "★"
@@ -534,7 +535,8 @@ private val MOCK_INDEX_WITH_STATS_JSON =
  *         Caller must call `server.stop(0)` in a `finally` block.
  */
 private fun startMockRegistry(indexJson: String): Pair<HttpServer, Int> {
-    val server = HttpServer.create(InetSocketAddress(0), 0)
+    // Loopback address on both sides: a wildcard bind reached through "localhost" may resolve differently.
+    val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
     server.createContext("/plugins/index.json") { exchange ->
         val body = indexJson.toByteArray(Charsets.UTF_8)
         exchange.responseHeaders.add("Content-Type", "application/json")
@@ -544,6 +546,10 @@ private fun startMockRegistry(indexJson: String): Pair<HttpServer, Int> {
     server.start()
     return server to server.address.port
 }
+
+/** Client for [startMockRegistry]; the generous timeout covers a loaded build machine. */
+private fun mockRegistryClient(port: Int): PluginRegistryClient =
+    PluginRegistryClient(baseUrl = "http://127.0.0.1:$port", timeoutSeconds = 60)
 
 private fun createJarWithoutManifest(): java.io.File {
     val jar = java.io.File.createTempFile("test-plugin-", ".jar")

@@ -17,7 +17,7 @@ class Sysml2ReqWave2EaRenderTest :
                         .readText()
                 val r = VaultExampleRenderer.render(script = script)
                 r.error shouldBe null
-                SampleOutput.write(filename = "sysml2-e2a/$n.svg", content = r.svg!!)
+                SampleOutput.write(filename = "sysml2-e2a/render-$n.svg", content = r.svg!!)
             }
         }
     })

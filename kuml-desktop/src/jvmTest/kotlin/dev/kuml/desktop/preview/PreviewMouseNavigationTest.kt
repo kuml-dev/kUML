@@ -4,8 +4,11 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import org.apache.batik.swing.JSVGCanvas
 import org.apache.batik.swing.gvt.GVTTreeRendererAdapter
 import org.apache.batik.swing.gvt.GVTTreeRendererEvent
+import org.apache.batik.swing.svg.GVTTreeBuilderAdapter
+import org.apache.batik.swing.svg.GVTTreeBuilderEvent
 import java.awt.Cursor
 import java.awt.event.InputEvent
 import java.awt.event.MouseEvent
@@ -16,6 +19,22 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import javax.swing.JPanel
 import javax.swing.SwingUtilities
+
+private const val RENDER_TIMEOUT_SECONDS = 60L
+
+/** Runs [block] on the Swing event thread, where the Batik canvas must be used, and returns its result. */
+private fun <T> onEdt(block: () -> T): T {
+    var result: Result<T>? = null
+    SwingUtilities.invokeAndWait { result = runCatching(block) }
+    return checkNotNull(result).getOrThrow()
+}
+
+/** The real preview canvas at 400 x 300, created on the event thread with the queue drained. */
+private fun newCanvas(): JSVGCanvas {
+    val canvas = onEdt { createPreviewCanvas().also { it.setSize(400, 300) } }
+    onEdt { }
+    return canvas
+}
 
 class PreviewMouseNavigationTest :
     FunSpec({
@@ -179,50 +198,55 @@ class PreviewMouseNavigationTest :
         }
         test("the real preview canvas pans on a left-drag and zooms on Ctrl + wheel") {
             System.setProperty("java.awt.headless", "true")
-            val canvas = createPreviewCanvas()
-            canvas.setSize(400, 300)
             val rendered = CountDownLatch(1)
-            canvas.addGVTTreeRendererListener(
-                object : GVTTreeRendererAdapter() {
-                    override fun gvtRenderingCompleted(e: GVTTreeRendererEvent) = rendered.countDown()
-                },
-            )
+            val canvas = newCanvas()
+            onEdt {
+                canvas.addGVTTreeRendererListener(
+                    object : GVTTreeRendererAdapter() {
+                        override fun gvtRenderingCompleted(e: GVTTreeRendererEvent) = rendered.countDown()
+                    },
+                )
+            }
             val svg =
                 """<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">""" +
                     """<rect x="10" y="10" width="180" height="80" fill="#1d2b4f"/></svg>"""
-            SwingUtilities.invokeAndWait { canvas.setSVGDocument(parseSvg(svg)) }
-            rendered.await(15, TimeUnit.SECONDS) shouldBe true
+            try {
+                onEdt { canvas.setSVGDocument(parseSvg(svg)) }
+                rendered.await(RENDER_TIMEOUT_SECONDS, TimeUnit.SECONDS) shouldBe true
 
-            fun send(event: java.awt.event.MouseEvent) = SwingUtilities.invokeAndWait { canvas.dispatchEvent(event) }
-            val left = InputEvent.BUTTON1_DOWN_MASK
-            send(MouseEvent(canvas, MouseEvent.MOUSE_PRESSED, 0L, left, 100, 100, 1, false, MouseEvent.BUTTON1))
-            send(MouseEvent(canvas, MouseEvent.MOUSE_DRAGGED, 0L, left, 130, 90, 1, false, MouseEvent.BUTTON1))
-            send(MouseEvent(canvas, MouseEvent.MOUSE_RELEASED, 0L, left, 130, 90, 1, false, MouseEvent.BUTTON1))
-            val panned = canvas.renderingTransform
-            panned shouldNotBe null
-            panned.translateX shouldBe (30.0 plusOrMinus 1e-6)
-            panned.translateY shouldBe (-10.0 plusOrMinus 1e-6)
+                fun send(event: java.awt.event.MouseEvent) = onEdt { canvas.dispatchEvent(event) }
+                val left = InputEvent.BUTTON1_DOWN_MASK
+                send(MouseEvent(canvas, MouseEvent.MOUSE_PRESSED, 0L, left, 100, 100, 1, false, MouseEvent.BUTTON1))
+                send(MouseEvent(canvas, MouseEvent.MOUSE_DRAGGED, 0L, left, 130, 90, 1, false, MouseEvent.BUTTON1))
+                send(MouseEvent(canvas, MouseEvent.MOUSE_RELEASED, 0L, left, 130, 90, 1, false, MouseEvent.BUTTON1))
+                val panned = onEdt { canvas.renderingTransform }
+                panned shouldNotBe null
+                panned.translateX shouldBe (30.0 plusOrMinus 1e-6)
+                panned.translateY shouldBe (-10.0 plusOrMinus 1e-6)
 
-            val scaleBefore = canvas.renderingTransform.scaleX
-            SwingUtilities.invokeAndWait {
-                canvas.dispatchEvent(
-                    MouseWheelEvent(
-                        canvas,
-                        MouseEvent.MOUSE_WHEEL,
-                        0L,
-                        InputEvent.CTRL_DOWN_MASK,
-                        200,
-                        150,
-                        0,
-                        false,
-                        MouseWheelEvent.WHEEL_UNIT_SCROLL,
-                        1,
-                        -1,
-                    ),
-                )
+                val scaleBefore = onEdt { canvas.renderingTransform.scaleX }
+                onEdt {
+                    canvas.dispatchEvent(
+                        MouseWheelEvent(
+                            canvas,
+                            MouseEvent.MOUSE_WHEEL,
+                            0L,
+                            InputEvent.CTRL_DOWN_MASK,
+                            200,
+                            150,
+                            0,
+                            false,
+                            MouseWheelEvent.WHEEL_UNIT_SCROLL,
+                            1,
+                            -1,
+                        ),
+                    )
+                }
+                onEdt { canvas.renderingTransform.scaleX } shouldBe (scaleBefore * PREVIEW_ZOOM_STEP plusOrMinus 1e-6)
+            } finally {
+                // The zoom above starts an asynchronous re-render; dispose must not race it from the test thread.
+                onEdt { canvas.dispose() }
             }
-            canvas.renderingTransform.scaleX shouldBe (scaleBefore * PREVIEW_ZOOM_STEP plusOrMinus 1e-6)
-            canvas.dispose()
         }
 
         test("double-click calls fit") {
@@ -261,53 +285,56 @@ class PreviewMouseNavigationTest :
 
         test("the real canvas clamps a far drag, and 1:1 and center work through the shared path") {
             System.setProperty("java.awt.headless", "true")
-            val canvas = createPreviewCanvas()
-            canvas.setSize(400, 300)
             val rendered = CountDownLatch(1)
-            canvas.addGVTTreeRendererListener(
-                object : GVTTreeRendererAdapter() {
-                    override fun gvtRenderingCompleted(e: GVTTreeRendererEvent) = rendered.countDown()
-                },
-            )
+            val canvas = newCanvas()
+            onEdt {
+                canvas.addGVTTreeRendererListener(
+                    object : GVTTreeRendererAdapter() {
+                        override fun gvtRenderingCompleted(e: GVTTreeRendererEvent) = rendered.countDown()
+                    },
+                )
+            }
             val svg =
                 """<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">""" +
                     """<rect x="10" y="10" width="180" height="80" fill="#1d2b4f"/></svg>"""
-            SwingUtilities.invokeAndWait { canvas.setSVGDocument(parseSvg(svg)) }
-            rendered.await(15, TimeUnit.SECONDS) shouldBe true
-            val nav = canvas.getClientProperty(PREVIEW_NAV_KEY) as PreviewNavigation
+            try {
+                onEdt { canvas.setSVGDocument(parseSvg(svg)) }
+                rendered.await(RENDER_TIMEOUT_SECONDS, TimeUnit.SECONDS) shouldBe true
+                val nav = canvas.getClientProperty(PREVIEW_NAV_KEY) as PreviewNavigation
 
-            SwingUtilities.invokeAndWait { nav.setTransform(AffineTransform.getTranslateInstance(1e6, -1e6)) }
-            val total = canvas.viewBoxTransform
-            val shown =
-                total
-                    .createTransformedShape(
-                        java.awt.geom.Rectangle2D
-                            .Double(0.0, 0.0, 200.0, 100.0),
-                    ).bounds2D
-            shown.minX shouldBe (400.0 - 100.0 plusOrMinus 1e-6)
-            shown.maxY shouldBe (96.0 plusOrMinus 1e-6)
+                onEdt { nav.setTransform(AffineTransform.getTranslateInstance(1e6, -1e6)) }
+                val total = onEdt { canvas.viewBoxTransform }
+                val shown =
+                    total
+                        .createTransformedShape(
+                            java.awt.geom.Rectangle2D
+                                .Double(0.0, 0.0, 200.0, 100.0),
+                        ).bounds2D
+                shown.minX shouldBe (400.0 - 100.0 plusOrMinus 1e-6)
+                shown.maxY shouldBe (96.0 plusOrMinus 1e-6)
 
-            SwingUtilities.invokeAndWait { nav.actualSize() }
-            val actual = canvas.viewBoxTransform
-            actual.scaleX shouldBe (1.0 plusOrMinus 1e-9)
-            val c = actual.transform(Point2D.Double(100.0, 50.0), null)
-            c.x shouldBe (200.0 plusOrMinus 1e-6)
-            c.y shouldBe (150.0 plusOrMinus 1e-6)
+                onEdt { nav.actualSize() }
+                val actual = onEdt { canvas.viewBoxTransform }
+                actual.scaleX shouldBe (1.0 plusOrMinus 1e-9)
+                val c = actual.transform(Point2D.Double(100.0, 50.0), null)
+                c.x shouldBe (200.0 plusOrMinus 1e-6)
+                c.y shouldBe (150.0 plusOrMinus 1e-6)
 
-            SwingUtilities.invokeAndWait { nav.setTransform(pannedTransform(current = nav.transform(), dx = 20.0, dy = 10.0)) }
-            SwingUtilities.invokeAndWait { nav.center() }
-            val centered = canvas.viewBoxTransform
-            centered.scaleX shouldBe (1.0 plusOrMinus 1e-9)
-            val cc = centered.transform(Point2D.Double(100.0, 50.0), null)
-            cc.x shouldBe (200.0 plusOrMinus 1e-6)
-            cc.y shouldBe (150.0 plusOrMinus 1e-6)
-            canvas.dispose()
+                onEdt { nav.setTransform(pannedTransform(current = nav.transform(), dx = 20.0, dy = 10.0)) }
+                onEdt { nav.center() }
+                val centered = onEdt { canvas.viewBoxTransform }
+                centered.scaleX shouldBe (1.0 plusOrMinus 1e-9)
+                val cc = centered.transform(Point2D.Double(100.0, 50.0), null)
+                cc.x shouldBe (200.0 plusOrMinus 1e-6)
+                cc.y shouldBe (150.0 plusOrMinus 1e-6)
+            } finally {
+                onEdt { canvas.dispose() }
+            }
         }
 
         test("a panned view survives swapping in a new document through setSVGDocument") {
             System.setProperty("java.awt.headless", "true")
-            val canvas = createPreviewCanvas()
-            canvas.setSize(400, 300)
+            val canvas = newCanvas()
 
             fun svg(color: String) =
                 """<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">""" +
@@ -315,28 +342,48 @@ class PreviewMouseNavigationTest :
 
             fun load(color: String) {
                 val rendered = CountDownLatch(1)
-                val listener =
-                    object : GVTTreeRendererAdapter() {
-                        override fun gvtRenderingCompleted(e: GVTTreeRendererEvent) = rendered.countDown()
+                // A rendering of the previous document may still be in flight (setTransform starts one), so a
+                // completed rendering only counts once the tree of the new document has been built.
+                var built = false
+                val buildListener =
+                    object : GVTTreeBuilderAdapter() {
+                        override fun gvtBuildCompleted(e: GVTTreeBuilderEvent) {
+                            built = true
+                        }
                     }
-                canvas.addGVTTreeRendererListener(listener)
-                SwingUtilities.invokeAndWait { canvas.setSVGDocument(parseSvg(svg(color))) }
-                rendered.await(15, TimeUnit.SECONDS) shouldBe true
-                canvas.removeGVTTreeRendererListener(listener)
+                val renderListener =
+                    object : GVTTreeRendererAdapter() {
+                        override fun gvtRenderingCompleted(e: GVTTreeRendererEvent) {
+                            if (built) rendered.countDown()
+                        }
+                    }
+                onEdt {
+                    canvas.addGVTTreeBuilderListener(buildListener)
+                    canvas.addGVTTreeRendererListener(renderListener)
+                    canvas.setSVGDocument(parseSvg(svg(color)))
+                }
+                rendered.await(RENDER_TIMEOUT_SECONDS, TimeUnit.SECONDS) shouldBe true
+                onEdt {
+                    canvas.removeGVTTreeBuilderListener(buildListener)
+                    canvas.removeGVTTreeRendererListener(renderListener)
+                }
                 // the settle step is posted via invokeLater after the render
-                SwingUtilities.invokeAndWait { }
-                SwingUtilities.invokeAndWait { }
+                onEdt { }
+                onEdt { }
             }
-            load("#1d2b4f")
-            val nav = canvas.getClientProperty(PREVIEW_NAV_KEY) as PreviewNavigation
-            SwingUtilities.invokeAndWait { nav.setTransform(AffineTransform.getTranslateInstance(30.0, -10.0)) }
-            load("#aa0000")
-            canvas.renderingTransform.translateX shouldBe (30.0 plusOrMinus 1e-6)
-            canvas.renderingTransform.translateY shouldBe (-10.0 plusOrMinus 1e-6)
-            // after "fit" the next document is fitted again
-            SwingUtilities.invokeAndWait { nav.fit() }
-            load("#00aa00")
-            canvas.renderingTransform.translateX shouldBe (0.0 plusOrMinus 1e-6)
-            canvas.dispose()
+            try {
+                load("#1d2b4f")
+                val nav = canvas.getClientProperty(PREVIEW_NAV_KEY) as PreviewNavigation
+                onEdt { nav.setTransform(AffineTransform.getTranslateInstance(30.0, -10.0)) }
+                load("#aa0000")
+                onEdt { canvas.renderingTransform.translateX } shouldBe (30.0 plusOrMinus 1e-6)
+                onEdt { canvas.renderingTransform.translateY } shouldBe (-10.0 plusOrMinus 1e-6)
+                // after "fit" the next document is fitted again
+                onEdt { nav.fit() }
+                load("#00aa00")
+                onEdt { canvas.renderingTransform.translateX } shouldBe (0.0 plusOrMinus 1e-6)
+            } finally {
+                onEdt { canvas.dispose() }
+            }
         }
     })

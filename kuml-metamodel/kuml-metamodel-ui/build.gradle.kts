@@ -9,7 +9,13 @@ kotlin {
     jvm()
     js {
         browser()
-        nodejs()
+        nodejs {
+            testTask {
+                // Mocha's default of 2 s is too short for the 100k-diagnostics hostile tests under load.
+                // The browser targets get the same value from karma.config.d/mocha-timeout.js.
+                useMocha { timeout = "60s" }
+            }
+        }
     }
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs {

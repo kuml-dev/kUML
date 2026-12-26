@@ -69,8 +69,10 @@ import java.util.concurrent.atomic.AtomicInteger
 internal class WorkerPool(
     private val poolSize: Int = defaultPoolSize(),
     private val maxConcurrentWorkers: Int = defaultMaxConcurrent(defaultPoolSize()),
-    private val checkoutTimeoutMillis: Long = DEFAULT_CHECKOUT_TIMEOUT_MILLIS,
-    private val readyTimeoutMillis: Long = DEFAULT_READY_TIMEOUT_MILLIS,
+    private val checkoutTimeoutMillis: Long =
+        configuredTimeoutMillis(raw = System.getProperty(PROP_CHECKOUT_TIMEOUT), default = DEFAULT_CHECKOUT_TIMEOUT_MILLIS),
+    private val readyTimeoutMillis: Long =
+        configuredTimeoutMillis(raw = System.getProperty(PROP_READY_TIMEOUT), default = DEFAULT_READY_TIMEOUT_MILLIS),
     private val timeoutSeconds: Long = ChildProcessScriptEvaluator.DEFAULT_TIMEOUT_SECONDS,
     private val maxHeapMb: Int = ChildProcessScriptEvaluator.DEFAULT_MAX_HEAP_MB,
     private val javaBinary: String = WorkerProcessSupport.defaultJavaBinary(),
@@ -282,6 +284,9 @@ internal class WorkerPool(
         val ceiling: Int,
     )
 
+    /** OS pids of the workers currently parked as idle (test use). */
+    internal fun idlePidsForTest(): List<Long> = idle.map { it.pid() }
+
     /** OS pids of all currently-live worker processes (test use). */
     internal fun livePidsForTest(): List<Long> = live.concurrentSnapshot().map { it.pid() }
 
@@ -361,6 +366,23 @@ internal class WorkerPool(
         const val DEFAULT_POOL_SIZE: Int = 3
         const val DEFAULT_CHECKOUT_TIMEOUT_MILLIS: Long = 4_000
         const val DEFAULT_READY_TIMEOUT_MILLIS: Long = 30_000
+
+        /** System property that lengthens [DEFAULT_CHECKOUT_TIMEOUT_MILLIS] (used by the test tasks). */
+        const val PROP_CHECKOUT_TIMEOUT: String = "kuml.sandbox.pool.checkoutTimeoutMillis"
+
+        /** System property that lengthens [DEFAULT_READY_TIMEOUT_MILLIS] (used by the test tasks). */
+        const val PROP_READY_TIMEOUT: String = "kuml.sandbox.pool.readyTimeoutMillis"
+        private const val MAX_CONFIGURED_TIMEOUT_MILLIS: Long = 600_000
+
+        /**
+         * Timeout from the system property value [raw]. It can only lengthen [default] (up to
+         * [MAX_CONFIGURED_TIMEOUT_MILLIS]); a missing or unparsable value gives [default].
+         */
+        internal fun configuredTimeoutMillis(
+            raw: String?,
+            default: Long,
+        ): Long = raw?.trim()?.toLongOrNull()?.coerceIn(default, maxOf(default, MAX_CONFIGURED_TIMEOUT_MILLIS)) ?: default
+
         private const val POLL_INTERVAL_MILLIS: Long = 20
 
         /**

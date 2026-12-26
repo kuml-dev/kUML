@@ -124,7 +124,7 @@ class VaultExamplesSmilTest :
             // Static snapshot via re-render with trace=null for byte-identical output
             val staticResult = AnimatedExampleRenderer.renderBpmn(script = kumlScript, traceJson = EMPTY_TRACE_JSON)
             SampleOutput.write(
-                filename = "vault-examples/elegant/07_BPMN_animiert_PdV_Mitgliedsantrag.svg",
+                filename = "$smilOutputDir/static/07_BPMN_animiert_PdV_Mitgliedsantrag.svg",
                 content = staticResult.svg,
             )
 
@@ -162,7 +162,7 @@ class VaultExamplesSmilTest :
             // Static snapshot
             val staticResult = AnimatedExampleRenderer.renderStm(script = kumlScript, traceJson = EMPTY_TRACE_JSON)
             SampleOutput.write(
-                filename = "vault-examples/elegant/08_STM_animiert_Traffic_Light.svg",
+                filename = "$smilOutputDir/static/08_STM_animiert_Traffic_Light.svg",
                 content = staticResult.svg,
             )
 
@@ -231,7 +231,7 @@ class VaultExamplesSmilTest :
 
             val staticResult = AnimatedExampleRenderer.renderSequence(script = kumlScript, traceJson = EMPTY_TRACE_JSON)
             SampleOutput.write(
-                filename = "vault-examples/elegant/19_UML_Sequence_animiert_API_Submit.svg",
+                filename = "$smilOutputDir/static/19_UML_Sequence_animiert_API_Submit.svg",
                 content = staticResult.svg,
             )
 

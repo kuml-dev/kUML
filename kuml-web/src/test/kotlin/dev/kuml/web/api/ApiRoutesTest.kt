@@ -1,6 +1,7 @@
 package dev.kuml.web.api
 
 import dev.kuml.web.kumlWebModule
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -97,7 +98,7 @@ class ApiRoutesTest :
                     }
                 response.status shouldBe HttpStatusCode.OK
                 val body = json.decodeFromString<RenderResponse>(response.bodyAsText())
-                body.ok.shouldBeTrue()
+                withClue(body.toString()) { body.ok.shouldBeTrue() }
                 body.svg shouldNotBe null
                 body.svg!! shouldContain "<svg"
             }
@@ -114,7 +115,7 @@ class ApiRoutesTest :
                     }
                 response.status shouldBe HttpStatusCode.OK
                 val body = json.decodeFromString<RenderResponse>(response.bodyAsText())
-                body.ok.shouldBeTrue()
+                withClue(body.toString()) { body.ok.shouldBeTrue() }
                 body.nodes.size shouldBe 2
                 val grid = body.grid
                 grid shouldNotBe null
@@ -145,7 +146,7 @@ class ApiRoutesTest :
                     }
                 response.status shouldBe HttpStatusCode.OK
                 val body = json.decodeFromString<RenderResponse>(response.bodyAsText())
-                body.ok.shouldBeTrue()
+                withClue(body.toString()) { body.ok.shouldBeTrue() }
                 body.pngBase64 shouldNotBe null
                 body.pngBase64!!.shouldNotBeBlank()
             }
@@ -173,7 +174,7 @@ class ApiRoutesTest :
                     }
                 response.status shouldBe HttpStatusCode.OK
                 val body = json.decodeFromString<RenderResponse>(response.bodyAsText())
-                body.ok.shouldBeTrue()
+                withClue(body.toString()) { body.ok.shouldBeTrue() }
                 body.svg shouldNotBe null
                 body.svg!! shouldContain "<svg"
             }
@@ -190,7 +191,7 @@ class ApiRoutesTest :
                         setBody(requestBody)
                     }
                 val body = json.decodeFromString<RenderResponse>(response.bodyAsText())
-                body.ok shouldBe false
+                withClue(body.toString()) { body.ok shouldBe false }
                 body.error shouldNotBe null
             }
         }

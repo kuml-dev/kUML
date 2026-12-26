@@ -6,12 +6,14 @@ import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
-import io.kotest.matchers.longs.shouldBeLessThanOrEqual
+import io.kotest.matchers.longs.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -39,7 +41,7 @@ class WorkerPoolTest :
         fun awaitIdle(
             pool: WorkerPool,
             n: Int,
-            timeoutMs: Long = 60_000,
+            timeoutMs: Long = 200_000,
         ): Boolean {
             val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs)
             while (System.nanoTime() < deadline) {
@@ -76,51 +78,54 @@ class WorkerPoolTest :
             }
         }
 
-        test("warm-hit latency is far below the ~1.5 s Welle-2 cold-start") {
-            val pool = WorkerPool(poolSize = 2, maxConcurrentWorkers = 4)
+        test("warm hit: the assigned worker was already idle and beats a cold start") {
+            val lines = CopyOnWriteArrayList<String>()
+            val pool = WorkerPool(poolSize = 2, maxConcurrentWorkers = 4, log = { lines.add(it) })
             try {
-                awaitIdle(pool, 1).shouldBeTrue()
+                // Baseline: one JVM launch per request. Measured on the same machine under the same
+                // load, so the comparison holds on a slow or busy runner.
+                lateinit var cold: EvaluatedScript
+                val coldMs =
+                    measureTimeMillis {
+                        cold = ChildProcessScriptEvaluator(timeoutSeconds = 120).evaluate(source = minimalUml)
+                    }
+                cold.shouldBeInstanceOf<EvaluatedScript.Success>()
 
-                // In-process baseline, measured at STEADY STATE: warm the
-                // scripting host once (paying the ~1.5 s one-off compiler init),
-                // then measure — this is the ~136 ms floor Welle 2 reported.
-                InProcessScriptEvaluator.evaluate(source = minimalUml) // warm-up, discarded
-                val inProcessMs = measureTimeMillis { InProcessScriptEvaluator.evaluate(source = minimalUml) }
-
-                // Warm-pool hit: a worker is already idle, so this pays neither
-                // JVM boot nor compiler warm-up — only IPC + serialization.
-                //
-                // Sample three times (awaiting a fresh idle worker before each) and
-                // take the minimum. A single sample on a shared GitHub Actions
-                // runner can spike well past this ceiling under scheduler/CPU
-                // contention that has nothing to do with the pool itself — the
-                // minimum of a few samples is a much more stable signal of "did
-                // this actually skip JVM boot + compiler warm-up" than any one
-                // draw, without loosening the ceiling so far it stops meaning
-                // anything (found flaky in CI 2026-07-04, see V3.2-Apple-
-                // Signierung-Wellenplan for context — unrelated to the sandbox
-                // itself, a pure CI-jitter timing issue).
+                val assigned = Regex("""assigned worker pid=(\d+)""")
                 val warmSamples =
-                    (1..3).map { attempt ->
-                        if (attempt > 1) awaitIdle(pool, 1).shouldBeTrue()
+                    (1..3).map {
+                        awaitIdle(pool, 1).shouldBeTrue()
+                        val idleBefore = pool.idlePidsForTest()
+                        val seen = lines.size
                         lateinit var result: EvaluatedScript
                         val ms = measureTimeMillis { result = pool.evaluate(source = minimalUml) }
                         result.shouldBeInstanceOf<EvaluatedScript.Success>()
+                        // Deterministic proof that JVM boot and warm-up were off the critical path.
+                        val pid =
+                            lines
+                                .drop(seen)
+                                .firstNotNullOf { assigned.find(it) }
+                                .groupValues[1]
+                                .toLong()
+                        idleBefore shouldContain pid
                         ms
                     }
-                val warmMs = warmSamples.min()
+                lines.none { "spawned fallback" in it }.shouldBeTrue()
 
-                println(
-                    "[latency] in-process-steady=${inProcessMs}ms  warm-pool-hit-samples=$warmSamples  " +
-                        "min=${warmMs}ms  (Welle-2 cold-start baseline ~1628ms)",
-                )
-                // Must be dramatically better than the ~1628 ms Welle-2 cold start.
-                // A generous 2500 ms ceiling absorbs CI jitter while still proving
-                // the warm-up is off the critical path (cold start was ~1.5 s).
-                warmMs.shouldBeLessThanOrEqual(2500L)
+                println("[latency] cold=${coldMs}ms warm-pool-hit-samples=$warmSamples")
+                warmSamples.min().shouldBeLessThan(coldMs)
             } finally {
                 pool.close()
             }
+        }
+
+        test("configured pool timeouts can only lengthen the default") {
+            WorkerPool.configuredTimeoutMillis(raw = null, default = 4_000) shouldBe 4_000L
+            WorkerPool.configuredTimeoutMillis(raw = "soon", default = 4_000) shouldBe 4_000L
+            WorkerPool.configuredTimeoutMillis(raw = "100", default = 4_000) shouldBe 4_000L
+            WorkerPool.configuredTimeoutMillis(raw = "-1", default = 4_000) shouldBe 4_000L
+            WorkerPool.configuredTimeoutMillis(raw = "99999999", default = 4_000) shouldBe 600_000L
+            WorkerPool.configuredTimeoutMillis(raw = " 180000 ", default = 4_000) shouldBe 180_000L
         }
 
         test("backpressure: more concurrent requests than pool size — all succeed, ceiling respected") {

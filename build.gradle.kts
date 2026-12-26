@@ -202,6 +202,10 @@ subprojects {
         if (System.getenv("KUML_MCP_SANDBOX_OS_ISOLATION") == null && System.getenv("CI") == "true") {
             environment("KUML_MCP_SANDBOX_OS_ISOLATION", "best-effort")
         }
+        // Under a fully loaded build several worker JVMs boot at once and need far longer than the
+        // production defaults (4 s checkout, 30 s ready). The pool only ever accepts longer values.
+        systemProperty("kuml.sandbox.pool.checkoutTimeoutMillis", "180000")
+        systemProperty("kuml.sandbox.pool.readyTimeoutMillis", "180000")
         if (latexRequire.get()) systemProperty("kuml.latex.require", "true")
         if (latexOnly.get() && modulePath in latexTestModules) {
             filter {

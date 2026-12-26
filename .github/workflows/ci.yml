@@ -85,9 +85,15 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y bubblewrap
 
       # Network failures (HTTP 429, failed downloads) are retried; real test failures are not.
+      # The vault example render tests are excluded here and run in the parallel `vault-examples`
+      # job below; they took about 40 minutes on their own at the end of this job. Everything
+      # else of `build` (including ktlint and detekt of that module) still runs here.
       - name: Build (excluding live LLM tests)
         shell: bash
-        run: bash scripts/ci/gradle-retry.sh gradle-build.log build -DexcludeTags=live
+        run: >-
+          bash scripts/ci/gradle-retry.sh gradle-build.log build
+          -x :kuml-tests:kuml-vault-examples-tests:test
+          -DexcludeTags=live
 
       - name: Disk usage after build
         if: always()
@@ -106,6 +112,74 @@ jobs:
         with:
           name: test-results
           path: '**/build/reports/tests/'
+          retention-days: 7
+
+  # The vault example render tests, split off from the `build` job so both run in parallel.
+  vault-examples:
+    name: Vault Examples
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Free disk space
+        run: |
+          set +e
+          df -h /
+          sudo rm -rf /usr/local/lib/android || true
+          sudo rm -rf /usr/share/dotnet || true
+          sudo rm -rf /opt/ghc || true
+          sudo rm -rf /usr/local/.ghcup || true
+          sudo rm -rf /opt/hostedtoolcache/CodeQL || true
+          sudo docker image prune --all --force || true
+          df -h /
+          exit 0
+
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - name: Set up Node.js (kuml-web frontend build, Vite requires ^20.19 or >=22.12)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      # Read-only: this job runs a narrow task set and only ever resolves a part of the
+      # dependency graph, so it must not save its cache (see the latex-pdf job). The build job
+      # owns and writes the shared cache.
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+        with:
+          cache-read-only: true
+
+      - name: Vault example tests (excluding live LLM tests)
+        shell: bash
+        run: >-
+          bash scripts/ci/gradle-retry.sh gradle-vault.log
+          :kuml-tests:kuml-vault-examples-tests:test
+          -DexcludeTags=live
+
+      - name: Disk usage after build
+        if: always()
+        continue-on-error: true
+        run: |
+          df -h /
+          timeout 120 du -sh ~/.gradle ~/.gradle/caches ~/.gradle/wrapper 2>/dev/null
+          timeout 120 du -sh "$GITHUB_WORKSPACE" 2>/dev/null
+          exit 0
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: vault-test-results
+          path: kuml-tests/kuml-vault-examples-tests/build/reports/tests/
           retention-days: 7
 
   # Builds the exported LaTeX with a real TeX installation. The default job above has no TeX,
