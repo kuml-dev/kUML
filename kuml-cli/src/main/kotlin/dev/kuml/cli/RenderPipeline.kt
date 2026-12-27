@@ -10,6 +10,7 @@ import dev.kuml.bpmn.model.ProcessDiagram
 import dev.kuml.cli.validate.UiValidation
 import dev.kuml.core.config.KumlConfig
 import dev.kuml.core.model.DiagramType
+import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.script.DiagramExtractor
 import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.core.script.KumlScriptHost
@@ -47,6 +48,7 @@ import dev.kuml.render.DiagramEmitter
 import dev.kuml.render.DiagramPreparation
 import dev.kuml.render.PreparedDiagnostic
 import dev.kuml.render.PreparedDiagram
+import dev.kuml.render.smil.SmilTimeline
 import dev.kuml.render.smil.SpeedFactor
 import dev.kuml.render.smil.TraceFileLoader
 import dev.kuml.renderer.theme.core.KumlTheme
@@ -56,6 +58,7 @@ import dev.kuml.runtime.TraceFile
 import dev.kuml.runtime.sysml2.Sysml2StateMachineAdapter
 import dev.kuml.sysml2.ActDiagram
 import dev.kuml.sysml2.StmDiagram
+import dev.kuml.sysml2.Sysml2Model
 import dev.kuml.sysml2.Sysml2PackageDiagram
 import dev.kuml.ui.validate.DiagnosticLevel
 import java.io.File
@@ -175,10 +178,11 @@ internal object RenderPipeline {
         width: Int,
         theme: KumlTheme,
         latex: LatexRenderOptions,
+        drawSvg: () -> String = { DiagramEmitter.svg(prepared = prepared, theme = theme) },
     ) {
         when (format) {
-            "svg" -> writeText(out = output, text = DiagramEmitter.svg(prepared = prepared, theme = theme))
-            "png" -> writeBinary(out = output, bytes = DiagramEmitter.png(prepared = prepared, theme = theme, widthPx = width))
+            "svg" -> writeText(out = output, text = drawSvg())
+            "png" -> writeBinary(out = output, bytes = KumlPngRenderer.toPng(svg = drawSvg(), options = PngRenderOptions(widthPx = width)))
             "latex" -> writeText(out = output, text = DiagramEmitter.latex(prepared = prepared, options = latex))
             else -> throw ScriptEvaluationException(message = "Unsupported format: $format")
         }
@@ -366,90 +370,88 @@ internal object RenderPipeline {
         configThemeName: String?,
         written: MutableList<Path>,
     ) {
-        run {
-            when (extracted) {
-                is ExtractedDiagram.Uml ->
-                    renderUml(
-                        extracted = extracted,
-                        output = output,
-                        format = format,
-                        width = width,
-                        theme = theme,
-                        layoutEngineOverride = layoutEngineOverride,
-                        latex = latex,
-                        animated = animated,
-                        traceFile = traceFile,
-                        speed = speed,
-                        watermark = watermark,
-                    )
-                is ExtractedDiagram.C4 ->
-                    renderC4(
-                        extracted = extracted,
-                        output = output,
-                        format = format,
-                        width = width,
-                        theme = theme,
-                        watermark = watermark,
-                        latex = latex,
-                    )
-                is ExtractedDiagram.Sysml2 ->
-                    renderSysml2(
-                        extracted = extracted,
-                        output = output,
-                        format = format,
-                        width = width,
-                        theme = theme,
-                        animated = animated,
-                        traceFile = traceFile,
-                        speed = speed,
-                        watermark = watermark,
-                        latex = latex,
-                    )
-                is ExtractedDiagram.Bpmn ->
-                    renderBpmn(
-                        extracted = extracted,
-                        output = output,
-                        format = format,
-                        width = width,
-                        theme = theme,
-                        animated = animated,
-                        traceFile = traceFile,
-                        speed = speed,
-                        watermark = watermark,
-                        latex = latex,
-                    )
-                is ExtractedDiagram.Blueprint ->
-                    renderBlueprint(
-                        extracted = extracted,
-                        output = output,
-                        format = format,
-                        width = width,
-                        theme = theme,
-                        latex = latex,
-                    )
-                is ExtractedDiagram.Erm ->
-                    renderErm(
-                        extracted = extracted,
-                        output = output,
-                        format = format,
-                        width = width,
-                        theme = theme,
-                        notationOverride = notation,
-                        layoutEngineOverride = layoutEngineOverride,
-                        watermark = watermark,
-                        latex = latex,
-                    )
-                is ExtractedDiagram.Ui ->
-                    renderUi(
-                        extracted = extracted,
-                        output = output,
-                        format = format,
-                        width = width,
-                        request = uiRequest,
-                        configThemeName = configThemeName,
-                        written = written,
-                    )
-            }
+        when (extracted) {
+            is ExtractedDiagram.Uml ->
+                renderUml(
+                    extracted = extracted,
+                    output = output,
+                    format = format,
+                    width = width,
+                    theme = theme,
+                    layoutEngineOverride = layoutEngineOverride,
+                    latex = latex,
+                    animated = animated,
+                    traceFile = traceFile,
+                    speed = speed,
+                    watermark = watermark,
+                )
+            is ExtractedDiagram.C4 ->
+                renderC4(
+                    extracted = extracted,
+                    output = output,
+                    format = format,
+                    width = width,
+                    theme = theme,
+                    watermark = watermark,
+                    latex = latex,
+                )
+            is ExtractedDiagram.Sysml2 ->
+                renderSysml2(
+                    extracted = extracted,
+                    output = output,
+                    format = format,
+                    width = width,
+                    theme = theme,
+                    animated = animated,
+                    traceFile = traceFile,
+                    speed = speed,
+                    watermark = watermark,
+                    latex = latex,
+                )
+            is ExtractedDiagram.Bpmn ->
+                renderBpmn(
+                    extracted = extracted,
+                    output = output,
+                    format = format,
+                    width = width,
+                    theme = theme,
+                    animated = animated,
+                    traceFile = traceFile,
+                    speed = speed,
+                    watermark = watermark,
+                    latex = latex,
+                )
+            is ExtractedDiagram.Blueprint ->
+                renderBlueprint(
+                    extracted = extracted,
+                    output = output,
+                    format = format,
+                    width = width,
+                    theme = theme,
+                    latex = latex,
+                )
+            is ExtractedDiagram.Erm ->
+                renderErm(
+                    extracted = extracted,
+                    output = output,
+                    format = format,
+                    width = width,
+                    theme = theme,
+                    notationOverride = notation,
+                    layoutEngineOverride = layoutEngineOverride,
+                    watermark = watermark,
+                    latex = latex,
+                )
+            is ExtractedDiagram.Ui ->
+                renderUi(
+                    extracted = extracted,
+                    output = output,
+                    format = format,
+                    width = width,
+                    request = uiRequest,
+                    configThemeName = configThemeName,
+                    written = written,
+                )
         }
     }
 
@@ -593,6 +595,10 @@ internal object RenderPipeline {
         }
     }
 
+    /**
+     * UML render branch. The static output is [writeStatic]; `--animated` adds the SMIL overlay of [animateUml]
+     * for state, activity and sequence diagrams.
+     */
     private fun renderUml(
         extracted: ExtractedDiagram.Uml,
         output: Path,
@@ -609,98 +615,18 @@ internal object RenderPipeline {
         val diagram = extracted.diagram
         val prepared =
             prepareAndReport(extracted = extracted, layoutEngineOverride = layoutEngineOverride, watermark = watermark)
-        val layoutResult: LayoutResult = requireNotNull(prepared.layoutResult)
         when (format) {
             "svg", "apng", "webp", "mp4" -> {
+                val smil =
+                    if (animated) {
+                        animateUml(prepared = prepared, diagram = diagram, theme = theme, traceFile = traceFile, speed = speed)
+                    } else {
+                        null
+                    }
                 when {
-                    animated && diagram.type == DiagramType.STATE -> {
-                        val sm = diagram.elements.filterIsInstance<dev.kuml.uml.UmlStateMachine>().firstOrNull()
-                        if (sm != null) {
-                            val trace = loadOrSynthesiseStmTrace(file = traceFile, sm = sm)
-                            val result =
-                                StmSmilRenderer.render(
-                                    diagram = diagram,
-                                    stateMachine = sm,
-                                    layoutResult = layoutResult,
-                                    theme = theme,
-                                    options = prepared.svgOptions,
-                                    trace = trace,
-                                    context = StmAnimationContext(speedFactor = SpeedFactor(speed)),
-                                )
-                            if (format == "svg") {
-                                writeText(out = output, text = result.svg)
-                            } else {
-                                writeAnimated(
-                                    output = output,
-                                    animatedSvg = result.svg,
-                                    timeline = result.timeline,
-                                    format = format,
-                                    width = width,
-                                )
-                            }
-                        } else {
-                            writeStatic(prepared = prepared, format = "svg", output = output, width = width, theme = theme, latex = latex)
-                        }
-                    }
-                    animated && diagram.type == DiagramType.ACTIVITY -> {
-                        val actEdges = diagram.elements.filterIsInstance<dev.kuml.uml.UmlActivityEdge>()
-                        val trace = loadOrSynthesiseActivityTrace(file = traceFile, edges = actEdges)
-                        val result =
-                            ActivitySmilRenderer.render(
-                                diagram = diagram,
-                                activityEdges = actEdges,
-                                layoutResult = layoutResult,
-                                theme = theme,
-                                options = prepared.svgOptions,
-                                trace = trace,
-                                context = ActivityAnimationContext(speedFactor = SpeedFactor(speed)),
-                            )
-                        if (format == "svg") {
-                            writeText(out = output, text = result.svg)
-                        } else {
-                            writeAnimated(
-                                output = output,
-                                animatedSvg = result.svg,
-                                timeline = result.timeline,
-                                format = format,
-                                width = width,
-                            )
-                        }
-                    }
-                    animated && diagram.type == DiagramType.SEQUENCE -> {
-                        // Sequence Diagram animated rendering — trace-driven via SequenceSmilRenderer.
-                        // Requires a kuml.trace.v1 JSON file with MessageSent entries.
-                        // Falls back to static SVG when no trace file is provided.
-                        val trace = traceFile?.let { TraceFileLoader.load(file = it) }
-                        if (trace == null) {
-                            System.err.println(
-                                "[kuml] WARNING: --animated requested for UML Sequence but no --trace file provided. " +
-                                    "Sequence animation requires a kuml.trace.v1 JSON file with MessageSent entries. " +
-                                    "Falling back to static SVG.",
-                            )
-                        }
-                        val result =
-                            SequenceSmilRenderer.render(
-                                diagram = diagram,
-                                layoutResult = layoutResult,
-                                theme = theme,
-                                options = prepared.svgOptions,
-                                trace = trace,
-                                context = SequenceAnimationContext(speedFactor = SpeedFactor(speed)),
-                            )
-                        if (format == "svg") {
-                            writeText(out = output, text = result.svg)
-                        } else {
-                            writeAnimated(
-                                output = output,
-                                animatedSvg = result.svg,
-                                timeline = result.timeline,
-                                format = format,
-                                width = width,
-                            )
-                        }
-                    }
-                    animated && format in setOf("apng", "webp", "mp4") -> {
+                    smil != null -> writeSmil(output = output, smil = smil, format = format, width = width)
+                    // A state diagram without a state machine writes the static SVG for every format.
+                    animated && diagram.type != DiagramType.STATE && format in setOf("apng", "webp", "mp4") -> {
                         throw ScriptEvaluationException(
                             message =
                                 "Animated ${format.uppercase()} export is not supported for diagram type ${diagram.type}. " +
@@ -715,6 +641,96 @@ internal object RenderPipeline {
             "png", "latex" ->
                 writeStatic(prepared = prepared, format = format, output = output, width = width, theme = theme, latex = latex)
             else -> throw ScriptEvaluationException(message = "Unsupported format: $format")
+        }
+    }
+
+    /** Animated SVG and its timeline, the common result of the SMIL renderers. */
+    private data class SmilRender(
+        val svg: String,
+        val timeline: SmilTimeline,
+    )
+
+    /**
+     * SMIL animation of a UML state, activity or sequence diagram on top of the static SVG of [prepared].
+     * `null` = nothing to animate (another diagram type, or a state diagram without a state machine; the trace
+     * file is then not read).
+     */
+    private fun animateUml(
+        prepared: PreparedDiagram,
+        diagram: KumlDiagram,
+        theme: KumlTheme,
+        traceFile: File?,
+        speed: Double,
+    ): SmilRender? {
+        val layoutResult: LayoutResult = requireNotNull(prepared.layoutResult)
+        return when (diagram.type) {
+            DiagramType.STATE -> {
+                val sm = diagram.elements.filterIsInstance<dev.kuml.uml.UmlStateMachine>().firstOrNull() ?: return null
+                val trace = loadOrSynthesiseStmTrace(file = traceFile, sm = sm)
+                val context = StmAnimationContext(speedFactor = SpeedFactor(speed))
+                val result =
+                    StmSmilRenderer.renderWithBaseSvg(
+                        baseSvg = DiagramEmitter.svg(prepared = prepared, theme = theme),
+                        stateMachine = sm,
+                        layoutResult = layoutResult,
+                        options = prepared.svgOptions,
+                        trace = trace,
+                        context = context,
+                    )
+                SmilRender(svg = result.svg, timeline = result.timeline)
+            }
+            DiagramType.ACTIVITY -> {
+                val actEdges = diagram.elements.filterIsInstance<dev.kuml.uml.UmlActivityEdge>()
+                val trace = loadOrSynthesiseActivityTrace(file = traceFile, edges = actEdges)
+                val context = ActivityAnimationContext(speedFactor = SpeedFactor(speed))
+                val result =
+                    ActivitySmilRenderer.renderWithBaseSvg(
+                        baseSvg = DiagramEmitter.svg(prepared = prepared, theme = theme),
+                        activityEdges = actEdges,
+                        layoutResult = layoutResult,
+                        options = prepared.svgOptions,
+                        trace = trace,
+                        context = context,
+                    )
+                SmilRender(svg = result.svg, timeline = result.timeline)
+            }
+            DiagramType.SEQUENCE -> {
+                // Trace-driven: requires a kuml.trace.v1 JSON file with MessageSent entries, else static SVG.
+                val trace = traceFile?.let { TraceFileLoader.load(file = it) }
+                if (trace == null) {
+                    System.err.println(
+                        "[kuml] WARNING: --animated requested for UML Sequence but no --trace file provided. " +
+                            "Sequence animation requires a kuml.trace.v1 JSON file with MessageSent entries. " +
+                            "Falling back to static SVG.",
+                    )
+                }
+                val context = SequenceAnimationContext(speedFactor = SpeedFactor(speed))
+                val result =
+                    SequenceSmilRenderer.renderWithBaseSvg(
+                        baseSvg = DiagramEmitter.svg(prepared = prepared, theme = theme),
+                        diagram = diagram,
+                        layoutResult = layoutResult,
+                        options = prepared.svgOptions,
+                        trace = trace,
+                        context = context,
+                    )
+                SmilRender(svg = result.svg, timeline = result.timeline)
+            }
+            else -> null
+        }
+    }
+
+    /** `svg` writes the animated SVG, every other format encodes its timeline, see [writeAnimated]. */
+    private fun writeSmil(
+        output: Path,
+        smil: SmilRender,
+        format: String,
+        width: Int,
+    ) {
+        if (format == "svg") {
+            writeText(out = output, text = smil.svg)
+        } else {
+            writeAnimated(output = output, animatedSvg = smil.svg, timeline = smil.timeline, format = format, width = width)
         }
     }
 
@@ -786,7 +802,7 @@ internal object RenderPipeline {
 
     /**
      * SysML 2 render branch. Layout and diagnostics come from [DiagramPreparation]; STM and ACT additionally
-     * feed their static SVG into the SMIL renderers, everything else is [writeStatic].
+     * feed the static SVG of [DiagramEmitter] into the SMIL renderers ([writeSmil]), everything else is [writeStatic].
      */
     private fun renderSysml2(
         extracted: ExtractedDiagram.Sysml2,
@@ -831,54 +847,21 @@ internal object RenderPipeline {
                             trace = trace,
                             context = ctx,
                         )
-                    when {
-                        format != "svg" ->
-                            writeAnimated(
-                                output = output,
-                                animatedSvg = result.svg,
-                                timeline = result.timeline,
-                                format = format,
-                                width = width,
-                            )
-                        animated -> writeText(out = output, text = result.svg)
-                        else -> writeText(out = output, text = baseSvg)
+                    if (format == "svg" && !animated) {
+                        writeText(out = output, text = baseSvg)
+                    } else {
+                        writeSmil(
+                            output = output,
+                            smil = SmilRender(svg = result.svg, timeline = result.timeline),
+                            format = format,
+                            width = width,
+                        )
                     }
                 }
             }
             diagram is ActDiagram && wantsSvgOrAnimation -> {
                 val baseSvg = DiagramEmitter.svg(prepared = prepared, theme = theme)
-                // Build UmlActivityEdge list from model for path resolution
-                val visible = diagram.elementIds.toSet()
-                val actEdges =
-                    buildList<dev.kuml.uml.UmlActivityEdge> {
-                        for (usage in model.usages) {
-                            when (usage) {
-                                is dev.kuml.sysml2.ControlFlowUsage ->
-                                    if (usage.sourceNodeId in visible && usage.targetNodeId in visible) {
-                                        add(
-                                            dev.kuml.uml.UmlActivityEdge(
-                                                id = usage.id,
-                                                sourceId = usage.sourceNodeId,
-                                                targetId = usage.targetNodeId,
-                                                isObjectFlow = false,
-                                            ),
-                                        )
-                                    }
-                                is dev.kuml.sysml2.ObjectFlowUsage ->
-                                    if (usage.sourceNodeId in visible && usage.targetNodeId in visible) {
-                                        add(
-                                            dev.kuml.uml.UmlActivityEdge(
-                                                id = usage.id,
-                                                sourceId = usage.sourceNodeId,
-                                                targetId = usage.targetNodeId,
-                                                isObjectFlow = true,
-                                            ),
-                                        )
-                                    }
-                                else -> Unit
-                            }
-                        }
-                    }
+                val actEdges = sysml2ActivityEdges(model = model, diagram = diagram)
                 val trace = loadOrSynthesiseActivityTrace(file = traceFile, edges = actEdges)
                 val ctx = ActivityAnimationContext(speedFactor = SpeedFactor(speed))
                 val result =
@@ -890,20 +873,55 @@ internal object RenderPipeline {
                         trace = trace,
                         context = ctx,
                     )
-                when {
-                    format != "svg" ->
-                        writeAnimated(
-                            output = output,
-                            animatedSvg = result.svg,
-                            timeline = result.timeline,
-                            format = format,
-                            width = width,
-                        )
-                    animated -> writeText(out = output, text = result.svg)
-                    else -> writeText(out = output, text = baseSvg)
+                if (format == "svg" && !animated) {
+                    writeText(out = output, text = baseSvg)
+                } else {
+                    writeSmil(
+                        output = output,
+                        smil = SmilRender(svg = result.svg, timeline = result.timeline),
+                        format = format,
+                        width = width,
+                    )
                 }
             }
             else -> writeStatic(prepared = prepared, format = format, output = output, width = width, theme = theme, latex = latex)
+        }
+    }
+
+    /** Control and object flows of [model] whose ends are both shown in [diagram], for the token animation. */
+    private fun sysml2ActivityEdges(
+        model: Sysml2Model,
+        diagram: ActDiagram,
+    ): List<dev.kuml.uml.UmlActivityEdge> {
+        val visible = diagram.elementIds.toSet()
+        return buildList {
+            for (usage in model.usages) {
+                when (usage) {
+                    is dev.kuml.sysml2.ControlFlowUsage ->
+                        if (usage.sourceNodeId in visible && usage.targetNodeId in visible) {
+                            add(
+                                dev.kuml.uml.UmlActivityEdge(
+                                    id = usage.id,
+                                    sourceId = usage.sourceNodeId,
+                                    targetId = usage.targetNodeId,
+                                    isObjectFlow = false,
+                                ),
+                            )
+                        }
+                    is dev.kuml.sysml2.ObjectFlowUsage ->
+                        if (usage.sourceNodeId in visible && usage.targetNodeId in visible) {
+                            add(
+                                dev.kuml.uml.UmlActivityEdge(
+                                    id = usage.id,
+                                    sourceId = usage.sourceNodeId,
+                                    targetId = usage.targetNodeId,
+                                    isObjectFlow = true,
+                                ),
+                            )
+                        }
+                    else -> Unit
+                }
+            }
         }
     }
 
@@ -985,17 +1003,7 @@ internal object RenderPipeline {
                     trace = trace,
                     context = BpmnAnimationContext(speedFactor = SpeedFactor(speed)),
                 )
-            if (format == "svg") {
-                writeText(out = output, text = result.svg)
-            } else {
-                writeAnimated(
-                    output = output,
-                    animatedSvg = result.svg,
-                    timeline = result.timeline,
-                    format = format,
-                    width = width,
-                )
-            }
+            writeSmil(output = output, smil = SmilRender(svg = result.svg, timeline = result.timeline), format = format, width = width)
             return
         }
         // Without --animated, apng/webp/mp4 of a process diagram write the static SVG.
@@ -1097,18 +1105,20 @@ internal object RenderPipeline {
                 watermark = watermark,
             )
 
-        when (format) {
-            "svg" -> writeText(out = output, text = ermToSvg(prepared = prepared, theme = theme))
-            "png" -> {
-                val svg = ermToSvg(prepared = prepared, theme = theme)
-                val pngBytes = KumlPngRenderer.toPng(svg = svg, options = PngRenderOptions(widthPx = width))
-                writeBinary(out = output, bytes = pngBytes)
-            }
-            "latex" -> writeStatic(prepared = prepared, format = format, output = output, width = width, theme = theme, latex = latex)
-            else -> throw ScriptEvaluationException(
+        if (format !in setOf("svg", "png", "latex")) {
+            throw ScriptEvaluationException(
                 message = "Unsupported format for ERM: $format (supported: svg, png, latex)",
             )
         }
+        writeStatic(
+            prepared = prepared,
+            format = format,
+            output = output,
+            width = width,
+            theme = theme,
+            latex = latex,
+            drawSvg = { ermToSvg(prepared = prepared, theme = theme) },
+        )
     }
 
     /**
@@ -1144,7 +1154,7 @@ internal object RenderPipeline {
     private fun writeAnimated(
         output: Path,
         animatedSvg: String,
-        timeline: dev.kuml.render.smil.SmilTimeline,
+        timeline: SmilTimeline,
         format: String,
         width: Int,
     ) {

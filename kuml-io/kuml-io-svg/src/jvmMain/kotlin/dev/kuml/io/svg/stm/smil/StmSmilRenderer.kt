@@ -66,55 +66,15 @@ public object StmSmilRenderer {
         trace: TraceFile? = null,
         context: StmAnimationContext = StmAnimationContext.DEFAULT,
     ): AnimatedStmRenderResult {
-        // Always render the static base SVG first
         val baseSvg = KumlSvgRenderer.toSvg(diagram = diagram, layoutResult = layoutResult, theme = theme, options = options)
-
-        // Static path: null trace
-        if (trace == null) return AnimatedStmRenderResult(svg = baseSvg, hasAnimation = false)
-
-        // Static path: empty trace
-        if (trace.entries.isEmpty()) return AnimatedStmRenderResult(svg = baseSvg, hasAnimation = false)
-
-        // Build node bounds map — shift by padding to match rendered SVG coordinates
-        val padding = options.paddingPx
-        val nodeBounds: Map<String, Rect> =
-            layoutResult.nodes.entries.associate { (nodeId, nodeLayout) ->
-                val b = nodeLayout.bounds
-                nodeId.value to
-                    Rect(
-                        origin = dev.kuml.layout.Point(x = b.origin.x + padding, y = b.origin.y + padding),
-                        size = b.size,
-                    )
-            }
-
-        // Build transition path map
-        val transitionPaths =
-            StmTransitionPathResolver.buildTransitionPaths(
-                transitions = stateMachine.transitions,
-                layoutResult = layoutResult,
-                padding = padding,
-            )
-
-        // Build timeline + overlays
-        val (timeline, stateOverlays, transitionOverlays) =
-            StmStateTimelineBuilder.build(
-                stateMachine = stateMachine,
-                trace = trace,
-                transitionPaths = transitionPaths,
-                nodeBounds = nodeBounds,
-                context = context,
-            )
-
-        // Static path: no animations produced
-        if (timeline.animations.isEmpty()) return AnimatedStmRenderResult(svg = baseSvg, hasAnimation = false)
-
-        // Inject overlay elements before </svg>
-        val svgWithOverlays = injectOverlays(svg = baseSvg, stateOverlays = stateOverlays, transitionOverlays = transitionOverlays)
-
-        // Inject SMIL animations
-        val animatedSvg = SmilEmitter().inject(svg = svgWithOverlays, timeline = timeline)
-
-        return AnimatedStmRenderResult(svg = animatedSvg, hasAnimation = true, timeline = timeline)
+        return renderWithBaseSvg(
+            baseSvg = baseSvg,
+            stateMachine = stateMachine,
+            layoutResult = layoutResult,
+            options = options,
+            trace = trace,
+            context = context,
+        )
     }
 
     /**

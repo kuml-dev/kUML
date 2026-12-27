@@ -76,9 +76,40 @@ public object SequenceSmilRenderer {
         trace: TraceFile? = null,
         context: SequenceAnimationContext = SequenceAnimationContext.DEFAULT,
     ): AnimatedSequenceRenderResult {
-        // Always render the static base SVG first
         val baseSvg = KumlSvgRenderer.toSvg(diagram = diagram, layoutResult = layoutResult, theme = theme, options = options)
+        return renderWithBaseSvg(
+            baseSvg = baseSvg,
+            diagram = diagram,
+            layoutResult = layoutResult,
+            options = options,
+            trace = trace,
+            context = context,
+        )
+    }
 
+    /**
+     * Variant for callers that already have a rendered base SVG. Injects the message-dot animations
+     * into [baseSvg] without re-rendering via [KumlSvgRenderer].
+     *
+     * When [trace] is `null`, empty, or produces no animations, returns [baseSvg] unchanged
+     * with [AnimatedSequenceRenderResult.hasAnimation] = `false`.
+     *
+     * @param baseSvg Pre-rendered SVG string to inject animations into.
+     * @param diagram The [KumlDiagram] whose [UmlInteraction] is animated.
+     * @param layoutResult The computed layout result (must match [baseSvg]).
+     * @param options Renderer options the base SVG was rendered with (only [SvgRenderOptions.paddingPx]
+     *   is used). Defaults to [SvgRenderOptions.DEFAULT].
+     * @param trace Optional [TraceFile] containing [dev.kuml.runtime.TraceEntry.MessageSent] entries.
+     * @param context Animation tuning parameters. Defaults to [SequenceAnimationContext.DEFAULT].
+     */
+    public fun renderWithBaseSvg(
+        baseSvg: String,
+        diagram: KumlDiagram,
+        layoutResult: LayoutResult,
+        options: SvgRenderOptions = SvgRenderOptions.DEFAULT,
+        trace: TraceFile? = null,
+        context: SequenceAnimationContext = SequenceAnimationContext.DEFAULT,
+    ): AnimatedSequenceRenderResult {
         // Static path: null or empty trace
         if (trace == null || trace.entries.isEmpty()) {
             return AnimatedSequenceRenderResult(svg = baseSvg, hasAnimation = false)

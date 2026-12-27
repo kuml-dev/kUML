@@ -63,44 +63,15 @@ public object ActivitySmilRenderer {
         trace: TraceFile? = null,
         context: ActivityAnimationContext = ActivityAnimationContext.DEFAULT,
     ): AnimatedActivityRenderResult {
-        // Always render the static base SVG first
         val baseSvg = KumlSvgRenderer.toSvg(diagram = diagram, layoutResult = layoutResult, theme = theme, options = options)
-
-        // Static path: null trace
-        if (trace == null) return AnimatedActivityRenderResult(svg = baseSvg, hasAnimation = false)
-
-        // Static path: empty trace
-        if (trace.entries.isEmpty()) return AnimatedActivityRenderResult(svg = baseSvg, hasAnimation = false)
-
-        if (activityEdges.isEmpty()) return AnimatedActivityRenderResult(svg = baseSvg, hasAnimation = false)
-
-        // Build edge paths
-        val edgePaths =
-            ActivityFlowPathResolver.buildEdgePaths(
-                edges = activityEdges,
-                layoutResult = layoutResult,
-                padding = options.paddingPx,
-            )
-
-        // Build timeline + circles
-        val (timeline, circles) =
-            ActivityTokenTimelineBuilder.build(
-                edges = activityEdges,
-                trace = trace,
-                edgePaths = edgePaths,
-                context = context,
-            )
-
-        // Static path: no animations produced
-        if (timeline.animations.isEmpty()) return AnimatedActivityRenderResult(svg = baseSvg, hasAnimation = false)
-
-        // Inject token circle elements before </svg>
-        val svgWithCircles = injectCircles(svg = baseSvg, circles = circles)
-
-        // Inject SMIL animations
-        val animatedSvg = SmilEmitter().inject(svg = svgWithCircles, timeline = timeline)
-
-        return AnimatedActivityRenderResult(svg = animatedSvg, hasAnimation = true, timeline = timeline)
+        return renderWithBaseSvg(
+            baseSvg = baseSvg,
+            activityEdges = activityEdges,
+            layoutResult = layoutResult,
+            options = options,
+            trace = trace,
+            context = context,
+        )
     }
 
     /**

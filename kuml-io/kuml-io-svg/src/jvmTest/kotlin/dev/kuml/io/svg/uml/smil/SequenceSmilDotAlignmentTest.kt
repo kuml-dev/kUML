@@ -174,4 +174,29 @@ class SequenceSmilDotAlignmentTest :
                 }
             }
         }
+
+        for (withTrace in listOf(true, false)) {
+            test("renderWithBaseSvg on the static SVG equals render (trace: $withTrace)") {
+                // A fragment raises the canvas padding, which the overlay has to repeat.
+                val diagram =
+                    KumlDiagram(
+                        name = "Place Order",
+                        type = DiagramType.SEQUENCE,
+                        elements = listOf(interaction(withFragment = true)),
+                    )
+                val theme = PlainTheme()
+                val loaded = if (withTrace) trace() else null
+                val baseSvg = KumlSvgRenderer.toSvg(diagram = diagram, layoutResult = layout(), theme = theme)
+                val viaBase =
+                    SequenceSmilRenderer.renderWithBaseSvg(
+                        baseSvg = baseSvg,
+                        diagram = diagram,
+                        layoutResult = layout(),
+                        trace = loaded,
+                    )
+                viaBase shouldBe
+                    SequenceSmilRenderer.render(diagram = diagram, layoutResult = layout(), theme = theme, trace = loaded)
+                viaBase.hasAnimation shouldBe withTrace
+            }
+        }
     })

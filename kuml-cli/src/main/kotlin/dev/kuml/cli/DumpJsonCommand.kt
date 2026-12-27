@@ -215,7 +215,7 @@ internal class DumpJsonCommand : CliktCommand(name = "dump-json") {
         // KDoc); keeps `--format json` and `--format svg/png` in lock-step so they
         // report/produce the same coordinates for the same script.
         val hints = ErmLayoutBridge.WIDENED_SPACING_HINTS
-        // Mirrors the notation dispatch in RenderPipeline.renderErm: Chen expands
+        // Mirrors the notation dispatch in `ErmRenderPlan` (kuml-layout bridge): Chen expands
         // attributes/relationships into their own layout nodes and IDEF1X injects
         // a synthetic category-circle node, so both need their own bridge + size
         // provider instead of the generic ErmLayoutBridge — otherwise dump-json's

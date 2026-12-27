@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### `--animated` draws with the shared emitter (wave A1e)
+
+*Changed*
+
+- `kuml render --animated` draws the base SVG of UML state, activity and sequence diagrams with the same emitter as the static output and only adds the SMIL overlay. Internal refactoring, no user-visible change.
+
 ### One layout stage for `kuml render` and the other renderers (wave A1d)
 
 *Fixed*
