@@ -12,7 +12,6 @@ import dev.kuml.bpmn.model.ChoreographyDiagram
 import dev.kuml.bpmn.model.CollaborationDiagram
 import dev.kuml.bpmn.model.ConversationDiagram
 import dev.kuml.bpmn.model.ProcessDiagram
-import dev.kuml.bpmn.model.renderableElements
 import dev.kuml.c4.model.C4Diagram
 import dev.kuml.c4.model.C4Model
 import dev.kuml.core.model.KumlDiagram
@@ -28,12 +27,8 @@ import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.Spacing
 import dev.kuml.layout.bridge.C4ContentSizeProvider
 import dev.kuml.layout.bridge.C4LayoutBridge
-import dev.kuml.layout.bridge.DiagramLayoutSetup
 import dev.kuml.layout.bridge.Sysml2LayoutBridge
-import dev.kuml.layout.bridge.bpmn.BpmnContentSizeProvider
-import dev.kuml.layout.bridge.bpmn.BpmnLayoutBridge
 import dev.kuml.layout.bridge.bpmn.BpmnLayoutRefinement
-import dev.kuml.layout.bridge.bpmn.ChoreographyGridLayout
 import dev.kuml.layout.bridge.erm.ErmChenLayoutBridge
 import dev.kuml.layout.bridge.erm.ErmChenSizeProvider
 import dev.kuml.layout.bridge.erm.ErmContentSizeProvider
@@ -42,6 +37,8 @@ import dev.kuml.layout.bridge.erm.ErmLayoutBridge
 import dev.kuml.layout.bridge.layoutHintsFor
 import dev.kuml.layout.elk.ElkLayoutEngineProvider
 import dev.kuml.layout.grid.GridLayoutEngineProvider
+import dev.kuml.render.DiagramPreparation
+import dev.kuml.render.PreparedDiagram
 import dev.kuml.sysml2.ActDiagram
 import dev.kuml.sysml2.BdDiagram
 import dev.kuml.sysml2.IbdDiagram
@@ -64,10 +61,11 @@ import kotlin.script.experimental.api.ScriptDiagnostic
  * the browser (there is no `.kuml.kts` parser and no ELK on Kotlin/Wasm, so the
  * JVM does the parsing + layout and ships JSON).
  *
- * **Scope (V0.23.3):** UML, C4, SysML 2, BPMN and Blueprint. The layout is
- * re-derived exactly the way [RenderPipeline] derives it for the same input
- * (same bridge, same size provider, same engine + spacing hints), so a
- * wasm-vs-CLI SVG diff is meaningful.
+ * **Scope (V0.23.3):** UML, C4, SysML 2, BPMN and Blueprint. For UML and BPMN the
+ * layout comes from the same stage `kuml render` uses ([DiagramPreparation]), so a
+ * wasm-vs-CLI SVG diff is meaningful. C4, SysML 2 and ERM still derive their own
+ * layout, which differs from `kuml render`: C4, SysML 2 and ERM ignore `layout { }`,
+ * and SysML 2 REQ and STM use their own spacing hints.
  *
  * **Output files:**
  *  - `--diagram-out` — the diagram JSON.
@@ -125,11 +123,10 @@ internal class DumpJsonCommand : CliktCommand(name = "dump-json") {
         }
     }
 
-    // ── UML ──────────────────────────────────────────────────────────────
-    private fun umlLayout(diagram: KumlDiagram): LayoutResult {
+    // ── UML and BPMN: the stage `kuml render` uses; its diagnostics are dropped here. ──
+    private fun prepare(extracted: ExtractedDiagram): PreparedDiagram {
         ensureEnginesRegistered()
-        // UML-0024: same hints, sizes and layout-spec handling as `kuml render`.
-        return DiagramLayoutSetup.derive(diagram = diagram).layout(diagram = diagram).result
+        return DiagramPreparation.prepare(extracted = extracted, logDisplayWarnings = false)
     }
 
     // ── C4 ───────────────────────────────────────────────────────────────
@@ -253,42 +250,14 @@ internal class DumpJsonCommand : CliktCommand(name = "dump-json") {
 
     // ── BPMN ─────────────────────────────────────────────────────────────
     private fun bpmnLayout(extracted: ExtractedDiagram.Bpmn): LayoutResult {
-        ensureEnginesRegistered()
-        val model = extracted.model
-        val engine =
-            LayoutEngineRegistry.get("elk.layered")
-                ?: error("ELK layout engine not available for BPMN diagrams.")
+        val prepared = prepare(extracted)
+        val layout = requireNotNull(prepared.layoutResult)
         return when (val diagram = extracted.diagram) {
-            is ChoreographyDiagram -> ChoreographyGridLayout.layout(model = model, diagram = diagram)
-            is ProcessDiagram -> {
-                val layout =
-                    engine.layout(
-                        graph =
-                            BpmnLayoutBridge.toLayoutGraph(model = model, diagram = diagram, sizeProvider = BpmnContentSizeProvider(model)),
-                        hints = LayoutHints.DEFAULT,
-                    )
-                BpmnLayoutRefinement.refineProcess(elements = model.renderableElements(diagram), layout = layout)
-            }
+            is ProcessDiagram ->
+                BpmnLayoutRefinement.refineProcess(elements = requireNotNull(prepared.bpmnProcessView).elements, layout = layout)
             is CollaborationDiagram ->
-                BpmnLayoutRefinement.refineCollaboration(
-                    model = model,
-                    diagram = diagram,
-                    layout =
-                        engine.layout(
-                            graph =
-                                BpmnLayoutBridge.toLayoutGraph(
-                                    model = model,
-                                    diagram = diagram,
-                                    sizeProvider = BpmnContentSizeProvider(model),
-                                ),
-                            hints = LayoutHints.DEFAULT,
-                        ),
-                )
-            is ConversationDiagram ->
-                engine.layout(
-                    graph = BpmnLayoutBridge.toLayoutGraph(model = model, diagram = diagram, sizeProvider = BpmnContentSizeProvider(model)),
-                    hints = LayoutHints.DEFAULT,
-                )
+                BpmnLayoutRefinement.refineCollaboration(model = extracted.model, diagram = diagram, layout = layout)
+            is ChoreographyDiagram, is ConversationDiagram -> layout
         }
     }
 
@@ -307,7 +276,7 @@ internal class DumpJsonCommand : CliktCommand(name = "dump-json") {
         when (extracted) {
             is ExtractedDiagram.Uml -> {
                 val diagram = extracted.diagram
-                val layout = umlLayout(diagram)
+                val layout = requireNotNull(prepare(extracted).layoutResult)
                 writeDiagram(umlJson.encodeToString(KumlDiagram.serializer(), diagram))
                 writeLayout(umlJson.encodeToString(LayoutResult.serializer(), layout))
                 // No model file for UML; a KumlDiagram is self-contained.

@@ -24,8 +24,9 @@ import dev.kuml.sysml2.Sysml2PackageDiagram
 import dev.kuml.sysml2.UcDiagram
 
 /** Draws a [PreparedDiagram] in one output format. */
-internal object DiagramEmitter {
-    fun svg(
+public object DiagramEmitter {
+    /** [themeBlueprint] passes [theme] to Blueprint/Journey diagrams; `false` draws them without theme. */
+    public fun svg(
         prepared: PreparedDiagram,
         theme: KumlTheme,
         themeBlueprint: Boolean = false,
@@ -70,7 +71,7 @@ internal object DiagramEmitter {
     }
 
     /** PNG is always rasterised from [svg], so options, padding and watermark cannot get lost. */
-    fun png(
+    public fun png(
         prepared: PreparedDiagram,
         theme: KumlTheme,
         widthPx: Int,
@@ -81,12 +82,12 @@ internal object DiagramEmitter {
             options = PngRenderOptions(widthPx = widthPx),
         )
 
-    fun latex(
+    /** LaTeX/TikZ of [prepared]; BPMN and Blueprint go through [layoutFreeLatex]. */
+    public fun latex(
         prepared: PreparedDiagram,
-        standalone: Boolean,
-    ): String {
-        val options = LatexRenderOptions(standalone = standalone)
-        return when (val extracted = prepared.extracted) {
+        options: LatexRenderOptions,
+    ): String =
+        when (val extracted = prepared.extracted) {
             is ExtractedDiagram.Uml ->
                 KumlLatexRenderer.toLatex(diagram = extracted.diagram, layoutResult = prepared.layout(), options = options)
             is ExtractedDiagram.C4 ->
@@ -105,18 +106,16 @@ internal object DiagramEmitter {
                     notation = requireNotNull(prepared.ermNotation),
                     options = options,
                 )
-            is ExtractedDiagram.Bpmn, is ExtractedDiagram.Blueprint -> layoutFreeLatex(extracted = extracted, standalone = standalone)
+            is ExtractedDiagram.Bpmn, is ExtractedDiagram.Blueprint -> layoutFreeLatex(extracted = extracted, options = options)
             is ExtractedDiagram.Ui -> error("UI diagrams have no LaTeX output")
         }
-    }
 
     /** BPMN and Blueprint LaTeX has its own placement and needs no layout engine (like the CLI). */
-    fun layoutFreeLatex(
+    public fun layoutFreeLatex(
         extracted: ExtractedDiagram,
-        standalone: Boolean,
-    ): String {
-        val options = LatexRenderOptions(standalone = standalone)
-        return when (extracted) {
+        options: LatexRenderOptions,
+    ): String =
+        when (extracted) {
             is ExtractedDiagram.Blueprint ->
                 KumlLatexRenderer.toLatex(model = extracted.model, diagram = extracted.diagram, options = options)
             is ExtractedDiagram.Bpmn ->
@@ -128,7 +127,6 @@ internal object DiagramEmitter {
                 }
             else -> error("Only BPMN and Blueprint have layout-free LaTeX output")
         }
-    }
 
     private fun PreparedDiagram.layout(): LayoutResult = requireNotNull(layoutResult) { "Diagram was prepared without a layout" }
 

@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### One layout stage for `kuml render` and the other renderers (wave A1d)
+
+*Fixed*
+
+- The Gradle plugin, `kuml markdown` and AsciiDoc now report the same layout warnings as `kuml render`: an unreached aspect ratio in UML state diagrams and SysML 2 STM, ACT, BDD and use case diagrams, overlapping activity regions (`KUML-LAYOUT-W006`) and parametric binding labels without a free spot (`KUML-LAYOUT-W005`).
+
+*Changed*
+
+- `kuml render` (static output) and `kuml dump-json` (UML and BPMN) use the same layout stage as the other renderers. Their output does not change.
+
 ### Gradle plugin and AI rendering tool render like `kuml render` (wave A1c)
 
 *Added*
@@ -28,7 +38,6 @@ All notable changes to this project are documented here. Format follows
 
 *Known limits*
 
-- The warning about an unreached aspect ratio is missing for UML state diagrams and SysML 2 STM, ACT, BDD and use case diagrams (the CLI measures it on the final image).
 - `render_preview` draws C4 models as a generated system context diagram without a `layout {}` block, so a block in a script has no effect there. Its result carries no layout findings.
 - The PNG width and height in the `render_preview` result are fixed values (1200 x 900), not the size of the image (1024 px wide).
 
@@ -50,7 +59,6 @@ All notable changes to this project are documented here. Format follows
 
 *Known limits*
 
-- The warning about an unreached aspect ratio is missing for UML state diagrams and SysML 2 STM, ACT, BDD and use case diagrams (the CLI measures it on the final image).
 - Blueprint diagrams keep the theme in AsciiDoc and Markdown; `kuml render` draws them without.
 - `kuml markdown` has no `screen` or `variant` attribute, and `--theme` does not apply to UI wireframes.
 

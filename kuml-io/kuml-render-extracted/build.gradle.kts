@@ -16,6 +16,7 @@ dependencies {
     api(project(":kuml-io:kuml-io-svg")) // UiRenderSelection, SvgRenderOptions
     api(project(":kuml-renderer:kuml-layout-bridge")) // LayoutSpecFinding
     api(project(":kuml-metamodel:kuml-metamodel-erm")) // ErmNotation
+    api(project(":kuml-io:kuml-io-latex")) // LatexRenderOptions
 
     implementation(project(":kuml-core:kuml-core-model"))
     implementation(project(":kuml-metamodel:kuml-metamodel-uml"))
@@ -28,7 +29,6 @@ dependencies {
     implementation(project(":kuml-renderer:kuml-layout-elk"))
     implementation(project(":kuml-renderer:kuml-layout-grid"))
     implementation(project(":kuml-io:kuml-io-png"))
-    implementation(project(":kuml-io:kuml-io-latex"))
 
     implementation(libs.slf4j.api)
 

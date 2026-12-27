@@ -3,6 +3,7 @@ package dev.kuml.render
 import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.erm.model.ErmNotation
 import dev.kuml.io.latex.LatexExportSupport
+import dev.kuml.io.latex.LatexRenderOptions
 import dev.kuml.io.png.KumlPngRenderer
 import dev.kuml.io.png.PngRenderOptions
 import dev.kuml.io.svg.ui.UiRenderException
@@ -196,7 +197,11 @@ public object ExtractedDiagramRenderer {
         ) {
             // Nacharbeit 128: no layout engine needed, like the CLI.
             return RenderOutput.Latex(
-                tex = DiagramEmitter.layoutFreeLatex(extracted = extracted, standalone = request.standaloneTex),
+                tex =
+                    DiagramEmitter.layoutFreeLatex(
+                        extracted = extracted,
+                        options = LatexRenderOptions(standalone = request.standaloneTex),
+                    ),
                 layoutFindings =
                     (extracted as? ExtractedDiagram.Blueprint)?.let { DiagramPreparation.blueprintFindings(it) }.orEmpty(),
             )
@@ -234,7 +239,11 @@ public object ExtractedDiagramRenderer {
                 )
             RenderFormat.LATEX ->
                 RenderOutput.Latex(
-                    tex = DiagramEmitter.latex(prepared = prepared, standalone = request.standaloneTex),
+                    tex =
+                        DiagramEmitter.latex(
+                            prepared = prepared,
+                            options = LatexRenderOptions(standalone = request.standaloneTex),
+                        ),
                     layoutFindings = prepared.layoutFindings,
                 )
         }

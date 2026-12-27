@@ -99,6 +99,7 @@ dependencies {
     implementation(project(path = ":kuml-io:kuml-io-png"))
     implementation(project(path = ":kuml-io:kuml-io-anim")) // V3.2 — Animated APNG/WebP export (Fat-JAR only)
     implementation(project(path = ":kuml-io:kuml-io-latex")) // V2.0.2 — TikZ/LaTeX-Export
+    implementation(project(path = ":kuml-io:kuml-render-extracted")) // layout + static output of render/dump-json
     implementation(project(path = ":kuml-io:kuml-io-xmi")) // UML wave 68 — OMG XMI writer (EMF-free, also native)
     implementation(project(path = ":kuml-metamodel:kuml-metamodel-uml"))
     implementation(project(path = ":kuml-metamodel:kuml-metamodel-c4"))
@@ -136,7 +137,6 @@ dependencies {
     runtimeOnly(libs.logback.classic)
 
     testImplementation(libs.pdfbox) // WorkspaceExportCommandTest inspects the exported PDFs
-    testImplementation(project(":kuml-io:kuml-render-extracted")) // SharedRenderParityTest
     testImplementation(libs.kotest.runner.junit5)
     testImplementation(libs.kotest.assertions.core)
     // CliLoggingConfigTest inspects the parsed Logback configuration directly

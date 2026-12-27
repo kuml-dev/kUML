@@ -1,7 +1,5 @@
 package dev.kuml.cli
 
-import dev.kuml.blueprint.model.BlueprintDiagram
-import dev.kuml.blueprint.model.BlueprintModel
 import dev.kuml.bpmn.constraint.BpmnConstraintChecker
 import dev.kuml.bpmn.constraint.ViolationSeverity
 import dev.kuml.bpmn.constraint.displayWarningLines
@@ -9,16 +7,14 @@ import dev.kuml.bpmn.model.ChoreographyDiagram
 import dev.kuml.bpmn.model.CollaborationDiagram
 import dev.kuml.bpmn.model.ConversationDiagram
 import dev.kuml.bpmn.model.ProcessDiagram
-import dev.kuml.bpmn.model.renderableElements
 import dev.kuml.cli.validate.UiValidation
 import dev.kuml.core.config.KumlConfig
 import dev.kuml.core.model.DiagramType
-import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.script.DiagramExtractor
 import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.core.script.KumlScriptHost
+import dev.kuml.erm.constraint.ErmConstraintChecker
 import dev.kuml.erm.model.ErmDiagram
-import dev.kuml.erm.model.ErmModel
 import dev.kuml.erm.model.ErmNotation
 import dev.kuml.io.anim.AnimEncoderException
 import dev.kuml.io.anim.AnimFormat
@@ -28,7 +24,6 @@ import dev.kuml.io.latex.KumlLatexRenderer
 import dev.kuml.io.latex.LatexRenderOptions
 import dev.kuml.io.png.KumlPngRenderer
 import dev.kuml.io.png.PngRenderOptions
-import dev.kuml.io.svg.KumlSvgRenderer
 import dev.kuml.io.svg.SvgRenderOptions
 import dev.kuml.io.svg.activity.smil.ActivityAnimationContext
 import dev.kuml.io.svg.activity.smil.ActivitySmilRenderer
@@ -36,41 +31,22 @@ import dev.kuml.io.svg.bpmn.smil.BpmnAnimationContext
 import dev.kuml.io.svg.bpmn.smil.BpmnSmilRenderer
 import dev.kuml.io.svg.stm.smil.StmAnimationContext
 import dev.kuml.io.svg.stm.smil.StmSmilRenderer
-import dev.kuml.io.svg.toSvgFile
 import dev.kuml.io.svg.ui.UiRenderException
 import dev.kuml.io.svg.ui.UiRenderSelection
 import dev.kuml.io.svg.ui.UiRendering
 import dev.kuml.io.svg.ui.UiTheme
 import dev.kuml.io.svg.uml.smil.SequenceAnimationContext
 import dev.kuml.io.svg.uml.smil.SequenceSmilRenderer
-import dev.kuml.layout.DiagramKind
-import dev.kuml.layout.LayoutEngineId
 import dev.kuml.layout.LayoutEngineRegistry
-import dev.kuml.layout.LayoutHints
 import dev.kuml.layout.LayoutResult
-import dev.kuml.layout.bridge.C4ContentSizeProvider
-import dev.kuml.layout.bridge.C4LayoutBridge
-import dev.kuml.layout.bridge.DiagramLayoutSetup
-import dev.kuml.layout.bridge.ElementLayoutHintCheck
-import dev.kuml.layout.bridge.LayoutSpecRunner
-import dev.kuml.layout.bridge.SpecDiagramKind
-import dev.kuml.layout.bridge.Sysml2LayoutBridge
-import dev.kuml.layout.bridge.UmlLayoutBridge
-import dev.kuml.layout.bridge.actAspectFinding
-import dev.kuml.layout.bridge.bddAspectFinding
-import dev.kuml.layout.bridge.bpmn.BpmnContentSizeProvider
-import dev.kuml.layout.bridge.bpmn.BpmnLayoutBridge
-import dev.kuml.layout.bridge.bpmn.ChoreographyGridLayout
-import dev.kuml.layout.bridge.erm.ErmRenderPlan
-import dev.kuml.layout.bridge.layoutHintsFor
-import dev.kuml.layout.bridge.normalizeActLayout
 import dev.kuml.layout.bridge.note.NotePlacementMissCollector
 import dev.kuml.layout.bridge.note.NoteUndrawnCollector
-import dev.kuml.layout.bridge.stmAspectFinding
-import dev.kuml.layout.bridge.ucAspectFinding
-import dev.kuml.layout.bridge.withNoteRooms
 import dev.kuml.layout.elk.ElkLayoutEngineProvider
 import dev.kuml.layout.grid.GridLayoutEngineProvider
+import dev.kuml.render.DiagramEmitter
+import dev.kuml.render.DiagramPreparation
+import dev.kuml.render.PreparedDiagnostic
+import dev.kuml.render.PreparedDiagram
 import dev.kuml.render.smil.SpeedFactor
 import dev.kuml.render.smil.TraceFileLoader
 import dev.kuml.renderer.theme.core.KumlTheme
@@ -79,13 +55,8 @@ import dev.kuml.runtime.TraceEntry
 import dev.kuml.runtime.TraceFile
 import dev.kuml.runtime.sysml2.Sysml2StateMachineAdapter
 import dev.kuml.sysml2.ActDiagram
-import dev.kuml.sysml2.BdDiagram
-import dev.kuml.sysml2.IbdDiagram
-import dev.kuml.sysml2.ParDiagram
-import dev.kuml.sysml2.ReqDiagram
-import dev.kuml.sysml2.SeqDiagram
 import dev.kuml.sysml2.StmDiagram
-import dev.kuml.sysml2.UcDiagram
+import dev.kuml.sysml2.Sysml2PackageDiagram
 import dev.kuml.ui.validate.DiagnosticLevel
 import java.io.File
 import java.io.IOException
@@ -143,8 +114,6 @@ internal data class SvgRender(
  * of the public API; all user-facing interaction goes through [RenderCommand].
  */
 internal object RenderPipeline {
-    private const val PAR_INCLUDE_NO_EFFECT_CODE = 442
-
     // Registry is initialised lazily on first use; tests can pre-populate it.
     internal fun ensureEnginesRegistered() {
         if (LayoutEngineRegistry.ids().isEmpty()) {
@@ -166,65 +135,53 @@ internal object RenderPipeline {
         }
     }
 
-    /** Prints the `PAR442` finding (and only that one) of [diagram] to stderr in the same format as [report]. */
-    private fun reportParIncludeWarnings(
-        model: dev.kuml.sysml2.Sysml2Model,
-        diagram: ParDiagram,
-    ) {
-        dev.kuml.sysml2.constraint.Sysml2ParChecker
-            .check(model = model, diagram = diagram)
-            .filter { it.code == PAR_INCLUDE_NO_EFFECT_CODE }
-            .forEach { System.err.println("[kuml] WARNING [PAR${it.code}] ${it.message} Hint: ${it.hint}") }
-    }
-
     /**
-     * Runs [engine] with the diagram's `layout { }` spec applied (PAL wave 2B) and prints the spec
-     * diagnostics (`KUML-LAYOUT-*`) as warnings. Never aborts the render.
+     * Layout and diagnostics come from [DiagramPreparation], the stage shared with the in-memory renderer; this prints
+     * what it found (stderr, in order). Call it inside the note collectors of [run].
      */
-    private fun layoutWithSpec(
-        engine: dev.kuml.layout.KumlLayoutEngine,
-        graph: dev.kuml.layout.LayoutGraph,
-        hints: LayoutHints,
-        spec: dev.kuml.core.model.layout.LayoutSpec?,
-        kind: SpecDiagramKind,
-        diagramName: String? = null,
-    ): LayoutResult {
-        val outcome =
-            LayoutSpecRunner.layout(engine = engine, graph = graph, hints = hints, spec = spec, kind = kind, diagramName = diagramName)
-        report(outcome.findings)
-        return outcome.result
-    }
-
-    /**
-     * Nacharbeit 73: like [layoutWithSpec] for state machines, but `layout.aspectRatio` is measured on the FINAL image
-     * (engine canvas plus the 64 px renderer padding on each side), not on the engine canvas the runner sees.
-     */
-    private fun layoutWithSpecMeasuredOnFinalImage(
-        engine: dev.kuml.layout.KumlLayoutEngine,
-        graph: dev.kuml.layout.LayoutGraph,
-        hints: LayoutHints,
-        spec: dev.kuml.core.model.layout.LayoutSpec?,
-        kind: SpecDiagramKind,
-        diagramName: String? = null,
-        paddingPx: Float = 64f,
-    ): LayoutResult {
-        val outcome =
-            LayoutSpecRunner.layout(engine = engine, graph = graph, hints = hints, spec = spec, kind = kind, diagramName = diagramName)
-        report(outcome.findings.filter { it.code != dev.kuml.core.model.layout.LayoutCodes.ASPECT_UNREACHED })
-        spec?.aspectRatio?.let { target ->
-            val padding = 2.0 * paddingPx
-            report(
-                listOfNotNull(
-                    stmAspectFinding(
-                        canvasWidth = outcome.result.canvas.width + padding,
-                        canvasHeight = outcome.result.canvas.height + padding,
-                        target = target,
-                        directionExplicit = spec.direction != null,
-                    ),
-                ),
+    private fun prepareAndReport(
+        extracted: ExtractedDiagram,
+        layoutEngineOverride: String? = null,
+        notation: String? = null,
+        watermark: Boolean = false,
+    ): PreparedDiagram {
+        // FIRST: the CLI registers ELK before Grid, the shared stage the other way round.
+        ensureEnginesRegistered()
+        val prepared =
+            DiagramPreparation.prepare(
+                extracted = extracted,
+                layoutOverride = layoutEngineOverride,
+                notation = notation,
+                watermark = watermark,
+                // The CLI reports ERM violations itself and renders anyway.
+                blockOnErmErrors = false,
+                ermLayoutOverride = layoutEngineOverride,
+                logDisplayWarnings = false,
             )
+        prepared.diagnostics.forEach { diagnostic ->
+            when (diagnostic) {
+                is PreparedDiagnostic.Layout -> report(listOf(diagnostic.finding))
+                is PreparedDiagnostic.Warning -> System.err.println(diagnostic.line)
+            }
         }
-        return outcome.result
+        return prepared
+    }
+
+    /** Writes the static output (`svg`, `png`, `latex`) of [prepared]. */
+    private fun writeStatic(
+        prepared: PreparedDiagram,
+        format: String,
+        output: Path,
+        width: Int,
+        theme: KumlTheme,
+        latex: LatexRenderOptions,
+    ) {
+        when (format) {
+            "svg" -> writeText(out = output, text = DiagramEmitter.svg(prepared = prepared, theme = theme))
+            "png" -> writeBinary(out = output, bytes = DiagramEmitter.png(prepared = prepared, theme = theme, widthPx = width))
+            "latex" -> writeText(out = output, text = DiagramEmitter.latex(prepared = prepared, options = latex))
+            else -> throw ScriptEvaluationException(message = "Unsupported format: $format")
+        }
     }
 
     /**
@@ -650,42 +607,9 @@ internal object RenderPipeline {
         watermark: Boolean = false,
     ) {
         val diagram = extracted.diagram
-        // UML-0024: hints, sizes and engine come from the derivation shared by all render paths.
-        ensureEnginesRegistered()
-        val setup = DiagramLayoutSetup.derive(diagram = diagram, engineOverride = layoutEngineOverride)
-        val hints = setup.hints
-        val layoutGraph = UmlLayoutBridge.toLayoutGraph(diagram = diagram, sizeProvider = setup.sizeProvider)
-        val engine = setup.engine()
-        val umlSpecKind = setup.specKind
-        report(
-            ElementLayoutHintCheck.findings(
-                graph = layoutGraph,
-                engineId = engine.id,
-                capabilities = engine.capabilities,
-                kind = umlSpecKind,
-            ),
-        )
-        val layoutResult: LayoutResult =
-            if (diagram.type == DiagramType.STATE) {
-                layoutWithSpecMeasuredOnFinalImage(
-                    engine = engine,
-                    graph = layoutGraph,
-                    hints = hints,
-                    spec = diagram.layout,
-                    kind = umlSpecKind,
-                    diagramName = diagram.name,
-                    paddingPx = SvgRenderOptions().paddingPx,
-                )
-            } else {
-                layoutWithSpec(
-                    engine = engine,
-                    graph = layoutGraph,
-                    hints = hints,
-                    spec = diagram.layout,
-                    kind = umlSpecKind,
-                    diagramName = diagram.name,
-                )
-            }
+        val prepared =
+            prepareAndReport(extracted = extracted, layoutEngineOverride = layoutEngineOverride, watermark = watermark)
+        val layoutResult: LayoutResult = requireNotNull(prepared.layoutResult)
         when (format) {
             "svg", "apng", "webp", "mp4" -> {
                 when {
@@ -693,14 +617,13 @@ internal object RenderPipeline {
                         val sm = diagram.elements.filterIsInstance<dev.kuml.uml.UmlStateMachine>().firstOrNull()
                         if (sm != null) {
                             val trace = loadOrSynthesiseStmTrace(file = traceFile, sm = sm)
-                            val svgOptions = SvgRenderOptions(watermark = watermark)
                             val result =
                                 StmSmilRenderer.render(
                                     diagram = diagram,
                                     stateMachine = sm,
                                     layoutResult = layoutResult,
                                     theme = theme,
-                                    options = svgOptions,
+                                    options = prepared.svgOptions,
                                     trace = trace,
                                     context = StmAnimationContext(speedFactor = SpeedFactor(speed)),
                                 )
@@ -716,26 +639,19 @@ internal object RenderPipeline {
                                 )
                             }
                         } else {
-                            KumlSvgRenderer.toSvgFile(
-                                diagram = diagram,
-                                layoutResult = layoutResult,
-                                out = output,
-                                theme = theme,
-                                options = SvgRenderOptions(watermark = watermark),
-                            )
+                            writeStatic(prepared = prepared, format = "svg", output = output, width = width, theme = theme, latex = latex)
                         }
                     }
                     animated && diagram.type == DiagramType.ACTIVITY -> {
                         val actEdges = diagram.elements.filterIsInstance<dev.kuml.uml.UmlActivityEdge>()
                         val trace = loadOrSynthesiseActivityTrace(file = traceFile, edges = actEdges)
-                        val svgOptions = SvgRenderOptions(watermark = watermark)
                         val result =
                             ActivitySmilRenderer.render(
                                 diagram = diagram,
                                 activityEdges = actEdges,
                                 layoutResult = layoutResult,
                                 theme = theme,
-                                options = svgOptions,
+                                options = prepared.svgOptions,
                                 trace = trace,
                                 context = ActivityAnimationContext(speedFactor = SpeedFactor(speed)),
                             )
@@ -768,7 +684,7 @@ internal object RenderPipeline {
                                 diagram = diagram,
                                 layoutResult = layoutResult,
                                 theme = theme,
-                                options = SvgRenderOptions(watermark = watermark),
+                                options = prepared.svgOptions,
                                 trace = trace,
                                 context = SequenceAnimationContext(speedFactor = SpeedFactor(speed)),
                             )
@@ -792,37 +708,12 @@ internal object RenderPipeline {
                         )
                     }
                     else ->
-                        KumlSvgRenderer.toSvgFile(
-                            diagram = diagram,
-                            layoutResult = layoutResult,
-                            out = output,
-                            theme = theme,
-                            options = SvgRenderOptions(watermark = watermark),
-                        )
+                        writeStatic(prepared = prepared, format = "svg", output = output, width = width, theme = theme, latex = latex)
                 }
             }
-            "png" -> {
-                // StaticSnapshotMode.STRIPPED is always correct for PNG: the KumlPngRenderer
-                // rasterises the static SVG produced by KumlSvgRenderer directly (no SMIL is
-                // injected into that path). If `animated=true` reaches here (bypassing the CLI
-                // guard), SMIL stripping is still guaranteed because SMIL is never generated for
-                // PNG — we only use the non-SMIL renderer branch. This comment documents the
-                // design intent so the guarantee is explicit rather than incidental.
-                val pngBytes =
-                    KumlPngRenderer.toPng(
-                        diagram = diagram,
-                        layoutResult = layoutResult,
-                        theme = theme,
-                        options = PngRenderOptions(widthPx = width),
-                        svgOptions = SvgRenderOptions(watermark = watermark),
-                    )
-                writeBinary(out = output, bytes = pngBytes)
-            }
-            "latex" -> {
-                val opts = latex
-                val tex = KumlLatexRenderer.toLatex(diagram = diagram, layoutResult = layoutResult, options = opts)
-                writeText(out = output, text = tex)
-            }
+            // PNG is rasterised from the static SVG, so no SMIL can end up in it.
+            "png", "latex" ->
+                writeStatic(prepared = prepared, format = format, output = output, width = width, theme = theme, latex = latex)
             else -> throw ScriptEvaluationException(message = "Unsupported format: $format")
         }
     }
@@ -894,24 +785,8 @@ internal object RenderPipeline {
         }
 
     /**
-     * SysML 2 render-Branch (V2.0.4 BDD, V2.0.6 IBD, V2.0.7 UC, V2.0.8 REQ,
-     * V2.0.9 STM, V2.0.10 ACT, V2.0.11 SEQ, V2.0.12 PAR).
-     *
-     * Bridge → ELK Layout → Render (SVG / LaTeX / PNG). Dispatch in zwei
-     * Stufen:
-     *  1. auf den Diagrammtyp (BDD/IBD/UC/REQ/STM/ACT/SEQ/PAR) — Bridge-Aufruf
-     *     + Renderer-Wahl.
-     *  2. auf das Ausgabeformat (svg/latex/png).
-     *
-     * Seit V2.0.14 unterstützen alle acht Diagramm-Typen den PNG-Export. Der
-     * SVG-Pfad ist seit V2.0.13 vollständig (Stereotyp-Labels, gestrichelte
-     * Linien, Pfeilköpfe), Batik rasterisiert den SVG-String unverändert zu
-     * PNG. Es gibt keine SysML-2-spezifischen Render-Optionen für PNG — die
-     * Stereotyp-Styles sind im SVG bereits vorhanden.
-     *
-     * Die acht Diagramm-Typ-Branches haben weitgehend dieselbe Form
-     * (Bridge → Layout → Format-Dispatch); das `width` für PNG wird
-     * durchgereicht.
+     * SysML 2 render branch. Layout and diagnostics come from [DiagramPreparation]; STM and ACT additionally
+     * feed their static SVG into the SMIL renderers, everything else is [writeStatic].
      */
     private fun renderSysml2(
         extracted: ExtractedDiagram.Sysml2,
@@ -926,693 +801,110 @@ internal object RenderPipeline {
         latex: LatexRenderOptions = LatexRenderOptions(),
     ) {
         val model = extracted.model
-        // SysML 2 uses ELK (same as all other diagram types)
-        ensureEnginesRegistered()
-        val sysml2Engine =
-            LayoutEngineRegistry.get("elk.layered")
-                ?: error("ELK layout engine not available for SysML 2 diagrams.")
-        when (val diagram = extracted.diagram) {
-            is BdDiagram -> {
-                val layoutGraph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
-                // Nacharbeit 83: with an explicit aspectRatio the runner's ASPECT_UNREACHED (engine canvas) is replaced by a
-                // measurement on the final image, label overhang included. Without it the runner's behaviour is unchanged.
-                val bddOutcome =
-                    LayoutSpecRunner.layout(
-                        engine = sysml2Engine,
-                        graph = layoutGraph,
-                        hints = Sysml2LayoutBridge.layoutHintsFor(model = model, diagram = diagram),
-                        spec = diagram.layout,
-                        kind = SpecDiagramKind.SYSML2_BDD,
-                        diagramName = diagram.name,
-                    )
-                val bddTarget = diagram.layout?.aspectRatio
-                if (bddTarget == null) {
-                    report(bddOutcome.findings)
-                } else {
-                    report(bddOutcome.findings.filter { it.code != dev.kuml.core.model.layout.LayoutCodes.ASPECT_UNREACHED })
-                    val final =
-                        KumlSvgRenderer.bddFinalCanvas(
-                            model = model,
-                            diagram = diagram,
-                            layoutResult = bddOutcome.result,
-                            paddingPx = SvgRenderOptions.DEFAULT.paddingPx,
-                        )
-                    report(
-                        listOfNotNull(
-                            bddAspectFinding(
-                                canvasWidth = final.width.toDouble(),
-                                canvasHeight = final.height.toDouble(),
-                                target = bddTarget,
-                                directionExplicit = diagram.layout?.direction != null,
-                            ),
-                        ),
-                    )
-                }
-                val layoutResult: LayoutResult = bddOutcome.result
-                when (format) {
-                    "svg" ->
-                        writeText(
-                            out = output,
-                            text =
-                                KumlSvgRenderer.toSvg(
-                                    model = model,
-                                    diagram = diagram,
-                                    layoutResult = layoutResult,
-                                    theme = theme,
-                                    options = SvgRenderOptions(watermark = watermark),
-                                ),
-                        )
-                    "latex" ->
-                        writeText(
-                            out = output,
-                            text =
-                                KumlLatexRenderer.toLatex(
-                                    model = model,
-                                    diagram = diagram,
-                                    layoutResult = layoutResult,
-                                    options = latex,
-                                ),
-                        )
-                    "png" ->
-                        writeSysml2Png(
-                            model = model,
-                            diagram = diagram,
-                            layoutResult = layoutResult,
-                            theme = theme,
-                            width = width,
-                            output = output,
-                            watermark = watermark,
-                        )
-                    else -> throw ScriptEvaluationException(message = "Unsupported format: $format")
-                }
-            }
-            is IbdDiagram -> {
-                val layoutGraph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
-                val layoutResult: LayoutResult =
-                    layoutWithSpec(
-                        engine = sysml2Engine,
-                        graph = layoutGraph,
-                        hints = Sysml2LayoutBridge.layoutHintsFor(model = model, diagram = diagram),
-                        spec = diagram.layout,
-                        kind = SpecDiagramKind.SYSML2_IBD,
-                        diagramName = diagram.name,
-                    )
-                // PAL Welle Y4: second layout with note room, asked for by the renderer only when a note hint is missed; its
-                // layout findings are not reported (the findings of the first layout stand).
-                val ibdRelayout: (Map<dev.kuml.layout.NodeId, dev.kuml.layout.NoteRoom>) -> LayoutResult = { rooms ->
-                    LayoutSpecRunner
-                        .layout(
-                            engine = sysml2Engine,
-                            graph = layoutGraph.withNoteRooms(rooms),
-                            hints = Sysml2LayoutBridge.layoutHintsFor(model = model, diagram = diagram),
-                            spec = diagram.layout,
-                            kind = SpecDiagramKind.SYSML2_IBD,
-                            diagramName = diagram.name,
-                        ).result
-                }
-                when (format) {
-                    "svg" ->
-                        writeText(
-                            out = output,
-                            text =
-                                KumlSvgRenderer.toSvg(
-                                    model = model,
-                                    diagram = diagram,
-                                    layoutResult = layoutResult,
-                                    theme = theme,
-                                    options = SvgRenderOptions(watermark = watermark),
-                                    relayout = ibdRelayout,
-                                ),
-                        )
-                    "latex" ->
-                        writeText(
-                            out = output,
-                            text =
-                                KumlLatexRenderer.toLatex(
-                                    model = model,
-                                    diagram = diagram,
-                                    layoutResult = layoutResult,
-                                    options = latex,
-                                ),
-                        )
-                    "png" ->
-                        writeSysml2Png(
-                            model = model,
-                            diagram = diagram,
-                            layoutResult = layoutResult,
-                            theme = theme,
-                            width = width,
-                            output = output,
-                            watermark = watermark,
-                            ibdRelayout = ibdRelayout,
-                        )
-                    else -> throw ScriptEvaluationException(message = "Unsupported format: $format")
-                }
-            }
-            is UcDiagram -> {
-                val layoutGraph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
-                // Nacharbeit 74: with an explicit aspectRatio the runner's ASPECT_UNREACHED (engine canvas, one direction) is
-                // replaced by a measurement on the final image. Without it the runner's behaviour is unchanged.
-                val ucOutcome =
-                    LayoutSpecRunner.layout(
-                        engine = sysml2Engine,
-                        graph = layoutGraph,
-                        hints = Sysml2LayoutBridge.layoutHintsFor(model = model, diagram = diagram),
-                        spec = diagram.layout,
-                        kind = SpecDiagramKind.SYSML2_UC,
-                        diagramName = diagram.name,
-                    )
-                val ucTarget = diagram.layout?.aspectRatio
-                if (ucTarget == null) {
-                    report(ucOutcome.findings)
-                } else {
-                    report(ucOutcome.findings.filter { it.code != dev.kuml.core.model.layout.LayoutCodes.ASPECT_UNREACHED })
-                    val final =
-                        KumlSvgRenderer.ucFinalCanvas(
-                            model = model,
-                            diagram = diagram,
-                            layoutResult = ucOutcome.result,
-                            paddingPx = SvgRenderOptions.DEFAULT.paddingPx,
-                        )
-                    report(
-                        listOfNotNull(
-                            ucAspectFinding(
-                                canvasWidth = final.width.toDouble(),
-                                canvasHeight = final.height.toDouble(),
-                                target = ucTarget,
-                                wrapColumnsExplicit = diagram.layout?.wrapColumns != null,
-                            ),
-                        ),
-                    )
-                }
-                val layoutResult: LayoutResult = ucOutcome.result
-                when (format) {
-                    "svg" ->
-                        writeText(
-                            out = output,
-                            text =
-                                KumlSvgRenderer.toSvg(
-                                    model = model,
-                                    diagram = diagram,
-                                    layoutResult = layoutResult,
-                                    theme = theme,
-                                    options = SvgRenderOptions(watermark = watermark),
-                                ),
-                        )
-                    "latex" ->
-                        writeText(
-                            out = output,
-                            text =
-                                KumlLatexRenderer.toLatex(
-                                    model = model,
-                                    diagram = diagram,
-                                    layoutResult = layoutResult,
-                                    options = latex,
-                                ),
-                        )
-                    "png" ->
-                        writeSysml2Png(
-                            model = model,
-                            diagram = diagram,
-                            layoutResult = layoutResult,
-                            theme = theme,
-                            width = width,
-                            output = output,
-                            watermark = watermark,
-                        )
-                    else -> throw ScriptEvaluationException(message = "Unsupported format: $format")
-                }
-            }
-            is ReqDiagram -> {
-                val layoutGraph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
-                // V2.0.8+: REQ diagrams carry stereotype labels on every edge
-                // («satisfy», «verify», «deriveReq», «containment»). With the
-                // default 40 px node-to-node spacing these labels overlap adjacent
-                // nodes and each other. Increase spacing analogously to what was
-                // done for STM (V2.0.44) and ACT (V2.0.45):
-                //  - `nodeToNode = 80f` — gives room for label text between
-                //    requirement boxes (280 px wide each).
-                //  - `layerToLayer = 100f` — edge labels sit at the midpoint of
-                //    inter-layer arrows; the wider gap clears them of node borders.
-                //  - `edgeToEdge = 20f` — multiple parallel satisfy-edges fan out
-                //    from Vehicle; a bit more room reduces ribbon bundling.
-                val layoutResult: LayoutResult =
-                    layoutWithSpec(
-                        engine = sysml2Engine,
-                        graph = layoutGraph,
-                        hints = Sysml2LayoutBridge.layoutHintsFor(model = model, diagram = diagram),
-                        spec = diagram.layout,
-                        kind = SpecDiagramKind.SYSML2_REQ,
-                        diagramName = diagram.name,
-                    )
-                when (format) {
-                    "svg" ->
-                        writeText(
-                            out = output,
-                            text =
-                                KumlSvgRenderer.toSvg(
-                                    model = model,
-                                    diagram = diagram,
-                                    layoutResult = layoutResult,
-                                    theme = theme,
-                                    options = SvgRenderOptions(paddingPx = 64f, watermark = watermark),
-                                ),
-                        )
-                    "latex" ->
-                        writeText(
-                            out = output,
-                            text =
-                                KumlLatexRenderer.toLatex(
-                                    model = model,
-                                    diagram = diagram,
-                                    layoutResult = layoutResult,
-                                    options = latex,
-                                ),
-                        )
-                    "png" ->
-                        writeSysml2Png(
-                            model = model,
-                            diagram = diagram,
-                            layoutResult = layoutResult,
-                            theme = theme,
-                            width = width,
-                            output = output,
-                            watermark = watermark,
-                            paddingPx = 64f,
-                        )
-                    else -> throw ScriptEvaluationException(message = "Unsupported format: $format")
-                }
-            }
-            is StmDiagram -> {
-                val layoutGraph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
-                // V2.0.44: STM diagrams pack many edge labels (`event [guard] / action`)
-                // around shared states (e.g. a global Off-state reached from every
-                // other state on `powerOff`). Default spacing of 40px node-to-node
-                // and 12px edge-to-edge causes label overlap. Increase both so the
-                // routing pass has room to place labels without crowding.
-                val layoutResult: LayoutResult =
-                    layoutWithSpecMeasuredOnFinalImage(
-                        engine = sysml2Engine,
-                        graph = layoutGraph,
-                        hints = Sysml2LayoutBridge.layoutHintsFor(model = model, diagram = diagram),
-                        spec = diagram.layout,
-                        kind = SpecDiagramKind.SYSML2_STM,
-                        diagramName = diagram.name,
-                    )
-                val stmOptions = SvgRenderOptions(paddingPx = 64f, watermark = watermark)
-                when (format) {
-                    "svg", "apng", "webp", "mp4" -> {
-                        val baseSvg =
-                            KumlSvgRenderer.toSvg(
-                                model = model,
-                                diagram = diagram,
-                                layoutResult = layoutResult,
-                                theme = theme,
-                                options = stmOptions,
-                            )
-                        val wantsAnimation = animated || format in setOf("apng", "webp", "mp4")
-                        // A plain static render must not trip over the simulator adapter's error for a
-                        // state machine the structural checker rejects, so skip the (unused) animation
-                        // preparation for it; asking for an animation still fails loudly.
-                        if (!wantsAnimation && Sysml2StateMachineAdapter.simulationBlockReason(model = model, diagram = diagram) != null) {
-                            writeText(out = output, text = baseSvg)
-                        } else {
-                            val umlSm = Sysml2StateMachineAdapter.toUmlStateMachine(model = model, diagram = diagram)
-                            val trace = loadOrSynthesiseStmTrace(file = traceFile, sm = umlSm)
-                            val ctx = StmAnimationContext(speedFactor = SpeedFactor(speed))
-                            val result =
-                                StmSmilRenderer.renderWithBaseSvg(
-                                    baseSvg = baseSvg,
-                                    stateMachine = umlSm,
-                                    layoutResult = layoutResult,
-                                    options = stmOptions,
-                                    trace = trace,
-                                    context = ctx,
-                                )
-                            when {
-                                format in setOf("apng", "webp", "mp4") ->
-                                    writeAnimated(
-                                        output = output,
-                                        animatedSvg = result.svg,
-                                        timeline = result.timeline,
-                                        format = format,
-                                        width = width,
-                                    )
-                                animated -> writeText(out = output, text = result.svg)
-                                else -> writeText(out = output, text = baseSvg)
-                            }
-                        }
-                    }
-                    "latex" ->
-                        writeText(
-                            out = output,
-                            text =
-                                KumlLatexRenderer.toLatex(
-                                    model = model,
-                                    diagram = diagram,
-                                    layoutResult = layoutResult,
-                                    options = latex,
-                                ),
-                        )
-                    "png" ->
-                        writeSysml2Png(
-                            model = model,
-                            diagram = diagram,
-                            layoutResult = layoutResult,
-                            theme = theme,
-                            width = width,
-                            output = output,
-                            watermark = watermark,
-                            paddingPx = 64f,
-                        )
-                    else -> throw ScriptEvaluationException(message = "Unsupported format: $format")
-                }
-            }
-            is ActDiagram -> {
-                val layoutGraph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
-                // V2.0.45 — ACT diagrams need roomier spacing than the global
-                // default to keep pin labels off neighbouring action boxes and
-                // to keep edge labels (`[guard]`, `[ObjectType]`) clear of
-                // partition header bars.
-                //  - `nodeToNode = 100f` (was 40f) — pin labels are up to ~70 px
-                //    wide; two opposing labels need ≥ 140 px between adjacent
-                //    actions plus breathing room.
-                //  - `layerToLayer = 100f` (was 60f) — edge labels live on the
-                //    midpoint of inter-layer arrows; the wider gap pushes them
-                //    out of the partition header band (24 px) underneath the
-                //    upstream partition's bottom edge.
-                // Nacharbeit 71: the runner measures the engine canvas, which swimlane columns and note columns change
-                // afterwards. Its ASPECT_UNREACHED is therefore dropped here and re-measured on the final image below.
-                val actOutcome =
-                    LayoutSpecRunner.layout(
-                        engine = sysml2Engine,
-                        graph = layoutGraph,
-                        hints = Sysml2LayoutBridge.layoutHintsFor(model = model, diagram = diagram),
-                        spec = diagram.layout,
-                        kind = SpecDiagramKind.SYSML2_ACT,
-                        diagramName = diagram.name,
-                    )
-                report(actOutcome.findings.filter { it.code != dev.kuml.core.model.layout.LayoutCodes.ASPECT_UNREACHED })
-                val layoutResult: LayoutResult = actOutcome.result
-                diagram.layout?.aspectRatio?.let { target ->
-                    val final =
-                        KumlSvgRenderer.actFinalCanvas(model = model, diagram = diagram, layoutResult = layoutResult, paddingPx = 64f)
-                    report(
-                        listOfNotNull(
-                            actAspectFinding(
-                                canvasWidth = final.width.toDouble(),
-                                canvasHeight = final.height.toDouble(),
-                                target = target,
-                                hasNoteColumns = final.hasNotes,
-                            ),
-                        ),
-                    )
-                }
-                // PAL 2F: a region frame that still overlaps a foreign node after the displacement rounds is reported as
-                // KUML-LAYOUT-W006 (the render itself still succeeds). Same normalisation the SVG renderer applies.
-                report(
-                    Sysml2LayoutBridge
-                        .normalizeActLayout(model = model, diagram = diagram, layoutResult = layoutResult)
-                        .warnings
-                        .filter { it.code == dev.kuml.core.model.layout.LayoutCodes.REGION_OVERLAP }
-                        .map { w ->
-                            dev.kuml.layout.bridge
-                                .LayoutSpecFinding(code = w.code, message = w.message)
-                        },
-                )
-                val actOptions = SvgRenderOptions(paddingPx = 64f, watermark = watermark)
-                when (format) {
-                    "svg", "apng", "webp", "mp4" -> {
-                        val baseSvg =
-                            KumlSvgRenderer.toSvg(
-                                model = model,
-                                diagram = diagram,
-                                layoutResult = layoutResult,
-                                theme = theme,
-                                options = actOptions,
-                            )
-                        // Build UmlActivityEdge list from model for path resolution
-                        val visible = diagram.elementIds.toSet()
-                        val actEdges =
-                            buildList<dev.kuml.uml.UmlActivityEdge> {
-                                for (usage in model.usages) {
-                                    when (usage) {
-                                        is dev.kuml.sysml2.ControlFlowUsage ->
-                                            if (usage.sourceNodeId in visible && usage.targetNodeId in visible) {
-                                                add(
-                                                    dev.kuml.uml.UmlActivityEdge(
-                                                        id = usage.id,
-                                                        sourceId = usage.sourceNodeId,
-                                                        targetId = usage.targetNodeId,
-                                                        isObjectFlow = false,
-                                                    ),
-                                                )
-                                            }
-                                        is dev.kuml.sysml2.ObjectFlowUsage ->
-                                            if (usage.sourceNodeId in visible && usage.targetNodeId in visible) {
-                                                add(
-                                                    dev.kuml.uml.UmlActivityEdge(
-                                                        id = usage.id,
-                                                        sourceId = usage.sourceNodeId,
-                                                        targetId = usage.targetNodeId,
-                                                        isObjectFlow = true,
-                                                    ),
-                                                )
-                                            }
-                                        else -> Unit
-                                    }
-                                }
-                            }
-                        val trace = loadOrSynthesiseActivityTrace(file = traceFile, edges = actEdges)
-                        val ctx = ActivityAnimationContext(speedFactor = SpeedFactor(speed))
-                        val result =
-                            ActivitySmilRenderer.renderWithBaseSvg(
-                                baseSvg = baseSvg,
-                                activityEdges = actEdges,
-                                layoutResult = layoutResult,
-                                options = actOptions,
-                                trace = trace,
-                                context = ctx,
-                            )
-                        when {
-                            format in setOf("apng", "webp", "mp4") ->
-                                writeAnimated(
-                                    output = output,
-                                    animatedSvg = result.svg,
-                                    timeline = result.timeline,
-                                    format = format,
-                                    width = width,
-                                )
-                            animated -> writeText(out = output, text = result.svg)
-                            else -> writeText(out = output, text = baseSvg)
-                        }
-                    }
-                    "latex" ->
-                        writeText(
-                            out = output,
-                            text =
-                                KumlLatexRenderer.toLatex(
-                                    model = model,
-                                    diagram = diagram,
-                                    layoutResult = layoutResult,
-                                    options = latex,
-                                ),
-                        )
-                    "png" ->
-                        writeSysml2Png(
-                            model = model,
-                            diagram = diagram,
-                            layoutResult = layoutResult,
-                            theme = theme,
-                            width = width,
-                            output = output,
-                            watermark = watermark,
-                            paddingPx = 64f,
-                        )
-                    else -> throw ScriptEvaluationException(message = "Unsupported format: $format")
-                }
-            }
-            is SeqDiagram -> {
-                val layoutGraph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
-                val layoutResult: LayoutResult =
-                    layoutWithSpec(
-                        engine = sysml2Engine,
-                        graph = layoutGraph,
-                        hints = Sysml2LayoutBridge.layoutHintsFor(model = model, diagram = diagram),
-                        spec = diagram.layout,
-                        kind = SpecDiagramKind.SYSML2_SEQ,
-                        diagramName = diagram.name,
-                    )
-                when (format) {
-                    "svg" ->
-                        writeText(
-                            out = output,
-                            text =
-                                KumlSvgRenderer.toSvg(
-                                    model = model,
-                                    diagram = diagram,
-                                    layoutResult = layoutResult,
-                                    theme = theme,
-                                    options = SvgRenderOptions(watermark = watermark),
-                                ),
-                        )
-                    "latex" ->
-                        writeText(
-                            out = output,
-                            text =
-                                KumlLatexRenderer.toLatex(
-                                    model = model,
-                                    diagram = diagram,
-                                    layoutResult = layoutResult,
-                                    options = latex,
-                                ),
-                        )
-                    "png" ->
-                        writeSysml2Png(
-                            model = model,
-                            diagram = diagram,
-                            layoutResult = layoutResult,
-                            theme = theme,
-                            width = width,
-                            output = output,
-                            watermark = watermark,
-                        )
-                    else -> throw ScriptEvaluationException(message = "Unsupported format: $format")
-                }
-            }
-            is ParDiagram -> {
-                val layoutGraph =
-                    Sysml2LayoutBridge.toLayoutGraph(
-                        model = model,
-                        diagram = diagram,
-                        sizeProvider = Sysml2LayoutBridge.parContentAwareSizeProvider(model),
-                    )
-                val layoutResult: LayoutResult =
-                    layoutWithSpec(
-                        engine = sysml2Engine,
-                        graph = layoutGraph,
-                        hints = Sysml2LayoutBridge.layoutHintsFor(model = model, diagram = diagram),
-                        spec = diagram.layout,
-                        kind = SpecDiagramKind.SYSML2_PAR,
-                        diagramName = diagram.name,
-                    )
-                // PAR442: include(attributeDef) has no effect in a parametric diagram. `kuml validate` reports it; render says so too.
-                reportParIncludeWarnings(model = model, diagram = diagram)
-                // PAL 2C-b3: a binding label without a free spot is reported as KUML-LAYOUT-W005 (the render itself still succeeds).
-                report(
-                    Sysml2LayoutBridge.parLabelWarnings(
-                        KumlSvgRenderer.parLabelPlan(model = model, diagram = diagram, layoutResult = layoutResult),
-                    ),
-                )
-                when (format) {
-                    "svg" ->
-                        writeText(
-                            out = output,
-                            text =
-                                KumlSvgRenderer.toSvg(
-                                    model = model,
-                                    diagram = diagram,
-                                    layoutResult = layoutResult,
-                                    theme = theme,
-                                    options = SvgRenderOptions(watermark = watermark),
-                                ),
-                        )
-                    "latex" ->
-                        writeText(
-                            out = output,
-                            text =
-                                KumlLatexRenderer.toLatex(
-                                    model = model,
-                                    diagram = diagram,
-                                    layoutResult = layoutResult,
-                                    options = latex,
-                                ),
-                        )
-                    "png" ->
-                        writeSysml2Png(
-                            model = model,
-                            diagram = diagram,
-                            layoutResult = layoutResult,
-                            theme = theme,
-                            width = width,
-                            output = output,
-                            watermark = watermark,
-                        )
-                    else -> throw ScriptEvaluationException(message = "Unsupported format: $format")
-                }
-            }
-            is dev.kuml.sysml2.Sysml2PackageDiagram -> {
-                // Wave 2I-a: refuse an unsupported format before any layout work, with a plain message instead of a stack trace.
-                if (format == "latex") throw ScriptEvaluationException(message = KumlLatexRenderer.PACKAGE_DIAGRAM_UNSUPPORTED)
-                val layoutGraph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
-                val layoutResult: LayoutResult =
-                    layoutWithSpec(
-                        engine = sysml2Engine,
-                        graph = layoutGraph,
-                        hints = Sysml2LayoutBridge.layoutHintsFor(model = model, diagram = diagram),
-                        spec = diagram.layout,
-                        kind = SpecDiagramKind.SYSML2_PKG,
-                        diagramName = diagram.name,
-                    )
-                when (format) {
-                    "svg" ->
-                        writeText(
-                            out = output,
-                            text =
-                                KumlSvgRenderer.toSvg(
-                                    model = model,
-                                    diagram = diagram,
-                                    layoutResult = layoutResult,
-                                    theme = theme,
-                                    options = SvgRenderOptions(paddingPx = 64f, watermark = watermark),
-                                ),
-                        )
-                    "png" ->
-                        writeSysml2Png(
-                            model = model,
-                            diagram = diagram,
-                            layoutResult = layoutResult,
-                            theme = theme,
-                            width = width,
-                            output = output,
-                            watermark = watermark,
-                            paddingPx = 64f,
-                        )
-                    else -> throw ScriptEvaluationException(message = "Unsupported format: $format")
-                }
-            }
+        val diagram = extracted.diagram
+        // Wave 2I-a: refuse an unsupported format before any layout work, with a plain message instead of a stack trace.
+        if (diagram is Sysml2PackageDiagram && format == "latex") {
+            throw ScriptEvaluationException(message = KumlLatexRenderer.PACKAGE_DIAGRAM_UNSUPPORTED)
         }
-    }
-
-    /**
-     * Gemeinsamer PNG-Helfer für alle acht SysML-2-Diagrammtypen (V2.0.14).
-     * Nutzt den generischen `toPng(Sysml2Model, Sysml2Diagram, …)`-Overload
-     * von [KumlPngRenderer], der intern auf den versiegelten Subtyp dispatcht.
-     */
-    private fun writeSysml2Png(
-        model: dev.kuml.sysml2.Sysml2Model,
-        diagram: dev.kuml.sysml2.Sysml2Diagram,
-        layoutResult: LayoutResult,
-        theme: KumlTheme,
-        width: Int,
-        output: Path,
-        watermark: Boolean = false,
-        // PAL Welle D (Punkt 11): must equal the padding of the SVG branch of the same diagram type, otherwise the PNG
-        // is rasterised from a different SVG (different canvas, aspect ratio) than the file `--format svg` writes.
-        paddingPx: Float = SvgRenderOptions.DEFAULT.paddingPx,
-        ibdRelayout: ((Map<dev.kuml.layout.NodeId, dev.kuml.layout.NoteRoom>) -> LayoutResult)? = null,
-    ) {
-        val pngBytes =
-            KumlPngRenderer.toPng(
-                model = model,
-                diagram = diagram,
-                layoutResult = layoutResult,
-                theme = theme,
-                options = PngRenderOptions(widthPx = width),
-                svgOptions = SvgRenderOptions(paddingPx = paddingPx, watermark = watermark),
-                ibdRelayout = ibdRelayout,
-            )
-        writeBinary(out = output, bytes = pngBytes)
+        val prepared = prepareAndReport(extracted = extracted, watermark = watermark)
+        val layoutResult: LayoutResult = requireNotNull(prepared.layoutResult)
+        val wantsSvgOrAnimation = format in setOf("svg", "apng", "webp", "mp4")
+        when {
+            diagram is StmDiagram && wantsSvgOrAnimation -> {
+                val baseSvg = DiagramEmitter.svg(prepared = prepared, theme = theme)
+                val wantsAnimation = animated || format != "svg"
+                // A plain static render must not trip over the simulator adapter's error for a
+                // state machine the structural checker rejects, so skip the (unused) animation
+                // preparation for it; asking for an animation still fails loudly.
+                if (!wantsAnimation && Sysml2StateMachineAdapter.simulationBlockReason(model = model, diagram = diagram) != null) {
+                    writeText(out = output, text = baseSvg)
+                } else {
+                    val umlSm = Sysml2StateMachineAdapter.toUmlStateMachine(model = model, diagram = diagram)
+                    val trace = loadOrSynthesiseStmTrace(file = traceFile, sm = umlSm)
+                    val ctx = StmAnimationContext(speedFactor = SpeedFactor(speed))
+                    val result =
+                        StmSmilRenderer.renderWithBaseSvg(
+                            baseSvg = baseSvg,
+                            stateMachine = umlSm,
+                            layoutResult = layoutResult,
+                            options = prepared.svgOptions,
+                            trace = trace,
+                            context = ctx,
+                        )
+                    when {
+                        format != "svg" ->
+                            writeAnimated(
+                                output = output,
+                                animatedSvg = result.svg,
+                                timeline = result.timeline,
+                                format = format,
+                                width = width,
+                            )
+                        animated -> writeText(out = output, text = result.svg)
+                        else -> writeText(out = output, text = baseSvg)
+                    }
+                }
+            }
+            diagram is ActDiagram && wantsSvgOrAnimation -> {
+                val baseSvg = DiagramEmitter.svg(prepared = prepared, theme = theme)
+                // Build UmlActivityEdge list from model for path resolution
+                val visible = diagram.elementIds.toSet()
+                val actEdges =
+                    buildList<dev.kuml.uml.UmlActivityEdge> {
+                        for (usage in model.usages) {
+                            when (usage) {
+                                is dev.kuml.sysml2.ControlFlowUsage ->
+                                    if (usage.sourceNodeId in visible && usage.targetNodeId in visible) {
+                                        add(
+                                            dev.kuml.uml.UmlActivityEdge(
+                                                id = usage.id,
+                                                sourceId = usage.sourceNodeId,
+                                                targetId = usage.targetNodeId,
+                                                isObjectFlow = false,
+                                            ),
+                                        )
+                                    }
+                                is dev.kuml.sysml2.ObjectFlowUsage ->
+                                    if (usage.sourceNodeId in visible && usage.targetNodeId in visible) {
+                                        add(
+                                            dev.kuml.uml.UmlActivityEdge(
+                                                id = usage.id,
+                                                sourceId = usage.sourceNodeId,
+                                                targetId = usage.targetNodeId,
+                                                isObjectFlow = true,
+                                            ),
+                                        )
+                                    }
+                                else -> Unit
+                            }
+                        }
+                    }
+                val trace = loadOrSynthesiseActivityTrace(file = traceFile, edges = actEdges)
+                val ctx = ActivityAnimationContext(speedFactor = SpeedFactor(speed))
+                val result =
+                    ActivitySmilRenderer.renderWithBaseSvg(
+                        baseSvg = baseSvg,
+                        activityEdges = actEdges,
+                        layoutResult = layoutResult,
+                        options = prepared.svgOptions,
+                        trace = trace,
+                        context = ctx,
+                    )
+                when {
+                    format != "svg" ->
+                        writeAnimated(
+                            output = output,
+                            animatedSvg = result.svg,
+                            timeline = result.timeline,
+                            format = format,
+                            width = width,
+                        )
+                    animated -> writeText(out = output, text = result.svg)
+                    else -> writeText(out = output, text = baseSvg)
+                }
+            }
+            else -> writeStatic(prepared = prepared, format = format, output = output, width = width, theme = theme, latex = latex)
+        }
     }
 
     private fun renderC4(
@@ -1624,71 +916,8 @@ internal object RenderPipeline {
         watermark: Boolean = false,
         latex: LatexRenderOptions = LatexRenderOptions(),
     ) {
-        val diagram = extracted.diagram
-        val model = extracted.model
-        // V2.0.x: content-aware sizing for C4 — boxes grow to fit header,
-        // bold name, and (wrapped) description. Without this, every C4 node
-        // got the constant 160×80 fallback and long descriptions overflowed
-        // visibly past the box edge (see "Enterprise Banking Landscape").
-        val sizeProvider = C4ContentSizeProvider(model = model)
-        val layoutGraph = C4LayoutBridge.toLayoutGraph(diagram = diagram, model = model, sizeProvider = sizeProvider)
-        ensureEnginesRegistered()
-        val c4Engine =
-            LayoutEngineRegistry.get("elk.layered")
-                ?: error("ELK layout engine not available for C4 diagrams.")
-        report(
-            ElementLayoutHintCheck.findings(
-                graph = layoutGraph,
-                engineId = c4Engine.id,
-                capabilities = c4Engine.capabilities,
-                kind = SpecDiagramKind.C4,
-            ),
-        )
-        val layoutResult: LayoutResult =
-            layoutWithSpec(
-                engine = c4Engine,
-                graph = layoutGraph,
-                hints = C4LayoutBridge.layoutHintsFor(diagram),
-                spec = diagram.layout,
-                kind = SpecDiagramKind.C4,
-                diagramName = diagram.name,
-            )
-        when (format) {
-            "svg" -> {
-                val svg =
-                    KumlSvgRenderer.toSvg(
-                        diagram = diagram,
-                        model = model,
-                        layoutResult = layoutResult,
-                        theme = theme,
-                        options = SvgRenderOptions(watermark = watermark),
-                    )
-                writeText(out = output, text = svg)
-            }
-            "png" -> {
-                val pngBytes =
-                    KumlPngRenderer.toPng(
-                        diagram = diagram,
-                        model = model,
-                        layoutResult = layoutResult,
-                        theme = theme,
-                        options = PngRenderOptions(widthPx = width),
-                        svgOptions = SvgRenderOptions(watermark = watermark),
-                    )
-                writeBinary(out = output, bytes = pngBytes)
-            }
-            "latex" -> {
-                val tex =
-                    KumlLatexRenderer.toLatex(
-                        diagram = diagram,
-                        model = model,
-                        layoutResult = layoutResult,
-                        options = latex,
-                    )
-                writeText(out = output, text = tex)
-            }
-            else -> throw ScriptEvaluationException(message = "Unsupported format: $format")
-        }
+        val prepared = prepareAndReport(extracted = extracted, watermark = watermark)
+        writeStatic(prepared = prepared, format = format, output = output, width = width, theme = theme, latex = latex)
     }
 
     /**
@@ -1729,208 +958,54 @@ internal object RenderPipeline {
             model.displayWarningLines(diagram = bpmnDiagram).forEach { System.err.println("[BPMN WARNING] $it") }
         }
 
-        ensureEnginesRegistered()
-        val bpmnEngine =
-            LayoutEngineRegistry.get("elk.layered")
-                ?: error("ELK layout engine not available for BPMN diagrams.")
-
-        when (bpmnDiagram) {
-            is ProcessDiagram -> {
-                // Build a KumlDiagram view for the SVG renderer:
-                // collect all flow nodes + sequence flows of the referenced process.
-                val elements: List<dev.kuml.core.model.KumlElement> =
-                    model.renderableElements(bpmnDiagram)
-                val kumlDiagram =
-                    KumlDiagram(
-                        name = bpmnDiagram.name,
-                        type = DiagramType.BPMN_PROCESS,
-                        elements = elements,
-                    )
-                val layoutGraph =
-                    BpmnLayoutBridge.toLayoutGraph(
-                        model = model,
-                        diagram = bpmnDiagram,
-                        sizeProvider = BpmnContentSizeProvider(model),
-                    )
-                val layoutResult: LayoutResult = bpmnEngine.layout(graph = layoutGraph, hints = LayoutHints.DEFAULT)
-                when (format) {
-                    "svg", "apng", "webp", "mp4" -> {
-                        if (animated) {
-                            // BPMN animated rendering — trace-driven via BpmnSmilRenderer.
-                            // Unlike STM/Activity, no demo trace is synthesised for BPMN without a
-                            // trace file; passing null falls back to static output (same as non-animated).
-                            val trace = traceFile?.let { TraceFileLoader.load(file = it) }
-                            if (trace == null) {
-                                System.err.println(
-                                    "[kuml] WARNING: --animated requested for BPMN but no --trace file provided. " +
-                                        "BPMN animation requires a kuml.trace.v1 JSON file. Falling back to static SVG.",
-                                )
-                            }
-                            val ctx = BpmnAnimationContext(speedFactor = SpeedFactor(speed))
-                            val result =
-                                BpmnSmilRenderer.render(
-                                    diagram = kumlDiagram,
-                                    layoutResult = layoutResult,
-                                    theme = theme,
-                                    options = SvgRenderOptions(watermark = watermark),
-                                    trace = trace,
-                                    context = ctx,
-                                )
-                            if (format == "svg") {
-                                writeText(out = output, text = result.svg)
-                            } else {
-                                writeAnimated(
-                                    output = output,
-                                    animatedSvg = result.svg,
-                                    timeline = result.timeline,
-                                    format = format,
-                                    width = width,
-                                )
-                            }
-                        } else {
-                            writeText(
-                                out = output,
-                                text =
-                                    KumlSvgRenderer.toSvg(
-                                        diagram = kumlDiagram,
-                                        layoutResult = layoutResult,
-                                        theme = theme,
-                                        options = SvgRenderOptions(watermark = watermark),
-                                    ),
-                            )
-                        }
-                    }
-                    "png" -> {
-                        val pngBytes =
-                            KumlPngRenderer.toPng(
-                                diagram = kumlDiagram,
-                                layoutResult = layoutResult,
-                                theme = theme,
-                                options = PngRenderOptions(widthPx = width),
-                                svgOptions = SvgRenderOptions(watermark = watermark),
-                            )
-                        writeBinary(out = output, bytes = pngBytes)
-                    }
-                    "latex" ->
-                        writeText(
-                            out = output,
-                            text = KumlLatexRenderer.toLatex(model = model, diagram = bpmnDiagram, options = latex),
-                        )
-                    else -> throw ScriptEvaluationException(message = "Unsupported format for BPMN: $format (supported: svg, png, latex)")
-                }
+        val prepared = prepareAndReport(extracted = extracted, watermark = watermark)
+        val supported =
+            when (bpmnDiagram) {
+                is ProcessDiagram, is CollaborationDiagram -> setOf("svg", "png", "latex")
+                is ChoreographyDiagram, is ConversationDiagram -> setOf("svg", "png")
             }
-            is CollaborationDiagram -> {
-                val layoutGraph =
-                    BpmnLayoutBridge.toLayoutGraph(
-                        model = model,
-                        diagram = bpmnDiagram,
-                        sizeProvider = BpmnContentSizeProvider(model),
-                    )
-                val layoutResult: LayoutResult = bpmnEngine.layout(graph = layoutGraph, hints = LayoutHints.DEFAULT)
-                val svgOptions = SvgRenderOptions(watermark = watermark)
-                when (format) {
-                    "svg" ->
-                        writeText(
-                            out = output,
-                            text =
-                                KumlSvgRenderer.toSvg(
-                                    model = model,
-                                    diagram = bpmnDiagram,
-                                    layoutResult = layoutResult,
-                                    theme = theme,
-                                    options = svgOptions,
-                                ),
-                        )
-                    "png" -> {
-                        val svg =
-                            KumlSvgRenderer.toSvg(
-                                model = model,
-                                diagram = bpmnDiagram,
-                                layoutResult = layoutResult,
-                                theme = theme,
-                                options = svgOptions,
-                            )
-                        val pngBytes = KumlPngRenderer.toPng(svg = svg, options = PngRenderOptions(widthPx = width))
-                        writeBinary(out = output, bytes = pngBytes)
-                    }
-                    "latex" ->
-                        writeText(
-                            out = output,
-                            text = KumlLatexRenderer.toLatex(model = model, diagram = bpmnDiagram, options = latex),
-                        )
-                    else -> throw ScriptEvaluationException(message = "Unsupported format for BPMN: $format (supported: svg, png, latex)")
-                }
+        // Process diagrams also go through the animation branch.
+        if (bpmnDiagram is ProcessDiagram && format in setOf("svg", "apng", "webp", "mp4") && animated) {
+            // BPMN animated rendering — trace-driven via BpmnSmilRenderer.
+            // Unlike STM/Activity, no demo trace is synthesised for BPMN without a
+            // trace file; passing null falls back to static output (same as non-animated).
+            val trace = traceFile?.let { TraceFileLoader.load(file = it) }
+            if (trace == null) {
+                System.err.println(
+                    "[kuml] WARNING: --animated requested for BPMN but no --trace file provided. " +
+                        "BPMN animation requires a kuml.trace.v1 JSON file. Falling back to static SVG.",
+                )
             }
-            is ChoreographyDiagram -> {
-                // V3.2.2 — Choreography bypasses ELK entirely: deterministic custom grid layout.
-                val layoutResult: LayoutResult = ChoreographyGridLayout.layout(model = model, diagram = bpmnDiagram)
-                val svgOptions = SvgRenderOptions(watermark = watermark)
-                when (format) {
-                    "svg" ->
-                        writeText(
-                            out = output,
-                            text =
-                                KumlSvgRenderer.toSvg(
-                                    model = model,
-                                    diagram = bpmnDiagram,
-                                    layoutResult = layoutResult,
-                                    theme = theme,
-                                    options = svgOptions,
-                                ),
-                        )
-                    "png" -> {
-                        val svg =
-                            KumlSvgRenderer.toSvg(
-                                model = model,
-                                diagram = bpmnDiagram,
-                                layoutResult = layoutResult,
-                                theme = theme,
-                                options = svgOptions,
-                            )
-                        val pngBytes = KumlPngRenderer.toPng(svg = svg, options = PngRenderOptions(widthPx = width))
-                        writeBinary(out = output, bytes = pngBytes)
-                    }
-                    else -> throw ScriptEvaluationException(message = "Unsupported format for BPMN: $format (supported: svg, png)")
-                }
+            val result =
+                BpmnSmilRenderer.render(
+                    diagram = requireNotNull(prepared.bpmnProcessView),
+                    layoutResult = requireNotNull(prepared.layoutResult),
+                    theme = theme,
+                    options = prepared.svgOptions,
+                    trace = trace,
+                    context = BpmnAnimationContext(speedFactor = SpeedFactor(speed)),
+                )
+            if (format == "svg") {
+                writeText(out = output, text = result.svg)
+            } else {
+                writeAnimated(
+                    output = output,
+                    animatedSvg = result.svg,
+                    timeline = result.timeline,
+                    format = format,
+                    width = width,
+                )
             }
-            is ConversationDiagram -> {
-                val layoutGraph =
-                    BpmnLayoutBridge.toLayoutGraph(
-                        model = model,
-                        diagram = bpmnDiagram,
-                        sizeProvider = BpmnContentSizeProvider(model),
-                    )
-                val layoutResult: LayoutResult = bpmnEngine.layout(graph = layoutGraph, hints = LayoutHints.DEFAULT)
-                val svgOptions = SvgRenderOptions(watermark = watermark)
-                when (format) {
-                    "svg" ->
-                        writeText(
-                            out = output,
-                            text =
-                                KumlSvgRenderer.toSvg(
-                                    model = model,
-                                    diagram = bpmnDiagram,
-                                    layoutResult = layoutResult,
-                                    theme = theme,
-                                    options = svgOptions,
-                                ),
-                        )
-                    "png" -> {
-                        val svg =
-                            KumlSvgRenderer.toSvg(
-                                model = model,
-                                diagram = bpmnDiagram,
-                                layoutResult = layoutResult,
-                                theme = theme,
-                                options = svgOptions,
-                            )
-                        val pngBytes = KumlPngRenderer.toPng(svg = svg, options = PngRenderOptions(widthPx = width))
-                        writeBinary(out = output, bytes = pngBytes)
-                    }
-                    else -> throw ScriptEvaluationException(message = "Unsupported format for BPMN: $format (supported: svg, png)")
-                }
-            }
+            return
         }
+        // Without --animated, apng/webp/mp4 of a process diagram write the static SVG.
+        val staticFormat = if (bpmnDiagram is ProcessDiagram && format in setOf("apng", "webp", "mp4")) "svg" else format
+        if (staticFormat !in supported) {
+            throw ScriptEvaluationException(
+                message = "Unsupported format for BPMN: $format (supported: ${supported.joinToString(", ")})",
+            )
+        }
+        writeStatic(prepared = prepared, format = staticFormat, output = output, width = width, theme = theme, latex = latex)
     }
 
     /**
@@ -1954,34 +1029,17 @@ internal object RenderPipeline {
         output: Path,
         format: String,
         width: Int,
-        @Suppress("UNUSED_PARAMETER") theme: KumlTheme,
+        theme: KumlTheme,
         latex: LatexRenderOptions = LatexRenderOptions(),
     ) {
-        val model: BlueprintModel = extracted.model
-        val diagram: BlueprintDiagram = extracted.diagram
-        // The Service Blueprint grid is fixed geometry: every layout option is reported as W001.
-        LayoutSpecRunner
-            .noEffectFindings(
-                spec = diagram.layout,
-                kind = if (diagram is dev.kuml.blueprint.model.JourneyDiagram) SpecDiagramKind.JOURNEY else SpecDiagramKind.BLUEPRINT,
-                diagramName = diagram.name,
-            ).let { report(it) }
-        when (format) {
-            "svg" -> KumlSvgRenderer.toSvgFile(model = model, diagram = diagram, out = output)
-            "png" -> {
-                val svg = KumlSvgRenderer.toSvg(model = model, diagram = diagram)
-                val pngBytes = KumlPngRenderer.toPng(svg = svg, options = PngRenderOptions(widthPx = width))
-                writeBinary(out = output, bytes = pngBytes)
-            }
-            "latex" -> {
-                val opts = latex
-                val tex = KumlLatexRenderer.toLatex(model = model, diagram = diagram, options = opts)
-                writeText(out = output, text = tex)
-            }
-            else -> throw ScriptEvaluationException(
+        // Reports the layout options as having no effect (the grid is fixed geometry), before the format check.
+        val prepared = prepareAndReport(extracted = extracted)
+        if (format !in setOf("svg", "png", "latex")) {
+            throw ScriptEvaluationException(
                 message = "Unsupported format for Blueprint: $format (supported: svg, png, latex)",
             )
         }
+        writeStatic(prepared = prepared, format = format, output = output, width = width, theme = theme, latex = latex)
     }
 
     /**
@@ -2027,74 +1085,26 @@ internal object RenderPipeline {
             }
         }
 
-        val plan =
-            ErmRenderPlan.of(
-                model = model,
-                diagram = diagram,
-                notationOverride = notationOverride?.let { ErmNotation.valueOf(it.uppercase()) },
-            )
-        plan.violations.forEach { v ->
+        ErmConstraintChecker().check(model).forEach { v ->
             val prefix = if (v.severity == ErmViolationSeverity.ERROR) "ERM ERROR" else "ERM WARNING"
             System.err.println("[$prefix] ${v.elementId ?: "model"}: ${v.message}")
         }
-        val notation = plan.notation
-        val hints = plan.hints
-        val graph = plan.graph
-
-        ensureEnginesRegistered()
-        val engine =
-            if (layoutEngineOverride != null && layoutEngineOverride != "auto") {
-                val engineId = DiagramLayoutSetup.normaliseEngineId(layoutEngineOverride)
-                LayoutEngineRegistry.get(engineId)
-                    ?: error(
-                        "Layout engine '$layoutEngineOverride' not found. Available: ${LayoutEngineRegistry.ids().map { it.value }}",
-                    )
-            } else {
-                LayoutEngineRegistry.pickFor(kind = DiagramKind.Generic, preferredEngineId = LayoutEngineId("elk.layered"))
-                    ?: error("No layout engine available for ERM diagrams.")
-            }
-        val layout: LayoutResult =
-            layoutWithSpec(
-                engine = engine,
-                graph = graph,
-                hints = hints,
-                spec = diagram.layout,
-                kind = SpecDiagramKind.ERM,
-                diagramName = diagram.name,
+        val prepared =
+            prepareAndReport(
+                extracted = extracted,
+                layoutEngineOverride = layoutEngineOverride,
+                notation = notationOverride,
+                watermark = watermark,
             )
 
         when (format) {
-            "svg" ->
-                writeText(
-                    out = output,
-                    text =
-                        ermToSvg(
-                            model = model,
-                            diagram = diagram,
-                            layout = layout,
-                            theme = theme,
-                            notation = notation,
-                            watermark = watermark,
-                        ),
-                )
+            "svg" -> writeText(out = output, text = ermToSvg(prepared = prepared, theme = theme))
             "png" -> {
-                val svg =
-                    ermToSvg(model = model, diagram = diagram, layout = layout, theme = theme, notation = notation, watermark = watermark)
+                val svg = ermToSvg(prepared = prepared, theme = theme)
                 val pngBytes = KumlPngRenderer.toPng(svg = svg, options = PngRenderOptions(widthPx = width))
                 writeBinary(out = output, bytes = pngBytes)
             }
-            "latex" ->
-                writeText(
-                    out = output,
-                    text =
-                        KumlLatexRenderer.toLatex(
-                            model = model,
-                            diagram = diagram,
-                            layoutResult = layout,
-                            notation = notation,
-                            options = latex,
-                        ),
-                )
+            "latex" -> writeStatic(prepared = prepared, format = format, output = output, width = width, theme = theme, latex = latex)
             else -> throw ScriptEvaluationException(
                 message = "Unsupported format for ERM: $format (supported: svg, png, latex)",
             )
@@ -2103,9 +1113,9 @@ internal object RenderPipeline {
 
     /**
      * Renders an ERM diagram to SVG, translating any [IllegalArgumentException]
-     * that [KumlSvgRenderer.toSvg] throws into a [ScriptEvaluationException].
+     * that the renderer throws into a [ScriptEvaluationException].
      *
-     * As of V3.4.5 all four [ErmNotation] values (MARTIN, BACHMAN, CHEN,
+     * As of V3.4.5 all four [dev.kuml.erm.model.ErmNotation] values (MARTIN, BACHMAN, CHEN,
      * IDEF1X) are implemented and no longer throw for being unsupported —
      * this wrapper remains as a defensive translation layer for any future
      * `IllegalArgumentException` the renderer might raise.
@@ -2116,24 +1126,13 @@ internal object RenderPipeline {
      * propagate as-is and crash loudly, as they should.
      */
     private fun ermToSvg(
-        model: ErmModel,
-        diagram: ErmDiagram,
-        layout: LayoutResult,
+        prepared: PreparedDiagram,
         theme: KumlTheme,
-        notation: ErmNotation,
-        watermark: Boolean = false,
     ): String =
         try {
-            KumlSvgRenderer.toSvg(
-                model = model,
-                diagram = diagram,
-                layoutResult = layout,
-                theme = theme,
-                options = SvgRenderOptions(watermark = watermark),
-                notation = notation,
-            )
+            DiagramEmitter.svg(prepared = prepared, theme = theme)
         } catch (e: IllegalArgumentException) {
-            throw ScriptEvaluationException(message = e.message ?: "Unsupported ERM notation: $notation", cause = e)
+            throw ScriptEvaluationException(message = e.message ?: "Unsupported ERM notation: ${prepared.ermNotation}", cause = e)
         }
 
     /**

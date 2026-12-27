@@ -264,6 +264,107 @@ class SharedRenderParityTest :
             codes(shared(extracted = expected.extracted).layoutFindings) shouldBe findings
         }
 
+        // Wave A1d: diagnostics measured on the final image or on the drawn geometry, same list in the same order.
+        val unreachableBdd = bddRight.replace("direction = Right", "aspectRatio = 8.0")
+        val unreachableUc =
+            """
+            import dev.kuml.sysml2.dsl.sysml2Model
+            sysml2Model(name = "M") {
+                val r = actorDef(name = "Reader")
+                val u = useCaseDef(name = "Borrow")
+                val v = useCaseDef(name = "Return")
+                ucDiagram(name = "D") {
+                    include(r)
+                    include(u)
+                    include(v)
+                    association(actor = r, useCase = u)
+                    layout { aspectRatio = 8.0 }
+                }
+            }
+            """.trimIndent()
+        val unreachableStm =
+            """
+            import dev.kuml.sysml2.dsl.sysml2Model
+            sysml2Model(name = "M") {
+                val i = stateDef(name = "Initial", isInitial = true)
+                val a = stateDef(name = "A")
+                val b = stateDef(name = "B")
+                transition(name = "t0", source = i, target = a)
+                transition(name = "t1", source = a, target = b, trigger = "go")
+                stmDiagram(name = "D") {
+                    include(state = i)
+                    include(state = a)
+                    include(state = b)
+                    layout { aspectRatio = 8.0 }
+                }
+            }
+            """.trimIndent()
+        val unreachableAct =
+            """
+            import dev.kuml.sysml2.dsl.sysml2Model
+            sysml2Model(name = "M") {
+                val lane = activityPartition(name = "Lane")
+                val a = actionDef(name = "A", partition = lane)
+                val b = actionDef(name = "B", partition = lane)
+                controlFlow(name = "f", source = a, target = b)
+                actDiagram(name = "D") {
+                    include(a)
+                    include(b)
+                    layout { aspectRatio = 8.0 }
+                }
+            }
+            """.trimIndent()
+        val regionOverlap =
+            """
+            import dev.kuml.sysml2.dsl.sysml2Model
+            sysml2Model(name = "R") {
+                val lane = activityPartition(name = "Lane")
+                val r1 = interruptibleRegion(name = "R1")
+                val r2 = interruptibleRegion(name = "R2")
+                val a = actionDef(name = "A", partition = lane, region = r1)
+                val b = actionDef(name = "B", partition = lane, region = r2)
+                val c = actionDef(name = "C", partition = lane, region = r1)
+                val d = actionDef(name = "D", partition = lane, region = r2)
+                actDiagram(name = "D") {
+                    include(a)
+                    include(b)
+                    include(c)
+                    include(d)
+                    layout { sameLayer(a, b, c, d) }
+                }
+            }
+            """.trimIndent()
+        val unreachableUmlState =
+            """
+            stateDiagram(name = "S") {
+                val s = initialState()
+                val a = state(name = "A")
+                val b = state(name = "B")
+                transition(source = s, target = a)
+                transition(source = a, target = b) { trigger = "go" }
+                layout { aspectRatio = 8.0 }
+            }
+            """.trimIndent()
+
+        listOf(
+            "BDD aspect ratio" to { unreachableBdd },
+            "UC aspect ratio" to { unreachableUc },
+            "STM aspect ratio" to { unreachableStm },
+            "ACT aspect ratio" to { unreachableAct },
+            "UML state aspect ratio" to { unreachableUmlState },
+            "ACT region overlap (W006)" to { regionOverlap },
+            "PAR label without free spot (W005)" to { vaultScript("51") },
+        ).forEach { (name, script) ->
+            test("findings and SVG are the ones of kuml render: $name") {
+                val expected = cli(script = script())
+                val findings = codes(expected.outcome.layoutFindings)
+                findings.shouldNotBeEmpty()
+                val actual = shared(extracted = expected.extracted).shouldBeInstanceOf<RenderOutput.Svg>()
+                codes(actual.layoutFindings) shouldBe findings
+                actual.svg shouldBe expected.bytes.decodeToString()
+            }
+        }
+
         test("without a layout block there are no findings") {
             shared(extracted = cli(script = packageScript).extracted).layoutFindings.shouldBeEmpty()
         }
