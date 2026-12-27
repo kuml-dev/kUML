@@ -1,19 +1,19 @@
 package dev.kuml.sysml2
 
 /** Maximum nesting depth of composite states (A1 limit, checker code 120). */
-const val STM_MAX_DEPTH: Int = 16
+public const val STM_MAX_DEPTH: Int = 16
 
 /** Maximum number of regions per composite state (checker code 121). */
-const val STM_MAX_REGIONS: Int = 16
+public const val STM_MAX_REGIONS: Int = 16
 
 /** Maximum number of states per state machine (checker code 122). */
-const val STM_MAX_STATES: Int = 1000
+public const val STM_MAX_STATES: Int = 1000
 
 /** Maximum length of state/region names (checker code 123). */
-const val STM_MAX_NAME_LEN: Int = 256
+public const val STM_MAX_NAME_LEN: Int = 256
 
 /** All [StateDefinition]s of the model keyed by id (first definition wins on duplicates). */
-fun Sysml2Model.stateIndex(): Map<String, StateDefinition> {
+public fun Sysml2Model.stateIndex(): Map<String, StateDefinition> {
     val out = LinkedHashMap<String, StateDefinition>()
     for (d in definitions) {
         if (d is StateDefinition && d.id !in out) out[d.id] = d
@@ -25,7 +25,7 @@ fun Sysml2Model.stateIndex(): Map<String, StateDefinition> {
  * Direct children of [parentId] (or the top-level states when `null`),
  * optionally restricted to one region. Declaration order is preserved.
  */
-fun Sysml2Model.childrenOf(
+public fun Sysml2Model.childrenOf(
     parentId: String?,
     regionId: String? = null,
 ): List<StateDefinition> =
@@ -37,7 +37,7 @@ fun Sysml2Model.childrenOf(
  * Ancestors of [id], nearest first. Iterative, cycle-safe and bounded by
  * [maxDepth]: a cycle or an overlong chain simply ends the walk.
  */
-fun Sysml2Model.ancestorsOf(
+public fun Sysml2Model.ancestorsOf(
     id: String,
     maxDepth: Int = STM_MAX_DEPTH,
     index: Map<String, StateDefinition> = stateIndex(),
@@ -54,7 +54,7 @@ fun Sysml2Model.ancestorsOf(
 }
 
 /** Nesting depth of [id] (0 = top-level), bounded by [STM_MAX_DEPTH]. */
-fun Sysml2Model.depthOf(
+public fun Sysml2Model.depthOf(
     id: String,
     index: Map<String, StateDefinition> = stateIndex(),
 ): Int = ancestorsOf(id = id, maxDepth = STM_MAX_DEPTH, index = index).size
@@ -63,7 +63,7 @@ fun Sysml2Model.depthOf(
  * All transitive descendants of [id] in depth-first declaration order.
  * Iterative with a visited set; stops after [limit] results.
  */
-fun Sysml2Model.descendantsOf(
+public fun Sysml2Model.descendantsOf(
     id: String,
     limit: Int = STM_MAX_STATES,
 ): List<String> {
@@ -93,7 +93,7 @@ fun Sysml2Model.descendantsOf(
  * visible state (so a child never floats outside its composite frame).
  * Deterministic order, bounded by [STM_MAX_STATES].
  */
-fun StmDiagram.visibleStateIds(model: Sysml2Model): Set<String> {
+public fun StmDiagram.visibleStateIds(model: Sysml2Model): Set<String> {
     val out = LinkedHashSet<String>()
     for (id in elementIds) {
         if (out.size >= STM_MAX_STATES) return out
@@ -117,7 +117,7 @@ fun StmDiagram.visibleStateIds(model: Sysml2Model): Set<String> {
 }
 
 /** `true` when any of the [visible] states uses wave-A1 structure. */
-fun Sysml2Model.usesStmStructure(visible: Collection<String>): Boolean {
+public fun Sysml2Model.usesStmStructure(visible: Collection<String>): Boolean {
     val index = stateIndex()
     return visible.any { index[it]?.usesStructure == true }
 }

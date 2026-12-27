@@ -15,13 +15,13 @@ import dev.kuml.sysml2.Sysml2LayoutSpec
  * `noteIds`.
  */
 @Sysml2Dsl
-abstract class Sysml2NoteBuilderBase internal constructor(
+public abstract class Sysml2NoteBuilderBase internal constructor(
     private val modelBuilder: Sysml2ModelBuilder,
 ) {
     private val noteIds = mutableListOf<String>()
 
     /** Adds a comment anchored to the elements with the given ids (none = free-standing). */
-    fun comment(
+    public fun comment(
         text: String,
         vararg anchors: String,
         id: String? = null,
@@ -35,7 +35,7 @@ abstract class Sysml2NoteBuilderBase internal constructor(
     }
 
     /** Adds a comment anchored to the given elements (typed handle overload). */
-    fun comment(
+    public fun comment(
         text: String,
         firstAnchor: Sysml2Element,
         vararg moreAnchors: Sysml2Element,
@@ -57,7 +57,7 @@ abstract class Sysml2NoteBuilderBase internal constructor(
         )
 
     /** Alias of [comment]. */
-    fun note(
+    public fun note(
         text: String,
         vararg anchors: String,
         id: String? = null,
@@ -67,7 +67,7 @@ abstract class Sysml2NoteBuilderBase internal constructor(
     ): Sysml2Comment = comment(text = text, *anchors, id = id, kind = kind, placement = placement, pin = pin)
 
     /** Alias of [comment]. */
-    fun note(
+    public fun note(
         text: String,
         firstAnchor: Sysml2Element,
         vararg moreAnchors: Sysml2Element,
@@ -78,12 +78,12 @@ abstract class Sysml2NoteBuilderBase internal constructor(
     ): Sysml2Comment = comment(text = text, firstAnchor = firstAnchor, *moreAnchors, id = id, kind = kind, placement = placement, pin = pin)
 
     /** Lists a model-level comment in this diagram. */
-    fun include(comment: Sysml2Comment) {
+    public fun include(comment: Sysml2Comment) {
         noteIds += comment.id
     }
 
     /** Lists a comment by id in this diagram (forward refs). */
-    fun includeCommentById(id: String) {
+    public fun includeCommentById(id: String) {
         noteIds += id
     }
 
@@ -105,7 +105,7 @@ abstract class Sysml2NoteBuilderBase internal constructor(
      * ```
      * Several `layout` blocks merge. Hard bounds are checked by `Sysml2LayoutHintChecker`.
      */
-    fun layout(block: Sysml2LayoutBuilder.() -> Unit) {
+    public fun layout(block: Sysml2LayoutBuilder.() -> Unit) {
         layoutCollector.add(Sysml2LayoutBuilder().apply(block).build())
     }
 
@@ -116,16 +116,16 @@ abstract class Sysml2NoteBuilderBase internal constructor(
 
 /** Receiver of a SysML 2 diagram's `layout { }` block. Element overloads on top of the shared id-string ones. */
 @Sysml2Dsl
-class Sysml2LayoutBuilder internal constructor() : LayoutSpecBuilder() {
+public class Sysml2LayoutBuilder internal constructor() : LayoutSpecBuilder() {
     /** Places the given elements in the same layer. */
-    fun sameLayer(vararg elements: Sysml2Element) {
+    public fun sameLayer(vararg elements: Sysml2Element) {
         addSameLayer(elements.map { it.id })
     }
 
     /**
      * Requirement diagrams (wave 2E-a): places the given requirement groups in the same grid row.
      */
-    fun sameLayer(vararg groups: dev.kuml.sysml2.RequirementGroup) {
+    public fun sameLayer(vararg groups: dev.kuml.sysml2.RequirementGroup) {
         addSameLayer(groups.map { it.id })
     }
 
@@ -133,7 +133,7 @@ class Sysml2LayoutBuilder internal constructor() : LayoutSpecBuilder() {
      * Requirement diagrams only (wave 2E-a): draw a «subject» edge for every requirement with a `subjectRef`.
      * Default `false`: the subject is shown as a `subject: <Name>` line in the card.
      */
-    var showSubjectEdges: Boolean?
+    public var showSubjectEdges: Boolean?
         get() = showSubjectEdgesValue
         set(value) {
             showSubjectEdgesValue = value
@@ -143,42 +143,42 @@ class Sysml2LayoutBuilder internal constructor() : LayoutSpecBuilder() {
      * Use-case diagrams only (wave 2E-b): side of the subject frame the actors stand on.
      * `Auto` (default): up to two actors on the left, more are split left / right.
      */
-    var actorSide: dev.kuml.core.model.layout.ActorSide?
+    public var actorSide: dev.kuml.core.model.layout.ActorSide?
         get() = actorSideValue
         set(value) {
             actorSideValue = value
         }
 
     /** Id variant of [sameLayer]. */
-    fun sameLayerById(vararg ids: String) {
+    public fun sameLayerById(vararg ids: String) {
         addSameLayer(ids.toList())
     }
 
     /** Pins the given elements to the first layer. */
-    fun first(vararg elements: Sysml2Element) {
+    public fun first(vararg elements: Sysml2Element) {
         addFirst(elements.map { it.id })
     }
 
     /** Requirement diagrams: pins the given top-level groups to the first grid cells. */
-    fun first(vararg groups: dev.kuml.sysml2.RequirementGroup) {
+    public fun first(vararg groups: dev.kuml.sysml2.RequirementGroup) {
         addFirst(groups.map { it.id })
     }
 
-    fun firstById(vararg ids: String) {
+    public fun firstById(vararg ids: String) {
         addFirst(ids.toList())
     }
 
     /** Pins the given elements to the last layer. */
-    fun last(vararg elements: Sysml2Element) {
+    public fun last(vararg elements: Sysml2Element) {
         addLast(elements.map { it.id })
     }
 
     /** Requirement diagrams: pins the given top-level groups to the last grid cells. */
-    fun last(vararg groups: dev.kuml.sysml2.RequirementGroup) {
+    public fun last(vararg groups: dev.kuml.sysml2.RequirementGroup) {
         addLast(groups.map { it.id })
     }
 
-    fun lastById(vararg ids: String) {
+    public fun lastById(vararg ids: String) {
         addLast(ids.toList())
     }
 }

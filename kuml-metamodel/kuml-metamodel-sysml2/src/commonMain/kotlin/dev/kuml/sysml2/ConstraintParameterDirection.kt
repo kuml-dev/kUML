@@ -22,7 +22,7 @@ import kotlinx.serialization.Serializable
  * only captures the structural projection.
  */
 @Serializable
-enum class ConstraintParameterDirection {
+public enum class ConstraintParameterDirection {
     In,
     Out,
     Inout,

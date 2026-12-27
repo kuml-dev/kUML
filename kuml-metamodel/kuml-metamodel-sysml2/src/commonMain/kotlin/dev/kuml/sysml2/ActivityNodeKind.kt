@@ -24,7 +24,7 @@ import kotlinx.serialization.Serializable
  * follow-up waves (SEQ-Diagram fragment kinds, PAR-Diagram constraint kinds).
  */
 @Serializable
-enum class ActivityNodeKind {
+public enum class ActivityNodeKind {
     /** Regular action — rounded box with body text. */
     Action,
 

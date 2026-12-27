@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 /** Entry of a detail block. */
 @Serializable
-data class DetailEntry(
+public data class DetailEntry(
     val id: String,
     val label: String,
     val value: String,
@@ -12,7 +12,7 @@ data class DetailEntry(
 
 /** Column of a collection. */
 @Serializable
-data class CollectionCol(
+public data class CollectionCol(
     val id: String,
     val header: String,
     val width: UiSize,
@@ -21,7 +21,7 @@ data class CollectionCol(
 
 /** Sample row of a collection. */
 @Serializable
-data class CollectionRow(
+public data class CollectionRow(
     val id: String,
     val cells: List<String>,
     val state: UiState,
@@ -29,7 +29,7 @@ data class CollectionRow(
 
 /** Slot content of a collection for the empty, loading and error situation; `null` means no slot. */
 @Serializable
-data class CollectionSlots(
+public data class CollectionSlots(
     val empty: List<UiNode>?,
     val loading: List<UiNode>?,
     val error: List<UiNode>?,
@@ -37,7 +37,7 @@ data class CollectionSlots(
 
 /** Tab of a tabs block. [selected] is the selection; the `Selected` state is not allowed on a tab. */
 @Serializable
-data class UiTab(
+public data class UiTab(
     val id: String,
     val label: String,
     val selected: Boolean,

@@ -17,7 +17,7 @@ import kotlinx.serialization.Serializable
  * `N·m` from `kg`/`m`/`s²`) is V2.x.
  */
 @Serializable
-data class Unit(
+public data class Unit(
     /** SysML 2 unit symbol — `"kg"`, `"m"`, `"km/h"`, `"kW"`, … */
     val symbol: String,
     /** Spelled-out unit name — `"kilogram"`, `"metre"`, `"kilowatt"`. */
@@ -27,45 +27,45 @@ data class Unit(
 ) {
     override fun toString(): String = symbol
 
-    companion object {
+    public companion object {
         /** Mass — kg, the SI base unit. */
-        val KILOGRAM: Unit = Unit(symbol = "kg", longName = "kilogram", quantityKind = "Mass")
+        public val KILOGRAM: Unit = Unit(symbol = "kg", longName = "kilogram", quantityKind = "Mass")
 
         /** Length — m. */
-        val METRE: Unit = Unit(symbol = "m", longName = "metre", quantityKind = "Length")
+        public val METRE: Unit = Unit(symbol = "m", longName = "metre", quantityKind = "Length")
 
         /** Time — s. */
-        val SECOND: Unit = Unit(symbol = "s", longName = "second", quantityKind = "Time")
+        public val SECOND: Unit = Unit(symbol = "s", longName = "second", quantityKind = "Time")
 
         /** Speed — km/h, the automotive-friendly form (m/s is V2.x). */
-        val KMPH: Unit = Unit(symbol = "km/h", longName = "kilometres per hour", quantityKind = "Speed")
+        public val KMPH: Unit = Unit(symbol = "km/h", longName = "kilometres per hour", quantityKind = "Speed")
 
         /** Power — kW. */
-        val KILOWATT: Unit = Unit(symbol = "kW", longName = "kilowatt", quantityKind = "Power")
+        public val KILOWATT: Unit = Unit(symbol = "kW", longName = "kilowatt", quantityKind = "Power")
 
         /** Energy — kWh, the battery-pack-friendly unit. */
-        val KILOWATT_HOUR: Unit = Unit(symbol = "kWh", longName = "kilowatt-hour", quantityKind = "Energy")
+        public val KILOWATT_HOUR: Unit = Unit(symbol = "kWh", longName = "kilowatt-hour", quantityKind = "Energy")
 
         /** Electric potential — V. */
-        val VOLT: Unit = Unit(symbol = "V", longName = "volt", quantityKind = "Voltage")
+        public val VOLT: Unit = Unit(symbol = "V", longName = "volt", quantityKind = "Voltage")
 
         /** Electric current — A. */
-        val AMPERE: Unit = Unit(symbol = "A", longName = "ampere", quantityKind = "Current")
+        public val AMPERE: Unit = Unit(symbol = "A", longName = "ampere", quantityKind = "Current")
 
         /** Plane angle — deg (rad as a peer in V2.x). */
-        val DEGREE: Unit = Unit(symbol = "deg", longName = "degree", quantityKind = "Angle")
+        public val DEGREE: Unit = Unit(symbol = "deg", longName = "degree", quantityKind = "Angle")
 
         /** Pressure — Pa (wave 2E-b). */
-        val PASCAL: Unit = Unit(symbol = "Pa", longName = "pascal", quantityKind = "Pressure")
+        public val PASCAL: Unit = Unit(symbol = "Pa", longName = "pascal", quantityKind = "Pressure")
 
         /** Temperature — °C (wave 2E-b). */
-        val CELSIUS: Unit = Unit(symbol = "°C", longName = "degree Celsius", quantityKind = "Temperature")
+        public val CELSIUS: Unit = Unit(symbol = "°C", longName = "degree Celsius", quantityKind = "Temperature")
 
         /** Electric current — mA (wave 2E-b). */
-        val MILLIAMPERE: Unit = Unit(symbol = "mA", longName = "milliampere", quantityKind = "Current")
+        public val MILLIAMPERE: Unit = Unit(symbol = "mA", longName = "milliampere", quantityKind = "Current")
 
         /** All MVP units, in a curated order — handy for tests and tab completion. */
-        val ALL: List<Unit> =
+        public val ALL: List<Unit> =
             listOf(
                 KILOGRAM,
                 METRE,
@@ -89,12 +89,12 @@ data class Unit(
  * [toSpecForm] for serialisation parity with SysML 2 textual notation.
  */
 @Serializable
-data class UnitValue(
+public data class UnitValue(
     val value: Double,
     val unit: Unit,
 ) {
     /** SysML 2 concrete-syntax form, e.g. `1500.0[kg]`. */
-    fun toSpecForm(): String = "$value[${unit.symbol}]"
+    public fun toSpecForm(): String = "$value[${unit.symbol}]"
 
     override fun toString(): String = toSpecForm()
 }
@@ -107,17 +107,17 @@ data class UnitValue(
  * surfaces the available units alphabetically. Helpers are extensions on
  * `Number` so both `Int` and `Double` literals work.
  */
-val Number.kg: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.KILOGRAM)
-val Number.m: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.METRE)
-val Number.s: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.SECOND)
-val Number.kmph: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.KMPH)
-val Number.kW: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.KILOWATT)
-val Number.kWh: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.KILOWATT_HOUR)
-val Number.V: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.VOLT)
-val Number.A: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.AMPERE)
-val Number.deg: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.DEGREE)
-val Number.Pa: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.PASCAL)
-val Number.mA: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.MILLIAMPERE)
+public val Number.kg: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.KILOGRAM)
+public val Number.m: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.METRE)
+public val Number.s: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.SECOND)
+public val Number.kmph: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.KMPH)
+public val Number.kW: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.KILOWATT)
+public val Number.kWh: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.KILOWATT_HOUR)
+public val Number.V: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.VOLT)
+public val Number.A: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.AMPERE)
+public val Number.deg: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.DEGREE)
+public val Number.Pa: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.PASCAL)
+public val Number.mA: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.MILLIAMPERE)
 
 /** `21.degC` — the identifier has no degree sign; the unit symbol is `°C`. */
-val Number.degC: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.CELSIUS)
+public val Number.degC: UnitValue get() = UnitValue(value = toDouble(), unit = Unit.CELSIUS)

@@ -21,17 +21,17 @@ private fun checkedEntry(
 
 /** Scope of `viewpoint("Name") { stakeholder("..."); concern("...") }` (wave 2I-a). */
 @Sysml2Dsl
-class ViewpointScope internal constructor() {
+public class ViewpointScope internal constructor() {
     private val stakeholders = mutableListOf<String>()
     private val concerns = mutableListOf<String>()
 
     /** A stakeholder of this viewpoint (plain text). */
-    fun stakeholder(text: String) {
+    public fun stakeholder(text: String) {
         stakeholders += checkedEntry(list = stakeholders, text = text, what = "stakeholder")
     }
 
     /** A concern of this viewpoint (plain text). */
-    fun concern(text: String) {
+    public fun concern(text: String) {
         concerns += checkedEntry(list = concerns, text = text, what = "concern")
     }
 
@@ -42,35 +42,35 @@ class ViewpointScope internal constructor() {
 
 /** Scope of `view("Name") { satisfies("Viewpoint"); expose("..."); filter("...") }` (wave 2I-a). */
 @Sysml2Dsl
-class ViewScope internal constructor() {
+public class ViewScope internal constructor() {
     private val viewpointIds = mutableListOf<String>()
     private val exposes = mutableListOf<String>()
     private val filters = mutableListOf<String>()
 
     /** This view satisfies the viewpoint with the given name (id `viewpoint:<name>`); an unknown name is reported by the checker. */
-    fun satisfies(viewpointName: String) {
+    public fun satisfies(viewpointName: String) {
         satisfiesById("viewpoint:$viewpointName")
     }
 
     /** This view satisfies the given viewpoint. */
-    fun satisfies(viewpoint: Sysml2Viewpoint) {
+    public fun satisfies(viewpoint: Sysml2Viewpoint) {
         satisfiesById(viewpoint.id)
     }
 
     /** Id variant of [satisfies]. */
-    fun satisfiesById(viewpointId: String) {
+    public fun satisfiesById(viewpointId: String) {
         require(viewpointId.isNotBlank()) { "viewpoint id must not be blank" }
         require(viewpointIds.size < Sysml2Limits.VIEW_ENTRIES) { "more than ${Sysml2Limits.VIEW_ENTRIES} satisfied viewpoints" }
         if (viewpointId !in viewpointIds) viewpointIds += viewpointId
     }
 
     /** What this view exposes (plain text such as `Vehicle::*`; not evaluated). */
-    fun expose(text: String) {
+    public fun expose(text: String) {
         exposes += checkedEntry(list = exposes, text = text, what = "expose entry")
     }
 
     /** A filter of this view (plain text such as `@Safety`; not evaluated). */
-    fun filter(text: String) {
+    public fun filter(text: String) {
         filters += checkedEntry(list = filters, text = text, what = "filter entry")
     }
 
@@ -83,33 +83,33 @@ class ViewScope internal constructor() {
 
 /** Scope of `packageDiagram("Name") { include(...) }` (wave 2I-a). The `layout { }` block comes from the shared base. */
 @Sysml2Dsl
-class PackageDiagramBuilder internal constructor(
+public class PackageDiagramBuilder internal constructor(
     modelBuilder: Sysml2ModelBuilder,
 ) : Sysml2NoteBuilderBase(modelBuilder) {
     private val ids = mutableListOf<String>()
 
     /** Draws the package with its whole sub-tree and all members. */
-    fun include(pkg: Sysml2Package) {
+    public fun include(pkg: Sysml2Package) {
         ids += pkg.id
     }
 
     /** Draws a definition as a card (on root level when its package is not drawn). */
-    fun include(definition: Sysml2Definition) {
+    public fun include(definition: Sysml2Definition) {
         ids += definition.id
     }
 
     /** Draws a view card. */
-    fun include(view: Sysml2View) {
+    public fun include(view: Sysml2View) {
         ids += view.id
     }
 
     /** Draws a viewpoint card. */
-    fun include(viewpoint: Sysml2Viewpoint) {
+    public fun include(viewpoint: Sysml2Viewpoint) {
         ids += viewpoint.id
     }
 
     /** Includes any package, definition, view or viewpoint by id (forward references). */
-    fun includeById(id: String) {
+    public fun includeById(id: String) {
         ids += id
     }
 

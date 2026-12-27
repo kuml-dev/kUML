@@ -9,7 +9,7 @@ package dev.kuml.sysml2
  * (id = `<portDefId>::<name>` or a bare name). Returns `null` if the property
  * is unknown.
  */
-fun PortUsage.effectiveDirection(
+public fun PortUsage.effectiveDirection(
     model: Sysml2Model,
     flowPropertyId: String,
 ): PortDirection? {
@@ -35,7 +35,7 @@ fun PortUsage.effectiveDirection(
  * definition, with conjugation applied by [effectiveDirection]: all properties in one direction give that direction,
  * properties in different directions give [PortDirection.InOut], no flow property gives `null`.
  */
-fun PortUsage.effectivePortDirection(model: Sysml2Model): PortDirection? {
+public fun PortUsage.effectivePortDirection(model: Sysml2Model): PortDirection? {
     if (direction != null) return direction
     val directions =
         model.usages

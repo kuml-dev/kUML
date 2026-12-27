@@ -43,13 +43,13 @@ import dev.kuml.ui.toFocusReturn
 
 /** Root scope of `ui(...) { }`: holds the screens. */
 @UiDsl
-class UiModelScope internal constructor(
+public class UiModelScope internal constructor(
     private val ctx: BuildContext,
 ) {
     internal val screens = mutableListOf<UiScreen>()
 
     /** Adds a screen. Returns a handle usable as `target` of actions. */
-    fun screen(
+    public fun screen(
         title: String,
         device: Device? = null,
         showTitle: Boolean? = null,
@@ -81,7 +81,7 @@ class UiModelScope internal constructor(
 
 /** Base of every scope that collects nodes. */
 @UiDsl
-abstract class NodeCollector internal constructor(
+public abstract class NodeCollector internal constructor(
     internal val ctx: BuildContext,
 ) {
     internal val nodes = mutableListOf<UiNode>()
@@ -94,11 +94,11 @@ abstract class NodeCollector internal constructor(
 
 /** Building blocks that every content scope offers (also inside a form). */
 @UiDsl
-abstract class BasicScope internal constructor(
+public abstract class BasicScope internal constructor(
     ctx: BuildContext,
 ) : NodeCollector(ctx = ctx) {
     /** Divider line. */
-    fun divider(
+    public fun divider(
         id: String? = null,
         width: UiSize? = null,
         height: UiSize? = null,
@@ -106,7 +106,7 @@ abstract class BasicScope internal constructor(
     ): ElementRef = add(ctx.makeDivider(common = CommonArgs(id = id, width = width, height = height, a11y = a11y)))
 
     /** Text. */
-    fun text(
+    public fun text(
         content: String,
         style: TypeStyle? = null,
         id: String? = null,
@@ -124,7 +124,7 @@ abstract class BasicScope internal constructor(
         )
 
     /** Icon; without [label] it is decorative. */
-    fun icon(
+    public fun icon(
         name: String,
         label: String? = null,
         id: String? = null,
@@ -142,7 +142,7 @@ abstract class BasicScope internal constructor(
         )
 
     /** Image stand-in; [alt] is mandatory, `null` means decorative. */
-    fun image(
+    public fun image(
         alt: String?,
         ratio: AspectRatio? = null,
         id: String? = null,
@@ -160,7 +160,7 @@ abstract class BasicScope internal constructor(
         )
 
     /** Labelled placeholder for an image, chart or map. */
-    fun placeholder(
+    public fun placeholder(
         label: String,
         kind: PlaceholderKind? = null,
         ratio: AspectRatio? = null,
@@ -180,7 +180,7 @@ abstract class BasicScope internal constructor(
         )
 
     /** Key figure. */
-    fun stat(
+    public fun stat(
         label: String,
         value: String,
         delta: String? = null,
@@ -202,7 +202,7 @@ abstract class BasicScope internal constructor(
         )
 
     /** Notice message. */
-    fun notice(
+    public fun notice(
         message: String,
         severity: Severity? = null,
         title: String? = null,
@@ -222,7 +222,7 @@ abstract class BasicScope internal constructor(
         )
 
     /** Detail block with label/value entries. */
-    fun detail(
+    public fun detail(
         title: String? = null,
         id: String? = null,
         width: UiSize? = null,
@@ -240,7 +240,7 @@ abstract class BasicScope internal constructor(
         )
 
     /** Input field. [autocomplete]: `null` derives from [kind], `""` means deliberately no token. */
-    fun field(
+    public fun field(
         label: String,
         kind: FieldKind? = null,
         required: Boolean? = null,
@@ -268,7 +268,7 @@ abstract class BasicScope internal constructor(
         )
 
     /** Action (button or link). */
-    fun action(
+    public fun action(
         label: String,
         intent: ActionIntent? = null,
         emphasis: ActionEmphasis? = null,
@@ -292,7 +292,7 @@ abstract class BasicScope internal constructor(
         )
 
     /** Chip; selectable chips can be `Selected`. */
-    fun chip(
+    public fun chip(
         label: String,
         selectable: Boolean? = null,
         icon: String? = null,
@@ -312,7 +312,7 @@ abstract class BasicScope internal constructor(
         )
 
     /** Empty space; [size] `null` means flexible. */
-    fun spacer(
+    public fun spacer(
         size: Spacing? = null,
         id: String? = null,
         width: UiSize? = null,
@@ -321,7 +321,7 @@ abstract class BasicScope internal constructor(
     ): ElementRef = add(ctx.makeSpacer(size = size, common = CommonArgs(id = id, width = width, height = height, a11y = a11y)))
 
     /** Vertical layout container. */
-    fun column(
+    public fun column(
         align: CrossAlign? = null,
         arrange: MainArrange? = null,
         spacing: Spacing? = null,
@@ -345,7 +345,7 @@ abstract class BasicScope internal constructor(
         )
 
     /** Horizontal layout container. */
-    fun row(
+    public fun row(
         align: CrossAlign? = null,
         arrange: MainArrange? = null,
         spacing: Spacing? = null,
@@ -369,7 +369,7 @@ abstract class BasicScope internal constructor(
         )
 
     /** Overlay container; children overlap. */
-    fun box(
+    public fun box(
         align: BoxAlign? = null,
         padding: Spacing? = null,
         id: String? = null,
@@ -391,17 +391,17 @@ abstract class BasicScope internal constructor(
 
 /** Scope of a form: the content blocks without section, card, form, collection and tabs. */
 @UiDsl
-class FormScope internal constructor(
+public class FormScope internal constructor(
     ctx: BuildContext,
 ) : BasicScope(ctx = ctx)
 
 /** Content scope of regions, sections, cards, layout containers and tabs. */
 @UiDsl
-open class ContentScope internal constructor(
+public open class ContentScope internal constructor(
     ctx: BuildContext,
 ) : BasicScope(ctx = ctx) {
     /** Titled section. */
-    fun section(
+    public fun section(
         title: String? = null,
         layout: SectionLayout? = null,
         align: CrossAlign? = null,
@@ -429,7 +429,7 @@ open class ContentScope internal constructor(
         )
 
     /** Card. */
-    fun card(
+    public fun card(
         title: String? = null,
         elevation: Elevation? = null,
         align: CrossAlign? = null,
@@ -457,7 +457,7 @@ open class ContentScope internal constructor(
         )
 
     /** Form. A form inside a form, also through a row, column or box, is UI-STR-005. */
-    fun form(
+    public fun form(
         title: String? = null,
         layout: FormLayout? = null,
         errorSummary: ErrorSummary? = null,
@@ -483,7 +483,7 @@ open class ContentScope internal constructor(
         )
 
     /** Collection (list, table or cards) with sample rows. */
-    fun collection(
+    public fun collection(
         title: String? = null,
         presentation: CollectionView? = null,
         density: RowDensity? = null,
@@ -507,7 +507,7 @@ open class ContentScope internal constructor(
         )
 
     /** Tabs block. */
-    fun tabs(
+    public fun tabs(
         label: String? = null,
         id: String? = null,
         width: UiSize? = null,
@@ -527,13 +527,13 @@ open class ContentScope internal constructor(
 
 /** Scope of a dialog: all content blocks plus the footer. */
 @UiDsl
-class DialogScope internal constructor(
+public class DialogScope internal constructor(
     ctx: BuildContext,
 ) : ContentScope(ctx = ctx) {
     internal var footerNodes: List<UiNode>? = null
 
     /** Footer of the dialog (actions and text); at most once per dialog. */
-    fun footer(block: FooterScope.() -> Unit) {
+    public fun footer(block: FooterScope.() -> Unit) {
         if (footerNodes != null) {
             throw UiBuildException(ruleId = null, message = "footer may be declared only once per dialog.")
         }
@@ -543,11 +543,11 @@ class DialogScope internal constructor(
 
 /** Scope of the dialog footer: actions and text. */
 @UiDsl
-class FooterScope internal constructor(
+public class FooterScope internal constructor(
     ctx: BuildContext,
 ) : NodeCollector(ctx = ctx) {
     /** Action in the footer. */
-    fun action(
+    public fun action(
         label: String,
         intent: ActionIntent? = null,
         emphasis: ActionEmphasis? = null,
@@ -571,7 +571,7 @@ class FooterScope internal constructor(
         )
 
     /** Text in the footer. */
-    fun text(
+    public fun text(
         content: String,
         style: TypeStyle? = null,
         id: String? = null,
@@ -591,11 +591,11 @@ class FooterScope internal constructor(
 
 /** Scope of a collection slot: text, icon, image, placeholder, notice and action. */
 @UiDsl
-class SlotScope internal constructor(
+public class SlotScope internal constructor(
     ctx: BuildContext,
 ) : NodeCollector(ctx = ctx) {
     /** Text. */
-    fun text(
+    public fun text(
         content: String,
         style: TypeStyle? = null,
         id: String? = null,
@@ -613,7 +613,7 @@ class SlotScope internal constructor(
         )
 
     /** Icon. */
-    fun icon(
+    public fun icon(
         name: String,
         label: String? = null,
         id: String? = null,
@@ -631,7 +631,7 @@ class SlotScope internal constructor(
         )
 
     /** Image stand-in; [alt] is mandatory, `null` means decorative. */
-    fun image(
+    public fun image(
         alt: String?,
         ratio: AspectRatio? = null,
         id: String? = null,
@@ -649,7 +649,7 @@ class SlotScope internal constructor(
         )
 
     /** Placeholder. */
-    fun placeholder(
+    public fun placeholder(
         label: String,
         kind: PlaceholderKind? = null,
         ratio: AspectRatio? = null,
@@ -669,7 +669,7 @@ class SlotScope internal constructor(
         )
 
     /** Notice. */
-    fun notice(
+    public fun notice(
         message: String,
         severity: Severity? = null,
         title: String? = null,
@@ -689,7 +689,7 @@ class SlotScope internal constructor(
         )
 
     /** Action. */
-    fun action(
+    public fun action(
         label: String,
         intent: ActionIntent? = null,
         emphasis: ActionEmphasis? = null,
@@ -715,7 +715,7 @@ class SlotScope internal constructor(
 
 /** Scope of a collection: columns, sample rows and the situation slots. */
 @UiDsl
-class CollectionScope internal constructor(
+public class CollectionScope internal constructor(
     private val ctx: BuildContext,
 ) {
     internal val cols = mutableListOf<CollectionCol>()
@@ -725,7 +725,7 @@ class CollectionScope internal constructor(
     internal var error: List<UiNode>? = null
 
     /** Column. The cell count of the sample rows is a validator rule (UI-VOC-003), not checked here. */
-    fun col(
+    public fun col(
         header: String,
         width: UiSize? = null,
         align: HAlign? = null,
@@ -742,7 +742,7 @@ class CollectionScope internal constructor(
     }
 
     /** Sample row; the state matrix allows `Default` and `Selected`. */
-    fun sampleRow(
+    public fun sampleRow(
         vararg cells: String,
         state: UiState? = null,
         id: String? = null,
@@ -752,17 +752,17 @@ class CollectionScope internal constructor(
     }
 
     /** Content for the empty situation; at most once. */
-    fun whenEmpty(block: SlotScope.() -> Unit) {
+    public fun whenEmpty(block: SlotScope.() -> Unit) {
         empty = slot(name = "whenEmpty", existing = empty, block = block)
     }
 
     /** Content for the loading situation; at most once. */
-    fun whenLoading(block: SlotScope.() -> Unit) {
+    public fun whenLoading(block: SlotScope.() -> Unit) {
         loading = slot(name = "whenLoading", existing = loading, block = block)
     }
 
     /** Content for the error situation; at most once. */
-    fun whenError(block: SlotScope.() -> Unit) {
+    public fun whenError(block: SlotScope.() -> Unit) {
         error = slot(name = "whenError", existing = error, block = block)
     }
 
@@ -780,13 +780,13 @@ class CollectionScope internal constructor(
 
 /** Scope of a tabs block. */
 @UiDsl
-class TabsScope internal constructor(
+public class TabsScope internal constructor(
     private val ctx: BuildContext,
 ) {
     internal val tabs = mutableListOf<UiTab>()
 
     /** Tab with its own content. The `Selected` state is not allowed on a tab; use [selected]. */
-    fun tab(
+    public fun tab(
         label: String,
         selected: Boolean? = null,
         icon: String? = null,
@@ -811,13 +811,13 @@ class TabsScope internal constructor(
 
 /** Scope of a detail block. */
 @UiDsl
-class DetailScope internal constructor(
+public class DetailScope internal constructor(
     private val ctx: BuildContext,
 ) {
     internal val entries = mutableListOf<DetailEntry>()
 
     /** Label/value entry. */
-    fun entry(
+    public fun entry(
         label: String,
         value: String,
         id: String? = null,
@@ -828,7 +828,7 @@ class DetailScope internal constructor(
 
 /** Scope of a variant: the patches. */
 @UiDsl
-class VariantScope internal constructor(
+public class VariantScope internal constructor(
     private val name: String,
 ) {
     internal val patches = mutableListOf<Patch>()
@@ -838,7 +838,7 @@ class VariantScope internal constructor(
      * at least one of `state`, `open` and `selectedTab`. The screen itself is changed through
      * `variant(screenState = ...)`, not through a patch.
      */
-    fun patch(
+    public fun patch(
         target: ElementRef,
         block: PatchScope.() -> Unit,
     ) {
@@ -857,20 +857,20 @@ class VariantScope internal constructor(
 
 /** Fields of a patch; only the fields that are set take effect. */
 @UiDsl
-class PatchScope internal constructor() {
+public class PatchScope internal constructor() {
     /** New state of the target; which states are allowed depends on the target (state matrix). */
-    var state: UiState? = null
+    public var state: UiState? = null
 
     /** Opens (true) or closes (false) a dialog target. */
-    var open: Boolean? = null
+    public var open: Boolean? = null
 
     /** Tab of a `tabs` target that becomes the selected one. */
-    var selectedTab: ElementRef? = null
+    public var selectedTab: ElementRef? = null
 }
 
 /** Scope of a screen: regions, dialogs and, as short form, content directly. */
 @UiDsl
-class ScreenScope internal constructor(
+public class ScreenScope internal constructor(
     ctx: BuildContext,
 ) : ContentScope(ctx = ctx) {
     internal val regions = mutableListOf<UiRegion>()
@@ -883,7 +883,7 @@ class ScreenScope internal constructor(
      * `error` is reserved and needs `screenState = UiState.Error("...")` (UI-STA-004). Names must be
      * unique within the screen (UI-STA-002). Variants take no ids and are not part of the base layout.
      */
-    fun variant(
+    public fun variant(
         name: String,
         screenState: UiState? = null,
         block: VariantScope.() -> Unit,
@@ -894,7 +894,7 @@ class ScreenScope internal constructor(
     }
 
     /** Region (landmark). Regions are kept in canonical order: Header, Navigation, Content, Footer. */
-    fun region(
+    public fun region(
         kind: RegionKind,
         label: String? = null,
         align: CrossAlign? = null,
@@ -935,7 +935,7 @@ class ScreenScope internal constructor(
     }
 
     /** Dialog; it has no width or height (the theme decides). */
-    fun dialog(
+    public fun dialog(
         title: String,
         returnFocusTo: FocusTarget,
         initialFocus: ElementRef? = null,

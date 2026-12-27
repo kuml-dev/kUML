@@ -16,20 +16,20 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 /** Maximum length of guard, effect and prose texts on a transition (checker code 129). */
-const val STM_MAX_TEXT_LEN: Int = 512
+public const val STM_MAX_TEXT_LEN: Int = 512
 
 /** Shortest permitted `after` duration (checker code 125). */
-val STM_MIN_TIMER: Duration = 1.milliseconds
+public val STM_MIN_TIMER: Duration = 1.milliseconds
 
 /** Longest permitted `after` duration (checker code 125). */
-val STM_MAX_TIMER: Duration = 3650.days
+public val STM_MAX_TIMER: Duration = 3650.days
 
 /**
  * Whether a transition guard is a machine-evaluable expression or free-text prose
  * (documentation of intent only; never evaluated by the simulator on its own).
  */
 @Serializable
-enum class GuardKind {
+public enum class GuardKind {
     /** Parsed and evaluated by the OCL-subset expression evaluator. */
     Expression,
 
@@ -42,23 +42,23 @@ enum class GuardKind {
  * absolute `at(instant)` timer. Combinable with an event trigger (wave 2D-a): either one fires the transition.
  */
 @Serializable
-sealed class TransitionTimer {
+public sealed class TransitionTimer {
     /** Fires [duration] after the source state was entered. */
     @Serializable
     @SerialName("after")
-    data class After(
+    public data class After(
         @Serializable(with = IsoDurationSerializer::class) val duration: Duration,
     ) : TransitionTimer()
 
     /** Fires at the absolute UTC [instant] (immediately on the next advance when already past). */
     @Serializable
     @SerialName("at")
-    data class At(
+    public data class At(
         @Serializable(with = IsoInstantSerializer::class) val instant: Instant,
     ) : TransitionTimer()
 
     /** Short label for diagrams: `after(5s)` / `at(2026-01-01T08:00:00Z)`. */
-    fun label(): String =
+    public fun label(): String =
         when (this) {
             is After -> "after($duration)"
             is At -> "at($instant)"
@@ -66,25 +66,25 @@ sealed class TransitionTimer {
 }
 
 /** ISO-8601 duration (`PT5S`) as JSON string. */
-object IsoDurationSerializer : KSerializer<Duration> {
+public object IsoDurationSerializer : KSerializer<Duration> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("dev.kuml.sysml2.IsoDuration", PrimitiveKind.STRING)
 
     override fun serialize(
         encoder: Encoder,
         value: Duration,
-    ) = encoder.encodeString(value.toIsoString())
+    ): Unit = encoder.encodeString(value.toIsoString())
 
     override fun deserialize(decoder: Decoder): Duration = Duration.parseIsoString(decoder.decodeString())
 }
 
 /** ISO-8601 instant with `Z` (`2026-01-01T08:00:00Z`) as JSON string. */
-object IsoInstantSerializer : KSerializer<Instant> {
+public object IsoInstantSerializer : KSerializer<Instant> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("dev.kuml.sysml2.IsoInstant", PrimitiveKind.STRING)
 
     override fun serialize(
         encoder: Encoder,
         value: Instant,
-    ) = encoder.encodeString(value.toString())
+    ): Unit = encoder.encodeString(value.toString())
 
     override fun deserialize(decoder: Decoder): Instant = Instant.parse(decoder.decodeString())
 }
@@ -93,14 +93,14 @@ object IsoInstantSerializer : KSerializer<Instant> {
  * Parses an absolute timer instant: ISO-8601, UTC (`Z`) only, millisecond precision.
  * Returns `null` for anything else.
  */
-fun parseTimerInstant(iso: String): Instant? {
+public fun parseTimerInstant(iso: String): Instant? {
     if (!iso.endsWith("Z") || iso.length > 40) return null
     val instant = runCatching { Instant.parse(iso) }.getOrNull() ?: return null
     return if (instant.nanosecondsOfSecond % 1_000_000 == 0) instant else null
 }
 
 /** Kotlin source literal for [d] using the largest unit that divides it exactly (`90.seconds`). */
-fun durationLiteral(d: Duration): String {
+public fun durationLiteral(d: Duration): String {
     val ms = d.inWholeMilliseconds
     return when {
         ms % 86_400_000L == 0L -> "${ms / 86_400_000L}.days"

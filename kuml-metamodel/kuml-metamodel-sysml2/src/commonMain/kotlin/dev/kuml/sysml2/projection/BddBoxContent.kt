@@ -28,7 +28,7 @@ import dev.kuml.sysml2.Sysml2Model
  * @property actions `name()` lines of the `actions` compartment.
  * @property flows `<direction> <name> : <Type>` lines of the `flows` compartment.
  */
-data class BddBoxContent(
+public data class BddBoxContent(
     val featureLines: List<String>,
     val actions: List<String>,
     val flows: List<String>,
@@ -40,7 +40,7 @@ data class BddBoxContent(
  * One extra compartment of a BDD box (wave 2I-b): a [header] line and the [lines] below it. [monospace] lines are drawn
  * in a monospaced font (calculation expressions).
  */
-data class BddCompartment(
+public data class BddCompartment(
     val header: String,
     val lines: List<String>,
     val monospace: Boolean = false,
@@ -51,41 +51,41 @@ data class BddCompartment(
  * the layout bridge so that an edge can end at the centre of a feature row (parametric diagrams, part attributes).
  * All values in px from the top of the box.
  */
-object BddBoxGeometry {
+public object BddBoxGeometry {
     /** Baseline of the stereotype line. */
-    const val STEREOTYPE_BASELINE_Y: Float = 16f
+    public const val STEREOTYPE_BASELINE_Y: Float = 16f
 
     /** Distance from the stereotype baseline to the name baseline. */
-    const val NAME_BASELINE_STEP: Float = 14f
+    public const val NAME_BASELINE_STEP: Float = 14f
 
     /** Distance from the name baseline to the divider above the feature compartment. */
-    const val DIVIDER_STEP: Float = 12f
+    public const val DIVIDER_STEP: Float = 12f
 
     /** Distance from the divider to the first feature baseline. */
-    const val FIRST_BASELINE_STEP: Float = 14f
+    public const val FIRST_BASELINE_STEP: Float = 14f
 
     /** Pitch of the feature baselines. */
-    const val FEATURE_LINE_H: Float = 13f
+    public const val FEATURE_LINE_H: Float = 13f
 
     /** The visual centre of a feature row lies this far above its baseline. */
-    const val ROW_CENTRE_ABOVE_BASELINE: Float = 4f
+    public const val ROW_CENTRE_ABOVE_BASELINE: Float = 4f
 
     /** Y of the divider above the feature compartment. */
-    const val DIVIDER_Y: Float = STEREOTYPE_BASELINE_Y + NAME_BASELINE_STEP + DIVIDER_STEP
+    public const val DIVIDER_Y: Float = STEREOTYPE_BASELINE_Y + NAME_BASELINE_STEP + DIVIDER_STEP
 
     /** Y of the visual centre of feature row [index] (0-based), measured from the top of the box. */
-    fun featureRowCentreY(index: Int): Float = DIVIDER_Y + FIRST_BASELINE_STEP - ROW_CENTRE_ABOVE_BASELINE + index * FEATURE_LINE_H
+    public fun featureRowCentreY(index: Int): Float = DIVIDER_Y + FIRST_BASELINE_STEP - ROW_CENTRE_ABOVE_BASELINE + index * FEATURE_LINE_H
 }
 
 /** Characters per line before the `expression` and `objective` compartments of a BDD box wrap (wave 2I-b). */
-const val BDD_WRAP_CHARS: Int = 34
+public const val BDD_WRAP_CHARS: Int = 34
 
 /**
  * Breaks [text] into lines of at most [width] characters, at spaces where possible and inside a word only when the word
  * is longer than [width]. At most [BddProjection.MAX_COMPARTMENT_LINES] lines are returned; when the text is longer, the
  * last line ends with an ellipsis. Pure and deterministic.
  */
-fun wrapBddText(
+public fun wrapBddText(
     text: String,
     width: Int = BDD_WRAP_CHARS,
 ): List<String> {
@@ -126,7 +126,7 @@ fun wrapBddText(
     return capped
 }
 
-fun sysml2BddBoxContent(
+public fun sysml2BddBoxContent(
     model: Sysml2Model,
     def: Sysml2Definition,
     projection: BddProjection?,
@@ -285,28 +285,29 @@ private fun dirWord(d: PortDirection?): String =
  * Metadata key marking an attribute default that was declared as a verbatim literal (`defaultLiteral = "..."`). Such a
  * default is displayed unchanged and never run through the number / unit normalisation of [formatAttributeValue].
  */
-const val DEFAULT_LITERAL_META_KEY: String = "kuml.defaultLiteral"
+public const val DEFAULT_LITERAL_META_KEY: String = "kuml.defaultLiteral"
 
 /** True when [metadata] carries the [DEFAULT_LITERAL_META_KEY] flag. */
-fun isDefaultLiteral(metadata: Map<String, KumlMetaValue>): Boolean = metadata[DEFAULT_LITERAL_META_KEY] == KumlMetaValue.Flag(value = true)
+public fun isDefaultLiteral(metadata: Map<String, KumlMetaValue>): Boolean =
+    metadata[DEFAULT_LITERAL_META_KEY] == KumlMetaValue.Flag(value = true)
 
 /** Metadata key marking a derived attribute (`derived = true`), displayed with a leading `/`. */
-const val DERIVED_META_KEY: String = "kuml.derived"
+public const val DERIVED_META_KEY: String = "kuml.derived"
 
 /** True when [metadata] carries the [DERIVED_META_KEY] flag. */
-fun isDerived(metadata: Map<String, KumlMetaValue>): Boolean = metadata[DERIVED_META_KEY] == KumlMetaValue.Flag(value = true)
+public fun isDerived(metadata: Map<String, KumlMetaValue>): Boolean = metadata[DERIVED_META_KEY] == KumlMetaValue.Flag(value = true)
 
 /** Metadata key marking an external block (`partDef(external = true)`), shown as `«part def, external»`. */
-const val EXTERNAL_META_KEY: String = "kuml.external"
+public const val EXTERNAL_META_KEY: String = "kuml.external"
 
 /** True when [metadata] carries the [EXTERNAL_META_KEY] flag. */
-fun isExternal(metadata: Map<String, KumlMetaValue>): Boolean = metadata[EXTERNAL_META_KEY] == KumlMetaValue.Flag(value = true)
+public fun isExternal(metadata: Map<String, KumlMetaValue>): Boolean = metadata[EXTERNAL_META_KEY] == KumlMetaValue.Flag(value = true)
 
 /**
  * Stereotype text of a BDD box (without the guillemets). Shared by the SVG renderer and the layout bridge so that box
  * width and drawn text can not drift apart.
  */
-fun bddStereotype(def: Sysml2Definition): String {
+public fun bddStereotype(def: Sysml2Definition): String {
     val base =
         when (def) {
             is EnumerationDefinition -> "enumeration"
@@ -322,16 +323,16 @@ fun bddStereotype(def: Sysml2Definition): String {
 }
 
 /** Maximum number of enumeration literals shown in the compact `{A | B | C}` suffix. */
-const val BDD_LITERAL_MAX: Int = 4
+public const val BDD_LITERAL_MAX: Int = 4
 
 /** Maximum characters of one literal in the compact suffix (hostile input); longer literals end with an ellipsis. */
-const val BDD_LITERAL_CHAR_CAP: Int = 16
+public const val BDD_LITERAL_CHAR_CAP: Int = 16
 
 /**
  * Compact literal list `" {A | B | C}"` (leading space) for an attribute typed by an enumeration whose own box is not
  * drawn. At most [max] literals, then `| +N` for the rest. Empty string for an empty list.
  */
-fun compactLiteralSuffix(
+public fun compactLiteralSuffix(
     literals: List<String>,
     max: Int = BDD_LITERAL_MAX,
 ): String {
@@ -345,7 +346,7 @@ fun compactLiteralSuffix(
 }
 
 /** Non-breaking space between a number and its unit (wave 2E-b); display only, never stored. */
-const val NBSP: Char = '\u00A0'
+public const val NBSP: Char = '\u00A0'
 
 private val NUMBER_WITH_UNIT = Regex("""^\s*(-?[0-9]+(?:\.[0-9]+)?(?:[eE][-+]?[0-9]+)?)\s*(?:\[([^\]]*)\])?\s*$""")
 private val INTEGRAL_NUMBER = Regex("""^-?[0-9]+\.0+$""")
@@ -357,7 +358,7 @@ private val INTEGRAL_NUMBER = Regex("""^-?[0-9]+\.0+$""")
  * is returned unchanged. With [isLiteral] (a `defaultLiteral`) the text is always returned verbatim: no `.0` trimming,
  * no unit, no quotes.
  */
-fun formatAttributeValue(
+public fun formatAttributeValue(
     raw: String,
     typeUnit: String?,
     isLiteral: Boolean = false,
@@ -410,7 +411,7 @@ private fun formatFeature(
  * Mirrors the line arithmetic of the SVG box renderer (stereotype 16, name +14 +12, divider +14, 13 px per line), so
  * the layout can dock an allocation edge at the row of its action. Lines of the feature compartment come first.
  */
-fun bddActionRowCenter(
+public fun bddActionRowCenter(
     content: BddBoxContent,
     index: Int,
 ): Float {

@@ -11,13 +11,13 @@ import dev.kuml.sysml2.PortUsage
 import dev.kuml.sysml2.Sysml2Model
 
 /** A connection end that could not be resolved; the wire is omitted from the diagram. */
-data class IbdUnresolvedEnd(
+public data class IbdUnresolvedEnd(
     val usageId: String,
     val endpointId: String,
 )
 
 /** A connection-like edge of an IBD with both ends resolved. */
-data class IbdWire<T>(
+public data class IbdWire<T>(
     val usage: T,
     val source: ResolvedEnd,
     val target: ResolvedEnd,
@@ -31,7 +31,7 @@ data class IbdWire<T>(
  *   drawn. Only an unresolvable owner yields `false` (no frame, no boundary ports).
  * @property carrierOf flow id to carrying connection id; see [flowCarriers].
  */
-data class IbdProjection(
+public data class IbdProjection(
     val partNodes: List<KermlFeature>,
     val boundaryPorts: List<PortUsage>,
     val connections: List<IbdWire<ConnectionUsage>>,
@@ -54,7 +54,7 @@ data class IbdProjection(
     val ownLineFlows: List<IbdWire<FlowUsage>> get() = flows - carriedFlows.toSet()
 }
 
-fun sysml2IbdProjection(
+public fun sysml2IbdProjection(
     model: Sysml2Model,
     diagram: IbdDiagram,
 ): IbdProjection {

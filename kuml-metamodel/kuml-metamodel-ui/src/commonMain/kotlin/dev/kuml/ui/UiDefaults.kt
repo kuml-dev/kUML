@@ -1,7 +1,7 @@
 package dev.kuml.ui
 
 /** Context for spacing and padding defaults (ADR-0019 table 2.3). */
-enum class DefaultsContext {
+public enum class DefaultsContext {
     RegionContent,
     RegionHeader,
     RegionFooter,
@@ -16,13 +16,13 @@ enum class DefaultsContext {
 }
 
 /** Default spacing and padding of a context; `null` means the context has no such parameter. */
-data class SpacingPadding(
+public data class SpacingPadding(
     val spacing: Spacing?,
     val padding: Spacing?,
 )
 
 /** Default values of one schema version (data only; resolving is the builder's job). */
-data class UiDefaultsTable(
+public data class UiDefaultsTable(
     val schemaVersion: Int,
     val screenDevice: Device,
     val screenShowTitle: Boolean,
@@ -71,7 +71,7 @@ data class UiDefaultsTable(
     val spacingPadding: Map<DefaultsContext, SpacingPadding>,
 ) {
     /** Derived `autocomplete` token of a field of [kind] (`null`: none is derived). */
-    fun autocompleteFor(kind: FieldKind): String? =
+    public fun autocompleteFor(kind: FieldKind): String? =
         when (kind) {
             FieldKind.Email -> autocompleteEmail
             FieldKind.Secret -> autocompleteSecret
@@ -79,7 +79,7 @@ data class UiDefaultsTable(
         }
 
     /** Context of a region of the given [kind]. */
-    fun contextFor(kind: RegionKind): DefaultsContext =
+    public fun contextFor(kind: RegionKind): DefaultsContext =
         when (kind) {
             RegionKind.Content -> DefaultsContext.RegionContent
             RegionKind.Header -> DefaultsContext.RegionHeader
@@ -89,9 +89,9 @@ data class UiDefaultsTable(
 }
 
 /** Defaults per `schemaVersion`. A changed default is a new schema version. */
-object UiDefaults {
+public object UiDefaults {
     /** Schema versions known to this build. */
-    val supportedVersions: Set<Int> = setOf(1)
+    public val supportedVersions: Set<Int> = setOf(1)
 
     private val version1: UiDefaultsTable =
         UiDefaultsTable(
@@ -153,7 +153,7 @@ object UiDefaults {
         )
 
     /** Defaults of [schemaVersion]; throws [IllegalArgumentException] for an unknown version. */
-    fun forVersion(schemaVersion: Int): UiDefaultsTable {
+    public fun forVersion(schemaVersion: Int): UiDefaultsTable {
         require(schemaVersion in supportedVersions) {
             "Unsupported UI schemaVersion $schemaVersion; supported: $supportedVersions"
         }

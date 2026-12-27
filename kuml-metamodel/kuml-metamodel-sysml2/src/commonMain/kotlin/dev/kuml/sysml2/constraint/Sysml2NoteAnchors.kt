@@ -32,7 +32,7 @@ import dev.kuml.sysml2.UseCaseDefinition
 import dev.kuml.sysml2.UseCaseUsage
 
 /** What a note can be anchored to, independent of the diagram that shows it. */
-enum class NoteAnchorKind {
+public enum class NoteAnchorKind {
     /** A definition that is drawn as a box (block, attribute definition, ...). */
     DEFINITION,
 
@@ -81,9 +81,9 @@ enum class NoteAnchorKind {
  * — used by [Sysml2NoteChecker] (warning `KUML-NOTE-W002`) and verified against the
  * placement engine by a parity test in the layout bridge.
  */
-object Sysml2NoteAnchors {
+public object Sysml2NoteAnchors {
     /** Classifies the anchor [id] of [model]; `null` if the id is unknown. */
-    fun kindOf(
+    public fun kindOf(
         model: Sysml2Model,
         id: String,
         ownerId: String? = null,
@@ -127,7 +127,7 @@ object Sysml2NoteAnchors {
     }
 
     /** Anchor kinds [diagram] can draw. */
-    fun supported(diagram: Sysml2Diagram): Set<NoteAnchorKind> =
+    public fun supported(diagram: Sysml2Diagram): Set<NoteAnchorKind> =
         when (diagram) {
             is BdDiagram -> setOf(NoteAnchorKind.DEFINITION)
             is IbdDiagram ->
@@ -142,5 +142,5 @@ object Sysml2NoteAnchors {
         }
 
     /** The owner id of [diagram] if it has one (IBD), for [kindOf]. */
-    fun ownerOf(diagram: Sysml2Diagram): String? = (diagram as? IbdDiagram)?.ownerId
+    public fun ownerOf(diagram: Sysml2Diagram): String? = (diagram as? IbdDiagram)?.ownerId
 }

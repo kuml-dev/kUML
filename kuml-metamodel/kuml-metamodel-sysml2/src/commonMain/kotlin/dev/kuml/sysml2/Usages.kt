@@ -19,14 +19,14 @@ import kotlinx.serialization.Serializable
  * [Sysml2Element]s but they specialise different KerML markers.
  */
 @Serializable
-sealed interface Sysml2Usage :
+public sealed interface Sysml2Usage :
     Sysml2Element,
     KermlNamespaceMember {
     /** Id of the [Sysml2Definition] this usage refers to. */
-    val definitionId: String
+    public val definitionId: String
 
     /** Inherited from the underlying KerML feature. */
-    val multiplicity: KermlMultiplicity
+    public val multiplicity: KermlMultiplicity
 }
 
 /**
@@ -37,7 +37,7 @@ sealed interface Sysml2Usage :
  * multiplicity.
  */
 @Serializable
-data class PartUsage(
+public data class PartUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -60,7 +60,7 @@ data class PartUsage(
  * a follow-up V2.x wave alongside the action / constraint surfaces.
  */
 @Serializable
-data class AttributeUsage(
+public data class AttributeUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -77,7 +77,7 @@ data class AttributeUsage(
  * (`in`/`out`/`inout`) and conjugation (`~Inlet`) are V2.x.
  */
 @Serializable
-data class PortUsage(
+public data class PortUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -102,7 +102,7 @@ data class PortUsage(
  * [effectiveDirection] to account for port conjugation.
  */
 @Serializable
-data class FlowPropertyUsage(
+public data class FlowPropertyUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -119,7 +119,7 @@ data class FlowPropertyUsage(
  * is carried by (drawn as a mid-arrow on that connector).
  */
 @Serializable
-data class FlowUsage(
+public data class FlowUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -139,7 +139,7 @@ data class FlowUsage(
  * Both ids must reference definitions or usages of the model.
  */
 @Serializable
-data class AllocationUsage(
+public data class AllocationUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -159,7 +159,7 @@ data class AllocationUsage(
  * element kinds without a metamodel rewrite.
  */
 @Serializable
-data class ConnectionUsage(
+public data class ConnectionUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -176,7 +176,7 @@ data class ConnectionUsage(
 
 /** Direction of a [ConnectionUsage] in the IBD (Nacharbeit 47): `NONE` = plain structural link, `FORWARD` = source to target. */
 @Serializable
-enum class ConnectionDirection { NONE, FORWARD }
+public enum class ConnectionDirection { NONE, FORWARD }
 
 /**
  * `actor reader : Reader` — V2.0.7 actor-usage, typed by an
@@ -189,7 +189,7 @@ enum class ConnectionDirection { NONE, FORWARD }
  * directly via [dev.kuml.sysml2.UcDiagram.elementIds].
  */
 @Serializable
-data class ActorUsage(
+public data class ActorUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -206,7 +206,7 @@ data class ActorUsage(
  * directly and does not consume use-case-usages from the bridge.
  */
 @Serializable
-data class UseCaseUsage(
+public data class UseCaseUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -229,7 +229,7 @@ data class UseCaseUsage(
  * future-proofing and symmetry with [ConnectionUsage].
  */
 @Serializable
-data class IncludeUsage(
+public data class IncludeUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -253,7 +253,7 @@ data class IncludeUsage(
  * the diagram-level [dev.kuml.sysml2.UcExtend] entries.
  */
 @Serializable
-data class ExtendUsage(
+public data class ExtendUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -278,7 +278,7 @@ data class ExtendUsage(
  * usage-box dispatch (with `«requirement»` stereotype).
  */
 @Serializable
-data class RequirementUsage(
+public data class RequirementUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -303,7 +303,7 @@ data class RequirementUsage(
  * clean attachment point.
  */
 @Serializable
-data class StateUsage(
+public data class StateUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -328,7 +328,7 @@ data class StateUsage(
  * clean attachment point.
  */
 @Serializable
-data class ActionUsage(
+public data class ActionUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -355,7 +355,7 @@ data class ActionUsage(
  * clean attachment point.
  */
 @Serializable
-data class ActivityPartitionUsage(
+public data class ActivityPartitionUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -386,7 +386,7 @@ data class ActivityPartitionUsage(
  * fans out via two guarded edges to the same Merge).
  */
 @Serializable
-data class ControlFlowUsage(
+public data class ControlFlowUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -422,7 +422,7 @@ data class ControlFlowUsage(
  * `objectFlow:<sourceNodeId>::<targetNodeId>`.
  */
 @Serializable
-data class ObjectFlowUsage(
+public data class ObjectFlowUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -455,7 +455,7 @@ data class ObjectFlowUsage(
  * Edge id convention: the handler usage id itself (`exceptionHandler:<protected>::<handler>`).
  */
 @Serializable
-data class ExceptionHandlerUsage(
+public data class ExceptionHandlerUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -488,7 +488,7 @@ data class ExceptionHandlerUsage(
  * clean attachment point.
  */
 @Serializable
-data class LifelineUsage(
+public data class LifelineUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -539,7 +539,7 @@ data class LifelineUsage(
  * exchanges many messages.
  */
 @Serializable
-data class MessageUsage(
+public data class MessageUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -585,7 +585,7 @@ data class MessageUsage(
  * two distinct transitions connect the same pair of states.
  */
 @Serializable
-data class TransitionUsage(
+public data class TransitionUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -630,7 +630,7 @@ data class TransitionUsage(
  * attachment point.
  */
 @Serializable
-data class ConstraintUsage(
+public data class ConstraintUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -682,7 +682,7 @@ data class ConstraintUsage(
  *    introduce a typed BindingConnectorDefinition + propagation rules.
  */
 @Serializable
-data class BindingConnectorUsage(
+public data class BindingConnectorUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -729,7 +729,7 @@ data class BindingConnectorUsage(
  *  - LaTeX rendering — SVG-only in V2.0.15.
  */
 @Serializable
-data class CombinedFragmentUsage(
+public data class CombinedFragmentUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -772,7 +772,7 @@ data class CombinedFragmentUsage(
  *  - LaTeX rendering — SVG-only in V2.0.15.
  */
 @Serializable
-data class ExecutionSpecificationUsage(
+public data class ExecutionSpecificationUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -792,7 +792,7 @@ data class ExecutionSpecificationUsage(
  * [lifelineIds] at row [seqNo]. The reference is plain text, never a link.
  */
 @Serializable
-data class InteractionUseUsage(
+public data class InteractionUseUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -811,7 +811,7 @@ data class InteractionUseUsage(
  * [fromSeqNo] to row [toSeqNo] next to the lifeline.
  */
 @Serializable
-data class DurationConstraintUsage(
+public data class DurationConstraintUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -827,7 +827,7 @@ data class DurationConstraintUsage(
 
 /** C3 — Time observation (`t = now`): a small tick on [lifelineId] at row [seqNo], labelled with [name]. */
 @Serializable
-data class TimeObservationUsage(
+public data class TimeObservationUsage(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,

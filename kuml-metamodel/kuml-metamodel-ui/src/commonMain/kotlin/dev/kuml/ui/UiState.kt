@@ -9,57 +9,57 @@ import kotlinx.serialization.Serializable
  * [Error] always qualified as `UiState.Error`.
  */
 @Serializable
-sealed interface UiState {
+public sealed interface UiState {
     /** Normal state. */
     @Serializable
     @SerialName("default")
-    data object Default : UiState
+    public data object Default : UiState
 
     /** Not interactive. */
     @Serializable
     @SerialName("disabled")
-    data object Disabled : UiState
+    public data object Disabled : UiState
 
     /** Content is loading. */
     @Serializable
     @SerialName("loading")
-    data object Loading : UiState
+    public data object Loading : UiState
 
     /** Error with a [message]; the message must be non-empty (validator rule, not enforced here). */
     @Serializable
     @SerialName("error")
-    data class Error(
+    public data class Error(
         val message: String,
     ) : UiState
 
     /** Keyboard focus shown (transient). */
     @Serializable
     @SerialName("focused")
-    data object Focused : UiState
+    public data object Focused : UiState
 
     /** Selected. */
     @Serializable
     @SerialName("selected")
-    data object Selected : UiState
+    public data object Selected : UiState
 
     /** No data. */
     @Serializable
     @SerialName("empty")
-    data object Empty : UiState
+    public data object Empty : UiState
 }
 
 /** Where focus returns when a dialog closes (resolved model form; the DSL only knows [FocusTarget]). */
 @Serializable
-sealed interface FocusReturn {
+public sealed interface FocusReturn {
     /** Return to the element with the given id. */
     @Serializable
     @SerialName("element")
-    data class Element(
+    public data class Element(
         val id: String,
     ) : FocusReturn
 
     /** Return to the start of the screen. */
     @Serializable
     @SerialName("screenStart")
-    data object ScreenStart : FocusReturn
+    public data object ScreenStart : FocusReturn
 }

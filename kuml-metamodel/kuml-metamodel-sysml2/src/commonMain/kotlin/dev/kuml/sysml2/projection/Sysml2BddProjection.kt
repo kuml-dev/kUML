@@ -18,14 +18,14 @@ import dev.kuml.sysml2.Sysml2Model
  * [Reference] is a `refPart` (wave 2E-b): a plain open-arrow reference without diamond. [Aggregation] is kept for
  * models that ask for a shared aggregation explicitly.
  */
-enum class BddEdgeKind { Composition, Aggregation, Reference, Association, Allocation, Subject }
+public enum class BddEdgeKind { Composition, Aggregation, Reference, Association, Allocation, Subject }
 
 /**
  * A relationship edge of a BDD. [sourceId] is the owning end (diamond end for
  * compositions and aggregations). [label] is placed on the line (the role name of a composition / reference since
  * wave 2E-b), [endLabel] is shown next to the target end (the multiplicity of a composition / reference).
  */
-data class BddEdge(
+public data class BddEdge(
     val id: String,
     val kind: BddEdgeKind,
     val sourceId: String,
@@ -34,7 +34,7 @@ data class BddEdge(
     val endLabel: String?,
 )
 
-data class BddProjection(
+public data class BddProjection(
     val edges: List<BddEdge>,
     /** Feature ids drawn as an edge or an own compartment (or not drawn at all, like flows) instead of a feature line. */
     val hiddenFeatureIds: Set<String>,
@@ -48,12 +48,12 @@ data class BddProjection(
     /** Ids of the definitions whose box is in the diagram (`diagram.elementIds`); an enum type outside shows its literals inline. */
     val drawnDefinitionIds: Set<String> = emptySet(),
 ) {
-    companion object {
-        const val MAX_COMPARTMENT_LINES: Int = 20
+    public companion object {
+        public const val MAX_COMPARTMENT_LINES: Int = 20
     }
 }
 
-fun sysml2BddProjection(
+public fun sysml2BddProjection(
     model: Sysml2Model,
     diagram: BdDiagram,
 ): BddProjection {

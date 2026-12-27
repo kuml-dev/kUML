@@ -5,7 +5,7 @@ import dev.kuml.ui.UiModel
 
 /** Marks the scopes of the UI design DSL so that outer scopes are not reachable implicitly. */
 @DslMarker
-annotation class UiDsl
+public annotation class UiDsl
 
 /**
  * Builds a UI model. [lang] (BCP-47) is mandatory. [schemaVersion] selects the defaults table; its
@@ -20,7 +20,7 @@ annotation class UiDsl
  *   UI-ID-003 unknown reference, UI-VOC-005 screen reference to an element and UI-ID-005 for an explicit
  *   element id equal to the final screen id from the resolver)
  */
-fun ui(
+public fun ui(
     name: String,
     lang: String,
     schemaVersion: Int = UiModel.DEFAULT_SCHEMA_VERSION,

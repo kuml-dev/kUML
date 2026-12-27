@@ -18,7 +18,7 @@ import kotlinx.serialization.Serializable
  *  - Typed guard expressions (raw string only).
  */
 @Serializable
-data class CombinedFragmentOperand(
+public data class CombinedFragmentOperand(
     /** Optional guard expression. `null` for the default/else operand. */
     val guard: String? = null,
     /** First sequence number covered by this operand (inclusive). */

@@ -13,7 +13,7 @@ import kotlinx.serialization.Serializable
  * [Sysml2Model.notesVisibleIn].
  */
 @Serializable
-data class Sysml2Comment(
+public data class Sysml2Comment(
     val note: KumlNote,
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
 ) : Sysml2Element {
@@ -25,7 +25,7 @@ data class Sysml2Comment(
  * Rendered as a dashed line without arrowhead.
  */
 @Serializable
-data class Sysml2CommentLink(
+public data class Sysml2CommentLink(
     val link: KumlNoteLink,
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
 ) : Sysml2Element {
@@ -33,11 +33,11 @@ data class Sysml2CommentLink(
 }
 
 /** Comments and links of a model that are shown in one diagram. */
-data class Sysml2VisibleNotes(
+public data class Sysml2VisibleNotes(
     val comments: List<Sysml2Comment>,
     val links: List<Sysml2CommentLink>,
 ) {
-    companion object {
-        val EMPTY: Sysml2VisibleNotes = Sysml2VisibleNotes(comments = emptyList(), links = emptyList())
+    public companion object {
+        public val EMPTY: Sysml2VisibleNotes = Sysml2VisibleNotes(comments = emptyList(), links = emptyList())
     }
 }

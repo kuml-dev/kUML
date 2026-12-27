@@ -10,8 +10,8 @@ import dev.kuml.ui.UiModel
  *
  * No rule here needs the builder: a model loaded from JSON is checked exactly like a built one.
  */
-object UiValidator {
-    fun validate(model: UiModel): List<UiDiagnostic> {
+public object UiValidator {
+    public fun validate(model: UiModel): List<UiDiagnostic> {
         val result = mutableListOf<UiDiagnostic>()
         val facts = ModelFacts(model = model, indexes = model.screens.map { ScreenIndex(screen = it) })
         val modelSink = DiagnosticSink(screenId = null)
@@ -37,4 +37,4 @@ object UiValidator {
 }
 
 /** Validates this model; see [UiValidator]. */
-fun UiModel.validate(): List<UiDiagnostic> = UiValidator.validate(model = this)
+public fun UiModel.validate(): List<UiDiagnostic> = UiValidator.validate(model = this)

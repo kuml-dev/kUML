@@ -1,10 +1,10 @@
 package dev.kuml.ui
 
 /** State kinds in ADR order: Default, Disabled, Loading, Error, Focused, Selected, Empty. */
-enum class UiStateKind { Default, Disabled, Loading, Error, Focused, Selected, Empty }
+public enum class UiStateKind { Default, Disabled, Loading, Error, Focused, Selected, Empty }
 
 /** Kind of a state (the message of an error is ignored). */
-fun UiState.kind(): UiStateKind =
+public fun UiState.kind(): UiStateKind =
     when (this) {
         UiState.Default -> UiStateKind.Default
         UiState.Disabled -> UiStateKind.Disabled
@@ -16,7 +16,7 @@ fun UiState.kind(): UiStateKind =
     }
 
 /** Building-block keys of the state matrix. */
-enum class UiBlock {
+public enum class UiBlock {
     Screen,
     Region,
     Section,
@@ -47,7 +47,7 @@ enum class UiBlock {
 }
 
 /** Building block of a node. A chip maps by its `selectable` flag. */
-fun UiNode.toBlock(): UiBlock =
+public fun UiNode.toBlock(): UiBlock =
     when (this) {
         is UiSection -> UiBlock.Section
         is UiDivider -> UiBlock.Divider
@@ -77,13 +77,13 @@ fun UiNode.toBlock(): UiBlock =
  * non-empty message of `Error` (UI-STA-003) is not part of the matrix: `isAllowed` accepts `Error("")`.
  * The validator checks loaded models against it (UI-STA-001, wave 1d-0b).
  */
-object UiStateMatrix {
+public object UiStateMatrix {
     private fun kinds(vararg kinds: UiStateKind): Set<UiStateKind> = kinds.toSet()
 
     private val default = kinds(UiStateKind.Default)
 
     /** The full table. */
-    val table: Map<UiBlock, Set<UiStateKind>> =
+    public val table: Map<UiBlock, Set<UiStateKind>> =
         mapOf(
             UiBlock.Screen to kinds(UiStateKind.Default, UiStateKind.Loading, UiStateKind.Error, UiStateKind.Empty),
             UiBlock.Region to kinds(UiStateKind.Default, UiStateKind.Loading),
@@ -123,10 +123,10 @@ object UiStateMatrix {
         )
 
     /** Allowed state kinds of [block]. */
-    fun allowed(block: UiBlock): Set<UiStateKind> = table.getValue(block)
+    public fun allowed(block: UiBlock): Set<UiStateKind> = table.getValue(block)
 
     /** Whether [state] is allowed on [block] (by kind; the error message is not looked at). */
-    fun isAllowed(
+    public fun isAllowed(
         block: UiBlock,
         state: UiState,
     ): Boolean = state.kind() in allowed(block)
@@ -135,7 +135,7 @@ object UiStateMatrix {
      * Explains why [state] is not allowed on [block], with the hint that applies, as text for error
      * messages. Pure text, no rule of its own.
      */
-    fun explain(
+    public fun explain(
         block: UiBlock,
         state: UiState,
     ): String {

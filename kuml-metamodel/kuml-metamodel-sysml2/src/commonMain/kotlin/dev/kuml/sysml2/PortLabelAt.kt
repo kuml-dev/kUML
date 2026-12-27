@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
  * There is no inside position: the label always stays outside the owner box.
  */
 @Serializable
-enum class PortLabelAt {
+public enum class PortLabelAt {
     Auto,
     Before,
     After,

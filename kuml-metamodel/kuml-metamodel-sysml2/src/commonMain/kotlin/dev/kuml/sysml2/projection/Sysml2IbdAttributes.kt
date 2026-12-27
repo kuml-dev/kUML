@@ -6,7 +6,7 @@ import dev.kuml.sysml2.PartUsage
 import dev.kuml.sysml2.Sysml2Model
 
 /** One line of the attribute compartment of an IBD part: `name : Type = value` (PAL wave 2C-b2). */
-data class IbdAttributeLine(
+public data class IbdAttributeLine(
     val name: String,
     val typeName: String,
     val value: String?,
@@ -16,15 +16,15 @@ data class IbdAttributeLine(
 }
 
 /** The attribute compartment of one IBD part: at most [MAX_LINES] lines, the rest only counted. */
-data class IbdAttributeCompartment(
+public data class IbdAttributeCompartment(
     val lines: List<IbdAttributeLine>,
     val hiddenCount: Int,
 ) {
     val isEmpty: Boolean get() = lines.isEmpty() && hiddenCount == 0
 
-    companion object {
-        const val MAX_LINES: Int = 8
-        val EMPTY: IbdAttributeCompartment = IbdAttributeCompartment(lines = emptyList(), hiddenCount = 0)
+    public companion object {
+        public const val MAX_LINES: Int = 8
+        public val EMPTY: IbdAttributeCompartment = IbdAttributeCompartment(lines = emptyList(), hiddenCount = 0)
     }
 }
 
@@ -33,7 +33,7 @@ data class IbdAttributeCompartment(
  * (`<usage id>::<attribute>`), which override the definition's attribute of the same name and carry their value.
  * Deterministic: definition order, redefinitions replace in place. Single source for layout bridge and SVG renderer.
  */
-fun ibdPartAttributes(
+public fun ibdPartAttributes(
     model: Sysml2Model,
     usage: PartUsage,
 ): IbdAttributeCompartment {

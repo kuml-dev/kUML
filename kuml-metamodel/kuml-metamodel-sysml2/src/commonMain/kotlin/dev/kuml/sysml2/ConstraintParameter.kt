@@ -38,7 +38,7 @@ import kotlinx.serialization.Serializable
  *    cross-reference checking.
  */
 @Serializable
-data class ConstraintParameter(
+public data class ConstraintParameter(
     /** Local name within the constraint — e.g. `"F"`, `"m"`, `"a"`. */
     val name: String,
     /** Optional type reference — typically an [AttributeDefinition] id like `"Mass"`. */

@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
  * Variants do not change the base model; [applyVariant] computes the effective model.
  */
 @Serializable
-data class ScreenVariant(
+public data class ScreenVariant(
     val name: String,
     val screenState: UiState?,
     val patches: List<Patch>,
@@ -28,7 +28,7 @@ data class ScreenVariant(
  * - [selectedTabId] moves the selection of a `tabs` target to one of its tabs.
  */
 @Serializable
-data class Patch(
+public data class Patch(
     val targetId: String,
     val state: UiState?,
     val open: Boolean?,

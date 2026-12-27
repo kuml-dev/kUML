@@ -5,16 +5,16 @@ import kotlinx.serialization.Serializable
 
 /** Width or height of a node. */
 @Serializable
-sealed interface UiSize {
+public sealed interface UiSize {
     /** Size follows the content. */
     @Serializable
     @SerialName("hug")
-    data object Hug : UiSize
+    public data object Hug : UiSize
 
     /** Fills the remaining space with the given [weight] (at least 1). */
     @Serializable
     @SerialName("fill")
-    data class Fill(
+    public data class Fill(
         val weight: Int = 1,
     ) : UiSize {
         init {
@@ -25,14 +25,14 @@ sealed interface UiSize {
     /** Fixed size from the [Dimension] token scale. */
     @Serializable
     @SerialName("fixedToken")
-    data class FixedToken(
+    public data class FixedToken(
         val token: Dimension,
     ) : UiSize
 
     /** Fixed size in dp (at least 1). */
     @Serializable
     @SerialName("fixedDp")
-    data class FixedDp(
+    public data class FixedDp(
         val dp: Int,
     ) : UiSize {
         init {

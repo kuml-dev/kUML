@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
  * [decorative] and [headingLevel] are derived, not author-settable.
  */
 @Serializable
-data class A11y(
+public data class A11y(
     val role: A11yRole,
     val label: String?,
     val description: String?,

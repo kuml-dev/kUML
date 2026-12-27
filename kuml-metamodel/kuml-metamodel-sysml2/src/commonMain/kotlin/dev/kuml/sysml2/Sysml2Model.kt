@@ -20,7 +20,7 @@ import kotlinx.serialization.Serializable
  * diagram-agnostic — a single model can drive many diagrams.
  */
 @Serializable
-data class Sysml2Model(
+public data class Sysml2Model(
     /** Human-readable model name, e.g. `"HybridVehicle"`. */
     val name: String,
     /** All definitions in the model — parts, attributes, ports, connections. */
@@ -44,10 +44,10 @@ data class Sysml2Model(
     val views: List<Sysml2View> = emptyList(),
 ) {
     /** Lookup helper over [packages] (qualified names, owners, import resolution; wave 2I-a). */
-    fun packageIndex(): Sysml2PackageIndex = Sysml2PackageIndex(this)
+    public fun packageIndex(): Sysml2PackageIndex = Sysml2PackageIndex(this)
 
     /** Indexed lookup by element id. Computed lazily; rebuilt per instance. */
-    fun elementById(id: String): Sysml2Element? {
+    public fun elementById(id: String): Sysml2Element? {
         // Search definitions, their owned features (re-cast through Usages), and
         // top-level usages. Returns the first match — ids are expected unique.
         definitions.firstOrNull { it.id == id }?.let { return it }
@@ -60,7 +60,7 @@ data class Sysml2Model(
      * Ids a comment may be anchored to: all definitions, their owned features
      * (the part usages an IBD shows) and the top-level usages.
      */
-    fun allAnchorableIds(): Set<String> =
+    public fun allAnchorableIds(): Set<String> =
         buildSet {
             definitions.forEach { def ->
                 add(def.id)
@@ -75,7 +75,7 @@ data class Sysml2Model(
      * [Sysml2Diagram.noteIds] or when at least one of its anchors is visible.
      * Links to invisible targets are dropped.
      */
-    fun notesVisibleIn(
+    public fun notesVisibleIn(
         diagram: Sysml2Diagram,
         visibleNodeIds: Set<String>,
     ): Sysml2VisibleNotes = notesVisibleIn(diagram = diagram, isAnchorVisible = { it in visibleNodeIds })
@@ -86,7 +86,7 @@ data class Sysml2Model(
      * (edges), ports, owner frames, partitions and nested constraints (groups). An anchor that is not visible does
      * not hide a note that is listed in [Sysml2Diagram.noteIds]; it shows up as a warning (`KUML-NOTE-W001/W002`).
      */
-    fun notesVisibleIn(
+    public fun notesVisibleIn(
         diagram: Sysml2Diagram,
         isAnchorVisible: (String) -> Boolean,
     ): Sysml2VisibleNotes {
@@ -109,22 +109,22 @@ data class Sysml2Model(
  * Behaviour-Runtime hookup) remain as explicit V2.x or separate-line waves.
  */
 @Serializable
-sealed interface Sysml2Diagram {
+public sealed interface Sysml2Diagram {
     /** Human-readable diagram title. */
-    val name: String
+    public val name: String
 
     /** Ids of the SysML 2 elements the diagram is allowed to display. */
-    val elementIds: List<String>
+    public val elementIds: List<String>
 
     /**
      * Ids of [Sysml2Comment]s the diagram shows explicitly. Kept apart from
      * [elementIds] because an empty [elementIds] means "show everything" for
      * some diagram kinds.
      */
-    val noteIds: List<String>
+    public val noteIds: List<String>
 
     /** Layout steering hints (wave C3); `null` = none. */
-    val layout: Sysml2LayoutSpec?
+    public val layout: Sysml2LayoutSpec?
 }
 
 /**
@@ -138,7 +138,7 @@ sealed interface Sysml2Diagram {
  * share this projection pattern.
  */
 @Serializable
-data class BdDiagram(
+public data class BdDiagram(
     override val name: String,
     override val elementIds: List<String> = emptyList(),
     override val noteIds: List<String> = emptyList(),
@@ -168,7 +168,7 @@ data class BdDiagram(
  *  - PNG export: V2.x (same as BDD).
  */
 @Serializable
-data class IbdDiagram(
+public data class IbdDiagram(
     override val name: String,
     /** Id of the [PartDefinition] whose internals are projected. */
     val ownerId: String,
@@ -216,7 +216,7 @@ data class IbdDiagram(
  *  - PNG export: V2.x (same as BDD + IBD).
  */
 @Serializable
-data class UcDiagram(
+public data class UcDiagram(
     override val name: String,
     /**
      * Ids of the [ActorDefinition]s + [UseCaseDefinition]s the diagram is
@@ -244,7 +244,7 @@ data class UcDiagram(
  * Id convention: `ucsubject:<sanitised name>`; members reference use-case ids.
  */
 @Serializable
-data class UcSubject(
+public data class UcSubject(
     val id: String,
     val name: String,
     val useCaseIds: List<String> = emptyList(),
@@ -255,7 +255,7 @@ data class UcSubject(
  * Edge id convention: `generalization:<specific>::<general>`.
  */
 @Serializable
-data class UcActorGeneralization(
+public data class UcActorGeneralization(
     val id: String,
     val specificId: String,
     val generalId: String,
@@ -273,7 +273,7 @@ data class UcActorGeneralization(
  * deterministic, readable, collision-free for unique actor/use-case pairs.
  */
 @Serializable
-data class UcAssociation(
+public data class UcAssociation(
     val id: String,
     /** Id of the [ActorDefinition] that participates in the use case. */
     val actorId: String,
@@ -292,7 +292,7 @@ data class UcAssociation(
  * Edge id convention (set by the DSL): `include:<source>::<target>`.
  */
 @Serializable
-data class UcInclude(
+public data class UcInclude(
     val id: String,
     /** Id of the *including* (source) [UseCaseDefinition]. */
     val sourceUseCaseId: String,
@@ -310,7 +310,7 @@ data class UcInclude(
  * Edge id convention (set by the DSL): `extend:<source>::<target>`.
  */
 @Serializable
-data class UcExtend(
+public data class UcExtend(
     val id: String,
     /** Id of the *extending* (source) [UseCaseDefinition]. */
     val sourceUseCaseId: String,
@@ -356,7 +356,7 @@ data class UcExtend(
  *    V2.0 roadmap; V2.0.10 only captures the structural projection.
  */
 @Serializable
-data class ActDiagram(
+public data class ActDiagram(
     override val name: String,
     /**
      * Ids of activity-node [ActionDefinition]s to display. Control flows and
@@ -405,7 +405,7 @@ data class ActDiagram(
  *    projection.
  */
 @Serializable
-data class StmDiagram(
+public data class StmDiagram(
     override val name: String,
     /**
      * Ids of the [StateDefinition]s to display. Transitions from
@@ -455,7 +455,7 @@ data class StmDiagram(
  *  - PNG export: V2.x (same as BDD / IBD / UC).
  */
 @Serializable
-data class ReqDiagram(
+public data class ReqDiagram(
     override val name: String,
     /**
      * Ids of the [RequirementDefinition]s plus any other node-bearing
@@ -486,7 +486,7 @@ data class ReqDiagram(
 
 /** **Refine** edge (C1): [sourceId] refines requirement [requirementId]. Id: `refine:<src>::<tgt>`. */
 @Serializable
-data class ReqRefine(
+public data class ReqRefine(
     val id: String,
     val sourceId: String,
     val requirementId: String,
@@ -494,7 +494,7 @@ data class ReqRefine(
 
 /** **Trace** edge (C1): free traceability link. Id: `trace:<src>::<tgt>`. */
 @Serializable
-data class ReqTrace(
+public data class ReqTrace(
     val id: String,
     val sourceId: String,
     val targetId: String,
@@ -502,7 +502,7 @@ data class ReqTrace(
 
 /** **Copy** edge (C1): [sourceRequirementId] copies [targetRequirementId] (identical text). Id: `copy:<src>::<tgt>`. */
 @Serializable
-data class ReqCopy(
+public data class ReqCopy(
     val id: String,
     val sourceRequirementId: String,
     val targetRequirementId: String,
@@ -513,7 +513,7 @@ data class ReqCopy(
  * [childGroupIds]. Id convention: `group:<path>` (names joined by `/`).
  */
 @Serializable
-data class RequirementGroup(
+public data class RequirementGroup(
     val id: String,
     val name: String,
     val memberIds: List<String> = emptyList(),
@@ -536,7 +536,7 @@ data class RequirementGroup(
  * Edge id convention (set by the DSL): `satisfy:<sourceId>::<requirementId>`.
  */
 @Serializable
-data class ReqSatisfy(
+public data class ReqSatisfy(
     val id: String,
     /** Id of the satisfying element (Part / UseCase / Component). */
     val sourceId: String,
@@ -555,7 +555,7 @@ data class ReqSatisfy(
  * Edge id convention (set by the DSL): `verify:<sourceId>::<requirementId>`.
  */
 @Serializable
-data class ReqVerify(
+public data class ReqVerify(
     val id: String,
     /** Id of the verifying element (TestCase / UseCase). */
     val sourceId: String,
@@ -575,7 +575,7 @@ data class ReqVerify(
  * `derive:<sourceRequirementId>::<targetRequirementId>`.
  */
 @Serializable
-data class ReqDerive(
+public data class ReqDerive(
     val id: String,
     /** Id of the *derived* (child) [RequirementDefinition]. */
     val sourceRequirementId: String,
@@ -629,7 +629,7 @@ data class ReqDerive(
  *  - Behaviour-Runtime replay: separate V2.x wave.
  */
 @Serializable
-data class SeqDiagram(
+public data class SeqDiagram(
     override val name: String,
     /**
      * Ids of the [dev.kuml.sysml2.LifelineDefinition]s to display, in
@@ -656,7 +656,7 @@ data class SeqDiagram(
  * `contains:<parentRequirementId>::<childRequirementId>`.
  */
 @Serializable
-data class ReqContains(
+public data class ReqContains(
     val id: String,
     /** Id of the *parent* (containing) [RequirementDefinition]. */
     val parentRequirementId: String,
@@ -713,7 +713,7 @@ data class ReqContains(
  *  - PNG export: V2.x (same as every other SysML 2 diagram type).
  */
 @Serializable
-data class ParDiagram(
+public data class ParDiagram(
     override val name: String,
     /**
      * Ids of [dev.kuml.sysml2.ConstraintDefinition]s and [PartDefinition]s

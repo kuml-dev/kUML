@@ -22,7 +22,7 @@ import kotlinx.serialization.Serializable
  *    fallback.
  */
 @Serializable
-enum class MessageKind {
+public enum class MessageKind {
     /** Synchronous call — solid line, filled arrowhead. */
     Sync,
 

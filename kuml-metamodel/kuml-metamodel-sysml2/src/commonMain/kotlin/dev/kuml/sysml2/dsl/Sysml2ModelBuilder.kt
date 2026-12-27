@@ -111,7 +111,7 @@ import kotlin.time.Duration
  * fully-built [Sysml2Model] — no half-states, no resolver phase, no
  * cross-module dependency on `kuml-core-dsl`.
  */
-fun sysml2Model(
+public fun sysml2Model(
     name: String,
     block: Sysml2ModelBuilder.() -> Unit = {},
 ): Sysml2Model = Sysml2ModelBuilder(name).apply(block).build()
@@ -125,7 +125,7 @@ fun sysml2Model(
  * deterministic output. (Same convention the UML builder uses.)
  */
 @Sysml2Dsl
-class Sysml2ModelBuilder(
+public class Sysml2ModelBuilder(
     private val name: String,
 ) {
     private val definitions = mutableListOf<Sysml2Definition>()
@@ -165,7 +165,7 @@ class Sysml2ModelBuilder(
      * `Type :> Type` relationship; the lambda gets a [DefinitionBuilder]
      * so the body can declare attributes, ports, sub-parts.
      */
-    fun partDef(
+    public fun partDef(
         name: String,
         id: String = name,
         isAbstract: Boolean = false,
@@ -195,7 +195,7 @@ class Sysml2ModelBuilder(
      * `calc def TotalMass { input("m1", "Mass"); expression("m1 + m2"); returns("total", "Mass") }` (wave 2I-b).
      * Drawn as a `«calc def»` box with `parameters`, `expression` and `return` compartments in a BDD.
      */
-    fun calcDef(
+    public fun calcDef(
         name: String,
         id: String = name,
         isAbstract: Boolean = false,
@@ -222,7 +222,7 @@ class Sysml2ModelBuilder(
      * `analysis def MassAnalysis { subject(vehicle); objective("..."); calc("total", totalMass) }` (wave 2I-b).
      * Drawn as an `«analysis def»` box in a BDD; the calcs become composition edges to their definitions.
      */
-    fun analysisDef(
+    public fun analysisDef(
         name: String,
         id: String = name,
         isAbstract: Boolean = false,
@@ -247,7 +247,7 @@ class Sysml2ModelBuilder(
     }
 
     /** `attribute def Mass { … }` — a value-typed definition. */
-    fun attributeDef(
+    public fun attributeDef(
         name: String,
         id: String = name,
         isAbstract: Boolean = false,
@@ -273,7 +273,7 @@ class Sysml2ModelBuilder(
     }
 
     /** `enumeration def Colour { enum Red; enum Green }` (wave 2E-b); at most [MAX_ENUM_LITERALS] literals. */
-    fun enumerationDef(
+    public fun enumerationDef(
         name: String,
         id: String = name,
         block: EnumerationScope.() -> Unit = {},
@@ -286,7 +286,7 @@ class Sysml2ModelBuilder(
     }
 
     /** `port def Inlet { … }` — a port-typed definition. */
-    fun portDef(
+    public fun portDef(
         name: String,
         id: String = name,
         isAbstract: Boolean = false,
@@ -307,7 +307,7 @@ class Sysml2ModelBuilder(
     }
 
     /** `connection def PowerLine { … }` — a connection-typed definition. */
-    fun connectionDef(
+    public fun connectionDef(
         name: String,
         id: String? = null,
         isAbstract: Boolean = false,
@@ -341,7 +341,7 @@ class Sysml2ModelBuilder(
      * attribute usages (e.g. an actor with a `role : Role` attribute); the
      * V2.0.7 MVP uses actors as flat leaf nodes in [UcDiagram]s.
      */
-    fun actorDef(
+    public fun actorDef(
         name: String,
         id: String = name,
         isAbstract: Boolean = false,
@@ -367,7 +367,7 @@ class Sysml2ModelBuilder(
      * Mirrors [partDef]. Use cases are nodes in a [UcDiagram] and the
      * endpoints of [UcAssociation] / [UcInclude] / [UcExtend] edges.
      */
-    fun useCaseDef(
+    public fun useCaseDef(
         name: String,
         id: String = name,
         isAbstract: Boolean = false,
@@ -406,7 +406,7 @@ class Sysml2ModelBuilder(
      * Requirements are nodes in a [ReqDiagram] and the endpoints of
      * [ReqSatisfy] / [ReqVerify] / [ReqDerive] / [ReqContains] edges.
      */
-    fun requirementDef(
+    public fun requirementDef(
         name: String,
         id: String = name,
         reqId: String = "",
@@ -447,7 +447,7 @@ class Sysml2ModelBuilder(
      * `ext:<reqId>`, is drawn dashed with «external» and may be the source or target of `copy` and `derive`.
      * Calling this twice with the same [reqId] returns the existing stub (no duplicate registration).
      */
-    fun externalRequirement(
+    public fun externalRequirement(
         reqId: String,
         source: String,
         text: String? = null,
@@ -470,7 +470,7 @@ class Sysml2ModelBuilder(
      * `test case def TopSpeedTest { … }` — C1 verification element of a
      * [ReqDiagram]; source of `verify` edges.
      */
-    fun testCaseDef(
+    public fun testCaseDef(
         name: String,
         id: String = name,
         text: String = "",
@@ -505,7 +505,7 @@ class Sysml2ModelBuilder(
      * captured separately via [transition] / [transitionById] which register
      * a [TransitionUsage] on the model's `usages` list.
      */
-    fun stateDef(
+    public fun stateDef(
         name: String,
         id: String = name,
         isInitial: Boolean = false,
@@ -550,14 +550,14 @@ class Sysml2ModelBuilder(
      * so a `val` the caller holds for [owner] becomes stale; all cross
      * references go through ids, so this is harmless.
      */
-    fun region(
+    public fun region(
         owner: StateDefinition,
         name: String,
         id: String = "${owner.id}.$name",
     ): StateRegion = regionById(ownerId = owner.id, name = name, id = id)
 
     /** Id-only variant of [region] (used by the DSL printer). */
-    fun regionById(
+    public fun regionById(
         ownerId: String,
         name: String? = null,
         id: String = "$ownerId.${name ?: "region"}",
@@ -600,7 +600,7 @@ class Sysml2ModelBuilder(
     }
 
     /** Choice pseudo-state (hollow diamond). */
-    fun choice(
+    public fun choice(
         name: String,
         id: String = name,
         parent: StateDefinition? = null,
@@ -619,7 +619,7 @@ class Sysml2ModelBuilder(
         )
 
     /** Junction pseudo-state (filled dot). */
-    fun junction(
+    public fun junction(
         name: String,
         id: String = name,
         parent: StateDefinition? = null,
@@ -638,7 +638,7 @@ class Sysml2ModelBuilder(
         )
 
     /** Fork pseudo-state (bar splitting into concurrent regions). */
-    fun fork(
+    public fun fork(
         name: String,
         id: String = name,
         parent: StateDefinition? = null,
@@ -649,7 +649,7 @@ class Sysml2ModelBuilder(
         pseudoState(kind = StateKind.Fork, name = name, id = id, parent = parent, region = region, parentId = parentId, regionId = regionId)
 
     /** Join pseudo-state (bar synchronising concurrent regions). */
-    fun join(
+    public fun join(
         name: String,
         id: String = name,
         parent: StateDefinition? = null,
@@ -664,7 +664,7 @@ class Sysml2ModelBuilder(
      * state is meaningless without its composite, so [parent] (or [parentId])
      * is mandatory.
      */
-    fun history(
+    public fun history(
         name: String,
         deep: Boolean = false,
         parent: StateDefinition? = null,
@@ -703,7 +703,7 @@ class Sysml2ModelBuilder(
      * same pair (e.g. `transition:Red::Green:timer` vs
      * `transition:Red::Green:emergency`).
      */
-    fun transition(
+    public fun transition(
         name: String,
         source: StateDefinition,
         target: StateDefinition,
@@ -730,7 +730,7 @@ class Sysml2ModelBuilder(
      * Variant of [transition] taking a [Sysml2Guard]: `guard = prose("Door is open")` marks the
      * guard as free-text prose (documentation of intent; not evaluated by the simulator).
      */
-    fun transition(
+    public fun transition(
         name: String,
         source: StateDefinition,
         target: StateDefinition,
@@ -761,7 +761,7 @@ class Sysml2ModelBuilder(
      * the state graph from an external source and replaying it through the
      * builder).
      */
-    fun transitionById(
+    public fun transitionById(
         name: String,
         sourceStateId: String,
         targetStateId: String,
@@ -786,7 +786,7 @@ class Sysml2ModelBuilder(
         )
 
     /** Id-only variant of the [Sysml2Guard] overload of [transition]. */
-    fun transitionById(
+    public fun transitionById(
         name: String,
         sourceStateId: String,
         targetStateId: String,
@@ -811,14 +811,14 @@ class Sysml2ModelBuilder(
         )
 
     /** `after(5.seconds)` — relative timer for a transition (`timer = after(5.seconds)`). */
-    fun after(duration: Duration): TransitionTimer.After {
+    public fun after(duration: Duration): TransitionTimer.After {
         require(duration.isFinite()) { "after(): duration must be finite" }
         require(duration.inWholeNanoseconds % 1_000_000L == 0L) { "after(): duration must be a whole number of milliseconds" }
         return TransitionTimer.After(duration)
     }
 
     /** `at("2026-01-01T08:00:00Z")` — absolute UTC timer (ISO-8601 with `Z`, millisecond precision). */
-    fun at(iso: String): TransitionTimer.At =
+    public fun at(iso: String): TransitionTimer.At =
         TransitionTimer.At(
             requireNotNull(parseTimerInstant(iso)) {
                 "at(): '${iso.take(40)}' is not an ISO-8601 UTC instant with 'Z' and millisecond precision"
@@ -826,7 +826,7 @@ class Sysml2ModelBuilder(
         )
 
     /** Marks a guard as free-text prose: `guard = prose("Door is open")`. */
-    fun prose(text: String): Sysml2Guard.Prose = Sysml2Guard.Prose(text)
+    public fun prose(text: String): Sysml2Guard.Prose = Sysml2Guard.Prose(text)
 
     private fun registerTransition(
         name: String,
@@ -867,7 +867,7 @@ class Sysml2ModelBuilder(
      * its anchors; to show a free-standing comment, list it in a diagram via
      * `include(comment)`.
      */
-    fun comment(
+    public fun comment(
         text: String,
         vararg anchors: String,
         id: String? = null,
@@ -877,7 +877,7 @@ class Sysml2ModelBuilder(
     ): Sysml2Comment = addComment(text = text, anchorIds = anchors.toList(), id = id, kind = kind, placement = placement, pin = pin)
 
     /** Adds a model-level comment anchored to the given elements. */
-    fun comment(
+    public fun comment(
         text: String,
         firstAnchor: Sysml2Element,
         vararg moreAnchors: Sysml2Element,
@@ -899,7 +899,7 @@ class Sysml2ModelBuilder(
         )
 
     /** Alias of [comment]. */
-    fun note(
+    public fun note(
         text: String,
         vararg anchors: String,
         id: String? = null,
@@ -909,7 +909,7 @@ class Sysml2ModelBuilder(
     ): Sysml2Comment = addComment(text = text, anchorIds = anchors.toList(), id = id, kind = kind, placement = placement, pin = pin)
 
     /** Alias of [comment]. */
-    fun note(
+    public fun note(
         text: String,
         firstAnchor: Sysml2Element,
         vararg moreAnchors: Sysml2Element,
@@ -985,7 +985,7 @@ class Sysml2ModelBuilder(
      * another. Both ids must reference definitions or usages of the model;
      * this is checked at [build] time so forward references stay possible.
      */
-    fun allocate(
+    public fun allocate(
         from: String,
         to: String,
         name: String = "alloc${++allocationCounter}",
@@ -998,7 +998,7 @@ class Sysml2ModelBuilder(
     }
 
     /** Overload taking definitions instead of raw ids. */
-    fun allocate(
+    public fun allocate(
         from: Sysml2Definition,
         to: Sysml2Definition,
         name: String = "alloc${++allocationCounter}",
@@ -1011,7 +1011,7 @@ class Sysml2ModelBuilder(
      * `bdd("Structural overview") { include(Vehicle); include(Engine) }` — a
      * Block Definition Diagram projecting a subset of the model.
      */
-    fun bdd(
+    public fun bdd(
         name: String,
         block: BdDiagramBuilder.() -> Unit = {},
     ): BdDiagram {
@@ -1030,7 +1030,7 @@ class Sysml2ModelBuilder(
      * calls the bridge restricts the visible part-usages to that subset —
      * mirrors the BDD's semantic where empty means "no restriction".
      */
-    fun ibd(
+    public fun ibd(
         name: String,
         owner: PartDefinition,
         showAttributes: Boolean = true,
@@ -1060,7 +1060,7 @@ class Sysml2ModelBuilder(
      * IDs for edges are deterministic so layout + serialisation + diff stay
      * stable across runs.
      */
-    fun ucDiagram(
+    public fun ucDiagram(
         name: String,
         block: UcDiagramBuilder.() -> Unit = {},
     ): UcDiagram {
@@ -1095,7 +1095,7 @@ class Sysml2ModelBuilder(
      * (`satisfy:<src>::<req>` etc.) so layout + serialisation + diff stay
      * stable across runs.
      */
-    fun reqDiagram(
+    public fun reqDiagram(
         name: String,
         block: ReqDiagramBuilder.() -> Unit = {},
     ): ReqDiagram {
@@ -1132,7 +1132,7 @@ class Sysml2ModelBuilder(
      * the model" pattern rather than the UC/REQ "edges live on the diagram"
      * pattern.
      */
-    fun stmDiagram(
+    public fun stmDiagram(
         name: String,
         block: StmDiagramBuilder.() -> Unit = {},
     ): StmDiagram {
@@ -1159,7 +1159,7 @@ class Sysml2ModelBuilder(
      * register the resulting usage on the model's `usages` list (V2.0.6
      * architecture bonus).
      */
-    fun actionDef(
+    public fun actionDef(
         name: String,
         id: String = name,
         action: String? = null,
@@ -1198,7 +1198,7 @@ class Sysml2ModelBuilder(
     }
 
     /** Wave C2 — `send signal` node (pentagon). [signal] defaults to [name]. */
-    fun sendSignal(
+    public fun sendSignal(
         name: String,
         id: String = name,
         signal: String = name,
@@ -1215,7 +1215,7 @@ class Sysml2ModelBuilder(
         )
 
     /** Wave C2 — `accept event` node (rectangle with a notch). [signal] defaults to [name]. */
-    fun acceptEvent(
+    public fun acceptEvent(
         name: String,
         id: String = name,
         signal: String = name,
@@ -1232,7 +1232,7 @@ class Sysml2ModelBuilder(
         )
 
     /** Wave C2 — `accept time event` node (hourglass); [time] is the label (`"after 5 min"`). */
-    fun acceptTimeEvent(
+    public fun acceptTimeEvent(
         name: String,
         id: String = name,
         time: String,
@@ -1249,7 +1249,7 @@ class Sysml2ModelBuilder(
         )
 
     /** Wave C2 — call-behavior action (rounded box with a rake symbol); [activity] is the called activity. */
-    fun callBehavior(
+    public fun callBehavior(
         name: String,
         id: String = name,
         activity: ActionDefinition? = null,
@@ -1272,7 +1272,7 @@ class Sysml2ModelBuilder(
      * Wave C2 — interruptible region (dashed rounded frame). Members join it through the
      * `region = …` argument of the node helpers; nesting through [parent].
      */
-    fun interruptibleRegion(
+    public fun interruptibleRegion(
         name: String,
         id: String = name,
         showLabel: Boolean = true,
@@ -1290,7 +1290,7 @@ class Sysml2ModelBuilder(
     }
 
     /** Id-only variant of [exceptionHandler]. */
-    fun exceptionHandlerById(
+    public fun exceptionHandlerById(
         protectedNodeId: String,
         handlerNodeId: String,
         type: String,
@@ -1311,7 +1311,7 @@ class Sysml2ModelBuilder(
     }
 
     /** Wave C2 — exception handler: [handler] runs when [protectedNode] raises [type]. */
-    fun exceptionHandler(
+    public fun exceptionHandler(
         protectedNode: ActionDefinition,
         handler: ActionDefinition,
         type: String,
@@ -1339,7 +1339,7 @@ class Sysml2ModelBuilder(
      * for pseudo-nodes. V2.0.16: accepts an optional [partition] so the
      * initial node can be placed inside a swimlane.
      */
-    fun initialNode(
+    public fun initialNode(
         name: String = "Initial",
         id: String = name,
         partition: ActivityPartitionDefinition? = null,
@@ -1353,7 +1353,7 @@ class Sysml2ModelBuilder(
      * slot is ignored for pseudo-nodes. V2.0.16: accepts an optional
      * [partition] so the final node can be placed inside a swimlane.
      */
-    fun finalNode(
+    public fun finalNode(
         name: String = "Final",
         id: String = name,
         partition: ActivityPartitionDefinition? = null,
@@ -1373,7 +1373,7 @@ class Sysml2ModelBuilder(
      * stay distinct nodes. An explicitly passed [id] that is already used by an
      * [ActionDefinition] throws [IllegalArgumentException].
      */
-    fun flowFinalNode(
+    public fun flowFinalNode(
         name: String = "FlowFinal",
         id: String? = null,
         partition: ActivityPartitionDefinition? = null,
@@ -1406,7 +1406,7 @@ class Sysml2ModelBuilder(
      * renderer draws a diamond; the node branches on guards (1 incoming →
      * N outgoing). V2.0.16: accepts an optional [partition].
      */
-    fun decisionNode(
+    public fun decisionNode(
         name: String,
         id: String = name,
         partition: ActivityPartitionDefinition? = null,
@@ -1422,7 +1422,7 @@ class Sysml2ModelBuilder(
      * renderer draws a diamond; the node merges alternative branches
      * (N incoming → 1 outgoing). V2.0.16: accepts an optional [partition].
      */
-    fun mergeNode(
+    public fun mergeNode(
         name: String,
         id: String = name,
         partition: ActivityPartitionDefinition? = null,
@@ -1439,7 +1439,7 @@ class Sysml2ModelBuilder(
      * branches (1 incoming → N outgoing). V2.0.16: accepts an optional
      * [partition].
      */
-    fun forkNode(
+    public fun forkNode(
         name: String,
         id: String = name,
         partition: ActivityPartitionDefinition? = null,
@@ -1456,7 +1456,7 @@ class Sysml2ModelBuilder(
      * branches (N incoming → 1 outgoing). V2.0.16: accepts an optional
      * [partition].
      */
-    fun joinNode(
+    public fun joinNode(
         name: String,
         id: String = name,
         partition: ActivityPartitionDefinition? = null,
@@ -1484,7 +1484,7 @@ class Sysml2ModelBuilder(
      * action assigned to them is visible — identical philosophy to control /
      * object flows (V2.0.10).
      */
-    fun activityPartition(
+    public fun activityPartition(
         name: String,
         id: String = name,
         represents: String? = null,
@@ -1523,7 +1523,7 @@ class Sysml2ModelBuilder(
      * the same pair (e.g. a Decision fans out via two guarded edges to the
      * same Merge).
      */
-    fun controlFlow(
+    public fun controlFlow(
         name: String,
         source: ActionDefinition,
         target: ActionDefinition,
@@ -1543,7 +1543,7 @@ class Sysml2ModelBuilder(
     /**
      * Id-only variant of [controlFlow] — for forward refs / id-only setups.
      */
-    fun controlFlowById(
+    public fun controlFlowById(
         name: String,
         sourceNodeId: String,
         targetNodeId: String,
@@ -1575,7 +1575,7 @@ class Sysml2ModelBuilder(
      *
      * Default [id] convention: `objectFlow:<source>::<target>`.
      */
-    fun objectFlow(
+    public fun objectFlow(
         name: String,
         source: ActionDefinition,
         target: ActionDefinition,
@@ -1599,7 +1599,7 @@ class Sysml2ModelBuilder(
     /**
      * Id-only variant of [objectFlow] — for forward refs / id-only setups.
      */
-    fun objectFlowById(
+    public fun objectFlowById(
         name: String,
         sourceNodeId: String,
         targetNodeId: String,
@@ -1637,7 +1637,7 @@ class Sysml2ModelBuilder(
      * KDoc for the rationale (flows ARE the model, not a diagram-only
      * assertion).
      */
-    fun actDiagram(
+    public fun actDiagram(
         name: String,
         block: ActDiagramBuilder.() -> Unit = {},
     ): ActDiagram {
@@ -1663,7 +1663,7 @@ class Sysml2ModelBuilder(
      * captured separately via [message] / [messageById] which register a
      * [MessageUsage] on the model's `usages` list (V2.0.6 architecture bonus).
      */
-    fun lifelineDef(
+    public fun lifelineDef(
         name: String,
         id: String = name,
         represents: String? = null,
@@ -1701,7 +1701,7 @@ class Sysml2ModelBuilder(
      * seqNo) triples. The dash separator (vs `::`) keeps the id readable
      * when the same lifeline pair exchanges many messages.
      */
-    fun message(
+    public fun message(
         label: String,
         source: LifelineDefinition,
         target: LifelineDefinition,
@@ -1728,7 +1728,7 @@ class Sysml2ModelBuilder(
      * reading the interaction from an external source and replaying it
      * through the builder).
      */
-    fun messageById(
+    public fun messageById(
         label: String,
         sourceLifelineId: String,
         targetLifelineId: String,
@@ -1764,7 +1764,7 @@ class Sysml2ModelBuilder(
      * rationale (messages ARE the model + the architecture divergence on
      * how they reach the renderer).
      */
-    fun seqDiagram(
+    public fun seqDiagram(
         name: String,
         block: SeqDiagramBuilder.() -> Unit = {},
     ): SeqDiagram {
@@ -1798,7 +1798,7 @@ class Sysml2ModelBuilder(
      * override the id when two fragments share a name (e.g. when reading
      * the model from an external source).
      */
-    fun combinedFragment(
+    public fun combinedFragment(
         name: String,
         operator: CombinedFragmentOperator,
         operands: List<CombinedFragmentOperand>,
@@ -1837,7 +1837,7 @@ class Sysml2ModelBuilder(
      * Children are registered with `parentFragmentId`/`parentOperandIndex` pointing at the enclosing
      * operand. Hard limits live in [Sysml2Limits]; deeper nesting is rendered flat and reported by the checker.
      */
-    fun combinedFragment(
+    public fun combinedFragment(
         name: String,
         operator: CombinedFragmentOperator,
         id: String = "combinedFragment:$name",
@@ -1857,7 +1857,7 @@ class Sysml2ModelBuilder(
     }
 
     /** `ref` frame over [lifelines] at row [seqNo], referencing the interaction named [refersTo] (C3). */
-    fun interactionUse(
+    public fun interactionUse(
         name: String,
         refersTo: String,
         lifelines: List<LifelineDefinition>,
@@ -1867,7 +1867,7 @@ class Sysml2ModelBuilder(
         interactionUseById(name = name, refersTo = refersTo, lifelineIds = lifelines.map { it.id }, seqNo = seqNo, id = id)
 
     /** Id-only variant of [interactionUse] (used by the DSL printer). */
-    fun interactionUseById(
+    public fun interactionUseById(
         name: String,
         refersTo: String,
         lifelineIds: List<String>,
@@ -1880,7 +1880,7 @@ class Sysml2ModelBuilder(
     }
 
     /** Duration constraint `{expression}` on [lifeline] between rows [from] and [to] (C3). */
-    fun durationConstraint(
+    public fun durationConstraint(
         lifeline: LifelineDefinition,
         from: Int,
         to: Int,
@@ -1891,7 +1891,7 @@ class Sysml2ModelBuilder(
         durationConstraintById(lifelineId = lifeline.id, from = from, to = to, expression = expression, id = id, name = name)
 
     /** Id-only variant of [durationConstraint]. */
-    fun durationConstraintById(
+    public fun durationConstraintById(
         lifelineId: String,
         from: Int,
         to: Int,
@@ -1906,7 +1906,7 @@ class Sysml2ModelBuilder(
     }
 
     /** Time observation (`name = now`) tick on [lifeline] at row [seqNo] (C3). */
-    fun timeObservation(
+    public fun timeObservation(
         lifeline: LifelineDefinition,
         seqNo: Int,
         name: String,
@@ -1915,7 +1915,7 @@ class Sysml2ModelBuilder(
     ): TimeObservationUsage = timeObservationById(lifelineId = lifeline.id, seqNo = seqNo, name = name, id = id, label = label)
 
     /** Id-only variant of [timeObservation]. */
-    fun timeObservationById(
+    public fun timeObservationById(
         lifelineId: String,
         seqNo: Int,
         name: String,
@@ -1931,7 +1931,7 @@ class Sysml2ModelBuilder(
      * Found message: a message from outside the diagram arriving at [target] (C3). With [source] the arrow starts at
      * the sending lifeline instead (PAL wave 2F); without it the historic form is kept.
      */
-    fun foundMessage(
+    public fun foundMessage(
         label: String,
         target: LifelineDefinition,
         seqNo: Int,
@@ -1948,7 +1948,7 @@ class Sysml2ModelBuilder(
         )
 
     /** Lost message: a message from [source] that never arrives anywhere inside the diagram (C3). */
-    fun lostMessage(
+    public fun lostMessage(
         label: String,
         source: LifelineDefinition,
         seqNo: Int,
@@ -1973,7 +1973,7 @@ class Sysml2ModelBuilder(
      * resulting [CombinedFragmentUsage.id] is deterministic across overload
      * choices for the same name.
      */
-    fun combinedFragment(
+    public fun combinedFragment(
         name: String,
         operator: CombinedFragmentOperator,
         startSeqNo: Int,
@@ -2008,7 +2008,7 @@ class Sysml2ModelBuilder(
      * — deterministic, readable, collision-free for unique
      * (lifelineId, startSeqNo, endSeqNo) triples.
      */
-    fun executionSpec(
+    public fun executionSpec(
         name: String,
         lifeline: LifelineDefinition,
         startSeqNo: Int,
@@ -2049,7 +2049,7 @@ class Sysml2ModelBuilder(
      * [bind] / [bindById], which register a [BindingConnectorUsage] on the
      * model's `usages` list (V2.0.6 architecture bonus).
      */
-    fun constraintDef(
+    public fun constraintDef(
         name: String,
         id: String = name,
         expression: String = "",
@@ -2098,7 +2098,7 @@ class Sysml2ModelBuilder(
      * bridge resolves both endpoints by **longest-prefix-match** against the
      * visible-element ids (same heuristic as V2.0.6 IBD's [ConnectionUsage]).
      */
-    fun bind(
+    public fun bind(
         name: String,
         source: String,
         target: String,
@@ -2129,7 +2129,7 @@ class Sysml2ModelBuilder(
      * rationale (bindings ARE the constraint topology, not a diagram-only
      * assertion).
      */
-    fun parDiagram(
+    public fun parDiagram(
         name: String,
         block: ParDiagramBuilder.() -> Unit = {},
     ): ParDiagram {
@@ -2149,7 +2149,7 @@ class Sysml2ModelBuilder(
      * currently consumed by the renderer/bridge — [UcDiagram] renders
      * [ActorDefinition]s directly — this only closes the DSL-construction gap.
      */
-    fun actorUsage(
+    public fun actorUsage(
         name: String,
         actor: ActorDefinition,
         id: String = name,
@@ -2157,7 +2157,7 @@ class Sysml2ModelBuilder(
     ): ActorUsage = actorUsageById(name = name, definitionId = actor.id, id = id, multiplicity = multiplicity)
 
     /** Id-only variant of [actorUsage] — for forward refs / id-only setups. */
-    fun actorUsageById(
+    public fun actorUsageById(
         name: String,
         definitionId: String,
         id: String = name,
@@ -2173,7 +2173,7 @@ class Sysml2ModelBuilder(
      * [UseCaseDefinition]. See [actorUsage] KDoc for the ADR-0017 Wave B
      * rationale.
      */
-    fun useCaseUsage(
+    public fun useCaseUsage(
         name: String,
         useCase: UseCaseDefinition,
         id: String = name,
@@ -2181,7 +2181,7 @@ class Sysml2ModelBuilder(
     ): UseCaseUsage = useCaseUsageById(name = name, definitionId = useCase.id, id = id, multiplicity = multiplicity)
 
     /** Id-only variant of [useCaseUsage] — for forward refs / id-only setups. */
-    fun useCaseUsageById(
+    public fun useCaseUsageById(
         name: String,
         definitionId: String,
         id: String = name,
@@ -2197,7 +2197,7 @@ class Sysml2ModelBuilder(
      * [RequirementUsage] typed by a [RequirementDefinition]. See [actorUsage]
      * KDoc for the ADR-0017 Wave B rationale.
      */
-    fun requirementUsage(
+    public fun requirementUsage(
         name: String,
         requirement: RequirementDefinition,
         id: String = name,
@@ -2205,7 +2205,7 @@ class Sysml2ModelBuilder(
     ): RequirementUsage = requirementUsageById(name = name, definitionId = requirement.id, id = id, multiplicity = multiplicity)
 
     /** Id-only variant of [requirementUsage] — for forward refs / id-only setups. */
-    fun requirementUsageById(
+    public fun requirementUsageById(
         name: String,
         definitionId: String,
         id: String = name,
@@ -2222,7 +2222,7 @@ class Sysml2ModelBuilder(
      * [StateDefinition]. See [actorUsage] KDoc for the ADR-0017 Wave B
      * rationale.
      */
-    fun stateUsage(
+    public fun stateUsage(
         name: String,
         state: StateDefinition,
         id: String = name,
@@ -2230,7 +2230,7 @@ class Sysml2ModelBuilder(
     ): StateUsage = stateUsageById(name = name, definitionId = state.id, id = id, multiplicity = multiplicity)
 
     /** Id-only variant of [stateUsage] — for forward refs / id-only setups. */
-    fun stateUsageById(
+    public fun stateUsageById(
         name: String,
         definitionId: String,
         id: String = name,
@@ -2246,7 +2246,7 @@ class Sysml2ModelBuilder(
      * [ActionDefinition]. See [actorUsage] KDoc for the ADR-0017 Wave B
      * rationale.
      */
-    fun actionUsage(
+    public fun actionUsage(
         name: String,
         action: ActionDefinition,
         id: String = name,
@@ -2254,7 +2254,7 @@ class Sysml2ModelBuilder(
     ): ActionUsage = actionUsageById(name = name, definitionId = action.id, id = id, multiplicity = multiplicity)
 
     /** Id-only variant of [actionUsage] — for forward refs / id-only setups. */
-    fun actionUsageById(
+    public fun actionUsageById(
         name: String,
         definitionId: String,
         id: String = name,
@@ -2270,7 +2270,7 @@ class Sysml2ModelBuilder(
      * an [ActivityPartitionDefinition]. See [actorUsage] KDoc for the
      * ADR-0017 Wave B rationale.
      */
-    fun activityPartitionUsage(
+    public fun activityPartitionUsage(
         name: String,
         partition: ActivityPartitionDefinition,
         id: String = name,
@@ -2278,7 +2278,7 @@ class Sysml2ModelBuilder(
     ): ActivityPartitionUsage = activityPartitionUsageById(name = name, definitionId = partition.id, id = id, multiplicity = multiplicity)
 
     /** Id-only variant of [activityPartitionUsage] — for forward refs / id-only setups. */
-    fun activityPartitionUsageById(
+    public fun activityPartitionUsageById(
         name: String,
         definitionId: String,
         id: String = name,
@@ -2295,7 +2295,7 @@ class Sysml2ModelBuilder(
      * [LifelineDefinition]. See [actorUsage] KDoc for the ADR-0017 Wave B
      * rationale.
      */
-    fun lifelineUsage(
+    public fun lifelineUsage(
         name: String,
         lifeline: LifelineDefinition,
         id: String = name,
@@ -2303,7 +2303,7 @@ class Sysml2ModelBuilder(
     ): LifelineUsage = lifelineUsageById(name = name, definitionId = lifeline.id, id = id, multiplicity = multiplicity)
 
     /** Id-only variant of [lifelineUsage] — for forward refs / id-only setups. */
-    fun lifelineUsageById(
+    public fun lifelineUsageById(
         name: String,
         definitionId: String,
         id: String = name,
@@ -2319,7 +2319,7 @@ class Sysml2ModelBuilder(
      * a [ConstraintDefinition]. See [actorUsage] KDoc for the ADR-0017 Wave B
      * rationale.
      */
-    fun constraintUsage(
+    public fun constraintUsage(
         name: String,
         constraint: ConstraintDefinition,
         id: String = name,
@@ -2327,7 +2327,7 @@ class Sysml2ModelBuilder(
     ): ConstraintUsage = constraintUsageById(name = name, definitionId = constraint.id, id = id, multiplicity = multiplicity)
 
     /** Id-only variant of [constraintUsage] — for forward refs / id-only setups. */
-    fun constraintUsageById(
+    public fun constraintUsageById(
         name: String,
         definitionId: String,
         id: String = name,
@@ -2349,7 +2349,7 @@ class Sysml2ModelBuilder(
      * Two definitions with the same name in different packages need an explicit `id = ...` each - definition ids
      * default to the plain name and must stay unique.
      */
-    fun pkg(
+    public fun pkg(
         name: String,
         id: String? = null,
         block: Sysml2ModelBuilder.() -> Unit = {},
@@ -2385,7 +2385,7 @@ class Sysml2ModelBuilder(
     }
 
     /** Id-only package declaration (used by the DSL printer): the members are given explicitly. */
-    fun packageById(
+    public fun packageById(
         name: String,
         id: String,
         parentId: String? = null,
@@ -2405,7 +2405,7 @@ class Sysml2ModelBuilder(
      * import in the package whose `pkg { }` block is open (wave 2I-a). Kotlin reserves `import`, hence `imports`.
      * `::*` imports the direct members, `::**` the whole sub-tree, a plain name one member.
      */
-    fun imports(
+    public fun imports(
         target: String,
         public: Boolean = false,
     ): dev.kuml.sysml2.Sysml2Import {
@@ -2415,7 +2415,7 @@ class Sysml2ModelBuilder(
     }
 
     /** Id-only import declaration (used by the DSL printer). */
-    fun importById(
+    public fun importById(
         ownerPackageId: String,
         target: String,
         public: Boolean = false,
@@ -2468,7 +2468,7 @@ class Sysml2ModelBuilder(
      * `viewpoint("Safety") { stakeholder("Safety engineer"); concern("Hazards are covered") }` (wave 2I-a).
      * The id is `viewpoint:<name>` unless [id] is given. Stakeholders and concerns are plain text.
      */
-    fun viewpoint(
+    public fun viewpoint(
         name: String,
         id: String = "viewpoint:$name",
         block: ViewpointScope.() -> Unit = {},
@@ -2487,7 +2487,7 @@ class Sysml2ModelBuilder(
      * `view("Overview") { satisfies("Safety"); expose("Vehicle::*"); filter("@Safety") }` (wave 2I-a).
      * The id is `view:<name>` unless [id] is given. `expose` and `filter` are plain text and are **not evaluated**.
      */
-    fun view(
+    public fun view(
         name: String,
         id: String = "view:$name",
         block: ViewScope.() -> Unit = {},
@@ -2513,7 +2513,7 @@ class Sysml2ModelBuilder(
      * `packageDiagram("Overview") { include(pkgA); include(view) }` - package diagram (wave 2I-a): packages as nested
      * frames, imports as dashed arrows, views and viewpoints as cards.
      */
-    fun packageDiagram(
+    public fun packageDiagram(
         name: String,
         block: PackageDiagramBuilder.() -> Unit = {},
     ): dev.kuml.sysml2.Sysml2PackageDiagram {
@@ -2529,7 +2529,7 @@ class Sysml2ModelBuilder(
         return diagram
     }
 
-    fun build(): Sysml2Model {
+    public fun build(): Sysml2Model {
         val model =
             Sysml2Model(
                 name = name,
@@ -2611,7 +2611,7 @@ class Sysml2ModelBuilder(
  * a feature with the same simple name.
  */
 @Sysml2Dsl
-class DefinitionBuilder internal constructor(
+public class DefinitionBuilder internal constructor(
     private val parentId: String,
     private val modelBuilder: Sysml2ModelBuilder,
 ) {
@@ -2634,7 +2634,7 @@ class DefinitionBuilder internal constructor(
      * The [typeId] points at an [AttributeDefinition] declared elsewhere
      * in the model. We don't resolve right now — the build pass is later.
      */
-    fun attribute(
+    public fun attribute(
         name: String,
         typeId: String,
         multiplicity: KermlMultiplicity = KermlMultiplicity.EXACTLY_ONE,
@@ -2662,7 +2662,7 @@ class DefinitionBuilder internal constructor(
      * The unit is not part of the stored value: it is taken from the [AttributeDefinition.unit] of the type when the
      * default is shown (so the unit is written once, and a forward reference to the type is fine).
      */
-    fun attribute(
+    public fun attribute(
         name: String,
         typeId: String,
         multiplicity: KermlMultiplicity = KermlMultiplicity.EXACTLY_ONE,
@@ -2686,7 +2686,7 @@ class DefinitionBuilder internal constructor(
     }
 
     /** Wave 2E-b: attribute with an enumeration literal as default, `attribute("colour", colour.id, default = "Red")`. */
-    fun attribute(
+    public fun attribute(
         name: String,
         typeId: String,
         multiplicity: KermlMultiplicity = KermlMultiplicity.EXACTLY_ONE,
@@ -2710,7 +2710,7 @@ class DefinitionBuilder internal constructor(
     }
 
     /** Declare a part-usage: `engine : Engine`. */
-    fun part(
+    public fun part(
         name: String,
         typeId: String,
         multiplicity: KermlMultiplicity = KermlMultiplicity.EXACTLY_ONE,
@@ -2730,7 +2730,7 @@ class DefinitionBuilder internal constructor(
     }
 
     /** Declare a reference part-usage (`ref part tank : Tank`): aggregation in a BDD. */
-    fun refPart(
+    public fun refPart(
         name: String,
         typeId: String,
         multiplicity: KermlMultiplicity = KermlMultiplicity.EXACTLY_ONE,
@@ -2756,7 +2756,7 @@ class DefinitionBuilder internal constructor(
      * direction (`in` / `out` / `inout`); [conjugated] marks a `~Inlet` port. [labelAt] hints where the port label
      * stands (`Before` / `After` / `Auto`).
      */
-    fun port(
+    public fun port(
         name: String,
         typeId: String,
         multiplicity: KermlMultiplicity = KermlMultiplicity.EXACTLY_ONE,
@@ -2783,7 +2783,7 @@ class DefinitionBuilder internal constructor(
     }
 
     /** Declare a flow property inside a port definition: `in item fuel : Fuel`. */
-    fun flowProperty(
+    public fun flowProperty(
         name: String,
         typeId: String,
         direction: PortDirection,
@@ -2798,7 +2798,7 @@ class DefinitionBuilder internal constructor(
     }
 
     /** Declare an action-usage owned by this definition: shown in the `actions` compartment of a BDD. */
-    fun action(
+    public fun action(
         name: String,
         typeId: String,
     ): dev.kuml.sysml2.ActionUsage {
@@ -2819,7 +2819,7 @@ class DefinitionBuilder internal constructor(
      * connection (its simple name or full id); the flow is then drawn as a
      * mid-arrow on that connector.
      */
-    fun flow(
+    public fun flow(
         item: String,
         from: String,
         to: String,
@@ -2845,7 +2845,7 @@ class DefinitionBuilder internal constructor(
     }
 
     /** Overload taking the item type and the carrying connection as objects. */
-    fun flow(
+    public fun flow(
         item: Sysml2Definition,
         from: String,
         to: String,
@@ -2862,7 +2862,7 @@ class DefinitionBuilder internal constructor(
     }
 
     /** Declare a connection-usage: `connect engine.inlet to tank.outlet`. */
-    fun connect(
+    public fun connect(
         name: String,
         typeId: String,
         sourceEndId: String,
@@ -2900,7 +2900,7 @@ class DefinitionBuilder internal constructor(
      * @param name Constraint name, shown in violation messages.
      * @param body OCL expression body, e.g. `"self.mass->notEmpty()"`.
      */
-    fun constraint(
+    public fun constraint(
         name: String,
         body: String,
     ): dev.kuml.uml.UmlConstraint {
@@ -2918,13 +2918,13 @@ class DefinitionBuilder internal constructor(
     private val collectedExhibits = mutableListOf<dev.kuml.sysml2.BehaviorRef>()
 
     /** `perform drive : Drive` (wave 2I-b); on a part definition. Use the id overload for a forward reference. */
-    fun perform(
+    public fun perform(
         name: String,
         action: dev.kuml.sysml2.ActionDefinition,
-    ) = perform(name = name, id = action.id)
+    ): Unit = perform(name = name, id = action.id)
 
     /** `perform drive : Drive` by action definition id. */
-    fun perform(
+    public fun perform(
         name: String,
         id: String,
     ) {
@@ -2935,13 +2935,13 @@ class DefinitionBuilder internal constructor(
     }
 
     /** `exhibit charging : Charging` (wave 2I-b); on a part definition. Use the id overload for a forward reference. */
-    fun exhibit(
+    public fun exhibit(
         name: String,
         state: dev.kuml.sysml2.StateDefinition,
-    ) = exhibit(name = name, id = state.id)
+    ): Unit = exhibit(name = name, id = state.id)
 
     /** `exhibit charging : Charging` by state definition id. */
-    fun exhibit(
+    public fun exhibit(
         name: String,
         id: String,
     ) {
@@ -2981,18 +2981,18 @@ class DefinitionBuilder internal constructor(
 
 /** Scope for `bdd("…") { include(Vehicle); include(Engine) }`. */
 @Sysml2Dsl
-class BdDiagramBuilder internal constructor(
+public class BdDiagramBuilder internal constructor(
     modelBuilder: Sysml2ModelBuilder,
 ) : Sysml2NoteBuilderBase(modelBuilder) {
     private val ids = mutableListOf<String>()
 
     /** Add a SysML 2 element (by reference) to the diagram. */
-    fun include(definition: Sysml2Definition) {
+    public fun include(definition: Sysml2Definition) {
         ids += definition.id
     }
 
     /** Add a SysML 2 element by raw id — for forward refs / id-only setups. */
-    fun includeById(id: String) {
+    public fun includeById(id: String) {
         ids += id
     }
 
@@ -3008,18 +3008,18 @@ class BdDiagramBuilder internal constructor(
  * empty-list semantics.
  */
 @Sysml2Dsl
-class IbdDiagramBuilder internal constructor(
+public class IbdDiagramBuilder internal constructor(
     modelBuilder: Sysml2ModelBuilder,
 ) : Sysml2NoteBuilderBase(modelBuilder) {
     private val ids = mutableListOf<String>()
 
     /** Add a SysML 2 usage (by reference) to the IBD's visible set. */
-    fun include(usage: Sysml2Usage) {
+    public fun include(usage: Sysml2Usage) {
         ids += usage.id
     }
 
     /** Add a SysML 2 usage by raw id — for forward refs / id-only setups. */
-    fun includeById(id: String) {
+    public fun includeById(id: String) {
         ids += id
     }
 
@@ -3049,7 +3049,7 @@ class IbdDiagramBuilder internal constructor(
  *  - extend relationship:  `extend:<sourceUcId>::<targetUcId>`
  */
 @Sysml2Dsl
-class UcDiagramBuilder internal constructor(
+public class UcDiagramBuilder internal constructor(
     modelBuilder: Sysml2ModelBuilder,
 ) : Sysml2NoteBuilderBase(modelBuilder) {
     private val ids = mutableListOf<String>()
@@ -3064,12 +3064,12 @@ class UcDiagramBuilder internal constructor(
      * the UC diagram. See class KDoc for the overload-resolution rule that
      * distinguishes this from the include-relationship form.
      */
-    fun include(definition: Sysml2Definition) {
+    public fun include(definition: Sysml2Definition) {
         ids += definition.id
     }
 
     /** Add a node by raw id — forward refs / id-only setups. */
-    fun includeById(id: String) {
+    public fun includeById(id: String) {
         ids += id
     }
 
@@ -3077,7 +3077,7 @@ class UcDiagramBuilder internal constructor(
      * Create an actor-to-use-case association edge. Returns the resulting
      * [UcAssociation] so callers can hold on to it for further reference.
      */
-    fun association(
+    public fun association(
         actor: ActorDefinition,
         useCase: UseCaseDefinition,
     ): UcAssociation {
@@ -3086,7 +3086,7 @@ class UcDiagramBuilder internal constructor(
     }
 
     /** Id-only variant of [association] — for forward refs. */
-    fun associationById(
+    public fun associationById(
         actorId: String,
         useCaseId: String,
     ): UcAssociation {
@@ -3103,13 +3103,13 @@ class UcDiagramBuilder internal constructor(
      * shape with two [UseCaseDefinition]s creates the relationship; the
      * one-argument shape with a [Sysml2Definition] adds a node.
      */
-    fun include(
+    public fun include(
         source: UseCaseDefinition,
         target: UseCaseDefinition,
     ): UcInclude = includeById(sourceId = source.id, targetId = target.id)
 
     /** Id-only variant of the include-relationship form — for forward refs. */
-    fun includeById(
+    public fun includeById(
         sourceId: String,
         targetId: String,
     ): UcInclude {
@@ -3122,7 +3122,7 @@ class UcDiagramBuilder internal constructor(
      * Create an `«extend»` relationship between two use cases —
      * `source` optionally extends `target`'s behaviour.
      */
-    fun extend(
+    public fun extend(
         source: UseCaseDefinition,
         target: UseCaseDefinition,
         condition: String? = null,
@@ -3130,7 +3130,7 @@ class UcDiagramBuilder internal constructor(
     ): UcExtend = extendById(sourceId = source.id, targetId = target.id, condition = condition, extensionPoint = extensionPoint)
 
     /** Id-only variant of the extend-relationship form — for forward refs. */
-    fun extendById(
+    public fun extendById(
         sourceId: String,
         targetId: String,
         condition: String? = null,
@@ -3152,7 +3152,7 @@ class UcDiagramBuilder internal constructor(
      * C1: declare a system-boundary frame. Use cases added via `include(...)` inside
      * the block are drawn inside; actors stay outside. Id: `ucsubject:<sanitised name>`.
      */
-    fun subject(
+    public fun subject(
         name: String,
         block: UcSubjectScope.() -> Unit = {},
     ): UcSubject {
@@ -3161,7 +3161,7 @@ class UcDiagramBuilder internal constructor(
     }
 
     /** Id-only variant of [subject] (used by the DSL printer). */
-    fun subjectById(
+    public fun subjectById(
         id: String,
         name: String,
         useCaseIds: List<String>,
@@ -3172,13 +3172,13 @@ class UcDiagramBuilder internal constructor(
     }
 
     /** C1: actor [specific] specialises actor [general] (hollow-triangle arrow). */
-    fun generalize(
+    public fun generalize(
         specific: ActorDefinition,
         general: ActorDefinition,
     ): UcActorGeneralization = generalizeById(specificId = specific.id, generalId = general.id)
 
     /** Id-only variant of [generalize]. */
-    fun generalizeById(
+    public fun generalizeById(
         specificId: String,
         generalId: String,
     ): UcActorGeneralization {
@@ -3221,7 +3221,7 @@ class UcDiagramBuilder internal constructor(
  *  - contains: `contains:<parentRequirementId>::<childRequirementId>`
  */
 @Sysml2Dsl
-class ReqDiagramBuilder internal constructor(
+public class ReqDiagramBuilder internal constructor(
     modelBuilder: Sysml2ModelBuilder,
 ) : Sysml2NoteBuilderBase(modelBuilder) {
     private val ids = mutableListOf<String>()
@@ -3235,13 +3235,13 @@ class ReqDiagramBuilder internal constructor(
     private val groups = mutableListOf<RequirementGroup>()
 
     /** C1: `refine` edge — [source] refines the [requirement]. */
-    fun refine(
+    public fun refine(
         source: Sysml2Definition,
         requirement: RequirementDefinition,
     ): ReqRefine = refineById(sourceId = source.id, requirementId = requirement.id)
 
     /** Id-only variant of [refine]. */
-    fun refineById(
+    public fun refineById(
         sourceId: String,
         requirementId: String,
     ): ReqRefine {
@@ -3251,13 +3251,13 @@ class ReqDiagramBuilder internal constructor(
     }
 
     /** C1: free `trace` edge between two elements. */
-    fun trace(
+    public fun trace(
         source: Sysml2Definition,
         target: Sysml2Definition,
     ): ReqTrace = traceById(sourceId = source.id, targetId = target.id)
 
     /** Id-only variant of [trace]. */
-    fun traceById(
+    public fun traceById(
         sourceId: String,
         targetId: String,
     ): ReqTrace {
@@ -3267,13 +3267,13 @@ class ReqDiagramBuilder internal constructor(
     }
 
     /** C1: `copy` edge — [source] copies the text of [target] (slave to master). */
-    fun copy(
+    public fun copy(
         source: RequirementDefinition,
         target: RequirementDefinition,
     ): ReqCopy = copyById(sourceRequirementId = source.id, targetRequirementId = target.id)
 
     /** Id-only variant of [copy]. */
-    fun copyById(
+    public fun copyById(
         sourceRequirementId: String,
         targetRequirementId: String,
     ): ReqCopy {
@@ -3292,7 +3292,7 @@ class ReqDiagramBuilder internal constructor(
      * block, nested groups via `group(...)`. Ids are deterministic: `group:<path>`.
      * Members are also added to the diagram's node list.
      */
-    fun group(
+    public fun group(
         name: String,
         block: RequirementGroupScope.() -> Unit = {},
     ): RequirementGroup = registerGroup(parentPath = null, name = name, block = block)
@@ -3317,7 +3317,7 @@ class ReqDiagramBuilder internal constructor(
     }
 
     /** Id-only variant of [group] (used by the DSL printer). */
-    fun groupById(
+    public fun groupById(
         id: String,
         name: String,
         memberIds: List<String> = emptyList(),
@@ -3342,12 +3342,12 @@ class ReqDiagramBuilder internal constructor(
     internal fun groups(): List<RequirementGroup> = groups.toList()
 
     /** Add a SysML 2 definition (requirement, part, use-case, actor) as a node. */
-    fun include(definition: Sysml2Definition) {
+    public fun include(definition: Sysml2Definition) {
         ids += definition.id
     }
 
     /** Add a node by raw id — forward refs / id-only setups. */
-    fun includeById(id: String) {
+    public fun includeById(id: String) {
         ids += id
     }
 
@@ -3356,13 +3356,13 @@ class ReqDiagramBuilder internal constructor(
      * satisfies the [requirement]. Returns the [ReqSatisfy] so callers can
      * hold on to it for further reference.
      */
-    fun satisfy(
+    public fun satisfy(
         source: Sysml2Definition,
         requirement: RequirementDefinition,
     ): ReqSatisfy = satisfyById(sourceId = source.id, requirementId = requirement.id)
 
     /** Id-only variant of [satisfy] — for forward refs. */
-    fun satisfyById(
+    public fun satisfyById(
         sourceId: String,
         requirementId: String,
     ): ReqSatisfy {
@@ -3380,13 +3380,13 @@ class ReqDiagramBuilder internal constructor(
      * Create a **verify** edge — [source] (TestCase / UseCase) verifies the
      * [requirement].
      */
-    fun verify(
+    public fun verify(
         source: Sysml2Definition,
         requirement: RequirementDefinition,
     ): ReqVerify = verifyById(sourceId = source.id, requirementId = requirement.id)
 
     /** Id-only variant of [verify] — for forward refs. */
-    fun verifyById(
+    public fun verifyById(
         sourceId: String,
         requirementId: String,
     ): ReqVerify {
@@ -3404,13 +3404,13 @@ class ReqDiagramBuilder internal constructor(
      * Create a **derive** edge — the [source] requirement is derived from
      * the [target] requirement (child ⟵ parent).
      */
-    fun derive(
+    public fun derive(
         source: RequirementDefinition,
         target: RequirementDefinition,
     ): ReqDerive = deriveById(sourceRequirementId = source.id, targetRequirementId = target.id)
 
     /** Id-only variant of [derive] — for forward refs. */
-    fun deriveById(
+    public fun deriveById(
         sourceRequirementId: String,
         targetRequirementId: String,
     ): ReqDerive {
@@ -3428,13 +3428,13 @@ class ReqDiagramBuilder internal constructor(
      * Create a **contains** edge — the [parent] requirement contains the
      * [child] requirement (decomposition).
      */
-    fun contains(
+    public fun contains(
         parent: RequirementDefinition,
         child: RequirementDefinition,
     ): ReqContains = containsById(parentRequirementId = parent.id, childRequirementId = child.id)
 
     /** Id-only variant of [contains] — for forward refs. */
-    fun containsById(
+    public fun containsById(
         parentRequirementId: String,
         childRequirementId: String,
     ): ReqContains {
@@ -3475,18 +3475,18 @@ class ReqDiagramBuilder internal constructor(
  * diagram-only assertion).
  */
 @Sysml2Dsl
-class StmDiagramBuilder internal constructor(
+public class StmDiagramBuilder internal constructor(
     modelBuilder: Sysml2ModelBuilder,
 ) : Sysml2NoteBuilderBase(modelBuilder) {
     private val ids = mutableListOf<String>()
 
     /** Add a [StateDefinition] (regular state or pseudo-state) as a node. */
-    fun include(state: StateDefinition) {
+    public fun include(state: StateDefinition) {
         ids += state.id
     }
 
     /** Add a state by raw id — forward refs / id-only setups. */
-    fun includeById(id: String) {
+    public fun includeById(id: String) {
         ids += id
     }
 
@@ -3504,18 +3504,18 @@ class StmDiagramBuilder internal constructor(
  * (token flow ARE the model, not a diagram-only assertion).
  */
 @Sysml2Dsl
-class ActDiagramBuilder internal constructor(
+public class ActDiagramBuilder internal constructor(
     modelBuilder: Sysml2ModelBuilder,
 ) : Sysml2NoteBuilderBase(modelBuilder) {
     private val ids = mutableListOf<String>()
 
     /** Add an [ActionDefinition] (any [ActivityNodeKind]) as a node. */
-    fun include(node: ActionDefinition) {
+    public fun include(node: ActionDefinition) {
         ids += node.id
     }
 
     /** Add a node by raw id — forward refs / id-only setups. */
-    fun includeById(id: String) {
+    public fun includeById(id: String) {
         ids += id
     }
 
@@ -3535,18 +3535,18 @@ class ActDiagramBuilder internal constructor(
  * renderer (directly, bypassing the LayoutGraph edge slot).
  */
 @Sysml2Dsl
-class SeqDiagramBuilder internal constructor(
+public class SeqDiagramBuilder internal constructor(
     modelBuilder: Sysml2ModelBuilder,
 ) : Sysml2NoteBuilderBase(modelBuilder) {
     private val ids = mutableListOf<String>()
 
     /** Add a [LifelineDefinition] as a node (left-to-right declaration order). */
-    fun include(lifeline: LifelineDefinition) {
+    public fun include(lifeline: LifelineDefinition) {
         ids += lifeline.id
     }
 
     /** Add a lifeline by raw id — forward refs / id-only setups. */
-    fun includeById(id: String) {
+    public fun includeById(id: String) {
         ids += id
     }
 
@@ -3570,7 +3570,7 @@ class SeqDiagramBuilder internal constructor(
  * concrete attribute references to bind to.
  */
 @Sysml2Dsl
-class ParDiagramBuilder internal constructor(
+public class ParDiagramBuilder internal constructor(
     modelBuilder: Sysml2ModelBuilder,
 ) : Sysml2NoteBuilderBase(modelBuilder) {
     private val ids = mutableListOf<String>()
@@ -3579,12 +3579,12 @@ class ParDiagramBuilder internal constructor(
      * Add a [Sysml2Definition] (typically a [ConstraintDefinition] or a
      * [PartDefinition]) as a visible node in the PAR diagram.
      */
-    fun include(definition: Sysml2Definition) {
+    public fun include(definition: Sysml2Definition) {
         ids += definition.id
     }
 
     /** Add a definition by raw id — forward refs / id-only setups. */
-    fun includeById(id: String) {
+    public fun includeById(id: String) {
         ids += id
     }
 
@@ -3592,27 +3592,27 @@ class ParDiagramBuilder internal constructor(
 }
 
 /** Guard argument of `transition(...)`: an expression (`String` overload) or free-text [Prose]. */
-sealed interface Sysml2Guard {
-    val text: String
+public sealed interface Sysml2Guard {
+    public val text: String
 
     /** Free-text guard (documentation of intent; see [dev.kuml.sysml2.GuardKind.Prose]). */
-    data class Prose(
+    public data class Prose(
         override val text: String,
     ) : Sysml2Guard
 }
 
 /** Scope of `subject("System") { include(useCase) }` in a `ucDiagram` (C1). */
 @Sysml2Dsl
-class UcSubjectScope internal constructor() {
+public class UcSubjectScope internal constructor() {
     private val ids = mutableListOf<String>()
 
     /** Put a use case inside the system boundary. */
-    fun include(useCase: UseCaseDefinition) {
+    public fun include(useCase: UseCaseDefinition) {
         ids += useCase.id
     }
 
     /** Id-only variant of [include]. */
-    fun includeById(id: String) {
+    public fun includeById(id: String) {
         ids += id
     }
 
@@ -3621,7 +3621,7 @@ class UcSubjectScope internal constructor() {
 
 /** Scope of `group("Name") { include(req); group("Sub") { … } }` in a `reqDiagram` (C1). */
 @Sysml2Dsl
-class RequirementGroupScope internal constructor(
+public class RequirementGroupScope internal constructor(
     private val owner: ReqDiagramBuilder,
     private val path: String,
 ) {
@@ -3633,21 +3633,21 @@ class RequirementGroupScope internal constructor(
      * Group-local layout (Nacharbeit 49): `layout { wrapColumns = 3 }` sets the column count of this group's member grid.
      * Only `wrapColumns` is accepted here; the range is checked by `Sysml2LayoutHintChecker` (code 444).
      */
-    fun layout(block: GroupLayoutScope.() -> Unit) {
+    public fun layout(block: GroupLayoutScope.() -> Unit) {
         wrapColumns = GroupLayoutScope().apply(block).wrapColumns ?: wrapColumns
     }
 
     /** Add an element to the group (and to the diagram). */
-    fun include(definition: Sysml2Definition) = includeById(definition.id)
+    public fun include(definition: Sysml2Definition): Unit = includeById(definition.id)
 
     /** Id-only variant of [include]. */
-    fun includeById(id: String) {
+    public fun includeById(id: String) {
         members += id
         owner.addNodeId(id)
     }
 
     /** Nested group. */
-    fun group(
+    public fun group(
         name: String,
         block: RequirementGroupScope.() -> Unit = {},
     ) {
@@ -3663,9 +3663,9 @@ class RequirementGroupScope internal constructor(
 
 /** Receiver of a group-local `layout { }` block (Nacharbeit 49). Deliberately offers `wrapColumns` only. */
 @Sysml2Dsl
-class GroupLayoutScope internal constructor() {
+public class GroupLayoutScope internal constructor() {
     /** Column count of the group's member grid; `null` = use the diagram value. */
-    var wrapColumns: Int? = null
+    public var wrapColumns: Int? = null
 }
 
 /** Replaces every character outside `[A-Za-z0-9_-]` with `_` — used for deterministic frame ids. */
@@ -3683,14 +3683,14 @@ internal fun sanitizeFrameName(name: String): String =
         }.joinToString("")
 
 /** C3 — builder for the block form of [Sysml2ModelBuilder.combinedFragment]. */
-class CombinedFragmentBuilder internal constructor(
+public class CombinedFragmentBuilder internal constructor(
     private val modelBuilder: Sysml2ModelBuilder,
     private val fragmentId: String,
 ) {
     internal val operands: MutableList<CombinedFragmentOperand> = mutableListOf()
 
     /** Adds an operand covering rows [start]..[end]; the optional [block] declares fragments nested inside it. */
-    fun operand(
+    public fun operand(
         guard: String? = null,
         start: Int,
         end: Int,
@@ -3703,13 +3703,13 @@ class CombinedFragmentBuilder internal constructor(
 }
 
 /** C3 — scope inside one operand: fragments declared here become children of that operand. */
-class CombinedFragmentOperandBuilder internal constructor(
+public class CombinedFragmentOperandBuilder internal constructor(
     private val modelBuilder: Sysml2ModelBuilder,
     private val parentId: String,
     private val operandIndex: Int,
 ) {
     /** Nested combined fragment (block form). */
-    fun combinedFragment(
+    public fun combinedFragment(
         name: String,
         operator: CombinedFragmentOperator,
         id: String = "combinedFragment:$name",
@@ -3730,7 +3730,7 @@ class CombinedFragmentOperandBuilder internal constructor(
  * (`"<constraintId>::<name>"`). Throws when the constraint declares no such parameter, so a typo is
  * caught while the model is built instead of surfacing as a binding that silently ends at the box centre.
  */
-fun ConstraintDefinition.pin(name: String): String {
+public fun ConstraintDefinition.pin(name: String): String {
     require(parameters.any { it.name == name }) {
         "Constraint '${this.name}' has no parameter '$name' (declared: ${parameters.joinToString { it.name }})."
     }
@@ -3739,11 +3739,11 @@ fun ConstraintDefinition.pin(name: String): String {
 
 /** Receiver of an `enumerationDef { }` block (wave 2E-b). */
 @Sysml2Dsl
-class EnumerationScope internal constructor() {
+public class EnumerationScope internal constructor() {
     private val items = mutableListOf<String>()
 
     /** Adds the literal [name]; duplicates and blank names are ignored. */
-    fun literal(name: String) {
+    public fun literal(name: String) {
         val n = name.trim()
         require(n.length <= 64) { "enumeration literal longer than 64 characters" }
         if (n.isNotEmpty() && n !in items) items += n
@@ -3753,4 +3753,4 @@ class EnumerationScope internal constructor() {
 }
 
 /** Upper bound of the literals of one enumeration (hostile-input cap, wave 2E-b). */
-const val MAX_ENUM_LITERALS: Int = 64
+public const val MAX_ENUM_LITERALS: Int = 64

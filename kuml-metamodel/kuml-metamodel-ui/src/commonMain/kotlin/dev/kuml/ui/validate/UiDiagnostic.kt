@@ -1,7 +1,7 @@
 package dev.kuml.ui.validate
 
 /** Severity of a validator finding: errors break `validate`, warnings do not, hints show only when asked for. */
-enum class DiagnosticLevel { Error, Warning, Hint }
+public enum class DiagnosticLevel { Error, Warning, Hint }
 
 /**
  * One finding of the UI validator.
@@ -10,7 +10,7 @@ enum class DiagnosticLevel { Error, Warning, Hint }
  * (or the model) as a whole; [variant] `null` means the base model, otherwise the name of the variant
  * whose resolved state (or patches) the finding is about.
  */
-data class UiDiagnostic(
+public data class UiDiagnostic(
     val ruleId: String,
     val level: DiagnosticLevel,
     val message: String,

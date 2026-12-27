@@ -23,7 +23,7 @@ internal fun requireCalcCount(
 
 /** Scope of `calcDef("TotalMass") { input("m1", "Mass"); expression("m1 + m2"); returns("total", "Mass") }` (wave 2I-b). */
 @Sysml2Dsl
-class CalcDefBuilder internal constructor() {
+public class CalcDefBuilder internal constructor() {
     private val params = mutableListOf<CalcParameter>()
     private var expr = ""
     private var result: CalcParameter? = null
@@ -40,31 +40,31 @@ class CalcDefBuilder internal constructor() {
     }
 
     /** `in name : type`. */
-    fun input(
+    public fun input(
         name: String,
         type: String = "",
-    ) = add(name = name, type = type, direction = CalcParameterDirection.IN)
+    ): Unit = add(name = name, type = type, direction = CalcParameterDirection.IN)
 
     /** `out name : type`. */
-    fun output(
+    public fun output(
         name: String,
         type: String = "",
-    ) = add(name = name, type = type, direction = CalcParameterDirection.OUT)
+    ): Unit = add(name = name, type = type, direction = CalcParameterDirection.OUT)
 
     /** `inout name : type`. */
-    fun inout(
+    public fun inout(
         name: String,
         type: String = "",
-    ) = add(name = name, type = type, direction = CalcParameterDirection.INOUT)
+    ): Unit = add(name = name, type = type, direction = CalcParameterDirection.INOUT)
 
     /** The raw expression body, e.g. `"m1 + m2"`. */
-    fun expression(text: String) {
+    public fun expression(text: String) {
         requireCalcText(what = "expression", value = text)
         expr = text
     }
 
     /** `return name : type`. */
-    fun returns(
+    public fun returns(
         name: String,
         type: String = "",
     ) {
@@ -82,37 +82,37 @@ class CalcDefBuilder internal constructor() {
 
 /** Scope of `analysisDef("MassAnalysis") { subject(vehicle); objective("..."); calc("total", totalMass) }` (wave 2I-b). */
 @Sysml2Dsl
-class AnalysisDefBuilder internal constructor() {
+public class AnalysisDefBuilder internal constructor() {
     private var subject: String? = null
     private var objectiveText = ""
     private val calcs = mutableListOf<CalcUsageRef>()
     private var result: CalcParameter? = null
 
     /** The analysed subject (a part definition declared earlier). */
-    fun subject(part: PartDefinition) {
+    public fun subject(part: PartDefinition) {
         subject = part.id
     }
 
     /** The analysed subject by id (forward reference). */
-    fun subject(id: String) {
+    public fun subject(id: String) {
         requireCalcText(what = "subject id", value = id)
         subject = id
     }
 
     /** The objective of the analysis, shown in the `objective` compartment. */
-    fun objective(text: String) {
+    public fun objective(text: String) {
         requireCalcText(what = "objective", value = text)
         objectiveText = text
     }
 
     /** `calc name : Definition`; the definition must be declared earlier (use the id overload for a forward reference). */
-    fun calc(
+    public fun calc(
         name: String,
         definition: CalculationDefinition,
-    ) = calc(name = name, id = definition.id)
+    ): Unit = calc(name = name, id = definition.id)
 
     /** `calc name : Definition` by definition id. */
-    fun calc(
+    public fun calc(
         name: String,
         id: String,
     ) {
@@ -123,7 +123,7 @@ class AnalysisDefBuilder internal constructor() {
     }
 
     /** `return name : type`. */
-    fun returns(
+    public fun returns(
         name: String,
         type: String = "",
     ) {

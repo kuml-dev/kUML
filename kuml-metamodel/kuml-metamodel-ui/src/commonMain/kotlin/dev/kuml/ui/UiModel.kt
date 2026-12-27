@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
  * Only the [schemaVersion] is checked on construction; every other rule is a validator rule.
  */
 @Serializable
-data class UiModel(
+public data class UiModel(
     val name: String,
     val lang: String,
     val schemaVersion: Int = DEFAULT_SCHEMA_VERSION,
@@ -23,8 +23,8 @@ data class UiModel(
         }
     }
 
-    companion object {
+    public companion object {
         /** Entry default of the schema version; permanently 1. */
-        const val DEFAULT_SCHEMA_VERSION: Int = 1
+        public const val DEFAULT_SCHEMA_VERSION: Int = 1
     }
 }

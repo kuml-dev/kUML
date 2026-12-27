@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
  * that is a validator rule (UI-STR-008/009), not enforced here so loaded models stay checkable.
  */
 @Serializable
-data class UiScreen(
+public data class UiScreen(
     val id: String,
     val title: String,
     val showTitle: Boolean,
@@ -22,7 +22,7 @@ data class UiScreen(
 
 /** Region (landmark) of a screen. Not a [UiNode]: regions only occur directly in a screen. */
 @Serializable
-data class UiRegion(
+public data class UiRegion(
     val id: String,
     val kind: RegionKind,
     val label: String?,
@@ -42,7 +42,7 @@ data class UiRegion(
  * the theme.
  */
 @Serializable
-data class UiDialog(
+public data class UiDialog(
     val id: String,
     val title: String,
     val returnFocusTo: FocusReturn,

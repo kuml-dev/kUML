@@ -17,7 +17,7 @@ import kotlinx.serialization.Serializable
  * thin and trusts the KerML primitives.
  */
 @Serializable
-sealed interface Sysml2Definition :
+public sealed interface Sysml2Definition :
     Sysml2Element,
     KermlType
 
@@ -36,7 +36,7 @@ sealed interface Sysml2Definition :
  *   which type-checks parametric equations bound via [dev.kuml.sysml2.BindingConnectorUsage]s.
  */
 @Serializable
-data class PartDefinition(
+public data class PartDefinition(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -56,7 +56,7 @@ data class PartDefinition(
  * Drawn as a `«enumeration»` box with one literal compartment; an attribute default must be one of the literals.
  */
 @Serializable
-data class EnumerationDefinition(
+public data class EnumerationDefinition(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -73,7 +73,7 @@ data class EnumerationDefinition(
  * usages. Backed by a KerML data type (value semantics, not parts).
  */
 @Serializable
-data class AttributeDefinition(
+public data class AttributeDefinition(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -90,7 +90,7 @@ data class AttributeDefinition(
  * SysML 1 ports / UML interface-pair patterns.
  */
 @Serializable
-data class PortDefinition(
+public data class PortDefinition(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -106,7 +106,7 @@ data class PortDefinition(
  * this is the type they instantiate.
  */
 @Serializable
-data class ConnectionDefinition(
+public data class ConnectionDefinition(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -123,14 +123,14 @@ data class ConnectionDefinition(
         require(color == null || CONNECTION_COLOR.matches(color)) { "connection colour must be #RRGGBB" }
     }
 
-    companion object {
+    public companion object {
         private val CONNECTION_COLOR = Regex("^#[0-9a-fA-F]{6}$")
     }
 }
 
 /** Line style of a connection definition (PAL wave 2C-b2). */
 @Serializable
-enum class ConnectionLineStyle { SOLID, DASHED, DOTTED, DASH_DOT }
+public enum class ConnectionLineStyle { SOLID, DASHED, DOTTED, DASH_DOT }
 
 /**
  * `ActorDefinition` — V2.0.7 entry for the SysML 2 Use Case Diagram.
@@ -147,7 +147,7 @@ enum class ConnectionLineStyle { SOLID, DASHED, DOTTED, DASH_DOT }
  * as a flat leaf node.
  */
 @Serializable
-data class ActorDefinition(
+public data class ActorDefinition(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -172,7 +172,7 @@ data class ActorDefinition(
  * generalisation (`UC :> ParentUC`) is V2.x polish.
  */
 @Serializable
-data class UseCaseDefinition(
+public data class UseCaseDefinition(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -219,7 +219,7 @@ data class UseCaseDefinition(
  *    inference from [subject].
  */
 @Serializable
-data class RequirementDefinition(
+public data class RequirementDefinition(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -255,18 +255,18 @@ data class RequirementDefinition(
 
 /** Requirement priority (C1). */
 @Serializable
-enum class RequirementPriority { HIGH, MEDIUM, LOW }
+public enum class RequirementPriority { HIGH, MEDIUM, LOW }
 
 /** Requirement lifecycle status (C1). */
 @Serializable
-enum class RequirementStatus { DRAFT, PROPOSED, APPROVED, REJECTED, IMPLEMENTED, VERIFIED }
+public enum class RequirementStatus { DRAFT, PROPOSED, APPROVED, REJECTED, IMPLEMENTED, VERIFIED }
 
 /**
  * `TestCaseDefinition` — C1: verification element of a Requirement Diagram.
  * Source of `«verify»` edges; rendered as a rounded box with `«testCase»`.
  */
 @Serializable
-data class TestCaseDefinition(
+public data class TestCaseDefinition(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -324,7 +324,7 @@ data class TestCaseDefinition(
  *  - Stream-flow / multicast semantics on Object Flow are V2.x polish.
  */
 @Serializable
-data class ActionDefinition(
+public data class ActionDefinition(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -419,7 +419,7 @@ data class ActionDefinition(
  *    as is the pin rendering.
  */
 @Serializable
-data class ActivityPartitionDefinition(
+public data class ActivityPartitionDefinition(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -436,7 +436,7 @@ data class ActivityPartitionDefinition(
 ) : Sysml2Definition
 
 /** Maximum nesting depth of [InterruptibleRegionDefinition]s (wave C2). */
-const val ACT_MAX_REGION_DEPTH: Int = 4
+public const val ACT_MAX_REGION_DEPTH: Int = 4
 
 /**
  * `InterruptibleRegionDefinition` — wave C2 entry for the SysML 2 Activity Diagram.
@@ -448,7 +448,7 @@ const val ACT_MAX_REGION_DEPTH: Int = 4
  * frame as the bounding box of the member nodes plus padding — the layout engine is not involved.
  */
 @Serializable
-data class InterruptibleRegionDefinition(
+public data class InterruptibleRegionDefinition(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -491,7 +491,7 @@ data class InterruptibleRegionDefinition(
  *  - `Create` and `Destroy` lifecycle messages are V2.x (see [MessageKind]).
  */
 @Serializable
-data class LifelineDefinition(
+public data class LifelineDefinition(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -547,7 +547,7 @@ data class LifelineDefinition(
  *    captures the structural projection.
  */
 @Serializable
-data class StateDefinition(
+public data class StateDefinition(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -670,7 +670,7 @@ data class StateDefinition(
  *    is monospaced raw text.
  */
 @Serializable
-data class ConstraintDefinition(
+public data class ConstraintDefinition(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -700,7 +700,7 @@ data class ConstraintDefinition(
  * typed [parameters], a raw-string [expression] and a [result]. Drawn as a `«calc def»` box in a BDD.
  */
 @Serializable
-data class CalculationDefinition(
+public data class CalculationDefinition(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -719,7 +719,7 @@ data class CalculationDefinition(
  * definition (they are not separate model elements). Drawn as an `«analysis def»` box in a BDD.
  */
 @Serializable
-data class AnalysisCaseDefinition(
+public data class AnalysisCaseDefinition(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,

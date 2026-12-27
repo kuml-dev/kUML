@@ -23,6 +23,6 @@ import kotlinx.serialization.Serializable
  * kinds without a fallback branch.
  */
 @Serializable
-sealed interface Sysml2Element :
+public sealed interface Sysml2Element :
     KumlElement,
     KermlElement

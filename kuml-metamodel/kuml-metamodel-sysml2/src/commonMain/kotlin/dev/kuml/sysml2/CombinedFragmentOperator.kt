@@ -21,7 +21,7 @@ import kotlinx.serialization.Serializable
  *  - `consider` / `ignore` — message-set filters.
  */
 @Serializable
-enum class CombinedFragmentOperator {
+public enum class CombinedFragmentOperator {
     /** Mutually exclusive branches — one operand selected per guard. */
     Alt,
 

@@ -15,7 +15,7 @@ import dev.kuml.sysml2.Sysml2Model
  * @property terminalPort port usage reached at the end of [steps], if any.
  * @property terminalFlowProperty flow property reached at the end of [steps], if any.
  */
-data class ResolvedEnd(
+public data class ResolvedEnd(
     val nodeId: String?,
     val ownerPort: PortUsage?,
     val steps: List<String>,
@@ -28,11 +28,11 @@ data class ResolvedEnd(
  * `Owner::part::sub::port`) against a [Sysml2Model]. Only the given segments are
  * walked, so resolution terminates even for recursive types.
  */
-object Sysml2PathResolver {
-    const val MAX_SEGMENTS: Int = 8
-    const val MAX_PATH_CHARS: Int = 512
+public object Sysml2PathResolver {
+    public const val MAX_SEGMENTS: Int = 8
+    public const val MAX_PATH_CHARS: Int = 512
 
-    fun resolve(
+    public fun resolve(
         model: Sysml2Model,
         ownerId: String,
         endpointId: String,
@@ -83,7 +83,7 @@ object Sysml2PathResolver {
      * Definition id of the part a nested path ends at: starts at the longest visible node prefix of [path] and walks
      * the remaining part steps through the definitions. `null` when a step is not a part of the definition.
      */
-    fun definitionOfPath(
+    public fun definitionOfPath(
         model: Sysml2Model,
         path: String,
         visibleNodeIds: Set<String>,
@@ -103,7 +103,7 @@ object Sysml2PathResolver {
     }
 
     /** `engine.crank.out` -> `<ownerId>::engine::crank::out`; strings with `::` or without `.` pass through. */
-    fun toQualified(
+    public fun toQualified(
         ownerId: String,
         dotted: String,
     ): String {

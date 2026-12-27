@@ -19,9 +19,9 @@ import dev.kuml.ui.UiModel
  * [UiPrintException] instead of printing a script that builds something else. [UiModel.metadata]
  * has no DSL form: it is not printed, and a `// TODO` comment line says so.
  */
-object UiDslPrinter {
+public object UiDslPrinter {
     /** Returns the script text for [model], ending with a line break. */
-    fun print(model: UiModel): String {
+    public fun print(model: UiModel): String {
         val ids = IdAudit.run(model = model)
         val first = PrintSession(model = model, ids = ids, plan = null)
         first.printModel()

@@ -19,7 +19,7 @@ import dev.kuml.ui.dsl.patchTargetIndex
  *
  * @throws IllegalArgumentException for an unknown screen, variant or patch target (with a suggestion)
  */
-fun UiModel.applyVariant(
+public fun UiModel.applyVariant(
     screenId: String,
     variantName: String,
 ): UiModel {
@@ -46,7 +46,7 @@ fun UiModel.applyVariant(
 }
 
 /** Same as [UiModel.applyVariant] for a [screen] of [model]. */
-fun applyVariant(
+public fun applyVariant(
     model: UiModel,
     screen: UiScreen,
     variantName: String,

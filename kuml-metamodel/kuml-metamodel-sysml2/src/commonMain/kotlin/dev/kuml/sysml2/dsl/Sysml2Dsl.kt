@@ -7,4 +7,4 @@ package dev.kuml.sysml2.dsl
  * scoping would otherwise allow.
  */
 @DslMarker
-annotation class Sysml2Dsl
+public annotation class Sysml2Dsl

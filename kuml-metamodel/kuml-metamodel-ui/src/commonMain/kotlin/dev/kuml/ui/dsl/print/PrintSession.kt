@@ -8,7 +8,7 @@ import dev.kuml.ui.UiModel
  * A model that cannot be printed as a script that rebuilds it. The printer prefers this error to a
  * script that silently builds something else (ADR-0019 1.3, rules 4 and 9).
  */
-class UiPrintException(
+public class UiPrintException(
     message: String,
 ) : IllegalArgumentException(message)
 

@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
  * [StateDefinition.effectiveKind] folds them into this enum.
  */
 @Serializable
-enum class StateKind {
+public enum class StateKind {
     /** Regular (leaf or composite) state. */
     State,
 
@@ -45,7 +45,7 @@ enum class StateKind {
  * through [StateDefinition.regionId].
  */
 @Serializable
-data class StateRegion(
+public data class StateRegion(
     val id: String,
     val name: String? = null,
 )

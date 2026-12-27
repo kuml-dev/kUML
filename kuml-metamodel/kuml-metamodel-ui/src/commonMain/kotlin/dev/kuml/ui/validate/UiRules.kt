@@ -1,7 +1,7 @@
 package dev.kuml.ui.validate
 
 /** Which input a rule needs (ADR-0019 4, wave 1d-1). */
-enum class UiRuleSource {
+public enum class UiRuleSource {
     /** Checked on a [dev.kuml.ui.UiModel] alone (this module). */
     Model,
 
@@ -20,7 +20,7 @@ enum class UiRuleSource {
  * not checked on the model alone (UI-STR-002: the builder rejects it while building; the layout and theme
  * rules live in `kuml-io-svg`) cannot be checked by [UiValidator].
  */
-data class UiRule(
+public data class UiRule(
     val id: String,
     val level: DiagnosticLevel,
     val summary: String,
@@ -43,13 +43,13 @@ private fun rule(
  * UI-A11Y-002, -003, -006 and -007 are deliberate gaps. The layout and theme rules (UI-VOC-007,
  * UI-A11Y-011, -016, -022 and -023) are part of the table but are checked in `kuml-io-svg`.
  */
-object UiRules {
+public object UiRules {
     private val e = DiagnosticLevel.Error
     private val w = DiagnosticLevel.Warning
     private val h = DiagnosticLevel.Hint
 
     /** All rules in id order per family. */
-    val all: List<UiRule> =
+    public val all: List<UiRule> =
         listOf(
             rule(id = "UI-DLG-001", level = e, summary = "dialog without an accessible name"),
             rule(id = "UI-DLG-002", level = e, summary = "returnFocusTo is unknown, inside the dialog or not focusable"),
@@ -157,13 +157,13 @@ object UiRules {
     private val index: Map<String, UiRule> = all.associateBy { it.id }
 
     /** The rule with the given id, or `null`. */
-    fun byId(id: String): UiRule? = index[id]
+    public fun byId(id: String): UiRule? = index[id]
 
     /**
      * Builds a finding of rule [ruleId] with the level from the table (the single source of the levels, also for
      * the layout and theme rules of `kuml-io-svg`). Throws [IllegalArgumentException] for an unknown id.
      */
-    fun diagnostic(
+    public fun diagnostic(
         ruleId: String,
         message: String,
         screenId: String?,

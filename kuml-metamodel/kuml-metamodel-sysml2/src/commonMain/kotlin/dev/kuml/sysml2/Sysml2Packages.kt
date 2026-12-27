@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
  * Ids look like `pkg:<qualifiedName>`, so they never collide with definition ids.
  */
 @Serializable
-data class Sysml2Package(
+public data class Sysml2Package(
     val id: String,
     val name: String,
     /** Id of the owning package, `null` for a top-level package. */
@@ -22,7 +22,7 @@ data class Sysml2Package(
 
 /** What an `import` pulls in: `P::*`, `P::**` or a single member `P::X`. */
 @Serializable
-enum class Sysml2ImportKind {
+public enum class Sysml2ImportKind {
     /** `import P::*;` - the direct members of the namespace. */
     NAMESPACE,
 
@@ -35,14 +35,14 @@ enum class Sysml2ImportKind {
 
 /** Visibility of an import (`public import` re-exports, a plain `import` is private). */
 @Serializable
-enum class Sysml2ImportVisibility { PUBLIC, PRIVATE }
+public enum class Sysml2ImportVisibility { PUBLIC, PRIVATE }
 
 /**
  * An import declared inside a package. [targetQualifiedName] is stored **without** the `::*` / `::**` suffix;
  * the suffix is carried by [kind].
  */
 @Serializable
-data class Sysml2Import(
+public data class Sysml2Import(
     val id: String,
     val ownerPackageId: String,
     val targetQualifiedName: String,
@@ -64,7 +64,7 @@ data class Sysml2Import(
  * Stakeholders and concerns are plain text in this wave; they are not model elements yet (see ADR-0016).
  */
 @Serializable
-data class Sysml2Viewpoint(
+public data class Sysml2Viewpoint(
     val id: String,
     val name: String,
     val stakeholders: List<String> = emptyList(),
@@ -76,7 +76,7 @@ data class Sysml2Viewpoint(
  * [exposes] and [filters] are plain text; they are **not evaluated** in this wave (ADR-0016, option 2).
  */
 @Serializable
-data class Sysml2View(
+public data class Sysml2View(
     val id: String,
     val name: String,
     val viewpointIds: List<String> = emptyList(),
@@ -92,7 +92,7 @@ data class Sysml2View(
  * definition ids (drawn as a card, on root level when their package is not drawn), view ids and viewpoint ids.
  */
 @Serializable
-data class Sysml2PackageDiagram(
+public data class Sysml2PackageDiagram(
     override val name: String,
     override val elementIds: List<String> = emptyList(),
     override val noteIds: List<String> = emptyList(),
@@ -100,12 +100,12 @@ data class Sysml2PackageDiagram(
 ) : Sysml2Diagram
 
 /** Resolved target of an import. */
-sealed interface Sysml2ImportTarget {
-    data class PackageTarget(
+public sealed interface Sysml2ImportTarget {
+    public data class PackageTarget(
         val pkg: Sysml2Package,
     ) : Sysml2ImportTarget
 
-    data class MemberTarget(
+    public data class MemberTarget(
         val definition: Sysml2Definition,
     ) : Sysml2ImportTarget
 }
@@ -114,8 +114,8 @@ sealed interface Sysml2ImportTarget {
  * Lookup helper over the packages of one [Sysml2Model]: qualified names, owners, import resolution.
  * Every traversal is iterative and bounded, so cyclic or hostile `parentId` chains cannot hang it.
  */
-class Sysml2PackageIndex(
-    val model: Sysml2Model,
+public class Sysml2PackageIndex(
+    public val model: Sysml2Model,
 ) {
     private val byId: Map<String, Sysml2Package> = firstWins(items = model.packages) { it.id }
     private val qualifiedNames: Map<String, String> = byId.mapValues { (_, p) -> computeQualifiedName(p) }
@@ -130,29 +130,29 @@ class Sysml2PackageIndex(
     }
     private val childrenOf: Map<String?, List<Sysml2Package>> = byId.values.groupBy { it.parentId?.takeIf { pid -> pid in byId } }
 
-    fun packageById(id: String): Sysml2Package? = byId[id]
+    public fun packageById(id: String): Sysml2Package? = byId[id]
 
-    fun packageByQualifiedName(qualifiedName: String): Sysml2Package? = byQualifiedName[qualifiedName]
+    public fun packageByQualifiedName(qualifiedName: String): Sysml2Package? = byQualifiedName[qualifiedName]
 
-    fun definitionById(id: String): Sysml2Definition? = definitionsById[id]
+    public fun definitionById(id: String): Sysml2Definition? = definitionsById[id]
 
     /** Direct sub-packages of [parentId] (`null` = top level; a package with an unknown parent counts as top level). */
-    fun children(parentId: String?): List<Sysml2Package> = childrenOf[parentId].orEmpty()
+    public fun children(parentId: String?): List<Sysml2Package> = childrenOf[parentId].orEmpty()
 
     /** `Outer::Inner` for a package. Cycles stop at the first repeated package. */
-    fun qualifiedNameOf(pkg: Sysml2Package): String = qualifiedNames[pkg.id] ?: computeQualifiedName(pkg)
+    public fun qualifiedNameOf(pkg: Sysml2Package): String = qualifiedNames[pkg.id] ?: computeQualifiedName(pkg)
 
     /** The package that lists the definition as a member (the first one if several do). */
-    fun ownerOf(definitionId: String): Sysml2Package? = ownerOfDefinition[definitionId]
+    public fun ownerOf(definitionId: String): Sysml2Package? = ownerOfDefinition[definitionId]
 
     /** `Package::Name` for a definition owned by a package, otherwise the plain name. */
-    fun memberQualifiedName(def: Sysml2Definition): String {
+    public fun memberQualifiedName(def: Sysml2Definition): String {
         val owner = ownerOf(def.id) ?: return def.name
         return "${qualifiedNameOf(owner)}::${def.name}"
     }
 
     /** Depth of a package: 1 for a top-level package. A cycle counts as [Int.MAX_VALUE]. */
-    fun depthOf(pkg: Sysml2Package): Int {
+    public fun depthOf(pkg: Sysml2Package): Int {
         var depth = 1
         var cur = pkg
         val seen = mutableSetOf(pkg.id)
@@ -165,7 +165,7 @@ class Sysml2PackageIndex(
     }
 
     /** Ancestor chain of [pkg] without [pkg] itself, nearest first. Stops at a cycle. */
-    fun ancestorsOf(pkg: Sysml2Package): List<Sysml2Package> {
+    public fun ancestorsOf(pkg: Sysml2Package): List<Sysml2Package> {
         val out = mutableListOf<Sysml2Package>()
         val seen = mutableSetOf(pkg.id)
         var cur = pkg
@@ -178,7 +178,7 @@ class Sysml2PackageIndex(
     }
 
     /** [pkg] and every package below it, parents before children, in declaration order. */
-    fun subtreeOf(pkg: Sysml2Package): List<Sysml2Package> {
+    public fun subtreeOf(pkg: Sysml2Package): List<Sysml2Package> {
         val out = mutableListOf<Sysml2Package>()
         val seen = mutableSetOf<String>()
         val stack = ArrayDeque<Sysml2Package>()
@@ -193,7 +193,7 @@ class Sysml2PackageIndex(
     }
 
     /** Resolves an import target: a package with that qualified name first, then a member definition. */
-    fun resolveImportTarget(imp: Sysml2Import): Sysml2ImportTarget? {
+    public fun resolveImportTarget(imp: Sysml2Import): Sysml2ImportTarget? {
         byQualifiedName[imp.targetQualifiedName]?.let { return Sysml2ImportTarget.PackageTarget(it) }
         return membersByQualifiedName[imp.targetQualifiedName]?.let { Sysml2ImportTarget.MemberTarget(it) }
     }

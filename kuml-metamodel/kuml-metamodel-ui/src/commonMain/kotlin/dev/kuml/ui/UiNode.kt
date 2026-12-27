@@ -11,27 +11,27 @@ import kotlinx.serialization.Serializable
  * the stack. A depth limit is a later concern (validator/integration wave); it is not enforced here.
  */
 @Serializable
-sealed interface UiNode {
+public sealed interface UiNode {
     /** Stable id of the node. */
-    val id: String
+    public val id: String
 
     /** Resolved width. */
-    val width: UiSize
+    public val width: UiSize
 
     /** Resolved height. */
-    val height: UiSize
+    public val height: UiSize
 
     /** Resolved state. */
-    val state: UiState
+    public val state: UiState
 
     /** Resolved accessibility properties. */
-    val a11y: A11y
+    public val a11y: A11y
 }
 
 /** Titled section. */
 @Serializable
 @SerialName("section")
-data class UiSection(
+public data class UiSection(
     override val id: String,
     override val width: UiSize,
     override val height: UiSize,
@@ -49,7 +49,7 @@ data class UiSection(
 /** Divider line. */
 @Serializable
 @SerialName("divider")
-data class UiDivider(
+public data class UiDivider(
     override val id: String,
     override val width: UiSize,
     override val height: UiSize,
@@ -60,7 +60,7 @@ data class UiDivider(
 /** Card. */
 @Serializable
 @SerialName("card")
-data class UiCard(
+public data class UiCard(
     override val id: String,
     override val width: UiSize,
     override val height: UiSize,
@@ -78,7 +78,7 @@ data class UiCard(
 /** Text. */
 @Serializable
 @SerialName("text")
-data class UiText(
+public data class UiText(
     override val id: String,
     override val width: UiSize,
     override val height: UiSize,
@@ -91,7 +91,7 @@ data class UiText(
 /** Icon by [name]; [label] is its accessible name (`null` = decorative). */
 @Serializable
 @SerialName("icon")
-data class UiIcon(
+public data class UiIcon(
     override val id: String,
     override val width: UiSize,
     override val height: UiSize,
@@ -104,7 +104,7 @@ data class UiIcon(
 /** Image stand-in; [alt] `null` means decorative. */
 @Serializable
 @SerialName("image")
-data class UiImage(
+public data class UiImage(
     override val id: String,
     override val width: UiSize,
     override val height: UiSize,
@@ -117,7 +117,7 @@ data class UiImage(
 /** Labelled placeholder for an image, chart or map. */
 @Serializable
 @SerialName("placeholder")
-data class UiPlaceholder(
+public data class UiPlaceholder(
     override val id: String,
     override val width: UiSize,
     override val height: UiSize,
@@ -131,7 +131,7 @@ data class UiPlaceholder(
 /** Key figure. */
 @Serializable
 @SerialName("stat")
-data class UiStat(
+public data class UiStat(
     override val id: String,
     override val width: UiSize,
     override val height: UiSize,
@@ -146,7 +146,7 @@ data class UiStat(
 /** Notice message. */
 @Serializable
 @SerialName("notice")
-data class UiNotice(
+public data class UiNotice(
     override val id: String,
     override val width: UiSize,
     override val height: UiSize,
@@ -160,7 +160,7 @@ data class UiNotice(
 /** Detail block with label/value entries. */
 @Serializable
 @SerialName("detail")
-data class UiDetail(
+public data class UiDetail(
     override val id: String,
     override val width: UiSize,
     override val height: UiSize,
@@ -173,7 +173,7 @@ data class UiDetail(
 /** Form. */
 @Serializable
 @SerialName("form")
-data class UiForm(
+public data class UiForm(
     override val id: String,
     override val width: UiSize,
     override val height: UiSize,
@@ -193,7 +193,7 @@ data class UiForm(
  */
 @Serializable
 @SerialName("field")
-data class UiField(
+public data class UiField(
     override val id: String,
     override val width: UiSize,
     override val height: UiSize,
@@ -211,7 +211,7 @@ data class UiField(
 /** Action (button or link); [target] is the id of the target screen. */
 @Serializable
 @SerialName("action")
-data class UiAction(
+public data class UiAction(
     override val id: String,
     override val width: UiSize,
     override val height: UiSize,
@@ -227,7 +227,7 @@ data class UiAction(
 /** Collection (list, table or cards) with sample rows. */
 @Serializable
 @SerialName("collection")
-data class UiCollection(
+public data class UiCollection(
     override val id: String,
     override val width: UiSize,
     override val height: UiSize,
@@ -245,7 +245,7 @@ data class UiCollection(
 /** Tabs block. */
 @Serializable
 @SerialName("tabs")
-data class UiTabs(
+public data class UiTabs(
     override val id: String,
     override val width: UiSize,
     override val height: UiSize,
@@ -258,7 +258,7 @@ data class UiTabs(
 /** Chip; selectable chips can be `Selected`. */
 @Serializable
 @SerialName("chip")
-data class UiChip(
+public data class UiChip(
     override val id: String,
     override val width: UiSize,
     override val height: UiSize,
@@ -272,7 +272,7 @@ data class UiChip(
 /** Vertical layout container. */
 @Serializable
 @SerialName("column")
-data class UiColumn(
+public data class UiColumn(
     override val id: String,
     override val width: UiSize,
     override val height: UiSize,
@@ -288,7 +288,7 @@ data class UiColumn(
 /** Horizontal layout container. */
 @Serializable
 @SerialName("row")
-data class UiRow(
+public data class UiRow(
     override val id: String,
     override val width: UiSize,
     override val height: UiSize,
@@ -304,7 +304,7 @@ data class UiRow(
 /** Overlay container; children overlap. */
 @Serializable
 @SerialName("box")
-data class UiBox(
+public data class UiBox(
     override val id: String,
     override val width: UiSize,
     override val height: UiSize,
@@ -318,7 +318,7 @@ data class UiBox(
 /** Empty space; [size] `null` means flexible. */
 @Serializable
 @SerialName("spacer")
-data class UiSpacer(
+public data class UiSpacer(
     override val id: String,
     override val width: UiSize,
     override val height: UiSize,
