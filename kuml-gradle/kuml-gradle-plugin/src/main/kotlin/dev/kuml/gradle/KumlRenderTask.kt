@@ -106,8 +106,12 @@ public abstract class KumlRenderTask
                     rendered += files.size
                     continue
                 }
+                val warn: (String) -> Unit = { logger.warn("kumlRender: ${script.name}: $it") }
                 when (fmt) {
-                    "svg" -> outFile.writeText(GradlePipeline.renderSvg(extracted = extracted, theme = theme, watermark = watermark.get()))
+                    "svg" ->
+                        outFile.writeText(
+                            GradlePipeline.renderSvg(extracted = extracted, theme = theme, watermark = watermark.get(), warn = warn),
+                        )
                     "png" ->
                         outFile.writeBytes(
                             GradlePipeline.renderPng(
@@ -115,6 +119,7 @@ public abstract class KumlRenderTask
                                 theme = theme,
                                 widthPx = widthPx.get(),
                                 watermark = watermark.get(),
+                                warn = warn,
                             ),
                         )
                 }

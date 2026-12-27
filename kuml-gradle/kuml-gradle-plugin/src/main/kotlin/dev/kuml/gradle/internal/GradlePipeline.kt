@@ -1,45 +1,24 @@
 package dev.kuml.gradle.internal
 
-import dev.kuml.bpmn.model.ChoreographyDiagram
-import dev.kuml.bpmn.model.CollaborationDiagram
-import dev.kuml.bpmn.model.ConversationDiagram
-import dev.kuml.bpmn.model.ProcessDiagram
-import dev.kuml.bpmn.model.renderableElements
-import dev.kuml.core.model.DiagramType
-import dev.kuml.core.model.KumlDiagram
+import dev.kuml.c4.dsl.C4Ids
 import dev.kuml.core.script.DiagramExtractor
 import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.core.script.KumlScript
 import dev.kuml.core.script.ScriptEvaluationException
+import dev.kuml.erm.constraint.ErmConstraintChecker
+import dev.kuml.erm.constraint.ViolationSeverity
 import dev.kuml.io.png.KumlPngRenderer
 import dev.kuml.io.png.PngRenderOptions
-import dev.kuml.io.svg.KumlSvgRenderer
-import dev.kuml.io.svg.SvgRenderOptions
-import dev.kuml.layout.LayoutEngineRegistry
-import dev.kuml.layout.LayoutHints
-import dev.kuml.layout.bridge.C4ContentSizeProvider
-import dev.kuml.layout.bridge.C4LayoutBridge
-import dev.kuml.layout.bridge.DiagramLayoutSetup
-import dev.kuml.layout.bridge.Sysml2LayoutBridge
-import dev.kuml.layout.bridge.bpmn.BpmnContentSizeProvider
-import dev.kuml.layout.bridge.bpmn.BpmnLayoutBridge
-import dev.kuml.layout.bridge.bpmn.ChoreographyGridLayout
-import dev.kuml.layout.bridge.layoutHintsFor
-import dev.kuml.layout.bridge.withNoteRooms
-import dev.kuml.layout.elk.ElkLayoutEngine
-import dev.kuml.layout.elk.ElkLayoutEngineProvider
-import dev.kuml.layout.grid.GridLayoutEngineProvider
+import dev.kuml.render.ExtractedDiagramRenderer
+import dev.kuml.render.RenderFormat
+import dev.kuml.render.RenderOutput
+import dev.kuml.render.RenderRequest
+import dev.kuml.render.RenderUnsupportedException
+import dev.kuml.render.diagnosticLines
+import dev.kuml.render.displayName
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.renderer.theme.core.PlainTheme
 import dev.kuml.renderer.theme.core.ThemeRegistry
-import dev.kuml.sysml2.ActDiagram
-import dev.kuml.sysml2.BdDiagram
-import dev.kuml.sysml2.IbdDiagram
-import dev.kuml.sysml2.ParDiagram
-import dev.kuml.sysml2.ReqDiagram
-import dev.kuml.sysml2.SeqDiagram
-import dev.kuml.sysml2.StmDiagram
-import dev.kuml.sysml2.UcDiagram
 import java.io.File
 import kotlin.script.experimental.api.KotlinType
 import kotlin.script.experimental.api.ResultWithDiagnostics
@@ -57,21 +36,11 @@ import kotlin.script.experimental.jvmhost.BasicJvmScriptingHost
 /**
  * Geteilter Render-/Extraction-Glue zwischen den Gradle-Tasks.
  *
- * Spiegelt die `RenderPipeline` aus `kuml-cli` 1:1, ohne deren `internal`-Visibility
- * zu durchbrechen. Identisch zu `MarkdownRenderPipeline` / `AsciidocRenderPipeline`.
+ * Layout und Zeichnen jeder Diagrammfamilie übernimmt [ExtractedDiagramRenderer] (wie bei Markdown, AsciiDoc,
+ * Web und MCP), damit das Ergebnis dem von `kuml render` entspricht (inklusive `layout { }`). Nur UI-Wireframes
+ * laufen über [renderUi], weil sie mehrere Dateien liefern.
  */
 internal object GradlePipeline {
-    private val layoutEngine = ElkLayoutEngine()
-
-    /** UML-0024: layout of a UML diagram, derived like `kuml render` does it. */
-    private fun umlLayoutOf(diagram: dev.kuml.core.model.KumlDiagram): dev.kuml.layout.LayoutResult {
-        if (LayoutEngineRegistry.ids().isEmpty()) {
-            LayoutEngineRegistry.register(ElkLayoutEngineProvider())
-            LayoutEngineRegistry.register(GridLayoutEngineProvider())
-        }
-        return DiagramLayoutSetup.derive(diagram = diagram).layout(diagram = diagram).result
-    }
-
     /**
      * Plugin-eigener Scripting-Host für Gradle-Worker-Klassen­hierarchien.
      *
@@ -112,9 +81,17 @@ internal object GradlePipeline {
         )
     }
 
-    /** Evaluiere ein Script und liefere die ExtractedDiagram-Variante (UML | C4). */
+    /**
+     * Evaluiere ein Script und liefere die ExtractedDiagram-Variante (UML | C4).
+     *
+     * The C4 id counter is reset per script (as `KumlScriptHost` does), otherwise the daemon's history leaks into ids
+     * and, in dense diagrams, into edge label positions. The counter is global, hence `@Synchronized`: a parallel
+     * task must not reset it in the middle of another script.
+     */
+    @Synchronized
     internal fun evaluate(file: File): ExtractedDiagram =
         withPluginClassLoader {
+            C4Ids.resetForScript()
             val result =
                 scriptingHost.eval(
                     script = file.toScriptSource(),
@@ -154,417 +131,83 @@ internal object GradlePipeline {
 
     /** Resolve a theme by name via the ServiceLoader-driven registry. */
     internal fun resolveTheme(name: String): KumlTheme {
-        if (ThemeRegistry.names().isEmpty()) ThemeRegistry.loadFromClasspath()
+        ExtractedDiagramRenderer.ensureRegistries()
         return ThemeRegistry.get(name)
             ?: error("Unknown theme '$name'. Registered themes: ${ThemeRegistry.names()}")
     }
 
+    /** Only used for SVG, which has no pixel width. */
+    private const val DEFAULT_WIDTH_PX = 1024
+
     /**
      * Render an extracted diagram to SVG (string).
      *
-     * @param watermark "Powered by kUML" opt-in visible watermark; default `false`.
-     *   Blueprint diagrams are the one exception — see the KDoc on the
-     *   CLI's `RenderPipeline.renderBlueprint` for why that renderer has no
-     *   [SvgRenderOptions] plumbing at all.
+     * @param watermark "Powered by kUML" opt-in visible watermark; default `false`. Blueprint/Journey diagrams are
+     *   drawn from a fixed grid without render options and without the theme (like `kuml render`), so it has no effect there.
+     * @param warn receives ERM constraint violations and `layout { }` findings.
      */
     internal fun renderSvg(
         extracted: ExtractedDiagram,
         theme: KumlTheme,
         watermark: Boolean = false,
+        warn: (String) -> Unit = {},
     ): String {
-        val svgOptions = SvgRenderOptions(watermark = watermark)
-        return when (extracted) {
-            is ExtractedDiagram.Uml -> {
-                val layout =
-                    umlLayoutOf(diagram = extracted.diagram)
-                KumlSvgRenderer.toSvg(diagram = extracted.diagram, layoutResult = layout, theme = theme, options = svgOptions)
-            }
-            is ExtractedDiagram.C4 -> {
-                val sizeProvider = C4ContentSizeProvider(model = extracted.model)
-                val layout =
-                    layoutEngine.layout(
-                        graph =
-                            C4LayoutBridge.toLayoutGraph(
-                                diagram = extracted.diagram,
-                                model = extracted.model,
-                                sizeProvider = sizeProvider,
-                            ),
-                        hints = LayoutHints.DEFAULT,
-                    )
-                KumlSvgRenderer.toSvg(
-                    diagram = extracted.diagram,
-                    model = extracted.model,
-                    layoutResult = layout,
-                    theme = theme,
-                    options = svgOptions,
-                )
-            }
-            is ExtractedDiagram.Sysml2 ->
-                when (val diagram = extracted.diagram) {
-                    is BdDiagram -> {
-                        val layout =
-                            layoutEngine.layout(
-                                graph = Sysml2LayoutBridge.toLayoutGraph(model = extracted.model, diagram = diagram),
-                                hints = Sysml2LayoutBridge.layoutHintsFor(model = extracted.model, diagram = diagram),
-                            )
-                        KumlSvgRenderer.toSvg(
-                            model = extracted.model,
-                            diagram = diagram,
-                            layoutResult = layout,
-                            theme = theme,
-                            options = svgOptions,
-                        )
-                    }
-                    is IbdDiagram -> {
-                        val graph = Sysml2LayoutBridge.toLayoutGraph(model = extracted.model, diagram = diagram)
-                        val ibdHints = Sysml2LayoutBridge.layoutHintsFor(model = extracted.model, diagram = diagram)
-                        val layout = layoutEngine.layout(graph = graph, hints = ibdHints)
-                        KumlSvgRenderer.toSvg(
-                            model = extracted.model,
-                            diagram = diagram,
-                            layoutResult = layout,
-                            theme = theme,
-                            options = svgOptions,
-                            // PAL Welle Y4: second layout with note room, only when the renderer asks for it.
-                            relayout = { rooms -> layoutEngine.layout(graph = graph.withNoteRooms(rooms), hints = ibdHints) },
-                        )
-                    }
-                    is UcDiagram -> {
-                        val layout =
-                            layoutEngine.layout(
-                                graph = Sysml2LayoutBridge.toLayoutGraph(model = extracted.model, diagram = diagram),
-                                hints = Sysml2LayoutBridge.layoutHintsFor(model = extracted.model, diagram = diagram),
-                            )
-                        KumlSvgRenderer.toSvg(
-                            model = extracted.model,
-                            diagram = diagram,
-                            layoutResult = layout,
-                            theme = theme,
-                            options = svgOptions,
-                        )
-                    }
-                    is ReqDiagram -> {
-                        val layout =
-                            layoutEngine.layout(
-                                graph = Sysml2LayoutBridge.toLayoutGraph(model = extracted.model, diagram = diagram),
-                                hints = Sysml2LayoutBridge.layoutHintsFor(model = extracted.model, diagram = diagram),
-                            )
-                        KumlSvgRenderer.toSvg(
-                            model = extracted.model,
-                            diagram = diagram,
-                            layoutResult = layout,
-                            theme = theme,
-                            options = svgOptions,
-                        )
-                    }
-                    is StmDiagram -> {
-                        val layout =
-                            layoutEngine.layout(
-                                graph = Sysml2LayoutBridge.toLayoutGraph(model = extracted.model, diagram = diagram),
-                                hints = Sysml2LayoutBridge.layoutHintsFor(model = extracted.model, diagram = diagram),
-                            )
-                        KumlSvgRenderer.toSvg(
-                            model = extracted.model,
-                            diagram = diagram,
-                            layoutResult = layout,
-                            theme = theme,
-                            options = svgOptions,
-                        )
-                    }
-                    is ActDiagram -> {
-                        val layout =
-                            layoutEngine.layout(
-                                graph = Sysml2LayoutBridge.toLayoutGraph(model = extracted.model, diagram = diagram),
-                                hints = Sysml2LayoutBridge.layoutHintsFor(model = extracted.model, diagram = diagram),
-                            )
-                        KumlSvgRenderer.toSvg(
-                            model = extracted.model,
-                            diagram = diagram,
-                            layoutResult = layout,
-                            theme = theme,
-                            options = svgOptions,
-                        )
-                    }
-                    is SeqDiagram -> {
-                        val layout =
-                            layoutEngine.layout(
-                                graph = Sysml2LayoutBridge.toLayoutGraph(model = extracted.model, diagram = diagram),
-                                hints = Sysml2LayoutBridge.layoutHintsFor(model = extracted.model, diagram = diagram),
-                            )
-                        KumlSvgRenderer.toSvg(
-                            model = extracted.model,
-                            diagram = diagram,
-                            layoutResult = layout,
-                            theme = theme,
-                            options = svgOptions,
-                        )
-                    }
-                    is ParDiagram -> {
-                        val layout =
-                            layoutEngine.layout(
-                                graph = Sysml2LayoutBridge.toLayoutGraph(model = extracted.model, diagram = diagram),
-                                hints = Sysml2LayoutBridge.layoutHintsFor(model = extracted.model, diagram = diagram),
-                            )
-                        KumlSvgRenderer.toSvg(
-                            model = extracted.model,
-                            diagram = diagram,
-                            layoutResult = layout,
-                            theme = theme,
-                            options = svgOptions,
-                        )
-                    }
-                    is dev.kuml.sysml2.Sysml2PackageDiagram -> {
-                        val layout =
-                            layoutEngine.layout(
-                                graph = Sysml2LayoutBridge.toLayoutGraph(model = extracted.model, diagram = diagram),
-                                hints = Sysml2LayoutBridge.layoutHintsFor(model = extracted.model, diagram = diagram),
-                            )
-                        KumlSvgRenderer.toSvg(
-                            model = extracted.model,
-                            diagram = diagram,
-                            layoutResult = layout,
-                            theme = theme,
-                            options = svgOptions,
-                        )
-                    }
-                }
-            is ExtractedDiagram.Bpmn -> {
-                when (val diagram = extracted.diagram) {
-                    is ProcessDiagram -> {
-                        val elements = extracted.model.renderableElements(diagram)
-                        val kumlDiagram = KumlDiagram(name = diagram.name, type = DiagramType.BPMN_PROCESS, elements = elements)
-                        val layout =
-                            layoutEngine.layout(
-                                graph =
-                                    BpmnLayoutBridge.toLayoutGraph(
-                                        model = extracted.model,
-                                        diagram = diagram,
-                                        sizeProvider = BpmnContentSizeProvider(extracted.model),
-                                    ),
-                                hints = LayoutHints.DEFAULT,
-                            )
-                        KumlSvgRenderer.toSvg(diagram = kumlDiagram, layoutResult = layout, theme = theme, options = svgOptions)
-                    }
-                    is CollaborationDiagram -> {
-                        val layout =
-                            layoutEngine.layout(
-                                graph =
-                                    BpmnLayoutBridge.toLayoutGraph(
-                                        model = extracted.model,
-                                        diagram = diagram,
-                                        sizeProvider = BpmnContentSizeProvider(extracted.model),
-                                    ),
-                                hints = LayoutHints.DEFAULT,
-                            )
-                        KumlSvgRenderer.toSvg(
-                            model = extracted.model,
-                            diagram = diagram,
-                            layoutResult = layout,
-                            theme = theme,
-                            options = svgOptions,
-                        )
-                    }
-                    is ChoreographyDiagram -> {
-                        // V3.2.2 — Choreography bypasses ELK entirely: deterministic custom grid layout.
-                        val layout = ChoreographyGridLayout.layout(model = extracted.model, diagram = diagram)
-                        KumlSvgRenderer.toSvg(
-                            model = extracted.model,
-                            diagram = diagram,
-                            layoutResult = layout,
-                            theme = theme,
-                            options = svgOptions,
-                        )
-                    }
-                    is ConversationDiagram -> {
-                        val layout =
-                            layoutEngine.layout(
-                                graph =
-                                    BpmnLayoutBridge.toLayoutGraph(
-                                        model = extracted.model,
-                                        diagram = diagram,
-                                        sizeProvider = BpmnContentSizeProvider(extracted.model),
-                                    ),
-                                hints = LayoutHints.DEFAULT,
-                            )
-                        KumlSvgRenderer.toSvg(
-                            model = extracted.model,
-                            diagram = diagram,
-                            layoutResult = layout,
-                            theme = theme,
-                            options = svgOptions,
-                        )
-                    }
-                }
-            }
-            // V3.1.24: Blueprint / Journey-Map — no ELK, deterministic grid. No
-            // SvgRenderOptions plumbing exists for this renderer (see KDoc above),
-            // so `watermark` has no effect here; the always-on attribution comment
-            // is still emitted (BlueprintGridSvg calls SvgDocument.attributionComment()).
-            is ExtractedDiagram.Blueprint -> KumlSvgRenderer.toSvg(model = extracted.model, diagram = extracted.diagram)
-            // V3.4.1: ERM rendering is out of scope — planned for V3.4.2.
-            is ExtractedDiagram.Erm ->
-                throw ScriptEvaluationException(
-                    message =
-                        "ERM-Rendering wird noch nicht unterstützt — geplant für kUML V3.4.2. " +
-                            "V3.4.1 unterstützt für ERM-Skripte nur `kuml validate`.",
-                )
-            // ADR-0019 1d-3a: a UI model yields several images (screens, variants, dialogs); see [renderUi].
-            is ExtractedDiagram.Ui ->
-                throw ScriptEvaluationException(message = "UI diagrams yield several images; the render task uses GradlePipeline.renderUi")
-        }
+        val request = RenderRequest(theme = theme, format = RenderFormat.SVG, widthPx = DEFAULT_WIDTH_PX, watermark = watermark)
+        return (render(extracted = extracted, request = request, warn = warn) as RenderOutput.Svg).svg
     }
 
     /**
-     * Render an extracted diagram to PNG bytes.
-     *
-     * @param watermark "Powered by kUML" opt-in visible watermark; default `false`.
-     *   See [renderSvg]'s KDoc for the Blueprint exception.
+     * Render an extracted diagram to PNG bytes. Parameters as in [renderSvg].
      */
     internal fun renderPng(
         extracted: ExtractedDiagram,
         theme: KumlTheme,
         widthPx: Int,
         watermark: Boolean = false,
+        warn: (String) -> Unit = {},
     ): ByteArray {
-        val options = PngRenderOptions(widthPx = widthPx)
-        val svgOptions = SvgRenderOptions(watermark = watermark)
-        return when (extracted) {
-            is ExtractedDiagram.Uml -> {
-                val layout =
-                    umlLayoutOf(diagram = extracted.diagram)
-                KumlPngRenderer.toPng(
-                    diagram = extracted.diagram,
-                    layoutResult = layout,
-                    theme = theme,
-                    options = options,
-                    svgOptions = svgOptions,
+        val request = RenderRequest(theme = theme, format = RenderFormat.PNG, widthPx = widthPx, watermark = watermark)
+        return (render(extracted = extracted, request = request, warn = warn) as RenderOutput.Png).bytes
+    }
+
+    /**
+     * ERM constraint violations never block the render (like `kuml render`); they and the `layout { }` findings go to
+     * [warn]. Anything that cannot be rendered raises a [ScriptEvaluationException].
+     */
+    private fun render(
+        extracted: ExtractedDiagram,
+        request: RenderRequest,
+        warn: (String) -> Unit,
+    ): RenderOutput {
+        // ADR-0019 1d-3a: a UI model yields several images (screens, variants, dialogs); the shared renderer would
+        // silently draw only the first screen, see [renderUi].
+        if (extracted is ExtractedDiagram.Ui) {
+            throw ScriptEvaluationException(message = "UI diagrams yield several images; the render task uses GradlePipeline.renderUi")
+        }
+        if (extracted is ExtractedDiagram.Erm) reportErmViolations(extracted = extracted, warn = warn)
+        val output =
+            try {
+                ExtractedDiagramRenderer.render(
+                    extracted = extracted,
+                    request = request.copy(blockOnErmErrors = false, themeBlueprint = false),
                 )
+            } catch (e: RenderUnsupportedException) {
+                throw ScriptEvaluationException(message = e.message ?: "Rendering failed", cause = e)
+            } catch (e: IllegalArgumentException) {
+                if (extracted !is ExtractedDiagram.Erm) throw e
+                throw ScriptEvaluationException(message = e.message ?: "ERM rendering failed", cause = e)
             }
-            is ExtractedDiagram.C4 -> {
-                val sizeProvider = C4ContentSizeProvider(model = extracted.model)
-                val layout =
-                    layoutEngine.layout(
-                        graph =
-                            C4LayoutBridge.toLayoutGraph(
-                                diagram = extracted.diagram,
-                                model = extracted.model,
-                                sizeProvider = sizeProvider,
-                            ),
-                        hints = LayoutHints.DEFAULT,
-                    )
-                KumlPngRenderer.toPng(
-                    diagram = extracted.diagram,
-                    model = extracted.model,
-                    layoutResult = layout,
-                    theme = theme,
-                    options = options,
-                    svgOptions = svgOptions,
-                )
-            }
-            // V2.0.4 (BDD) / V2.0.6 (IBD): PNG-Export für SysML 2 ist V2.x.
-            // Spiegelt das CLI-Verhalten in `RenderPipeline.renderSysml2`.
-            is ExtractedDiagram.Sysml2 -> throw ScriptEvaluationException(
-                message =
-                    "PNG-Export für SysML 2 (${extracted.diagram::class.simpleName}) ist V2.x — " +
-                        "bis dahin bitte SVG oder LaTeX nutzen.",
-            )
-            is ExtractedDiagram.Bpmn -> {
-                when (val diagram = extracted.diagram) {
-                    is ProcessDiagram -> {
-                        val elements = extracted.model.renderableElements(diagram)
-                        val kumlDiagram = KumlDiagram(name = diagram.name, type = DiagramType.BPMN_PROCESS, elements = elements)
-                        val layout =
-                            layoutEngine.layout(
-                                graph =
-                                    BpmnLayoutBridge.toLayoutGraph(
-                                        model = extracted.model,
-                                        diagram = diagram,
-                                        sizeProvider = BpmnContentSizeProvider(extracted.model),
-                                    ),
-                                hints = LayoutHints.DEFAULT,
-                            )
-                        KumlPngRenderer.toPng(
-                            diagram = kumlDiagram,
-                            layoutResult = layout,
-                            theme = theme,
-                            options = options,
-                            svgOptions = svgOptions,
-                        )
-                    }
-                    is CollaborationDiagram -> {
-                        val layout =
-                            layoutEngine.layout(
-                                graph =
-                                    BpmnLayoutBridge.toLayoutGraph(
-                                        model = extracted.model,
-                                        diagram = diagram,
-                                        sizeProvider = BpmnContentSizeProvider(extracted.model),
-                                    ),
-                                hints = LayoutHints.DEFAULT,
-                            )
-                        val svg =
-                            KumlSvgRenderer.toSvg(
-                                model = extracted.model,
-                                diagram = diagram,
-                                layoutResult = layout,
-                                theme = theme,
-                                options = svgOptions,
-                            )
-                        KumlPngRenderer.toPng(svg = svg, options = options)
-                    }
-                    is ChoreographyDiagram -> {
-                        // V3.2.2 — Choreography bypasses ELK entirely: deterministic custom grid layout.
-                        val layout = ChoreographyGridLayout.layout(model = extracted.model, diagram = diagram)
-                        val svg =
-                            KumlSvgRenderer.toSvg(
-                                model = extracted.model,
-                                diagram = diagram,
-                                layoutResult = layout,
-                                theme = theme,
-                                options = svgOptions,
-                            )
-                        KumlPngRenderer.toPng(svg = svg, options = options)
-                    }
-                    is ConversationDiagram -> {
-                        val layout =
-                            layoutEngine.layout(
-                                graph =
-                                    BpmnLayoutBridge.toLayoutGraph(
-                                        model = extracted.model,
-                                        diagram = diagram,
-                                        sizeProvider = BpmnContentSizeProvider(extracted.model),
-                                    ),
-                                hints = LayoutHints.DEFAULT,
-                            )
-                        val svg =
-                            KumlSvgRenderer.toSvg(
-                                model = extracted.model,
-                                diagram = diagram,
-                                layoutResult = layout,
-                                theme = theme,
-                                options = svgOptions,
-                            )
-                        KumlPngRenderer.toPng(svg = svg, options = options)
-                    }
-                }
-            }
-            // V3.1.24: Blueprint / Journey-Map — no ELK, deterministic grid. No
-            // SvgRenderOptions plumbing exists for this renderer, so `watermark`
-            // has no effect here (same exception documented on [renderSvg]).
-            is ExtractedDiagram.Blueprint -> {
-                val svg = KumlSvgRenderer.toSvg(model = extracted.model, diagram = extracted.diagram)
-                KumlPngRenderer.toPng(svg = svg, options = options)
-            }
-            // V3.4.1: ERM rendering is out of scope — planned for V3.4.2.
-            is ExtractedDiagram.Erm ->
-                throw ScriptEvaluationException(
-                    message =
-                        "ERM-Rendering wird noch nicht unterstützt — geplant für kUML V3.4.2. " +
-                            "V3.4.1 unterstützt für ERM-Skripte nur `kuml validate`.",
-                )
-            // ADR-0019 1d-3a: a UI model yields several images (screens, variants, dialogs); see [renderUi].
-            is ExtractedDiagram.Ui ->
-                throw ScriptEvaluationException(message = "UI diagrams yield several images; the render task uses GradlePipeline.renderUi")
+        output.diagnosticLines().forEach(warn)
+        return output
+    }
+
+    private fun reportErmViolations(
+        extracted: ExtractedDiagram.Erm,
+        warn: (String) -> Unit,
+    ) {
+        ErmConstraintChecker().check(extracted.model).forEach { violation ->
+            val prefix = if (violation.severity == ViolationSeverity.ERROR) "ERM ERROR" else "ERM WARNING"
+            warn("[$prefix] ${violation.elementId ?: "model"}: ${violation.message}")
         }
     }
 
@@ -612,16 +255,7 @@ internal object GradlePipeline {
     }
 
     /** Get the diagram name from an extracted variant. */
-    internal fun diagramName(extracted: ExtractedDiagram): String =
-        when (extracted) {
-            is ExtractedDiagram.Uml -> extracted.diagram.name
-            is ExtractedDiagram.C4 -> extracted.diagram.name
-            is ExtractedDiagram.Sysml2 -> extracted.diagram.name
-            is ExtractedDiagram.Bpmn -> extracted.diagram.name
-            is ExtractedDiagram.Blueprint -> extracted.diagram.name
-            is ExtractedDiagram.Erm -> extracted.diagram.name
-            is ExtractedDiagram.Ui -> extracted.model.name
-        }
+    internal fun diagramName(extracted: ExtractedDiagram): String = extracted.displayName
 
     /** Default (fallback) theme — used when the user's pick fails to resolve. */
     internal fun defaultTheme(): KumlTheme = PlainTheme()

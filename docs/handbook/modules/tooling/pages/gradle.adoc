@@ -83,6 +83,11 @@ build/kuml/
     └── invoice.svg
 ----
 
+`kumlRender` draws UML, C4, SysML 2, BPMN, Service Blueprint / Journey, ERM and UI wireframe scripts, each as SVG or
+PNG, with the same layout as `kuml render` (including `layout { }` blocks). `layout { }` findings and ERM constraint
+violations appear as warnings in the build log; they do not fail the task, and ERM diagrams with structural errors are
+drawn anyway.
+
 Inputs (cacheable):
 
 * `sourceDir` (PathSensitive=RELATIVE)
@@ -209,11 +214,15 @@ The plugin is self-contained — no parent project configuration needed.
 == Reproducibility
 
 The Gradle plugin uses the same scripting host, layout engines, themes, and generators as
-the CLI. Outputs are byte-identical:
+the CLI. With the same theme (both default to `kuml`) and otherwise default options, `kumlRender` writes the same SVG
+as `kuml render`. A kUML configuration file that changes the CLI defaults can make the two differ.
+
+For a class diagram, for example:
 
 [source,bash]
 ----
-diff <(kuml render src/main/kuml/order.kuml.kts) build/kuml/order.svg
+kuml render src/main/kuml/order.kuml.kts -o build/order-cli.svg
+diff build/order-cli.svg build/kuml/order.svg
 # (no output — files are identical)
 ----
 

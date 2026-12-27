@@ -263,4 +263,53 @@ class KumlPluginTest :
                 ok.deleteRecursively()
             }
         }
+
+        // Wave A1c: ERM and SysML 2 PNG output, with the configuration cache.
+        test("kumlRender writes PNG for ERM and SysML 2 scripts with the configuration cache").config(timeout = 300.seconds) {
+            val project =
+                newProject(
+                    mapOf(
+                        "shop.kuml.kts" to
+                            """
+                            import dev.kuml.erm.dsl.ermModel
+                            ermModel("S") {
+                                entity("Customer") { id() }
+                                diagram(name = "D")
+                            }
+                            """.trimIndent(),
+                        "vehicle.kuml.kts" to
+                            """
+                            import dev.kuml.sysml2.dsl.sysml2Model
+                            sysml2Model(name = "M") {
+                                val vehicle = partDef(name = "Vehicle")
+                                bdd(name = "D") { include(vehicle) }
+                            }
+                            """.trimIndent(),
+                    ),
+                )
+            project.resolve("build.gradle.kts").appendText("\nkuml { format.set(\"png\") }\n")
+            try {
+                fun run() =
+                    GradleRunner
+                        .create()
+                        .withProjectDir(project)
+                        .withPluginClasspath()
+                        .withArguments("kumlRender", "--configuration-cache", "--stacktrace")
+                        .build()
+                run().task(":kumlRender")?.outcome shouldBe TaskOutcome.SUCCESS
+                project.resolve("build/kuml").list()!!.toSet() shouldBe setOf("shop.png", "vehicle.png")
+                val magic = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte())
+                listOf("shop.png", "vehicle.png").forEach { name ->
+                    project
+                        .resolve("build/kuml/$name")
+                        .readBytes()
+                        .take(4)
+                        .toByteArray()
+                        .contentEquals(magic) shouldBe true
+                }
+                run().task(":kumlRender")?.outcome shouldBe TaskOutcome.UP_TO_DATE
+            } finally {
+                project.deleteRecursively()
+            }
+        }
     })

@@ -6,6 +6,32 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Gradle plugin and AI rendering tool render like `kuml render` (wave A1c)
+
+*Added*
+
+- `kumlRender` renders ERM diagrams (SVG and PNG) and SysML 2 diagrams to PNG.
+- `kumlRender` writes `layout {}` findings and ERM constraint violations to the build log as warnings; BPMN display warnings are logged too. ERM diagrams with structural errors are drawn anyway.
+
+*Fixed*
+
+- `layout {}` now takes full effect in the Gradle plugin for C4 and SysML 2 diagrams.
+- Dynamic C4 spacing in the Gradle plugin matches the CLI.
+- C4 boxes in the AI rendering tool (`render_preview`) are sized by their content, with the CLI spacing.
+- `layout {}` of the first block definition diagram takes full effect in `render_preview`.
+
+*Changed*
+
+- In the Gradle plugin, requirement, state machine, activity and package diagrams have a 64 px margin (SVG and PNG), so canvas sizes change.
+- In the Gradle plugin, parametric diagrams size their boxes by content.
+- UML images do not change.
+
+*Known limits*
+
+- The warning about an unreached aspect ratio is missing for UML state diagrams and SysML 2 STM, ACT, BDD and use case diagrams (the CLI measures it on the final image).
+- `render_preview` draws C4 models as a generated system context diagram without a `layout {}` block, so a block in a script has no effect there. Its result carries no layout findings.
+- The PNG width and height in the `render_preview` result are fixed values (1200 x 900), not the size of the image (1024 px wide).
+
 ### AsciiDoc and Markdown render like `kuml render` (wave A1b)
 
 *Added*

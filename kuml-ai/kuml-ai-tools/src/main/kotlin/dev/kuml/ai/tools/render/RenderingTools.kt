@@ -10,16 +10,12 @@ import dev.kuml.ai.tools.result.RenderResult
 import dev.kuml.ai.tools.result.SimulationResult
 import dev.kuml.ai.tools.result.ValidateResult
 import dev.kuml.c4.model.SystemContextDiagram
-import dev.kuml.io.png.KumlPngRenderer
-import dev.kuml.io.svg.KumlSvgRenderer
-import dev.kuml.layout.LayoutEngineRegistry
-import dev.kuml.layout.bridge.C4LayoutBridge
-import dev.kuml.layout.bridge.DiagramLayoutSetup
-import dev.kuml.layout.bridge.Sysml2LayoutBridge
-import dev.kuml.layout.bridge.layoutHintsFor
-import dev.kuml.layout.elk.ElkLayoutEngine
-import dev.kuml.layout.elk.ElkLayoutEngineProvider
-import dev.kuml.layout.grid.GridLayoutEngineProvider
+import dev.kuml.core.script.ExtractedDiagram
+import dev.kuml.render.ExtractedDiagramRenderer
+import dev.kuml.render.RenderFormat
+import dev.kuml.render.RenderOutput
+import dev.kuml.render.RenderRequest
+import dev.kuml.renderer.theme.core.PlainTheme
 import dev.kuml.runtime.Event
 import dev.kuml.runtime.StateMachineRuntime
 import dev.kuml.sysml2.BdDiagram
@@ -27,6 +23,9 @@ import dev.kuml.uml.UmlStateMachine
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
+
+/** Pixel width of PNG previews. */
+private const val PNG_WIDTH_PX = 1024
 
 /**
  * Tools for rendering, validating, and simulating the current model. NOT for editing.
@@ -186,31 +185,13 @@ public class RenderingTools internal constructor(
         format: String,
         artifactId: String,
     ): RenderResult {
-        val kumlModel = model.toKumlModel()
-        val diagram = kumlModel.root as dev.kuml.core.model.KumlDiagram
-        if (LayoutEngineRegistry.ids().isEmpty()) {
-            LayoutEngineRegistry.register(ElkLayoutEngineProvider())
-            LayoutEngineRegistry.register(GridLayoutEngineProvider())
-        }
-        val layoutResult = DiagramLayoutSetup.derive(diagram = diagram).layout(diagram = diagram).result
-        val nodeCount = model.elements.size
-        val edgeCount = model.relationships.size
-        val summary = "Rendered '${model.name}' with $nodeCount elements, $edgeCount relationships"
-
-        return when (format.lowercase()) {
-            "svg" -> {
-                val svg = KumlSvgRenderer.toSvg(diagram = diagram, layoutResult = layoutResult)
-                val file = artifactStore.writeSvg(id = artifactId, content = svg)
-                RenderResult.Svg(filePath = file.absolutePath, summary = summary)
-            }
-            "png" -> {
-                val png = KumlPngRenderer.toPng(diagram = diagram, layoutResult = layoutResult)
-                val file = artifactStore.writePng(id = artifactId, bytes = png)
-                // Approximate dimensions
-                RenderResult.Png(filePath = file.absolutePath, widthPx = 1200, heightPx = 900)
-            }
-            else -> RenderResult.Failure("Unknown format '$format'. Use 'svg' or 'png'.")
-        }
+        val diagram = model.toKumlModel().root as dev.kuml.core.model.KumlDiagram
+        return renderExtracted(
+            extracted = ExtractedDiagram.Uml(diagram),
+            format = format,
+            artifactId = artifactId,
+            summary = "Rendered '${model.name}' with ${model.elements.size} elements, ${model.relationships.size} relationships",
+        )
     }
 
     private fun renderC4(
@@ -219,35 +200,21 @@ public class RenderingTools internal constructor(
         artifactId: String,
     ): RenderResult {
         // Build a minimal SystemContextDiagram from all elements
-        val allElementIds = model.model.elements.map { it.id }
-        val allRelIds = model.model.relationships.map { it.id }
         val diagram =
             SystemContextDiagram(
                 id = "agent-context-diagram",
                 name = model.model.name,
-                elements = allElementIds,
-                relationships = allRelIds,
+                elements = model.model.elements.map { it.id },
+                relationships = model.model.relationships.map { it.id },
             )
-        val engine = ElkLayoutEngine()
-        val graph = C4LayoutBridge.toLayoutGraph(diagram = diagram, model = model.model)
-        val layoutResult = engine.layout(graph = graph)
-        val summary =
-            "Rendered C4 '${model.model.name}' with ${model.model.elements.size} elements, " +
-                "${model.model.relationships.size} relationships"
-
-        return when (format.lowercase()) {
-            "svg" -> {
-                val svg = KumlSvgRenderer.toSvg(diagram = diagram, model = model.model, layoutResult = layoutResult)
-                val file = artifactStore.writeSvg(id = artifactId, content = svg)
-                RenderResult.Svg(filePath = file.absolutePath, summary = summary)
-            }
-            "png" -> {
-                val png = KumlPngRenderer.toPng(diagram = diagram, model = model.model, layoutResult = layoutResult)
-                val file = artifactStore.writePng(id = artifactId, bytes = png)
-                RenderResult.Png(filePath = file.absolutePath, widthPx = 1200, heightPx = 900)
-            }
-            else -> RenderResult.Failure("Unknown format '$format'. Use 'svg' or 'png'.")
-        }
+        return renderExtracted(
+            extracted = ExtractedDiagram.C4(model = model.model, diagram = diagram),
+            format = format,
+            artifactId = artifactId,
+            summary =
+                "Rendered C4 '${model.model.name}' with ${model.model.elements.size} elements, " +
+                    "${model.model.relationships.size} relationships",
+        )
     }
 
     private fun renderSysml2(
@@ -263,25 +230,47 @@ public class RenderingTools internal constructor(
                     name = sysmlModel.name,
                     elementIds = sysmlModel.definitions.map { it.id },
                 )
-        val engine = ElkLayoutEngine()
-        val graph = Sysml2LayoutBridge.toLayoutGraph(model = sysmlModel, diagram = diagram)
-        val layoutResult = engine.layout(graph = graph, hints = Sysml2LayoutBridge.layoutHintsFor(model = sysmlModel, diagram = diagram))
-        val summary =
-            "Rendered SysML2 '${sysmlModel.name}' with ${sysmlModel.definitions.size} definitions"
+        return renderExtracted(
+            extracted = ExtractedDiagram.Sysml2(model = sysmlModel, diagram = diagram),
+            format = format,
+            artifactId = artifactId,
+            summary = "Rendered SysML2 '${sysmlModel.name}' with ${sysmlModel.definitions.size} definitions",
+        )
+    }
 
-        return when (format.lowercase()) {
-            "svg" -> {
-                val svg = KumlSvgRenderer.toSvg(model = sysmlModel, diagram = diagram, layoutResult = layoutResult)
-                val file = artifactStore.writeSvg(id = artifactId, content = svg)
+    /**
+     * Layout and drawing as in `kuml render` (via [ExtractedDiagramRenderer]), with the plain theme of the tool.
+     * Layout findings are not part of the result, to keep its format and token budget.
+     */
+    private fun renderExtracted(
+        extracted: ExtractedDiagram,
+        format: String,
+        artifactId: String,
+        summary: String,
+    ): RenderResult {
+        // Only svg and png; RenderFormat.parse would also accept latex and padded values.
+        val renderFormat =
+            when (format.lowercase()) {
+                "svg" -> RenderFormat.SVG
+                "png" -> RenderFormat.PNG
+                else -> return RenderResult.Failure("Unknown format '$format'. Use 'svg' or 'png'.")
+            }
+        val output =
+            ExtractedDiagramRenderer.render(
+                extracted = extracted,
+                request = RenderRequest(theme = PlainTheme(), format = renderFormat, widthPx = PNG_WIDTH_PX),
+            )
+        return when (output) {
+            is RenderOutput.Svg -> {
+                val file = artifactStore.writeSvg(id = artifactId, content = output.svg)
                 RenderResult.Svg(filePath = file.absolutePath, summary = summary)
             }
-            "png" -> {
-                val svg = KumlSvgRenderer.toSvg(model = sysmlModel, diagram = diagram, layoutResult = layoutResult)
-                val png = KumlPngRenderer.toPng(svg = svg)
-                val file = artifactStore.writePng(id = artifactId, bytes = png)
+            is RenderOutput.Png -> {
+                val file = artifactStore.writePng(id = artifactId, bytes = output.bytes)
+                // Approximate dimensions
                 RenderResult.Png(filePath = file.absolutePath, widthPx = 1200, heightPx = 900)
             }
-            else -> RenderResult.Failure("Unknown format '$format'. Use 'svg' or 'png'.")
+            is RenderOutput.Latex -> error("LaTeX is not requested")
         }
     }
 

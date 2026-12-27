@@ -35,6 +35,9 @@ dependencies {
     implementation(project(":kuml-renderer:kuml-themes-core"))
     implementation(project(":kuml-io:kuml-io-svg"))
     implementation(project(":kuml-io:kuml-io-png"))
+    // Wave A1c: layout and drawing of every diagram family, shared with `kuml render`, web and MCP.
+    implementation(project(":kuml-io:kuml-render-extracted"))
+    implementation(project(":kuml-metamodel:kuml-metamodel-erm")) // ErmConstraintChecker
     implementation(project(":kuml-metamodel:kuml-metamodel-uml"))
     implementation(project(":kuml-metamodel:kuml-metamodel-c4"))
     implementation(project(":kuml-metamodel:kuml-metamodel-sysml2")) // V2.0.6 — SysML 2 BDD/IBD in gradle pipeline

@@ -23,10 +23,10 @@ dependencies {
     implementation(project(":kuml-renderer:kuml-layout-api"))
     implementation(project(":kuml-renderer:kuml-layout-bridge"))
     implementation(project(":kuml-renderer:kuml-layout-elk"))
-    implementation(project(":kuml-renderer:kuml-layout-grid"))
     implementation(project(":kuml-renderer:kuml-themes-core"))
     implementation(project(":kuml-io:kuml-io-svg"))
     implementation(project(":kuml-io:kuml-io-png"))
+    implementation(project(":kuml-io:kuml-render-extracted"))
     implementation(project(":kuml-io:kuml-io-json"))
 
     // MCP Bridge — reflection-based in-process bridge to :kuml-mcp tools.
@@ -64,6 +64,7 @@ dependencies {
     testImplementation(libs.kotest.property)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(project(":kuml-tests:kuml-renderer-tests"))
+    testImplementation(libs.kotlin.scripting.common) // evaluate fixture scripts in the render parity test
 }
 
 tasks.withType<Test>().configureEach {
