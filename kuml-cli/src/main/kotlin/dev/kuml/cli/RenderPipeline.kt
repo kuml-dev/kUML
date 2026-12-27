@@ -140,9 +140,10 @@ internal object RenderPipeline {
 
     /**
      * Layout and diagnostics come from [DiagramPreparation], the stage shared with the in-memory renderer; this prints
-     * what it found (stderr, in order). Call it inside the note collectors of [run].
+     * what it found (stderr, in order). `kuml render` calls it inside the note collectors of [run]; `kuml dump-json` is
+     * the second caller and ships the resulting layout.
      */
-    private fun prepareAndReport(
+    internal fun prepareAndReport(
         extracted: ExtractedDiagram,
         layoutEngineOverride: String? = null,
         notation: String? = null,

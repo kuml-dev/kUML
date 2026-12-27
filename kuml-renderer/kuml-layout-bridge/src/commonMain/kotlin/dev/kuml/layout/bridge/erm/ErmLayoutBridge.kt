@@ -55,13 +55,10 @@ public object ErmLayoutBridge {
      *    between layers for relationship-name/role labels.
      *
      * This constant is the single source of truth for that tuning — every
-     * production ERM render path (`kuml-cli`'s `RenderPipeline.renderErm` and
-     * `DumpJsonCommand.ermLayout`, `kuml-web`'s `WebRenderPipeline`,
-     * `kuml-render-extracted` (web, MCP, AsciiDoc, Markdown)) plus the vault
-     * example renderer (`kuml-tests/kuml-vault-examples-tests`'s
-     * `VaultExampleRenderer`) reference it instead of duplicating the
-     * literals, which previously had to be kept in lock-step by hand across
-     * five call sites.
+     * production ERM render path (`kuml-render-extracted`, used by `kuml render`,
+     * `kuml dump-json`, web, MCP, AsciiDoc and Markdown) plus the vault example
+     * renderer (`kuml-tests/kuml-vault-examples-tests`'s `VaultExampleRenderer`)
+     * reference it instead of duplicating the literals.
      */
     public val WIDENED_SPACING_HINTS: LayoutHints =
         LayoutHints.DEFAULT.copy(

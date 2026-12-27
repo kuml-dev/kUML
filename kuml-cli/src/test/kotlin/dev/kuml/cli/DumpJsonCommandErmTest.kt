@@ -8,14 +8,12 @@ import java.nio.file.Files
 
 /**
  * Regression guard (fix/erm-martin-spacing, 2026-07-11): `dump-json` must
- * dispatch the ERM layout bridge by notation exactly like
- * [RenderPipeline.renderErm] does — Chen and IDEF1X get their own bridge +
- * size provider ([dev.kuml.layout.bridge.erm.ErmChenLayoutBridge] /
+ * dispatch the ERM layout bridge by notation exactly like `kuml render` does —
+ * Chen and IDEF1X get their own bridge + size provider
+ * ([dev.kuml.layout.bridge.erm.ErmChenLayoutBridge] /
  * [dev.kuml.layout.bridge.erm.ErmIdef1xLayoutBridge]) instead of the generic
- * [dev.kuml.layout.bridge.erm.ErmLayoutBridge]. Before this fix,
- * `DumpJsonCommand.ermLayout` used the generic bridge unconditionally, so
- * `--format json` node ids for Chen/IDEF1X scripts diverged from what
- * `--format svg/png` actually renders for the same script.
+ * [dev.kuml.layout.bridge.erm.ErmLayoutBridge]. `dump-json` now takes its layout
+ * from [RenderPipeline.prepareAndReport], so the dispatch is the one of `ErmRenderPlan`.
  */
 class DumpJsonCommandErmTest :
     FunSpec({

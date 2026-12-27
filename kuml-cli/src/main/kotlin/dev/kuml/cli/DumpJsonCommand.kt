@@ -20,35 +20,10 @@ import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.core.script.KumlScriptHost
 import dev.kuml.erm.model.ErmDiagram
 import dev.kuml.erm.model.ErmModel
-import dev.kuml.erm.model.ErmNotation
-import dev.kuml.layout.LayoutEngineRegistry
-import dev.kuml.layout.LayoutHints
 import dev.kuml.layout.LayoutResult
-import dev.kuml.layout.Spacing
-import dev.kuml.layout.bridge.C4ContentSizeProvider
-import dev.kuml.layout.bridge.C4LayoutBridge
-import dev.kuml.layout.bridge.Sysml2LayoutBridge
 import dev.kuml.layout.bridge.bpmn.BpmnLayoutRefinement
-import dev.kuml.layout.bridge.erm.ErmChenLayoutBridge
-import dev.kuml.layout.bridge.erm.ErmChenSizeProvider
-import dev.kuml.layout.bridge.erm.ErmContentSizeProvider
-import dev.kuml.layout.bridge.erm.ErmIdef1xLayoutBridge
-import dev.kuml.layout.bridge.erm.ErmLayoutBridge
-import dev.kuml.layout.bridge.layoutHintsFor
-import dev.kuml.layout.elk.ElkLayoutEngineProvider
-import dev.kuml.layout.grid.GridLayoutEngineProvider
-import dev.kuml.render.DiagramPreparation
-import dev.kuml.render.PreparedDiagram
-import dev.kuml.sysml2.ActDiagram
-import dev.kuml.sysml2.BdDiagram
-import dev.kuml.sysml2.IbdDiagram
-import dev.kuml.sysml2.ParDiagram
-import dev.kuml.sysml2.ReqDiagram
-import dev.kuml.sysml2.SeqDiagram
-import dev.kuml.sysml2.StmDiagram
 import dev.kuml.sysml2.Sysml2Diagram
 import dev.kuml.sysml2.Sysml2Model
-import dev.kuml.sysml2.UcDiagram
 import dev.kuml.uml.UmlSerializersModule
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -61,11 +36,10 @@ import kotlin.script.experimental.api.ScriptDiagnostic
  * the browser (there is no `.kuml.kts` parser and no ELK on Kotlin/Wasm, so the
  * JVM does the parsing + layout and ships JSON).
  *
- * **Scope (V0.23.3):** UML, C4, SysML 2, BPMN and Blueprint. For UML and BPMN the
- * layout comes from the same stage `kuml render` uses ([DiagramPreparation]), so a
- * wasm-vs-CLI SVG diff is meaningful. C4, SysML 2 and ERM still derive their own
- * layout, which differs from `kuml render`: C4, SysML 2 and ERM ignore `layout { }`,
- * and SysML 2 REQ and STM use their own spacing hints.
+ * **Scope:** UML, C4, SysML 2, ERM, BPMN and Blueprint. All layouts come from the stage `kuml render` uses
+ * ([RenderPipeline.prepareAndReport]), including `layout { }`, so a wasm-vs-CLI SVG diff is meaningful. The JSON is the
+ * input of the renderer: what the SVG renderer adjusts while drawing (notes, label room, SEQ and ACT normalisation,
+ * IBD note room) and the theme and padding are not part of it. Layout diagnostics go to stderr.
  *
  * **Output files:**
  *  - `--diagram-out` — the diagram JSON.
@@ -116,141 +90,13 @@ internal class DumpJsonCommand : CliktCommand(name = "dump-json") {
             classDiscriminator = "@type"
         }
 
-    private fun ensureEnginesRegistered() {
-        if (LayoutEngineRegistry.ids().isEmpty()) {
-            LayoutEngineRegistry.register(ElkLayoutEngineProvider())
-            LayoutEngineRegistry.register(GridLayoutEngineProvider())
-        }
-    }
-
-    // ── UML and BPMN: the stage `kuml render` uses; its diagnostics are dropped here. ──
-    private fun prepare(extracted: ExtractedDiagram): PreparedDiagram {
-        ensureEnginesRegistered()
-        return DiagramPreparation.prepare(extracted = extracted, logDisplayWarnings = false)
-    }
-
-    // ── C4 ───────────────────────────────────────────────────────────────
-    private fun c4Layout(extracted: ExtractedDiagram.C4): LayoutResult {
-        ensureEnginesRegistered()
-        val sizeProvider = C4ContentSizeProvider(model = extracted.model)
-        val layoutGraph = C4LayoutBridge.toLayoutGraph(diagram = extracted.diagram, model = extracted.model, sizeProvider = sizeProvider)
-        val engine =
-            LayoutEngineRegistry.get("elk.layered")
-                ?: error("ELK layout engine not available for C4 diagrams.")
-        return engine.layout(graph = layoutGraph, hints = C4LayoutBridge.layoutHintsFor(extracted.diagram))
-    }
-
-    // ── SysML 2 ──────────────────────────────────────────────────────────
-    private fun sysml2Layout(extracted: ExtractedDiagram.Sysml2): LayoutResult {
-        ensureEnginesRegistered()
-        val model = extracted.model
-        val engine =
-            LayoutEngineRegistry.get("elk.layered")
-                ?: error("ELK layout engine not available for SysML 2 diagrams.")
-        return when (val diagram = extracted.diagram) {
-            is ReqDiagram -> {
-                val graph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
-                val hints =
-                    LayoutHints.DEFAULT.copy(
-                        spacing = LayoutHints.DEFAULT.spacing.copy(nodeToNode = 80f, edgeToEdge = 20f, layerToLayer = 100f),
-                    )
-                engine.layout(graph = graph, hints = hints)
-            }
-            is StmDiagram -> {
-                val graph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
-                val hints = LayoutHints.DEFAULT.copy(spacing = Spacing(nodeToNode = 80f, edgeToEdge = 28f, groupPadding = 24f))
-                engine.layout(graph = graph, hints = hints)
-            }
-            is ActDiagram -> {
-                val graph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram)
-                val hints =
-                    LayoutHints.DEFAULT.copy(
-                        spacing = LayoutHints.DEFAULT.spacing.copy(nodeToNode = 100f, layerToLayer = 100f),
-                    )
-                engine.layout(graph = graph, hints = hints)
-            }
-            is ParDiagram -> {
-                val graph =
-                    Sysml2LayoutBridge.toLayoutGraph(
-                        model = model,
-                        diagram = diagram,
-                        sizeProvider = Sysml2LayoutBridge.parContentAwareSizeProvider(model),
-                    )
-                engine.layout(graph = graph, hints = LayoutHints.DEFAULT)
-            }
-            is BdDiagram ->
-                engine.layout(
-                    graph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram),
-                    hints = LayoutHints.DEFAULT,
-                )
-            is IbdDiagram ->
-                engine.layout(
-                    graph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram),
-                    hints = LayoutHints.DEFAULT,
-                )
-            is UcDiagram ->
-                engine.layout(
-                    graph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram),
-                    hints = LayoutHints.DEFAULT,
-                )
-            is SeqDiagram ->
-                engine.layout(
-                    graph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram),
-                    hints = LayoutHints.DEFAULT,
-                )
-            is dev.kuml.sysml2.Sysml2PackageDiagram ->
-                engine.layout(
-                    graph = Sysml2LayoutBridge.toLayoutGraph(model = model, diagram = diagram),
-                    hints = Sysml2LayoutBridge.layoutHintsFor(model = model, diagram = diagram),
-                )
-        }
-    }
-
-    // ── ERM ──────────────────────────────────────────────────────────────
-    private fun ermLayout(extracted: ExtractedDiagram.Erm): LayoutResult {
-        ensureEnginesRegistered()
-        val model = extracted.model
-        val diagram = extracted.diagram
-        // V3.4.x — shared spacing constant (see ErmLayoutBridge.WIDENED_SPACING_HINTS's
-        // KDoc); keeps `--format json` and `--format svg/png` in lock-step so they
-        // report/produce the same coordinates for the same script.
-        val hints = ErmLayoutBridge.WIDENED_SPACING_HINTS
-        // Mirrors the notation dispatch in `ErmRenderPlan` (kuml-layout bridge): Chen expands
-        // attributes/relationships into their own layout nodes and IDEF1X injects
-        // a synthetic category-circle node, so both need their own bridge + size
-        // provider instead of the generic ErmLayoutBridge — otherwise dump-json's
-        // coordinates would diverge from the notation actually rendered by
-        // `--format svg/png` for the same script.
-        val graph =
-            when (diagram.notation) {
-                ErmNotation.CHEN ->
-                    ErmChenLayoutBridge.toChenLayoutGraph(
-                        model = model,
-                        diagram = diagram,
-                        sizeProvider = ErmChenSizeProvider(model = model, diagram = diagram),
-                    )
-                ErmNotation.IDEF1X ->
-                    ErmIdef1xLayoutBridge.toLayoutGraph(
-                        model = model,
-                        diagram = diagram,
-                        sizeProvider = ErmContentSizeProvider(model = model, diagram = diagram, layoutDirection = hints.direction),
-                    )
-                else ->
-                    ErmLayoutBridge.toLayoutGraph(
-                        model = model,
-                        diagram = diagram,
-                        sizeProvider = ErmContentSizeProvider(model = model, diagram = diagram, layoutDirection = hints.direction),
-                    )
-            }
-        val engine =
-            LayoutEngineRegistry.get("elk.layered")
-                ?: error("ELK layout engine not available for ERM diagrams.")
-        return engine.layout(graph = graph, hints = hints)
-    }
+    /** The layout `kuml render` computes; its layout diagnostics go to stderr. */
+    private fun layoutOf(extracted: ExtractedDiagram): LayoutResult =
+        requireNotNull(RenderPipeline.prepareAndReport(extracted = extracted).layoutResult)
 
     // ── BPMN ─────────────────────────────────────────────────────────────
     private fun bpmnLayout(extracted: ExtractedDiagram.Bpmn): LayoutResult {
-        val prepared = prepare(extracted)
+        val prepared = RenderPipeline.prepareAndReport(extracted = extracted)
         val layout = requireNotNull(prepared.layoutResult)
         return when (val diagram = extracted.diagram) {
             is ProcessDiagram ->
@@ -276,21 +122,21 @@ internal class DumpJsonCommand : CliktCommand(name = "dump-json") {
         when (extracted) {
             is ExtractedDiagram.Uml -> {
                 val diagram = extracted.diagram
-                val layout = requireNotNull(prepare(extracted).layoutResult)
+                val layout = layoutOf(extracted)
                 writeDiagram(umlJson.encodeToString(KumlDiagram.serializer(), diagram))
                 writeLayout(umlJson.encodeToString(LayoutResult.serializer(), layout))
                 // No model file for UML; a KumlDiagram is self-contained.
             }
             is ExtractedDiagram.C4 -> {
                 requireModelOut("C4")
-                val layout = c4Layout(extracted)
+                val layout = layoutOf(extracted)
                 writeModel(modelJson.encodeToString(C4Model.serializer(), extracted.model))
                 writeDiagram(modelJson.encodeToString(C4Diagram.serializer(), extracted.diagram))
                 writeLayout(modelJson.encodeToString(LayoutResult.serializer(), layout))
             }
             is ExtractedDiagram.Sysml2 -> {
                 requireModelOut("SysML 2")
-                val layout = sysml2Layout(extracted)
+                val layout = layoutOf(extracted)
                 writeModel(modelJson.encodeToString(Sysml2Model.serializer(), extracted.model))
                 writeDiagram(modelJson.encodeToString(Sysml2Diagram.serializer(), extracted.diagram))
                 writeLayout(modelJson.encodeToString(LayoutResult.serializer(), layout))
@@ -304,6 +150,8 @@ internal class DumpJsonCommand : CliktCommand(name = "dump-json") {
             }
             is ExtractedDiagram.Blueprint -> {
                 requireModelOut("Blueprint")
+                // No layout to write; the call only reports the `layout { }` options that have no effect.
+                RenderPipeline.prepareAndReport(extracted = extracted)
                 writeModel(modelJson.encodeToString(BlueprintModel.serializer(), extracted.model))
                 writeDiagram(modelJson.encodeToString(BlueprintDiagram.serializer(), extracted.diagram))
                 // Blueprint is geometry-driven — no LayoutResult. Write an empty
@@ -312,7 +160,7 @@ internal class DumpJsonCommand : CliktCommand(name = "dump-json") {
             }
             is ExtractedDiagram.Erm -> {
                 requireModelOut("ERM")
-                val layout = ermLayout(extracted)
+                val layout = layoutOf(extracted)
                 writeModel(modelJson.encodeToString(ErmModel.serializer(), extracted.model))
                 writeDiagram(modelJson.encodeToString(ErmDiagram.serializer(), extracted.diagram))
                 writeLayout(modelJson.encodeToString(LayoutResult.serializer(), layout))

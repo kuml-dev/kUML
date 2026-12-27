@@ -842,8 +842,12 @@ kuml dump-json --diagram-out <file> --layout-out <file> [--model-out <file>] <sc
 ----
 
 Dumps the parsed diagram, its owning model and the computed layout as JSON. It is the input of the
-browser-hosted wasm playground render path; `--model-out` is required for C4, SysML 2, BPMN and
+browser-hosted wasm playground render path; `--model-out` is required for C4, SysML 2, ERM, BPMN and
 Blueprint scripts.
+
+The layout is the input of the renderer of `kuml render`, including `layout { }`; layout warnings go to
+stderr. What the renderer adjusts while drawing is not part of the JSON: notes, room for labels, the
+normalisation of sequence and activity diagrams and the note room of internal block diagrams.
 
 == Logging
 

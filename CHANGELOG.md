@@ -6,6 +6,17 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### `kuml dump-json` computes C4, SysML 2 and ERM like `kuml render`
+
+*Changed*
+
+- **The JSON output of `kuml dump-json` changes for C4, SysML 2 and ERM diagrams** (positions, sizes, edge routes, canvas size). The structure of the JSON is unchanged, and UML and BPMN output is unchanged.
+- `dump-json` prints layout warnings (`KUML-LAYOUT-*`, `PAR442`) to stderr, like `kuml render`.
+
+*Fixed*
+
+- `layout { }` takes effect in `dump-json` for C4, SysML 2 and ERM, and SysML 2 diagrams use the same spacing as `kuml render`.
+
 ### Explicit API mode in core, metamodel and tooling modules (waves A1h to A1k)
 
 *Changed*

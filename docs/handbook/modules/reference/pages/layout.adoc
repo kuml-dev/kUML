@@ -836,7 +836,8 @@ paths of another set than to its own.
 
 `kuml render`, `kuml markdown`, the AsciiDoc processor, the Gradle plugin, MCP, the web and desktop applications, the AI
 rendering tool and `dump-json` derive the layout of a UML diagram in the same way (`mergeEdges`, orientation, state
-machine spacing, `layout { }`, `kuml.layout.engine`). Themes can still differ between them. Exceptions: the WASM
+machine spacing, `layout { }`, `kuml.layout.engine`). `dump-json` also lays out C4, SysML 2 and ERM diagrams like
+`kuml render`. Themes can still differ between them. Exceptions: the WASM
 playground uses the grid engine, so `mergeEdges` has no effect there, and the runtime widget uses fixed box sizes.
 
 == Performance characteristics

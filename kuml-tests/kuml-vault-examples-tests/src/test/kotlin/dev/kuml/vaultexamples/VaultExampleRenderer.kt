@@ -727,12 +727,9 @@ object VaultExampleRenderer {
                 is ExtractedDiagram.Erm -> {
                     // V3.4.x — widened FK-hub spacing (nodeToNode/edgeToEdge/layerToLayer)
                     // so dense entities (e.g. Order/Review with 3 FKs each) don't crowd.
-                    // Parity achieved (fix/erm-martin-spacing, 2026-07-11): kuml-cli's
-                    // RenderPipeline.renderErm/DumpJsonCommand.ermLayout, kuml-web's
-                    // WebRenderPipeline, and kuml-docs/kuml-asciidoc's
-                    // AsciidocRenderPipeline all now reference the same
-                    // ErmLayoutBridge.WIDENED_SPACING_HINTS constant this vault renderer
-                    // uses below, instead of the previously CLI-only-missing tuning.
+                    // Parity: `kuml render`, `kuml dump-json`, web, MCP and AsciiDoc take these
+                    // hints from ErmRenderPlan (kuml-render-extracted); this vault renderer
+                    // references the same ErmLayoutBridge.WIDENED_SPACING_HINTS constant.
                     // Re-verified visually: vault-example PNGs for example 39 (all four
                     // notations) match `kuml render` CLI output 1:1.
                     val ermHints = ErmLayoutBridge.WIDENED_SPACING_HINTS

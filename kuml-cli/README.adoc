@@ -146,7 +146,7 @@ https://docs.kuml.dev[Handbook]:
 |===
 | Command | Purpose
 
-| `dump-json`  | Dump the parsed diagram + model + computed `LayoutResult` as JSON (wasm playground render path). UML, C4, SysML 2, BPMN, Blueprint.
+| `dump-json`  | Dump the parsed diagram + model + computed `LayoutResult` as JSON (wasm playground render path). UML, C4, SysML 2, ERM, BPMN, Blueprint.
 | `serve`      | Start the kUML web UI (live SVG preview, Ktor/Netty).
 | `diagnostics`| Emit script compile/eval diagnostics (line/column) as TSV for IDE integration.
 | `transform`  | Apply an M2M or M2T transformer to a kUML script.
