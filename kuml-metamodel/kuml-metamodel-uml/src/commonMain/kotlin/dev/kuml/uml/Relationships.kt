@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
  * index / resolver layer.
  */
 @Serializable
-sealed interface UmlRelationship : UmlElement
+public sealed interface UmlRelationship : UmlElement
 
 // ── Association ───────────────────────────────────────────────────────────────
 
@@ -31,7 +31,7 @@ sealed interface UmlRelationship : UmlElement
  *   `UmlNamedElement.stereotypes`.
  */
 @Serializable
-data class UmlAssociation(
+public data class UmlAssociation(
     override val id: String,
     val name: String? = null,
     val ends: List<UmlAssociationEnd>,
@@ -64,7 +64,7 @@ data class UmlAssociation(
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlAssociationEnd(
+public data class UmlAssociationEnd(
     val typeId: String,
     val role: String? = null,
     val multiplicity: Multiplicity = Multiplicity(),
@@ -85,7 +85,7 @@ data class UmlAssociationEnd(
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlGeneralization(
+public data class UmlGeneralization(
     override val id: String,
     val specificId: String,
     val generalId: String,
@@ -105,7 +105,7 @@ data class UmlGeneralization(
  * @property interfaceId [UmlElement.id] of the realized interface.
  */
 @Serializable
-data class UmlInterfaceRealization(
+public data class UmlInterfaceRealization(
     override val id: String,
     val implementingId: String,
     val interfaceId: String,
@@ -124,7 +124,7 @@ data class UmlInterfaceRealization(
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlRealization(
+public data class UmlRealization(
     override val id: String,
     val clientId: String,
     val supplierId: String,
@@ -143,7 +143,7 @@ data class UmlRealization(
  * @property name Optional stereotype or label (e.g. `"<<use>>"`, `"<<call>>"`).
  */
 @Serializable
-data class UmlDependency(
+public data class UmlDependency(
     override val id: String,
     val clientId: String,
     val supplierId: String,
@@ -163,7 +163,7 @@ data class UmlDependency(
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlSubstitution(
+public data class UmlSubstitution(
     override val id: String,
     val clientId: String,
     val supplierId: String,
@@ -188,7 +188,7 @@ data class UmlSubstitution(
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlManifestation(
+public data class UmlManifestation(
     override val id: String,
     val artifactId: String,
     val utilizedElementId: String,
@@ -210,7 +210,7 @@ data class UmlManifestation(
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlDeploymentSpecLink(
+public data class UmlDeploymentSpecLink(
     override val id: String,
     val specId: String,
     val clientId: String,
@@ -234,7 +234,7 @@ data class UmlDeploymentSpecLink(
  * @property name Optional label (drawn only when set).
  */
 @Serializable
-data class UmlCommunicationPath(
+public data class UmlCommunicationPath(
     override val id: String,
     val end1Id: String,
     val end2Id: String,

@@ -16,13 +16,13 @@ import dev.kuml.uml.UmlActivityNodeKind
  *
  * One pass over the nodes, no lookups. Messages name IDs only, shortened.
  */
-object ActivityEventActionChecks {
-    const val EVENT_ACTION_INVALID: String = "KUML-UML-E061"
+public object ActivityEventActionChecks {
+    public const val EVENT_ACTION_INVALID: String = "KUML-UML-E061"
 
     private const val MAX_NAME = 80
 
     /** Runs on a flattened element list. */
-    fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
         val findings = mutableListOf<UmlReferenceFinding>()
 
         fun add(

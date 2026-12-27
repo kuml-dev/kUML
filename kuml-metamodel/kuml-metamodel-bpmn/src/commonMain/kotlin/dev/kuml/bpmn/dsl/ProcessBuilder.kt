@@ -37,9 +37,9 @@ import dev.kuml.uml.UmlConstraint
  * for a readable chain syntax that automatically creates sequence flows.
  */
 @BpmnDsl
-class ProcessBuilder(
-    val id: String,
-    val name: String?,
+public class ProcessBuilder(
+    public val id: String,
+    public val name: String?,
 ) {
     private val flowNodes: MutableList<BpmnFlowNode> = mutableListOf()
     private val sequenceFlows: MutableList<SequenceFlow> = mutableListOf()
@@ -72,7 +72,7 @@ class ProcessBuilder(
      * @param definition The trigger type (defaults to [EventDefinition.NONE]).
      * @return The generated element id — use it as source for [sequenceFlow] / [flowsTo].
      */
-    fun startEvent(
+    public fun startEvent(
         name: String? = null,
         definition: EventDefinition = EventDefinition.NONE,
     ): String {
@@ -95,7 +95,7 @@ class ProcessBuilder(
      * @param definition The trigger type (defaults to [EventDefinition.NONE]).
      * @return The generated element id.
      */
-    fun endEvent(
+    public fun endEvent(
         name: String? = null,
         definition: EventDefinition = EventDefinition.NONE,
     ): String {
@@ -119,7 +119,7 @@ class ProcessBuilder(
      * @param throwing When `true`, the event throws the trigger; when `false` it catches it.
      * @return The generated element id.
      */
-    fun intermediateEvent(
+    public fun intermediateEvent(
         name: String? = null,
         definition: EventDefinition = EventDefinition.NONE,
         throwing: Boolean = false,
@@ -145,7 +145,7 @@ class ProcessBuilder(
      * @param interrupting When `true`, the event interrupts the attached activity.
      * @return The generated element id.
      */
-    fun boundaryEvent(
+    public fun boundaryEvent(
         attachedTo: String,
         name: String? = null,
         definition: EventDefinition = EventDefinition.NONE,
@@ -175,7 +175,7 @@ class ProcessBuilder(
      * @param block Optional block to configure loop markers and boundary events via [TaskBuilder].
      * @return The generated element id.
      */
-    fun task(
+    public fun task(
         name: String? = null,
         type: TaskType = TaskType.NONE,
         block: TaskBuilder.() -> Unit = {},
@@ -203,7 +203,7 @@ class ProcessBuilder(
      * @param block Optional block that populates the inner process via a nested [ProcessBuilder].
      * @return The generated element id.
      */
-    fun subProcess(
+    public fun subProcess(
         name: String? = null,
         expanded: Boolean = false,
         triggeredByEvent: Boolean = false,
@@ -260,7 +260,7 @@ class ProcessBuilder(
      * @param calledElement Optional qualified name / id of the called element.
      * @return The generated element id.
      */
-    fun callActivity(
+    public fun callActivity(
         name: String? = null,
         calledElement: String? = null,
     ): String {
@@ -279,7 +279,7 @@ class ProcessBuilder(
      * @param default Optional id of the default (else) sequence flow.
      * @return The generated element id.
      */
-    fun gateway(
+    public fun gateway(
         type: GatewayType,
         name: String? = null,
         default: String? = null,
@@ -304,7 +304,7 @@ class ProcessBuilder(
      * @param collection When `true`, this data object represents a collection.
      * @return The generated element id.
      */
-    fun dataObject(
+    public fun dataObject(
         name: String? = null,
         collection: Boolean = false,
     ): String {
@@ -318,7 +318,7 @@ class ProcessBuilder(
      *
      * @return The generated id; usable as source of [dataAssociation].
      */
-    fun dataInput(
+    public fun dataInput(
         name: String? = null,
         collection: Boolean = false,
     ): String {
@@ -332,7 +332,7 @@ class ProcessBuilder(
      *
      * @return The generated id; usable as target of [dataAssociation].
      */
-    fun dataOutput(
+    public fun dataOutput(
         name: String? = null,
         collection: Boolean = false,
     ): String {
@@ -348,7 +348,7 @@ class ProcessBuilder(
      * @param to ID of the target element.
      * @return The generated association id.
      */
-    fun dataAssociation(
+    public fun dataAssociation(
         from: String,
         to: String,
     ): String {
@@ -367,7 +367,7 @@ class ProcessBuilder(
      * enclosing process (expanded or not), so none is lost. For a collapsed
      * sub-process, associations to its inner nodes point to the sub-process itself.
      */
-    fun textAnnotation(
+    public fun textAnnotation(
         text: String,
         vararg anchors: String,
         id: String? = null,
@@ -392,7 +392,7 @@ class ProcessBuilder(
     }
 
     /** Alias of [textAnnotation]. */
-    fun note(
+    public fun note(
         text: String,
         vararg anchors: String,
         id: String? = null,
@@ -415,7 +415,7 @@ class ProcessBuilder(
      * @param body OCL expression body, e.g. `"self.flowNodes->notEmpty()"`.
      * @return The generated constraint id.
      */
-    fun constraint(
+    public fun constraint(
         name: String,
         body: String,
     ): String {
@@ -435,7 +435,7 @@ class ProcessBuilder(
      * @param name Optional human-readable label for this flow.
      * @param default When `true`, this is the default flow of a gateway.
      */
-    fun sequenceFlow(
+    public fun sequenceFlow(
         from: String,
         to: String,
         condition: String? = null,
@@ -462,7 +462,7 @@ class ProcessBuilder(
      * @param target The target element id.
      * @return [target], enabling left-associative chaining.
      */
-    infix fun String.flowsTo(target: String): String {
+    public infix fun String.flowsTo(target: String): String {
         sequenceFlow(from = this, to = target)
         return target
     }

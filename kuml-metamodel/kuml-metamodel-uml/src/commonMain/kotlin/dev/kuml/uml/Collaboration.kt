@@ -23,7 +23,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlCollaboration(
+public data class UmlCollaboration(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -50,7 +50,7 @@ data class UmlCollaboration(
  * @property multiplicity How many instances of the classifier fill this role.
  */
 @Serializable
-data class UmlCollaborationRole(
+public data class UmlCollaborationRole(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -66,7 +66,7 @@ data class UmlCollaborationRole(
 
 /** Binds one role of a collaboration ([roleId]) to a feature of the owning classifier ([targetId]). */
 @Serializable
-data class UmlRoleBinding(
+public data class UmlRoleBinding(
     val roleId: String,
     val targetId: String,
 )
@@ -81,7 +81,7 @@ data class UmlRoleBinding(
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlCollaborationUse(
+public data class UmlCollaborationUse(
     val id: String,
     val name: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val visibility: Visibility = Visibility.PUBLIC,
@@ -91,21 +91,21 @@ data class UmlCollaborationUse(
 )
 
 /** A classifier that may own collaboration uses and mark one of them as its representation (UML-0045). */
-sealed interface UmlCollaborationUseOwner : UmlNamedElement {
-    val collaborationUses: List<UmlCollaborationUse>
+public sealed interface UmlCollaborationUseOwner : UmlNamedElement {
+    public val collaborationUses: List<UmlCollaborationUse>
 
     /** Id of the own [UmlCollaborationUse] that represents this classifier, or null. */
-    val representationId: String?
+    public val representationId: String?
 }
 
 /** `name : CollaborationName`; [collaborationName] falls back to the raw type id when unresolved. */
-fun collaborationUseLabel(
+public fun collaborationUseLabel(
     use: UmlCollaborationUse,
     collaborationName: String?,
 ): String = "${use.name} : ${collaborationName ?: use.typeId}"
 
 /** Ids a role binding of [owner] may target: parts, attributes, ports or roles, depending on the owner type. */
-fun collaborationUseTargetIds(owner: UmlCollaborationUseOwner): Set<String> =
+public fun collaborationUseTargetIds(owner: UmlCollaborationUseOwner): Set<String> =
     when (owner) {
         is UmlClass -> owner.parts.map { it.id } + owner.attributes.map { it.id }
         is UmlComponent -> owner.ports.map { it.id } + owner.attributes.map { it.id }

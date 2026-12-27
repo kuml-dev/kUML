@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 /** Describes the loop / multi-instance behaviour of a BPMN activity. */
 @Serializable
-sealed interface LoopCharacteristics
+public sealed interface LoopCharacteristics
 
 /**
  * A standard loop that repeats while (or until) a condition holds.
@@ -13,7 +13,7 @@ sealed interface LoopCharacteristics
  * @property loopCondition Optional boolean expression that governs the loop.
  */
 @Serializable
-data class StandardLoop(
+public data class StandardLoop(
     val testBefore: Boolean = false,
     val loopCondition: String? = null,
 ) : LoopCharacteristics
@@ -25,7 +25,7 @@ data class StandardLoop(
  * @property cardinality Optional expression that resolves to the number of instances.
  */
 @Serializable
-data class MultiInstanceLoop(
+public data class MultiInstanceLoop(
     val sequential: Boolean = false,
     val cardinality: String? = null,
 ) : LoopCharacteristics

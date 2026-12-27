@@ -67,7 +67,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlComment(
+public data class UmlComment(
     override val id: String,
     val body: String,
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
@@ -98,7 +98,7 @@ data class UmlComment(
  * @property annotatedElementId [UmlElement.id] of the annotated element.
  */
 @Serializable
-data class UmlCommentLink(
+public data class UmlCommentLink(
     override val id: String,
     val commentId: String,
     val annotatedElementId: String,

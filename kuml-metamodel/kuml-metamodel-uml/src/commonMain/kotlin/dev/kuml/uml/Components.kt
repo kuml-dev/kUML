@@ -20,7 +20,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlComponent(
+public data class UmlComponent(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -55,7 +55,7 @@ data class UmlComponent(
  *   (i.e. the component is a consumer at this port, not a provider).
  */
 @Serializable
-data class UmlPort(
+public data class UmlPort(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -77,7 +77,7 @@ data class UmlPort(
  * @property name Optional connector name or stereotype label.
  */
 @Serializable
-data class UmlConnector(
+public data class UmlConnector(
     override val id: String,
     val end1Id: String,
     val end2Id: String,

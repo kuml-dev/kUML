@@ -17,16 +17,16 @@ import dev.kuml.uml.collaborationUseTargetIds
  * more than once in one use), `W018` (target type differs from role type). An unbound role is allowed. Messages name
  * IDs only.
  */
-object CollaborationUseChecks {
-    const val TYPE_UNRESOLVED: String = "KUML-UML-E018"
-    const val ROLE_UNKNOWN: String = "KUML-UML-E019"
-    const val TARGET_UNKNOWN: String = "KUML-UML-E020"
-    const val NAME_REPEATED: String = "KUML-UML-E021"
-    const val REPRESENTATION_UNKNOWN: String = "KUML-UML-E022"
-    const val ROLE_REBOUND: String = "KUML-UML-W017"
-    const val TYPE_MISMATCH: String = "KUML-UML-W018"
+public object CollaborationUseChecks {
+    public const val TYPE_UNRESOLVED: String = "KUML-UML-E018"
+    public const val ROLE_UNKNOWN: String = "KUML-UML-E019"
+    public const val TARGET_UNKNOWN: String = "KUML-UML-E020"
+    public const val NAME_REPEATED: String = "KUML-UML-E021"
+    public const val REPRESENTATION_UNKNOWN: String = "KUML-UML-E022"
+    public const val ROLE_REBOUND: String = "KUML-UML-W017"
+    public const val TYPE_MISMATCH: String = "KUML-UML-W018"
 
-    fun check(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun check(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val all = UmlModelWalk.flatten(elements)
         val owners = all.filterIsInstance<UmlCollaborationUseOwner>()
         if (owners.none { it.collaborationUses.isNotEmpty() || it.representationId != null }) return emptyList()

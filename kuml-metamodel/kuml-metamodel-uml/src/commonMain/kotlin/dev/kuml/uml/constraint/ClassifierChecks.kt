@@ -13,10 +13,10 @@ import dev.kuml.uml.UmlProperty
  * Rule checks for classifier, property and parameter flags (UML-0043, UML-0050, UML-0052). All findings are errors
  * (`KUML-UML-E001` to `E006`).
  */
-object ClassifierChecks {
+public object ClassifierChecks {
     private const val MAX_NAME_CHARS = 80
 
-    fun check(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun check(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val classifiers = classifiersOf(elements)
         return UmlReferenceChecks.capped(
             findings = finalParents(elements = elements, classifiers = classifiers),

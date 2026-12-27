@@ -26,22 +26,22 @@ import dev.kuml.uml.UmlNodeKinds
  *
  * Messages name IDs only; they are shortened. All lookups use indexes built once and the chain walk is iterative.
  */
-object DeploymentSpecificationChecks {
-    const val REFERENCE_INVALID: String = "KUML-UML-E067"
-    const val TARGET_INVALID: String = "KUML-UML-E068"
-    const val CYCLE: String = "KUML-UML-E069"
-    const val DUPLICATE_OR_LIMIT: String = "KUML-UML-E070"
-    const val UNATTACHED: String = "KUML-UML-W033"
-    const val UNCONFIGURED_COMPONENT: String = "KUML-UML-W034"
+public object DeploymentSpecificationChecks {
+    public const val REFERENCE_INVALID: String = "KUML-UML-E067"
+    public const val TARGET_INVALID: String = "KUML-UML-E068"
+    public const val CYCLE: String = "KUML-UML-E069"
+    public const val DUPLICATE_OR_LIMIT: String = "KUML-UML-E070"
+    public const val UNATTACHED: String = "KUML-UML-W033"
+    public const val UNCONFIGURED_COMPONENT: String = "KUML-UML-W034"
 
-    const val MAX_SPECS_PER_DEPLOYMENT: Int = 64
-    const val MAX_SPEC_PROPERTIES: Int = 256
-    const val MAX_PROPERTY_VALUE_LENGTH: Int = 4096
-    const val MAX_CHAIN: Int = 256
+    public const val MAX_SPECS_PER_DEPLOYMENT: Int = 64
+    public const val MAX_SPEC_PROPERTIES: Int = 256
+    public const val MAX_PROPERTY_VALUE_LENGTH: Int = 4096
+    public const val MAX_CHAIN: Int = 256
 
     private const val DEPLOY_NAME = "«deploy»"
 
-    fun check(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun check(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val all = UmlModelWalk.flatten(elements)
         val specs = all.filterIsInstance<UmlDeploymentSpecification>()
         val links = all.filterIsInstance<UmlDeploymentSpecLink>()

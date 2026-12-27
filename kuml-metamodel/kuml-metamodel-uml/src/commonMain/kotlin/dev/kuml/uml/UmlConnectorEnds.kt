@@ -3,17 +3,17 @@ package dev.kuml.uml
 import dev.kuml.core.model.KumlElement
 
 /** One resolved connector end: a component and, for a port end, the port name. */
-data class ConnectorEnd(
+public data class ConnectorEnd(
     val componentId: String,
     val portName: String?,
 )
 
 /** Resolution of connector end IDs, shared by the SVG renderer and the validator. */
-object UmlConnectorEnds {
-    const val PORT_SEPARATOR: String = "::"
+public object UmlConnectorEnds {
+    public const val PORT_SEPARATOR: String = "::"
 
     /** Splits `"comp::port"` or a plain `"comp"`; `null` when the component (or its port) is unknown. */
-    fun resolve(
+    public fun resolve(
         endId: String,
         componentsById: Map<String, UmlComponent>,
     ): ConnectorEnd? {
@@ -28,7 +28,7 @@ object UmlConnectorEnds {
     }
 
     /** Every component in [elements], packages and nested parts included; each ID is visited once. */
-    fun componentsById(elements: List<KumlElement>): Map<String, UmlComponent> {
+    public fun componentsById(elements: List<KumlElement>): Map<String, UmlComponent> {
         val out = mutableMapOf<String, UmlComponent>()
         val visitedPackages = mutableSetOf<String>()
         val pending = ArrayDeque(elements)
@@ -47,7 +47,7 @@ object UmlConnectorEnds {
     }
 
     /** Part ID to the ID of the class that owns it, for every class in [elements], packages included. */
-    fun partOwnersById(elements: List<KumlElement>): Map<String, String> {
+    public fun partOwnersById(elements: List<KumlElement>): Map<String, String> {
         val out = mutableMapOf<String, String>()
         val visitedPackages = mutableSetOf<String>()
         val pending = ArrayDeque(elements)
@@ -62,7 +62,7 @@ object UmlConnectorEnds {
     }
 
     /** The part an end refers to: the end itself, or the owner of a `part::port` end; `null` for anything else. */
-    fun partIdOf(
+    public fun partIdOf(
         endId: String,
         partOwners: Map<String, String>,
     ): String? {

@@ -10,9 +10,9 @@ import dev.kuml.bpmn.model.ProcessDiagram
  * uses the empty-list as a short-hand (same convention as BDD/IBD in SysML 2).
  */
 @BpmnDsl
-class ProcessDiagramBuilder(
-    val name: String,
-    val processId: String,
+public class ProcessDiagramBuilder(
+    public val name: String,
+    public val processId: String,
 ) {
     private val elementIds: MutableList<String> = mutableListOf()
 
@@ -21,7 +21,7 @@ class ProcessDiagramBuilder(
      *
      * @param ids The element ids to include (vararg — accepts any number).
      */
-    fun include(vararg ids: String) {
+    public fun include(vararg ids: String) {
         elementIds += ids.toList()
     }
 

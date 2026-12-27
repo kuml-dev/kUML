@@ -13,7 +13,7 @@ import dev.kuml.bpmn.model.ProcessDiagram
 import dev.kuml.bpmn.model.dataElements
 
 /** Something of the model that a diagram cannot show. Ids are cleaned, so they are safe to print. */
-data class BpmnDisplayWarning(
+public data class BpmnDisplayWarning(
     val elementId: String,
     val message: String,
 )
@@ -31,7 +31,7 @@ private const val DEFAULT_WARNING_LIMIT = 20
  * diagram hides on purpose through `elementIds` is not reported; unknown ids always are. Collaboration diagrams draw
  * no data associations.
  */
-fun BpmnModel.displayWarnings(diagram: BpmnDiagram): List<BpmnDisplayWarning> =
+public fun BpmnModel.displayWarnings(diagram: BpmnDiagram): List<BpmnDisplayWarning> =
     when (diagram) {
         is ProcessDiagram -> processWarnings(model = this, diagram = diagram)
         is CollaborationDiagram -> collaborationWarnings(model = this, diagram = diagram)
@@ -39,7 +39,7 @@ fun BpmnModel.displayWarnings(diagram: BpmnDiagram): List<BpmnDisplayWarning> =
     }
 
 /** The warnings of [displayWarnings] as at most [limit] lines `<id>: <message>`, plus one line for the rest. */
-fun BpmnModel.displayWarningLines(
+public fun BpmnModel.displayWarningLines(
     diagram: BpmnDiagram,
     limit: Int = DEFAULT_WARNING_LIMIT,
 ): List<String> {

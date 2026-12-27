@@ -28,7 +28,7 @@ import dev.kuml.bpmn.model.BpmnSubProcess
  * ```
  */
 @BpmnDsl
-class BpmnModelBuilder(
+public class BpmnModelBuilder(
     private val name: String,
 ) {
     private val processBuilders: MutableList<ProcessBuilder> = mutableListOf()
@@ -51,7 +51,7 @@ class BpmnModelBuilder(
      * @param unlimited When `true`, the data store has unlimited capacity.
      * @return The stable ID of the created data store (for use in [dataAssociation] calls).
      */
-    fun dataStore(
+    public fun dataStore(
         id: String? = null,
         name: String? = null,
         unlimited: Boolean = false,
@@ -69,7 +69,7 @@ class BpmnModelBuilder(
      * @param name Optional human-readable process name.
      * @param block Block that populates the process via [ProcessBuilder].
      */
-    fun process(
+    public fun process(
         id: String? = null,
         name: String? = null,
         block: ProcessBuilder.() -> Unit,
@@ -85,7 +85,7 @@ class BpmnModelBuilder(
      * @param processId ID of the process this diagram visualises.
      * @param block Optional block that restricts the visible elements via [ProcessDiagramBuilder.include].
      */
-    fun diagram(
+    public fun diagram(
         name: String,
         processId: String,
         block: ProcessDiagramBuilder.() -> Unit = {},
@@ -100,7 +100,7 @@ class BpmnModelBuilder(
      * @param id Optional explicit collaboration ID; defaults to `"collab_<n>"`.
      * @param block Block to configure pools and message flows via [CollaborationBuilder].
      */
-    fun collaboration(
+    public fun collaboration(
         name: String? = null,
         id: String? = null,
         block: CollaborationBuilder.() -> Unit,
@@ -117,7 +117,7 @@ class BpmnModelBuilder(
      * @param block Optional block that restricts the visible elements via
      *   [CollaborationDiagramBuilder.include].
      */
-    fun collaborationDiagram(
+    public fun collaborationDiagram(
         name: String,
         collaborationId: String,
         block: CollaborationDiagramBuilder.() -> Unit = {},
@@ -134,7 +134,7 @@ class BpmnModelBuilder(
      *   [ChoreographyBuilder].
      * @return The stable choreography ID (use for [choreographyDiagram] references).
      */
-    fun choreography(
+    public fun choreography(
         id: String? = null,
         name: String? = null,
         block: ChoreographyBuilder.() -> Unit,
@@ -152,7 +152,7 @@ class BpmnModelBuilder(
      * @param block Optional block that restricts the visible elements via
      *   [ChoreographyDiagramBuilder.include].
      */
-    fun choreographyDiagram(
+    public fun choreographyDiagram(
         name: String,
         choreographyId: String,
         block: ChoreographyDiagramBuilder.() -> Unit = {},
@@ -168,7 +168,7 @@ class BpmnModelBuilder(
      * @param block Block to configure participants, nodes, and links via [ConversationBuilder].
      * @return The stable conversation ID (use for [conversationDiagram] references).
      */
-    fun conversation(
+    public fun conversation(
         id: String? = null,
         name: String? = null,
         block: ConversationBuilder.() -> Unit,
@@ -186,7 +186,7 @@ class BpmnModelBuilder(
      * @param block Optional block that restricts the visible elements via
      *   [ConversationDiagramBuilder.include].
      */
-    fun conversationDiagram(
+    public fun conversationDiagram(
         name: String,
         conversationId: String,
         block: ConversationDiagramBuilder.() -> Unit = {},
@@ -194,7 +194,7 @@ class BpmnModelBuilder(
         diagramBuilders += ConversationDiagramBuilder(name = name, conversationId = conversationId).apply(block)
     }
 
-    fun build(): BpmnModel {
+    public fun build(): BpmnModel {
         val model = buildUnchecked()
         val anchorable = model.allAnchorableIds()
         val annotations = model.processes.flatMap { it.textAnnotations } + model.collaborations.flatMap { it.textAnnotations }
@@ -281,7 +281,7 @@ class BpmnModelBuilder(
  * @param block Block that populates the model via [BpmnModelBuilder].
  * @return A fully constructed [BpmnModel].
  */
-fun bpmnModel(
+public fun bpmnModel(
     name: String,
     block: BpmnModelBuilder.() -> Unit,
 ): BpmnModel = BpmnModelBuilder(name).apply(block).build()

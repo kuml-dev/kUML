@@ -13,7 +13,7 @@ import kotlinx.serialization.Serializable
  * (not sealed at the core level — see KumlElement KDoc for the rationale).
  */
 @Serializable
-sealed interface UmlElement : KumlElement
+public sealed interface UmlElement : KumlElement
 
 /**
  * A named, visibility-bearing UML element that belongs to a namespace.
@@ -25,12 +25,12 @@ sealed interface UmlElement : KumlElement
  * (`KumlStereotypeApplication`) is deferred to V1.1.
  */
 @Serializable
-sealed interface UmlNamedElement :
+public sealed interface UmlNamedElement :
     UmlElement,
     KumlNamespaceMember {
     override val name: String
-    val visibility: Visibility
-    val stereotypes: List<String>
+    public val visibility: Visibility
+    public val stereotypes: List<String>
     override val metadata: Map<String, KumlMetaValue>
 }
 
@@ -43,7 +43,7 @@ sealed interface UmlNamedElement :
  * defaults (attribute and part private, operation public) are unchanged. It is appended last so the
  * ordinals of the other values stay stable.
  */
-enum class Visibility { PUBLIC, PRIVATE, PROTECTED, PACKAGE, UNSPECIFIED }
+public enum class Visibility { PUBLIC, PRIVATE, PROTECTED, PACKAGE, UNSPECIFIED }
 
 /** UML aggregation kinds for association ends. */
-enum class AggregationKind { NONE, SHARED, COMPOSITE }
+public enum class AggregationKind { NONE, SHARED, COMPOSITE }

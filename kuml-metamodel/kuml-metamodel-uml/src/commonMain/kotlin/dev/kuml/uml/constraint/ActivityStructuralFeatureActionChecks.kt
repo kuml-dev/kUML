@@ -31,12 +31,12 @@ import dev.kuml.uml.structuralFeatureOf
  *
  * Messages name IDs only, shortened.
  */
-object ActivityStructuralFeatureActionChecks {
-    const val FEATURE_REFERENCE_INVALID: String = "KUML-UML-E078"
-    const val FEATURE_PINS_INVALID: String = "KUML-UML-E079"
-    const val FEATURE_POSITION_INVALID: String = "KUML-UML-E080"
-    const val FEATURE_UNRESOLVED: String = "KUML-UML-W038"
-    const val FEATURE_WRITE_QUESTIONABLE: String = "KUML-UML-W039"
+public object ActivityStructuralFeatureActionChecks {
+    public const val FEATURE_REFERENCE_INVALID: String = "KUML-UML-E078"
+    public const val FEATURE_PINS_INVALID: String = "KUML-UML-E079"
+    public const val FEATURE_POSITION_INVALID: String = "KUML-UML-E080"
+    public const val FEATURE_UNRESOLVED: String = "KUML-UML-W038"
+    public const val FEATURE_WRITE_QUESTIONABLE: String = "KUML-UML-W039"
 
     private const val MAX_NAME = 80
     private const val UNLIMITED_NATURAL = "UnlimitedNatural"
@@ -47,7 +47,7 @@ object ActivityStructuralFeatureActionChecks {
     private const val PIN_RESULT = "result"
 
     /** Runs on a flattened element list. */
-    fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
         val nodes =
             flat.filterIsInstance<UmlActivityNode>().filter {
                 it.kind.isStructuralFeatureAction || it.featuringClassifierName != null || it.structuralFeatureName != null

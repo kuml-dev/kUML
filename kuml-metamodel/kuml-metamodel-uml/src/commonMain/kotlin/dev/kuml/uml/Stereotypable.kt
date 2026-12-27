@@ -13,40 +13,40 @@ import kotlinx.serialization.Serializable
  * `Any?.toTagValue()` at build-time.
  */
 @Serializable
-sealed class TagValue {
+public sealed class TagValue {
     @Serializable
-    data class StringVal(
+    public data class StringVal(
         val v: String,
     ) : TagValue()
 
     @Serializable
-    data class IntVal(
+    public data class IntVal(
         val v: Int,
     ) : TagValue()
 
     @Serializable
-    data class LongVal(
+    public data class LongVal(
         val v: Long,
     ) : TagValue()
 
     @Serializable
-    data class DoubleVal(
+    public data class DoubleVal(
         val v: Double,
     ) : TagValue()
 
     @Serializable
-    data class BoolVal(
+    public data class BoolVal(
         val v: Boolean,
     ) : TagValue()
 
     @Serializable
-    data class EnumVal(
+    public data class EnumVal(
         val typeName: String,
         val valueName: String,
     ) : TagValue()
 
     @Serializable
-    data class ListVal(
+    public data class ListVal(
         val items: List<TagValue>,
     ) : TagValue()
 }
@@ -65,10 +65,10 @@ sealed class TagValue {
  * Not sealed: concrete implementations live in separate modules (cross-module
  * sealing is forbidden by the Kotlin compiler).
  */
-interface AppliedStereotype {
-    val profileNamespace: String
-    val stereotypeName: String
-    val tags: Map<String, TagValue>
+public interface AppliedStereotype {
+    public val profileNamespace: String
+    public val stereotypeName: String
+    public val tags: Map<String, TagValue>
 }
 
 // ── Stereotypable ─────────────────────────────────────────────────────────────
@@ -84,6 +84,6 @@ interface AppliedStereotype {
  * the V1.0 placeholder and remains unchanged. This interface provides the typed
  * V1.1 replacement.
  */
-interface Stereotypable {
-    val appliedStereotypes: List<AppliedStereotype>
+public interface Stereotypable {
+    public val appliedStereotypes: List<AppliedStereotype>
 }

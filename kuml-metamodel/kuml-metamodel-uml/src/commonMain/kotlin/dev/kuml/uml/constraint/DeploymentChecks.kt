@@ -20,19 +20,19 @@ import dev.kuml.uml.UmlNodeKinds
  *
  * Messages name IDs only; they are shortened. The walk is iterative, so a deeply nested model cannot overflow the stack.
  */
-object DeploymentChecks {
-    const val MANIFESTATION_INVALID: String = "KUML-UML-E062"
-    const val DEPLOY_TYPE_ENDPOINT_INVALID: String = "KUML-UML-E063"
-    const val NODE_CONTAINMENT_INVALID: String = "KUML-UML-E064"
-    const val NODE_KIND_UNKNOWN: String = "KUML-UML-W031"
+public object DeploymentChecks {
+    public const val MANIFESTATION_INVALID: String = "KUML-UML-E062"
+    public const val DEPLOY_TYPE_ENDPOINT_INVALID: String = "KUML-UML-E063"
+    public const val NODE_CONTAINMENT_INVALID: String = "KUML-UML-E064"
+    public const val NODE_KIND_UNKNOWN: String = "KUML-UML-W031"
 
     /** Deepest node nesting accepted; deeper structures are reported and not followed. */
-    const val MAX_NODE_DEPTH: Int = 256
+    public const val MAX_NODE_DEPTH: Int = 256
 
     private const val DEPLOY_NAME = "«deploy»"
     private const val MAX_NAME = 80
 
-    fun check(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun check(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val all = UmlModelWalk.flatten(elements)
         val nodes = all.filterIsInstance<UmlNode>()
         val manifestations = all.filterIsInstance<UmlManifestation>()

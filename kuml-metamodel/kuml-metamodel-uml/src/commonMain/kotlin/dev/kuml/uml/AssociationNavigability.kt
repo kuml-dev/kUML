@@ -9,7 +9,7 @@ package dev.kuml.uml
  * - [SOURCE_ONLY] / [TARGET_ONLY] draw an open arrowhead at the one
  *   navigable end.
  */
-enum class UmlNavigability { BOTH, SOURCE_ONLY, TARGET_ONLY, NEITHER }
+public enum class UmlNavigability { BOTH, SOURCE_ONLY, TARGET_ONLY, NEITHER }
 
 /**
  * Shared derivation used by both [UmlAssociation.navigability] and
@@ -34,11 +34,11 @@ private fun navigabilityOf(ends: List<UmlAssociationEnd>): UmlNavigability {
  * end(s) as navigable (default `true`), so degenerate fixtures resolve to
  * [UmlNavigability.BOTH] rather than throwing.
  */
-fun UmlAssociation.navigability(): UmlNavigability = navigabilityOf(ends = ends)
+public fun UmlAssociation.navigability(): UmlNavigability = navigabilityOf(ends = ends)
 
 /**
  * Derives [UmlNavigability] from `ends[0]` (source) / `ends[1]` (target) of an
  * association class — identical semantics to [UmlAssociation.navigability],
  * shared via [navigabilityOf] so the two can never drift apart.
  */
-fun UmlAssociationClass.navigability(): UmlNavigability = navigabilityOf(ends = ends)
+public fun UmlAssociationClass.navigability(): UmlNavigability = navigabilityOf(ends = ends)

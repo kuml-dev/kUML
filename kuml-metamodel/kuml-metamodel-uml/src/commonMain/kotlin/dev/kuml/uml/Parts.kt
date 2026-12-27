@@ -15,7 +15,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlPart(
+public data class UmlPart(
     val id: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val name: String = "",
     val type: UmlTypeRef,
@@ -24,7 +24,7 @@ data class UmlPart(
 )
 
 /** `name : Type [multiplicity]`, or `: Type` for an anonymous part. Shared by size provider and renderers. */
-fun partLabel(part: UmlPart): String {
+public fun partLabel(part: UmlPart): String {
     val head = if (part.name.isEmpty()) ": ${part.type.name}" else "${part.name} : ${part.type.name}"
     val multiplicity = multiplicityLabel(multiplicity = part.multiplicity, explicit = false)
     return if (multiplicity == null) head else "$head [$multiplicity]"

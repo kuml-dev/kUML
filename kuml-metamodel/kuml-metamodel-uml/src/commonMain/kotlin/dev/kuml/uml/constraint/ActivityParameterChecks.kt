@@ -23,21 +23,21 @@ import dev.kuml.uml.effectiveParameterRole
  * per parameter; no warning if the parameter is shown by no node or by two nodes. Pin codes are `E030`-`E038` in [ActivityPinChecks]. Messages name IDs only; names are
  * shortened.
  */
-object ActivityParameterChecks {
-    const val PARAMETER_NODE_UNKNOWN: String = "KUML-UML-E039"
-    const val PARAMETER_FLOW_DIRECTION: String = "KUML-UML-E040"
-    const val ACTIVITY_LIMIT: String = "KUML-UML-E041"
-    const val PARAMETER_STREAM_AND_EXCEPTION: String = "KUML-UML-E042"
-    const val PARAMETER_NODE_DUPLICATE: String = "KUML-UML-E043"
-    const val PARAMETER_NODE_ROLE_MISMATCH: String = "KUML-UML-E048"
-    const val PARAMETER_ROLE_ON_NON_PARAMETER_NODE: String = "KUML-UML-E049"
+public object ActivityParameterChecks {
+    public const val PARAMETER_NODE_UNKNOWN: String = "KUML-UML-E039"
+    public const val PARAMETER_FLOW_DIRECTION: String = "KUML-UML-E040"
+    public const val ACTIVITY_LIMIT: String = "KUML-UML-E041"
+    public const val PARAMETER_STREAM_AND_EXCEPTION: String = "KUML-UML-E042"
+    public const val PARAMETER_NODE_DUPLICATE: String = "KUML-UML-E043"
+    public const val PARAMETER_NODE_ROLE_MISMATCH: String = "KUML-UML-E048"
+    public const val PARAMETER_ROLE_ON_NON_PARAMETER_NODE: String = "KUML-UML-E049"
 
-    const val PARAMETER_INOUT_SINGLE_ROLE_NODE: String = "KUML-UML-W024"
-    const val PARAMETER_INOUT_COMBINED_NODE: String = "KUML-UML-W025"
+    public const val PARAMETER_INOUT_SINGLE_ROLE_NODE: String = "KUML-UML-W024"
+    public const val PARAMETER_INOUT_COMBINED_NODE: String = "KUML-UML-W025"
 
     private const val MAX_NAME = 80
 
-    fun check(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun check(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val flat = UmlModelWalk.flatten(elements)
         val activities = flat.filterIsInstance<UmlActivity>()
         val paramNodes = flat.filterIsInstance<UmlActivityNode>().filter { it.kind == UmlActivityNodeKind.ACTIVITY_PARAMETER }

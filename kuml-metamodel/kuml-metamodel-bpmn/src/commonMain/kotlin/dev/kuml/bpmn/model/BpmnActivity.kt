@@ -5,12 +5,12 @@ import kotlinx.serialization.Serializable
 
 /** Common interface for all BPMN activities (tasks, sub-processes, call activities). */
 @Serializable
-sealed interface BpmnActivity : BpmnFlowNode {
+public sealed interface BpmnActivity : BpmnFlowNode {
     /** Optional loop / multi-instance marker on this activity. */
-    val loopCharacteristics: LoopCharacteristics?
+    public val loopCharacteristics: LoopCharacteristics?
 
     /** IDs of boundary events attached to this activity. */
-    val boundaryEvents: List<String>
+    public val boundaryEvents: List<String>
 }
 
 /**
@@ -26,7 +26,7 @@ sealed interface BpmnActivity : BpmnFlowNode {
  * @property metadata Arbitrary additional metadata.
  */
 @Serializable
-data class BpmnTask(
+public data class BpmnTask(
     override val id: String,
     override val name: String? = null,
     val taskType: TaskType = TaskType.NONE,
@@ -59,7 +59,7 @@ data class BpmnTask(
  * @property metadata Arbitrary additional metadata.
  */
 @Serializable
-data class BpmnSubProcess(
+public data class BpmnSubProcess(
     override val id: String,
     override val name: String? = null,
     val expanded: Boolean = false,
@@ -90,7 +90,7 @@ data class BpmnSubProcess(
  * @property metadata Arbitrary additional metadata.
  */
 @Serializable
-data class BpmnCallActivity(
+public data class BpmnCallActivity(
     override val id: String,
     override val name: String? = null,
     val calledElement: String? = null,

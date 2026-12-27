@@ -15,7 +15,7 @@ import kotlinx.serialization.Serializable
  * @property transitions Transitions connecting the vertices.
  */
 @Serializable
-data class UmlStateMachine(
+public data class UmlStateMachine(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -35,7 +35,7 @@ data class UmlStateMachine(
  * Sealed subtypes: [UmlState], [UmlPseudostate], [UmlFinalState].
  */
 @Serializable
-sealed interface UmlVertex : UmlNamedElement
+public sealed interface UmlVertex : UmlNamedElement
 
 /**
  * A simple or composite UML state.
@@ -47,7 +47,7 @@ sealed interface UmlVertex : UmlNamedElement
  * @property substates Sub-vertices for composite states (empty for simple states).
  */
 @Serializable
-data class UmlState(
+public data class UmlState(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -69,14 +69,14 @@ data class UmlState(
 
 /** One orthogonal region of a composite [UmlState]. */
 @Serializable
-data class UmlRegion(
+public data class UmlRegion(
     val id: String,
     val name: String? = null,
     val vertices: List<UmlVertex> = emptyList(),
 )
 
 /** The kind of a [UmlPseudostate]. */
-enum class PseudostateKind {
+public enum class PseudostateKind {
     INITIAL,
     CHOICE,
     FORK,
@@ -93,7 +93,7 @@ enum class PseudostateKind {
  *   (e.g. [PseudostateKind.INITIAL] for the mandatory start vertex).
  */
 @Serializable
-data class UmlPseudostate(
+public data class UmlPseudostate(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -109,7 +109,7 @@ data class UmlPseudostate(
  * enclosing region is complete.
  */
 @Serializable
-data class UmlFinalState(
+public data class UmlFinalState(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -129,7 +129,7 @@ data class UmlFinalState(
  * @property effect Action executed when the transition fires (text expression).
  */
 @Serializable
-data class UmlTransition(
+public data class UmlTransition(
     override val id: String,
     val sourceId: String,
     val targetId: String,
@@ -147,18 +147,18 @@ data class UmlTransition(
 
 /** Time trigger of a [UmlTransition] (`after` / `at`). */
 @Serializable
-sealed interface UmlTimer {
+public sealed interface UmlTimer {
     /** Fires [durationMs] milliseconds after the source state was entered. */
     @Serializable
     @kotlinx.serialization.SerialName("after")
-    data class After(
+    public data class After(
         val durationMs: Long,
     ) : UmlTimer
 
     /** Fires at the absolute UTC instant [epochMs] (milliseconds since the Unix epoch). */
     @Serializable
     @kotlinx.serialization.SerialName("at")
-    data class At(
+    public data class At(
         val epochMs: Long,
     ) : UmlTimer
 }

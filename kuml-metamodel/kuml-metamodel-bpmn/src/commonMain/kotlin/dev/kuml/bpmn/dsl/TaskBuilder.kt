@@ -11,7 +11,7 @@ import dev.kuml.bpmn.model.StandardLoop
  * via a type-safe DSL. Instances are created and consumed by [ProcessBuilder.task].
  */
 @BpmnDsl
-class TaskBuilder {
+public class TaskBuilder {
     internal var loopCharacteristics: LoopCharacteristics? = null
     internal val boundaryEventIds: MutableList<String> = mutableListOf()
 
@@ -21,7 +21,7 @@ class TaskBuilder {
      * @param testBefore When `true`, the condition is evaluated before executing the body (do-while style).
      * @param condition Optional boolean expression that governs the loop.
      */
-    fun standardLoop(
+    public fun standardLoop(
         testBefore: Boolean = false,
         condition: String? = null,
     ) {
@@ -34,7 +34,7 @@ class TaskBuilder {
      * @param sequential When `true`, instances run one after the other; when `false` they run in parallel.
      * @param cardinality Optional expression that resolves to the number of instances.
      */
-    fun multiInstance(
+    public fun multiInstance(
         sequential: Boolean = false,
         cardinality: String? = null,
     ) {
@@ -46,7 +46,7 @@ class TaskBuilder {
      *
      * @param eventId The id of the boundary event (as returned by [ProcessBuilder.boundaryEvent]).
      */
-    fun boundaryEvent(eventId: String) {
+    public fun boundaryEvent(eventId: String) {
         boundaryEventIds += eventId
     }
 }

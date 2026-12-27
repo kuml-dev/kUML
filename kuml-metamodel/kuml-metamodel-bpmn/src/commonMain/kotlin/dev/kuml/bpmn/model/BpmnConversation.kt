@@ -16,9 +16,9 @@ import kotlinx.serialization.Serializable
  * V3.2.3 — BPMN Conversation Diagram: Metamodell und DSL
  */
 @Serializable
-sealed interface ConversationNodeElement : BpmnElement {
+public sealed interface ConversationNodeElement : BpmnElement {
     /** IDs/Namen der beteiligten Participants (mind. 2). */
-    val participants: List<String>
+    public val participants: List<String>
 }
 
 /**
@@ -35,7 +35,7 @@ sealed interface ConversationNodeElement : BpmnElement {
  * V3.2.3 — BPMN Conversation Diagram: Metamodell und DSL
  */
 @Serializable
-data class ConversationNode(
+public data class ConversationNode(
     override val id: String,
     override val name: String? = null,
     override val participants: List<String> = emptyList(),
@@ -64,7 +64,7 @@ data class ConversationNode(
  * V3.2.3 — BPMN Conversation Diagram: Metamodell und DSL
  */
 @Serializable
-data class CallConversation(
+public data class CallConversation(
     override val id: String,
     override val name: String? = null,
     override val participants: List<String> = emptyList(),
@@ -94,7 +94,7 @@ data class CallConversation(
  * V3.2.3 — BPMN Conversation Diagram: Metamodell und DSL
  */
 @Serializable
-data class SubConversation(
+public data class SubConversation(
     override val id: String,
     override val name: String? = null,
     override val participants: List<String> = emptyList(),
@@ -109,7 +109,7 @@ data class SubConversation(
     }
 
     /** Sucht ein Kindelement rekursiv nach ID. */
-    fun childById(id: String): BpmnElement? =
+    public fun childById(id: String): BpmnElement? =
         children.firstOrNull { it.id == id }
             ?: children.filterIsInstance<SubConversation>().firstNotNullOfOrNull { it.childById(id) }
 }
@@ -130,7 +130,7 @@ data class SubConversation(
  * V3.2.3 — BPMN Conversation Diagram: Metamodell und DSL
  */
 @Serializable
-data class ConversationLink(
+public data class ConversationLink(
     override val id: String,
     override val name: String? = null,
     val participantRef: String,
@@ -155,7 +155,7 @@ data class ConversationLink(
  * V3.2.3 — BPMN Conversation Diagram: Metamodell und DSL
  */
 @Serializable
-data class BpmnConversation(
+public data class BpmnConversation(
     override val id: String,
     override val name: String? = null,
     val participants: List<String> = emptyList(),
@@ -178,7 +178,7 @@ data class BpmnConversation(
     /**
      * Sucht ein beliebiges Element nach ID — Knoten, Links und rekursive SubConversation-Kinder.
      */
-    fun elementById(id: String): BpmnElement? =
+    public fun elementById(id: String): BpmnElement? =
         nodes.firstOrNull { it.id == id }
             ?: links.firstOrNull { it.id == id }
             ?: nodes.filterIsInstance<SubConversation>().firstNotNullOfOrNull { it.childById(id) }
@@ -197,7 +197,7 @@ data class BpmnConversation(
  * V3.2.3 — BPMN Conversation Diagram: Metamodell und DSL
  */
 @Serializable
-data class ConversationDiagram(
+public data class ConversationDiagram(
     override val name: String,
     val conversationId: String,
     override val elementIds: List<String> = emptyList(),

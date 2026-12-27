@@ -17,7 +17,7 @@ import dev.kuml.bpmn.model.CollaborationDiagram
  * V3.1.4 — BPMN Collaboration: Metamodell, DSL und SVG-Renderer
  */
 @BpmnDsl
-class CollaborationDiagramBuilder(
+public class CollaborationDiagramBuilder(
     private val name: String,
     private val collaborationId: String,
 ) {
@@ -31,7 +31,7 @@ class CollaborationDiagramBuilder(
      *
      * @param ids Element IDs to include in the view.
      */
-    fun include(vararg ids: String) {
+    public fun include(vararg ids: String) {
         elementIds += ids.toList()
     }
 

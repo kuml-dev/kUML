@@ -27,7 +27,7 @@ import kotlinx.serialization.Serializable
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class BpmnProcess(
+public data class BpmnProcess(
     override val id: String,
     override val name: String? = null,
     val flowNodes: List<BpmnFlowNode> = emptyList(),
@@ -52,7 +52,7 @@ data class BpmnProcess(
      * @param id The element ID to look up.
      * @return The matching [BpmnElement], or `null` if not found.
      */
-    fun elementById(id: String): BpmnElement? =
+    public fun elementById(id: String): BpmnElement? =
         flowNodes.firstOrNull { it.id == id }
             ?: sequenceFlows.firstOrNull { it.id == id }
             ?: dataObjects.firstOrNull { it.id == id }
@@ -79,7 +79,7 @@ data class BpmnProcess(
      * children, those inner nodes would be laid out but silently dropped at
      * render time.
      */
-    fun renderableElements(): List<KumlElement> {
+    public fun renderableElements(): List<KumlElement> {
         val acc = mutableListOf<KumlElement>()
         acc += flowNodes
         acc += sequenceFlows

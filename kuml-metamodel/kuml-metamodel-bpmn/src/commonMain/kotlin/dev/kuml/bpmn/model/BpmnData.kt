@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
  * @property metadata Arbitrary additional metadata.
  */
 @Serializable
-data class BpmnDataObject(
+public data class BpmnDataObject(
     override val id: String,
     override val name: String? = null,
     val collection: Boolean = false,
@@ -28,7 +28,7 @@ data class BpmnDataObject(
  * @property metadata Arbitrary additional metadata.
  */
 @Serializable
-data class BpmnDataStore(
+public data class BpmnDataStore(
     override val id: String,
     override val name: String? = null,
     val unlimited: Boolean = false,
@@ -45,7 +45,7 @@ data class BpmnDataStore(
  * @property metadata Arbitrary additional metadata.
  */
 @Serializable
-data class DataAssociation(
+public data class DataAssociation(
     override val id: String,
     val sourceRef: String,
     val targetRef: String,
@@ -62,7 +62,7 @@ data class DataAssociation(
  * @property metadata Arbitrary additional metadata.
  */
 @Serializable
-data class BpmnDataInput(
+public data class BpmnDataInput(
     override val id: String,
     override val name: String? = null,
     val collection: Boolean = false,
@@ -78,7 +78,7 @@ data class BpmnDataInput(
  * @property metadata Arbitrary additional metadata.
  */
 @Serializable
-data class BpmnDataOutput(
+public data class BpmnDataOutput(
     override val id: String,
     override val name: String? = null,
     val collection: Boolean = false,
@@ -90,7 +90,7 @@ data class BpmnDataOutput(
  * the XML id is derived from the owning process.
  */
 @Serializable
-data class BpmnInputOutputSpecification(
+public data class BpmnInputOutputSpecification(
     val dataInputs: List<BpmnDataInput> = emptyList(),
     val dataOutputs: List<BpmnDataOutput> = emptyList(),
 )

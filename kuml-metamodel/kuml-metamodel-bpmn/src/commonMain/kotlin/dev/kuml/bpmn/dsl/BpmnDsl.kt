@@ -7,4 +7,4 @@ package dev.kuml.bpmn.dsl
  * scoping would otherwise allow.
  */
 @DslMarker
-annotation class BpmnDsl
+public annotation class BpmnDsl

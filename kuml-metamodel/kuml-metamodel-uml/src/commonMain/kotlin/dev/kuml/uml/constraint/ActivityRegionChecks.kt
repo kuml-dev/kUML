@@ -32,23 +32,23 @@ import dev.kuml.uml.isStructuredControlKind
  * Messages name IDs only, shortened; no raw text longer than 20 characters. Iterative: the parent chains are walked
  * with a step limit, there is no recursion.
  */
-object ActivityRegionChecks {
-    const val REGION_INVALID: String = "KUML-UML-E053"
-    const val STRUCTURED_NODE_INVALID: String = "KUML-UML-E054"
-    const val INTERRUPTING_EDGE_INVALID: String = "KUML-UML-E055"
-    const val REGION_EMPTY: String = "KUML-UML-W027"
-    const val STRUCTURED_NODE_EMPTY: String = "KUML-UML-W028"
-    const val EXPANSION_REGION_NOT_STRUCTURED: String = "KUML-UML-E056"
-    const val EXPANSION_NODES_WITHOUT_REGION: String = "KUML-UML-E057"
-    const val EXPANSION_REGION_NO_INPUT: String = "KUML-UML-E058"
-    const val EXPANSION_NODE_NAME: String = "KUML-UML-E059"
-    const val EXPANSION_NODES_TOO_MANY: String = "KUML-UML-E060"
-    const val EXPANSION_NODE_FLOW_DIRECTION: String = "KUML-UML-W029"
+public object ActivityRegionChecks {
+    public const val REGION_INVALID: String = "KUML-UML-E053"
+    public const val STRUCTURED_NODE_INVALID: String = "KUML-UML-E054"
+    public const val INTERRUPTING_EDGE_INVALID: String = "KUML-UML-E055"
+    public const val REGION_EMPTY: String = "KUML-UML-W027"
+    public const val STRUCTURED_NODE_EMPTY: String = "KUML-UML-W028"
+    public const val EXPANSION_REGION_NOT_STRUCTURED: String = "KUML-UML-E056"
+    public const val EXPANSION_NODES_WITHOUT_REGION: String = "KUML-UML-E057"
+    public const val EXPANSION_REGION_NO_INPUT: String = "KUML-UML-E058"
+    public const val EXPANSION_NODE_NAME: String = "KUML-UML-E059"
+    public const val EXPANSION_NODES_TOO_MANY: String = "KUML-UML-E060"
+    public const val EXPANSION_NODE_FLOW_DIRECTION: String = "KUML-UML-W029"
 
     private const val MAX_NAME = 80
 
     /** Runs on a flattened element list. */
-    fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
         val nodes = flat.filterIsInstance<UmlActivityNode>()
         val activities = flat.filterIsInstance<UmlActivity>()
         val anyStructure =

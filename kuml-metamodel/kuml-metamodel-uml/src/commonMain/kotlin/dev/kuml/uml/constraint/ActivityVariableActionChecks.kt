@@ -34,15 +34,15 @@ import dev.kuml.uml.isVariableAction
  *
  * One pass over the elements; the variables of every activity are indexed up front. Messages name IDs only, shortened.
  */
-object ActivityVariableActionChecks {
-    const val VARIABLE_REFERENCE_INVALID: String = "KUML-UML-E072"
-    const val VARIABLE_DECLARATION_INVALID: String = "KUML-UML-E073"
-    const val VARIABLE_TYPE_MISMATCH: String = "KUML-UML-E074"
-    const val VARIABLE_PINS_INVALID: String = "KUML-UML-E075"
-    const val VARIABLE_INSERT_AT_INVALID: String = "KUML-UML-E076"
-    const val VARIABLE_REMOVE_PINS_INVALID: String = "KUML-UML-E077"
-    const val INSERT_AT_IGNORED: String = "KUML-UML-W036"
-    const val VARIABLE_NEVER_READ: String = "KUML-UML-W037"
+public object ActivityVariableActionChecks {
+    public const val VARIABLE_REFERENCE_INVALID: String = "KUML-UML-E072"
+    public const val VARIABLE_DECLARATION_INVALID: String = "KUML-UML-E073"
+    public const val VARIABLE_TYPE_MISMATCH: String = "KUML-UML-E074"
+    public const val VARIABLE_PINS_INVALID: String = "KUML-UML-E075"
+    public const val VARIABLE_INSERT_AT_INVALID: String = "KUML-UML-E076"
+    public const val VARIABLE_REMOVE_PINS_INVALID: String = "KUML-UML-E077"
+    public const val INSERT_AT_IGNORED: String = "KUML-UML-W036"
+    public const val VARIABLE_NEVER_READ: String = "KUML-UML-W037"
 
     private const val MAX_NAME = 80
     private const val UNLIMITED_NATURAL = "UnlimitedNatural"
@@ -52,7 +52,7 @@ object ActivityVariableActionChecks {
     private const val PIN_REMOVE_AT = "removeAt"
 
     /** Runs on a flattened element list. */
-    fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
         val activities = flat.filterIsInstance<UmlActivity>()
         val nodes =
             flat.filterIsInstance<UmlActivityNode>().filter {

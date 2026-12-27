@@ -12,15 +12,15 @@ import kotlinx.serialization.Serializable
  * [UmlClass], [UmlInterface], [UmlDataType], [UmlEnumeration], [UmlActor], [UmlUseCase], [UmlComponent].
  */
 @Serializable
-sealed interface UmlClassifier : UmlNamedElement {
+public sealed interface UmlClassifier : UmlNamedElement {
     /** `true` for an abstract classifier (UML-0043); shown in italics. */
-    val isAbstract: Boolean
+    public val isAbstract: Boolean
 
     /** `true` if no classifier may specialize this one (UML-0043); not drawn, checked by validation. */
-    val isFinalSpecialization: Boolean
+    public val isFinalSpecialization: Boolean
 
     /** `true` if this classifier may not be redefined in a specialization (UML-0043); not drawn. */
-    val isLeaf: Boolean
+    public val isLeaf: Boolean
 }
 
 // ── Class ─────────────────────────────────────────────────────────────────────
@@ -36,7 +36,7 @@ sealed interface UmlClassifier : UmlNamedElement {
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlClass(
+public data class UmlClass(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -72,7 +72,7 @@ data class UmlClass(
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlInterface(
+public data class UmlInterface(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -104,7 +104,7 @@ data class UmlInterface(
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlDataType(
+public data class UmlDataType(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -130,7 +130,7 @@ data class UmlDataType(
 /** A UML enumeration. */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlEnumeration(
+public data class UmlEnumeration(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -149,7 +149,7 @@ data class UmlEnumeration(
 
 /** A single literal value of a [UmlEnumeration]. */
 @Serializable
-data class UmlEnumerationLiteral(
+public data class UmlEnumerationLiteral(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -165,7 +165,7 @@ data class UmlEnumerationLiteral(
  * Packages can be nested — [members] may contain other [UmlPackage] instances.
  */
 @Serializable
-data class UmlPackage(
+public data class UmlPackage(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,

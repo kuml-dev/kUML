@@ -10,12 +10,12 @@ import dev.kuml.uml.UmlAssociationEnd
  * end), `E016` (qualifier type refers to an element that is not part of the model), `E017` (qualifier on an
  * association that is not binary). Messages name IDs only.
  */
-object QualifierChecks {
-    const val NAME_INVALID: String = "KUML-UML-E015"
-    const val TYPE_UNRESOLVED: String = "KUML-UML-E016"
-    const val NOT_BINARY: String = "KUML-UML-E017"
+public object QualifierChecks {
+    public const val NAME_INVALID: String = "KUML-UML-E015"
+    public const val TYPE_UNRESOLVED: String = "KUML-UML-E016"
+    public const val NOT_BINARY: String = "KUML-UML-E017"
 
-    fun check(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun check(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val all = UmlModelWalk.flatten(elements)
         val owners =
             all.mapNotNull {

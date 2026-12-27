@@ -21,7 +21,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlTemplateParameter(
+public data class UmlTemplateParameter(
     val name: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val parameterType: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val constrainingType: String? = null,
@@ -36,7 +36,7 @@ data class UmlTemplateParameter(
 
 /** The kind of element a [UmlTemplateParameter] stands for (UML-0040, UML-0049). */
 @Serializable
-enum class UmlTemplateParameterKind { CLASSIFIER, OPERATION }
+public enum class UmlTemplateParameterKind { CLASSIFIER, OPERATION }
 
 /**
  * An element that can own formal template parameters (UML 2.5.1 chapter 9.3, `TemplateableElement`):
@@ -44,14 +44,14 @@ enum class UmlTemplateParameterKind { CLASSIFIER, OPERATION }
  *
  * Actor, use case and collaboration cannot be templates.
  */
-sealed interface UmlTemplateable : UmlNamedElement {
+public sealed interface UmlTemplateable : UmlNamedElement {
     /** The formal template parameters; an element with parameters is a template. */
-    val templateParameters: List<UmlTemplateParameter>
+    public val templateParameters: List<UmlTemplateParameter>
 }
 
 /** Replaces the formal template parameter [formal] by [actual]. Both are names. */
 @Serializable
-data class UmlTemplateSubstitution(
+public data class UmlTemplateSubstitution(
     val formal: String,
     val actual: String,
 )
@@ -62,7 +62,7 @@ data class UmlTemplateSubstitution(
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlTemplateBinding(
+public data class UmlTemplateBinding(
     override val id: String,
     val boundId: String,
     val templateId: String,
@@ -74,7 +74,7 @@ data class UmlTemplateBinding(
  * `E`, `k : Integer`, `E > Number`, `E = Int` or `k : Integer > Number = 10`.
  * The only text function for a template parameter, shared by size provider and renderers.
  */
-fun UmlTemplateParameter.displayText(): String {
+public fun UmlTemplateParameter.displayText(): String {
     val own =
         parameterType?.takeIf { it.isNotBlank() }?.let { " : $it" }
             ?: if (kind == UmlTemplateParameterKind.OPERATION) " : Operation" else ""
@@ -84,7 +84,7 @@ fun UmlTemplateParameter.displayText(): String {
 }
 
 /** The element name, followed by `<…>` with the template parameters if there are any. */
-fun UmlTemplateable.templateDisplayName(): String =
+public fun UmlTemplateable.templateDisplayName(): String =
     if (templateParameters.isEmpty()) {
         name
     } else {
@@ -92,15 +92,15 @@ fun UmlTemplateable.templateDisplayName(): String =
     }
 
 /** `<T > Comparable, U>` after the name of an operation with template parameters, else empty (UML-0049). */
-fun UmlOperation.templateSuffix(): String =
+public fun UmlOperation.templateSuffix(): String =
     if (templateParameters.isEmpty()) "" else templateParameters.joinToString(", ", prefix = "<", postfix = ">") { it.displayText() }
 
 /** The substitutions as `<E -> Int, K -> String>`; shared by the edge label and the bound-name title. */
-fun UmlTemplateBinding.expressionText(): String =
+public fun UmlTemplateBinding.expressionText(): String =
     substitutions.joinToString(", ", prefix = "<", postfix = ">") { "${it.formal} -> ${it.actual}" }
 
 /** The lines of the edge label: `«bind»` and, with substitutions, `<E -> Int, K -> String>`. */
-fun UmlTemplateBinding.labelLines(): List<String> =
+public fun UmlTemplateBinding.labelLines(): List<String> =
     if (substitutions.isEmpty()) {
         listOf("«bind»")
     } else {
@@ -108,17 +108,17 @@ fun UmlTemplateBinding.labelLines(): List<String> =
     }
 
 /** Style value of [LayoutMetaKeys.TEMPLATE_BINDING_STYLE] that draws the binding as the bound class's title (UML-0027). */
-const val TEMPLATE_BINDING_STYLE_BOUND_NAME: String = "boundName"
+public const val TEMPLATE_BINDING_STYLE_BOUND_NAME: String = "boundName"
 
 /** `true` if the binding is drawn as the title `Template<T -> Actual>` of the bound class instead of a `«bind»` arrow. */
-fun UmlTemplateBinding.isBoundName(): Boolean =
+public fun UmlTemplateBinding.isBoundName(): Boolean =
     (metadata[LayoutMetaKeys.TEMPLATE_BINDING_STYLE] as? KumlMetaValue.Text)?.value == TEMPLATE_BINDING_STYLE_BOUND_NAME
 
 /**
  * Title of the bound class in the bound-name style: `Store<T -> Item>`, or `Name : Store<T -> Item>` when the bound class
  * has a name of its own (UML-0037). A blank [boundName] keeps the short form.
  */
-fun UmlTemplateBinding.boundNameTitle(
+public fun UmlTemplateBinding.boundNameTitle(
     template: UmlClass,
     boundName: String = "",
 ): String {
@@ -133,10 +133,10 @@ fun UmlTemplateBinding.boundNameTitle(
 }
 
 /** Longest own name of a bound class that appears in its title (UML-0037). */
-const val MAX_BOUND_NAME_CHARS: Int = 120
+public const val MAX_BOUND_NAME_CHARS: Int = 120
 
 /** `true` if the class draws its parts side by side ([LayoutMetaKeys.PARTS_LAYOUT] is `row`; UML-0034). */
-fun UmlClass.hasRowParts(): Boolean = (metadata[LayoutMetaKeys.PARTS_LAYOUT] as? KumlMetaValue.Text)?.value == PARTS_LAYOUT_ROW
+public fun UmlClass.hasRowParts(): Boolean = (metadata[LayoutMetaKeys.PARTS_LAYOUT] as? KumlMetaValue.Text)?.value == PARTS_LAYOUT_ROW
 
 /** Value of [LayoutMetaKeys.PARTS_LAYOUT] that draws the parts of a class side by side. */
-const val PARTS_LAYOUT_ROW: String = "row"
+public const val PARTS_LAYOUT_ROW: String = "row"

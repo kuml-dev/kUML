@@ -15,7 +15,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlActor(
+public data class UmlActor(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -37,7 +37,7 @@ data class UmlActor(
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlUseCase(
+public data class UmlUseCase(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -59,7 +59,7 @@ data class UmlUseCase(
  * @property useCaseIds The [UmlElement.id]s of the use cases that belong to this subject.
  */
 @Serializable
-data class UmlUseCaseSubject(
+public data class UmlUseCaseSubject(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -79,7 +79,7 @@ data class UmlUseCaseSubject(
  * @property additionId [UmlElement.id] of the included use case.
  */
 @Serializable
-data class UmlInclude(
+public data class UmlInclude(
     override val id: String,
     val baseId: String,
     val additionId: String,
@@ -97,7 +97,7 @@ data class UmlInclude(
  * @property extensionPoint Name of the extension point in the base use case, if specified.
  */
 @Serializable
-data class UmlExtend(
+public data class UmlExtend(
     override val id: String,
     val baseId: String,
     val extensionId: String,

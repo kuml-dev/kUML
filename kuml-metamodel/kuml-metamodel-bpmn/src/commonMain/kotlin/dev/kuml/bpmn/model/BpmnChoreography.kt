@@ -13,7 +13,7 @@ import kotlinx.serialization.Serializable
  * V3.2.1 — BPMN Choreography: Metamodell und DSL
  */
 @Serializable
-enum class BpmnLoopType {
+public enum class BpmnLoopType {
     NONE,
     STANDARD,
     MULTI_INSTANCE_PARALLEL,
@@ -36,7 +36,7 @@ enum class BpmnLoopType {
  * V3.2.1 — BPMN Choreography: Metamodell und DSL
  */
 @Serializable
-data class ChoreographyMessageFlow(
+public data class ChoreographyMessageFlow(
     override val id: String,
     override val name: String? = null,
     val participantRef: String,
@@ -68,7 +68,7 @@ data class ChoreographyMessageFlow(
  * V3.2.1 — BPMN Choreography: Metamodell und DSL
  */
 @Serializable
-data class ChoreographyTask(
+public data class ChoreographyTask(
     override val id: String,
     override val name: String? = null,
     val initiatingParticipant: String,
@@ -114,7 +114,7 @@ data class ChoreographyTask(
  * V3.2.1 — BPMN Choreography: Metamodell und DSL
  */
 @Serializable
-data class ChoreographyGateway(
+public data class ChoreographyGateway(
     override val id: String,
     override val name: String? = null,
     val type: GatewayType,
@@ -135,7 +135,7 @@ data class ChoreographyGateway(
  * V3.2.1 — BPMN Choreography: Metamodell und DSL
  */
 @Serializable
-data class ChoreographyEvent(
+public data class ChoreographyEvent(
     override val id: String,
     override val name: String? = null,
     val position: EventPosition,
@@ -155,7 +155,7 @@ data class ChoreographyEvent(
  * V3.2.1 — BPMN Choreography: Metamodell und DSL
  */
 @Serializable
-data class ChoreographySequenceFlow(
+public data class ChoreographySequenceFlow(
     override val id: String,
     override val name: String? = null,
     val sourceRef: String,
@@ -180,7 +180,7 @@ data class ChoreographySequenceFlow(
  * V3.2.1 — BPMN Choreography: Metamodell und DSL
  */
 @Serializable
-data class BpmnChoreography(
+public data class BpmnChoreography(
     override val id: String,
     override val name: String? = null,
     val tasks: List<ChoreographyTask> = emptyList(),
@@ -193,7 +193,7 @@ data class BpmnChoreography(
      * Looks up any element by ID within this choreography, including message flows
      * nested inside tasks.
      */
-    fun elementById(id: String): BpmnElement? =
+    public fun elementById(id: String): BpmnElement? =
         tasks.firstOrNull { it.id == id }
             ?: gateways.firstOrNull { it.id == id }
             ?: events.firstOrNull { it.id == id }
@@ -211,7 +211,7 @@ data class BpmnChoreography(
  * V3.2.1 — BPMN Choreography: Metamodell und DSL
  */
 @Serializable
-data class ChoreographyDiagram(
+public data class ChoreographyDiagram(
     override val name: String,
     val choreographyId: String,
     override val elementIds: List<String> = emptyList(),

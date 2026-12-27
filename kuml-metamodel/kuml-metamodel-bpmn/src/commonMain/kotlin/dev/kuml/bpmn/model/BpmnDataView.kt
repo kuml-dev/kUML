@@ -6,7 +6,7 @@ package dev.kuml.bpmn.model
  * @property associations The data associations that are drawn, in model order.
  * @property stores The data stores that are drawn, in model order and without duplicates.
  */
-data class ProcessDataElements(
+public data class ProcessDataElements(
     val associations: List<DataAssociation>,
     val stores: List<BpmnDataStore>,
 )
@@ -20,7 +20,7 @@ data class ProcessDataElements(
  * after a boundary event is replaced by its host, without connecting a sub-process with one of its own elements. A data
  * store is drawn when it is listed or is the end of a drawn association. An unknown process gives nothing.
  */
-fun BpmnModel.dataElements(diagram: ProcessDiagram): ProcessDataElements {
+public fun BpmnModel.dataElements(diagram: ProcessDiagram): ProcessDataElements {
     val process =
         processes.firstOrNull { it.id == diagram.processId }
             ?: return ProcessDataElements(associations = emptyList(), stores = emptyList())

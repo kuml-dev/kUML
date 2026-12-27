@@ -31,20 +31,20 @@ import dev.kuml.uml.isStructuredControlKind
  *
  * Messages name IDs only, shortened. No recursion; every list is capped before it is walked.
  */
-object ActivityStructuredControlChecks {
-    const val CONTROL_NODE_STRUCTURE: String = "KUML-UML-E084"
-    const val CONDITIONAL_CLAUSES: String = "KUML-UML-E085"
-    const val DECIDER_INVALID: String = "KUML-UML-E086"
-    const val SECTION_MEMBERSHIP: String = "KUML-UML-E087"
-    const val OUTPUT_COUNT: String = "KUML-UML-E088"
-    const val LOOP_NO_TEST: String = "KUML-UML-E089"
-    const val LOOP_VARIABLE_COUNT: String = "KUML-UML-E090"
-    const val CLAUSE_PREDECESSOR: String = "KUML-UML-E091"
-    const val SEQUENCE_ORDER: String = "KUML-UML-E092"
-    const val LIMIT_EXCEEDED: String = "KUML-UML-E093"
-    const val DECIDER_NOT_BOOLEAN: String = "KUML-UML-W043"
-    const val CONDITIONAL_NOT_ASSURED: String = "KUML-UML-W044"
-    const val SEQUENCE_REDUNDANT_FLOW: String = "KUML-UML-W045"
+public object ActivityStructuredControlChecks {
+    public const val CONTROL_NODE_STRUCTURE: String = "KUML-UML-E084"
+    public const val CONDITIONAL_CLAUSES: String = "KUML-UML-E085"
+    public const val DECIDER_INVALID: String = "KUML-UML-E086"
+    public const val SECTION_MEMBERSHIP: String = "KUML-UML-E087"
+    public const val OUTPUT_COUNT: String = "KUML-UML-E088"
+    public const val LOOP_NO_TEST: String = "KUML-UML-E089"
+    public const val LOOP_VARIABLE_COUNT: String = "KUML-UML-E090"
+    public const val CLAUSE_PREDECESSOR: String = "KUML-UML-E091"
+    public const val SEQUENCE_ORDER: String = "KUML-UML-E092"
+    public const val LIMIT_EXCEEDED: String = "KUML-UML-E093"
+    public const val DECIDER_NOT_BOOLEAN: String = "KUML-UML-W043"
+    public const val CONDITIONAL_NOT_ASSURED: String = "KUML-UML-W044"
+    public const val SEQUENCE_REDUNDANT_FLOW: String = "KUML-UML-W045"
 
     private const val MAX_NAME = 80
     private const val MAX_LISTED = 32
@@ -73,7 +73,7 @@ object ActivityStructuredControlChecks {
     private fun UmlActivityNode.hasControlData(): Boolean = kind.isStructuredControlKind || misplacedFields().isNotEmpty()
 
     /** Runs on a flattened element list. */
-    fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
         val allNodes = flat.filterIsInstance<UmlActivityNode>()
         val controls = allNodes.filter { it.hasControlData() }
         if (controls.isEmpty()) return emptyList()

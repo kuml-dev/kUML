@@ -32,7 +32,7 @@ import dev.kuml.core.model.note.NotePlacement
  * V3.1.4 — BPMN Collaboration: Metamodell, DSL und SVG-Renderer
  */
 @BpmnDsl
-class CollaborationBuilder(
+public class CollaborationBuilder(
     private val id: String,
     private val name: String?,
 ) {
@@ -54,7 +54,7 @@ class CollaborationBuilder(
      * @param block Block to configure lanes and optional process reference.
      * @return The stable pool ID for use in [messageFlow] calls.
      */
-    fun pool(
+    public fun pool(
         name: String? = null,
         id: String? = null,
         horizontal: Boolean = true,
@@ -73,7 +73,7 @@ class CollaborationBuilder(
      * @param id Optional explicit pool ID; defaults to `"pool_<n>"`.
      * @return The stable pool ID.
      */
-    fun blackBoxPool(
+    public fun blackBoxPool(
         name: String? = null,
         id: String? = null,
     ): String {
@@ -90,7 +90,7 @@ class CollaborationBuilder(
      * @param name Optional label shown alongside the message flow arrow.
      * @return The stable message flow ID.
      */
-    fun messageFlow(
+    public fun messageFlow(
         from: String,
         to: String,
         name: String? = null,
@@ -104,7 +104,7 @@ class CollaborationBuilder(
      * Adds a text annotation on collaboration level. Valid anchors are flow nodes
      * of the referenced processes and data objects (not pools or lanes).
      */
-    fun textAnnotation(
+    public fun textAnnotation(
         text: String,
         vararg anchors: String,
         id: String? = null,
@@ -129,7 +129,7 @@ class CollaborationBuilder(
     }
 
     /** Alias of [textAnnotation]. */
-    fun note(
+    public fun note(
         text: String,
         vararg anchors: String,
         id: String? = null,
@@ -157,7 +157,7 @@ class CollaborationBuilder(
  * V3.1.4 — BPMN Collaboration: Metamodell, DSL und SVG-Renderer
  */
 @BpmnDsl
-class PoolBuilder(
+public class PoolBuilder(
     private val id: String,
     private val name: String?,
     private val horizontal: Boolean,
@@ -166,7 +166,7 @@ class PoolBuilder(
     private var laneCounter = 0
 
     /** References an existing process by ID as the internal process for this pool. */
-    var processRef: String? = null
+    public var processRef: String? = null
 
     /**
      * Declares a lane within this pool.
@@ -175,7 +175,7 @@ class PoolBuilder(
      * @param block Block to configure lane contents and optional child lanes.
      * @return The stable lane ID.
      */
-    fun lane(
+    public fun lane(
         name: String? = null,
         block: LaneBuilder.() -> Unit = {},
     ): String {
@@ -186,7 +186,7 @@ class PoolBuilder(
     }
 
     /** Sets the process reference for this pool. */
-    fun process(processId: String) {
+    public fun process(processId: String) {
         processRef = processId
     }
 
@@ -208,7 +208,7 @@ class PoolBuilder(
  * V3.1.4 — BPMN Collaboration: Metamodell, DSL und SVG-Renderer
  */
 @BpmnDsl
-class LaneBuilder(
+public class LaneBuilder(
     private val id: String,
     private val name: String?,
 ) {
@@ -221,7 +221,7 @@ class LaneBuilder(
      *
      * @param nodeIds One or more flow node IDs that belong to this lane.
      */
-    fun contains(vararg nodeIds: String) {
+    public fun contains(vararg nodeIds: String) {
         flowNodeRefs += nodeIds.toList()
     }
 
@@ -232,7 +232,7 @@ class LaneBuilder(
      * @param block Block to configure the child lane.
      * @return The stable child lane ID.
      */
-    fun lane(
+    public fun lane(
         name: String? = null,
         block: LaneBuilder.() -> Unit = {},
     ): String {

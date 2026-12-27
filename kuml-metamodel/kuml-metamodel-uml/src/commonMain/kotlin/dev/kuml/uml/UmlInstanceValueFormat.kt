@@ -6,9 +6,9 @@ import dev.kuml.core.model.KumlElement
  * Text of a slot or instance value as drawn in an object box. Shared by the SVG renderer and the size estimate, so the box
  * is measured with exactly the text it shows.
  */
-object UmlInstanceValueFormat {
+public object UmlInstanceValueFormat {
     /** Index of every instance in [elements], packages included (recursive). */
-    fun instancesById(elements: List<KumlElement>): Map<String, UmlInstanceSpecification> {
+    public fun instancesById(elements: List<KumlElement>): Map<String, UmlInstanceSpecification> {
         val out = mutableMapOf<String, UmlInstanceSpecification>()
         val visited = mutableSetOf<String>()
         val pending = ArrayDeque(elements)
@@ -27,7 +27,7 @@ object UmlInstanceValueFormat {
     }
 
     /** `feature [: Type] = value` as drawn in the slot compartment; the type is omitted when unknown or [showType] is false. */
-    fun slotText(
+    public fun slotText(
         slot: UmlSlot,
         instancesById: Map<String, UmlInstanceSpecification>,
         showType: Boolean = true,
@@ -41,7 +41,7 @@ object UmlInstanceValueFormat {
      * Right-hand side only. A reference shows the name of the instance, `:Classifier` for an anonymous one,
      * and the raw ID when it points to no instance (reported as `KUML-UML-W001`).
      */
-    fun valueText(
+    public fun valueText(
         value: UmlInstanceValue,
         instancesById: Map<String, UmlInstanceSpecification>,
     ): String =

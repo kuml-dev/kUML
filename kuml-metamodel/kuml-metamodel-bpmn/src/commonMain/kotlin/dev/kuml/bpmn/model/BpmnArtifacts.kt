@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 
 /** `associationDirection` of a BPMN association (kept for the XML round trip). */
 @Serializable
-enum class BpmnAssociationDirection { NONE, ONE, BOTH }
+public enum class BpmnAssociationDirection { NONE, ONE, BOTH }
 
 /**
  * BPMN text annotation: free text attached to flow nodes or data objects.
@@ -16,7 +16,7 @@ enum class BpmnAssociationDirection { NONE, ONE, BOTH }
  * Not a [BpmnFlowElement]: it takes no part in the control flow.
  */
 @Serializable
-data class BpmnTextAnnotation(
+public data class BpmnTextAnnotation(
     val note: KumlNote,
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
 ) : BpmnElement {
@@ -32,7 +32,7 @@ data class BpmnTextAnnotation(
  * draws a dotted line without arrowhead.
  */
 @Serializable
-data class BpmnAssociation(
+public data class BpmnAssociation(
     val link: KumlNoteLink,
     val direction: BpmnAssociationDirection = BpmnAssociationDirection.NONE,
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),

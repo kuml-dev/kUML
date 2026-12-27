@@ -19,15 +19,15 @@ import dev.kuml.uml.UmlPinDirection
  * by position, as in the UML specification. A call without pins is the short form and is never reported. A pin without
  * a type is not compared. At most one finding per node.
  */
-object ActivityCallChecks {
-    const val CALL_BEHAVIOR_INVALID: String = "KUML-UML-E050"
+public object ActivityCallChecks {
+    public const val CALL_BEHAVIOR_INVALID: String = "KUML-UML-E050"
 
-    const val CALL_BEHAVIOR_PIN_MISMATCH: String = "KUML-UML-W023"
+    public const val CALL_BEHAVIOR_PIN_MISMATCH: String = "KUML-UML-W023"
 
     private const val MAX_NAME = 80
 
     /** Runs on a flattened element list. */
-    fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
         val nodes = flat.filterIsInstance<UmlActivityNode>()
         if (nodes.none { it.kind == UmlActivityNodeKind.CALL_BEHAVIOR || it.calledActivityId != null }) return emptyList()
         val activities = HashMap<String, UmlActivity>()

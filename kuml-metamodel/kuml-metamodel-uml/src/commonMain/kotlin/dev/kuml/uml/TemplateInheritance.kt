@@ -3,7 +3,7 @@ package dev.kuml.uml
 import dev.kuml.core.model.KumlElement
 
 /** A formal template parameter a classifier inherits, with the classifier that declares it. */
-data class UmlInheritedTemplateParameter(
+public data class UmlInheritedTemplateParameter(
     val parameter: UmlTemplateParameter,
     val declaredById: String,
 )
@@ -19,14 +19,14 @@ data class UmlInheritedTemplateParameter(
  * @property cyclic `true` if a generalization cycle (or a chain deeper than [UmlTemplateInheritance.MAX_DEPTH]) is reachable;
  *   the result then leaves out what the cycle would contribute.
  */
-data class UmlInheritedParameters(
+public data class UmlInheritedParameters(
     val inherited: List<UmlInheritedTemplateParameter>,
     val redefined: Set<String>,
     val conflicts: List<String>,
     val cyclic: Boolean,
 ) {
-    companion object {
-        val EMPTY: UmlInheritedParameters =
+    public companion object {
+        public val EMPTY: UmlInheritedParameters =
             UmlInheritedParameters(inherited = emptyList(), redefined = emptySet(), conflicts = emptyList(), cyclic = false)
     }
 }
@@ -39,7 +39,7 @@ data class UmlInheritedParameters(
  * chains do not overflow the stack and cycles terminate. A parent that is not a template passes on what its own parents
  * inherit.
  */
-class UmlTemplateInheritance(
+public class UmlTemplateInheritance(
     elements: List<KumlElement>,
 ) {
     private val byId = HashMap<String, KumlElement>()
@@ -58,7 +58,7 @@ class UmlTemplateInheritance(
     }
 
     /** What [classifierId] inherits; empty for an unknown ID or an element that cannot be a template. */
-    fun of(classifierId: String): UmlInheritedParameters {
+    public fun of(classifierId: String): UmlInheritedParameters {
         if (byId[classifierId] !is UmlTemplateable) return UmlInheritedParameters.EMPTY
         return compute(classifierId)
     }
@@ -123,18 +123,18 @@ class UmlTemplateInheritance(
         return UmlInheritedParameters(inherited = inherited, redefined = redefined, conflicts = conflicts, cyclic = frame.cyclic)
     }
 
-    companion object {
+    public companion object {
         /** Longest generalization chain followed; a longer one is reported as [UmlInheritedParameters.cyclic]. */
-        const val MAX_DEPTH: Int = 1000
+        public const val MAX_DEPTH: Int = 1000
     }
 }
 
 /** What [classifierId] inherits through its generalizations; [elements] is the flattened element list incl. relationships. */
-fun inheritedTemplateParameters(
+public fun inheritedTemplateParameters(
     classifierId: String,
     elements: List<KumlElement>,
 ): UmlInheritedParameters = UmlTemplateInheritance(elements).of(classifierId)
 
 /** Own and inherited template parameters of this element, inherited ones first. */
-fun UmlTemplateable.allTemplateParameters(elements: List<KumlElement>): List<UmlTemplateParameter> =
+public fun UmlTemplateable.allTemplateParameters(elements: List<KumlElement>): List<UmlTemplateParameter> =
     inheritedTemplateParameters(classifierId = id, elements = elements).inherited.map { it.parameter } + templateParameters

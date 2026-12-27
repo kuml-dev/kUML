@@ -20,7 +20,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * It wraps the generated serializer under the same serial name, so it can stand in for it in the polymorphic
  * registration of [UmlSerializersModule].
  */
-object UmlInstanceSpecificationSerializer : KSerializer<UmlInstanceSpecification> {
+public object UmlInstanceSpecificationSerializer : KSerializer<UmlInstanceSpecification> {
     private val delegate: KSerializer<UmlInstanceSpecification> = UmlInstanceSpecification.serializer()
 
     override val descriptor: SerialDescriptor = delegate.descriptor
@@ -28,7 +28,7 @@ object UmlInstanceSpecificationSerializer : KSerializer<UmlInstanceSpecification
     override fun serialize(
         encoder: Encoder,
         value: UmlInstanceSpecification,
-    ) = delegate.serialize(encoder, value)
+    ): Unit = delegate.serialize(encoder, value)
 
     /**
      * The polymorphic registration has already consumed the class discriminator, but a JSON tree read here still

@@ -10,13 +10,13 @@ import kotlinx.serialization.Serializable
  * Exhaustive `when` expressions are possible when processing BPMN models.
  */
 @Serializable
-sealed interface BpmnElement : KumlElement {
-    val name: String?
+public sealed interface BpmnElement : KumlElement {
+    public val name: String?
 }
 
 /** A BPMN flow element — can appear inside a process or sub-process flow. */
 @Serializable
-sealed interface BpmnFlowElement : BpmnElement
+public sealed interface BpmnFlowElement : BpmnElement
 
 /**
  * A BPMN flow node — a flow element that has incoming and outgoing sequence flows.
@@ -24,10 +24,10 @@ sealed interface BpmnFlowElement : BpmnElement
  * Covers tasks, gateways, events, and sub-processes.
  */
 @Serializable
-sealed interface BpmnFlowNode : BpmnFlowElement {
+public sealed interface BpmnFlowNode : BpmnFlowElement {
     /** IDs of incoming sequence flows. */
-    val incoming: List<String>
+    public val incoming: List<String>
 
     /** IDs of outgoing sequence flows. */
-    val outgoing: List<String>
+    public val outgoing: List<String>
 }

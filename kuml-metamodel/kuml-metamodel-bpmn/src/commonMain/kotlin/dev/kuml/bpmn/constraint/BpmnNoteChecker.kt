@@ -10,11 +10,11 @@ import dev.kuml.core.model.note.KumlNoteIssue
  *  - `BPMN_ASSOCIATION_UNSUPPORTED_TARGET` (warning): the target exists but is a
  *    pool, lane or sequence flow; the association is not rendered.
  */
-object BpmnNoteChecker {
-    const val UNKNOWN_REF: String = "BPMN_ASSOCIATION_UNKNOWN_REF"
-    const val UNSUPPORTED_TARGET: String = "BPMN_ASSOCIATION_UNSUPPORTED_TARGET"
+public object BpmnNoteChecker {
+    public const val UNKNOWN_REF: String = "BPMN_ASSOCIATION_UNKNOWN_REF"
+    public const val UNSUPPORTED_TARGET: String = "BPMN_ASSOCIATION_UNSUPPORTED_TARGET"
 
-    fun check(model: BpmnModel): List<KumlNoteIssue> {
+    public fun check(model: BpmnModel): List<KumlNoteIssue> {
         val associations = model.processes.flatMap { it.associations } + model.collaborations.flatMap { it.associations }
         if (associations.isEmpty()) return emptyList()
         val annotationIds =

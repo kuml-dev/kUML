@@ -8,12 +8,12 @@ import dev.kuml.core.model.layout.LayoutMetaKeys
  * The single source of the generalization set rules, shared by the layout bridge, the renderer and the checks.
  * All functions are total: unknown or wrong member IDs are skipped, nothing throws.
  */
-object GeneralizationSets {
+public object GeneralizationSets {
     /** Longest name or power type name that appears in a label. */
-    const val MAX_LABEL_NAME_CHARS: Int = 120
+    public const val MAX_LABEL_NAME_CHARS: Int = 120
 
     /** The sets among [elements], including those that are members of packages (UML-0056), in declaration order. */
-    fun setsOf(elements: List<KumlElement>): List<UmlGeneralizationSet> {
+    public fun setsOf(elements: List<KumlElement>): List<UmlGeneralizationSet> {
         val result = mutableListOf<UmlGeneralizationSet>()
 
         fun visit(list: List<KumlElement>) {
@@ -30,7 +30,7 @@ object GeneralizationSets {
     }
 
     /** All generalizations of [elements] by ID, including those inside packages. */
-    fun generalizationsById(elements: List<KumlElement>): Map<String, UmlGeneralization> {
+    public fun generalizationsById(elements: List<KumlElement>): Map<String, UmlGeneralization> {
         val result = linkedMapOf<String, UmlGeneralization>()
         val pending = ArrayDeque(elements)
         while (pending.isNotEmpty()) {
@@ -44,27 +44,27 @@ object GeneralizationSets {
     }
 
     /** Style value of [LayoutMetaKeys.GENERALIZATION_SET_STYLE] that puts the label at every arrow. */
-    const val STYLE_PER_ARROW: String = "perArrow"
+    public const val STYLE_PER_ARROW: String = "perArrow"
 
     /** Style value of [LayoutMetaKeys.GENERALIZATION_SET_STYLE] that puts the set label at the first arrow only (UML-0036). */
-    const val STYLE_FIRST_ARROW: String = "firstArrow"
+    public const val STYLE_FIRST_ARROW: String = "firstArrow"
 
     /** `true` when [set] shows its label at every member arrow instead of one cross line. */
-    fun isPerArrow(set: UmlGeneralizationSet): Boolean =
+    public fun isPerArrow(set: UmlGeneralizationSet): Boolean =
         textOf(metadata = set.metadata, key = LayoutMetaKeys.GENERALIZATION_SET_STYLE) == STYLE_PER_ARROW
 
     /** `true` when [set] shows its name and constraints at the first member arrow only; own member labels stay (UML-0036). */
-    fun isFirstArrow(set: UmlGeneralizationSet): Boolean =
+    public fun isFirstArrow(set: UmlGeneralizationSet): Boolean =
         textOf(metadata = set.metadata, key = LayoutMetaKeys.GENERALIZATION_SET_STYLE) == STYLE_FIRST_ARROW
 
     /** `true` when [set] is drawn arrow by arrow (no cross line, no shared head): per arrow or first arrow. */
-    fun drawsPerArrow(set: UmlGeneralizationSet): Boolean = isPerArrow(set) || isFirstArrow(set)
+    public fun drawsPerArrow(set: UmlGeneralizationSet): Boolean = isPerArrow(set) || isFirstArrow(set)
 
     /**
      * `true` when the members of [set] share one arrowhead; without an own setting [diagramMergeEdges] applies.
      * A set drawn per arrow (or at the first arrow) never shares an arrowhead, whatever else its metadata says.
      */
-    fun effectiveSharedTarget(
+    public fun effectiveSharedTarget(
         set: UmlGeneralizationSet,
         diagramMergeEdges: Boolean,
     ): Boolean =
@@ -72,7 +72,7 @@ object GeneralizationSets {
             ((set.metadata[LayoutMetaKeys.SHARED_TARGET] as? KumlMetaValue.Flag)?.value ?: diagramMergeEdges)
 
     /** The own label of [generalization] (cleaned, `null` when unset or blank). */
-    fun memberLabel(generalization: UmlGeneralization): String? =
+    public fun memberLabel(generalization: UmlGeneralization): String? =
         textOf(
             metadata = generalization.metadata,
             key = LayoutMetaKeys.GENERALIZATION_LABEL,
@@ -82,7 +82,7 @@ object GeneralizationSets {
      * For every member generalization the set that decides its arrowhead, with that set's effective shared
      * setting: the first declared set with a shared arrowhead, otherwise the first declared set.
      */
-    fun decidingSetByGeneralization(
+    public fun decidingSetByGeneralization(
         sets: List<UmlGeneralizationSet>,
         generalizations: Map<String, UmlGeneralization>,
         diagramMergeEdges: Boolean,
@@ -103,7 +103,7 @@ object GeneralizationSets {
      * The label of [set]: first line ([constraintLine]) and second line ([nameLine]), as the specification draws
      * it (UML-0035). Empty without content.
      */
-    fun labelLines(
+    public fun labelLines(
         set: UmlGeneralizationSet,
         powertypeName: String?,
     ): List<String> = listOfNotNull(constraintLine(set = set), nameLine(set = set, powertypeName = powertypeName))
@@ -113,7 +113,7 @@ object GeneralizationSets {
      * ([LayoutMetaKeys.GENERALIZATION_SET_POWERTYPE_TEXT]) replaces the power type name and is joined without
      * spaces (`kind:TreeSpecies`), as the specification draws it.
      */
-    fun nameLine(
+    public fun nameLine(
         set: UmlGeneralizationSet,
         powertypeName: String?,
     ): String? {
@@ -138,7 +138,7 @@ object GeneralizationSets {
      * one of the two flags is set. An own text ([LayoutMetaKeys.GENERALIZATION_SET_CONSTRAINTS]) replaces it,
      * is put in braces if it has none, and a blank text suppresses the line.
      */
-    fun constraintLine(set: UmlGeneralizationSet): String? {
+    public fun constraintLine(set: UmlGeneralizationSet): String? {
         val own = textOf(metadata = set.metadata, key = LayoutMetaKeys.GENERALIZATION_SET_CONSTRAINTS)
         if (own != null) {
             val trimmed = own.trim()

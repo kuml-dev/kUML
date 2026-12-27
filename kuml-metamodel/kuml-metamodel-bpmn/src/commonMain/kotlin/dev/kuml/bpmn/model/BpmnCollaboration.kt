@@ -19,7 +19,7 @@ import kotlinx.serialization.Serializable
  * V3.1.4 — BPMN Collaboration: Metamodell, DSL und SVG-Renderer
  */
 @Serializable
-data class BpmnCollaboration(
+public data class BpmnCollaboration(
     override val id: String,
     override val name: String? = null,
     val participants: List<BpmnParticipant> = emptyList(),
@@ -50,7 +50,7 @@ data class BpmnCollaboration(
  * @property metadata Arbitrary additional metadata.
  */
 @Serializable
-data class BpmnParticipant(
+public data class BpmnParticipant(
     override val id: String,
     override val name: String? = null,
     val processRef: String? = null,
@@ -71,7 +71,7 @@ data class BpmnParticipant(
  * @property metadata Arbitrary additional metadata.
  */
 @Serializable
-data class BpmnLane(
+public data class BpmnLane(
     override val id: String,
     override val name: String? = null,
     val flowNodeRefs: List<String> = emptyList(),
@@ -93,7 +93,7 @@ data class BpmnLane(
  * @property metadata Arbitrary additional metadata.
  */
 @Serializable
-data class MessageFlow(
+public data class MessageFlow(
     override val id: String,
     override val name: String? = null,
     val sourceRef: String,
@@ -110,7 +110,7 @@ data class MessageFlow(
  *   list means "show everything in the collaboration".
  */
 @Serializable
-data class CollaborationDiagram(
+public data class CollaborationDiagram(
     override val name: String,
     val collaborationId: String,
     override val elementIds: List<String> = emptyList(),

@@ -16,7 +16,7 @@ import kotlinx.serialization.Serializable
  * @property metadata Arbitrary additional metadata.
  */
 @Serializable
-data class SequenceFlow(
+public data class SequenceFlow(
     override val id: String,
     override val name: String? = null,
     val sourceRef: String,

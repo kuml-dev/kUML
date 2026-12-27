@@ -12,18 +12,18 @@ import dev.kuml.uml.UmlStateMachine
  * operation share a name), `W020` (a set without parameters), `W021` (a blank condition). Messages name IDs only;
  * names are shortened. Conditions are never evaluated.
  */
-object ParameterSetChecks {
-    const val PARAMETER_SET_PARAMETER_UNKNOWN: String = "KUML-UML-E025"
-    const val PARAMETER_SET_DUPLICATE_PARAMETER: String = "KUML-UML-E026"
-    const val METHOD_UNRESOLVED: String = "KUML-UML-E027"
-    const val METHOD_NOT_BEHAVIOR: String = "KUML-UML-E028"
-    const val PARAMETER_SET_DUPLICATE_NAME: String = "KUML-UML-E029"
-    const val PARAMETER_SET_EMPTY: String = "KUML-UML-W020"
-    const val PARAMETER_SET_CONDITION_BLANK: String = "KUML-UML-W021"
+public object ParameterSetChecks {
+    public const val PARAMETER_SET_PARAMETER_UNKNOWN: String = "KUML-UML-E025"
+    public const val PARAMETER_SET_DUPLICATE_PARAMETER: String = "KUML-UML-E026"
+    public const val METHOD_UNRESOLVED: String = "KUML-UML-E027"
+    public const val METHOD_NOT_BEHAVIOR: String = "KUML-UML-E028"
+    public const val PARAMETER_SET_DUPLICATE_NAME: String = "KUML-UML-E029"
+    public const val PARAMETER_SET_EMPTY: String = "KUML-UML-W020"
+    public const val PARAMETER_SET_CONDITION_BLANK: String = "KUML-UML-W021"
 
     private const val MAX_NAME = 80
 
-    fun check(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun check(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val operations = UmlModelWalk.operationsOf(elements).map { it.second }
         if (operations.none { it.parameterSets.isNotEmpty() || it.methodIds.isNotEmpty() }) return emptyList()
         val byId = UmlModelWalk.flatten(elements).associateBy { it.id }

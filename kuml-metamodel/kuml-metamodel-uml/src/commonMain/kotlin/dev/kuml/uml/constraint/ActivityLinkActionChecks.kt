@@ -35,13 +35,13 @@ import dev.kuml.uml.resolveEnd
  *
  * Messages name IDs only, shortened.
  */
-object ActivityLinkActionChecks {
-    const val LINK_REFERENCE_INVALID: String = "KUML-UML-E081"
-    const val LINK_PINS_INVALID: String = "KUML-UML-E082"
-    const val LINK_POSITION_INVALID: String = "KUML-UML-E083"
-    const val LINK_UNRESOLVED: String = "KUML-UML-W040"
-    const val LINK_QUALIFIER_UNSUPPORTED: String = "KUML-UML-W041"
-    const val LINK_INSERT_IGNORED: String = "KUML-UML-W042"
+public object ActivityLinkActionChecks {
+    public const val LINK_REFERENCE_INVALID: String = "KUML-UML-E081"
+    public const val LINK_PINS_INVALID: String = "KUML-UML-E082"
+    public const val LINK_POSITION_INVALID: String = "KUML-UML-E083"
+    public const val LINK_UNRESOLVED: String = "KUML-UML-W040"
+    public const val LINK_QUALIFIER_UNSUPPORTED: String = "KUML-UML-W041"
+    public const val LINK_INSERT_IGNORED: String = "KUML-UML-W042"
 
     private const val MAX_NAME = 80
     private const val UNLIMITED_NATURAL = "UnlimitedNatural"
@@ -49,7 +49,7 @@ object ActivityLinkActionChecks {
     private const val PIN_RESULT = "result"
 
     /** Runs on a flattened element list. */
-    fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
         val nodes =
             flat.filterIsInstance<UmlActivityNode>().filter {
                 it.kind.isAssociationAction || it.associationName != null || it.linkEnds.isNotEmpty()

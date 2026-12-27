@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 /** Routing logic of a BPMN gateway. */
 @Serializable
-enum class GatewayType {
+public enum class GatewayType {
     EXCLUSIVE,
     INCLUSIVE,
     PARALLEL,
@@ -15,7 +15,7 @@ enum class GatewayType {
 
 /** Whether the gateway splits, merges, or does both. */
 @Serializable
-enum class GatewayDirection {
+public enum class GatewayDirection {
     UNSPECIFIED,
     DIVERGING,
     CONVERGING,
@@ -35,7 +35,7 @@ enum class GatewayDirection {
  * @property metadata Arbitrary additional metadata.
  */
 @Serializable
-data class BpmnGateway(
+public data class BpmnGateway(
     override val id: String,
     override val name: String? = null,
     val gatewayType: GatewayType,

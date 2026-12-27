@@ -8,10 +8,10 @@ import dev.kuml.uml.UmlGeneralizationSet
 import dev.kuml.uml.UmlPackage
 
 /** `KUML-UML-W003` to `W007`: generalization sets the renderer cannot draw as meant; `KUML-UML-E007`: powertype inside its own hierarchy. */
-object GeneralizationSetChecks {
+public object GeneralizationSetChecks {
     private const val MAX_NAME_CHARS = 80
 
-    fun check(
+    public fun check(
         elements: List<KumlElement>,
         diagramMergeEdges: Boolean,
     ): List<UmlReferenceFinding> {

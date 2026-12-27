@@ -13,17 +13,17 @@ import dev.kuml.uml.UmlActivityNodeKind
  * several or nested frames). `E041` (too many activities) is in [ActivityParameterChecks]. All walks are iterative;
  * messages name IDs only, shortened.
  */
-object ActivityOwnershipChecks {
-    const val OWNER_UNKNOWN: String = "KUML-UML-E044"
-    const val OWNER_CYCLE: String = "KUML-UML-E045"
-    const val EDGE_ACROSS_ACTIVITIES: String = "KUML-UML-E046"
-    const val NESTING_TOO_DEEP: String = "KUML-UML-E047"
-    const val NODE_WITHOUT_OWNER: String = "KUML-UML-W022"
+public object ActivityOwnershipChecks {
+    public const val OWNER_UNKNOWN: String = "KUML-UML-E044"
+    public const val OWNER_CYCLE: String = "KUML-UML-E045"
+    public const val EDGE_ACROSS_ACTIVITIES: String = "KUML-UML-E046"
+    public const val NESTING_TOO_DEEP: String = "KUML-UML-E047"
+    public const val NODE_WITHOUT_OWNER: String = "KUML-UML-W022"
 
     private const val MAX_NAME = 80
 
     /** Runs on a flattened element list; returns findings in code order. */
-    fun check(flat: List<dev.kuml.core.model.KumlElement>): List<UmlReferenceFinding> {
+    public fun check(flat: List<dev.kuml.core.model.KumlElement>): List<UmlReferenceFinding> {
         val activities = flat.filterIsInstance<UmlActivity>()
         val nodes = flat.filterIsInstance<UmlActivityNode>()
         if (activities.isEmpty() && nodes.none { it.ownerActivityId != null }) return emptyList()

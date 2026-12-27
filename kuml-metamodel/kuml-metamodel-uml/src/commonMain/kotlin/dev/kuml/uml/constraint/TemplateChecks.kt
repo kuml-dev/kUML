@@ -18,17 +18,17 @@ import dev.kuml.uml.isBoundName
  * A generalization cycle is already reported by the structural check for circular inheritance, so wave 27 adds no code of its own.
  * Takes the ROOT elements of a diagram. Messages name IDs only.
  */
-object TemplateChecks {
-    const val INVALID_OPERATION_TEMPLATE_PARAMETER: String = "KUML-UML-E013"
-    const val TEMPLATE_PARAMETER_SHADOWED: String = "KUML-UML-W011"
-    const val TEMPLATE_BINDING_KIND_MISMATCH: String = "KUML-UML-W012"
-    const val BOUND_NAME_NOT_BETWEEN_CLASSES: String = "KUML-UML-W013"
-    const val TEMPLATE_NOT_DRAWN_ON_NESTED_COMPONENT: String = "KUML-UML-W014"
+public object TemplateChecks {
+    public const val INVALID_OPERATION_TEMPLATE_PARAMETER: String = "KUML-UML-E013"
+    public const val TEMPLATE_PARAMETER_SHADOWED: String = "KUML-UML-W011"
+    public const val TEMPLATE_BINDING_KIND_MISMATCH: String = "KUML-UML-W012"
+    public const val BOUND_NAME_NOT_BETWEEN_CLASSES: String = "KUML-UML-W013"
+    public const val TEMPLATE_NOT_DRAWN_ON_NESTED_COMPONENT: String = "KUML-UML-W014"
 
-    const val TEMPLATE_PARAMETER_REDEFINES_INHERITED: String = "KUML-UML-W015"
-    const val INHERITED_TEMPLATE_PARAMETER_CONFLICT: String = "KUML-UML-W016"
+    public const val TEMPLATE_PARAMETER_REDEFINES_INHERITED: String = "KUML-UML-W015"
+    public const val INHERITED_TEMPLATE_PARAMETER_CONFLICT: String = "KUML-UML-W016"
 
-    fun check(elements: List<KumlElement>): List<UmlReferenceFinding> =
+    public fun check(elements: List<KumlElement>): List<UmlReferenceFinding> =
         operationParameterFindings(elements) +
             shadowedFindings(elements) +
             specializationFindings(elements) +
@@ -36,7 +36,7 @@ object TemplateChecks {
             nestedComponentFindings(elements)
 
     /** E013: an operation template parameter has no constraint, is substitutable, and names an operation of the model. */
-    fun operationParameterFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun operationParameterFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val operationIds = UmlModelWalk.operationsOf(elements).mapTo(mutableSetOf()) { it.second.id }
         val out = mutableListOf<UmlReferenceFinding>()
         for (owner in UmlModelWalk.templateablesOf(elements)) {
@@ -68,7 +68,7 @@ object TemplateChecks {
     }
 
     /** W011: a template parameter of an operation has the name of a parameter of its owner and hides it. */
-    fun shadowedFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun shadowedFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val out = mutableListOf<UmlReferenceFinding>()
         val inheritance by lazy { UmlTemplateInheritance(UmlModelWalk.flatten(elements)) }
         for ((owner, operation) in UmlModelWalk.operationsOf(elements)) {
@@ -95,7 +95,7 @@ object TemplateChecks {
      * W015: an own parameter has the name of an inherited one and redefines it; W016: two different classifiers pass on a
      * parameter of the same name and nothing redefines it (UML-0041). Takes ROOT elements; messages name IDs only.
      */
-    fun specializationFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun specializationFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val flat = UmlModelWalk.flatten(elements)
         val inheritance = UmlTemplateInheritance(flat)
         val redefines = mutableListOf<UmlReferenceFinding>()
@@ -131,7 +131,7 @@ object TemplateChecks {
     }
 
     /** W012: a binding joins elements of different kinds; W013: the bound-name style is drawn between two classes only. */
-    fun bindingFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun bindingFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val all = UmlModelWalk.flatten(elements)
         val byId = all.associateBy { it.id }
         val mismatch = mutableListOf<UmlReferenceFinding>()
@@ -163,7 +163,7 @@ object TemplateChecks {
     }
 
     /** W014: template parameters of a component nested in another component are kept but not drawn. */
-    fun nestedComponentFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun nestedComponentFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val components = UmlModelWalk.flatten(elements).filterIsInstance<UmlComponent>()
         val nestedIds = mutableSetOf<String>()
         for (component in components) component.nestedComponents.mapTo(nestedIds) { it.id }

@@ -24,15 +24,15 @@ import dev.kuml.uml.isHandlerExecutable
  *
  * Messages name IDs only, shortened. The cycle search is iterative, so a long chain cannot overflow the stack.
  */
-object ActivityDataStoreHandlerChecks {
-    const val DATA_STORE_INVALID: String = "KUML-UML-E065"
-    const val HANDLER_INVALID: String = "KUML-UML-E066"
-    const val HANDLER_AMBIGUOUS: String = "KUML-UML-W032"
+public object ActivityDataStoreHandlerChecks {
+    public const val DATA_STORE_INVALID: String = "KUML-UML-E065"
+    public const val HANDLER_INVALID: String = "KUML-UML-E066"
+    public const val HANDLER_AMBIGUOUS: String = "KUML-UML-W032"
 
     private const val MAX_NAME = 80
 
     /** Runs on a flattened element list. */
-    fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
         val nodes = flat.filterIsInstance<UmlActivityNode>()
         val activities = flat.filterIsInstance<UmlActivity>()
         val handlers = activities.flatMap { a -> a.exceptionHandlers.take(UmlExceptionHandler.MAX_PER_ACTIVITY).map { a to it } }

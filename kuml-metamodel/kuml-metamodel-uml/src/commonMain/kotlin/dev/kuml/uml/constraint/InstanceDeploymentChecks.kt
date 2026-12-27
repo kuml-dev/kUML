@@ -13,14 +13,14 @@ import dev.kuml.uml.isDeploymentTarget
  * instances), `W019` (a node or artifact instance without name and type, or with classifier IDs and names of
  * different length). Messages name IDs only; names are shortened.
  */
-object InstanceDeploymentChecks {
-    const val DEPLOY_ENDPOINT_INVALID: String = "KUML-UML-E023"
-    const val DEPLOYED_INSTANCE_INVALID: String = "KUML-UML-E024"
-    const val INSTANCE_UNTYPED_UNNAMED: String = "KUML-UML-W019"
+public object InstanceDeploymentChecks {
+    public const val DEPLOY_ENDPOINT_INVALID: String = "KUML-UML-E023"
+    public const val DEPLOYED_INSTANCE_INVALID: String = "KUML-UML-E024"
+    public const val INSTANCE_UNTYPED_UNNAMED: String = "KUML-UML-W019"
 
     private const val DEPLOY_NAME = "«deploy»"
 
-    fun check(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun check(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val all = UmlModelWalk.flatten(elements)
         val instances = all.filterIsInstance<UmlInstanceSpecification>()
         val deployments = all.filterIsInstance<UmlDependency>().filter { it.name == DEPLOY_NAME }

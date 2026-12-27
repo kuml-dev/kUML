@@ -15,32 +15,32 @@ import dev.kuml.uml.UmlTemplateable
 import dev.kuml.uml.isBoundName
 
 /** Diagnostic codes of the UML reference checks. */
-object UmlFindingCodes {
-    const val UNRESOLVED_INSTANCE_REF: String = "KUML-UML-W001"
-    const val CONNECTOR_NOT_DRAWN: String = "KUML-UML-W002"
-    const val GSET_UNKNOWN_MEMBER: String = "KUML-UML-W003"
-    const val GSET_MIXED_GENERAL: String = "KUML-UML-W004"
-    const val GSET_UNKNOWN_POWERTYPE: String = "KUML-UML-W005"
-    const val GSET_EMPTY: String = "KUML-UML-W006"
-    const val GSET_SHARED_CONFLICT: String = "KUML-UML-W007"
-    const val SLOT_REPEATED: String = "KUML-UML-W008"
-    const val CLASSIFIER_FINAL_PARENT: String = "KUML-UML-E001"
-    const val PROPERTY_DERIVED_UNION_NOT_DERIVED: String = "KUML-UML-E002"
-    const val PROPERTY_DERIVED_UNION_NOT_READONLY: String = "KUML-UML-E003"
-    const val PARAM_EFFECT_DIRECTION: String = "KUML-UML-E004"
-    const val PARAM_INPUT_EXCEPTION: String = "KUML-UML-E005"
-    const val PARAM_STREAM_AND_EXCEPTION: String = "KUML-UML-E006"
-    const val GSET_POWERTYPE_IN_HIERARCHY: String = "KUML-UML-E007"
-    const val CLASSIFIER_DATATYPE_GENERALIZATION: String = "KUML-UML-E014"
-    const val DUPLICATE_TEMPLATE_PARAMETER: String = "DUPLICATE_TEMPLATE_PARAMETER"
-    const val UNKNOWN_TEMPLATE_PARAMETER: String = "UNKNOWN_TEMPLATE_PARAMETER"
-    const val DUPLICATE_TEMPLATE_SUBSTITUTION: String = "DUPLICATE_TEMPLATE_SUBSTITUTION"
-    const val BOUND_NAME_WITHOUT_SUBSTITUTION: String = "BOUND_NAME_WITHOUT_SUBSTITUTION"
-    const val BOUND_NAME_DUPLICATE: String = "BOUND_NAME_DUPLICATE"
+public object UmlFindingCodes {
+    public const val UNRESOLVED_INSTANCE_REF: String = "KUML-UML-W001"
+    public const val CONNECTOR_NOT_DRAWN: String = "KUML-UML-W002"
+    public const val GSET_UNKNOWN_MEMBER: String = "KUML-UML-W003"
+    public const val GSET_MIXED_GENERAL: String = "KUML-UML-W004"
+    public const val GSET_UNKNOWN_POWERTYPE: String = "KUML-UML-W005"
+    public const val GSET_EMPTY: String = "KUML-UML-W006"
+    public const val GSET_SHARED_CONFLICT: String = "KUML-UML-W007"
+    public const val SLOT_REPEATED: String = "KUML-UML-W008"
+    public const val CLASSIFIER_FINAL_PARENT: String = "KUML-UML-E001"
+    public const val PROPERTY_DERIVED_UNION_NOT_DERIVED: String = "KUML-UML-E002"
+    public const val PROPERTY_DERIVED_UNION_NOT_READONLY: String = "KUML-UML-E003"
+    public const val PARAM_EFFECT_DIRECTION: String = "KUML-UML-E004"
+    public const val PARAM_INPUT_EXCEPTION: String = "KUML-UML-E005"
+    public const val PARAM_STREAM_AND_EXCEPTION: String = "KUML-UML-E006"
+    public const val GSET_POWERTYPE_IN_HIERARCHY: String = "KUML-UML-E007"
+    public const val CLASSIFIER_DATATYPE_GENERALIZATION: String = "KUML-UML-E014"
+    public const val DUPLICATE_TEMPLATE_PARAMETER: String = "DUPLICATE_TEMPLATE_PARAMETER"
+    public const val UNKNOWN_TEMPLATE_PARAMETER: String = "UNKNOWN_TEMPLATE_PARAMETER"
+    public const val DUPLICATE_TEMPLATE_SUBSTITUTION: String = "DUPLICATE_TEMPLATE_SUBSTITUTION"
+    public const val BOUND_NAME_WITHOUT_SUBSTITUTION: String = "BOUND_NAME_WITHOUT_SUBSTITUTION"
+    public const val BOUND_NAME_DUPLICATE: String = "BOUND_NAME_DUPLICATE"
 }
 
 /** One finding; [message] names IDs and feature names only, never values or note texts. [isError] is `true` for rule violations (`KUML-UML-E...`). */
-data class UmlReferenceFinding(
+public data class UmlReferenceFinding(
     val code: String,
     val subjectId: String,
     val message: String,
@@ -48,12 +48,12 @@ data class UmlReferenceFinding(
 )
 
 /** Pure model checks for references that a renderer cannot draw as meant. */
-object UmlReferenceChecks {
+public object UmlReferenceChecks {
     /** Upper bound of findings per check; one summary finding replaces the rest. */
-    const val MAX_FINDINGS: Int = 200
+    public const val MAX_FINDINGS: Int = 200
 
     /** `KUML-UML-W001`: a slot or the instance value refers to an instance that is not part of the diagram. */
-    fun unresolvedInstanceRefs(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun unresolvedInstanceRefs(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val instances: Map<String, UmlInstanceSpecification> = UmlInstanceValueFormat.instancesById(elements)
 
         fun unresolved(
@@ -85,7 +85,7 @@ object UmlReferenceChecks {
      * `KUML-UML-W008` (UML-0054): an instance holds two slots for the same feature. The DSL merges repeated
      * `slot(...)` calls into one multi-valued slot, so this only appears in models from older files or other tools.
      */
-    fun repeatedSlots(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun repeatedSlots(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val findings =
             UmlInstanceValueFormat.instancesById(elements).values.flatMap { instance ->
                 instance.slots
@@ -110,7 +110,7 @@ object UmlReferenceChecks {
      * element, component or port. In composite structure and component diagrams also a connector that
      * touches a nested part but does not stay inside one top-level component (or joins a part to itself).
      */
-    fun undrawableConnectors(
+    public fun undrawableConnectors(
         elements: List<KumlElement>,
         diagramType: DiagramType,
     ): List<UmlReferenceFinding> {
@@ -184,7 +184,7 @@ object UmlReferenceChecks {
      *
      * Takes the flattened element list (packages already expanded) including relationships.
      */
-    fun templateProblems(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun templateProblems(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val byId = elements.associateBy { it.id }
         val duplicateParameters = mutableListOf<UmlReferenceFinding>()
         val duplicateSubstitutions = mutableListOf<UmlReferenceFinding>()
@@ -254,7 +254,7 @@ object UmlReferenceChecks {
      * UML-0027: a bound-name binding titles the bound class `Template<T -> Actual>`, so it needs at least one
      * substitution, and a class can carry only one such title. Both are errors.
      */
-    fun boundNameProblems(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun boundNameProblems(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val out = mutableListOf<UmlReferenceFinding>()
         val seenBound = mutableSetOf<String>()
         for (binding in elements.filterIsInstance<UmlTemplateBinding>().filter { it.isBoundName() }) {

@@ -3,19 +3,19 @@ package dev.kuml.uml
 import dev.kuml.core.model.KumlElement
 
 /** An attribute a classifier inherits, with the classifier that declares it. */
-data class UmlInheritedProperty(
+public data class UmlInheritedProperty(
     val property: UmlProperty,
     val declaredById: String,
 )
 
 /** An operation a classifier inherits, with the classifier that declares it. */
-data class UmlInheritedOperation(
+public data class UmlInheritedOperation(
     val operation: UmlOperation,
     val declaredById: String,
 )
 
 /** The line of an inherited member in a class box: [line] with a leading `^` and no space (UML-0016). */
-fun inheritedLine(line: String): String = "^$line"
+public fun inheritedLine(line: String): String = "^$line"
 
 /**
  * Derives the attributes and operations a classifier inherits through its [UmlGeneralization]s (UML-0016, UML 2.5.1
@@ -33,7 +33,7 @@ fun inheritedLine(line: String): String = "^$line"
  *   Hiding is transitive: a parent passes on only what its own members have not hidden.
  * - Applies to classes, association classes, interfaces and data types.
  */
-class UmlInheritedMembers(
+public class UmlInheritedMembers(
     elements: List<KumlElement>,
 ) {
     private val byId = HashMap<String, KumlElement>()
@@ -57,10 +57,10 @@ class UmlInheritedMembers(
     }
 
     /** The attributes [classifierId] inherits; empty for an unknown ID or an element without attributes. */
-    fun attributesOf(classifierId: String): List<UmlInheritedProperty> = of(classifierId).attributes
+    public fun attributesOf(classifierId: String): List<UmlInheritedProperty> = of(classifierId).attributes
 
     /** The operations [classifierId] inherits; empty for an unknown ID or an element without operations. */
-    fun operationsOf(classifierId: String): List<UmlInheritedOperation> = of(classifierId).operations
+    public fun operationsOf(classifierId: String): List<UmlInheritedOperation> = of(classifierId).operations
 
     private fun of(classifierId: String): Inherited {
         val element = byId[classifierId] ?: return NONE
@@ -186,16 +186,16 @@ class UmlInheritedMembers(
             else -> null
         }
 
-    companion object {
+    public companion object {
         /** Longest generalization chain followed; a longer one is cut. */
-        const val MAX_DEPTH: Int = 1000
+        public const val MAX_DEPTH: Int = 1000
 
         /**
          * The resolver for the ROOT elements of a diagram: packages are expanded first, so classifiers and generalizations
          * declared in a package are found. Every renderer and the size estimator build their resolver through this one
          * function, so the measured box and the drawn box cannot disagree.
          */
-        fun forRoots(roots: List<KumlElement>): UmlInheritedMembers {
+        public fun forRoots(roots: List<KumlElement>): UmlInheritedMembers {
             val flat = mutableListOf<KumlElement>()
             val pending = ArrayDeque<KumlElement>()
             roots.asReversed().forEach { pending.addFirst(it) }
@@ -208,7 +208,7 @@ class UmlInheritedMembers(
         }
 
         /** Resolver without elements: inherits nothing. */
-        val EMPTY: UmlInheritedMembers = UmlInheritedMembers(emptyList())
+        public val EMPTY: UmlInheritedMembers = UmlInheritedMembers(emptyList())
 
         private val NONE = Inherited(attributes = emptyList(), operations = emptyList())
     }

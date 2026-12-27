@@ -29,17 +29,17 @@ import dev.kuml.uml.UmlCollaboration
  * while its super partition does not). Messages name IDs only, shortened; no raw text longer than 20 characters.
  * Iterative, one pass per kind.
  */
-object ActivityPartitionChecks {
-    const val PARTITION_INVALID: String = "KUML-UML-E051"
-    const val EDGE_WEIGHT_INVALID: String = "KUML-UML-E052"
-    const val PARTITION_COVERAGE: String = "KUML-UML-W026"
-    const val PARTITION_REPRESENTS: String = "KUML-UML-W030"
+public object ActivityPartitionChecks {
+    public const val PARTITION_INVALID: String = "KUML-UML-E051"
+    public const val EDGE_WEIGHT_INVALID: String = "KUML-UML-E052"
+    public const val PARTITION_COVERAGE: String = "KUML-UML-W026"
+    public const val PARTITION_REPRESENTS: String = "KUML-UML-W030"
 
     private const val MAX_NAME = 80
     private const val MAX_RAW = 20
 
     /** Runs on a flattened element list. */
-    fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
         val nodes = flat.filterIsInstance<UmlActivityNode>()
         val edges = flat.filterIsInstance<UmlActivityEdge>()
         val activities = flat.filterIsInstance<UmlActivity>()

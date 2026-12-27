@@ -16,7 +16,7 @@ package dev.kuml.uml
  * @param skipBlankGuard `true` drops a blank guard (Kuiver); `false` keeps `[]` for an empty guard (SVG and LaTeX, the
  *   same text in both).
  */
-fun activityEdgeLabel(
+public fun activityEdgeLabel(
     guard: String?,
     weight: String?,
     shorten: ((String) -> String)? = null,

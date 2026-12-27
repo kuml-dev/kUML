@@ -52,9 +52,9 @@ package dev.kuml.uml.ids
  * ID strategy.
  * TODO(core): promote SEP, child(), disambiguate() to kuml-core-model once C4 follows.
  */
-object UmlIds {
+public object UmlIds {
     /** Separator used in all qualified-name IDs. */
-    const val SEP = "::"
+    public const val SEP: String = "::"
 
     // ── Namespace / child ────────────────────────────────────────────────────
 
@@ -68,7 +68,7 @@ object UmlIds {
      * child("a::b",     "C")      // → "a::b::C"
      * ```
      */
-    fun child(
+    public fun child(
         parentId: String?,
         name: String,
     ): String = if (parentId.isNullOrEmpty()) name else "$parentId$SEP$name"
@@ -87,7 +87,7 @@ object UmlIds {
      * @param name Operation name.
      * @param paramTypes Simple type names of the parameters, in declaration order.
      */
-    fun operation(
+    public fun operation(
         ownerId: String,
         name: String,
         paramTypes: List<String> = emptyList(),
@@ -106,7 +106,7 @@ object UmlIds {
      * // → "assoc::Order-->Item"
      * ```
      */
-    fun association(
+    public fun association(
         sourceId: String,
         targetId: String,
         name: String?,
@@ -117,7 +117,7 @@ object UmlIds {
      *
      * `"gen::Animal-|>LivingBeing"`
      */
-    fun generalization(
+    public fun generalization(
         specificId: String,
         generalId: String,
     ): String = "gen$SEP$specificId-|>$generalId"
@@ -127,7 +127,7 @@ object UmlIds {
      *
      * `"real::OrderSvc..|>IOrderSvc"`
      */
-    fun realization(
+    public fun realization(
         implementingId: String,
         interfaceId: String,
     ): String = "real$SEP$implementingId..|>$interfaceId"
@@ -137,7 +137,7 @@ object UmlIds {
      *
      * `"dep::Order..>OrderStatus"`
      */
-    fun dependency(
+    public fun dependency(
         clientId: String,
         supplierId: String,
     ): String = "dep$SEP$clientId..>$supplierId"
@@ -147,7 +147,7 @@ object UmlIds {
      *
      * `"bind::IntBox-->Box"`
      */
-    fun templateBinding(
+    public fun templateBinding(
         boundId: String,
         templateId: String,
     ): String = "bind$SEP$boundId-->$templateId"
@@ -157,7 +157,7 @@ object UmlIds {
      *
      * `"realize::A..|>B"`
      */
-    fun generalRealization(
+    public fun generalRealization(
         clientId: String,
         supplierId: String,
     ): String = "realize$SEP$clientId..|>$supplierId"
@@ -167,7 +167,7 @@ object UmlIds {
      *
      * `"subst::A..>B"`
      */
-    fun substitution(
+    public fun substitution(
         clientId: String,
         supplierId: String,
     ): String = "subst$SEP$clientId..>$supplierId"
@@ -177,7 +177,7 @@ object UmlIds {
      *
      * `"manifest::Jar-->Component"`
      */
-    fun manifestation(
+    public fun manifestation(
         artifactId: String,
         elementId: String,
     ): String = "manifest$SEP$artifactId-->$elementId"
@@ -187,7 +187,7 @@ object UmlIds {
      *
      * `"deploySpec::deploy::a-->n::order.xml"`
      */
-    fun deploymentSpec(
+    public fun deploymentSpec(
         deploymentId: String,
         name: String,
     ): String = "deploySpec$SEP$deploymentId$SEP$name"
@@ -197,7 +197,7 @@ object UmlIds {
      *
      * `"specLink::spec-->artifact"`
      */
-    fun deploymentSpecLink(
+    public fun deploymentSpecLink(
         specId: String,
         clientId: String,
     ): String = "specLink$SEP$specId-->$clientId"
@@ -207,7 +207,7 @@ object UmlIds {
      *
      * `"include::Checkout..>ValidateCart"`
      */
-    fun include(
+    public fun include(
         baseId: String,
         additionId: String,
     ): String = "include$SEP$baseId..>$additionId"
@@ -217,7 +217,7 @@ object UmlIds {
      *
      * `"extend::Checkout..>ApplyDiscount"`
      */
-    fun extend(
+    public fun extend(
         baseId: String,
         extensionId: String,
     ): String = "extend$SEP$baseId..>$extensionId"
@@ -227,7 +227,7 @@ object UmlIds {
      *
      * `"conn::portA--portB"`
      */
-    fun connector(
+    public fun connector(
         end1Id: String,
         end2Id: String,
     ): String = "conn$SEP$end1Id--$end2Id"
@@ -237,7 +237,7 @@ object UmlIds {
      *
      * `"gset::Device::category"`
      */
-    fun generalizationSet(
+    public fun generalizationSet(
         generalId: String?,
         discriminator: String,
     ): String = "gset$SEP${generalId ?: "_"}$SEP$discriminator"
@@ -249,7 +249,7 @@ object UmlIds {
      *
      * `"PlaceOrder::ll::Customer"`
      */
-    fun lifeline(
+    public fun lifeline(
         interactionId: String,
         name: String,
     ): String = "$interactionId${SEP}ll$SEP$name"
@@ -262,7 +262,7 @@ object UmlIds {
      *
      * `"PlaceOrder::msg::3"`
      */
-    fun message(
+    public fun message(
         interactionId: String,
         sequence: Int,
     ): String = "$interactionId${SEP}msg$SEP$sequence"
@@ -272,7 +272,7 @@ object UmlIds {
      *
      * `"PlaceOrder::frag::1"`
      */
-    fun fragment(
+    public fun fragment(
         interactionId: String,
         index: Int,
     ): String = "$interactionId${SEP}frag$SEP$index"
@@ -284,7 +284,7 @@ object UmlIds {
      *
      * `"OrderSM::CONFIRMED"`
      */
-    fun vertex(
+    public fun vertex(
         stateMachineId: String,
         name: String,
     ): String = "$stateMachineId$SEP$name"
@@ -300,7 +300,7 @@ object UmlIds {
      * transition("OrderSM", "DRAFT", "CANCELLED", 2)  // → "OrderSM::t::DRAFT->CANCELLED#2"
      * ```
      */
-    fun transition(
+    public fun transition(
         stateMachineId: String,
         sourceName: String,
         targetName: String,
@@ -321,7 +321,7 @@ object UmlIds {
      *
      * `note("ClassDiagram", 1)` → `"ClassDiagram::note::1"`
      */
-    fun comment(
+    public fun comment(
         diagramId: String,
         index: Int,
     ): String = "$diagramId${SEP}note$SEP$index"
@@ -332,7 +332,7 @@ object UmlIds {
      * `commentLink("ClassDiagram::note::1", "Order")`
      * // → "noteanchor::ClassDiagram::note::1--Order"
      */
-    fun commentLink(
+    public fun commentLink(
         commentId: String,
         annotatedElementId: String,
     ): String = "noteanchor$SEP$commentId--$annotatedElementId"
@@ -352,7 +352,7 @@ object UmlIds {
      * disambiguate("domain::Order", setOf("domain::Order")) // → "domain::Order~2"
      * ```
      */
-    fun disambiguate(
+    public fun disambiguate(
         candidate: String,
         taken: Set<String>,
     ): String =

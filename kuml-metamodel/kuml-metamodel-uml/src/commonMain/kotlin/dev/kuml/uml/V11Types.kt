@@ -28,7 +28,7 @@ import kotlinx.serialization.Transient
  *  physical device; see [UmlNodeKinds].
  */
 @Serializable
-data class UmlNode(
+public data class UmlNode(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -42,11 +42,11 @@ data class UmlNode(
     Stereotypable
 
 /** The node kinds the exporters and the validator know (`KUML-UML-W031` for any other value). */
-object UmlNodeKinds {
-    const val NODE: String = "node"
-    const val EXECUTION_ENVIRONMENT: String = "executionEnvironment"
-    const val DEVICE: String = "device"
-    val ALL: Set<String> = setOf(NODE, EXECUTION_ENVIRONMENT, DEVICE)
+public object UmlNodeKinds {
+    public const val NODE: String = "node"
+    public const val EXECUTION_ENVIRONMENT: String = "executionEnvironment"
+    public const val DEVICE: String = "device"
+    public val ALL: Set<String> = setOf(NODE, EXECUTION_ENVIRONMENT, DEVICE)
 }
 
 /**
@@ -54,7 +54,7 @@ object UmlNodeKinds {
  * onto a [UmlNode] (e.g. a JAR, a Docker image, a config file).
  */
 @Serializable
-data class UmlArtifact(
+public data class UmlArtifact(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -82,7 +82,7 @@ data class UmlArtifact(
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlDeploymentSpecification(
+public data class UmlDeploymentSpecification(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -96,23 +96,23 @@ data class UmlDeploymentSpecification(
     override val appliedStereotypes: List<AppliedStereotype> = emptyList(),
 ) : UmlNamedElement,
     Stereotypable {
-    companion object {
+    public companion object {
         /** The keyword in the header of the box and on the line to the artifact. */
-        const val KEYWORD: String = "«deployment spec»"
+        public const val KEYWORD: String = "«deployment spec»"
     }
 }
 
 /** One deployment property of a [UmlDeploymentSpecification]: `name: type = value`, type and value are optional text. */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlDeploymentSpecProperty(
+public data class UmlDeploymentSpecProperty(
     val name: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val type: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val value: String? = null,
 )
 
 /** The compartment lines of a deployment specification, shared by the size calculation and all renderers. */
-fun UmlDeploymentSpecification.compartmentLines(): List<String> =
+public fun UmlDeploymentSpecification.compartmentLines(): List<String> =
     buildList {
         deploymentLocation?.let { add("deploymentLocation: $it") }
         executionLocation?.let { add("executionLocation: $it") }
@@ -128,7 +128,7 @@ fun UmlDeploymentSpecification.compartmentLines(): List<String> =
  * of a metaclass via the `«stereotype»` label.
  */
 @Serializable
-data class UmlStereotype(
+public data class UmlStereotype(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -153,15 +153,15 @@ public enum class UmlExpansionKind { PARALLEL, ITERATIVE, STREAM }
  * @property type Element type name as text, if any.
  */
 @Serializable
-data class UmlExpansionNode(
+public data class UmlExpansionNode(
     val id: String,
     val name: String,
     val direction: UmlPinDirection,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val type: String? = null,
 ) {
-    companion object {
+    public companion object {
         /** Upper bound of expansion nodes of one region that validation, XMI, layout and renderers honour. */
-        const val MAX_EXPANSION_NODES: Int = 8
+        public const val MAX_EXPANSION_NODES: Int = 8
     }
 }
 
@@ -184,7 +184,7 @@ public fun UmlActivityNode.expansionNode(pinId: String?): UmlExpansionNode? =
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlClause(
+public data class UmlClause(
     val id: String,
     val testNodeIds: List<String>,
     val bodyNodeIds: List<String>,
@@ -192,12 +192,12 @@ data class UmlClause(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val bodyOutputPinIds: List<String> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val predecessorClauseIds: List<String> = emptyList(),
 ) {
-    companion object {
+    public companion object {
         /** Upper bound of clauses of one conditional node (DoS cap). */
-        const val MAX_PER_NODE: Int = 16
+        public const val MAX_PER_NODE: Int = 16
 
         /** Upper bound of nodes of one section (test, body, setup) and of pin ID lists (DoS cap). */
-        const val MAX_SECTION_NODES: Int = 64
+        public const val MAX_SECTION_NODES: Int = 64
     }
 }
 
@@ -384,7 +384,7 @@ public enum class UmlActivityNodeKind {
  * [MAX_PARAMETERS] parameters; further ones are ignored silently.
  */
 @Serializable
-data class UmlActivity(
+public data class UmlActivity(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -418,30 +418,30 @@ data class UmlActivity(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val variables: List<UmlVariable> = emptyList(),
 ) : UmlNamedElement,
     Stereotypable {
-    companion object {
+    public companion object {
         /** Upper bound of variables per activity that validation, XMI export and import honour (wave D4, DoS cap). */
-        const val MAX_VARIABLES: Int = 64
+        public const val MAX_VARIABLES: Int = 64
 
         /** Upper bound of partitions per activity that validation, XMI export and import honour (UML-0082, DoS cap). */
-        const val MAX_PARTITIONS: Int = 32
+        public const val MAX_PARTITIONS: Int = 32
 
         /** Upper bound of interruptible regions per activity that validation, XMI export and import honour (UML-0090, DoS cap). */
-        const val MAX_REGIONS: Int = 32
+        public const val MAX_REGIONS: Int = 32
 
         /** Upper bound of activities per diagram that validation accepts (UML-0077, DoS cap). */
-        const val MAX_PER_DIAGRAM: Int = 64
+        public const val MAX_PER_DIAGRAM: Int = 64
 
         /** Upper bound of nesting levels of activities (UML-0077); a top-level activity has depth 1. */
-        const val MAX_NESTING_DEPTH: Int = 4
+        public const val MAX_NESTING_DEPTH: Int = 4
 
         /** Upper bound of parameters that layout and renderer honour (DoS cap). */
-        const val MAX_PARAMETERS: Int = 32
+        public const val MAX_PARAMETERS: Int = 32
 
         /** Upper bound of nodes per activity that the XMI export and import honour (DoS cap). */
-        const val MAX_NODES: Int = 2000
+        public const val MAX_NODES: Int = 2000
 
         /** Upper bound of edges per activity that the XMI export and import honour (DoS cap). */
-        const val MAX_EDGES: Int = 4000
+        public const val MAX_EDGES: Int = 4000
     }
 }
 
@@ -451,7 +451,7 @@ data class UmlActivity(
  * specific data classes for each variant.
  */
 @Serializable
-data class UmlActivityNode(
+public data class UmlActivityNode(
     override val id: String,
     override val name: String,
     val kind: UmlActivityNodeKind,
@@ -570,18 +570,18 @@ data class UmlActivityNode(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val executableNodeIds: List<String> = emptyList(),
 ) : UmlNamedElement,
     Stereotypable {
-    companion object {
+    public companion object {
         /** Upper bound of partition memberships of one node (UML-0082, DoS cap). */
-        const val MAX_PARTITIONS_PER_NODE: Int = 8
+        public const val MAX_PARTITIONS_PER_NODE: Int = 8
 
         /** Upper bound of region memberships of one node (UML-0090, DoS cap). */
-        const val MAX_REGIONS_PER_NODE: Int = 8
+        public const val MAX_REGIONS_PER_NODE: Int = 8
 
         /** Upper bound of the nesting depth of structured activity nodes (UML-0090); a top-level node has depth 0. */
-        const val MAX_STRUCTURE_DEPTH: Int = 8
+        public const val MAX_STRUCTURE_DEPTH: Int = 8
 
         /** Upper bound of the length of [signalName] and [timeExpression] that validation and the exports honour (DoS cap). */
-        const val MAX_EVENT_TEXT_CHARS: Int = 200
+        public const val MAX_EVENT_TEXT_CHARS: Int = 200
     }
 }
 
@@ -638,16 +638,16 @@ public val UmlActivityNodeKind.isWriteStructuralFeatureAction: Boolean
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlLinkEndData(
+public data class UmlLinkEndData(
     val endName: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val valuePinId: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val positionPinId: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val isReplaceAll: Boolean = false,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val isDestroyDuplicates: Boolean = false,
 ) {
-    companion object {
+    public companion object {
         /** Upper bound of end data of one link action (DoS cap; the only source of this limit). */
-        const val MAX_PER_ACTION: Int = 8
+        public const val MAX_PER_ACTION: Int = 8
     }
 }
 
@@ -759,7 +759,7 @@ public fun UmlActivityNode.structuralFeatureOf(classesByName: Map<String, UmlCla
  * also draw [isExternal] and [isDimension]; [representsId] and [edgeIds] are not drawn (UML-0090).
  */
 @Serializable
-data class UmlActivityPartition(
+public data class UmlActivityPartition(
     val id: String,
     val name: String,
     /**
@@ -776,15 +776,15 @@ data class UmlActivityPartition(
     /** IDs of the activity edges that belong to this partition (UML `edge`, UML-0090). At most [MAX_EDGES_PER_PARTITION]. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val edgeIds: List<String> = emptyList(),
 ) {
-    companion object {
+    public companion object {
         /** Upper bound of edges per partition that validation, DSL, XMI export and import honour (UML-0090, DoS cap). */
-        const val MAX_EDGES_PER_PARTITION: Int = 256
+        public const val MAX_EDGES_PER_PARTITION: Int = 256
 
         /** Upper bound of the name length that import honours (DoS cap). */
-        const val MAX_NAME_CHARS: Int = 80
+        public const val MAX_NAME_CHARS: Int = 80
 
         /** Upper bound of sub-partition levels below a top-level partition (UML-0090, DoS cap). */
-        const val MAX_PARTITION_DEPTH: Int = 2
+        public const val MAX_PARTITION_DEPTH: Int = 2
     }
 }
 
@@ -799,7 +799,7 @@ data class UmlActivityPartition(
  * @property exceptionTypes Names of the exception types (the UML `exceptionType` classifiers), 1..[MAX_EXCEPTION_TYPES].
  */
 @Serializable
-data class UmlExceptionHandler(
+public data class UmlExceptionHandler(
     val id: String,
     val protectedNodeId: String,
     val handlerBodyId: String,
@@ -807,15 +807,15 @@ data class UmlExceptionHandler(
     val exceptionTypes: List<String>,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val metadata: Map<String, KumlMetaValue> = emptyMap(),
 ) {
-    companion object {
+    public companion object {
         /** Upper bound of exception types per handler (DoS cap). */
-        const val MAX_EXCEPTION_TYPES: Int = 8
+        public const val MAX_EXCEPTION_TYPES: Int = 8
 
         /** Upper bound of the length of one exception type name (DoS cap). */
-        const val MAX_TYPE_NAME_CHARS: Int = 128
+        public const val MAX_TYPE_NAME_CHARS: Int = 128
 
         /** Upper bound of handlers per activity that validation, DSL and the exports honour (DoS cap). */
-        const val MAX_PER_ACTIVITY: Int = 256
+        public const val MAX_PER_ACTIVITY: Int = 256
     }
 }
 
@@ -834,17 +834,17 @@ public val UmlActivityNodeKind.isHandlerExecutable: Boolean
  * interrupt it (UML `interruptingEdge`). Not drawn yet (UML-0093).
  */
 @Serializable
-data class UmlInterruptibleRegion(
+public data class UmlInterruptibleRegion(
     val id: String,
     val name: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val interruptingEdgeIds: List<String> = emptyList(),
 ) {
-    companion object {
+    public companion object {
         /** Upper bound of the name length that import honours (DoS cap). */
-        const val MAX_NAME_CHARS: Int = 80
+        public const val MAX_NAME_CHARS: Int = 80
 
         /** Upper bound of interrupting edges per region (DoS cap). */
-        const val MAX_INTERRUPTING_EDGES: Int = 64
+        public const val MAX_INTERRUPTING_EDGES: Int = 64
     }
 }
 
@@ -907,7 +907,7 @@ public enum class UmlPinDirection { IN, OUT }
  * @property isStream `true` for a stream pin; shown as `stream`.
  */
 @Serializable
-data class UmlPin(
+public data class UmlPin(
     val id: String,
     val name: String,
     val direction: UmlPinDirection,
@@ -943,20 +943,21 @@ data class UmlPin(
      * The label text of this pin: `name : Type [mult] {effect, stream}`. The exception flag has no text (it is a
      * triangle). Shared by the SVG renderer, the layout (text width) and the script renderer.
      */
-    fun labelText(): String = activityLabelText(name = name, type = type, multiplicity = multiplicity, effect = effect, isStream = isStream)
+    public fun labelText(): String =
+        activityLabelText(name = name, type = type, multiplicity = multiplicity, effect = effect, isStream = isStream)
 
     /**
      * [labelText] shortened to [MAX_LABEL_CHARS] characters; what is drawn and measured. A value pin adds ` = value` and an
      * action input pin ` = Display(args)`, each expression shortened to [MAX_EXPR_CHARS] characters.
      */
-    fun displayLabel(): String {
+    public fun displayLabel(): String {
         val head = shortenActivityLabel(s = labelText())
         val expr = expressionText() ?: return head
         return "$head = ${shortenExpression(expr)}"
     }
 
     /** The untruncated label (at most [UmlActivityNode.MAX_EVENT_TEXT_CHARS] characters of the expression), for tooltips. */
-    fun fullLabel(): String {
+    public fun fullLabel(): String {
         val expr = expressionText() ?: return labelText()
         return "${labelText()} = ${expr.take(UmlActivityNode.MAX_EVENT_TEXT_CHARS)}"
     }
@@ -968,30 +969,30 @@ data class UmlPin(
             else -> null
         }
 
-    companion object {
+    public companion object {
         /** Upper bound of pins per action that validation accepts and layout honours (UML-0074). */
-        const val MAX_PER_ACTION: Int = 32
+        public const val MAX_PER_ACTION: Int = 32
 
         /** Longest pin label that is drawn; longer labels end in an ellipsis. */
-        const val MAX_LABEL_CHARS: Int = 48
+        public const val MAX_LABEL_CHARS: Int = 48
 
         /** Side of the pin square in layout pixels; layout and renderer share the geometry. */
-        const val SIZE: Float = 10f
+        public const val SIZE: Float = 10f
 
         /** Smallest distance between two neighbouring pin centres on one side of an action. */
-        const val PITCH: Float = 18f
+        public const val PITCH: Float = 18f
 
         /** Distance of the first and last pin centre from the top and bottom edge of the action. */
-        const val EDGE_PAD: Float = 13f
+        public const val EDGE_PAD: Float = 13f
 
         /** Upper bound of the nesting depth of action input pins (wave D8); a first `fromAction` has depth 1. */
-        const val MAX_FROM_ACTION_DEPTH: Int = 8
+        public const val MAX_FROM_ACTION_DEPTH: Int = 8
 
         /** Longest value or expression that is drawn after the pin name; longer text ends in an ellipsis. */
-        const val MAX_EXPR_CHARS: Int = 40
+        public const val MAX_EXPR_CHARS: Int = 40
 
         /** Number of levels of an action input pin expression that are written out; deeper levels show an ellipsis. */
-        const val MAX_EXPR_LEVELS: Int = 3
+        public const val MAX_EXPR_LEVELS: Int = 3
     }
 }
 
@@ -1013,7 +1014,7 @@ internal fun shortenExpression(s: String): String =
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlVariable(
+public data class UmlVariable(
     val id: String,
     val name: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val type: String? = null,
@@ -1022,7 +1023,7 @@ data class UmlVariable(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val isUnique: Boolean = true,
 ) {
     /** The label text `name : Type [mult] {ordered, nonunique}`; the flags are only shown when they differ from the default. */
-    fun labelText(): String =
+    public fun labelText(): String =
         buildString {
             append(name)
             if (!type.isNullOrBlank()) append(" : ").append(type)
@@ -1032,7 +1033,7 @@ data class UmlVariable(
         }
 
     /** [labelText] shortened to [UmlPin.MAX_LABEL_CHARS] characters. */
-    fun displayLabel(): String = shortenActivityLabel(s = labelText())
+    public fun displayLabel(): String = shortenActivityLabel(s = labelText())
 }
 
 /** Shared label format `name : Type [mult] {effect, stream}` of pins and activity parameters. */
@@ -1058,7 +1059,7 @@ internal fun shortenActivityLabel(
 ): String = if (s.length > max) s.take(max - 1) + "…" else s
 
 /** Label of an activity parameter: `name : Type [mult] {effect, stream}`; multiplicity only if not the default. */
-fun UmlParameter.activityLabelText(): String =
+public fun UmlParameter.activityLabelText(): String =
     activityLabelText(
         name = name,
         type = type.name,
@@ -1068,7 +1069,7 @@ fun UmlParameter.activityLabelText(): String =
     )
 
 /** [activityLabelText] shortened to [UmlPin.MAX_LABEL_CHARS] characters; what is drawn and measured. */
-fun UmlParameter.displayLabel(): String = shortenActivityLabel(s = activityLabelText())
+public fun UmlParameter.displayLabel(): String = shortenActivityLabel(s = activityLabelText())
 
 /**
  * A UML 2.x activity edge — control flow or object flow between two activity
@@ -1083,7 +1084,7 @@ fun UmlParameter.displayLabel(): String = shortenActivityLabel(s = activityLabel
  *   `LiteralUnlimitedNatural`); `null` = default weight 1. Text because of `*`. Validated by `KUML-UML-E052`.
  */
 @Serializable
-data class UmlActivityEdge(
+public data class UmlActivityEdge(
     override val id: String,
     val sourceId: String,
     val targetId: String,
@@ -1094,18 +1095,18 @@ data class UmlActivityEdge(
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val weight: String? = null,
 ) : UmlRelationship {
-    companion object {
+    public companion object {
         /** Upper bound of the weight text length (UML-0082, DoS cap). */
-        const val MAX_WEIGHT_CHARS: Int = 8
+        public const val MAX_WEIGHT_CHARS: Int = 8
 
         /** Largest accepted numeric weight. */
-        const val MAX_WEIGHT: Int = 1_000_000
+        public const val MAX_WEIGHT: Int = 1_000_000
 
         /** Weight text for "all tokens" (UML `*`). */
-        const val WEIGHT_ALL: String = "*"
+        public const val WEIGHT_ALL: String = "*"
 
         /** `true` if [text] is `*` or a plain positive integer up to [MAX_WEIGHT] (digits only, no sign or spaces). */
-        fun isValidWeight(text: String): Boolean {
+        public fun isValidWeight(text: String): Boolean {
             if (text == WEIGHT_ALL) return true
             if (text.isEmpty() || text.length > MAX_WEIGHT_CHARS) return false
             if (!text.all { it in '0'..'9' }) return false
@@ -1123,7 +1124,7 @@ data class UmlActivityEdge(
  * the lifeline can take.
  */
 @Serializable
-data class UmlTimingLifeline(
+public data class UmlTimingLifeline(
     override val id: String,
     override val name: String,
     val states: List<String> = emptyList(),
@@ -1141,7 +1142,7 @@ data class UmlTimingLifeline(
  * a step-line.
  */
 @Serializable
-data class UmlTimingTick(
+public data class UmlTimingTick(
     val t: Int,
     val state: String,
 )
@@ -1173,7 +1174,7 @@ public enum class UmlInteractionFrameKind {
  * that point at full sequence/communication diagrams elsewhere.
  */
 @Serializable
-data class UmlInteractionOverviewFrame(
+public data class UmlInteractionOverviewFrame(
     override val id: String,
     override val name: String,
     val kind: UmlInteractionFrameKind,

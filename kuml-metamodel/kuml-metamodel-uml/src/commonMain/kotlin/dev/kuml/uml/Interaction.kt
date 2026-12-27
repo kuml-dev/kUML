@@ -13,7 +13,7 @@ import kotlinx.serialization.Serializable
  * @property fragments Combined fragments (alt, loop, opt, …) that group messages.
  */
 @Serializable
-data class UmlInteraction(
+public data class UmlInteraction(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -33,7 +33,7 @@ data class UmlInteraction(
  * @property isActor `true` if this lifeline represents an actor rather than a component.
  */
 @Serializable
-data class UmlLifeline(
+public data class UmlLifeline(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -46,7 +46,7 @@ data class UmlLifeline(
 // ── Message ───────────────────────────────────────────────────────────────────
 
 /** How a message is sent between lifelines. */
-enum class MessageSort {
+public enum class MessageSort {
     /** Synchronous call (solid arrowhead). */
     SYNC_CALL,
 
@@ -77,7 +77,7 @@ enum class MessageSort {
  * @property sequence 1-based sequence number within the enclosing interaction.
  */
 @Serializable
-data class UmlMessage(
+public data class UmlMessage(
     override val id: String,
     val label: String,
     val fromLifelineId: String,
@@ -90,7 +90,7 @@ data class UmlMessage(
 // ── Combined Fragment ─────────────────────────────────────────────────────────
 
 /** Interaction operator for a [UmlCombinedFragment]. */
-enum class InteractionOperator {
+public enum class InteractionOperator {
     /** Alternatives (if/else). */
     ALT,
 
@@ -114,7 +114,7 @@ enum class InteractionOperator {
  * @property operands One operand per branch (at least one; ALT has ≥ 2).
  */
 @Serializable
-data class UmlCombinedFragment(
+public data class UmlCombinedFragment(
     override val id: String,
     val operator: InteractionOperator,
     val operands: List<UmlInteractionOperand>,
@@ -130,7 +130,7 @@ data class UmlCombinedFragment(
  * @property fragmentIds Nested [UmlCombinedFragment.id]s within this operand.
  */
 @Serializable
-data class UmlInteractionOperand(
+public data class UmlInteractionOperand(
     val guard: String? = null,
     val messageIds: List<String> = emptyList(),
     val fragmentIds: List<String> = emptyList(),

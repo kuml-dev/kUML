@@ -39,7 +39,7 @@ import dev.kuml.bpmn.model.GatewayType
  * V3.2.1 — BPMN Choreography: Metamodell und DSL
  */
 @BpmnDsl
-class ChoreographyBuilder(
+public class ChoreographyBuilder(
     private val id: String,
     private val name: String?,
 ) {
@@ -63,7 +63,7 @@ class ChoreographyBuilder(
      * @param block Configures messages and loop markers via [ChoreographyTaskBuilder].
      * @return The stable task ID.
      */
-    fun task(
+    public fun task(
         name: String? = null,
         initiatingParticipant: String,
         participants: Array<String>,
@@ -93,7 +93,7 @@ class ChoreographyBuilder(
      * @param id Optional explicit ID; defaults to `"${choreographyId}_gw_<n>"`.
      * @return The stable gateway ID.
      */
-    fun gateway(
+    public fun gateway(
         type: GatewayType,
         name: String? = null,
         id: String? = null,
@@ -110,7 +110,7 @@ class ChoreographyBuilder(
      * @param id Optional explicit ID.
      * @return The stable event ID.
      */
-    fun startEvent(
+    public fun startEvent(
         name: String? = null,
         id: String? = null,
     ): String = event(position = EventPosition.START, name = name, id = id, prefix = "start")
@@ -122,7 +122,7 @@ class ChoreographyBuilder(
      * @param id Optional explicit ID.
      * @return The stable event ID.
      */
-    fun endEvent(
+    public fun endEvent(
         name: String? = null,
         id: String? = null,
     ): String = event(position = EventPosition.END, name = name, id = id, prefix = "end")
@@ -134,7 +134,7 @@ class ChoreographyBuilder(
      * @param id Optional explicit ID.
      * @return The stable event ID.
      */
-    fun intermediateEvent(
+    public fun intermediateEvent(
         name: String? = null,
         id: String? = null,
     ): String = event(position = EventPosition.INTERMEDIATE, name = name, id = id, prefix = "intermediate")
@@ -159,7 +159,7 @@ class ChoreographyBuilder(
      * @param condition Optional condition expression (for flows leaving a gateway).
      * @return The stable sequence-flow ID.
      */
-    fun sequenceFlow(
+    public fun sequenceFlow(
         from: String,
         to: String,
         name: String? = null,
@@ -196,17 +196,17 @@ class ChoreographyBuilder(
  * V3.2.1 — BPMN Choreography: Metamodell und DSL
  */
 @BpmnDsl
-class ChoreographyTaskBuilder(
+public class ChoreographyTaskBuilder(
     private val taskId: String,
 ) {
     internal val messageFlows = mutableListOf<ChoreographyMessageFlow>()
     private var messageCounter = 0
 
     /** When `true`, marks the task as multi-instance. */
-    var isMultiInstance: Boolean = false
+    public var isMultiInstance: Boolean = false
 
     /** Optional loop / multi-instance marker. */
-    var loopType: BpmnLoopType? = null
+    public var loopType: BpmnLoopType? = null
 
     /**
      * Declares a message band on this task.
@@ -216,7 +216,7 @@ class ChoreographyTaskBuilder(
      * @param isInitiating `true` for the initiating message, `false` for the return message.
      * @return The created [ChoreographyMessageFlow].
      */
-    fun message(
+    public fun message(
         name: String? = null,
         participantRef: String,
         isInitiating: Boolean,
@@ -248,7 +248,7 @@ class ChoreographyTaskBuilder(
  * V3.2.1 — BPMN Choreography: Metamodell und DSL
  */
 @BpmnDsl
-class ChoreographyDiagramBuilder(
+public class ChoreographyDiagramBuilder(
     private val name: String,
     private val choreographyId: String,
 ) {
@@ -262,7 +262,7 @@ class ChoreographyDiagramBuilder(
      *
      * @param ids Element IDs to include in the view.
      */
-    fun include(vararg ids: String) {
+    public fun include(vararg ids: String) {
         elementIds += ids.toList()
     }
 

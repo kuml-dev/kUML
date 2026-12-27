@@ -26,25 +26,25 @@ import dev.kuml.uml.isVariableAction
  * see [ActivityParameterChecks]. Wave F2 adds `E105` (a pin multiplicity is malformed or an inverted range such as
  * `5..2`). Messages name IDs only; names are shortened.
  */
-object ActivityPinChecks {
-    const val PIN_ON_NON_ACTION: String = "KUML-UML-E030"
-    const val PIN_INPUT_EXCEPTION: String = "KUML-UML-E031"
-    const val PIN_EFFECT_DIRECTION: String = "KUML-UML-E032"
-    const val PIN_NAME_INVALID: String = "KUML-UML-E033"
-    const val PIN_DUPLICATE_ID: String = "KUML-UML-E034"
-    const val PIN_STREAM_AND_EXCEPTION: String = "KUML-UML-E035"
-    const val PIN_TOO_MANY: String = "KUML-UML-E036"
-    const val PIN_EDGE_UNKNOWN: String = "KUML-UML-E037"
-    const val PIN_EDGE_DIRECTION: String = "KUML-UML-E038"
+public object ActivityPinChecks {
+    public const val PIN_ON_NON_ACTION: String = "KUML-UML-E030"
+    public const val PIN_INPUT_EXCEPTION: String = "KUML-UML-E031"
+    public const val PIN_EFFECT_DIRECTION: String = "KUML-UML-E032"
+    public const val PIN_NAME_INVALID: String = "KUML-UML-E033"
+    public const val PIN_DUPLICATE_ID: String = "KUML-UML-E034"
+    public const val PIN_STREAM_AND_EXCEPTION: String = "KUML-UML-E035"
+    public const val PIN_TOO_MANY: String = "KUML-UML-E036"
+    public const val PIN_EDGE_UNKNOWN: String = "KUML-UML-E037"
+    public const val PIN_EDGE_DIRECTION: String = "KUML-UML-E038"
 
     /** `KUML-UML-E105`: the multiplicity text of a pin is malformed or an inverted range such as `5..2` (wave F2). */
-    const val PIN_MULTIPLICITY_INVALID: String = "KUML-UML-E105"
+    public const val PIN_MULTIPLICITY_INVALID: String = "KUML-UML-E105"
 
     private const val MAX_NAME = 80
     private const val MAX_LISTED = 10
 
     /** `true` for the node kinds that may carry pins: actions of every wave and structured control nodes (E030). */
-    fun canCarryPins(kind: UmlActivityNodeKind): Boolean =
+    public fun canCarryPins(kind: UmlActivityNodeKind): Boolean =
         kind == UmlActivityNodeKind.ACTION ||
             kind == UmlActivityNodeKind.CALL_BEHAVIOR ||
             kind.isSimpleAction ||
@@ -53,7 +53,7 @@ object ActivityPinChecks {
             kind.isAssociationAction ||
             kind.isStructuredControlKind
 
-    fun check(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun check(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val flat = UmlModelWalk.flatten(elements)
         val allNodes = flat.filterIsInstance<UmlActivityNode>()
         val nodes = allNodes.filter { it.pins.isNotEmpty() }

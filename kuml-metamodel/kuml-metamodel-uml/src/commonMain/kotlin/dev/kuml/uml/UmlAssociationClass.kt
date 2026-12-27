@@ -65,7 +65,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlAssociationClass(
+public data class UmlAssociationClass(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,

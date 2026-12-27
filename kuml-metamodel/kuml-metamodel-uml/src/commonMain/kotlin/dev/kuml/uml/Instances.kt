@@ -41,7 +41,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlInstanceSpecification(
+public data class UmlInstanceSpecification(
     override val id: String,
     override val name: String,
     val classifierIds: List<String> = emptyList(),
@@ -59,7 +59,7 @@ data class UmlInstanceSpecification(
 
 /** What a deployment-flavoured [UmlInstanceSpecification] is an instance of (UML-0055). */
 @Serializable
-enum class UmlDeploymentInstanceKind {
+public enum class UmlDeploymentInstanceKind {
     @SerialName("node")
     NODE,
 
@@ -74,13 +74,13 @@ enum class UmlDeploymentInstanceKind {
 }
 
 /** True for node, device and execution environment: instances that can be a deployment target. */
-val UmlDeploymentInstanceKind.isNodeLike: Boolean get() = this != UmlDeploymentInstanceKind.ARTIFACT
+public val UmlDeploymentInstanceKind.isNodeLike: Boolean get() = this != UmlDeploymentInstanceKind.ARTIFACT
 
 /** True when this instance is a node, device or execution environment instance (a deployment target). */
-val UmlInstanceSpecification.isDeploymentTarget: Boolean get() = deploymentKind?.isNodeLike == true
+public val UmlInstanceSpecification.isDeploymentTarget: Boolean get() = deploymentKind?.isNodeLike == true
 
 /** True when this instance is an artifact instance (a deployable). */
-val UmlInstanceSpecification.isDeployedArtifact: Boolean get() = deploymentKind == UmlDeploymentInstanceKind.ARTIFACT
+public val UmlInstanceSpecification.isDeployedArtifact: Boolean get() = deploymentKind == UmlDeploymentInstanceKind.ARTIFACT
 
 /**
  * A UML 2.x `Slot` — value(s) assigned to a defining feature of an instance.
@@ -97,7 +97,7 @@ val UmlInstanceSpecification.isDeployedArtifact: Boolean get() = deploymentKind 
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class UmlSlot(
+public data class UmlSlot(
     val definingFeatureId: String,
     val featureName: String,
     val values: List<UmlInstanceValue>,
@@ -112,22 +112,22 @@ data class UmlSlot(
  * instance, or an explicit `null`.
  */
 @Serializable
-sealed interface UmlInstanceValue {
+public sealed interface UmlInstanceValue {
     /** A literal value rendered verbatim (already formatted, e.g. `"42"`, `"\"hi\""`, `"true"`). */
     @Serializable
-    data class Literal(
+    public data class Literal(
         val text: String,
     ) : UmlInstanceValue
 
     /** A reference to another [UmlInstanceSpecification] (by ID). */
     @Serializable
-    data class InstanceRef(
+    public data class InstanceRef(
         val instanceId: String,
     ) : UmlInstanceValue
 
     /** Explicit absence of a value — rendered as `null`. */
     @Serializable
-    data object Null : UmlInstanceValue
+    public data object Null : UmlInstanceValue
 }
 
 /**
@@ -145,7 +145,7 @@ sealed interface UmlInstanceValue {
  * @property navigable The end at [targetInstanceId] is navigable; it is drawn with an open arrowhead.
  */
 @Serializable
-data class UmlLink(
+public data class UmlLink(
     override val id: String,
     val associationId: String,
     val sourceInstanceId: String,
@@ -157,7 +157,7 @@ data class UmlLink(
 ) : UmlRelationship
 
 /** Header text of an instance (UML-0054): `name : A, B`, `: A, B` when anonymous, the bare name without classifiers. */
-val UmlInstanceSpecification.headerText: String
+public val UmlInstanceSpecification.headerText: String
     get() {
         val types = classifierNames.filter { it.isNotBlank() }
         return when {

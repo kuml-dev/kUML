@@ -29,7 +29,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlProperty(
+public data class UmlProperty(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PRIVATE,
@@ -77,7 +77,7 @@ data class UmlProperty(
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlOperation(
+public data class UmlOperation(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -111,7 +111,7 @@ data class UmlOperation(
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlParameterSet(
+public data class UmlParameterSet(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -126,13 +126,13 @@ data class UmlParameterSet(
 // ── Parameter ─────────────────────────────────────────────────────────────────
 
 /** Direction of a [UmlParameter]. */
-enum class ParameterDirection { IN, OUT, INOUT, RETURN }
+public enum class ParameterDirection { IN, OUT, INOUT, RETURN }
 
 /** Call concurrency of a [UmlOperation] (UML-0048). */
-enum class CallConcurrencyKind { SEQUENTIAL, GUARDED, CONCURRENT }
+public enum class CallConcurrencyKind { SEQUENTIAL, GUARDED, CONCURRENT }
 
 /** Effect of an operation on the value of a [UmlParameter] (UML-0050). */
-enum class ParameterEffectKind { CREATE, READ, UPDATE, DELETE }
+public enum class ParameterEffectKind { CREATE, READ, UPDATE, DELETE }
 
 /**
  * A parameter of a [UmlOperation].
@@ -149,7 +149,7 @@ enum class ParameterEffectKind { CREATE, READ, UPDATE, DELETE }
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlParameter(
+public data class UmlParameter(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -190,7 +190,7 @@ data class UmlParameter(
  *   [UmlConstraint.contextOperation].
  */
 @Serializable
-enum class UmlConstraintKind { Invariant, Definition, Precondition, Postcondition, Body }
+public enum class UmlConstraintKind { Invariant, Definition, Precondition, Postcondition, Body }
 
 /**
  * A structural placeholder for a UML constraint (OCL or other language).
@@ -211,7 +211,7 @@ enum class UmlConstraintKind { Invariant, Definition, Precondition, Postconditio
  *   are classifier-scoped rather than operation-scoped.
  */
 @Serializable
-data class UmlConstraint(
+public data class UmlConstraint(
     override val id: String,
     override val name: String,
     override val visibility: Visibility = Visibility.PUBLIC,
@@ -226,7 +226,7 @@ data class UmlConstraint(
 // ── Display formatting (shared by all renderers + size estimation) ────────────
 
 /** UML visibility symbol: `+` public, `-` private, `#` protected, `~` package, empty for unspecified. */
-fun Visibility.displaySymbol(): String =
+public fun Visibility.displaySymbol(): String =
     when (this) {
         Visibility.PUBLIC -> "+"
         Visibility.PRIVATE -> "-"
@@ -252,7 +252,7 @@ fun Visibility.displaySymbol(): String =
  * All renderers and the box-width estimator MUST use this function so that the
  * measured width and the drawn text cannot drift apart.
  */
-fun UmlProperty.displayLine(showVisibility: Boolean = true): String =
+public fun UmlProperty.displayLine(showVisibility: Boolean = true): String =
     buildString {
         if (showVisibility) visibility.displaySymbol().takeIf { it.isNotEmpty() }?.let { append(it).append(' ') }
         if (isDerived) append('/')
@@ -278,7 +278,7 @@ fun UmlProperty.displayLine(showVisibility: Boolean = true): String =
  * return type name is omitted. [formatParameter] lets a renderer decorate each
  * parameter (e.g. with stereotype prefixes); the default is [signatureLine], which writes the direction `out`/`inout`.
  */
-fun UmlOperation.displayLine(
+public fun UmlOperation.displayLine(
     showVisibility: Boolean = true,
     formatParameter: (UmlParameter) -> String = UmlParameter::signatureLine,
 ): String =
@@ -295,7 +295,7 @@ fun UmlOperation.displayLine(
     }
 
 /** The most parameter sets [operationDetailLines] lists before it cuts the line with `… (+n)`. */
-const val MAX_DETAIL_PARAMETER_SETS: Int = 8
+public const val MAX_DETAIL_PARAMETER_SETS: Int = 8
 
 /**
  * The extra lines a class box shows under an operation (UML-0050): `{parameterSets: a(x, y) | b(z)}` when the
@@ -305,7 +305,7 @@ const val MAX_DETAIL_PARAMETER_SETS: Int = 8
  *
  * @param behaviorName Resolves a behavior id to its name; `null` keeps the id.
  */
-fun UmlOperation.operationDetailLines(behaviorName: (String) -> String? = { null }): List<String> {
+public fun UmlOperation.operationDetailLines(behaviorName: (String) -> String? = { null }): List<String> {
     val lines = mutableListOf<String>()
     if (parameterSets.isNotEmpty()) {
         val nameOf = parameters.associate { it.id to it.name }
@@ -326,13 +326,13 @@ fun UmlOperation.operationDetailLines(behaviorName: (String) -> String? = { null
  * Resolves the id of a behavior to its name from [elements] (the elements of a diagram, one level deep), for
  * [operationDetailLines]. An id nothing carries resolves to `null`, so the caller keeps the id.
  */
-fun behaviorNameResolver(elements: Iterable<Any>): (String) -> String? {
+public fun behaviorNameResolver(elements: Iterable<Any>): (String) -> String? {
     val names = elements.filterIsInstance<UmlNamedElement>().filter { it.name.isNotBlank() }.associate { it.id to it.name }
     return { id -> names[id] }
 }
 
 /** The display form of a parameter: `name[: Type][ [mult]][ = default][ {ordered, nonunique, stream, exception}]`. */
-fun UmlParameter.displayLine(): String =
+public fun UmlParameter.displayLine(): String =
     buildString {
         append(name)
         if (type.name.isNotBlank()) append(": ").append(type.name)

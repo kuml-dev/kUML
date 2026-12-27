@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 /** Marker type on a BPMN task, determining its visual icon and runtime semantics. */
 @Serializable
-enum class TaskType {
+public enum class TaskType {
     NONE,
     USER,
     SERVICE,

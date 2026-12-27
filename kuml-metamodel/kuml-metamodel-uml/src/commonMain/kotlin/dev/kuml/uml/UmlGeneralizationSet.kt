@@ -26,7 +26,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class UmlGeneralizationSet(
+public data class UmlGeneralizationSet(
     override val id: String,
     override val name: String = "",
     @EncodeDefault(EncodeDefault.Mode.NEVER) val isCovering: Boolean = false,

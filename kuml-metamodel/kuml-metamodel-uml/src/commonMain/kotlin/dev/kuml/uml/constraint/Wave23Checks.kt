@@ -12,27 +12,27 @@ import dev.kuml.uml.UmlInterface
  * Checks added by UML conformance wave 23. Codes: `KUML-UML-E008` and `E009` (associations). `KUML-UML-W009`
  * ("n-ary association not drawn") is retired since UML-0053 draws n-ary associations. Messages name IDs only.
  */
-object Wave23Checks {
-    const val ASSOCIATION_TOO_FEW_ENDS: String = "KUML-UML-E008"
-    const val ASSOCIATION_NARY_OWNED_END: String = "KUML-UML-E009"
+public object Wave23Checks {
+    public const val ASSOCIATION_TOO_FEW_ENDS: String = "KUML-UML-E008"
+    public const val ASSOCIATION_NARY_OWNED_END: String = "KUML-UML-E009"
 
     /** Retired: n-ary associations are drawn since UML-0053 (wave 32). The code stays reserved, never emitted. */
     @Deprecated("reserved, do not reuse", level = DeprecationLevel.WARNING)
-    const val ASSOCIATION_NARY_NOT_DRAWN: String = "KUML-UML-W009"
+    public const val ASSOCIATION_NARY_NOT_DRAWN: String = "KUML-UML-W009"
 
-    const val TEMPLATE_CONSTRAINT_UNRESOLVED: String = "KUML-UML-E010"
-    const val REDEFINITION_UNRESOLVED: String = "KUML-UML-E011"
-    const val REDEFINITION_SELF: String = "KUML-UML-E012"
-    const val REDEFINITION_NOT_INHERITED: String = "KUML-UML-W010"
+    public const val TEMPLATE_CONSTRAINT_UNRESOLVED: String = "KUML-UML-E010"
+    public const val REDEFINITION_UNRESOLVED: String = "KUML-UML-E011"
+    public const val REDEFINITION_SELF: String = "KUML-UML-E012"
+    public const val REDEFINITION_NOT_INHERITED: String = "KUML-UML-W010"
 
-    fun check(elements: List<KumlElement>): List<UmlReferenceFinding> =
+    public fun check(elements: List<KumlElement>): List<UmlReferenceFinding> =
         associationFindings(elements) + templateConstraintFindings(elements) + redefinitionFindings(elements)
 
     /**
      * UML-0044: a redefinition names an existing element (E011), a classifier does not redefine itself (E012), and
      * a redefined property or operation belongs to a classifier the redefining one inherits from (W010).
      */
-    fun redefinitionFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun redefinitionFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val all = UmlModelWalk.flatten(elements)
         val owners = all.filter { it is UmlClass || it is UmlInterface || it is UmlDataType }.map { it as UmlClassifier }
         val classifierIds = all.filterIsInstance<UmlClassifier>().mapTo(mutableSetOf()) { it.id }
@@ -119,7 +119,7 @@ object Wave23Checks {
     }
 
     /** UML-0042: every constraining classifier of a template parameter must exist and be a classifier (E010). */
-    fun templateConstraintFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun templateConstraintFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val classifierIds = UmlModelWalk.classifiersOf(elements).mapTo(mutableSetOf()) { it.id }
         val out = mutableListOf<UmlReferenceFinding>()
         for (classifier in UmlModelWalk.templateablesOf(elements)) {
@@ -144,7 +144,7 @@ object Wave23Checks {
      * UML-0053: an association needs at least two ends (E008); an n-ary association cannot own an end by a
      * classifier (E009). An n-ary association is drawn as a diamond since wave 32.
      */
-    fun associationFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun associationFindings(elements: List<KumlElement>): List<UmlReferenceFinding> {
         val out = mutableListOf<UmlReferenceFinding>()
         for (association in UmlModelWalk.flatten(elements).filterIsInstance<UmlAssociation>()) {
             val size = association.ends.size

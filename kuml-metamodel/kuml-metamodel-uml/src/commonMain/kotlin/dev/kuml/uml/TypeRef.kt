@@ -12,16 +12,16 @@ import kotlinx.serialization.Serializable
  *   `null` for primitive / external type names that are not modelled.
  */
 @Serializable
-data class UmlTypeRef(
+public data class UmlTypeRef(
     val name: String,
     val referencedId: String? = null,
 )
 
 /** The type reference of an attribute that has no type (UML-0038): an empty name, no referenced element. */
-val UNTYPED_TYPE_REF: UmlTypeRef = UmlTypeRef(name = "")
+public val UNTYPED_TYPE_REF: UmlTypeRef = UmlTypeRef(name = "")
 
 /** `true` for an attribute type reference without a name and without a referenced element (UML-0038). */
-val UmlTypeRef.isUntyped: Boolean get() = name.isBlank() && referencedId == null
+public val UmlTypeRef.isUntyped: Boolean get() = name.isBlank() && referencedId == null
 
 /**
  * Multiplicity of a structural feature or association end.
@@ -48,7 +48,7 @@ val UmlTypeRef.isUntyped: Boolean get() = name.isBlank() && referencedId == null
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class Multiplicity(
+public data class Multiplicity(
     val lower: Int = 1,
     val upper: Int? = 1,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val starShorthand: Boolean = false,
@@ -85,7 +85,7 @@ data class Multiplicity(
 }
 
 /** Longest allowed symbolic multiplicity bound, in characters (bounds layout and width estimation). */
-const val MAX_MULTIPLICITY_SYMBOL_LENGTH: Int = 64
+public const val MAX_MULTIPLICITY_SYMBOL_LENGTH: Int = 64
 
 /**
  * Whether [symbol] is an acceptable symbolic multiplicity bound (UML-0026), e.g. `k` or `n+1`.
@@ -94,7 +94,7 @@ const val MAX_MULTIPLICITY_SYMBOL_LENGTH: Int = 64
  * `*`, contain `..`, brackets (`[ ] { }`) or control characters (including line breaks), nor be a plain
  * integer (integers are stored numerically).
  */
-fun isValidMultiplicitySymbol(symbol: String): Boolean =
+public fun isValidMultiplicitySymbol(symbol: String): Boolean =
     symbol.isNotEmpty() &&
         symbol == symbol.trim() &&
         symbol.length <= MAX_MULTIPLICITY_SYMBOL_LENGTH &&
@@ -113,7 +113,7 @@ fun isValidMultiplicitySymbol(symbol: String): Boolean =
  * Symbolic bounds are shown instead of their placeholders: `[0..k]`, `[n+1]`, `[k..*]`; equal symbols
  * on both bounds collapse to one (`n+1`).
  */
-fun multiplicityLabel(
+public fun multiplicityLabel(
     multiplicity: Multiplicity,
     explicit: Boolean,
 ): String? {
@@ -129,4 +129,4 @@ fun multiplicityLabel(
 }
 
 /** Label of this end's multiplicity, honouring [UmlAssociationEnd.multiplicityExplicit]. */
-fun UmlAssociationEnd.multiplicityLabel(): String? = multiplicityLabel(multiplicity = multiplicity, explicit = multiplicityExplicit)
+public fun UmlAssociationEnd.multiplicityLabel(): String? = multiplicityLabel(multiplicity = multiplicity, explicit = multiplicityExplicit)

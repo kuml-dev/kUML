@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 /** Where in a process flow the event appears. */
 @Serializable
-enum class EventPosition {
+public enum class EventPosition {
     START,
     INTERMEDIATE,
     END,
@@ -13,14 +13,14 @@ enum class EventPosition {
 
 /** Whether the event waits for a trigger (catching) or emits one (throwing). */
 @Serializable
-enum class EventBehaviour {
+public enum class EventBehaviour {
     CATCHING,
     THROWING,
 }
 
 /** The trigger type associated with a BPMN event. */
 @Serializable
-enum class EventDefinition {
+public enum class EventDefinition {
     NONE,
     MESSAGE,
     TIMER,
@@ -58,7 +58,7 @@ enum class EventDefinition {
  * @property metadata Arbitrary additional metadata.
  */
 @Serializable
-data class BpmnEvent(
+public data class BpmnEvent(
     override val id: String,
     override val name: String? = null,
     val position: EventPosition,

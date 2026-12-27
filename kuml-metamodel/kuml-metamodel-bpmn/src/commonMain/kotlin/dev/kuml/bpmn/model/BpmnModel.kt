@@ -21,7 +21,7 @@ import kotlinx.serialization.Serializable
  * @property metadata Arbitrary additional metadata.
  */
 @Serializable
-data class BpmnModel(
+public data class BpmnModel(
     val name: String,
     val processes: List<BpmnProcess> = emptyList(),
     val dataStores: List<BpmnDataStore> = emptyList(),
@@ -39,7 +39,7 @@ data class BpmnModel(
      * @param id The element ID to look up.
      * @return The matching [BpmnElement], or `null` if not found.
      */
-    fun elementById(id: String): BpmnElement? =
+    public fun elementById(id: String): BpmnElement? =
         dataStores.firstOrNull { it.id == id }
             ?: processes.firstNotNullOfOrNull { it.elementById(id) }
             ?: collaborations.firstOrNull { it.id == id }
@@ -54,7 +54,7 @@ data class BpmnModel(
      * nested in sub-processes), data objects and data stores. Pools, lanes and
      * sequence flows are not valid anchors.
      */
-    fun allAnchorableIds(): Set<String> =
+    public fun allAnchorableIds(): Set<String> =
         buildSet {
             dataStores.forEach { add(it.id) }
             processes.forEach { p ->
@@ -91,9 +91,9 @@ data class BpmnModel(
 
 /** A named diagram view that references elements from one or more processes. */
 @Serializable
-sealed interface BpmnDiagram {
-    val name: String
-    val elementIds: List<String>
+public sealed interface BpmnDiagram {
+    public val name: String
+    public val elementIds: List<String>
 }
 
 /**
@@ -104,7 +104,7 @@ sealed interface BpmnDiagram {
  * @property elementIds IDs of the elements rendered in this diagram.
  */
 @Serializable
-data class ProcessDiagram(
+public data class ProcessDiagram(
     override val name: String,
     val processId: String,
     override val elementIds: List<String> = emptyList(),
@@ -117,7 +117,7 @@ data class ProcessDiagram(
  * Everything else of the process is unfiltered. The data stores and data associations of [dataElements] follow at the
  * end; one whose id is already taken by an element of the process is left out. An unknown process gives an empty list.
  */
-fun BpmnModel.renderableElements(diagram: ProcessDiagram): List<KumlElement> {
+public fun BpmnModel.renderableElements(diagram: ProcessDiagram): List<KumlElement> {
     val process = processes.firstOrNull { it.id == diagram.processId } ?: return emptyList()
     val all = process.renderableElements()
     val listed = diagram.elementIds.toHashSet()

@@ -29,25 +29,25 @@ import dev.kuml.uml.UmlPinDirection
  *
  * Messages name IDs only, shortened. No recursion; the walk over the chain is iterative with an explicit stack.
  */
-object ActivityPinValueChecks {
-    const val VALUE_ON_OUTPUT_PIN: String = "KUML-UML-E094"
-    const val VALUE_AND_FROM_ACTION: String = "KUML-UML-E095"
-    const val VALUE_PIN_INCOMING_EDGE: String = "KUML-UML-E096"
-    const val FROM_ACTION_INVALID: String = "KUML-UML-E097"
-    const val FROM_ACTION_OUTPUT_COUNT: String = "KUML-UML-E098"
-    const val FROM_ACTION_NON_ACTION_INPUT: String = "KUML-UML-E099"
-    const val FROM_ACTION_HAS_EDGE: String = "KUML-UML-E100"
-    const val FROM_ACTION_SHARED: String = "KUML-UML-E101"
-    const val FROM_ACTION_CYCLE: String = "KUML-UML-E102"
-    const val FROM_ACTION_TOO_DEEP: String = "KUML-UML-E103"
-    const val VALUE_TEXT_TOO_LONG: String = "KUML-UML-E104"
-    const val ACTION_INPUT_PIN_INCOMING_EDGE: String = "KUML-UML-W046"
-    const val FROM_ACTION_TYPE_MISMATCH: String = "KUML-UML-W048"
+public object ActivityPinValueChecks {
+    public const val VALUE_ON_OUTPUT_PIN: String = "KUML-UML-E094"
+    public const val VALUE_AND_FROM_ACTION: String = "KUML-UML-E095"
+    public const val VALUE_PIN_INCOMING_EDGE: String = "KUML-UML-E096"
+    public const val FROM_ACTION_INVALID: String = "KUML-UML-E097"
+    public const val FROM_ACTION_OUTPUT_COUNT: String = "KUML-UML-E098"
+    public const val FROM_ACTION_NON_ACTION_INPUT: String = "KUML-UML-E099"
+    public const val FROM_ACTION_HAS_EDGE: String = "KUML-UML-E100"
+    public const val FROM_ACTION_SHARED: String = "KUML-UML-E101"
+    public const val FROM_ACTION_CYCLE: String = "KUML-UML-E102"
+    public const val FROM_ACTION_TOO_DEEP: String = "KUML-UML-E103"
+    public const val VALUE_TEXT_TOO_LONG: String = "KUML-UML-E104"
+    public const val ACTION_INPUT_PIN_INCOMING_EDGE: String = "KUML-UML-W046"
+    public const val FROM_ACTION_TYPE_MISMATCH: String = "KUML-UML-W048"
 
     private const val MAX_NAME = 80
 
     /** Runs on a flattened element list. */
-    fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
         val allNodes = flat.filterIsInstance<UmlActivityNode>()
         val owners = allNodes.filter { n -> n.pins.any { it.valueText != null || it.fromActionId != null } }
         if (owners.isEmpty()) return emptyList()

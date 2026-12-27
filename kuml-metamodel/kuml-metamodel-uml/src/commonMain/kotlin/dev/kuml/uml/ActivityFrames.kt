@@ -7,11 +7,11 @@ import dev.kuml.core.model.KumlElement
  * diagram uses the legacy single-frame path or the grouped path. All functions are iterative and safe on cyclic or
  * unknown owner references (hostile input).
  */
-object ActivityFrames {
+public object ActivityFrames {
     /** Legacy: at most one activity and no owner reference; grouped: anything else. */
-    enum class Mode { LEGACY, GROUPED }
+    public enum class Mode { LEGACY, GROUPED }
 
-    fun mode(elements: List<KumlElement>): Mode {
+    public fun mode(elements: List<KumlElement>): Mode {
         var activities = 0
         for (e in elements) {
             when (e) {
@@ -27,14 +27,14 @@ object ActivityFrames {
     }
 
     /** Activities by ID; the first one wins on a duplicate ID. */
-    fun activitiesById(elements: List<KumlElement>): Map<String, UmlActivity> {
+    public fun activitiesById(elements: List<KumlElement>): Map<String, UmlActivity> {
         val map = HashMap<String, UmlActivity>()
         for (e in elements) if (e is UmlActivity && e.id !in map) map[e.id] = e
         return map
     }
 
     /** Parameter ID to owning activity ID, for activities in [activities]. */
-    fun parameterOwners(activities: List<UmlActivity>): Map<String, String> {
+    public fun parameterOwners(activities: List<UmlActivity>): Map<String, String> {
         val map = HashMap<String, String>()
         for (a in activities) for (p in a.parameters) if (p.id !in map) map[p.id] = a.id
         return map
@@ -44,7 +44,7 @@ object ActivityFrames {
      * The activity that owns [node]: its `ownerActivityId`, else for a parameter node the activity that has the
      * parameter, else `null`. [parameterOwners] comes from [parameterOwners].
      */
-    fun effectiveOwner(
+    public fun effectiveOwner(
         node: UmlActivityNode,
         parameterOwners: Map<String, String>,
     ): String? {
@@ -54,7 +54,7 @@ object ActivityFrames {
     }
 
     /** Nesting depth of [activity] (top level = 1); returns `MAX_NESTING_DEPTH + 2` on a cycle or a too deep chain. */
-    fun depth(
+    public fun depth(
         activity: UmlActivity,
         byId: Map<String, UmlActivity>,
     ): Int {

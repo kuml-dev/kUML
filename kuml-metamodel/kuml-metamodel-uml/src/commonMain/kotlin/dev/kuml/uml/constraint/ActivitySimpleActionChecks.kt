@@ -21,17 +21,17 @@ import dev.kuml.uml.isSimpleAction
  *
  * One pass over the nodes. Messages name IDs only, shortened.
  */
-object ActivitySimpleActionChecks {
-    const val SIMPLE_ACTION_INVALID: String = "KUML-UML-E071"
-    const val RAISE_WITH_OUTGOING_EDGE: String = "KUML-UML-W035"
+public object ActivitySimpleActionChecks {
+    public const val SIMPLE_ACTION_INVALID: String = "KUML-UML-E071"
+    public const val RAISE_WITH_OUTGOING_EDGE: String = "KUML-UML-W035"
 
     /** Upper bound of argument pins of one broadcast signal action (DoS cap). */
-    const val MAX_BROADCAST_ARGUMENTS: Int = 32
+    public const val MAX_BROADCAST_ARGUMENTS: Int = 32
 
     private const val MAX_NAME = 80
 
     /** Runs on a flattened element list. */
-    fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
+    public fun check(flat: List<KumlElement>): List<UmlReferenceFinding> {
         val findings = mutableListOf<UmlReferenceFinding>()
         val warnings = mutableListOf<UmlReferenceFinding>()
 

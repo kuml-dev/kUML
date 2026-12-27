@@ -37,7 +37,7 @@ import dev.kuml.bpmn.model.SubConversation
  * V3.2.3 — BPMN Conversation Diagram: Metamodell und DSL
  */
 @BpmnDsl
-class ConversationBuilder(
+public class ConversationBuilder(
     private val id: String,
     private val name: String?,
 ) {
@@ -56,7 +56,7 @@ class ConversationBuilder(
      * @param name Menschenlesbarer Name des Participants.
      * @return Der Name des Participants (als stabile ID für [link]-Aufrufe).
      */
-    fun participant(name: String): String {
+    public fun participant(name: String): String {
         participantNames += name
         return name
     }
@@ -69,7 +69,7 @@ class ConversationBuilder(
      * @param id Optionale explizite Knoten-ID; Standard: `"${conversationId}_node_<n>"`.
      * @return Die stabile Knoten-ID (für [link]-Aufrufe).
      */
-    fun node(
+    public fun node(
         name: String? = null,
         vararg participants: String,
         id: String? = null,
@@ -88,7 +88,7 @@ class ConversationBuilder(
      * @param id Optionale explizite Knoten-ID; Standard: `"${conversationId}_node_<n>"`.
      * @return Die stabile Knoten-ID (für [link]-Aufrufe).
      */
-    fun callConversation(
+    public fun callConversation(
         name: String? = null,
         vararg participants: String,
         calledCollaborationRef: String,
@@ -114,7 +114,7 @@ class ConversationBuilder(
      * @param block Konfiguriert Kindelemente via [SubConversationBuilder].
      * @return Die stabile Knoten-ID (für [link]-Aufrufe).
      */
-    fun subConversation(
+    public fun subConversation(
         name: String? = null,
         vararg participants: String,
         id: String? = null,
@@ -140,7 +140,7 @@ class ConversationBuilder(
      * @param name Optionales Label des Links.
      * @return Die stabile Link-ID.
      */
-    fun link(
+    public fun link(
         participantRef: String,
         nodeRef: String,
         name: String? = null,
@@ -174,7 +174,7 @@ class ConversationBuilder(
  * V3.2.3 — BPMN Conversation Diagram: Metamodell und DSL
  */
 @BpmnDsl
-class SubConversationBuilder(
+public class SubConversationBuilder(
     private val id: String,
 ) {
     internal val children = mutableListOf<ConversationNodeElement>()
@@ -188,7 +188,7 @@ class SubConversationBuilder(
      * @param id Optionale explizite Knoten-ID.
      * @return Die stabile Knoten-ID.
      */
-    fun node(
+    public fun node(
         name: String? = null,
         vararg participants: String,
         id: String? = null,
@@ -207,7 +207,7 @@ class SubConversationBuilder(
      * @param id Optionale explizite Knoten-ID.
      * @return Die stabile Knoten-ID.
      */
-    fun callConversation(
+    public fun callConversation(
         name: String? = null,
         vararg participants: String,
         calledCollaborationRef: String,
@@ -233,7 +233,7 @@ class SubConversationBuilder(
      * @param block Konfiguriert weitere Kindelemente via [SubConversationBuilder].
      * @return Die stabile Knoten-ID.
      */
-    fun subConversation(
+    public fun subConversation(
         name: String? = null,
         vararg participants: String,
         id: String? = null,
@@ -265,7 +265,7 @@ class SubConversationBuilder(
  * V3.2.3 — BPMN Conversation Diagram: Metamodell und DSL
  */
 @BpmnDsl
-class ConversationDiagramBuilder(
+public class ConversationDiagramBuilder(
     private val name: String,
     private val conversationId: String,
 ) {
@@ -279,7 +279,7 @@ class ConversationDiagramBuilder(
      *
      * @param ids Element-IDs, die im Diagramm angezeigt werden.
      */
-    fun include(vararg ids: String) {
+    public fun include(vararg ids: String) {
         elementIds += ids.toList()
     }
 
