@@ -98,9 +98,9 @@ public class PreparedDiagram internal constructor(
 
 /**
  * Turns an extracted diagram into a [PreparedDiagram]: layout graph, hints, engine, `layout { }` spec, IBD relayout,
- * padding and diagnostics. `kuml render` and the shared in-memory renderer (web, MCP, Gradle, Markdown, AsciiDoc) use
- * it, so they draw the same picture and report the same things. It knows nothing about output formats and does not
- * handle UI diagrams.
+ * padding and diagnostics. `kuml render`, the shared in-memory renderer (web, MCP, Gradle, Markdown, AsciiDoc) and
+ * kUML Desktop (preview, image export, simulation) use it, so they draw the same picture and report the same things.
+ * It knows nothing about output formats and does not handle UI diagrams.
  */
 public object DiagramPreparation {
     private val logger = LoggerFactory.getLogger(DiagramPreparation::class.java)

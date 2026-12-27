@@ -31,13 +31,12 @@ kotlin {
                     implementation(project(":kuml-metamodel:kuml-metamodel-c4"))
                     implementation(project(":kuml-metamodel:kuml-metamodel-sysml2"))
                     implementation(project(":kuml-metamodel:kuml-metamodel-bpmn")) // V3.1.6 — BPMN desktop render
-                    implementation(project(":kuml-renderer:kuml-layout-api"))
                     implementation(project(":kuml-renderer:kuml-layout-bridge"))
-                    implementation(project(":kuml-renderer:kuml-layout-elk"))
-                    implementation(project(":kuml-renderer:kuml-layout-grid"))
                     implementation(project(":kuml-renderer:kuml-themes"))
                     implementation(project(":kuml-renderer:kuml-themes-core"))
                     implementation(project(":kuml-io:kuml-io-svg"))
+                    // Shared layout stage and emitter (preview, image export, simulation), same as `kuml render`.
+                    implementation(project(":kuml-io:kuml-render-extracted"))
                     // P3, design review — PNG export (Export PNG… in the File menu)
                     implementation(project(":kuml-io:kuml-io-png"))
                     // V3.x — Live-Simulation von Zustandsautomaten im Editor (Werkzeuge ▸ Simulieren).

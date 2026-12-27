@@ -11,6 +11,7 @@ import dev.kuml.io.latex.LatexRenderOptions
 import dev.kuml.io.png.KumlPngRenderer
 import dev.kuml.io.png.PngRenderOptions
 import dev.kuml.io.svg.KumlSvgRenderer
+import dev.kuml.io.svg.SvgRenderOptions
 import dev.kuml.layout.LayoutResult
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.sysml2.ActDiagram
@@ -25,14 +26,19 @@ import dev.kuml.sysml2.UcDiagram
 
 /** Draws a [PreparedDiagram] in one output format. */
 public object DiagramEmitter {
-    /** [themeBlueprint] passes [theme] to Blueprint/Journey diagrams; `false` draws them without theme. */
+    /**
+     * [themeBlueprint] passes [theme] to Blueprint/Journey diagrams; `false` draws them without theme.
+     *
+     * [options] defaults to the prepared ones; the desktop simulation adds hidden highlight overlays with a copy.
+     * Blueprint/Journey diagrams ignore [options] (fixed grid geometry).
+     */
     public fun svg(
         prepared: PreparedDiagram,
         theme: KumlTheme,
         themeBlueprint: Boolean = false,
-    ): String {
-        val options = prepared.svgOptions
-        return when (val extracted = prepared.extracted) {
+        options: SvgRenderOptions = prepared.svgOptions,
+    ): String =
+        when (val extracted = prepared.extracted) {
             is ExtractedDiagram.Uml ->
                 KumlSvgRenderer.toSvg(
                     diagram = extracted.diagram,
@@ -48,8 +54,8 @@ public object DiagramEmitter {
                     theme = theme,
                     options = options,
                 )
-            is ExtractedDiagram.Sysml2 -> sysml2Svg(prepared = prepared, extracted = extracted, theme = theme)
-            is ExtractedDiagram.Bpmn -> bpmnSvg(prepared = prepared, extracted = extracted, theme = theme)
+            is ExtractedDiagram.Sysml2 -> sysml2Svg(prepared = prepared, extracted = extracted, theme = theme, options = options)
+            is ExtractedDiagram.Bpmn -> bpmnSvg(prepared = prepared, extracted = extracted, theme = theme, options = options)
             // Fixed grid geometry: no options (and so no watermark); the theme only on request, the CLI draws without.
             is ExtractedDiagram.Blueprint ->
                 if (themeBlueprint) {
@@ -68,7 +74,6 @@ public object DiagramEmitter {
                 )
             is ExtractedDiagram.Ui -> error("UI diagrams are not prepared")
         }
-    }
 
     /** PNG is always rasterised from [svg], so options, padding and watermark cannot get lost. */
     public fun png(
@@ -134,10 +139,10 @@ public object DiagramEmitter {
         prepared: PreparedDiagram,
         extracted: ExtractedDiagram.Sysml2,
         theme: KumlTheme,
+        options: SvgRenderOptions,
     ): String {
         val model = extracted.model
         val layout = prepared.layout()
-        val options = prepared.svgOptions
         return when (val d = extracted.diagram) {
             is BdDiagram -> KumlSvgRenderer.toSvg(model = model, diagram = d, layoutResult = layout, theme = theme, options = options)
             is IbdDiagram ->
@@ -185,10 +190,10 @@ public object DiagramEmitter {
         prepared: PreparedDiagram,
         extracted: ExtractedDiagram.Bpmn,
         theme: KumlTheme,
+        options: SvgRenderOptions,
     ): String {
         val model = extracted.model
         val layout = prepared.layout()
-        val options = prepared.svgOptions
         return when (val d = extracted.diagram) {
             is ProcessDiagram ->
                 KumlSvgRenderer.toSvg(

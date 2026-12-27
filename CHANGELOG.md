@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### The desktop app renders like `kuml render` (wave A1f)
+
+*Changed*
+
+- Preview, image export and simulation of kUML Desktop use the same layout stage as `kuml render`. SysML 2 requirement and package diagrams get the wider 64 px margin, and C4 dynamic diagrams use the wider C4 spacing.
+
+*Fixed*
+
+- The warnings panel now lists ignored element layout hints (UML, C4), `layout { }` options without effect (Blueprint, Journey map) and overlapping activity regions (`KUML-LAYOUT-W006`); the aspect ratio warning is measured on the final image (UML state; SysML 2 STM, ACT, BDD, use case).
+
 ### `--animated` draws with the shared emitter (wave A1e)
 
 *Changed*

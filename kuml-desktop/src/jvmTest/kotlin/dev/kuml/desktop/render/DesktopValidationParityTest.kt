@@ -92,6 +92,6 @@ class DesktopValidationParityTest :
                         themeName = "plain",
                     ) as DesktopRenderResult.Svg
                 ).warnings
-            parWarnings.any { it.startsWith("[PAR442]") } shouldBe true
+            parWarnings.count { it.startsWith("[PAR442]") } shouldBe 1
         }
     })
