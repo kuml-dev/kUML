@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
  * `cliPath`, timeout) degrades to an empty diagnostic list rather than
  * surfacing spurious errors to the editor.
  */
-object DiagnosticsRunner {
+public object DiagnosticsRunner {
     /**
      * Writes [text] to a fresh temp `buffer.kuml.kts`, runs
      * `<cliPath> diagnostics <file>`, drains stdout/stderr on daemon threads so
@@ -31,7 +31,7 @@ object DiagnosticsRunner {
      * TSV via [KumlDiagnosticTsvParser]. The CLI always exits 0 (see
      * `DiagnosticsCommand`) — exit code is never consulted.
      */
-    fun run(
+    public fun run(
         text: String,
         cliPath: File,
         timeoutMs: Long,

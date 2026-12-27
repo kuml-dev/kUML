@@ -33,7 +33,7 @@ import dev.kuml.uml.ids.UmlIds
  * scheme — an association class is, first and foremost, a named classifier.
  */
 @KumlDsl
-class AssociationClassBuilder internal constructor(
+public class AssociationClassBuilder internal constructor(
     private val name: String,
     parentId: String?,
     private val sourceTypeRef: UmlTypeRef,
@@ -54,7 +54,7 @@ class AssociationClassBuilder internal constructor(
     }
 
     /** The computed or explicitly provided ID for this association class. */
-    val id: String =
+    public val id: String =
         run {
             val candidate = explicitId ?: UmlIds.child(parentId = parentId, name = name)
             val resolved = UmlIds.disambiguate(candidate = candidate, taken = takenIds)
@@ -65,16 +65,16 @@ class AssociationClassBuilder internal constructor(
     override val ownerId: String get() = id
     override val metaclass: UmlMetaclass = UmlMetaclass.Class
 
-    var visibility: Visibility = Visibility.PUBLIC
-    var isAbstract: Boolean = false
+    public var visibility: Visibility = Visibility.PUBLIC
+    public var isAbstract: Boolean = false
 
     /** No classifier may specialize this one (UML-0043); not drawn, checked by validation. */
-    var isFinalSpecialization: Boolean = false
+    public var isFinalSpecialization: Boolean = false
 
     /** The classifier may not be redefined (UML-0043); not drawn. */
-    var isLeaf: Boolean = false
-    var aggregation: AggregationKind = AggregationKind.NONE
-    val stereotypes: MutableList<String> = mutableListOf()
+    public var isLeaf: Boolean = false
+    public var aggregation: AggregationKind = AggregationKind.NONE
+    public val stereotypes: MutableList<String> = mutableListOf()
 
     private val attributes = mutableListOf<UmlProperty>()
     private val operations = mutableListOf<UmlOperation>()
@@ -87,12 +87,12 @@ class AssociationClassBuilder internal constructor(
     private val targetEnd = AssociationEndBuilder(typeId = targetTypeRef.referencedId ?: targetTypeRef.name)
 
     /** Configures the source end of this association class. */
-    fun source(block: AssociationEndBuilder.() -> Unit) {
+    public fun source(block: AssociationEndBuilder.() -> Unit) {
         sourceEnd.block()
     }
 
     /** Configures the target end of this association class. */
-    fun target(block: AssociationEndBuilder.() -> Unit) {
+    public fun target(block: AssociationEndBuilder.() -> Unit) {
         targetEnd.block()
     }
 
@@ -202,7 +202,7 @@ class AssociationClassBuilder internal constructor(
  * @param target Type reference for the target end.
  * @param id Optional explicit ID override.
  */
-fun UmlModelScope.associationClass(
+public fun UmlModelScope.associationClass(
     name: String,
     source: UmlTypeRef,
     target: UmlTypeRef,
@@ -236,7 +236,7 @@ fun UmlModelScope.associationClass(
  * }
  * ```
  */
-fun UmlModelScope.associationClass(
+public fun UmlModelScope.associationClass(
     name: String,
     sourceId: String,
     targetId: String,
@@ -255,7 +255,7 @@ fun UmlModelScope.associationClass(
  * }
  * ```
  */
-fun UmlModelScope.associationClass(
+public fun UmlModelScope.associationClass(
     name: String,
     source: UmlClassifier,
     target: UmlClassifier,

@@ -25,7 +25,7 @@ import kotlin.script.experimental.jvmhost.createJvmCompilationConfigurationFromT
  * check(errors.isEmpty()) { errors.joinToString("\n") }
  * ```
  */
-object KumlScriptHost {
+public object KumlScriptHost {
     private val host = BasicJvmScriptingHost()
 
     /**
@@ -79,7 +79,7 @@ object KumlScriptHost {
      *   unchanged. This keeps the whole Welle-7 restriction confined to the
      *   sandbox worker and never touching the trusted CLI/in-process path.
      */
-    fun eval(
+    public fun eval(
         file: File,
         evaluationClassLoader: ClassLoader? = null,
     ): ResultWithDiagnostics<EvaluationResult> {
@@ -115,7 +115,7 @@ object KumlScriptHost {
      * @param code kUML script source code.
      * @param fileName Virtual file name shown in error messages.
      */
-    fun eval(
+    public fun eval(
         code: String,
         fileName: String = "inline.kuml.kts",
     ): ResultWithDiagnostics<EvaluationResult> {

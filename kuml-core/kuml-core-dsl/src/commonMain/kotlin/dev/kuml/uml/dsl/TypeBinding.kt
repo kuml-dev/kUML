@@ -20,7 +20,7 @@ import dev.kuml.uml.isValidMultiplicitySymbol
  * attribute(name = "id", type = "UUID")
  * ```
  */
-fun typeRef(name: String): UmlTypeRef = UmlTypeRef(name = name)
+public fun typeRef(name: String): UmlTypeRef = UmlTypeRef(name = name)
 
 /**
  * Creates a [UmlTypeRef] from a [UmlClassifier] builder handle.
@@ -35,7 +35,7 @@ fun typeRef(name: String): UmlTypeRef = UmlTypeRef(name = name)
  * attribute(name = "status", type = status)
  * ```
  */
-fun typeRef(classifier: UmlClassifier): UmlTypeRef = UmlTypeRef(name = classifier.name, referencedId = classifier.id)
+public fun typeRef(classifier: UmlClassifier): UmlTypeRef = UmlTypeRef(name = classifier.name, referencedId = classifier.id)
 
 /**
  * Creates a [UmlTypeRef] with an explicit [referencedId], for cases where the
@@ -47,7 +47,7 @@ fun typeRef(classifier: UmlClassifier): UmlTypeRef = UmlTypeRef(name = classifie
  * attribute(name = "status", type = typeRef("OrderStatus", referencedId = "OrderStatus"))
  * ```
  */
-fun typeRef(
+public fun typeRef(
     name: String,
     referencedId: String?,
 ): UmlTypeRef = UmlTypeRef(name = name, referencedId = referencedId)
@@ -71,7 +71,7 @@ fun typeRef(
  *
  * @throws IllegalArgumentException if the format is not recognised.
  */
-fun parseMultiplicity(spec: String): Multiplicity =
+public fun parseMultiplicity(spec: String): Multiplicity =
     when (val s = spec.trim()) {
         "1" -> Multiplicity(lower = 1, upper = 1)
         "0..1" -> Multiplicity(lower = 0, upper = 1)

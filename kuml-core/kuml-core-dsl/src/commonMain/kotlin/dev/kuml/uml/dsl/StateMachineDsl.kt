@@ -30,7 +30,7 @@ import dev.kuml.uml.ids.UmlIds
  * }
  * ```
  */
-fun UmlStateMachineScope.state(
+public fun UmlStateMachineScope.state(
     name: String,
     id: String? = null,
     block: StateBodyBuilder.() -> Unit = {},
@@ -59,7 +59,7 @@ fun UmlStateMachineScope.state(
     return s
 }
 
-fun UmlCompositeStateScope.state(
+public fun UmlCompositeStateScope.state(
     name: String,
     id: String? = null,
     block: StateBodyBuilder.() -> Unit = {},
@@ -104,15 +104,15 @@ fun UmlCompositeStateScope.state(
  * ```
  */
 @KumlDsl
-class StateBodyBuilder internal constructor(
+public class StateBodyBuilder internal constructor(
     private val containerScope: UmlContainerScope?,
 ) : LayoutHintsScope,
     UmlElementScope {
-    var entry: String? = null
-    var exit: String? = null
-    var doActivity: String? = null
-    var invariant: String? = null
-    val stereotypes: MutableList<String> = mutableListOf()
+    public var entry: String? = null
+    public var exit: String? = null
+    public var doActivity: String? = null
+    public var invariant: String? = null
+    public val stereotypes: MutableList<String> = mutableListOf()
     override val layoutHintsBuilder: LayoutHintsBuilder = LayoutHintsBuilder()
 
     override val metaclass: UmlMetaclass = UmlMetaclass.State
@@ -187,14 +187,14 @@ private fun pseudoOnChild(
  * Every state machine should have exactly one initial pseudostate.
  * V1 does not enforce this — it's a renderer-level concern.
  */
-fun UmlStateMachineScope.initialState(
+public fun UmlStateMachineScope.initialState(
     name: String = "initial",
     id: String? = null,
 ): UmlPseudostate =
     pseudoOn(parentId = stateMachineId, takenIds = takenIds, name = name, kind = PseudostateKind.INITIAL, explicitId = id)
         .also { addVertex(it) }
 
-fun UmlCompositeStateScope.initialState(
+public fun UmlCompositeStateScope.initialState(
     name: String = "initial",
     id: String? = null,
 ): UmlPseudostate =
@@ -206,7 +206,7 @@ fun UmlCompositeStateScope.initialState(
 /**
  * Adds a final state to the enclosing state machine.
  */
-fun UmlStateMachineScope.finalState(
+public fun UmlStateMachineScope.finalState(
     name: String,
     id: String? = null,
 ): UmlFinalState {
@@ -221,7 +221,7 @@ fun UmlStateMachineScope.finalState(
     return fs
 }
 
-fun UmlCompositeStateScope.finalState(
+public fun UmlCompositeStateScope.finalState(
     name: String,
     id: String? = null,
 ): UmlFinalState {
@@ -238,7 +238,7 @@ fun UmlCompositeStateScope.finalState(
 
 // ── choice, fork, join, junction (Convenience-Wrapper) ───────────────────────
 
-fun UmlStateMachineScope.choice(
+public fun UmlStateMachineScope.choice(
     name: String,
     id: String? = null,
 ): UmlPseudostate =
@@ -246,7 +246,7 @@ fun UmlStateMachineScope.choice(
         addVertex(it)
     }
 
-fun UmlCompositeStateScope.choice(
+public fun UmlCompositeStateScope.choice(
     name: String,
     id: String? = null,
 ): UmlPseudostate =
@@ -254,7 +254,7 @@ fun UmlCompositeStateScope.choice(
         addSubstate(it)
     }
 
-fun UmlStateMachineScope.fork(
+public fun UmlStateMachineScope.fork(
     name: String,
     id: String? = null,
 ): UmlPseudostate =
@@ -262,7 +262,7 @@ fun UmlStateMachineScope.fork(
         addVertex(it)
     }
 
-fun UmlCompositeStateScope.fork(
+public fun UmlCompositeStateScope.fork(
     name: String,
     id: String? = null,
 ): UmlPseudostate =
@@ -270,7 +270,7 @@ fun UmlCompositeStateScope.fork(
         addSubstate(it)
     }
 
-fun UmlStateMachineScope.join(
+public fun UmlStateMachineScope.join(
     name: String,
     id: String? = null,
 ): UmlPseudostate =
@@ -278,7 +278,7 @@ fun UmlStateMachineScope.join(
         addVertex(it)
     }
 
-fun UmlCompositeStateScope.join(
+public fun UmlCompositeStateScope.join(
     name: String,
     id: String? = null,
 ): UmlPseudostate =
@@ -286,7 +286,7 @@ fun UmlCompositeStateScope.join(
         addSubstate(it)
     }
 
-fun UmlStateMachineScope.junction(
+public fun UmlStateMachineScope.junction(
     name: String,
     id: String? = null,
 ): UmlPseudostate =
@@ -294,7 +294,7 @@ fun UmlStateMachineScope.junction(
         addVertex(it)
     }
 
-fun UmlCompositeStateScope.junction(
+public fun UmlCompositeStateScope.junction(
     name: String,
     id: String? = null,
 ): UmlPseudostate =
@@ -302,7 +302,7 @@ fun UmlCompositeStateScope.junction(
         addSubstate(it)
     }
 
-fun UmlStateMachineScope.shallowHistory(
+public fun UmlStateMachineScope.shallowHistory(
     name: String,
     id: String? = null,
 ): UmlPseudostate =
@@ -310,7 +310,7 @@ fun UmlStateMachineScope.shallowHistory(
         addVertex(it)
     }
 
-fun UmlCompositeStateScope.shallowHistory(
+public fun UmlCompositeStateScope.shallowHistory(
     name: String,
     id: String? = null,
 ): UmlPseudostate =
@@ -324,7 +324,7 @@ fun UmlCompositeStateScope.shallowHistory(
         addSubstate(it)
     }
 
-fun UmlStateMachineScope.deepHistory(
+public fun UmlStateMachineScope.deepHistory(
     name: String,
     id: String? = null,
 ): UmlPseudostate =
@@ -332,7 +332,7 @@ fun UmlStateMachineScope.deepHistory(
         addVertex(it)
     }
 
-fun UmlCompositeStateScope.deepHistory(
+public fun UmlCompositeStateScope.deepHistory(
     name: String,
     id: String? = null,
 ): UmlPseudostate =
@@ -357,7 +357,7 @@ fun UmlCompositeStateScope.deepHistory(
  * the transition is registered on the enclosing state machine, not on
  * the composite — matching UML semantics.
  */
-fun UmlStateMachineScope.transition(
+public fun UmlStateMachineScope.transition(
     source: UmlVertex,
     target: UmlVertex,
     id: String? = null,
@@ -372,7 +372,7 @@ fun UmlStateMachineScope.transition(
         block = block,
     )
 
-fun UmlStateMachineScope.transitionByIds(
+public fun UmlStateMachineScope.transitionByIds(
     sourceId: String,
     targetId: String,
     sourceName: String = sourceId.substringAfterLast(UmlIds.SEP),
@@ -403,15 +403,15 @@ fun UmlStateMachineScope.transitionByIds(
 }
 
 @KumlDsl
-class TransitionBuilder internal constructor(
+public class TransitionBuilder internal constructor(
     private val containerScope: UmlContainerScope? = null,
 ) : UmlElementScope {
-    var trigger: String? = null
-    var guard: String? = null
-    var effect: String? = null
+    public var trigger: String? = null
+    public var guard: String? = null
+    public var effect: String? = null
 
     /** When true, marks the transition protected (guard edits need confirmation in widgets). */
-    var protected: Boolean = false
+    public var protected: Boolean = false
 
     override val metaclass: UmlMetaclass = UmlMetaclass.Transition
 
@@ -449,7 +449,7 @@ class TransitionBuilder internal constructor(
  * transition(picking, packing)               // inner (declared at SM scope)
  * ```
  */
-fun UmlStateMachineScope.compositeState(
+public fun UmlStateMachineScope.compositeState(
     name: String,
     id: String? = null,
     block: CompositeStateBuilder.() -> Unit,
@@ -476,7 +476,7 @@ fun UmlStateMachineScope.compositeState(
     return composite
 }
 
-fun UmlCompositeStateScope.compositeState(
+public fun UmlCompositeStateScope.compositeState(
     name: String,
     id: String? = null,
     block: CompositeStateBuilder.() -> Unit,
@@ -504,15 +504,15 @@ fun UmlCompositeStateScope.compositeState(
 }
 
 @KumlDsl
-class CompositeStateBuilder internal constructor(
+public class CompositeStateBuilder internal constructor(
     override val parentStateId: String,
     override val takenIds: MutableSet<String>,
 ) : UmlCompositeStateScope {
-    var entry: String? = null
-    var exit: String? = null
-    var doActivity: String? = null
-    var invariant: String? = null
-    val stereotypes: MutableList<String> = mutableListOf()
+    public var entry: String? = null
+    public var exit: String? = null
+    public var doActivity: String? = null
+    public var invariant: String? = null
+    public val stereotypes: MutableList<String> = mutableListOf()
 
     internal val substates = mutableListOf<UmlVertex>()
     internal val appliedStereotypeList = mutableListOf<KumlStereotypeApplication>()

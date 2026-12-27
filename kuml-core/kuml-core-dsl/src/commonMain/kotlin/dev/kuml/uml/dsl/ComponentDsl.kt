@@ -29,7 +29,7 @@ import dev.kuml.uml.ids.UmlIds
  * }
  * ```
  */
-fun UmlContainerScope.component(
+public fun UmlContainerScope.component(
     name: String,
     id: String? = null,
     block: ComponentBuilder.() -> Unit = {},
@@ -59,7 +59,7 @@ fun UmlContainerScope.component(
  *
  * The nested component's qualified ID is built from the parent component's ID.
  */
-fun UmlComponentScope.component(
+public fun UmlComponentScope.component(
     name: String,
     id: String? = null,
     block: ComponentBuilder.() -> Unit = {},
@@ -93,7 +93,7 @@ fun UmlComponentScope.component(
  * @param type Optional type reference (typically an interface this port exposes).
  * @param isConjugated `true` if the component is a consumer at this port.
  */
-fun UmlComponentScope.port(
+public fun UmlComponentScope.port(
     name: String,
     type: UmlTypeRef? = null,
     isConjugated: Boolean = false,
@@ -124,7 +124,7 @@ fun UmlComponentScope.port(
 }
 
 /** Port overload — type by name string. */
-fun UmlComponentScope.port(
+public fun UmlComponentScope.port(
     name: String,
     type: String,
     isConjugated: Boolean = false,
@@ -134,7 +134,7 @@ fun UmlComponentScope.port(
 ): UmlPort = port(name = name, type = typeRef(type), isConjugated = isConjugated, visibility = visibility, id = id, block = block)
 
 /** Port overload — type by classifier handle (class, interface, etc). */
-fun UmlComponentScope.port(
+public fun UmlComponentScope.port(
     name: String,
     type: dev.kuml.uml.UmlClassifier,
     isConjugated: Boolean = false,
@@ -149,12 +149,12 @@ fun UmlComponentScope.port(
  *
  * @throws IllegalStateException if no port with the given name exists.
  */
-fun UmlComponent.port(name: String): UmlPort =
+public fun UmlComponent.port(name: String): UmlPort =
     ports.find { it.name == name }
         ?: error("Port '$name' not found in component '${this.name}' (available: ${ports.map { it.name }})")
 
 @KumlDsl
-class PortBuilder internal constructor(
+public class PortBuilder internal constructor(
     /** The enclosing container scope — used to look up applied profiles. */
     private val parentContainer: UmlContainerScope? = null,
 ) : UmlElementScope {
@@ -165,7 +165,7 @@ class PortBuilder internal constructor(
             parentContainer
                 ?: error("PortBuilder has no container reference — stereotype() cannot resolve applied profiles.")
 
-    val stereotypes: MutableList<String> = mutableListOf()
+    public val stereotypes: MutableList<String> = mutableListOf()
     internal val stereotypeApplications = mutableListOf<KumlStereotypeApplication>()
 
     override fun addStereotype(app: KumlStereotypeApplication) {
@@ -185,7 +185,7 @@ class PortBuilder internal constructor(
  * @param name Optional port name; if provided, a [UmlPort] of the given interface type
  *   is automatically created on the component.
  */
-fun UmlComponentScope.provides(
+public fun UmlComponentScope.provides(
     iface: UmlInterface,
     name: String? = null,
 ) {
@@ -193,7 +193,7 @@ fun UmlComponentScope.provides(
     addProvidedInterface(iface.id)
 }
 
-fun UmlComponentScope.providesById(interfaceId: String): Unit = addProvidedInterface(interfaceId)
+public fun UmlComponentScope.providesById(interfaceId: String): Unit = addProvidedInterface(interfaceId)
 
 /**
  * Declares that the enclosing component requires (uses) the given interface.
@@ -204,7 +204,7 @@ fun UmlComponentScope.providesById(interfaceId: String): Unit = addProvidedInter
  * @param name Optional port name; if provided, a [UmlPort] of the given interface type
  *   is automatically created on the component.
  */
-fun UmlComponentScope.requires(
+public fun UmlComponentScope.requires(
     iface: UmlInterface,
     name: String? = null,
 ) {
@@ -212,7 +212,7 @@ fun UmlComponentScope.requires(
     addRequiredInterface(iface.id)
 }
 
-fun UmlComponentScope.requiresById(interfaceId: String): Unit = addRequiredInterface(interfaceId)
+public fun UmlComponentScope.requiresById(interfaceId: String): Unit = addRequiredInterface(interfaceId)
 
 // ── connect() at diagram / model level ───────────────────────────────────────
 
@@ -227,7 +227,7 @@ fun UmlComponentScope.requiresById(interfaceId: String): Unit = addRequiredInter
  * }
  * ```
  */
-fun UmlModelScope.connect(
+public fun UmlModelScope.connect(
     end1: UmlComponent,
     port1: String,
     end2: UmlComponent,
@@ -242,14 +242,14 @@ fun UmlModelScope.connect(
         id = id,
     )
 
-fun UmlModelScope.connect(
+public fun UmlModelScope.connect(
     end1: UmlPort,
     end2: UmlPort,
     name: String? = null,
     id: String? = null,
 ): UmlConnector = connectByIds(end1Id = end1.id, end2Id = end2.id, name = name, id = id)
 
-fun UmlModelScope.connectByIds(
+public fun UmlModelScope.connectByIds(
     end1Id: String,
     end2Id: String,
     name: String? = null,
@@ -276,7 +276,7 @@ fun UmlModelScope.connectByIds(
 // components are V1.1.4+ topics — see ticket T4-A.
 
 /** V1.1.3 — attribute() inside a component body, type as [UmlTypeRef]. */
-fun UmlComponentScope.attribute(
+public fun UmlComponentScope.attribute(
     name: String,
     type: UmlTypeRef,
     visibility: Visibility = Visibility.PRIVATE,
@@ -327,7 +327,7 @@ fun UmlComponentScope.attribute(
 }
 
 /** V1.1.3 — attribute() inside a component body, type by string name. */
-fun UmlComponentScope.attribute(
+public fun UmlComponentScope.attribute(
     name: String,
     type: String,
     visibility: Visibility = Visibility.PRIVATE,
@@ -375,7 +375,7 @@ fun UmlComponentScope.attribute(
  * }
  * ```
  */
-fun UmlComponentScope.attribute(
+public fun UmlComponentScope.attribute(
     name: String,
     type: UmlTypeRef,
     id: String? = null,
@@ -393,7 +393,7 @@ fun UmlComponentScope.attribute(
 }
 
 /** V1.1.3 — attribute() block overload with type-by-name. */
-fun UmlComponentScope.attribute(
+public fun UmlComponentScope.attribute(
     name: String,
     type: String,
     id: String? = null,
@@ -412,7 +412,7 @@ fun UmlComponentScope.attribute(
  * }
  * ```
  */
-fun UmlComponentScope.operation(
+public fun UmlComponentScope.operation(
     name: String,
     id: String? = null,
     block: OperationBuilder.() -> Unit = {},

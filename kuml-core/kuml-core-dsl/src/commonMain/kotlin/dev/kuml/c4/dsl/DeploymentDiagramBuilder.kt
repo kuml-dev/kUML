@@ -19,19 +19,19 @@ import dev.kuml.core.model.note.NotePlacement
  * along with any deployed container instances.
  */
 @KumlDsl
-interface DeploymentDiagramBuilder {
+public interface DeploymentDiagramBuilder {
     /** Layout steering hints (`layout { direction = Right }`); several blocks merge. */
-    fun layout(block: C4LayoutBuilder.() -> Unit)
+    public fun layout(block: C4LayoutBuilder.() -> Unit)
 
-    var description: String?
+    public var description: String?
 
-    fun include(vararg nodes: C4DeploymentNode)
+    public fun include(vararg nodes: C4DeploymentNode)
 
-    fun exclude(vararg nodes: C4DeploymentNode)
+    public fun exclude(vararg nodes: C4DeploymentNode)
 
-    fun title(text: String)
+    public fun title(text: String)
 
-    fun note(
+    public fun note(
         text: String,
         vararg anchors: C4Element,
         id: String? = null,
@@ -48,7 +48,7 @@ interface DeploymentDiagramBuilder {
  * along with container instances deployed on those nodes.
  */
 @KumlDsl
-class DeploymentDiagramBuilderImpl(
+public class DeploymentDiagramBuilderImpl(
     private val parentModel: C4Model,
     private val noteRegistry: C4NoteRegistry = C4NoteRegistry(),
 ) : DeploymentDiagramBuilder {
@@ -97,7 +97,7 @@ class DeploymentDiagramBuilderImpl(
      *
      * @return The constructed diagram with filtered elements and relationships
      */
-    fun build(): DeploymentDiagram {
+    public fun build(): DeploymentDiagram {
         // Get all deployment nodes from the model
         val allDeploymentNodes =
             parentModel.elements

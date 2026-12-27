@@ -42,33 +42,33 @@ internal data class ParameterSpec(
  * an [OperationBuilder] block.
  */
 @KumlDsl
-class ParameterBuilder internal constructor(
+public class ParameterBuilder internal constructor(
     private val name: String,
     private val type: UmlTypeRef,
     override val container: UmlContainerScope,
 ) : UmlElementScope {
     override val metaclass: UmlMetaclass = UmlMetaclass.Parameter
 
-    var direction: ParameterDirection = ParameterDirection.IN
-    var defaultValue: String? = null
+    public var direction: ParameterDirection = ParameterDirection.IN
+    public var defaultValue: String? = null
 
     /** Multiplicity of the parameter; shown in brackets when not `1..1`. */
-    var multiplicity: Multiplicity = Multiplicity()
+    public var multiplicity: Multiplicity = Multiplicity()
 
     /** Ordered values, shown as `ordered`. */
-    var isOrdered: Boolean = false
+    public var isOrdered: Boolean = false
 
     /** `false` for repeatable values, shown as `nonunique`. */
-    var isUnique: Boolean = true
+    public var isUnique: Boolean = true
 
     /** Effect on the parameter value (UML-0050); not drawn. */
-    var effect: ParameterEffectKind? = null
+    public var effect: ParameterEffectKind? = null
 
     /** Parameter carries an exception, shown as `exception`; checked by validation. */
-    var isException: Boolean = false
+    public var isException: Boolean = false
 
     /** Stream parameter, shown as `stream`. */
-    var isStream: Boolean = false
+    public var isStream: Boolean = false
 
     private val appliedStereotypes = mutableListOf<KumlStereotypeApplication>()
 
@@ -99,7 +99,7 @@ class ParameterBuilder internal constructor(
  * [UmlClassifierScope].
  */
 @KumlDsl
-class OperationBuilder internal constructor(
+public class OperationBuilder internal constructor(
     private val name: String,
     private val ownerId: String,
     private val takenIds: MutableSet<String>,
@@ -115,34 +115,34 @@ class OperationBuilder internal constructor(
         templateParameters += parameter
     }
 
-    var visibility: Visibility = Visibility.PUBLIC
-    var returnType: UmlTypeRef? = null
-    var isAbstract: Boolean = false
-    var isStatic: Boolean = false
+    public var visibility: Visibility = Visibility.PUBLIC
+    public var returnType: UmlTypeRef? = null
+    public var isAbstract: Boolean = false
+    public var isStatic: Boolean = false
 
     /** The operation may not be redefined; not drawn. */
-    var isLeaf: Boolean = false
+    public var isLeaf: Boolean = false
 
     /** The operation does not change the state (UML-0048), shown as `query`. */
-    var isQuery: Boolean = false
+    public var isQuery: Boolean = false
 
     /** Names of the exception types the operation may raise (UML-0048); not drawn. */
-    var raisedExceptions: List<String> = emptyList()
+    public var raisedExceptions: List<String> = emptyList()
 
     /** Names of the inherited operations this one redefines, shown as `redefines x`; free text, trimmed, none blank. */
-    var redefines: List<String> = emptyList()
+    public var redefines: List<String> = emptyList()
 
     /** The redefined operations as references (UML-0044); their names are drawn unless [redefines] is set. */
-    var redefinesOperations: List<UmlOperation> = emptyList()
+    public var redefinesOperations: List<UmlOperation> = emptyList()
 
     /** Call concurrency; not drawn. */
-    var concurrency: CallConcurrencyKind = CallConcurrencyKind.SEQUENTIAL
+    public var concurrency: CallConcurrencyKind = CallConcurrencyKind.SEQUENTIAL
 
     /** IDs of the behaviors that implement the operation (UML-0048); drawn as `{method: …}` under the operation (UML-0050); checked by validation. */
-    var methodIds: List<String> = emptyList()
+    public var methodIds: List<String> = emptyList()
 
     /** The behaviors (state machines or interactions) that implement the operation, as handles; adds to [methodIds]. */
-    var method: List<KumlElement> = emptyList()
+    public var method: List<KumlElement> = emptyList()
 
     private val parameterSets = mutableListOf<ParameterSetSpec>()
 
@@ -150,7 +150,7 @@ class OperationBuilder internal constructor(
      * Declares a parameter set (UML-0050), naming its parameters. A name that no parameter of the operation carries
      * is kept as given, so validation reports it instead of the DSL failing. Drawn as `{parameterSets: …}` under the operation.
      */
-    fun parameterSet(
+    public fun parameterSet(
         name: String,
         vararg parameterNames: String,
         conditions: List<String> = emptyList(),
@@ -158,7 +158,7 @@ class OperationBuilder internal constructor(
         parameterSets += ParameterSetSpec(name = name, parameterNames = parameterNames.toList(), conditions = conditions)
     }
 
-    val stereotypes: MutableList<String> = mutableListOf()
+    public val stereotypes: MutableList<String> = mutableListOf()
 
     private val params = mutableListOf<ParameterSpec>()
     private val appliedStereotypeList = mutableListOf<KumlStereotypeApplication>()
@@ -170,12 +170,12 @@ class OperationBuilder internal constructor(
     // ── Return type convenience ───────────────────────────────────────────────
 
     /** Sets the return type by name string. */
-    fun returns(typeName: String) {
+    public fun returns(typeName: String) {
         returnType = typeRef(typeName)
     }
 
     /** Sets the return type via a classifier handle. */
-    fun returns(classifier: UmlClassifier) {
+    public fun returns(classifier: UmlClassifier) {
         returnType = typeRef(classifier)
     }
 
@@ -189,7 +189,7 @@ class OperationBuilder internal constructor(
      * @param direction Parameter direction (default: [ParameterDirection.IN]).
      * @param defaultValue Optional default value expression.
      */
-    fun parameter(
+    public fun parameter(
         name: String,
         type: UmlTypeRef,
         direction: ParameterDirection = ParameterDirection.IN,
@@ -217,7 +217,7 @@ class OperationBuilder internal constructor(
     }
 
     /** Convenience overload — type by name string. */
-    fun parameter(
+    public fun parameter(
         name: String,
         type: String,
         direction: ParameterDirection = ParameterDirection.IN,
@@ -228,21 +228,22 @@ class OperationBuilder internal constructor(
         effect: ParameterEffectKind? = null,
         isException: Boolean = false,
         isStream: Boolean = false,
-    ) = parameter(
-        name = name,
-        type = typeRef(type),
-        direction = direction,
-        defaultValue = defaultValue,
-        multiplicity = multiplicity,
-        isOrdered = isOrdered,
-        isUnique = isUnique,
-        effect = effect,
-        isException = isException,
-        isStream = isStream,
-    )
+    ): Unit =
+        parameter(
+            name = name,
+            type = typeRef(type),
+            direction = direction,
+            defaultValue = defaultValue,
+            multiplicity = multiplicity,
+            isOrdered = isOrdered,
+            isUnique = isUnique,
+            effect = effect,
+            isException = isException,
+            isStream = isStream,
+        )
 
     /** Convenience overload — type by classifier handle. */
-    fun parameter(
+    public fun parameter(
         name: String,
         type: UmlClassifier,
         direction: ParameterDirection = ParameterDirection.IN,
@@ -253,18 +254,19 @@ class OperationBuilder internal constructor(
         effect: ParameterEffectKind? = null,
         isException: Boolean = false,
         isStream: Boolean = false,
-    ) = parameter(
-        name = name,
-        type = typeRef(type),
-        direction = direction,
-        defaultValue = defaultValue,
-        multiplicity = multiplicity,
-        isOrdered = isOrdered,
-        isUnique = isUnique,
-        effect = effect,
-        isException = isException,
-        isStream = isStream,
-    )
+    ): Unit =
+        parameter(
+            name = name,
+            type = typeRef(type),
+            direction = direction,
+            defaultValue = defaultValue,
+            multiplicity = multiplicity,
+            isOrdered = isOrdered,
+            isUnique = isUnique,
+            effect = effect,
+            isException = isException,
+            isStream = isStream,
+        )
 
     // ── Parameters (block form with stereotype support) ────────────────────────
 
@@ -279,7 +281,7 @@ class OperationBuilder internal constructor(
      * }
      * ```
      */
-    fun parameter(
+    public fun parameter(
         name: String,
         type: UmlTypeRef,
         block: ParameterBuilder.() -> Unit,
@@ -290,18 +292,18 @@ class OperationBuilder internal constructor(
     }
 
     /** Block overload — type by name string. */
-    fun parameter(
+    public fun parameter(
         name: String,
         type: String,
         block: ParameterBuilder.() -> Unit,
-    ) = parameter(name = name, type = typeRef(type), block = block)
+    ): Unit = parameter(name = name, type = typeRef(type), block = block)
 
     /** Block overload — type by classifier handle. */
-    fun parameter(
+    public fun parameter(
         name: String,
         type: UmlClassifier,
         block: ParameterBuilder.() -> Unit,
-    ) = parameter(name = name, type = typeRef(type), block = block)
+    ): Unit = parameter(name = name, type = typeRef(type), block = block)
 
     // ── Build ─────────────────────────────────────────────────────────────────
 
@@ -416,7 +418,7 @@ internal data class ParameterSetSpec(
  * @param id Optional explicit ID override.
  * @return The built [UmlOperation].
  */
-fun UmlClassifierScope.operation(
+public fun UmlClassifierScope.operation(
     name: String,
     id: String? = null,
     block: OperationBuilder.() -> Unit = {},
@@ -440,7 +442,7 @@ fun UmlClassifierScope.operation(
  *
  * Equivalent to setting [OperationBuilder.returnType] directly.
  */
-fun OperationBuilder.returns(
+public fun OperationBuilder.returns(
     typeName: String,
     multiplicity: Multiplicity? = null,
 ): Unit = run { returnType = UmlTypeRef(name = typeName) }

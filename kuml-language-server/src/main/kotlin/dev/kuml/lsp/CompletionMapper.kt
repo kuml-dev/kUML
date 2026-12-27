@@ -19,12 +19,12 @@ import org.eclipse.lsp4j.MarkupKind
  * `completionItem/resolve`, matching the `resolveProvider = true` capability
  * advertised in [KumlLanguageServer.initialize].
  */
-object CompletionMapper {
+public object CompletionMapper {
     /**
      * Static (context-free) mapping of a catalogue item to an LSP completion item.
      * Documentation is intentionally omitted here — filled lazily in [resolve].
      */
-    fun toLsp(item: KumlCompletionItems.Item): CompletionItem =
+    public fun toLsp(item: KumlCompletionItems.Item): CompletionItem =
         CompletionItem(item.name).apply {
             kind = kindFor(item.group)
             detail = item.description
@@ -37,7 +37,7 @@ object CompletionMapper {
         }
 
     /** Fills documentation on an item returned by [toLsp]; called from completionItem/resolve. */
-    fun resolve(unresolved: CompletionItem): CompletionItem {
+    public fun resolve(unresolved: CompletionItem): CompletionItem {
         val item = KumlCompletionItems.byName(unresolved.label) ?: return unresolved
         unresolved.setDocumentation(
             MarkupContent(

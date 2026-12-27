@@ -29,11 +29,11 @@ package dev.kuml.core.script
  *
  * V3.1.23
  */
-object KumlScriptGuard {
+public object KumlScriptGuard {
     // Hard upper bound on the size of a submitted script. Legitimate kUML DSL
     // scripts are a few KiB at most; a multi-MiB payload is either abusive or an
     // attempt to exhaust the compiler. Rejected before any regex scan or eval.
-    const val MAX_SCRIPT_LENGTH: Int = 256 * 1024 // 256 KiB
+    public const val MAX_SCRIPT_LENGTH: Int = 256 * 1024 // 256 KiB
 
     /**
      * Validates that [script] does not contain patterns indicative of arbitrary
@@ -41,7 +41,7 @@ object KumlScriptGuard {
      *
      * @throws ScriptSecurityException if a forbidden pattern is detected.
      */
-    fun validate(script: String) {
+    public fun validate(script: String) {
         if (script.length > MAX_SCRIPT_LENGTH) {
             throw ScriptSecurityException(
                 "kUML script rejected: exceeds maximum length of $MAX_SCRIPT_LENGTH characters.",
@@ -161,6 +161,6 @@ object KumlScriptGuard {
  * Thrown by [KumlScriptGuard.validate] when a submitted script contains a
  * pattern that indicates an arbitrary code execution attempt.
  */
-class ScriptSecurityException(
+public class ScriptSecurityException(
     message: String,
 ) : SecurityException(message)

@@ -17,11 +17,11 @@ import dev.kuml.core.model.note.NotePlacement
  * Interactions are ordered by the sequence in which they are defined.
  */
 @KumlDsl
-interface DynamicDiagramBuilder {
+public interface DynamicDiagramBuilder {
     /** Layout steering hints (`layout { direction = Right }`); several blocks merge. */
-    fun layout(block: C4LayoutBuilder.() -> Unit)
+    public fun layout(block: C4LayoutBuilder.() -> Unit)
 
-    var description: String?
+    public var description: String?
 
     /**
      * Adds a request interaction from source to target.
@@ -31,7 +31,7 @@ interface DynamicDiagramBuilder {
      * @param to The target element
      * @param technology Optional technology used (e.g., "REST/JSON", "HTTPS")
      */
-    fun interaction(
+    public fun interaction(
         description: String,
         from: C4Element,
         to: C4Element,
@@ -46,7 +46,7 @@ interface DynamicDiagramBuilder {
      * @param to The target element
      * @param technology Optional technology used (e.g., "REST/JSON", "HTTPS")
      */
-    fun response(
+    public fun response(
         description: String,
         from: C4Element,
         to: C4Element,
@@ -58,14 +58,14 @@ interface DynamicDiagramBuilder {
      *
      * @param text The title text
      */
-    fun title(text: String)
+    public fun title(text: String)
 
     /**
      * Adds a note annotation to the diagram.
      *
      * @param text The note text
      */
-    fun note(
+    public fun note(
         text: String,
         vararg anchors: C4Element,
         id: String? = null,
@@ -81,7 +81,7 @@ interface DynamicDiagramBuilder {
  * Tracks interactions in order, collects participating elements, and filters relationships.
  */
 @KumlDsl
-class DynamicDiagramBuilderImpl(
+public class DynamicDiagramBuilderImpl(
     private val parentModel: C4Model,
     private val noteRegistry: C4NoteRegistry = C4NoteRegistry(),
 ) : DynamicDiagramBuilder {
@@ -169,7 +169,7 @@ class DynamicDiagramBuilderImpl(
      *
      * @return The constructed diagram with interactions and filtered relationships
      */
-    fun build(): DynamicDiagram {
+    public fun build(): DynamicDiagram {
         // Filter relationships to only include those between included elements
         val filteredRelationships =
             parentModel.relationships

@@ -26,7 +26,7 @@ import dev.kuml.uml.UmlRelationship
  * Do not instantiate directly — use the [classDiagram] entry-point function.
  */
 @KumlDsl
-class ClassDiagramBuilder(
+public class ClassDiagramBuilder(
     private val name: String,
 ) : UmlGeneralizationSetHost,
     DiagramLayoutScope {
@@ -39,17 +39,17 @@ class ClassDiagramBuilder(
 
     // ── Display options ───────────────────────────────────────────────────────
 
-    var showAttributes: Boolean = true
-    var showOperations: Boolean = true
-    var showVisibility: Boolean = true
-    var visibilityFilter: VisibilityFilter = VisibilityFilter.ALL
-    var showPackageNames: Boolean = false
+    public var showAttributes: Boolean = true
+    public var showOperations: Boolean = true
+    public var showVisibility: Boolean = true
+    public var visibilityFilter: VisibilityFilter = VisibilityFilter.ALL
+    public var showPackageNames: Boolean = false
 
     /** Also draw inherited members with a leading `^` (UML-0016); off by default. */
-    var showInheritedMembers: Boolean = false
+    public var showInheritedMembers: Boolean = false
 
     /** Draw the parameter sets and methods of an operation under its signature (UML-0050); on by default. */
-    var showOperationDetails: Boolean = true
+    public var showOperationDetails: Boolean = true
 
     // ── Layout ────────────────────────────────────────────────────────────────
 
@@ -60,7 +60,7 @@ class ClassDiagramBuilder(
      * Klassen-Diagramme. Setze `"elk"` oder `"elk.layered"` um zur
      * ELK-Engine zurückzukehren.
      */
-    var layoutEngine: String? = null
+    public var layoutEngine: String? = null
 
     /**
      * Opt-in für Edge-Merging der Layout-Engine.
@@ -79,7 +79,7 @@ class ClassDiagramBuilder(
      * }
      * ```
      */
-    var mergeEdges: Boolean? = null
+    public var mergeEdges: Boolean? = null
 
     /**
      * Opt-in (PAL wave 2G-a): draws one dashed dependency with an open arrowhead from a classifier to every
@@ -88,7 +88,7 @@ class ClassDiagramBuilder(
      * drawn where the diagram already has an association between the two classifiers or a dependency from the owner to the
      * target, for primitive or unknown types, or for an attribute typed with its own owner.
      */
-    var attributeTypeEdges: Boolean = false
+    public var attributeTypeEdges: Boolean = false
 
     // ── UmlModelScope ─────────────────────────────────────────────────────────
 
@@ -174,7 +174,7 @@ class ClassDiagramBuilder(
 
     override fun appliedProfiles(): List<KumlProfile> = appliedProfilesList.toList()
 
-    fun build(): KumlDiagram {
+    public fun build(): KumlDiagram {
         // UML-0027: a bound-name binding without substitution, or a second one for the same class, cannot be drawn.
         val boundNameProblem =
             dev.kuml.uml.constraint.UmlReferenceChecks

@@ -23,7 +23,7 @@ import dev.kuml.uml.ids.UmlIds
  * [UmlContainerScope] or [UmlModelScope].
  */
 @KumlDsl
-class DataTypeBuilder internal constructor(
+public class DataTypeBuilder internal constructor(
     private val name: String,
     private val parentId: String?,
     override val takenIds: MutableSet<String>,
@@ -42,7 +42,7 @@ class DataTypeBuilder internal constructor(
     }
 
     /** The computed or explicitly provided ID for this data type. */
-    val id: String =
+    public val id: String =
         run {
             val candidate = explicitId ?: UmlIds.child(parentId = parentId, name = name)
             val resolved = UmlIds.disambiguate(candidate = candidate, taken = takenIds)
@@ -53,20 +53,20 @@ class DataTypeBuilder internal constructor(
     override val ownerId: String get() = id
     override val metaclass: UmlMetaclass = UmlMetaclass.DataType
 
-    var visibility: Visibility = Visibility.PUBLIC
+    public var visibility: Visibility = Visibility.PUBLIC
 
     /** Abstract classifier (UML-0043), shown in italics. */
-    var isAbstract: Boolean = false
+    public var isAbstract: Boolean = false
 
     /** No classifier may specialize this one (UML-0043); not drawn, checked by validation. */
-    var isFinalSpecialization: Boolean = false
+    public var isFinalSpecialization: Boolean = false
 
     /** Classifiers this data type redefines (UML-0044); not drawn, checked by validation, exported to XMI. */
-    var redefinedClassifiers: List<UmlClassifier> = emptyList()
+    public var redefinedClassifiers: List<UmlClassifier> = emptyList()
 
     /** The classifier may not be redefined (UML-0043); not drawn. */
-    var isLeaf: Boolean = false
-    val stereotypes: MutableList<String> = mutableListOf()
+    public var isLeaf: Boolean = false
+    public val stereotypes: MutableList<String> = mutableListOf()
 
     private val attributes = mutableListOf<UmlProperty>()
     private val operations = mutableListOf<UmlOperation>()
@@ -144,7 +144,7 @@ class DataTypeBuilder internal constructor(
  * @param id Optional explicit ID override.
  * @return The built [UmlDataType] for use as a builder handle.
  */
-fun UmlContainerScope.dataType(
+public fun UmlContainerScope.dataType(
     name: String,
     id: String? = null,
     block: DataTypeBuilder.() -> Unit = {},
@@ -173,7 +173,7 @@ fun UmlContainerScope.dataType(
  * @param id Optional explicit ID override.
  * @return The built [UmlDataType] for use as a builder handle.
  */
-fun UmlModelScope.dataType(
+public fun UmlModelScope.dataType(
     name: String,
     id: String? = null,
     block: DataTypeBuilder.() -> Unit = {},

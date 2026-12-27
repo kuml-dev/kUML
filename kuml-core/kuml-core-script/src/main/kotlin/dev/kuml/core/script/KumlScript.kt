@@ -24,7 +24,7 @@ import kotlin.script.experimental.jvm.jvm
     fileExtension = "kuml.kts",
     compilationConfiguration = KumlScriptCompilationConfiguration::class,
 )
-abstract class KumlScript
+public abstract class KumlScript
 
 /**
  * Compilation configuration for `*.kuml.kts` scripts.
@@ -33,7 +33,7 @@ abstract class KumlScript
  * (which includes `kuml-core-model`, `kuml-core-dsl`, and `kuml-metamodel-uml`)
  * is available inside scripts without explicit dependency declarations.
  */
-object KumlScriptCompilationConfiguration : ScriptCompilationConfiguration({
+public object KumlScriptCompilationConfiguration : ScriptCompilationConfiguration({
     jvm {
         dependenciesFromCurrentContext(wholeClasspath = true)
     }

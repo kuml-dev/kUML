@@ -21,7 +21,7 @@ import dev.kuml.uml.ids.UmlIds
  * [UmlContainerScope] or another [UmlComponentScope] (for nesting).
  */
 @KumlDsl
-class ComponentBuilder internal constructor(
+public class ComponentBuilder internal constructor(
     private val name: String,
     private val parentId: String?,
     override val takenIds: MutableSet<String>,
@@ -42,7 +42,7 @@ class ComponentBuilder internal constructor(
     }
 
     /** The computed or explicitly provided ID for this component. */
-    val id: String =
+    public val id: String =
         run {
             val candidate = explicitId ?: UmlIds.child(parentId = parentId, name = name)
             val resolved = UmlIds.disambiguate(candidate = candidate, taken = takenIds)
@@ -53,15 +53,15 @@ class ComponentBuilder internal constructor(
     override val ownerId: String get() = id
     override val metaclass: UmlMetaclass = UmlMetaclass.Component
 
-    var visibility: Visibility = Visibility.PUBLIC
-    var isAbstract: Boolean = false
+    public var visibility: Visibility = Visibility.PUBLIC
+    public var isAbstract: Boolean = false
 
     /** No classifier may specialize this one (UML-0043); not drawn, checked by validation. */
-    var isFinalSpecialization: Boolean = false
+    public var isFinalSpecialization: Boolean = false
 
     /** The classifier may not be redefined (UML-0043); not drawn. */
-    var isLeaf: Boolean = false
-    val stereotypes: MutableList<String> = mutableListOf()
+    public var isLeaf: Boolean = false
+    public val stereotypes: MutableList<String> = mutableListOf()
 
     private val ports = mutableListOf<UmlPort>()
     private val nestedComponents = mutableListOf<UmlComponent>()

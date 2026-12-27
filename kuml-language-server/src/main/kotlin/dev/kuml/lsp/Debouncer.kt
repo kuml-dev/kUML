@@ -10,8 +10,8 @@ import java.util.concurrent.TimeUnit
  * for that key and (re)schedules `action` to run once `delayMs` after the last
  * submit. Used to coalesce rapid didChange bursts into a single validation run.
  */
-class Debouncer(
-    @Volatile var delayMs: Long,
+public class Debouncer(
+    @Volatile public var delayMs: Long,
 ) : AutoCloseable {
     private val scheduler =
         Executors.newSingleThreadScheduledExecutor { r ->
@@ -19,7 +19,7 @@ class Debouncer(
         }
     private val pending = ConcurrentHashMap<String, ScheduledFuture<*>>()
 
-    fun submit(
+    public fun submit(
         key: String,
         action: () -> Unit,
     ) {
@@ -31,7 +31,7 @@ class Debouncer(
             }, delayMs, TimeUnit.MILLISECONDS)
     }
 
-    fun cancel(key: String) {
+    public fun cancel(key: String) {
         pending.remove(key)?.cancel(false)
     }
 

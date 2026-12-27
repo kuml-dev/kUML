@@ -12,12 +12,12 @@ import dev.kuml.core.model.note.callerScriptLine
  * Collects the notes of one C4 model: those declared on the model and those declared inside a diagram block.
  * Ids are `note-<n>` in declaration order (or the explicit id), so output is deterministic.
  */
-class C4NoteRegistry {
-    val notes: MutableList<KumlNote> = mutableListOf()
-    val links: MutableList<KumlNoteLink> = mutableListOf()
+public class C4NoteRegistry {
+    public val notes: MutableList<KumlNote> = mutableListOf()
+    public val links: MutableList<KumlNoteLink> = mutableListOf()
 
     /** Registers a note anchored to [anchors] and returns its id. */
-    fun add(
+    public fun add(
         text: String,
         anchors: List<C4Element>,
         id: String?,

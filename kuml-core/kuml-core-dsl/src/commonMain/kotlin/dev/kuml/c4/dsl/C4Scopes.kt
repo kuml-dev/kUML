@@ -15,17 +15,17 @@ import dev.kuml.core.dsl.layout.LayoutHintsScope
  * Provides common element and relationship tracking.
  */
 @KumlDsl
-interface C4ModelScope {
-    val takenIds: MutableSet<String>
-    val elements: MutableList<C4Element>
-    val relationships: MutableList<C4Relationship>
+public interface C4ModelScope {
+    public val takenIds: MutableSet<String>
+    public val elements: MutableList<C4Element>
+    public val relationships: MutableList<C4Relationship>
 
-    fun addElement(element: C4Element) {
+    public fun addElement(element: C4Element) {
         elements += element
         takenIds += element.id
     }
 
-    fun addRelationship(relationship: C4Relationship) {
+    public fun addRelationship(relationship: C4Relationship) {
         relationships += relationship
         takenIds += relationship.id
     }
@@ -42,13 +42,13 @@ interface C4ModelScope {
  * ```
  */
 @KumlDsl
-interface PersonScope : LayoutHintsScope {
-    var description: String?
-    var external: Boolean
-    var location: String?
+public interface PersonScope : LayoutHintsScope {
+    public var description: String?
+    public var external: Boolean
+    public var location: String?
 
     /** Overrides the bracketed type tag, e.g. `typeLabel = "Dokument"` renders `[Dokument]`; null keeps `[Person]`/`[Software System]`. */
-    var typeLabel: String?
+    public var typeLabel: String?
 }
 
 /**
@@ -62,18 +62,18 @@ interface PersonScope : LayoutHintsScope {
  * ```
  */
 @KumlDsl
-interface SoftwareSystemScope :
+public interface SoftwareSystemScope :
     C4ModelScope,
     LayoutHintsScope {
-    var description: String?
-    var external: Boolean
-    var location: String?
+    public var description: String?
+    public var external: Boolean
+    public var location: String?
 
     /** Overrides the bracketed type tag, e.g. `typeLabel = "Dokument"` renders `[Dokument]`; null keeps `[Person]`/`[Software System]`. */
-    var typeLabel: String?
-    val systemId: String
+    public var typeLabel: String?
+    public val systemId: String
 
-    fun container(
+    public fun container(
         name: String,
         block: ContainerScope.() -> Unit = {},
     ): C4Container
@@ -91,14 +91,14 @@ interface SoftwareSystemScope :
  * ```
  */
 @KumlDsl
-interface ContainerScope :
+public interface ContainerScope :
     C4ModelScope,
     LayoutHintsScope {
-    var description: String?
-    var technology: String?
-    val containerId: String
+    public var description: String?
+    public var technology: String?
+    public val containerId: String
 
-    fun component(
+    public fun component(
         name: String,
         block: ComponentScope.() -> Unit = {},
     ): C4Component
@@ -119,14 +119,14 @@ interface ContainerScope :
  * (C4's optional Code level) nested inside this component.
  */
 @KumlDsl
-interface ComponentScope :
+public interface ComponentScope :
     C4ModelScope,
     LayoutHintsScope {
-    var description: String?
-    var technology: String?
-    val componentId: String
+    public var description: String?
+    public var technology: String?
+    public val componentId: String
 
-    fun codeElement(
+    public fun codeElement(
         name: String,
         block: CodeElementScope.() -> Unit = {},
     ): C4CodeElement
@@ -147,9 +147,9 @@ interface ComponentScope :
  * ```
  */
 @KumlDsl
-interface CodeElementScope : LayoutHintsScope {
-    var description: String?
-    var technology: String?
+public interface CodeElementScope : LayoutHintsScope {
+    public var description: String?
+    public var technology: String?
 }
 
 /**
@@ -163,20 +163,20 @@ interface CodeElementScope : LayoutHintsScope {
  * ```
  */
 @KumlDsl
-interface DeploymentNodeScope :
+public interface DeploymentNodeScope :
     C4ModelScope,
     LayoutHintsScope {
-    var description: String?
-    var technology: String?
-    var instances: Int
-    val nodeId: String
+    public var description: String?
+    public var technology: String?
+    public var instances: Int
+    public val nodeId: String
 
-    fun node(
+    public fun node(
         name: String,
         block: DeploymentNodeScope.() -> Unit = {},
     ): C4DeploymentNode
 
-    fun containerInstance(
+    public fun containerInstance(
         name: String,
         containerId: String,
     )
@@ -186,8 +186,8 @@ interface DeploymentNodeScope :
  * Scope for defining relationships between C4 elements.
  */
 @KumlDsl
-interface RelationshipScope {
-    var description: String?
-    var technology: String?
-    var bidirectional: Boolean
+public interface RelationshipScope {
+    public var description: String?
+    public var technology: String?
+    public var bidirectional: Boolean
 }

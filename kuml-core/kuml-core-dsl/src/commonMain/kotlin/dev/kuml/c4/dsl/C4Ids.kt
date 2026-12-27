@@ -20,9 +20,9 @@ import kotlinx.atomicfu.atomic
  * fully isolated, reproducible per-script IDs in a concurrent environment,
  * call [resetForScript] with a script-scoped seed via [withScriptContext].
  */
-object C4Ids {
+public object C4Ids {
     /** Separator constant for qualified names (compatible with UML). */
-    const val SEP = "::"
+    public const val SEP: String = "::"
 
     private val counter = atomic(0L)
 
@@ -34,7 +34,7 @@ object C4Ids {
      * Not thread-safe across concurrent evaluations — intended for single-
      * threaded script evaluation paths (CLI, MCP tool handler).
      */
-    fun resetForScript() {
+    public fun resetForScript() {
         counter.value = 0L
     }
 
@@ -43,7 +43,7 @@ object C4Ids {
      * to zero before [block] and restored to its previous value afterwards,
      * making this safe for nested or concurrent callers.
      */
-    fun <T> withScriptContext(block: () -> T): T {
+    public fun <T> withScriptContext(block: () -> T): T {
         val saved = counter.value
         counter.value = 0L
         return try {
@@ -61,7 +61,7 @@ object C4Ids {
      *
      * @return A stable string ID.
      */
-    fun generateId(): String = "c4-${counter.getAndIncrement()}"
+    public fun generateId(): String = "c4-${counter.getAndIncrement()}"
 
     /**
      * Returns the qualified ID of a child element inside an optional parent namespace.
@@ -73,7 +73,7 @@ object C4Ids {
      * child("domain::svc",   "Order")  // → "domain::svc::Order"
      * ```
      */
-    fun child(
+    public fun child(
         parentId: String?,
         name: String,
     ): String = if (parentId.isNullOrEmpty()) name else "$parentId$SEP$name"
@@ -85,7 +85,7 @@ object C4Ids {
      * relationship("source-id", "target-id")  // → "rel::source-id->target-id"
      * ```
      */
-    fun relationship(
+    public fun relationship(
         sourceId: String,
         targetId: String,
     ): String = "rel$SEP$sourceId->$targetId"
@@ -99,7 +99,7 @@ object C4Ids {
      * disambiguate("Customer", setOf("Customer"))    // → "Customer~2"
      * ```
      */
-    fun disambiguate(
+    public fun disambiguate(
         candidate: String,
         taken: Set<String>,
     ): String =

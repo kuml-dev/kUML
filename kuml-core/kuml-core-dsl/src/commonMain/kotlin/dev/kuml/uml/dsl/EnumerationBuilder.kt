@@ -19,7 +19,7 @@ import dev.kuml.uml.ids.UmlIds
  * [UmlContainerScope].
  */
 @KumlDsl
-class EnumerationBuilder internal constructor(
+public class EnumerationBuilder internal constructor(
     private val name: String,
     private val parentId: String?,
     override val takenIds: MutableSet<String>,
@@ -38,7 +38,7 @@ class EnumerationBuilder internal constructor(
     }
 
     /** The computed or explicitly provided ID for this enumeration. */
-    val id: String =
+    public val id: String =
         run {
             val candidate = explicitId ?: UmlIds.child(parentId = parentId, name = name)
             val resolved = UmlIds.disambiguate(candidate = candidate, taken = takenIds)
@@ -52,35 +52,35 @@ class EnumerationBuilder internal constructor(
     private val literals = mutableListOf<UmlEnumerationLiteral>()
     private val stereotypeApplications = mutableListOf<KumlStereotypeApplication>()
 
-    var visibility: Visibility = Visibility.PUBLIC
+    public var visibility: Visibility = Visibility.PUBLIC
 
     /** Abstract classifier (UML-0043), shown in italics. */
-    var isAbstract: Boolean = false
+    public var isAbstract: Boolean = false
 
     /** No classifier may specialize this one (UML-0043); not drawn, checked by validation. */
-    var isFinalSpecialization: Boolean = false
+    public var isFinalSpecialization: Boolean = false
 
     /** The classifier may not be redefined (UML-0043); not drawn. */
-    var isLeaf: Boolean = false
-    val stereotypes: MutableList<String> = mutableListOf()
+    public var isLeaf: Boolean = false
+    public val stereotypes: MutableList<String> = mutableListOf()
 
     // UmlClassifierScope stubs — enumerations do not own attributes or operations
-    override fun addAttribute(property: dev.kuml.uml.UmlProperty) = Unit
+    override fun addAttribute(property: dev.kuml.uml.UmlProperty): Unit = Unit
 
-    override fun addOperation(op: dev.kuml.uml.UmlOperation) = Unit
+    override fun addOperation(op: dev.kuml.uml.UmlOperation): Unit = Unit
 
     override fun addPendingGeneralization(
         specificId: String,
         generalId: String,
-    ) = Unit
+    ): Unit = Unit
 
     override fun addPendingRealization(
         implementingId: String,
         interfaceId: String,
-    ) = Unit
+    ): Unit = Unit
 
     // Enumerations do not own constraints — silently ignore
-    override fun addConstraint(constraint: dev.kuml.uml.UmlConstraint) = Unit
+    override fun addConstraint(constraint: dev.kuml.uml.UmlConstraint): Unit = Unit
 
     override fun addStereotype(app: KumlStereotypeApplication) {
         stereotypeApplications += app
@@ -92,7 +92,7 @@ class EnumerationBuilder internal constructor(
      * @param name Literal name (e.g. `"DRAFT"`).
      * @param id Optional explicit ID override.
      */
-    fun literal(
+    public fun literal(
         name: String,
         id: String? = null,
     ) {
@@ -135,7 +135,7 @@ class EnumerationBuilder internal constructor(
  * @param id Optional explicit ID override (derives from namespace path by default).
  * @return The built [UmlEnumeration] for use as a builder handle.
  */
-fun UmlContainerScope.enumOf(
+public fun UmlContainerScope.enumOf(
     name: String,
     id: String? = null,
     block: EnumerationBuilder.() -> Unit = {},

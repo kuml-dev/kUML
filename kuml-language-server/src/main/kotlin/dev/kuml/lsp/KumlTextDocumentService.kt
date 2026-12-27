@@ -25,7 +25,7 @@ import java.net.URI
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicBoolean
 
-class KumlTextDocumentService(
+public class KumlTextDocumentService(
     private val server: KumlLanguageServer,
     private val config: ServerConfig,
     // Test seam only: production always uses the default (KumlCliLocator.resolve).
@@ -187,7 +187,7 @@ class KumlTextDocumentService(
     // Exposed for tests / future waves.
     internal fun documentText(uri: String): String? = documents.text(uri)
 
-    override fun close() = debouncer.close()
+    override fun close(): Unit = debouncer.close()
 
     private fun String.isMarkdownUri(): Boolean {
         val path = substringBefore('?').substringBefore('#').lowercase()

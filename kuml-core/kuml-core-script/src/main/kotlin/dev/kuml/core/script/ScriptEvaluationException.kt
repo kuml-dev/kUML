@@ -5,7 +5,7 @@ package dev.kuml.core.script
  *
  * Caught by the CLI (exit code 2) and by the MCP server (tool error response).
  */
-class ScriptEvaluationException(
+public class ScriptEvaluationException(
     message: String,
     cause: Throwable? = null,
 ) : IllegalStateException(message, cause)

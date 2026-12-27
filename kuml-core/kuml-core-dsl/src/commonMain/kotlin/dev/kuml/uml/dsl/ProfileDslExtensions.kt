@@ -26,7 +26,7 @@ import dev.kuml.uml.dsl.profile.StereotypeValidator
  * }
  * ```
  */
-fun UmlContainerScope.applyProfile(profile: KumlProfile) {
+public fun UmlContainerScope.applyProfile(profile: KumlProfile) {
     addAppliedProfile(profile)
 }
 
@@ -35,7 +35,7 @@ fun UmlContainerScope.applyProfile(profile: KumlProfile) {
  *
  * @throws IllegalStateException if no profile with the given namespace is registered.
  */
-fun UmlContainerScope.applyProfile(namespace: String) {
+public fun UmlContainerScope.applyProfile(namespace: String) {
     val profile =
         ProfileRegistry.get(namespace)
             ?: error(
@@ -63,7 +63,7 @@ fun UmlContainerScope.applyProfile(namespace: String) {
  * }
  * ```
  */
-fun UmlElementScope.stereotype(
+public fun UmlElementScope.stereotype(
     name: String,
     block: StereotypeApplicationBuilder.() -> Unit = {},
 ) {
@@ -93,7 +93,7 @@ fun UmlElementScope.stereotype(
  * }
  * ```
  */
-fun UmlElementScope.applyStereotypes(vararg names: String) {
+public fun UmlElementScope.applyStereotypes(vararg names: String) {
     names.forEach { stereotype(name = it) }
 }
 
@@ -111,14 +111,14 @@ fun UmlElementScope.applyStereotypes(vararg names: String) {
  * ```
  */
 @KumlDsl
-class StereotypeApplicationBuilder internal constructor(
-    val profileNamespace: String,
-    val stereotype: KumlStereotype,
+public class StereotypeApplicationBuilder internal constructor(
+    public val profileNamespace: String,
+    public val stereotype: KumlStereotype,
 ) {
     private val rawTags = mutableMapOf<String, Any?>()
 
     /** Infix form for tag assignments: `"tableName" to "users"`. */
-    infix fun String.to(value: Any?) {
+    public infix fun String.to(value: Any?) {
         rawTags[this] = value
     }
 

@@ -37,7 +37,7 @@ import dev.kuml.uml.UmlUseCaseSubject
  * Do not instantiate directly — use the [useCaseDiagram] entry-point function.
  */
 @KumlDsl
-class UseCaseDiagramBuilder(
+public class UseCaseDiagramBuilder(
     private val name: String,
 ) : UmlModelScope,
     DiagramLayoutScope {
@@ -50,8 +50,8 @@ class UseCaseDiagramBuilder(
 
     // ── Display options ───────────────────────────────────────────────────────
 
-    var showSubjectBox: Boolean = true
-    var actorStyle: ActorStyle = ActorStyle.STICK_FIGURE
+    public var showSubjectBox: Boolean = true
+    public var actorStyle: ActorStyle = ActorStyle.STICK_FIGURE
 
     // ── Layout ────────────────────────────────────────────────────────────────
 
@@ -62,7 +62,7 @@ class UseCaseDiagramBuilder(
      * Use-Case-Diagramme. Setze `"elk"` oder `"elk.layered"` um zur
      * ELK-Engine zurückzukehren.
      */
-    var layoutEngine: String? = null
+    public var layoutEngine: String? = null
 
     // ── UmlModelScope ─────────────────────────────────────────────────────────
 
@@ -134,7 +134,7 @@ class UseCaseDiagramBuilder(
 
     override fun appliedProfiles(): List<KumlProfile> = appliedProfilesList.toList()
 
-    fun build(): KumlDiagram {
+    public fun build(): KumlDiagram {
         val meta: Map<String, KumlMetaValue> =
             if (layoutEngine != null) {
                 mapOf(LayoutMetadataKeys.ENGINE to KumlMetaValue.Text(layoutEngine!!))

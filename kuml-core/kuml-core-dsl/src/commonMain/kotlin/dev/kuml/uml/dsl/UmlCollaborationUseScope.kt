@@ -13,21 +13,21 @@ import dev.kuml.uml.ids.UmlIds
  * attribute or port declared after the use. An unresolvable name stays raw (validation reports it).
  */
 @KumlDsl
-interface UmlCollaborationUseScope {
+public interface UmlCollaborationUseScope {
     /** Collects the pending uses; the builder resolves them in its build step. */
-    val collaborationUseCollector: CollaborationUseCollector
+    public val collaborationUseCollector: CollaborationUseCollector
 }
 
 /** Block receiver of `collaborationUse(...)`; collects the role bindings. */
 @KumlDsl
-class CollaborationUseBuilder internal constructor(
+public class CollaborationUseBuilder internal constructor(
     private val collaboration: UmlCollaboration?,
 ) {
     internal val bindings = mutableListOf<Pair<String, String>>()
     internal var visibilityValue: dev.kuml.uml.Visibility = dev.kuml.uml.Visibility.PUBLIC
 
     /** Visibility of the use; public is the default and not stored. */
-    var visibility: dev.kuml.uml.Visibility
+    public var visibility: dev.kuml.uml.Visibility
         get() = visibilityValue
         set(value) {
             visibilityValue = value
@@ -37,7 +37,7 @@ class CollaborationUseBuilder internal constructor(
      * Binds the collaboration role [role] (a role name or id) to [to] (a name or id of a part, attribute, port or
      * role of the owning classifier). A role that is not bound stays open, which is allowed.
      */
-    fun bind(
+    public fun bind(
         role: String,
         to: String,
     ) {
@@ -48,7 +48,7 @@ class CollaborationUseBuilder internal constructor(
 }
 
 /** A use as declared; becomes a [UmlCollaborationUse] when the owner is built. */
-class CollaborationUseCollector {
+public class CollaborationUseCollector {
     private class Pending(
         val name: String,
         val typeId: String,
@@ -119,7 +119,7 @@ class CollaborationUseCollector {
 }
 
 /** Declares a use of [type] named [name] in this classifier (UML-0045); the type is a collaboration handle. */
-fun UmlCollaborationUseScope.collaborationUse(
+public fun UmlCollaborationUseScope.collaborationUse(
     name: String,
     type: UmlCollaboration,
     block: CollaborationUseBuilder.() -> Unit = {},
@@ -131,7 +131,7 @@ fun UmlCollaborationUseScope.collaborationUse(
  * Declares a use of the collaboration with the id [type]. Without a handle the roles stay raw, so [CollaborationUseBuilder.bind]
  * takes role ids; a type that is no collaboration is reported by validation.
  */
-fun UmlCollaborationUseScope.collaborationUse(
+public fun UmlCollaborationUseScope.collaborationUse(
     name: String,
     type: String,
     block: CollaborationUseBuilder.() -> Unit = {},
@@ -140,6 +140,6 @@ fun UmlCollaborationUseScope.collaborationUse(
 }
 
 /** Marks the use [name] as the representation of this classifier (UML-0045); the last call wins. */
-fun UmlCollaborationUseScope.representation(name: String) {
+public fun UmlCollaborationUseScope.representation(name: String) {
     collaborationUseCollector.represent(name)
 }

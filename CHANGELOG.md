@@ -6,11 +6,11 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
-### Explicit API mode in the metamodel modules (waves A1h, A1i and A1j)
+### Explicit API mode in core, metamodel and tooling modules (waves A1h to A1k)
 
 *Changed*
 
-- `core-model`, the ERM, Blueprint, C4, KerML, UML, BPMN, SysML 2 and UI metamodels and the SoaML profile compile in Kotlin's explicit API mode, so every public declaration states its visibility. No API change.
+- `core-model`, `core-dsl`, `core-script`, the ERM, Blueprint, C4, KerML, UML, BPMN, SysML 2 and UI metamodels, the SoaML profile, the language server and the style worker compile in Kotlin's explicit API mode, so every public declaration states its visibility. No API change.
 
 ### ABI baseline for the published modules (wave A1g)
 

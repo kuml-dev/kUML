@@ -27,7 +27,7 @@ import dev.kuml.uml.dsl.UseCaseDiagramBuilder
  * @param block Optional builder lambda for adding diagram elements.
  * @return The built [KumlDiagram].
  */
-fun diagram(
+public fun diagram(
     name: String,
     type: DiagramType = DiagramType.CLASS,
     block: DiagramBuilder.() -> Unit = {},
@@ -57,7 +57,7 @@ fun diagram(
  * @param block Builder lambda.
  * @return The built [KumlDiagram] with [dev.kuml.core.model.ClassDiagramConfig] attached.
  */
-fun classDiagram(
+public fun classDiagram(
     name: String,
     block: ClassDiagramBuilder.() -> Unit = {},
 ): KumlDiagram = ClassDiagramBuilder(name = name).apply(block).build()
@@ -90,7 +90,7 @@ fun classDiagram(
  * @param block Builder lambda.
  * @return The built [KumlDiagram] with [dev.kuml.core.model.UseCaseDiagramConfig] attached.
  */
-fun useCaseDiagram(
+public fun useCaseDiagram(
     name: String,
     block: UseCaseDiagramBuilder.() -> Unit = {},
 ): KumlDiagram = UseCaseDiagramBuilder(name = name).apply(block).build()
@@ -163,7 +163,7 @@ public fun objectDiagram(
  * @param block Builder lambda.
  * @return The built [KumlDiagram] with [dev.kuml.core.model.ComponentDiagramConfig] attached.
  */
-fun componentDiagram(
+public fun componentDiagram(
     name: String,
     block: ComponentDiagramBuilder.() -> Unit = {},
 ): KumlDiagram = ComponentDiagramBuilder(name = name).apply(block).build()
@@ -198,7 +198,7 @@ fun componentDiagram(
  * @param block Builder lambda.
  * @return The built [KumlDiagram] with [dev.kuml.core.model.StateDiagramConfig] attached.
  */
-fun stateDiagram(
+public fun stateDiagram(
     name: String,
     block: StateDiagramBuilder.() -> Unit = {},
 ): KumlDiagram = StateDiagramBuilder(name = name).apply(block).build()
@@ -237,7 +237,7 @@ fun stateDiagram(
  * @param name Human-readable diagram name (also the interaction name).
  * @return The built [KumlDiagram] with [dev.kuml.core.model.SequenceDiagramConfig].
  */
-fun sequenceDiagram(
+public fun sequenceDiagram(
     name: String,
     block: SequenceDiagramBuilder.() -> Unit = {},
 ): KumlDiagram = SequenceDiagramBuilder(name = name).apply(block).build()

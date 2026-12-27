@@ -10,9 +10,9 @@ import dev.kuml.uml.UmlTemplateParameterKind
  * enumeration, component, association class and operation. A data type is a class with the stereotype «dataType».
  */
 @KumlDsl
-interface UmlTemplateScope {
+public interface UmlTemplateScope {
     /** Stores a built parameter; the builder keeps the list. */
-    fun addTemplateParameter(parameter: UmlTemplateParameter)
+    public fun addTemplateParameter(parameter: UmlTemplateParameter)
 
     /**
      * Declares a formal template parameter (UML-0003); the element is then drawn with a dashed parameter box.
@@ -31,7 +31,7 @@ interface UmlTemplateScope {
      *   unless [type] gives a text of its own.
      * @param allowSubstitutable `false` if an actual must be the constraining classifier itself (UML-0042).
      */
-    fun templateParameter(
+    public fun templateParameter(
         name: String,
         type: String? = null,
         default: String? = null,
@@ -50,7 +50,7 @@ interface UmlTemplateScope {
         )
 
     /** Overload with IDs, used by the DSL printer; [constrainedByNames] feeds the drawn text and may be empty. */
-    fun templateParameter(
+    public fun templateParameter(
         name: String,
         type: String? = null,
         default: String? = null,
@@ -82,7 +82,7 @@ interface UmlTemplateScope {
      * @param default Optional default, shown as `name = default`.
      * @param parameterType Optional text after the name, drawn as `name : parameterType`; without it `name : Operation`.
      */
-    fun operationTemplateParameter(
+    public fun operationTemplateParameter(
         name: String,
         parameteredElementId: String? = null,
         default: String? = null,

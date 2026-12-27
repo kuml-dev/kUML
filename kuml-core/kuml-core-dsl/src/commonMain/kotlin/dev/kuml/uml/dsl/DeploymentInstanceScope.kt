@@ -22,7 +22,7 @@ import dev.kuml.uml.ids.UmlIds
  * A nested instance is part of the enclosing instance, not of the diagram's element list.
  */
 @KumlDsl
-class NodeInstanceScope internal constructor(
+public class NodeInstanceScope internal constructor(
     private val takenIds: MutableSet<String>,
     private val parentId: String,
     private val diagramName: String,
@@ -31,22 +31,22 @@ class NodeInstanceScope internal constructor(
     internal val deployed: MutableList<UmlInstanceSpecification> = mutableListOf()
 
     /** Adds a slot by feature name (no defining feature is known for a node or artifact type, so the slot has no type). */
-    fun slot(
+    public fun slot(
         feature: String,
         value: UmlInstanceValue,
-    ) = slotBuilder.slot(feature = feature, value = value)
+    ): Unit = slotBuilder.slot(feature = feature, value = value)
 
     /** Adds a slot with several values; see [UmlInstanceSpecificationBuilder.slot]. */
-    fun slot(
+    public fun slot(
         feature: String,
         values: List<UmlInstanceValue>,
-    ) = slotBuilder.slot(feature = feature, values = values)
+    ): Unit = slotBuilder.slot(feature = feature, values = values)
 
     /** Sets the value of the instance as a whole. */
-    fun value(value: UmlInstanceValue) = slotBuilder.value(value)
+    public fun value(value: UmlInstanceValue): Unit = slotBuilder.value(value)
 
     /** Creates a node instance deployed on this one (nesting). */
-    fun nodeInstance(
+    public fun nodeInstance(
         instanceOf: UmlNode? = null,
         name: String = "",
         id: String? = null,
@@ -63,7 +63,7 @@ class NodeInstanceScope internal constructor(
         ).also { deployed += it }
 
     /** Creates an artifact instance deployed on this node instance (nesting). */
-    fun artifactInstance(
+    public fun artifactInstance(
         instanceOf: UmlArtifact? = null,
         name: String = "",
         id: String? = null,
@@ -172,25 +172,25 @@ internal fun buildDeploymentArtifactInstance(
  * Declares a node type for `instanceOf = ...`. It is NOT part of the diagram: not drawn, not serialised. Its ID is
  * derived from [name] and [id].
  */
-fun UmlContainerScope.nodeType(
+public fun UmlContainerScope.nodeType(
     name: String,
     id: String? = null,
 ): UmlNode = UmlNode(id = id ?: UmlIds.child(parentId = containerId, name = name), name = name, nodeKind = "node")
 
 /** Declares a device type; see [nodeType]. */
-fun UmlContainerScope.deviceType(
+public fun UmlContainerScope.deviceType(
     name: String,
     id: String? = null,
 ): UmlNode = UmlNode(id = id ?: UmlIds.child(parentId = containerId, name = name), name = name, nodeKind = "device")
 
 /** Declares an execution environment type; see [nodeType]. */
-fun UmlContainerScope.executionEnvironmentType(
+public fun UmlContainerScope.executionEnvironmentType(
     name: String,
     id: String? = null,
 ): UmlNode = UmlNode(id = id ?: UmlIds.child(parentId = containerId, name = name), name = name, nodeKind = "executionEnvironment")
 
 /** Declares an artifact type for `instanceOf = ...`; see [nodeType]. */
-fun UmlContainerScope.artifactType(
+public fun UmlContainerScope.artifactType(
     name: String,
     fileName: String? = null,
     id: String? = null,
@@ -202,7 +202,7 @@ fun UmlContainerScope.artifactType(
  * Creates an instance of the node type [node] and adds it to this container (a package, a model, or a diagram that
  * accepts it). Slots, the instance value and nested instances go into [block].
  */
-fun UmlContainerScope.instanceOf(
+public fun UmlContainerScope.instanceOf(
     node: UmlNode,
     name: String = "",
     id: String? = null,
@@ -219,7 +219,7 @@ fun UmlContainerScope.instanceOf(
     ).also { addNamedElement(it) }
 
 /** Creates an instance of the artifact type [artifact] and adds it to this container; see the node overload. */
-fun UmlContainerScope.instanceOf(
+public fun UmlContainerScope.instanceOf(
     artifact: UmlArtifact,
     name: String = "",
     id: String? = null,
@@ -239,7 +239,7 @@ fun UmlContainerScope.instanceOf(
  * Creates an instance of [classifier] as a member of this container, for example inside a package. (An object
  * diagram has its own `instanceOf` with the same shape.)
  */
-fun UmlContainerScope.instanceOf(
+public fun UmlContainerScope.instanceOf(
     classifier: UmlClassifier,
     name: String = "",
     id: String? = null,

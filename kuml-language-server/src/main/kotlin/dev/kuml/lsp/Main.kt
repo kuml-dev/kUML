@@ -7,7 +7,7 @@ import kotlin.system.exitProcess
  * stdio entry point. STDOUT is reserved for the LSP JSON-RPC channel — all
  * diagnostics/logging MUST go to STDERR, never println.
  */
-fun main() {
+public fun main() {
     val server = KumlLanguageServer()
     val launcher = LSPLauncher.createServerLauncher(server, System.`in`, System.out)
     server.connect(launcher.remoteProxy)

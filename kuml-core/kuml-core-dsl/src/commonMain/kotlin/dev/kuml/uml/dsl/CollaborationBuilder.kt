@@ -27,10 +27,10 @@ import dev.kuml.uml.ids.UmlIds
  * ```
  */
 @KumlDsl
-class CollaborationBuilder internal constructor(
+public class CollaborationBuilder internal constructor(
     private val name: String,
     private val parentId: String?,
-    val takenIds: MutableSet<String>,
+    public val takenIds: MutableSet<String>,
     explicitId: String?,
     override val container: UmlContainerScope,
 ) : UmlElementScope,
@@ -38,7 +38,7 @@ class CollaborationBuilder internal constructor(
     override val collaborationUseCollector: CollaborationUseCollector = CollaborationUseCollector()
 
     /** The computed or explicitly provided ID for this collaboration. */
-    val id: String =
+    public val id: String =
         run {
             val candidate = explicitId ?: UmlIds.child(parentId = parentId, name = name)
             val resolved = UmlIds.disambiguate(candidate = candidate, taken = takenIds)
@@ -48,16 +48,16 @@ class CollaborationBuilder internal constructor(
 
     override val metaclass: UmlMetaclass = UmlMetaclass.Collaboration
 
-    var visibility: Visibility = Visibility.PUBLIC
+    public var visibility: Visibility = Visibility.PUBLIC
 
     /** Abstract classifier (UML-0043), shown in italics. */
-    var isAbstract: Boolean = false
+    public var isAbstract: Boolean = false
 
     /** No classifier may specialize this one (UML-0043); not drawn, checked by validation. */
-    var isFinalSpecialization: Boolean = false
+    public var isFinalSpecialization: Boolean = false
 
     /** The classifier may not be redefined (UML-0043); not drawn. */
-    var isLeaf: Boolean = false
+    public var isLeaf: Boolean = false
 
     private val roles = mutableListOf<UmlCollaborationRole>()
     private val stereotypeApplications = mutableListOf<KumlStereotypeApplication>()
@@ -74,7 +74,7 @@ class CollaborationBuilder internal constructor(
      * @param multiplicity Multiplicity for the role (default: exactly one).
      * @param block Optional block for stereotypes on the role.
      */
-    fun role(
+    public fun role(
         name: String,
         type: UmlTypeRef,
         multiplicity: Multiplicity = Multiplicity(),
@@ -97,7 +97,7 @@ class CollaborationBuilder internal constructor(
     }
 
     /** Convenience overload — type by name string. */
-    fun role(
+    public fun role(
         name: String,
         type: String,
         multiplicity: Multiplicity = Multiplicity(),
@@ -131,7 +131,7 @@ class CollaborationBuilder internal constructor(
  * `role("buyer") { stereotype("Initiator") { } }` is valid.
  */
 @KumlDsl
-class CollaborationRoleBuilder internal constructor(
+public class CollaborationRoleBuilder internal constructor(
     private val id: String,
     private val name: String,
     private val type: UmlTypeRef,
@@ -139,7 +139,7 @@ class CollaborationRoleBuilder internal constructor(
     override val container: UmlContainerScope,
 ) : UmlElementScope {
     override val metaclass: UmlMetaclass = UmlMetaclass.Property // roles are typed properties in UML
-    val takenIds: MutableSet<String> get() = container.takenIds
+    public val takenIds: MutableSet<String> get() = container.takenIds
 
     private val stereotypeApplications = mutableListOf<KumlStereotypeApplication>()
 
@@ -175,7 +175,7 @@ class CollaborationRoleBuilder internal constructor(
  * @param id Optional explicit ID override.
  * @return The built [UmlCollaboration] for use as a handle.
  */
-fun UmlContainerScope.collaboration(
+public fun UmlContainerScope.collaboration(
     name: String,
     id: String? = null,
     block: CollaborationBuilder.() -> Unit = {},

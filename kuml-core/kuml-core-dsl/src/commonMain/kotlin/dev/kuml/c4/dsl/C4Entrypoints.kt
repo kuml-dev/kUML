@@ -30,7 +30,7 @@ import dev.kuml.c4.model.C4Model
  * @param block Configuration block to define model elements and relationships
  * @return The constructed immutable C4Model
  */
-fun c4Model(
+public fun c4Model(
     name: String,
     description: String? = null,
     block: C4ModelBuilder.() -> Unit = {},

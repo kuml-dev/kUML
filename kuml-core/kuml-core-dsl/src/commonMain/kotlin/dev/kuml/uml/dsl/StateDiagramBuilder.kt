@@ -34,7 +34,7 @@ import dev.kuml.uml.Visibility
  * Do not instantiate directly — use the [dev.kuml.core.dsl.stateDiagram] entry-point function.
  */
 @KumlDsl
-class StateDiagramBuilder(
+public class StateDiagramBuilder(
     private val name: String,
 ) : UmlStateMachineScope,
     DiagramLayoutScope,
@@ -59,14 +59,14 @@ class StateDiagramBuilder(
     private val commentLinks = mutableListOf<UmlCommentLink>()
 
     // State machine properties
-    var stateMachineVisibility: Visibility = Visibility.PUBLIC
-    val stateMachineStereotypes: MutableList<String> = mutableListOf()
+    public var stateMachineVisibility: Visibility = Visibility.PUBLIC
+    public val stateMachineStereotypes: MutableList<String> = mutableListOf()
 
     // Display options
-    var showGuards: Boolean = true
-    var showEffects: Boolean = true
-    var showEntryExitActions: Boolean = true
-    var orientation: StateDiagramOrientation = StateDiagramOrientation.TOP_DOWN
+    public var showGuards: Boolean = true
+    public var showEffects: Boolean = true
+    public var showEntryExitActions: Boolean = true
+    public var orientation: StateDiagramOrientation = StateDiagramOrientation.TOP_DOWN
 
     /**
      * Override der Layout-Engine für dieses Diagramm.
@@ -75,7 +75,7 @@ class StateDiagramBuilder(
      * Zustands-Diagramme. Setze `"elk"` oder `"elk.layered"` um zur
      * ELK-Engine zurückzukehren.
      */
-    var layoutEngine: String? = null
+    public var layoutEngine: String? = null
 
     override fun addVertex(vertex: UmlVertex) {
         vertices += vertex
@@ -98,7 +98,7 @@ class StateDiagramBuilder(
     override fun appliedProfiles(): List<KumlProfile> = appliedProfilesList.toList()
 
     /** State diagrams don't own named elements — this is a no-op (states are UmlVertex, not UmlNamedElement). */
-    override fun addNamedElement(element: UmlNamedElement) = Unit
+    override fun addNamedElement(element: UmlNamedElement): Unit = Unit
 
     override fun addComment(comment: UmlComment) {
         comments += comment
@@ -108,7 +108,7 @@ class StateDiagramBuilder(
         commentLinks += link
     }
 
-    fun build(): KumlDiagram {
+    public fun build(): KumlDiagram {
         val sm =
             UmlStateMachine(
                 id = stateMachineId,

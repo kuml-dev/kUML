@@ -21,17 +21,17 @@ import dev.kuml.core.model.note.NotePlacement
  * External containers can optionally be shown.
  */
 @KumlDsl
-interface ComponentDiagramBuilder {
+public interface ComponentDiagramBuilder {
     /** Layout steering hints (`layout { direction = Right }`); several blocks merge. */
-    fun layout(block: C4LayoutBuilder.() -> Unit)
+    public fun layout(block: C4LayoutBuilder.() -> Unit)
 
-    var container: C4Container?
+    public var container: C4Container?
 
-    var description: String?
+    public var description: String?
 
-    var showExternalReferences: Boolean
+    public var showExternalReferences: Boolean
 
-    var showRelationships: Boolean
+    public var showRelationships: Boolean
 
     /**
      * Adds specific elements to the diagram regardless of [showExternalReferences] — for
@@ -39,13 +39,13 @@ interface ComponentDiagramBuilder {
      * container not connected by any modeled relationship). Accepts [C4Person],
      * [C4SoftwareSystem], [C4Container], [C4Component].
      */
-    fun include(vararg elements: C4Element)
+    public fun include(vararg elements: C4Element)
 
-    fun exclude(vararg components: C4Component)
+    public fun exclude(vararg components: C4Component)
 
-    fun title(text: String)
+    public fun title(text: String)
 
-    fun note(
+    public fun note(
         text: String,
         vararg anchors: C4Element,
         id: String? = null,
@@ -62,7 +62,7 @@ interface ComponentDiagramBuilder {
  * includes external containers that communicate with these components.
  */
 @KumlDsl
-class ComponentDiagramBuilderImpl(
+public class ComponentDiagramBuilderImpl(
     private val parentModel: C4Model,
     private val noteRegistry: C4NoteRegistry = C4NoteRegistry(),
 ) : ComponentDiagramBuilder {
@@ -125,7 +125,7 @@ class ComponentDiagramBuilderImpl(
      * @return The constructed diagram with filtered elements and relationships
      * @throws IllegalArgumentException if container is not set
      */
-    fun build(): ComponentDiagram {
+    public fun build(): ComponentDiagram {
         val targetContainer =
             container
                 ?: throw IllegalArgumentException("Component diagram requires a container to be set")

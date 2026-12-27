@@ -24,7 +24,7 @@ import dev.kuml.uml.ids.UmlIds
  * }
  * ```
  */
-fun UmlInteractionScope.lifeline(
+public fun UmlInteractionScope.lifeline(
     name: String,
     id: String? = null,
     block: LifelineBuilder.() -> Unit = {},
@@ -50,11 +50,11 @@ fun UmlInteractionScope.lifeline(
 }
 
 @KumlDsl
-class LifelineBuilder internal constructor() {
-    var visibility: Visibility = Visibility.PUBLIC
-    var represents: UmlTypeRef? = null
-    var isActor: Boolean = false
-    val stereotypes: MutableList<String> = mutableListOf()
+public class LifelineBuilder internal constructor() {
+    public var visibility: Visibility = Visibility.PUBLIC
+    public var represents: UmlTypeRef? = null
+    public var isActor: Boolean = false
+    public val stereotypes: MutableList<String> = mutableListOf()
 }
 
 // ── message() — both scopes ───────────────────────────────────────────────────
@@ -69,7 +69,7 @@ class LifelineBuilder internal constructor() {
  * @param label Displayed message label (typically the operation signature).
  * @param sort Synchronous (default), asynchronous, reply, create, or delete.
  */
-fun UmlInteractionScope.message(
+public fun UmlInteractionScope.message(
     from: UmlLifeline,
     to: UmlLifeline,
     label: String,
@@ -87,7 +87,7 @@ fun UmlInteractionScope.message(
         explicitId = id,
     ).also { addMessage(it) }
 
-fun UmlInteractionOperandScope.message(
+public fun UmlInteractionOperandScope.message(
     from: UmlLifeline,
     to: UmlLifeline,
     label: String,
@@ -133,63 +133,63 @@ private fun newMessage(
 
 // ── Convenience wrappers — sort-specific — UmlInteractionScope ────────────────
 
-fun UmlInteractionScope.asyncMessage(
+public fun UmlInteractionScope.asyncMessage(
     from: UmlLifeline,
     to: UmlLifeline,
     label: String,
     id: String? = null,
-) = message(from = from, to = to, label = label, sort = MessageSort.ASYNC_CALL, id = id)
+): UmlMessage = message(from = from, to = to, label = label, sort = MessageSort.ASYNC_CALL, id = id)
 
-fun UmlInteractionScope.reply(
+public fun UmlInteractionScope.reply(
     from: UmlLifeline,
     to: UmlLifeline,
     label: String,
     id: String? = null,
-) = message(from = from, to = to, label = label, sort = MessageSort.REPLY, id = id)
+): UmlMessage = message(from = from, to = to, label = label, sort = MessageSort.REPLY, id = id)
 
-fun UmlInteractionScope.create(
+public fun UmlInteractionScope.create(
     from: UmlLifeline,
     to: UmlLifeline,
     label: String = "«create»",
     id: String? = null,
-) = message(from = from, to = to, label = label, sort = MessageSort.CREATE, id = id)
+): UmlMessage = message(from = from, to = to, label = label, sort = MessageSort.CREATE, id = id)
 
-fun UmlInteractionScope.delete(
+public fun UmlInteractionScope.delete(
     from: UmlLifeline,
     to: UmlLifeline,
     label: String = "«destroy»",
     id: String? = null,
-) = message(from = from, to = to, label = label, sort = MessageSort.DELETE, id = id)
+): UmlMessage = message(from = from, to = to, label = label, sort = MessageSort.DELETE, id = id)
 
 // ── Convenience wrappers — sort-specific — UmlInteractionOperandScope ─────────
 
-fun UmlInteractionOperandScope.asyncMessage(
+public fun UmlInteractionOperandScope.asyncMessage(
     from: UmlLifeline,
     to: UmlLifeline,
     label: String,
     id: String? = null,
-) = message(from = from, to = to, label = label, sort = MessageSort.ASYNC_CALL, id = id)
+): UmlMessage = message(from = from, to = to, label = label, sort = MessageSort.ASYNC_CALL, id = id)
 
-fun UmlInteractionOperandScope.reply(
+public fun UmlInteractionOperandScope.reply(
     from: UmlLifeline,
     to: UmlLifeline,
     label: String,
     id: String? = null,
-) = message(from = from, to = to, label = label, sort = MessageSort.REPLY, id = id)
+): UmlMessage = message(from = from, to = to, label = label, sort = MessageSort.REPLY, id = id)
 
-fun UmlInteractionOperandScope.create(
+public fun UmlInteractionOperandScope.create(
     from: UmlLifeline,
     to: UmlLifeline,
     label: String = "«create»",
     id: String? = null,
-) = message(from = from, to = to, label = label, sort = MessageSort.CREATE, id = id)
+): UmlMessage = message(from = from, to = to, label = label, sort = MessageSort.CREATE, id = id)
 
-fun UmlInteractionOperandScope.delete(
+public fun UmlInteractionOperandScope.delete(
     from: UmlLifeline,
     to: UmlLifeline,
     label: String = "«destroy»",
     id: String? = null,
-) = message(from = from, to = to, label = label, sort = MessageSort.DELETE, id = id)
+): UmlMessage = message(from = from, to = to, label = label, sort = MessageSort.DELETE, id = id)
 
 // ── fragment() — UmlInteractionScope ─────────────────────────────────────────
 
@@ -210,7 +210,7 @@ fun UmlInteractionOperandScope.delete(
  * }
  * ```
  */
-fun UmlInteractionScope.fragment(
+public fun UmlInteractionScope.fragment(
     operator: InteractionOperator,
     id: String? = null,
     block: FragmentBuilder.() -> Unit,
@@ -245,7 +245,7 @@ fun UmlInteractionScope.fragment(
  * Messages inside the nested fragment's branches are NOT tracked in this operand's
  * [UmlInteractionOperand.messageIds] — they live only in the nested operands.
  */
-fun UmlInteractionOperandScope.fragment(
+public fun UmlInteractionOperandScope.fragment(
     operator: InteractionOperator,
     id: String? = null,
     block: FragmentBuilder.() -> Unit,
@@ -297,7 +297,7 @@ private fun UmlInteractionOperandScope.flatAddFunctions(): Pair<(UmlMessage) -> 
  * @param flatAddFragment Adds a fragment directly to the flat interaction list.
  */
 @KumlDsl
-class FragmentBuilder internal constructor(
+public class FragmentBuilder internal constructor(
     private val interactionId: String,
     private val takenIds: MutableSet<String>,
     private val nextSequenceNumber: () -> Int,
@@ -312,7 +312,7 @@ class FragmentBuilder internal constructor(
      *
      * For ALT/PAR call multiple times. For OPT/LOOP/BREAK typically called once.
      */
-    fun branch(
+    public fun branch(
         guard: String? = null,
         block: OperandBuilder.() -> Unit,
     ) {
@@ -346,7 +346,7 @@ class FragmentBuilder internal constructor(
  * bypassing this operand's tracking.
  */
 @KumlDsl
-class OperandBuilder internal constructor(
+public class OperandBuilder internal constructor(
     override val interactionId: String,
     override val takenIds: MutableSet<String>,
     private val nextSequenceNumber: () -> Int,
@@ -382,44 +382,48 @@ class OperandBuilder internal constructor(
 
 // ── Convenience operator wrappers — UmlInteractionScope ──────────────────────
 
-fun UmlInteractionScope.alt(block: FragmentBuilder.() -> Unit) = fragment(operator = InteractionOperator.ALT, block = block)
+public fun UmlInteractionScope.alt(block: FragmentBuilder.() -> Unit): UmlCombinedFragment =
+    fragment(operator = InteractionOperator.ALT, block = block)
 
-fun UmlInteractionScope.opt(
+public fun UmlInteractionScope.opt(
     guard: String? = null,
     block: OperandBuilder.() -> Unit,
-) = fragment(operator = InteractionOperator.OPT) { branch(guard = guard, block = block) }
+): UmlCombinedFragment = fragment(operator = InteractionOperator.OPT) { branch(guard = guard, block = block) }
 
-fun UmlInteractionScope.loop(
+public fun UmlInteractionScope.loop(
     guard: String? = null,
     block: OperandBuilder.() -> Unit,
-) = fragment(operator = InteractionOperator.LOOP) { branch(guard = guard, block = block) }
+): UmlCombinedFragment = fragment(operator = InteractionOperator.LOOP) { branch(guard = guard, block = block) }
 
-fun UmlInteractionScope.par(block: FragmentBuilder.() -> Unit) = fragment(operator = InteractionOperator.PAR, block = block)
+public fun UmlInteractionScope.par(block: FragmentBuilder.() -> Unit): UmlCombinedFragment =
+    fragment(operator = InteractionOperator.PAR, block = block)
 
 @Suppress("FunctionName")
-fun UmlInteractionScope.break_(
+public fun UmlInteractionScope.break_(
     guard: String? = null,
     block: OperandBuilder.() -> Unit,
-) = fragment(operator = InteractionOperator.BREAK) { branch(guard = guard, block = block) }
+): UmlCombinedFragment = fragment(operator = InteractionOperator.BREAK) { branch(guard = guard, block = block) }
 
 // ── Convenience operator wrappers — UmlInteractionOperandScope ────────────────
 
-fun UmlInteractionOperandScope.alt(block: FragmentBuilder.() -> Unit) = fragment(operator = InteractionOperator.ALT, block = block)
+public fun UmlInteractionOperandScope.alt(block: FragmentBuilder.() -> Unit): UmlCombinedFragment =
+    fragment(operator = InteractionOperator.ALT, block = block)
 
-fun UmlInteractionOperandScope.opt(
+public fun UmlInteractionOperandScope.opt(
     guard: String? = null,
     block: OperandBuilder.() -> Unit,
-) = fragment(operator = InteractionOperator.OPT) { branch(guard = guard, block = block) }
+): UmlCombinedFragment = fragment(operator = InteractionOperator.OPT) { branch(guard = guard, block = block) }
 
-fun UmlInteractionOperandScope.loop(
+public fun UmlInteractionOperandScope.loop(
     guard: String? = null,
     block: OperandBuilder.() -> Unit,
-) = fragment(operator = InteractionOperator.LOOP) { branch(guard = guard, block = block) }
+): UmlCombinedFragment = fragment(operator = InteractionOperator.LOOP) { branch(guard = guard, block = block) }
 
-fun UmlInteractionOperandScope.par(block: FragmentBuilder.() -> Unit) = fragment(operator = InteractionOperator.PAR, block = block)
+public fun UmlInteractionOperandScope.par(block: FragmentBuilder.() -> Unit): UmlCombinedFragment =
+    fragment(operator = InteractionOperator.PAR, block = block)
 
 @Suppress("FunctionName")
-fun UmlInteractionOperandScope.break_(
+public fun UmlInteractionOperandScope.break_(
     guard: String? = null,
     block: OperandBuilder.() -> Unit,
-) = fragment(operator = InteractionOperator.BREAK) { branch(guard = guard, block = block) }
+): UmlCombinedFragment = fragment(operator = InteractionOperator.BREAK) { branch(guard = guard, block = block) }

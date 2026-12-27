@@ -22,7 +22,7 @@ import dev.kuml.uml.UmlRelationship
  * Do not instantiate directly — use the [umlModel] entry-point function.
  */
 @KumlDsl
-class UmlModelBuilder(
+public class UmlModelBuilder(
     private val name: String,
     private val level: ModelLevel = ModelLevel.PIM,
 ) : UmlGeneralizationSetHost {
@@ -62,7 +62,7 @@ class UmlModelBuilder(
     override fun appliedProfiles(): List<KumlProfile> = appliedProfilesList.toList()
 
     /** Builds the immutable [KumlModel]. */
-    fun build(): KumlModel =
+    public fun build(): KumlModel =
         KumlModel(
             root =
                 KumlDiagram(
@@ -110,7 +110,7 @@ class UmlModelBuilder(
  * @param level MDA abstraction level (default: [ModelLevel.PIM]).
  * @return The built [KumlModel].
  */
-fun umlModel(
+public fun umlModel(
     name: String,
     level: ModelLevel = ModelLevel.PIM,
     block: UmlModelBuilder.() -> Unit = {},

@@ -342,7 +342,7 @@ public class UmlInstanceSpecificationBuilder internal constructor(
     public fun slot(
         feature: String,
         value: UmlInstanceValue,
-    ) = slot(feature = feature, values = listOf(value))
+    ): Unit = slot(feature = feature, values = listOf(value))
 
     /**
      * Adds a slot with several values (UML-0054), drawn as `phone = 1, 2`. Calling [slot] again for the same feature
@@ -365,18 +365,19 @@ public class UmlInstanceSpecificationBuilder internal constructor(
     public fun slot(
         feature: UmlProperty,
         value: UmlInstanceValue,
-    ) = slot(feature = feature, values = listOf(value))
+    ): Unit = slot(feature = feature, values = listOf(value))
 
     /** Several values for a typed feature; see [slot] with a name. */
     public fun slot(
         feature: UmlProperty,
         values: List<UmlInstanceValue>,
-    ) = addSlot(
-        definingFeatureId = feature.id,
-        featureName = feature.name,
-        values = values,
-        featureType = feature.type.name.takeIf { it.isNotBlank() },
-    )
+    ): Unit =
+        addSlot(
+            definingFeatureId = feature.id,
+            featureName = feature.name,
+            values = values,
+            featureType = feature.type.name.takeIf { it.isNotBlank() },
+        )
 
     private fun addSlot(
         definingFeatureId: String,

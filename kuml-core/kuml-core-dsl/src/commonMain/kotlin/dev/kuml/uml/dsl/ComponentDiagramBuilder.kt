@@ -34,7 +34,7 @@ import dev.kuml.uml.UmlRelationship
  * Do not instantiate directly — use the [componentDiagram] entry-point function.
  */
 @KumlDsl
-class ComponentDiagramBuilder(
+public class ComponentDiagramBuilder(
     private val name: String,
 ) : UmlModelScope,
     DiagramLayoutScope {
@@ -45,10 +45,10 @@ class ComponentDiagramBuilder(
     private val appliedProfilesList = mutableListOf<KumlProfile>()
     private val elements = mutableListOf<UmlElement>()
 
-    var showPortLabels: Boolean = true
-    var showInterfaceContracts: Boolean = true
-    var showNestedComponents: Boolean = true
-    var showStereotype: Boolean = true
+    public var showPortLabels: Boolean = true
+    public var showInterfaceContracts: Boolean = true
+    public var showNestedComponents: Boolean = true
+    public var showStereotype: Boolean = true
 
     /**
      * Override der Layout-Engine für dieses Diagramm.
@@ -57,7 +57,7 @@ class ComponentDiagramBuilder(
      * Komponenten-Diagramme. Setze `"elk"` oder `"elk.layered"` um zur
      * ELK-Engine zurückzukehren.
      */
-    var layoutEngine: String? = null
+    public var layoutEngine: String? = null
 
     override fun addNamedElement(element: UmlNamedElement) {
         requireComponentDiagramElement(element)
@@ -104,7 +104,7 @@ class ComponentDiagramBuilder(
 
     override fun appliedProfiles(): List<KumlProfile> = appliedProfilesList.toList()
 
-    fun build(): KumlDiagram {
+    public fun build(): KumlDiagram {
         val meta: Map<String, KumlMetaValue> =
             if (layoutEngine != null) {
                 mapOf(LayoutMetadataKeys.ENGINE to KumlMetaValue.Text(layoutEngine!!))

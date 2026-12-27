@@ -123,7 +123,7 @@ public sealed class ExtractedDiagram {
  * for backwards compatibility. New callers that need C4 support should use
  * [extractAny], which returns a sealed [ExtractedDiagram] covering both.
  */
-object DiagramExtractor {
+public object DiagramExtractor {
     /**
      * Extracts a [KumlDiagram] from the script's [ResultValue].
      *
@@ -142,7 +142,7 @@ object DiagramExtractor {
      * @return The extracted [KumlDiagram].
      * @throws ScriptEvaluationException if no diagram can be found.
      */
-    fun extract(
+    public fun extract(
         returnValue: ResultValue,
         input: File,
     ): KumlDiagram {
@@ -213,7 +213,7 @@ object DiagramExtractor {
      * only knew about [KumlDiagram]. This method closes that gap without
      * breaking the legacy [extract] contract used by validate/generate/MCP.
      */
-    fun extractAny(
+    public fun extractAny(
         returnValue: ResultValue,
         input: File,
     ): ExtractedDiagram {
@@ -470,7 +470,7 @@ object DiagramExtractor {
      * [extractAny] still renders only the first diagram; callers use this count to warn about
      * the ones that are silently dropped.
      */
-    fun countRenderableDiagrams(returnValue: ResultValue): Int {
+    public fun countRenderableDiagrams(returnValue: ResultValue): Int {
         val seen = java.util.IdentityHashMap<Any, Boolean>()
         var total = 0
 

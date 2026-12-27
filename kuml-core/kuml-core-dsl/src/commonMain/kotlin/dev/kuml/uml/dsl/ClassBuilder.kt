@@ -34,7 +34,7 @@ import dev.kuml.uml.ids.UmlIds
  * [UmlClassifierScope].
  */
 @KumlDsl
-class AttributeBuilder internal constructor(
+public class AttributeBuilder internal constructor(
     private val name: String,
     private val type: UmlTypeRef,
     private val ownerId: String,
@@ -44,39 +44,39 @@ class AttributeBuilder internal constructor(
 ) : UmlElementScope {
     override val metaclass: UmlMetaclass = UmlMetaclass.Property
 
-    var visibility: Visibility = Visibility.PRIVATE
-    var multiplicity: Multiplicity = Multiplicity()
-    var defaultValue: String? = null
-    var isStatic: Boolean = false
-    var isReadOnly: Boolean = false
+    public var visibility: Visibility = Visibility.PRIVATE
+    public var multiplicity: Multiplicity = Multiplicity()
+    public var defaultValue: String? = null
+    public var isStatic: Boolean = false
+    public var isReadOnly: Boolean = false
 
     /** Derived attribute, shown as `/name`. */
-    var isDerived: Boolean = false
+    public var isDerived: Boolean = false
 
     /** Name of the redefined inherited property, shown as `{redefines x}`; trimmed, must not be blank. */
-    var redefinedProperty: String? = null
+    public var redefinedProperty: String? = null
 
     /** The redefined property as a reference (UML-0044); its name is drawn unless [redefinedProperty] is set. */
-    var redefines: UmlProperty? = null
+    public var redefines: UmlProperty? = null
 
     /** Derived union (UML-0052); requires [isDerived] and [isReadOnly], checked by validation. Shown as `union`. */
-    var isDerivedUnion: Boolean = false
+    public var isDerivedUnion: Boolean = false
 
     /** Part of the identity of the owner, shown as `id`. */
-    var isID: Boolean = false
+    public var isID: Boolean = false
 
     /** Names of the subsetted properties, shown as `subsets x`; each trimmed, none blank. */
-    var subsets: List<String> = emptyList()
+    public var subsets: List<String> = emptyList()
 
     /** Ordered values, shown as `ordered`. */
-    var isOrdered: Boolean = false
+    public var isOrdered: Boolean = false
 
     /** `false` for repeatable values, shown as `nonunique`. */
-    var isUnique: Boolean = true
+    public var isUnique: Boolean = true
 
     /** The property may not be redefined; not drawn. */
-    var isLeaf: Boolean = false
-    val stereotypes: MutableList<String> = mutableListOf()
+    public var isLeaf: Boolean = false
+    public val stereotypes: MutableList<String> = mutableListOf()
 
     private val appliedStereotypes = mutableListOf<KumlStereotypeApplication>()
 
@@ -122,7 +122,7 @@ class AttributeBuilder internal constructor(
  * [UmlContainerScope] or [UmlModelScope].
  */
 @KumlDsl
-class ClassBuilder internal constructor(
+public class ClassBuilder internal constructor(
     private val name: String,
     private val parentId: String?,
     override val takenIds: MutableSet<String>,
@@ -137,7 +137,7 @@ class ClassBuilder internal constructor(
     override val collaborationUseCollector: CollaborationUseCollector = CollaborationUseCollector()
 
     /** The computed or explicitly provided ID for this class. */
-    val id: String =
+    public val id: String =
         run {
             val candidate = explicitId ?: UmlIds.child(parentId = parentId, name = name)
             val resolved = UmlIds.disambiguate(candidate = candidate, taken = takenIds)
@@ -148,18 +148,18 @@ class ClassBuilder internal constructor(
     override val ownerId: String get() = id
     override val metaclass: UmlMetaclass = UmlMetaclass.Class
 
-    var visibility: Visibility = Visibility.PUBLIC
-    var isAbstract: Boolean = false
+    public var visibility: Visibility = Visibility.PUBLIC
+    public var isAbstract: Boolean = false
 
     /** No classifier may specialize this one (UML-0043); not drawn, checked by validation. */
-    var isFinalSpecialization: Boolean = false
+    public var isFinalSpecialization: Boolean = false
 
     /** Classifiers this class redefines (UML-0044); not drawn, checked by validation, exported to XMI. */
-    var redefinedClassifiers: List<UmlClassifier> = emptyList()
+    public var redefinedClassifiers: List<UmlClassifier> = emptyList()
 
     /** The classifier may not be redefined (UML-0043); not drawn. */
-    var isLeaf: Boolean = false
-    val stereotypes: MutableList<String> = mutableListOf()
+    public var isLeaf: Boolean = false
+    public val stereotypes: MutableList<String> = mutableListOf()
 
     private val attributes = mutableListOf<UmlProperty>()
     private val operations = mutableListOf<UmlOperation>()
@@ -213,7 +213,7 @@ class ClassBuilder internal constructor(
      * [PartsLayout.COLUMN] (default) stacks them; [PartsLayout.ROW] draws them side by side, left to right in
      * declaration order. Connectors between neighbours become straight lines, others brackets below the row.
      */
-    fun partsLayout(layout: PartsLayout) {
+    public fun partsLayout(layout: PartsLayout) {
         partsLayout = layout
     }
 
@@ -297,7 +297,7 @@ internal fun normalizedRedefinition(value: String?): String? =
  * @param type Type reference (string or classifier handle — see [typeRef]).
  * @param visibility Default [Visibility.PRIVATE] (UML convention for attributes).
  */
-fun UmlClassifierScope.attribute(
+public fun UmlClassifierScope.attribute(
     name: String,
     type: UmlTypeRef,
     visibility: Visibility = Visibility.PRIVATE,
@@ -350,7 +350,7 @@ fun UmlClassifierScope.attribute(
  * [redefinedProperty] work as on the typed overload (UML-0039). Limits: code generators, XMI and EMF export see an
  * empty type name.
  */
-fun UmlClassifierScope.attribute(
+public fun UmlClassifierScope.attribute(
     name: String,
     visibility: Visibility = Visibility.PRIVATE,
     multiplicity: Multiplicity = Multiplicity(),
@@ -387,7 +387,7 @@ fun UmlClassifierScope.attribute(
     )
 
 /** Untyped attribute (UML-0038) with the multiplicity as a string (`"0..1"`, see [parseMultiplicity]). */
-fun UmlClassifierScope.attribute(
+public fun UmlClassifierScope.attribute(
     name: String,
     visibility: Visibility = Visibility.PRIVATE,
     multiplicity: String,
@@ -424,7 +424,7 @@ fun UmlClassifierScope.attribute(
     )
 
 /** Convenience overload — type by name string. */
-fun UmlClassifierScope.attribute(
+public fun UmlClassifierScope.attribute(
     name: String,
     type: String,
     visibility: Visibility = Visibility.PRIVATE,
@@ -462,7 +462,7 @@ fun UmlClassifierScope.attribute(
     )
 
 /** Convenience overload — type by classifier handle. */
-fun UmlClassifierScope.attribute(
+public fun UmlClassifierScope.attribute(
     name: String,
     type: UmlClassifier,
     visibility: Visibility = Visibility.PRIVATE,
@@ -503,7 +503,7 @@ fun UmlClassifierScope.attribute(
  * Overload with the multiplicity as a string (`"0..k"`, `"n+1"`, `"*"`, see [parseMultiplicity]),
  * type as UmlTypeRef. The multiplicity has no default, so calls without one stay unambiguous.
  */
-fun UmlClassifierScope.attribute(
+public fun UmlClassifierScope.attribute(
     name: String,
     type: UmlTypeRef,
     visibility: Visibility = Visibility.PRIVATE,
@@ -544,7 +544,7 @@ fun UmlClassifierScope.attribute(
  * Overload with the multiplicity as a string (`"0..k"`, `"n+1"`, `"*"`, see [parseMultiplicity]),
  * type as String. The multiplicity has no default, so calls without one stay unambiguous.
  */
-fun UmlClassifierScope.attribute(
+public fun UmlClassifierScope.attribute(
     name: String,
     type: String,
     visibility: Visibility = Visibility.PRIVATE,
@@ -585,7 +585,7 @@ fun UmlClassifierScope.attribute(
  * Overload with the multiplicity as a string (`"0..k"`, `"n+1"`, `"*"`, see [parseMultiplicity]),
  * type as UmlClassifier. The multiplicity has no default, so calls without one stay unambiguous.
  */
-fun UmlClassifierScope.attribute(
+public fun UmlClassifierScope.attribute(
     name: String,
     type: UmlClassifier,
     visibility: Visibility = Visibility.PRIVATE,
@@ -639,7 +639,7 @@ fun UmlClassifierScope.attribute(
  * @param type Type reference.
  * @param id Optional explicit ID override.
  */
-fun UmlClassifierScope.attribute(
+public fun UmlClassifierScope.attribute(
     name: String,
     type: UmlTypeRef,
     id: String? = null,
@@ -653,7 +653,7 @@ fun UmlClassifierScope.attribute(
 }
 
 /** Block overload — type by name string. */
-fun UmlClassifierScope.attribute(
+public fun UmlClassifierScope.attribute(
     name: String,
     type: String,
     id: String? = null,
@@ -661,7 +661,7 @@ fun UmlClassifierScope.attribute(
 ): UmlProperty = attribute(name = name, type = typeRef(type), id = id, block = block)
 
 /** Block overload — type by classifier handle. */
-fun UmlClassifierScope.attribute(
+public fun UmlClassifierScope.attribute(
     name: String,
     type: UmlClassifier,
     id: String? = null,
@@ -686,7 +686,7 @@ fun UmlClassifierScope.attribute(
  * @param multiplicity Defaults to `1..1`, which is not drawn.
  * @param id Optional explicit ID; otherwise derived from the class ID and the name (or type).
  */
-fun ClassBuilder.part(
+public fun ClassBuilder.part(
     name: String? = null,
     type: UmlTypeRef,
     multiplicity: Multiplicity = Multiplicity(),
@@ -705,7 +705,7 @@ fun ClassBuilder.part(
 }
 
 /** Convenience overload — type by name string. */
-fun ClassBuilder.part(
+public fun ClassBuilder.part(
     name: String? = null,
     type: String,
     multiplicity: Multiplicity = Multiplicity(),
@@ -713,7 +713,7 @@ fun ClassBuilder.part(
 ): UmlPart = part(name = name, type = typeRef(type), multiplicity = multiplicity, id = id)
 
 /** Convenience overload — type by classifier handle. */
-fun ClassBuilder.part(
+public fun ClassBuilder.part(
     name: String? = null,
     type: UmlClassifier,
     multiplicity: Multiplicity = Multiplicity(),
@@ -721,7 +721,7 @@ fun ClassBuilder.part(
 ): UmlPart = part(name = name, type = typeRef(type), multiplicity = multiplicity, id = id)
 
 /** Overload with the multiplicity as a string (`"0..k"`, see [parseMultiplicity]); no default, to stay unambiguous. */
-fun ClassBuilder.part(
+public fun ClassBuilder.part(
     name: String? = null,
     type: UmlTypeRef,
     multiplicity: String,
@@ -729,7 +729,7 @@ fun ClassBuilder.part(
 ): UmlPart = part(name = name, type = type, multiplicity = parseMultiplicity(multiplicity), id = id)
 
 /** Overload with the multiplicity as a string (`"0..k"`, see [parseMultiplicity]); no default, to stay unambiguous. */
-fun ClassBuilder.part(
+public fun ClassBuilder.part(
     name: String? = null,
     type: String,
     multiplicity: String,
@@ -737,7 +737,7 @@ fun ClassBuilder.part(
 ): UmlPart = part(name = name, type = typeRef(type), multiplicity = parseMultiplicity(multiplicity), id = id)
 
 /** Overload with the multiplicity as a string (`"0..k"`, see [parseMultiplicity]); no default, to stay unambiguous. */
-fun ClassBuilder.part(
+public fun ClassBuilder.part(
     name: String? = null,
     type: UmlClassifier,
     multiplicity: String,
@@ -755,12 +755,12 @@ fun ClassBuilder.part(
  *
  * @param generalId Qualified ID of the parent class.
  */
-fun UmlClassifierScope.extends(generalId: String) {
+public fun UmlClassifierScope.extends(generalId: String) {
     addPendingGeneralization(specificId = ownerId, generalId = generalId)
 }
 
 /** Overload — parent class via builder handle. */
-fun UmlClassifierScope.extends(general: UmlClassifier) = extends(general.id)
+public fun UmlClassifierScope.extends(general: UmlClassifier): Unit = extends(general.id)
 
 /**
  * Declares that this class implements [interfaceId].
@@ -770,12 +770,12 @@ fun UmlClassifierScope.extends(general: UmlClassifier) = extends(general.id)
  *
  * @param interfaceId Qualified ID of the realised interface.
  */
-fun UmlClassifierScope.implements(interfaceId: String) {
+public fun UmlClassifierScope.implements(interfaceId: String) {
     addPendingRealization(implementingId = ownerId, interfaceId = interfaceId)
 }
 
 /** Overload — interface via builder handle. */
-fun UmlClassifierScope.implements(iface: UmlInterface) = implements(iface.id)
+public fun UmlClassifierScope.implements(iface: UmlInterface): Unit = implements(iface.id)
 
 // ── Container extension functions ─────────────────────────────────────────────
 
@@ -790,7 +790,7 @@ fun UmlClassifierScope.implements(iface: UmlInterface) = implements(iface.id)
  * @param id Optional explicit ID override.
  * @return The built [UmlClass] for use as a builder handle.
  */
-fun UmlContainerScope.classOf(
+public fun UmlContainerScope.classOf(
     name: String,
     id: String? = null,
     block: ClassBuilder.() -> Unit = {},
@@ -829,7 +829,7 @@ fun UmlContainerScope.classOf(
  * @param id Optional explicit ID override.
  * @return The built [UmlClass] for use as a builder handle.
  */
-fun UmlModelScope.classOf(
+public fun UmlModelScope.classOf(
     name: String,
     id: String? = null,
     block: ClassBuilder.() -> Unit = {},
@@ -851,7 +851,7 @@ fun UmlModelScope.classOf(
 }
 
 /** How the parts of a class are laid out in its box (UML-0034). */
-enum class PartsLayout {
+public enum class PartsLayout {
     /** Stacked top to bottom (the default). */
     COLUMN,
 

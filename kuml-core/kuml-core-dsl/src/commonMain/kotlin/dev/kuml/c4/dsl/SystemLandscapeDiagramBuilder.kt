@@ -19,23 +19,23 @@ import dev.kuml.core.model.note.NotePlacement
  * decomposing individual systems.
  */
 @KumlDsl
-interface SystemLandscapeDiagramBuilder {
+public interface SystemLandscapeDiagramBuilder {
     /** Layout steering hints (`layout { direction = Right }`); several blocks merge. */
-    fun layout(block: C4LayoutBuilder.() -> Unit)
+    public fun layout(block: C4LayoutBuilder.() -> Unit)
 
-    var description: String?
+    public var description: String?
 
-    var includeAllSystems: Boolean
+    public var includeAllSystems: Boolean
 
-    var includeAllPersons: Boolean
+    public var includeAllPersons: Boolean
 
-    fun include(vararg elements: C4Element)
+    public fun include(vararg elements: C4Element)
 
-    fun exclude(vararg elements: C4Element)
+    public fun exclude(vararg elements: C4Element)
 
-    fun title(text: String)
+    public fun title(text: String)
 
-    fun note(
+    public fun note(
         text: String,
         vararg anchors: C4Element,
         id: String? = null,
@@ -52,7 +52,7 @@ interface SystemLandscapeDiagramBuilder {
  * include/exclude for fine-grained control.
  */
 @KumlDsl
-class SystemLandscapeDiagramBuilderImpl(
+public class SystemLandscapeDiagramBuilderImpl(
     private val parentModel: C4Model,
     private val noteRegistry: C4NoteRegistry = C4NoteRegistry(),
 ) : SystemLandscapeDiagramBuilder {
@@ -107,7 +107,7 @@ class SystemLandscapeDiagramBuilderImpl(
      * @return The constructed diagram with filtered elements and relationships
      * @throws IllegalArgumentException if invalid element types are included
      */
-    fun build(): SystemLandscapeDiagram {
+    public fun build(): SystemLandscapeDiagram {
         // Determine which elements to include
         val candidateElements = mutableSetOf<ElementId>()
 

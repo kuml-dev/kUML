@@ -29,7 +29,7 @@ import dev.kuml.uml.ids.UmlIds
  * [generalization] / [realization] in the diagram scope instead.
  */
 @KumlDsl
-class PackageBuilder internal constructor(
+public class PackageBuilder internal constructor(
     private val name: String,
     parentId: String?,
     override val takenIds: MutableSet<String>,
@@ -55,8 +55,8 @@ class PackageBuilder internal constructor(
             parentScope
                 ?: error("PackageBuilder has no parent container — stereotype() cannot resolve applied profiles.")
 
-    var visibility: Visibility = Visibility.PUBLIC
-    val stereotypes: MutableList<String> = mutableListOf()
+    public var visibility: Visibility = Visibility.PUBLIC
+    public val stereotypes: MutableList<String> = mutableListOf()
 
     private val members = mutableListOf<UmlNamedElement>()
     private val stereotypeApplications = mutableListOf<KumlStereotypeApplication>()
@@ -135,7 +135,7 @@ class PackageBuilder internal constructor(
  * @return The built [UmlPackage].
  */
 @Suppress("ktlint:standard:function-naming")
-fun UmlContainerScope.`package`(
+public fun UmlContainerScope.`package`(
     name: String,
     id: String? = null,
     block: PackageBuilder.() -> Unit = {},
@@ -159,7 +159,7 @@ fun UmlContainerScope.`package`(
  *
  * Prefer `` `package` `` in script files for clarity.
  */
-fun UmlContainerScope.packageOf(
+public fun UmlContainerScope.packageOf(
     name: String,
     id: String? = null,
     block: PackageBuilder.() -> Unit = {},

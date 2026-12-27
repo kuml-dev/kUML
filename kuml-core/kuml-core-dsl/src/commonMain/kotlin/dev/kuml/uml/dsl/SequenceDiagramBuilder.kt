@@ -26,7 +26,7 @@ import dev.kuml.uml.Visibility
  * Do not instantiate directly — use the [dev.kuml.core.dsl.sequenceDiagram] entry-point function.
  */
 @KumlDsl
-class SequenceDiagramBuilder(
+public class SequenceDiagramBuilder(
     private val name: String,
 ) : UmlInteractionScope,
     DiagramLayoutScope {
@@ -68,16 +68,16 @@ class SequenceDiagramBuilder(
     }
 
     // Interaction properties
-    var interactionVisibility: Visibility = Visibility.PUBLIC
-    val interactionStereotypes: MutableList<String> = mutableListOf()
+    public var interactionVisibility: Visibility = Visibility.PUBLIC
+    public val interactionStereotypes: MutableList<String> = mutableListOf()
 
     // Display options
-    var showActivationBars: Boolean = true
-    var showSequenceNumbers: Boolean = false
-    var showReturnArrows: Boolean = true
-    var numberFragmentBranches: Boolean = true
+    public var showActivationBars: Boolean = true
+    public var showSequenceNumbers: Boolean = false
+    public var showReturnArrows: Boolean = true
+    public var numberFragmentBranches: Boolean = true
 
-    fun build(): KumlDiagram {
+    public fun build(): KumlDiagram {
         val interaction =
             UmlInteraction(
                 id = interactionId,

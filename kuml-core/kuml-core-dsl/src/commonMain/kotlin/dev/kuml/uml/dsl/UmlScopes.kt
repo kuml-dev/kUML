@@ -17,25 +17,25 @@ import dev.kuml.uml.UmlRelationship
  * defined as extension functions on this interface.
  */
 @KumlDsl
-interface UmlContainerScope {
+public interface UmlContainerScope {
     /** Qualified ID of this container, or `null` at the root level. */
-    val containerId: String?
+    public val containerId: String?
 
     /**
      * Shared mutable set of every ID already assigned within this model build.
      * Passed by reference to all child builders so that collision detection
      * works across the whole model, regardless of nesting depth.
      */
-    val takenIds: MutableSet<String>
+    public val takenIds: MutableSet<String>
 
     /** Adds a named element (classifier, package) to this container. */
-    fun addNamedElement(element: UmlNamedElement)
+    public fun addNamedElement(element: UmlNamedElement)
 
     /** Records that a profile is applied to this container scope. */
-    fun addAppliedProfile(profile: KumlProfile)
+    public fun addAppliedProfile(profile: KumlProfile)
 
     /** Returns the list of profiles currently applied to this container scope. */
-    fun appliedProfiles(): List<KumlProfile>
+    public fun appliedProfiles(): List<KumlProfile>
 }
 
 /**
@@ -46,15 +46,15 @@ interface UmlContainerScope {
  * and related builders.
  */
 @KumlDsl
-interface UmlElementScope {
+public interface UmlElementScope {
     /** The UML metaclass of the element being built. */
-    val metaclass: UmlMetaclass
+    public val metaclass: UmlMetaclass
 
     /** Records a stereotype application on the element under construction. */
-    fun addStereotype(app: KumlStereotypeApplication)
+    public fun addStereotype(app: KumlStereotypeApplication)
 
     /** The enclosing container — used to look up applied profiles. */
-    val container: UmlContainerScope
+    public val container: UmlContainerScope
 }
 
 /**
@@ -74,9 +74,9 @@ interface UmlElementScope {
  * ignored — declare the relationships explicitly at diagram level instead.
  */
 @KumlDsl
-interface UmlModelScope : UmlContainerScope {
+public interface UmlModelScope : UmlContainerScope {
     /** Adds a relationship (association, generalization, …) to this diagram or model root. */
-    fun addRelationship(relationship: UmlRelationship)
+    public fun addRelationship(relationship: UmlRelationship)
 
     /**
      * Adds a [UmlComment] (UML note) to this diagram or model root.
@@ -84,7 +84,7 @@ interface UmlModelScope : UmlContainerScope {
      * [UmlComment] is neither a [UmlNamedElement] nor a [UmlRelationship], so it
      * needs its own registration hook alongside [addNamedElement] / [addRelationship].
      */
-    fun addComment(comment: UmlComment)
+    public fun addComment(comment: UmlComment)
 }
 
 /**
@@ -93,12 +93,12 @@ interface UmlModelScope : UmlContainerScope {
  * Implemented by [ClassDiagramBuilder] and [UmlModelBuilder]; [generalizationSet] is defined on it.
  */
 @KumlDsl
-interface UmlGeneralizationSetHost : UmlModelScope {
+public interface UmlGeneralizationSetHost : UmlModelScope {
     /** Registers [set] on this diagram or model root. */
-    fun addGeneralizationSet(set: UmlGeneralizationSet)
+    public fun addGeneralizationSet(set: UmlGeneralizationSet)
 
     /** Number of sets registered so far; used to derive the ID of an unnamed set. */
-    val generalizationSetCount: Int
+    public val generalizationSetCount: Int
 }
 
 /**
@@ -108,24 +108,24 @@ interface UmlGeneralizationSetHost : UmlModelScope {
  * Implemented by [ComponentBuilder].
  */
 @KumlDsl
-interface UmlComponentScope {
+public interface UmlComponentScope {
     /** Qualified ID of the owning component. */
-    val ownerId: String
+    public val ownerId: String
 
     /** Shared mutable ID registry — same instance as the enclosing container. */
-    val takenIds: MutableSet<String>
+    public val takenIds: MutableSet<String>
 
     /** Internal: called by [port] to register a port. */
-    fun addPort(port: dev.kuml.uml.UmlPort)
+    public fun addPort(port: dev.kuml.uml.UmlPort)
 
     /** Internal: called by [component] (nested) to register a sub-component. */
-    fun addNestedComponent(component: dev.kuml.uml.UmlComponent)
+    public fun addNestedComponent(component: dev.kuml.uml.UmlComponent)
 
     /** Internal: called by [provides] to register a provided interface ID. */
-    fun addProvidedInterface(interfaceId: String)
+    public fun addProvidedInterface(interfaceId: String)
 
     /** Internal: called by [requires] to register a required interface ID. */
-    fun addRequiredInterface(interfaceId: String)
+    public fun addRequiredInterface(interfaceId: String)
 }
 
 /**
@@ -135,24 +135,24 @@ interface UmlComponentScope {
  * implement [UmlCompositeStateScope].
  */
 @KumlDsl
-interface UmlStateMachineScope {
+public interface UmlStateMachineScope {
     /** Qualified ID of the enclosing state machine (= state diagram name). */
-    val stateMachineId: String
+    public val stateMachineId: String
 
     /** Shared mutable ID registry across the whole state diagram. */
-    val takenIds: MutableSet<String>
+    public val takenIds: MutableSet<String>
 
     /** Internal: called by [state], [initialState], etc. to register a vertex. */
-    fun addVertex(vertex: dev.kuml.uml.UmlVertex)
+    public fun addVertex(vertex: dev.kuml.uml.UmlVertex)
 
     /** Internal: called by [transition] to register a transition. */
-    fun addTransition(transition: dev.kuml.uml.UmlTransition)
+    public fun addTransition(transition: dev.kuml.uml.UmlTransition)
 
     /** Internal: called by [comment] to register a [UmlComment] on this state diagram. */
-    fun addComment(comment: UmlComment)
+    public fun addComment(comment: UmlComment)
 
     /** Internal: called by [comment] to register a [dev.kuml.uml.UmlCommentLink] anchor. */
-    fun addCommentLink(link: dev.kuml.uml.UmlCommentLink)
+    public fun addCommentLink(link: dev.kuml.uml.UmlCommentLink)
 }
 
 /**
@@ -165,15 +165,15 @@ interface UmlStateMachineScope {
  * [UmlStateMachineScope] level using vertex handles returned here.
  */
 @KumlDsl
-interface UmlCompositeStateScope {
+public interface UmlCompositeStateScope {
     /** Qualified ID of the enclosing composite state. */
-    val parentStateId: String
+    public val parentStateId: String
 
     /** Shared mutable ID registry across the whole state diagram. */
-    val takenIds: MutableSet<String>
+    public val takenIds: MutableSet<String>
 
     /** Internal: called by [state], [initialState], etc. to register a substate. */
-    fun addSubstate(vertex: dev.kuml.uml.UmlVertex)
+    public fun addSubstate(vertex: dev.kuml.uml.UmlVertex)
 }
 
 /**
@@ -184,33 +184,33 @@ interface UmlCompositeStateScope {
  * narrower scope [UmlInteractionOperandScope] (no [lifeline] there).
  */
 @KumlDsl
-interface UmlInteractionScope {
+public interface UmlInteractionScope {
     /** Qualified ID of the enclosing interaction (= diagram name). */
-    val interactionId: String
+    public val interactionId: String
 
     /** Shared mutable ID registry across the whole sequence diagram. */
-    val takenIds: MutableSet<String>
+    public val takenIds: MutableSet<String>
 
     /** Returns the next 1-based sequence number for a message. */
-    fun nextSequenceNumber(): Int
+    public fun nextSequenceNumber(): Int
 
     /** Returns the next 1-based index for a combined fragment. */
-    fun nextFragmentIndex(): Int
+    public fun nextFragmentIndex(): Int
 
     /** Internal: called by [lifeline] to register a participant. */
-    fun addLifeline(lifeline: dev.kuml.uml.UmlLifeline)
+    public fun addLifeline(lifeline: dev.kuml.uml.UmlLifeline)
 
     /** Internal: called by [message] (and convenience overloads) to register a message. */
-    fun addMessage(message: dev.kuml.uml.UmlMessage)
+    public fun addMessage(message: dev.kuml.uml.UmlMessage)
 
     /** Internal: called by [fragment] to register a combined fragment. */
-    fun addFragment(fragment: dev.kuml.uml.UmlCombinedFragment)
+    public fun addFragment(fragment: dev.kuml.uml.UmlCombinedFragment)
 
     /** Internal: called by [comment] to register a [UmlComment] on this interaction's diagram. */
-    fun addComment(comment: UmlComment)
+    public fun addComment(comment: UmlComment)
 
     /** Internal: called by [comment] to register a [dev.kuml.uml.UmlCommentLink] anchor. */
-    fun addCommentLink(link: dev.kuml.uml.UmlCommentLink)
+    public fun addCommentLink(link: dev.kuml.uml.UmlCommentLink)
 }
 
 /**
@@ -224,24 +224,24 @@ interface UmlInteractionScope {
  * Lifelines cannot be declared here — declare them at the diagram scope.
  */
 @KumlDsl
-interface UmlInteractionOperandScope {
+public interface UmlInteractionOperandScope {
     /** Qualified ID of the enclosing interaction. */
-    val interactionId: String
+    public val interactionId: String
 
     /** Shared mutable ID registry across the whole sequence diagram. */
-    val takenIds: MutableSet<String>
+    public val takenIds: MutableSet<String>
 
     /** Returns the next 1-based sequence number for a message. */
-    fun nextSequenceNumber(): Int
+    public fun nextSequenceNumber(): Int
 
     /** Returns the next 1-based index for a combined fragment. */
-    fun nextFragmentIndex(): Int
+    public fun nextFragmentIndex(): Int
 
     /** Internal: called by [message] etc. — registers on interaction + records ID here. */
-    fun addMessage(message: dev.kuml.uml.UmlMessage)
+    public fun addMessage(message: dev.kuml.uml.UmlMessage)
 
     /** Internal: called by [fragment] — registers on interaction + records ID here. */
-    fun addFragment(fragment: dev.kuml.uml.UmlCombinedFragment)
+    public fun addFragment(fragment: dev.kuml.uml.UmlCombinedFragment)
 }
 
 /**
@@ -251,16 +251,16 @@ interface UmlInteractionOperandScope {
  * Implemented by [ClassBuilder] and [InterfaceBuilder].
  */
 @KumlDsl
-interface UmlClassifierScope {
+public interface UmlClassifierScope {
     /**
      * Qualified ID of the owning classifier.
      *
      * Child features (attributes, operations) derive their IDs from this.
      */
-    val ownerId: String
+    public val ownerId: String
 
     /** Shared mutable ID registry — same instance as the enclosing container. */
-    val takenIds: MutableSet<String>
+    public val takenIds: MutableSet<String>
 
     /**
      * The enclosing container scope — used by feature builders ([AttributeBuilder],
@@ -269,26 +269,26 @@ interface UmlClassifierScope {
      * Implemented by [ClassBuilder] and [InterfaceBuilder], both of which already
      * carry a [UmlContainerScope] reference passed down from [classOf]/[interfaceOf].
      */
-    val container: UmlContainerScope
+    public val container: UmlContainerScope
 
     /** Internal: called by [attribute] to register a property. */
-    fun addAttribute(property: dev.kuml.uml.UmlProperty)
+    public fun addAttribute(property: dev.kuml.uml.UmlProperty)
 
     /** Internal: called by [operation] to register an operation. */
-    fun addOperation(op: dev.kuml.uml.UmlOperation)
+    public fun addOperation(op: dev.kuml.uml.UmlOperation)
 
     /** Internal: called by [extends] to record a pending generalization. */
-    fun addPendingGeneralization(
+    public fun addPendingGeneralization(
         specificId: String,
         generalId: String,
     )
 
     /** Internal: called by [implements] to record a pending realization. */
-    fun addPendingRealization(
+    public fun addPendingRealization(
         implementingId: String,
         interfaceId: String,
     )
 
     /** Internal: called by [constraint] to register an OCL constraint. */
-    fun addConstraint(constraint: dev.kuml.uml.UmlConstraint)
+    public fun addConstraint(constraint: dev.kuml.uml.UmlConstraint)
 }

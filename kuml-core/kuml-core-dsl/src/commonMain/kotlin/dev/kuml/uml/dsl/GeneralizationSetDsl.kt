@@ -13,14 +13,14 @@ import dev.kuml.uml.ids.UmlIds
  * existing ones ([include]). Members are deduplicated and keep the order of their first mention.
  */
 @KumlDsl
-class GeneralizationSetBuilder internal constructor(
+public class GeneralizationSetBuilder internal constructor(
     private val host: UmlGeneralizationSetHost,
 ) {
     internal val memberIds: LinkedHashSet<String> = linkedSetOf()
     internal var firstGeneralId: String? = null
 
     /** Declares a generalization on the diagram and makes it a member of this set. */
-    fun generalization(
+    public fun generalization(
         specific: UmlClassifier,
         general: UmlClassifier,
         id: String? = null,
@@ -30,7 +30,7 @@ class GeneralizationSetBuilder internal constructor(
         generalization(specificId = specific.id, generalId = general.id, id = id, label = label, isSubstitutable = isSubstitutable)
 
     /** Overload with classifier IDs. */
-    fun generalization(
+    public fun generalization(
         specificId: String,
         generalId: String,
         id: String? = null,
@@ -44,19 +44,19 @@ class GeneralizationSetBuilder internal constructor(
     }
 
     /** Adds an existing generalization to this set. */
-    fun include(generalization: UmlGeneralization) {
+    public fun include(generalization: UmlGeneralization) {
         if (firstGeneralId == null) firstGeneralId = generalization.generalId
         memberIds += generalization.id
     }
 
     /** Adds an existing generalization to this set by ID; prefer the handle form. */
-    fun include(generalizationId: String) {
+    public fun include(generalizationId: String) {
         memberIds += generalizationId
     }
 }
 
 /** How a generalization set is drawn (UML-0030). */
-enum class GeneralizationSetStyle {
+public enum class GeneralizationSetStyle {
     /** One dashed line across the member arrows with the label at its end (the default). */
     CROSS_LINE,
 
@@ -93,7 +93,7 @@ enum class GeneralizationSetStyle {
  *   (`kind:TreeSpecies`).
  * @param id Explicit ID; derived from the general classifier and the name when `null`.
  */
-fun UmlGeneralizationSetHost.generalizationSet(
+public fun UmlGeneralizationSetHost.generalizationSet(
     name: String = "",
     isCovering: Boolean = false,
     isDisjoint: Boolean = false,
@@ -120,7 +120,7 @@ fun UmlGeneralizationSetHost.generalizationSet(
     )
 
 /** Overload with the power type given by ID. */
-fun UmlGeneralizationSetHost.generalizationSet(
+public fun UmlGeneralizationSetHost.generalizationSet(
     name: String = "",
     isCovering: Boolean = false,
     isDisjoint: Boolean = false,

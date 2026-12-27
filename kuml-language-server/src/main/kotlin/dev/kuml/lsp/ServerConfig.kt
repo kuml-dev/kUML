@@ -9,16 +9,16 @@ package dev.kuml.lsp
  * and readers only ever need the latest value, never a consistent snapshot across
  * fields.
  */
-class ServerConfig {
+public class ServerConfig {
     /** `kuml.cliPath` — explicit override for the `kuml` CLI location. `null`/blank → auto-detect. */
     @Volatile
-    var cliPath: String? = null
+    public var cliPath: String? = null
 
     /** `kuml.diagnostics.enable` — master switch for the diagnostics pipeline. */
     @Volatile
-    var diagnosticsEnabled: Boolean = true
+    public var diagnosticsEnabled: Boolean = true
 
     /** `kuml.diagnostics.debounceMs` — validation debounce delay in milliseconds. */
     @Volatile
-    var debounceMs: Long = 300L
+    public var debounceMs: Long = 300L
 }

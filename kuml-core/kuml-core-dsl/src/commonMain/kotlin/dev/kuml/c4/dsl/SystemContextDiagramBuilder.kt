@@ -18,27 +18,27 @@ import dev.kuml.core.model.note.NotePlacement
  * and external systems. Only persons and software systems are allowed.
  */
 @KumlDsl
-interface SystemContextDiagramBuilder {
+public interface SystemContextDiagramBuilder {
     /** Layout steering hints (`layout { direction = Right }`); several blocks merge. */
-    fun layout(block: C4LayoutBuilder.() -> Unit)
+    public fun layout(block: C4LayoutBuilder.() -> Unit)
 
-    var description: String?
+    public var description: String?
 
-    var showExternalRelationships: Boolean
+    public var showExternalRelationships: Boolean
 
-    var showInternalRelationships: Boolean
+    public var showInternalRelationships: Boolean
 
-    fun element(elem: C4Person): C4Person
+    public fun element(elem: C4Person): C4Person
 
-    fun element(elem: C4SoftwareSystem): C4SoftwareSystem
+    public fun element(elem: C4SoftwareSystem): C4SoftwareSystem
 
-    fun include(vararg elements: C4Element)
+    public fun include(vararg elements: C4Element)
 
-    fun exclude(vararg elements: C4Element)
+    public fun exclude(vararg elements: C4Element)
 
-    fun title(text: String)
+    public fun title(text: String)
 
-    fun note(
+    public fun note(
         text: String,
         vararg anchors: C4Element,
         id: String? = null,
@@ -54,7 +54,7 @@ interface SystemContextDiagramBuilder {
  * Tracks included/excluded elements and validates that only persons and systems are used.
  */
 @KumlDsl
-class SystemContextDiagramBuilderImpl(
+public class SystemContextDiagramBuilderImpl(
     private val parentModel: C4Model,
     private val noteRegistry: C4NoteRegistry = C4NoteRegistry(),
 ) : SystemContextDiagramBuilder {
@@ -121,7 +121,7 @@ class SystemContextDiagramBuilderImpl(
      * @return The constructed diagram with filtered elements and relationships
      * @throws IllegalArgumentException if invalid element types are included
      */
-    fun build(): SystemContextDiagram {
+    public fun build(): SystemContextDiagram {
         val finalElements = includedElements - excludedElements
 
         // Validate all included elements are persons or systems

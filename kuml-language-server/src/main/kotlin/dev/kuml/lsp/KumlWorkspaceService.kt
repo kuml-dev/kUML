@@ -14,7 +14,7 @@ import org.eclipse.lsp4j.services.WorkspaceService
  *
  * `didChangeWatchedFiles` remains a no-op — this wave has no file-watch use case.
  */
-class KumlWorkspaceService(
+public class KumlWorkspaceService(
     private val config: ServerConfig,
     private val docService: KumlTextDocumentService,
 ) : WorkspaceService {

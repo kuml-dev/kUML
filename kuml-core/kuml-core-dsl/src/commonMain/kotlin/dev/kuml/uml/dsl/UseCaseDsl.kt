@@ -29,7 +29,7 @@ import dev.kuml.uml.ids.UmlIds
  * @param name Actor name (typically a noun referring to an external role).
  * @param id Optional explicit ID override.
  */
-fun UmlContainerScope.actor(
+public fun UmlContainerScope.actor(
     name: String,
     id: String? = null,
     block: ActorBuilder.() -> Unit = {},
@@ -72,7 +72,7 @@ fun UmlContainerScope.actor(
  * @param name Use-case name.
  * @param id Optional explicit ID override.
  */
-fun UmlContainerScope.useCase(
+public fun UmlContainerScope.useCase(
     name: String,
     id: String? = null,
     block: UseCaseBuilder.() -> Unit = {},
@@ -120,7 +120,7 @@ fun UmlContainerScope.useCase(
  * @param containedUseCases Use cases enclosed within this subject boundary.
  * @param id Optional explicit ID override.
  */
-fun UmlContainerScope.subject(
+public fun UmlContainerScope.subject(
     name: String,
     vararg containedUseCases: UmlUseCase,
     id: String? = null,
@@ -160,7 +160,7 @@ fun UmlContainerScope.subject(
  * @param addition The included use case.
  * @param id Optional explicit ID override.
  */
-fun UmlModelScope.include(
+public fun UmlModelScope.include(
     base: UmlUseCase,
     addition: UmlUseCase,
     id: String? = null,
@@ -173,7 +173,7 @@ fun UmlModelScope.include(
  * @param additionId ID of the included use case.
  * @param id Optional explicit ID override.
  */
-fun UmlModelScope.includeById(
+public fun UmlModelScope.includeById(
     baseId: String,
     additionId: String,
     id: String? = null,
@@ -205,7 +205,7 @@ fun UmlModelScope.includeById(
  * @param at Name of the extension point in the base use case, if specified.
  * @param id Optional explicit ID override.
  */
-fun UmlModelScope.extend(
+public fun UmlModelScope.extend(
     base: UmlUseCase,
     extension: UmlUseCase,
     at: String? = null,
@@ -220,7 +220,7 @@ fun UmlModelScope.extend(
  * @param extensionPoint Name of the extension point in the base use case, if specified.
  * @param id Optional explicit ID override.
  */
-fun UmlModelScope.extendById(
+public fun UmlModelScope.extendById(
     baseId: String,
     extensionId: String,
     extensionPoint: String? = null,
@@ -250,7 +250,7 @@ fun UmlModelScope.extendById(
  * ```
  */
 @KumlDsl
-class ActorBuilder internal constructor(
+public class ActorBuilder internal constructor(
     private val parentContainer: UmlContainerScope? = null,
 ) : UmlElementScope,
     LayoutHintsScope {
@@ -261,17 +261,17 @@ class ActorBuilder internal constructor(
             parentContainer
                 ?: error("ActorBuilder has no container reference — stereotype() cannot resolve applied profiles.")
 
-    var visibility: Visibility = Visibility.PUBLIC
+    public var visibility: Visibility = Visibility.PUBLIC
 
     /** Abstract classifier (UML-0043), shown in italics. */
-    var isAbstract: Boolean = false
+    public var isAbstract: Boolean = false
 
     /** No classifier may specialize this one (UML-0043); not drawn, checked by validation. */
-    var isFinalSpecialization: Boolean = false
+    public var isFinalSpecialization: Boolean = false
 
     /** The classifier may not be redefined (UML-0043); not drawn. */
-    var isLeaf: Boolean = false
-    val stereotypes: MutableList<String> = mutableListOf()
+    public var isLeaf: Boolean = false
+    public val stereotypes: MutableList<String> = mutableListOf()
     internal val stereotypeApplications = mutableListOf<KumlStereotypeApplication>()
     override val layoutHintsBuilder: LayoutHintsBuilder = LayoutHintsBuilder()
 
@@ -291,7 +291,7 @@ class ActorBuilder internal constructor(
  * ```
  */
 @KumlDsl
-class UseCaseBuilder internal constructor(
+public class UseCaseBuilder internal constructor(
     private val parentContainer: UmlContainerScope? = null,
 ) : UmlElementScope,
     LayoutHintsScope {
@@ -302,17 +302,17 @@ class UseCaseBuilder internal constructor(
             parentContainer
                 ?: error("UseCaseBuilder has no container reference — stereotype() cannot resolve applied profiles.")
 
-    var visibility: Visibility = Visibility.PUBLIC
+    public var visibility: Visibility = Visibility.PUBLIC
 
     /** Abstract classifier (UML-0043), shown in italics. */
-    var isAbstract: Boolean = false
+    public var isAbstract: Boolean = false
 
     /** No classifier may specialize this one (UML-0043); not drawn, checked by validation. */
-    var isFinalSpecialization: Boolean = false
+    public var isFinalSpecialization: Boolean = false
 
     /** The classifier may not be redefined (UML-0043); not drawn. */
-    var isLeaf: Boolean = false
-    val stereotypes: MutableList<String> = mutableListOf()
+    public var isLeaf: Boolean = false
+    public val stereotypes: MutableList<String> = mutableListOf()
     internal val stereotypeApplications = mutableListOf<KumlStereotypeApplication>()
     override val layoutHintsBuilder: LayoutHintsBuilder = LayoutHintsBuilder()
 

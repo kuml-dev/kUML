@@ -17,15 +17,15 @@ import org.eclipse.lsp4j.services.TextDocumentService
 import org.eclipse.lsp4j.services.WorkspaceService
 import java.util.concurrent.CompletableFuture
 
-class KumlLanguageServer :
+public class KumlLanguageServer :
     LanguageServer,
     LanguageClientAware {
     @Volatile
-    var client: LanguageClient? = null
+    public var client: LanguageClient? = null
         private set
 
     /** Shared, thread-safe settings holder — single source of truth for both services. */
-    val config = ServerConfig()
+    public val config: ServerConfig = ServerConfig()
 
     private val textDocumentService = KumlTextDocumentService(server = this, config = config)
     private val workspaceService = KumlWorkspaceService(config = config, docService = textDocumentService)

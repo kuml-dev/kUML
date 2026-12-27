@@ -10,8 +10,8 @@ import org.eclipse.lsp4j.Range
  * actual bounds and widened to a non-empty span when the CLI supplied no end
  * location (start == end), so the editor always renders a visible squiggle.
  */
-object RangeMapping {
-    fun toLspRange(
+public object RangeMapping {
+    public fun toLspRange(
         d: KumlDiagnostic,
         docText: String,
     ): Range {

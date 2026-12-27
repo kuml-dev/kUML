@@ -30,7 +30,7 @@ import dev.kuml.uml.ids.UmlIds
  * @param label Optional text drawn at the arrow; blank text is ignored.
  * @param isSubstitutable `false` if the specific classifier is not substitutable for the general one; not drawn.
  */
-fun UmlModelScope.generalization(
+public fun UmlModelScope.generalization(
     specificId: String,
     generalId: String,
     id: String? = null,
@@ -62,7 +62,7 @@ fun UmlModelScope.generalization(
 }
 
 /** Overload — classifiers via builder handles. */
-fun UmlModelScope.generalization(
+public fun UmlModelScope.generalization(
     specific: UmlClassifier,
     general: UmlClassifier,
     id: String? = null,
@@ -85,7 +85,7 @@ fun UmlModelScope.generalization(
  * @param implementingId Qualified ID of the implementing class.
  * @param interfaceId Qualified ID of the realized interface.
  */
-fun UmlModelScope.realization(
+public fun UmlModelScope.realization(
     implementingId: String,
     interfaceId: String,
     id: String? = null,
@@ -103,7 +103,7 @@ fun UmlModelScope.realization(
 }
 
 /** Overload — classifiers via builder handles. */
-fun UmlModelScope.realization(
+public fun UmlModelScope.realization(
     implementing: UmlClassifier,
     iface: UmlInterface,
     id: String? = null,
@@ -117,14 +117,14 @@ fun UmlModelScope.realization(
  * realization(client = orderClass, supplier = orderComponent)
  * ```
  */
-fun UmlModelScope.realization(
+public fun UmlModelScope.realization(
     client: UmlNamedElement,
     supplier: UmlNamedElement,
     id: String? = null,
 ): dev.kuml.uml.UmlRealization = realizationBetween(clientId = client.id, supplierId = supplier.id, id = id)
 
 /** The general realization of [realization] (client, supplier) with element IDs; used by the DSL printer. */
-fun UmlModelScope.realizationBetween(
+public fun UmlModelScope.realizationBetween(
     clientId: String,
     supplierId: String,
     id: String? = null,
@@ -155,7 +155,7 @@ fun UmlModelScope.realizationBetween(
  * @param supplierId Qualified ID of the supplier element.
  * @param name Optional stereotype label (e.g. `"<<use>>"`).
  */
-fun UmlModelScope.dependency(
+public fun UmlModelScope.dependency(
     clientId: String,
     supplierId: String,
     name: String? = null,
@@ -174,7 +174,7 @@ fun UmlModelScope.dependency(
 }
 
 /** Overload — classifiers via builder handles. */
-fun UmlModelScope.dependency(
+public fun UmlModelScope.dependency(
     client: UmlClassifier,
     supplier: UmlClassifier,
     name: String? = null,
@@ -198,7 +198,7 @@ fun UmlModelScope.dependency(
  *   draws no arrow and titles the bound class `Template<T -> Actual>` instead (UML-0027). It needs substitutions
  *   and at most one such binding per bound class; the model keeps the binding either way.
  */
-fun UmlModelScope.templateBinding(
+public fun UmlModelScope.templateBinding(
     boundId: String,
     templateId: String,
     substitutions: List<Pair<String, String>> = emptyList(),
@@ -230,7 +230,7 @@ fun UmlModelScope.templateBinding(
 }
 
 /** Overload — classifiers via builder handles. */
-fun UmlModelScope.templateBinding(
+public fun UmlModelScope.templateBinding(
     bound: UmlClassifier,
     template: UmlClassifier,
     vararg substitutions: Pair<String, String>,
@@ -246,7 +246,7 @@ fun UmlModelScope.templateBinding(
     )
 
 /** How a template binding is drawn (UML-0027). */
-enum class TemplateBindingStyle {
+public enum class TemplateBindingStyle {
     /** A dashed `«bind»` arrow from the bound class to the template (the default). */
     ARROW,
 
@@ -264,7 +264,7 @@ enum class TemplateBindingStyle {
  *
  * @throws IllegalArgumentException if client and supplier are the same element.
  */
-fun UmlModelScope.substitution(
+public fun UmlModelScope.substitution(
     clientId: String,
     supplierId: String,
     id: String? = null,
@@ -283,7 +283,7 @@ fun UmlModelScope.substitution(
 }
 
 /** Overload — classifiers via builder handles. */
-fun UmlModelScope.substitution(
+public fun UmlModelScope.substitution(
     client: UmlClassifier,
     supplier: UmlClassifier,
     id: String? = null,

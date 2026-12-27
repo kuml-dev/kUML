@@ -18,19 +18,19 @@ import dev.kuml.core.model.layout.LayoutSpecBuilder
  * ```
  */
 @KumlDsl
-class C4LayoutBuilder internal constructor() : LayoutSpecBuilder() {
+public class C4LayoutBuilder internal constructor() : LayoutSpecBuilder() {
     /** Places the given elements in the same layer. */
-    fun sameLayer(vararg elements: C4Element) {
+    public fun sameLayer(vararg elements: C4Element) {
         addSameLayer(elements.map { it.id })
     }
 
     /** Pins the given elements to the first layer. */
-    fun first(vararg elements: C4Element) {
+    public fun first(vararg elements: C4Element) {
         addFirst(elements.map { it.id })
     }
 
     /** Pins the given elements to the last layer. */
-    fun last(vararg elements: C4Element) {
+    public fun last(vararg elements: C4Element) {
         addLast(elements.map { it.id })
     }
 }

@@ -20,15 +20,15 @@ import dev.kuml.core.model.note.NotePlacement
  * External systems can optionally be shown.
  */
 @KumlDsl
-interface ContainerDiagramBuilder {
+public interface ContainerDiagramBuilder {
     /** Layout steering hints (`layout { direction = Right }`); several blocks merge. */
-    fun layout(block: C4LayoutBuilder.() -> Unit)
+    public fun layout(block: C4LayoutBuilder.() -> Unit)
 
-    var system: C4SoftwareSystem?
+    public var system: C4SoftwareSystem?
 
-    var description: String?
+    public var description: String?
 
-    var showExternalSystems: Boolean
+    public var showExternalSystems: Boolean
 
     /**
      * If true (default), any [C4Person] that is related to the target system or any of its
@@ -36,9 +36,9 @@ interface ContainerDiagramBuilder {
      * the diagram. Mirrors the Structurizr behaviour for Container Views, where the typical
      * picture is "users + the system's containers + adjacent external systems".
      */
-    var showRelatedPersons: Boolean
+    public var showRelatedPersons: Boolean
 
-    var showRelationships: Boolean
+    public var showRelationships: Boolean
 
     /**
      * Adds specific elements to the diagram regardless of [showExternalSystems] /
@@ -46,13 +46,13 @@ interface ContainerDiagramBuilder {
      * their own (e.g. one external system not connected by any modeled relationship).
      * Accepts [C4Person], [C4SoftwareSystem], [C4Container].
      */
-    fun include(vararg elements: C4Element)
+    public fun include(vararg elements: C4Element)
 
-    fun exclude(vararg containers: C4Container)
+    public fun exclude(vararg containers: C4Container)
 
-    fun title(text: String)
+    public fun title(text: String)
 
-    fun note(
+    public fun note(
         text: String,
         vararg anchors: C4Element,
         id: String? = null,
@@ -69,7 +69,7 @@ interface ContainerDiagramBuilder {
  * includes external systems that communicate with these containers.
  */
 @KumlDsl
-class ContainerDiagramBuilderImpl(
+public class ContainerDiagramBuilderImpl(
     private val parentModel: C4Model,
     private val noteRegistry: C4NoteRegistry = C4NoteRegistry(),
 ) : ContainerDiagramBuilder {
@@ -133,7 +133,7 @@ class ContainerDiagramBuilderImpl(
      * @return The constructed diagram with filtered elements and relationships
      * @throws IllegalArgumentException if system is not set
      */
-    fun build(): ContainerDiagram {
+    public fun build(): ContainerDiagram {
         val targetSystem =
             system
                 ?: throw IllegalArgumentException("Container diagram requires a system to be set")

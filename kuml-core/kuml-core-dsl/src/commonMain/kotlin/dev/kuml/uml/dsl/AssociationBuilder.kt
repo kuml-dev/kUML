@@ -17,14 +17,14 @@ import dev.kuml.uml.ids.UmlIds
  * [AssociationBuilder.target] lambdas.
  */
 @KumlDsl
-class AssociationEndBuilder internal constructor(
+public class AssociationEndBuilder internal constructor(
     internal val typeId: String,
 ) {
     /** Optional role name shown near this end. */
-    var role: String? = null
+    public var role: String? = null
 
     /** Multiplicity of this end. */
-    var multiplicity: Multiplicity = Multiplicity()
+    public var multiplicity: Multiplicity = Multiplicity()
         set(value) {
             field = value
             multiplicityExplicit = true
@@ -33,19 +33,19 @@ class AssociationEndBuilder internal constructor(
     private var multiplicityExplicit: Boolean = false
 
     /** `false` hides the navigation arrow on this end. */
-    var navigable: Boolean = true
+    public var navigable: Boolean = true
 
     /**
      * `true` draws the ownership dot at this end: the property typed by this end's classifier is owned by the
      * classifier at the opposite end. Does not change [navigable].
      */
-    var ownedByClassifier: Boolean = false
+    public var ownedByClassifier: Boolean = false
 
     /**
      * Sets [multiplicity] from a compact string such as `"1"`, `"0..1"`,
      * `"1..*"`, or `"0..*"`.
      */
-    fun multiplicity(spec: String) {
+    public fun multiplicity(spec: String) {
         multiplicity = parseMultiplicity(spec)
     }
 
@@ -57,7 +57,7 @@ class AssociationEndBuilder internal constructor(
      * classifier, not at this end's own classifier: `target { qualifier("accountNumber", "Int") }` puts the box at
      * the source classifier. Only binary associations carry qualifiers.
      */
-    fun qualifier(
+    public fun qualifier(
         name: String,
         type: String,
     ) {
@@ -65,7 +65,7 @@ class AssociationEndBuilder internal constructor(
     }
 
     /** Like [qualifier], with the type given as type reference (keeps a referenced ID, for example from a printer). */
-    fun qualifier(
+    public fun qualifier(
         name: String,
         type: UmlTypeRef,
     ) {
@@ -73,7 +73,7 @@ class AssociationEndBuilder internal constructor(
     }
 
     /** Like [qualifier], with the type given as classifier handle. */
-    fun qualifier(
+    public fun qualifier(
         name: String,
         type: UmlClassifier,
     ) {
@@ -108,20 +108,20 @@ class AssociationEndBuilder internal constructor(
  * on a [UmlModelScope].
  */
 @KumlDsl
-class AssociationBuilder internal constructor(
+public class AssociationBuilder internal constructor(
     private val sourceTypeRef: UmlTypeRef,
     private val targetTypeRef: UmlTypeRef,
     private val takenIds: MutableSet<String>,
     private val explicitId: String?,
 ) {
     /** Optional association name shown on the connecting line. */
-    var name: String? = null
+    public var name: String? = null
 
     /** Aggregation kind for the source end (default: [AggregationKind.NONE]). */
-    var aggregation: AggregationKind = AggregationKind.NONE
+    public var aggregation: AggregationKind = AggregationKind.NONE
 
     /** Simple display-label stereotype names, e.g. `stereotypes += "FK"`. */
-    val stereotypes: MutableList<String> = mutableListOf()
+    public val stereotypes: MutableList<String> = mutableListOf()
 
     private val sourceEnd = AssociationEndBuilder(typeId = sourceTypeRef.referencedId ?: sourceTypeRef.name)
     private val targetEnd = AssociationEndBuilder(typeId = targetTypeRef.referencedId ?: targetTypeRef.name)
@@ -136,12 +136,12 @@ class AssociationBuilder internal constructor(
      * }
      * ```
      */
-    fun source(block: AssociationEndBuilder.() -> Unit) {
+    public fun source(block: AssociationEndBuilder.() -> Unit) {
         sourceEnd.block()
     }
 
     /** Configures the target end of this association. */
-    fun target(block: AssociationEndBuilder.() -> Unit) {
+    public fun target(block: AssociationEndBuilder.() -> Unit) {
         targetEnd.block()
     }
 
@@ -178,7 +178,7 @@ class AssociationBuilder internal constructor(
  * @param target Type reference for the target end.
  * @param id Optional explicit ID override.
  */
-fun UmlModelScope.association(
+public fun UmlModelScope.association(
     source: UmlTypeRef,
     target: UmlTypeRef,
     id: String? = null,
@@ -202,7 +202,7 @@ fun UmlModelScope.association(
  * }
  * ```
  */
-fun UmlModelScope.association(
+public fun UmlModelScope.association(
     sourceId: String,
     targetId: String,
     id: String? = null,
@@ -220,7 +220,7 @@ fun UmlModelScope.association(
  * }
  * ```
  */
-fun UmlModelScope.association(
+public fun UmlModelScope.association(
     source: UmlClassifier,
     target: UmlClassifier,
     id: String? = null,
@@ -232,7 +232,7 @@ fun UmlModelScope.association(
  *
  * @param typeId ID of the classifier at this end.
  */
-fun associationEnd(
+public fun associationEnd(
     typeId: String,
     role: String? = null,
     multiplicity: Multiplicity? = null,
@@ -247,7 +247,7 @@ fun associationEnd(
     )
 
 /** Overload with the classifier given as handle. */
-fun associationEnd(
+public fun associationEnd(
     type: UmlClassifier,
     role: String? = null,
     multiplicity: Multiplicity? = null,
@@ -263,7 +263,7 @@ fun associationEnd(
  * association(ends = listOf(associationEnd(student), associationEnd(course), associationEnd(term)), name = "Enrolment")
  * ```
  */
-fun UmlModelScope.association(
+public fun UmlModelScope.association(
     ends: List<UmlAssociationEnd>,
     name: String? = null,
     id: String? = null,
@@ -287,14 +287,14 @@ fun UmlModelScope.association(
  * Collects the ends of a [naryAssociation]. Only [end] is available.
  */
 @KumlDsl
-class NaryAssociationBuilder internal constructor() {
+public class NaryAssociationBuilder internal constructor() {
     internal val ends = mutableListOf<UmlAssociationEnd>()
 
     /**
      * Adds one end typed by the classifier with ID [typeId]. The order of the calls is the order of the ends.
      * Navigability is stored but not drawn on an n-ary association.
      */
-    fun end(
+    public fun end(
         typeId: String,
         role: String? = null,
         multiplicity: Multiplicity? = null,
@@ -304,7 +304,7 @@ class NaryAssociationBuilder internal constructor() {
     }
 
     /** Overload with the classifier given as handle. */
-    fun end(
+    public fun end(
         type: UmlClassifier,
         role: String? = null,
         multiplicity: Multiplicity? = null,
@@ -314,7 +314,7 @@ class NaryAssociationBuilder internal constructor() {
     }
 
     /** Multiplicity as compact string such as `"0..*"`, classifier given as handle. */
-    fun end(
+    public fun end(
         type: UmlClassifier,
         multiplicity: String,
         role: String? = null,
@@ -324,7 +324,7 @@ class NaryAssociationBuilder internal constructor() {
     }
 
     /** Multiplicity as compact string such as `"0..*"`, classifier given by ID. */
-    fun end(
+    public fun end(
         typeId: String,
         multiplicity: String,
         role: String? = null,
@@ -348,7 +348,7 @@ class NaryAssociationBuilder internal constructor() {
  *
  * @throws IllegalArgumentException when fewer than three ends are declared.
  */
-fun UmlModelScope.naryAssociation(
+public fun UmlModelScope.naryAssociation(
     name: String? = null,
     id: String? = null,
     block: NaryAssociationBuilder.() -> Unit,
@@ -359,5 +359,5 @@ fun UmlModelScope.naryAssociation(
 }
 
 /** Error text shared by the DSL builder and the script interpreter. */
-fun naryTooFewEndsMessage(name: String?): String =
+public fun naryTooFewEndsMessage(name: String?): String =
     "naryAssociation '${name ?: "<unnamed>"}' needs at least 3 ends; use association(...) for a binary association."

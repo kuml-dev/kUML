@@ -21,7 +21,7 @@ import dev.kuml.uml.dsl.UmlModelScope
  * Do not instantiate directly — use the [diagram] entry-point function.
  */
 @KumlDsl
-class DiagramBuilder(
+public class DiagramBuilder(
     private val name: String,
     private val type: DiagramType,
 ) : UmlModelScope,
@@ -55,7 +55,7 @@ class DiagramBuilder(
     override fun appliedProfiles(): List<KumlProfile> = appliedProfilesList.toList()
 
     /** Builds the immutable [KumlDiagram]. */
-    fun build(): KumlDiagram =
+    public fun build(): KumlDiagram =
         KumlDiagram(
             layout = layoutCollector.result(),
             name = name,

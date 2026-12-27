@@ -33,6 +33,7 @@ plugins {
 // only ever loaded by a freshly launched child JVM.
 kotlin {
     jvmToolchain(21)
+    explicitApi()
 }
 
 dependencies {

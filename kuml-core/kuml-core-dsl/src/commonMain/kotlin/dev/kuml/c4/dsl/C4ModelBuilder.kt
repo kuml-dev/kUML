@@ -24,7 +24,7 @@ import dev.kuml.core.model.note.NotePlacement
  * Do not instantiate directly — use the [c4Model] entry-point function.
  */
 @KumlDsl
-class C4ModelBuilder(
+public class C4ModelBuilder(
     private val name: String,
     private val description: String? = null,
 ) : C4ModelScope {
@@ -83,7 +83,7 @@ class C4ModelBuilder(
      * @param block Configuration block for optional properties
      * @return The created C4Person element
      */
-    fun person(
+    public fun person(
         name: String,
         block: PersonScope.() -> Unit = {},
     ): C4Person {
@@ -112,7 +112,7 @@ class C4ModelBuilder(
      * @param block Configuration block for optional properties and containers
      * @return The created C4SoftwareSystem element
      */
-    fun softwareSystem(
+    public fun softwareSystem(
         name: String,
         block: SoftwareSystemScopeImpl.() -> Unit = {},
     ): C4SoftwareSystem {
@@ -143,7 +143,7 @@ class C4ModelBuilder(
      * @param block Configuration block for optional properties and child nodes
      * @return The created C4DeploymentNode element
      */
-    fun deploymentNode(
+    public fun deploymentNode(
         name: String,
         block: DeploymentNodeScopeImpl.() -> Unit = {},
     ): C4DeploymentNode {
@@ -175,7 +175,7 @@ class C4ModelBuilder(
      * @param block Configuration block for optional properties
      * @return The created C4Relationship element
      */
-    fun relationship(
+    public fun relationship(
         source: C4Element,
         target: C4Element,
         block: RelationshipScope.() -> Unit = {},
@@ -211,7 +211,7 @@ class C4ModelBuilder(
      * @param description Optional description
      * @param block Configuration block for diagram content
      */
-    fun systemContextDiagram(
+    public fun systemContextDiagram(
         name: String,
         description: String? = null,
         block: SystemContextDiagramBuilder.() -> Unit = {},
@@ -228,7 +228,7 @@ class C4ModelBuilder(
      * @param description Optional description
      * @param block Configuration block for diagram content
      */
-    fun containerDiagram(
+    public fun containerDiagram(
         name: String,
         description: String? = null,
         block: ContainerDiagramBuilder.() -> Unit = {},
@@ -245,7 +245,7 @@ class C4ModelBuilder(
      * @param description Optional description
      * @param block Configuration block for diagram content
      */
-    fun systemLandscapeDiagram(
+    public fun systemLandscapeDiagram(
         name: String,
         description: String? = null,
         block: SystemLandscapeDiagramBuilder.() -> Unit = {},
@@ -262,7 +262,7 @@ class C4ModelBuilder(
      * @param description Optional description
      * @param block Configuration block for diagram content
      */
-    fun componentDiagram(
+    public fun componentDiagram(
         name: String,
         description: String? = null,
         block: ComponentDiagramBuilder.() -> Unit,
@@ -280,7 +280,7 @@ class C4ModelBuilder(
      * @param description Optional description
      * @param block Configuration block for diagram content
      */
-    fun deploymentDiagram(
+    public fun deploymentDiagram(
         name: String,
         description: String? = null,
         block: DeploymentDiagramBuilder.() -> Unit = {},
@@ -298,7 +298,7 @@ class C4ModelBuilder(
      * @param description Optional description
      * @param block Configuration block for diagram content
      */
-    fun dynamicDiagram(
+    public fun dynamicDiagram(
         name: String,
         description: String? = null,
         block: DynamicDiagramBuilder.() -> Unit = {},
@@ -311,7 +311,7 @@ class C4ModelBuilder(
      * one of its anchors is visible, with a dotted anchor line; list it in a diagram with `note(...)` inside the
      * diagram block to show a free-standing one.
      */
-    fun note(
+    public fun note(
         text: String,
         vararg anchors: C4Element,
         id: String? = null,
@@ -325,7 +325,7 @@ class C4ModelBuilder(
      *
      * @return The constructed C4Model
      */
-    fun build(): C4Model {
+    public fun build(): C4Model {
         // First create the base model with all elements and relationships
         val baseModel =
             C4Model(
@@ -415,7 +415,7 @@ private class PersonScopeImpl : PersonScope {
 }
 
 @KumlDsl
-class SoftwareSystemScopeImpl(
+public class SoftwareSystemScopeImpl(
     override val systemId: String,
     override val takenIds: MutableSet<String>,
     override val elements: MutableList<C4Element>,
@@ -427,7 +427,7 @@ class SoftwareSystemScopeImpl(
     override var location: String? = null
     override val layoutHintsBuilder: LayoutHintsBuilder = LayoutHintsBuilder()
 
-    val containers: MutableList<C4Container> = mutableListOf()
+    public val containers: MutableList<C4Container> = mutableListOf()
 
     override fun container(
         name: String,
@@ -455,7 +455,7 @@ class SoftwareSystemScopeImpl(
 }
 
 @KumlDsl
-class ContainerScopeImpl(
+public class ContainerScopeImpl(
     override val containerId: String,
     override val takenIds: MutableSet<String>,
     override val elements: MutableList<C4Element>,
@@ -465,7 +465,7 @@ class ContainerScopeImpl(
     override var technology: String? = null
     override val layoutHintsBuilder: LayoutHintsBuilder = LayoutHintsBuilder()
 
-    val components: MutableList<C4Component> = mutableListOf()
+    public val components: MutableList<C4Component> = mutableListOf()
 
     override fun component(
         name: String,
@@ -541,7 +541,7 @@ private class CodeElementScopeImpl : CodeElementScope {
 }
 
 @KumlDsl
-class DeploymentNodeScopeImpl(
+public class DeploymentNodeScopeImpl(
     override val nodeId: String,
     override val takenIds: MutableSet<String>,
     override val elements: MutableList<C4Element>,
@@ -552,8 +552,8 @@ class DeploymentNodeScopeImpl(
     override var instances: Int = 1
     override val layoutHintsBuilder: LayoutHintsBuilder = LayoutHintsBuilder()
 
-    val children: MutableList<C4DeploymentNode> = mutableListOf()
-    val containerInstances: MutableList<C4Container> = mutableListOf()
+    public val children: MutableList<C4DeploymentNode> = mutableListOf()
+    public val containerInstances: MutableList<C4Container> = mutableListOf()
 
     override fun node(
         name: String,
