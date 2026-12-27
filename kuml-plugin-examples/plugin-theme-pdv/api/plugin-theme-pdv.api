@@ -1,0 +1,21 @@
+public final class dev/kuml/plugin/examples/pdv/PdvThemePlugin : dev/kuml/plugin/api/theme/KumlThemePlugin {
+	public static final field Companion Ldev/kuml/plugin/examples/pdv/PdvThemePlugin$Companion;
+	public fun <init> ()V
+	public fun getDescriptor ()Ldev/kuml/plugin/api/core/PluginDescriptor;
+	public fun themes ()Ljava/util/List;
+}
+
+public final class dev/kuml/plugin/examples/pdv/PdvThemePlugin$Companion {
+	public final fun getAUREOLIN ()Ldev/kuml/renderer/theme/core/KumlColor;
+	public final fun getBAY_OF_MANY ()Ldev/kuml/renderer/theme/core/KumlColor;
+	public final fun getBISCAY ()Ldev/kuml/renderer/theme/core/KumlColor;
+	public final fun getGREEN_BLUE ()Ldev/kuml/renderer/theme/core/KumlColor;
+	public final fun getLIGHT_GREY ()Ldev/kuml/renderer/theme/core/KumlColor;
+	public final fun getPDV_BLACK ()Ldev/kuml/renderer/theme/core/KumlColor;
+	public final fun getUCLA_GOLD ()Ldev/kuml/renderer/theme/core/KumlColor;
+	public final fun getVIOLET_RED ()Ldev/kuml/renderer/theme/core/KumlColor;
+	public final fun getWHITE ()Ldev/kuml/renderer/theme/core/KumlColor;
+	public final fun pdvDark ()Ldev/kuml/renderer/theme/core/KumlTheme;
+	public final fun pdvLight ()Ldev/kuml/renderer/theme/core/KumlTheme;
+}
+

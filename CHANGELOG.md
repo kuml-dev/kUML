@@ -6,6 +6,12 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### ABI baseline for the published modules (wave A1g)
+
+*Added*
+
+- The public binary interface of every module published to Maven Central is committed as dump files, and `./gradlew check` fails when the code no longer matches them. No API changed. See `docs/api-compatibility.adoc`.
+
 ### The desktop app renders like `kuml render` (wave A1f)
 
 *Changed*

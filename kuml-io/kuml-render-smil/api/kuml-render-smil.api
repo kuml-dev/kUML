@@ -1,0 +1,227 @@
+public final class dev/kuml/render/smil/BuildOptions {
+	public static final field Companion Ldev/kuml/render/smil/BuildOptions$Companion;
+	public static final field DEFAULT_MAX_ANIMATIONS I
+	public fun <init> ()V
+	public fun <init> (JLjava/lang/String;ILjava/lang/String;Lkotlin/jvm/functions/Function1;I)V
+	public synthetic fun <init> (JLjava/lang/String;ILjava/lang/String;Lkotlin/jvm/functions/Function1;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Lkotlin/jvm/functions/Function1;
+	public final fun component6 ()I
+	public final fun copy (JLjava/lang/String;ILjava/lang/String;Lkotlin/jvm/functions/Function1;I)Ldev/kuml/render/smil/BuildOptions;
+	public static synthetic fun copy$default (Ldev/kuml/render/smil/BuildOptions;JLjava/lang/String;ILjava/lang/String;Lkotlin/jvm/functions/Function1;IILjava/lang/Object;)Ldev/kuml/render/smil/BuildOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHighlightColor ()Ljava/lang/String;
+	public final fun getMaxAnimations ()I
+	public final fun getPathResolver ()Lkotlin/jvm/functions/Function1;
+	public final fun getStepMs ()J
+	public final fun getTokenElementIdPrefix ()Ljava/lang/String;
+	public final fun getTokenRadius ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/render/smil/BuildOptions$Companion {
+}
+
+public abstract class dev/kuml/render/smil/SmilAnimation {
+	public static final field Companion Ldev/kuml/render/smil/SmilAnimation$Companion;
+	public static final field REPEAT_INDEFINITE I
+	public static final field REPEAT_ONCE I
+	public abstract fun getBeginMs ()J
+	public abstract fun getDurationMs ()J
+	public abstract fun getElementId ()Ljava/lang/String;
+}
+
+public final class dev/kuml/render/smil/SmilAnimation$Animate : dev/kuml/render/smil/SmilAnimation {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJI)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()J
+	public final fun component6 ()J
+	public final fun component7 ()I
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJI)Ldev/kuml/render/smil/SmilAnimation$Animate;
+	public static synthetic fun copy$default (Ldev/kuml/render/smil/SmilAnimation$Animate;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJIILjava/lang/Object;)Ldev/kuml/render/smil/SmilAnimation$Animate;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttribute ()Ljava/lang/String;
+	public fun getBeginMs ()J
+	public fun getDurationMs ()J
+	public fun getElementId ()Ljava/lang/String;
+	public final fun getFrom ()Ljava/lang/String;
+	public final fun getRepeatCount ()I
+	public final fun getTo ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/render/smil/SmilAnimation$AnimateMotion : dev/kuml/render/smil/SmilAnimation {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;JJI)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JJIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()J
+	public final fun component4 ()J
+	public final fun component5 ()I
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;JJI)Ldev/kuml/render/smil/SmilAnimation$AnimateMotion;
+	public static synthetic fun copy$default (Ldev/kuml/render/smil/SmilAnimation$AnimateMotion;Ljava/lang/String;Ljava/lang/String;JJIILjava/lang/Object;)Ldev/kuml/render/smil/SmilAnimation$AnimateMotion;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getBeginMs ()J
+	public fun getDurationMs ()J
+	public fun getElementId ()Ljava/lang/String;
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getRepeatCount ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/render/smil/SmilAnimation$AnimateTransform : dev/kuml/render/smil/SmilAnimation {
+	public fun <init> (Ljava/lang/String;Ldev/kuml/render/smil/TransformType;Ljava/lang/String;Ljava/lang/String;JJI)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/kuml/render/smil/TransformType;Ljava/lang/String;Ljava/lang/String;JJIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/render/smil/TransformType;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()J
+	public final fun component6 ()J
+	public final fun component7 ()I
+	public final fun copy (Ljava/lang/String;Ldev/kuml/render/smil/TransformType;Ljava/lang/String;Ljava/lang/String;JJI)Ldev/kuml/render/smil/SmilAnimation$AnimateTransform;
+	public static synthetic fun copy$default (Ldev/kuml/render/smil/SmilAnimation$AnimateTransform;Ljava/lang/String;Ldev/kuml/render/smil/TransformType;Ljava/lang/String;Ljava/lang/String;JJIILjava/lang/Object;)Ldev/kuml/render/smil/SmilAnimation$AnimateTransform;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getBeginMs ()J
+	public fun getDurationMs ()J
+	public fun getElementId ()Ljava/lang/String;
+	public final fun getFrom ()Ljava/lang/String;
+	public final fun getRepeatCount ()I
+	public final fun getTo ()Ljava/lang/String;
+	public final fun getType ()Ldev/kuml/render/smil/TransformType;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/render/smil/SmilAnimation$Companion {
+	public final fun getALLOWED_ATTRIBUTE_NAMES ()Ljava/util/Set;
+}
+
+public final class dev/kuml/render/smil/SmilAnimation$Fill : dev/kuml/render/smil/SmilAnimation {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;JJLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JJLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()J
+	public final fun component4 ()J
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;JJLjava/lang/String;)Ldev/kuml/render/smil/SmilAnimation$Fill;
+	public static synthetic fun copy$default (Ldev/kuml/render/smil/SmilAnimation$Fill;Ljava/lang/String;Ljava/lang/String;JJLjava/lang/String;ILjava/lang/Object;)Ldev/kuml/render/smil/SmilAnimation$Fill;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getBeginMs ()J
+	public final fun getColor ()Ljava/lang/String;
+	public fun getDurationMs ()J
+	public fun getElementId ()Ljava/lang/String;
+	public final fun getFromColor ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/render/smil/SmilAnimation$Set : dev/kuml/render/smil/SmilAnimation {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJ)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()J
+	public final fun component5 ()J
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJ)Ldev/kuml/render/smil/SmilAnimation$Set;
+	public static synthetic fun copy$default (Ldev/kuml/render/smil/SmilAnimation$Set;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJILjava/lang/Object;)Ldev/kuml/render/smil/SmilAnimation$Set;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttribute ()Ljava/lang/String;
+	public fun getBeginMs ()J
+	public fun getDurationMs ()J
+	public fun getElementId ()Ljava/lang/String;
+	public final fun getTo ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/render/smil/SmilEmitter {
+	public fun <init> ()V
+	public final fun inject (Ljava/lang/String;Ldev/kuml/render/smil/SmilTimeline;Ldev/kuml/render/smil/StaticSnapshotMode;)Ljava/lang/String;
+	public static synthetic fun inject$default (Ldev/kuml/render/smil/SmilEmitter;Ljava/lang/String;Ldev/kuml/render/smil/SmilTimeline;Ldev/kuml/render/smil/StaticSnapshotMode;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun renderElements (Ldev/kuml/render/smil/SmilTimeline;)Ljava/lang/String;
+}
+
+public final class dev/kuml/render/smil/SmilTimeline {
+	public static final field Companion Ldev/kuml/render/smil/SmilTimeline$Companion;
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/kuml/render/smil/SmilTimeline;
+	public static synthetic fun copy$default (Ldev/kuml/render/smil/SmilTimeline;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/render/smil/SmilTimeline;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnimations ()Ljava/util/List;
+	public final fun getTotalDurationMs ()J
+	public fun hashCode ()I
+	public final fun scaledBy-OccDiY8 (D)Ldev/kuml/render/smil/SmilTimeline;
+	public final fun shiftedBy (J)Ldev/kuml/render/smil/SmilTimeline;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/render/smil/SmilTimeline$Companion {
+	public final fun getEMPTY ()Ldev/kuml/render/smil/SmilTimeline;
+}
+
+public final class dev/kuml/render/smil/SmilTimelineBuilder {
+	public fun <init> ()V
+	public final fun build (Ldev/kuml/runtime/TraceFile;Ldev/kuml/render/smil/BuildOptions;)Ldev/kuml/render/smil/SmilTimeline;
+	public static synthetic fun build$default (Ldev/kuml/render/smil/SmilTimelineBuilder;Ldev/kuml/runtime/TraceFile;Ldev/kuml/render/smil/BuildOptions;ILjava/lang/Object;)Ldev/kuml/render/smil/SmilTimeline;
+}
+
+public final class dev/kuml/render/smil/SpeedFactor {
+	public static final field Companion Ldev/kuml/render/smil/SpeedFactor$Companion;
+	public static final synthetic fun box-impl (D)Ldev/kuml/render/smil/SpeedFactor;
+	public static fun constructor-impl (D)D
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (DLjava/lang/Object;)Z
+	public static final fun equals-impl0 (DD)Z
+	public final fun getValue ()D
+	public fun hashCode ()I
+	public static fun hashCode-impl (D)I
+	public static final fun scaleMillis-impl (DJ)J
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (D)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()D
+}
+
+public final class dev/kuml/render/smil/SpeedFactor$Companion {
+	public final fun getDEFAULT-alTIFyY ()D
+}
+
+public final class dev/kuml/render/smil/StaticSnapshotMode : java/lang/Enum {
+	public static final field ANIMATED Ldev/kuml/render/smil/StaticSnapshotMode;
+	public static final field STRIPPED Ldev/kuml/render/smil/StaticSnapshotMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/render/smil/StaticSnapshotMode;
+	public static fun values ()[Ldev/kuml/render/smil/StaticSnapshotMode;
+}
+
+public final class dev/kuml/render/smil/TraceFileLoader {
+	public static final field DEFAULT_MAX_BYTES J
+	public static final field INSTANCE Ldev/kuml/render/smil/TraceFileLoader;
+	public final fun load (Ljava/io/File;J)Ldev/kuml/runtime/TraceFile;
+	public static synthetic fun load$default (Ldev/kuml/render/smil/TraceFileLoader;Ljava/io/File;JILjava/lang/Object;)Ldev/kuml/runtime/TraceFile;
+}
+
+public final class dev/kuml/render/smil/TransformType : java/lang/Enum {
+	public static final field ROTATE Ldev/kuml/render/smil/TransformType;
+	public static final field SCALE Ldev/kuml/render/smil/TransformType;
+	public static final field SKEW_X Ldev/kuml/render/smil/TransformType;
+	public static final field SKEW_Y Ldev/kuml/render/smil/TransformType;
+	public static final field TRANSLATE Ldev/kuml/render/smil/TransformType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getSvgToken ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/render/smil/TransformType;
+	public static fun values ()[Ldev/kuml/render/smil/TransformType;
+}
+

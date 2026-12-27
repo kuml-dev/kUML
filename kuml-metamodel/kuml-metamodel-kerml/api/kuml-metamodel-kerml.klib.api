@@ -1,0 +1,243 @@
+// Klib ABI Dump
+// Targets: [js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.kuml:kuml-metamodel-kerml>
+abstract interface dev.kuml.kerml/KermlElement : dev.kuml.core.model/KumlElement { // dev.kuml.kerml/KermlElement|null[0]
+    abstract val metadata // dev.kuml.kerml/KermlElement.metadata|{}metadata[0]
+        abstract fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.kerml/KermlElement.metadata.<get-metadata>|<get-metadata>(){}[0]
+}
+
+abstract interface dev.kuml.kerml/KermlNamespaceMember : dev.kuml.core.model/KumlNamespaceMember, dev.kuml.kerml/KermlElement { // dev.kuml.kerml/KermlNamespaceMember|null[0]
+    abstract val name // dev.kuml.kerml/KermlNamespaceMember.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String // dev.kuml.kerml/KermlNamespaceMember.name.<get-name>|<get-name>(){}[0]
+    abstract val qualifiedName // dev.kuml.kerml/KermlNamespaceMember.qualifiedName|{}qualifiedName[0]
+        abstract fun <get-qualifiedName>(): kotlin/String // dev.kuml.kerml/KermlNamespaceMember.qualifiedName.<get-qualifiedName>|<get-qualifiedName>(){}[0]
+}
+
+abstract interface dev.kuml.kerml/KermlType : dev.kuml.kerml/KermlNamespaceMember { // dev.kuml.kerml/KermlType|null[0]
+    abstract val features // dev.kuml.kerml/KermlType.features|{}features[0]
+        abstract fun <get-features>(): kotlin.collections/List<dev.kuml.kerml/KermlFeature> // dev.kuml.kerml/KermlType.features.<get-features>|<get-features>(){}[0]
+    abstract val isAbstract // dev.kuml.kerml/KermlType.isAbstract|{}isAbstract[0]
+        abstract fun <get-isAbstract>(): kotlin/Boolean // dev.kuml.kerml/KermlType.isAbstract.<get-isAbstract>|<get-isAbstract>(){}[0]
+    abstract val specializations // dev.kuml.kerml/KermlType.specializations|{}specializations[0]
+        abstract fun <get-specializations>(): kotlin.collections/List<dev.kuml.kerml/KermlSpecialization> // dev.kuml.kerml/KermlType.specializations.<get-specializations>|<get-specializations>(){}[0]
+}
+
+final class dev.kuml.kerml/KermlClassifier : dev.kuml.kerml/KermlType { // dev.kuml.kerml/KermlClassifier|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String = ..., kotlin/Boolean = ..., kotlin.collections/List<dev.kuml.kerml/KermlFeature> = ..., kotlin.collections/List<dev.kuml.kerml/KermlSpecialization> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.kerml/KermlClassifier.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.Boolean;kotlin.collections.List<dev.kuml.kerml.KermlFeature>;kotlin.collections.List<dev.kuml.kerml.KermlSpecialization>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val features // dev.kuml.kerml/KermlClassifier.features|{}features[0]
+        final fun <get-features>(): kotlin.collections/List<dev.kuml.kerml/KermlFeature> // dev.kuml.kerml/KermlClassifier.features.<get-features>|<get-features>(){}[0]
+    final val id // dev.kuml.kerml/KermlClassifier.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.kerml/KermlClassifier.id.<get-id>|<get-id>(){}[0]
+    final val isAbstract // dev.kuml.kerml/KermlClassifier.isAbstract|{}isAbstract[0]
+        final fun <get-isAbstract>(): kotlin/Boolean // dev.kuml.kerml/KermlClassifier.isAbstract.<get-isAbstract>|<get-isAbstract>(){}[0]
+    final val metadata // dev.kuml.kerml/KermlClassifier.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.kerml/KermlClassifier.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.kerml/KermlClassifier.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.kerml/KermlClassifier.name.<get-name>|<get-name>(){}[0]
+    final val qualifiedName // dev.kuml.kerml/KermlClassifier.qualifiedName|{}qualifiedName[0]
+        final fun <get-qualifiedName>(): kotlin/String // dev.kuml.kerml/KermlClassifier.qualifiedName.<get-qualifiedName>|<get-qualifiedName>(){}[0]
+    final val specializations // dev.kuml.kerml/KermlClassifier.specializations|{}specializations[0]
+        final fun <get-specializations>(): kotlin.collections/List<dev.kuml.kerml/KermlSpecialization> // dev.kuml.kerml/KermlClassifier.specializations.<get-specializations>|<get-specializations>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.kerml/KermlClassifier.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.kerml/KermlClassifier.component2|component2(){}[0]
+    final fun component3(): kotlin/String // dev.kuml.kerml/KermlClassifier.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // dev.kuml.kerml/KermlClassifier.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/List<dev.kuml.kerml/KermlFeature> // dev.kuml.kerml/KermlClassifier.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<dev.kuml.kerml/KermlSpecialization> // dev.kuml.kerml/KermlClassifier.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.kerml/KermlClassifier.component7|component7(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Boolean = ..., kotlin.collections/List<dev.kuml.kerml/KermlFeature> = ..., kotlin.collections/List<dev.kuml.kerml/KermlSpecialization> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.kerml/KermlClassifier // dev.kuml.kerml/KermlClassifier.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.Boolean;kotlin.collections.List<dev.kuml.kerml.KermlFeature>;kotlin.collections.List<dev.kuml.kerml.KermlSpecialization>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.kerml/KermlClassifier.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.kerml/KermlClassifier.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.kerml/KermlClassifier.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.kerml/KermlClassifier> { // dev.kuml.kerml/KermlClassifier.$serializer|null[0]
+        final val descriptor // dev.kuml.kerml/KermlClassifier.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.kerml/KermlClassifier.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.kerml/KermlClassifier.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.kerml/KermlClassifier // dev.kuml.kerml/KermlClassifier.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.kerml/KermlClassifier) // dev.kuml.kerml/KermlClassifier.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.kerml.KermlClassifier){}[0]
+    }
+
+    final object Companion { // dev.kuml.kerml/KermlClassifier.Companion|null[0]
+        final val $childSerializers // dev.kuml.kerml/KermlClassifier.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.kerml/KermlClassifier> // dev.kuml.kerml/KermlClassifier.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.kerml/KermlDataType : dev.kuml.kerml/KermlType { // dev.kuml.kerml/KermlDataType|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String = ..., kotlin/Boolean = ..., kotlin.collections/List<dev.kuml.kerml/KermlFeature> = ..., kotlin.collections/List<dev.kuml.kerml/KermlSpecialization> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.kerml/KermlDataType.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.Boolean;kotlin.collections.List<dev.kuml.kerml.KermlFeature>;kotlin.collections.List<dev.kuml.kerml.KermlSpecialization>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val features // dev.kuml.kerml/KermlDataType.features|{}features[0]
+        final fun <get-features>(): kotlin.collections/List<dev.kuml.kerml/KermlFeature> // dev.kuml.kerml/KermlDataType.features.<get-features>|<get-features>(){}[0]
+    final val id // dev.kuml.kerml/KermlDataType.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.kerml/KermlDataType.id.<get-id>|<get-id>(){}[0]
+    final val isAbstract // dev.kuml.kerml/KermlDataType.isAbstract|{}isAbstract[0]
+        final fun <get-isAbstract>(): kotlin/Boolean // dev.kuml.kerml/KermlDataType.isAbstract.<get-isAbstract>|<get-isAbstract>(){}[0]
+    final val metadata // dev.kuml.kerml/KermlDataType.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.kerml/KermlDataType.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.kerml/KermlDataType.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.kerml/KermlDataType.name.<get-name>|<get-name>(){}[0]
+    final val qualifiedName // dev.kuml.kerml/KermlDataType.qualifiedName|{}qualifiedName[0]
+        final fun <get-qualifiedName>(): kotlin/String // dev.kuml.kerml/KermlDataType.qualifiedName.<get-qualifiedName>|<get-qualifiedName>(){}[0]
+    final val specializations // dev.kuml.kerml/KermlDataType.specializations|{}specializations[0]
+        final fun <get-specializations>(): kotlin.collections/List<dev.kuml.kerml/KermlSpecialization> // dev.kuml.kerml/KermlDataType.specializations.<get-specializations>|<get-specializations>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.kerml/KermlDataType.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.kerml/KermlDataType.component2|component2(){}[0]
+    final fun component3(): kotlin/String // dev.kuml.kerml/KermlDataType.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // dev.kuml.kerml/KermlDataType.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/List<dev.kuml.kerml/KermlFeature> // dev.kuml.kerml/KermlDataType.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<dev.kuml.kerml/KermlSpecialization> // dev.kuml.kerml/KermlDataType.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.kerml/KermlDataType.component7|component7(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Boolean = ..., kotlin.collections/List<dev.kuml.kerml/KermlFeature> = ..., kotlin.collections/List<dev.kuml.kerml/KermlSpecialization> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.kerml/KermlDataType // dev.kuml.kerml/KermlDataType.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.Boolean;kotlin.collections.List<dev.kuml.kerml.KermlFeature>;kotlin.collections.List<dev.kuml.kerml.KermlSpecialization>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.kerml/KermlDataType.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.kerml/KermlDataType.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.kerml/KermlDataType.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.kerml/KermlDataType> { // dev.kuml.kerml/KermlDataType.$serializer|null[0]
+        final val descriptor // dev.kuml.kerml/KermlDataType.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.kerml/KermlDataType.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.kerml/KermlDataType.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.kerml/KermlDataType // dev.kuml.kerml/KermlDataType.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.kerml/KermlDataType) // dev.kuml.kerml/KermlDataType.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.kerml.KermlDataType){}[0]
+    }
+
+    final object Companion { // dev.kuml.kerml/KermlDataType.Companion|null[0]
+        final val $childSerializers // dev.kuml.kerml/KermlDataType.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.kerml/KermlDataType> // dev.kuml.kerml/KermlDataType.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.kerml/KermlFeature : dev.kuml.kerml/KermlNamespaceMember { // dev.kuml.kerml/KermlFeature|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., dev.kuml.kerml/KermlMultiplicity = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.kerml/KermlFeature.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.String?;dev.kuml.kerml.KermlMultiplicity;kotlin.Boolean;kotlin.Boolean;kotlin.String?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val defaultExpression // dev.kuml.kerml/KermlFeature.defaultExpression|{}defaultExpression[0]
+        final fun <get-defaultExpression>(): kotlin/String? // dev.kuml.kerml/KermlFeature.defaultExpression.<get-defaultExpression>|<get-defaultExpression>(){}[0]
+    final val definitionId // dev.kuml.kerml/KermlFeature.definitionId|{}definitionId[0]
+        final fun <get-definitionId>(): kotlin/String? // dev.kuml.kerml/KermlFeature.definitionId.<get-definitionId>|<get-definitionId>(){}[0]
+    final val id // dev.kuml.kerml/KermlFeature.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.kerml/KermlFeature.id.<get-id>|<get-id>(){}[0]
+    final val isAbstract // dev.kuml.kerml/KermlFeature.isAbstract|{}isAbstract[0]
+        final fun <get-isAbstract>(): kotlin/Boolean // dev.kuml.kerml/KermlFeature.isAbstract.<get-isAbstract>|<get-isAbstract>(){}[0]
+    final val isReadOnly // dev.kuml.kerml/KermlFeature.isReadOnly|{}isReadOnly[0]
+        final fun <get-isReadOnly>(): kotlin/Boolean // dev.kuml.kerml/KermlFeature.isReadOnly.<get-isReadOnly>|<get-isReadOnly>(){}[0]
+    final val metadata // dev.kuml.kerml/KermlFeature.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.kerml/KermlFeature.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val multiplicity // dev.kuml.kerml/KermlFeature.multiplicity|{}multiplicity[0]
+        final fun <get-multiplicity>(): dev.kuml.kerml/KermlMultiplicity // dev.kuml.kerml/KermlFeature.multiplicity.<get-multiplicity>|<get-multiplicity>(){}[0]
+    final val name // dev.kuml.kerml/KermlFeature.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.kerml/KermlFeature.name.<get-name>|<get-name>(){}[0]
+    final val qualifiedName // dev.kuml.kerml/KermlFeature.qualifiedName|{}qualifiedName[0]
+        final fun <get-qualifiedName>(): kotlin/String // dev.kuml.kerml/KermlFeature.qualifiedName.<get-qualifiedName>|<get-qualifiedName>(){}[0]
+    final val typeId // dev.kuml.kerml/KermlFeature.typeId|{}typeId[0]
+        final fun <get-typeId>(): kotlin/String? // dev.kuml.kerml/KermlFeature.typeId.<get-typeId>|<get-typeId>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.kerml/KermlFeature.component1|component1(){}[0]
+    final fun component10(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.kerml/KermlFeature.component10|component10(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.kerml/KermlFeature.component2|component2(){}[0]
+    final fun component3(): kotlin/String // dev.kuml.kerml/KermlFeature.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // dev.kuml.kerml/KermlFeature.component4|component4(){}[0]
+    final fun component5(): kotlin/String? // dev.kuml.kerml/KermlFeature.component5|component5(){}[0]
+    final fun component6(): dev.kuml.kerml/KermlMultiplicity // dev.kuml.kerml/KermlFeature.component6|component6(){}[0]
+    final fun component7(): kotlin/Boolean // dev.kuml.kerml/KermlFeature.component7|component7(){}[0]
+    final fun component8(): kotlin/Boolean // dev.kuml.kerml/KermlFeature.component8|component8(){}[0]
+    final fun component9(): kotlin/String? // dev.kuml.kerml/KermlFeature.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., dev.kuml.kerml/KermlMultiplicity = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.kerml/KermlFeature // dev.kuml.kerml/KermlFeature.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.String?;dev.kuml.kerml.KermlMultiplicity;kotlin.Boolean;kotlin.Boolean;kotlin.String?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.kerml/KermlFeature.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.kerml/KermlFeature.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.kerml/KermlFeature.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.kerml/KermlFeature> { // dev.kuml.kerml/KermlFeature.$serializer|null[0]
+        final val descriptor // dev.kuml.kerml/KermlFeature.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.kerml/KermlFeature.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.kerml/KermlFeature.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.kerml/KermlFeature // dev.kuml.kerml/KermlFeature.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.kerml/KermlFeature) // dev.kuml.kerml/KermlFeature.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.kerml.KermlFeature){}[0]
+    }
+
+    final object Companion { // dev.kuml.kerml/KermlFeature.Companion|null[0]
+        final val $childSerializers // dev.kuml.kerml/KermlFeature.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.kerml/KermlFeature> // dev.kuml.kerml/KermlFeature.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.kerml/KermlMultiplicity { // dev.kuml.kerml/KermlMultiplicity|null[0]
+    constructor <init>(kotlin/Int = ..., kotlin/Int? = ...) // dev.kuml.kerml/KermlMultiplicity.<init>|<init>(kotlin.Int;kotlin.Int?){}[0]
+
+    final val lower // dev.kuml.kerml/KermlMultiplicity.lower|{}lower[0]
+        final fun <get-lower>(): kotlin/Int // dev.kuml.kerml/KermlMultiplicity.lower.<get-lower>|<get-lower>(){}[0]
+    final val upper // dev.kuml.kerml/KermlMultiplicity.upper|{}upper[0]
+        final fun <get-upper>(): kotlin/Int? // dev.kuml.kerml/KermlMultiplicity.upper.<get-upper>|<get-upper>(){}[0]
+
+    final fun component1(): kotlin/Int // dev.kuml.kerml/KermlMultiplicity.component1|component1(){}[0]
+    final fun component2(): kotlin/Int? // dev.kuml.kerml/KermlMultiplicity.component2|component2(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Int? = ...): dev.kuml.kerml/KermlMultiplicity // dev.kuml.kerml/KermlMultiplicity.copy|copy(kotlin.Int;kotlin.Int?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.kerml/KermlMultiplicity.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.kerml/KermlMultiplicity.hashCode|hashCode(){}[0]
+    final fun toSpecForm(): kotlin/String // dev.kuml.kerml/KermlMultiplicity.toSpecForm|toSpecForm(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.kerml/KermlMultiplicity.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.kerml/KermlMultiplicity> { // dev.kuml.kerml/KermlMultiplicity.$serializer|null[0]
+        final val descriptor // dev.kuml.kerml/KermlMultiplicity.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.kerml/KermlMultiplicity.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.kerml/KermlMultiplicity.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.kerml/KermlMultiplicity // dev.kuml.kerml/KermlMultiplicity.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.kerml/KermlMultiplicity) // dev.kuml.kerml/KermlMultiplicity.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.kerml.KermlMultiplicity){}[0]
+    }
+
+    final object Companion { // dev.kuml.kerml/KermlMultiplicity.Companion|null[0]
+        final val EXACTLY_ONE // dev.kuml.kerml/KermlMultiplicity.Companion.EXACTLY_ONE|{}EXACTLY_ONE[0]
+            final fun <get-EXACTLY_ONE>(): dev.kuml.kerml/KermlMultiplicity // dev.kuml.kerml/KermlMultiplicity.Companion.EXACTLY_ONE.<get-EXACTLY_ONE>|<get-EXACTLY_ONE>(){}[0]
+        final val ONE_OR_MORE // dev.kuml.kerml/KermlMultiplicity.Companion.ONE_OR_MORE|{}ONE_OR_MORE[0]
+            final fun <get-ONE_OR_MORE>(): dev.kuml.kerml/KermlMultiplicity // dev.kuml.kerml/KermlMultiplicity.Companion.ONE_OR_MORE.<get-ONE_OR_MORE>|<get-ONE_OR_MORE>(){}[0]
+        final val OPTIONAL // dev.kuml.kerml/KermlMultiplicity.Companion.OPTIONAL|{}OPTIONAL[0]
+            final fun <get-OPTIONAL>(): dev.kuml.kerml/KermlMultiplicity // dev.kuml.kerml/KermlMultiplicity.Companion.OPTIONAL.<get-OPTIONAL>|<get-OPTIONAL>(){}[0]
+        final val ZERO_OR_MORE // dev.kuml.kerml/KermlMultiplicity.Companion.ZERO_OR_MORE|{}ZERO_OR_MORE[0]
+            final fun <get-ZERO_OR_MORE>(): dev.kuml.kerml/KermlMultiplicity // dev.kuml.kerml/KermlMultiplicity.Companion.ZERO_OR_MORE.<get-ZERO_OR_MORE>|<get-ZERO_OR_MORE>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.kerml/KermlMultiplicity> // dev.kuml.kerml/KermlMultiplicity.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.kerml/KermlSpecialization { // dev.kuml.kerml/KermlSpecialization|null[0]
+    constructor <init>(kotlin/String, kotlin/String) // dev.kuml.kerml/KermlSpecialization.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+    final val generalId // dev.kuml.kerml/KermlSpecialization.generalId|{}generalId[0]
+        final fun <get-generalId>(): kotlin/String // dev.kuml.kerml/KermlSpecialization.generalId.<get-generalId>|<get-generalId>(){}[0]
+    final val specificId // dev.kuml.kerml/KermlSpecialization.specificId|{}specificId[0]
+        final fun <get-specificId>(): kotlin/String // dev.kuml.kerml/KermlSpecialization.specificId.<get-specificId>|<get-specificId>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.kerml/KermlSpecialization.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.kerml/KermlSpecialization.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ...): dev.kuml.kerml/KermlSpecialization // dev.kuml.kerml/KermlSpecialization.copy|copy(kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.kerml/KermlSpecialization.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.kerml/KermlSpecialization.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.kerml/KermlSpecialization.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.kerml/KermlSpecialization> { // dev.kuml.kerml/KermlSpecialization.$serializer|null[0]
+        final val descriptor // dev.kuml.kerml/KermlSpecialization.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.kerml/KermlSpecialization.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.kerml/KermlSpecialization.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.kerml/KermlSpecialization // dev.kuml.kerml/KermlSpecialization.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.kerml/KermlSpecialization) // dev.kuml.kerml/KermlSpecialization.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.kerml.KermlSpecialization){}[0]
+    }
+
+    final object Companion { // dev.kuml.kerml/KermlSpecialization.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.kerml/KermlSpecialization> // dev.kuml.kerml/KermlSpecialization.Companion.serializer|serializer(){}[0]
+    }
+}

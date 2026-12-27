@@ -1,0 +1,311 @@
+public final class dev/kuml/ui/layout/UiInteractiveBox {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/layout/UiLayoutKind;Ljava/lang/String;Ldev/kuml/ui/layout/UiRect;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/ui/layout/UiLayoutKind;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ldev/kuml/ui/layout/UiRect;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/layout/UiLayoutKind;Ljava/lang/String;Ldev/kuml/ui/layout/UiRect;)Ldev/kuml/ui/layout/UiInteractiveBox;
+	public static synthetic fun copy$default (Ldev/kuml/ui/layout/UiInteractiveBox;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/layout/UiLayoutKind;Ljava/lang/String;Ldev/kuml/ui/layout/UiRect;ILjava/lang/Object;)Ldev/kuml/ui/layout/UiInteractiveBox;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFrameId ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKind ()Ldev/kuml/ui/layout/UiLayoutKind;
+	public final fun getRect ()Ldev/kuml/ui/layout/UiRect;
+	public final fun getSourceId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/layout/UiLayout {
+	public static final field INSTANCE Ldev/kuml/ui/layout/UiLayout;
+	public final fun layout (Ldev/kuml/ui/UiModel;I)Ldev/kuml/ui/layout/UiLayoutResult;
+	public static synthetic fun layout$default (Ldev/kuml/ui/layout/UiLayout;Ldev/kuml/ui/UiModel;IILjava/lang/Object;)Ldev/kuml/ui/layout/UiLayoutResult;
+}
+
+public final class dev/kuml/ui/layout/UiLayoutCodes {
+	public static final field DEVICE_ADAPTED Ljava/lang/String;
+	public static final field DP_CLAMPED Ljava/lang/String;
+	public static final field HORIZONTAL_OVERFLOW Ljava/lang/String;
+	public static final field INSTANCE Ldev/kuml/ui/layout/UiLayoutCodes;
+	public static final field TEXT_OVERFLOW Ljava/lang/String;
+	public static final field TOO_DEEP Ljava/lang/String;
+	public static final field VERTICAL_OVERFLOW Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/layout/UiLayoutDump {
+	public static final field INSTANCE Ldev/kuml/ui/layout/UiLayoutDump;
+	public final fun toText (Ldev/kuml/ui/layout/UiLayoutResult;)Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/layout/UiLayoutKind : java/lang/Enum {
+	public static final field Button Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field CardItem Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field Chip Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field Container Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field Dialog Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field DialogFooter Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field Divider Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field ErrorSummary Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field Heading Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field Icon Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field Image Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field Input Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field Link Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field ListRow Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field Overlay Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field Placeholder Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field Region Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field Screen Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field ScreenTitle Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field Spacer Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field Tab Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field TabList Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field TabPanel Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field TableCell Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field TableHeader Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field TableHeaderCell Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field TableRow Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field Text Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field Toggle Ldev/kuml/ui/layout/UiLayoutKind;
+	public static final field ToggleTrack Ldev/kuml/ui/layout/UiLayoutKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/layout/UiLayoutKind;
+	public static fun values ()[Ldev/kuml/ui/layout/UiLayoutKind;
+}
+
+public final class dev/kuml/ui/layout/UiLayoutNode {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/layout/UiLayoutKind;Ldev/kuml/ui/layout/UiRect;Ldev/kuml/ui/layout/UiTextLayout;ZLjava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/ui/layout/UiLayoutKind;
+	public final fun component4 ()Ldev/kuml/ui/layout/UiRect;
+	public final fun component5 ()Ldev/kuml/ui/layout/UiTextLayout;
+	public final fun component6 ()Z
+	public final fun component7 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/layout/UiLayoutKind;Ldev/kuml/ui/layout/UiRect;Ldev/kuml/ui/layout/UiTextLayout;ZLjava/util/List;)Ldev/kuml/ui/layout/UiLayoutNode;
+	public static synthetic fun copy$default (Ldev/kuml/ui/layout/UiLayoutNode;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/layout/UiLayoutKind;Ldev/kuml/ui/layout/UiRect;Ldev/kuml/ui/layout/UiTextLayout;ZLjava/util/List;ILjava/lang/Object;)Ldev/kuml/ui/layout/UiLayoutNode;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChildren ()Ljava/util/List;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKind ()Ldev/kuml/ui/layout/UiLayoutKind;
+	public final fun getRect ()Ldev/kuml/ui/layout/UiRect;
+	public final fun getSourceId ()Ljava/lang/String;
+	public final fun getText ()Ldev/kuml/ui/layout/UiTextLayout;
+	public final fun getVisuallyHidden ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/layout/UiLayoutResult {
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Ldev/kuml/ui/layout/UiLayoutResult;
+	public static synthetic fun copy$default (Ldev/kuml/ui/layout/UiLayoutResult;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ui/layout/UiLayoutResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getScreens ()Ljava/util/List;
+	public final fun getWarnings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/layout/UiLayoutSeverity : java/lang/Enum {
+	public static final field Info Ldev/kuml/ui/layout/UiLayoutSeverity;
+	public static final field Warning Ldev/kuml/ui/layout/UiLayoutSeverity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/layout/UiLayoutSeverity;
+	public static fun values ()[Ldev/kuml/ui/layout/UiLayoutSeverity;
+}
+
+public final class dev/kuml/ui/layout/UiLayoutTokens {
+	public static final field BUTTON_PAD_X I
+	public static final field CELL_PAD_X I
+	public static final field CELL_PAD_Y I
+	public static final field CHIP_PAD_X I
+	public static final field CHIP_PILL_HEIGHT I
+	public static final field DETAIL_LABEL_WIDTH I
+	public static final field DIVIDER_THICKNESS I
+	public static final field ICON_GAP I
+	public static final field ICON_SIZE I
+	public static final field INPUT_PAD_X I
+	public static final field INPUT_WIDTH I
+	public static final field INSTANCE Ldev/kuml/ui/layout/UiLayoutTokens;
+	public static final field MAX_DEPTH I
+	public static final field MAX_DP I
+	public static final field MULTILINE_HEIGHT I
+	public static final field NAVIGATION_WIDTH I
+	public static final field ROW_REGULAR I
+	public static final field TOGGLE_TRACK_HEIGHT I
+	public static final field TOGGLE_TRACK_WIDTH I
+	public final fun dimension (Ldev/kuml/ui/Dimension;)I
+	public final fun profile (Ldev/kuml/ui/Device;)Ldev/kuml/ui/layout/UiLayoutTokens$DeviceProfile;
+	public final fun spacing (Ldev/kuml/ui/Spacing;)I
+}
+
+public final class dev/kuml/ui/layout/UiLayoutTokens$DeviceProfile {
+	public fun <init> (IIIIIIIIII)V
+	public final fun component1 ()I
+	public final fun component10 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun component6 ()I
+	public final fun component7 ()I
+	public final fun component8 ()I
+	public final fun component9 ()I
+	public final fun copy (IIIIIIIIII)Ldev/kuml/ui/layout/UiLayoutTokens$DeviceProfile;
+	public static synthetic fun copy$default (Ldev/kuml/ui/layout/UiLayoutTokens$DeviceProfile;IIIIIIIIIIILjava/lang/Object;)Ldev/kuml/ui/layout/UiLayoutTokens$DeviceProfile;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCardColumns ()I
+	public final fun getChipHitHeight ()I
+	public final fun getControlHeight ()I
+	public final fun getDialogWidth ()I
+	public final fun getLinkHitHeight ()I
+	public final fun getMinHeight ()I
+	public final fun getRowCompact ()I
+	public final fun getTabHeight ()I
+	public final fun getTargetMin ()I
+	public final fun getWidth ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/layout/UiLayoutWarning {
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/layout/UiLayoutSeverity;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/layout/UiLayoutSeverity;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/layout/UiLayoutSeverity;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ui/layout/UiLayoutWarning;
+	public static synthetic fun copy$default (Ldev/kuml/ui/layout/UiLayoutWarning;Ljava/lang/String;Ldev/kuml/ui/layout/UiLayoutSeverity;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ui/layout/UiLayoutWarning;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getElementId ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getSeverity ()Ldev/kuml/ui/layout/UiLayoutSeverity;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/layout/UiRect {
+	public fun <init> (IIII)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun copy (IIII)Ldev/kuml/ui/layout/UiRect;
+	public static synthetic fun copy$default (Ldev/kuml/ui/layout/UiRect;IIIIILjava/lang/Object;)Ldev/kuml/ui/layout/UiRect;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight ()I
+	public final fun getWidth ()I
+	public final fun getX ()I
+	public final fun getY ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/layout/UiRegionBox {
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/RegionKind;Ldev/kuml/ui/layout/UiRect;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/RegionKind;
+	public final fun component3 ()Ldev/kuml/ui/layout/UiRect;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/RegionKind;Ldev/kuml/ui/layout/UiRect;)Ldev/kuml/ui/layout/UiRegionBox;
+	public static synthetic fun copy$default (Ldev/kuml/ui/layout/UiRegionBox;Ljava/lang/String;Ldev/kuml/ui/RegionKind;Ldev/kuml/ui/layout/UiRect;ILjava/lang/Object;)Ldev/kuml/ui/layout/UiRegionBox;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKind ()Ldev/kuml/ui/RegionKind;
+	public final fun getRect ()Ldev/kuml/ui/layout/UiRect;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/layout/UiScreenLayout {
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/Device;Ldev/kuml/ui/layout/UiLayoutNode;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/Device;
+	public final fun component3 ()Ldev/kuml/ui/layout/UiLayoutNode;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/Device;Ldev/kuml/ui/layout/UiLayoutNode;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ldev/kuml/ui/layout/UiScreenLayout;
+	public static synthetic fun copy$default (Ldev/kuml/ui/layout/UiScreenLayout;Ljava/lang/String;Ldev/kuml/ui/Device;Ldev/kuml/ui/layout/UiLayoutNode;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ui/layout/UiScreenLayout;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDevice ()Ldev/kuml/ui/Device;
+	public final fun getDialogs ()Ljava/util/List;
+	public final fun getFrame ()Ldev/kuml/ui/layout/UiLayoutNode;
+	public final fun getInteractive ()Ljava/util/List;
+	public final fun getReadingOrder ()Ljava/util/List;
+	public final fun getRegions ()Ljava/util/List;
+	public final fun getScreenId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/layout/UiString : java/lang/Enum {
+	public static final field CollectionEmpty Ldev/kuml/ui/layout/UiString;
+	public static final field CollectionError Ldev/kuml/ui/layout/UiString;
+	public static final field CollectionLoading Ldev/kuml/ui/layout/UiString;
+	public static final field EmptyMarker Ldev/kuml/ui/layout/UiString;
+	public static final field ErrorPrefix Ldev/kuml/ui/layout/UiString;
+	public static final field Loading Ldev/kuml/ui/layout/UiString;
+	public static final field Required Ldev/kuml/ui/layout/UiString;
+	public static final field SeverityError Ldev/kuml/ui/layout/UiString;
+	public static final field SeverityInfo Ldev/kuml/ui/layout/UiString;
+	public static final field SeveritySuccess Ldev/kuml/ui/layout/UiString;
+	public static final field SeverityWarning Ldev/kuml/ui/layout/UiString;
+	public static final field TrendDown Ldev/kuml/ui/layout/UiString;
+	public static final field TrendFlat Ldev/kuml/ui/layout/UiString;
+	public static final field TrendUp Ldev/kuml/ui/layout/UiString;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/layout/UiString;
+	public static fun values ()[Ldev/kuml/ui/layout/UiString;
+}
+
+public final class dev/kuml/ui/layout/UiStrings {
+	public static final field INSTANCE Ldev/kuml/ui/layout/UiStrings;
+	public final fun of (Ljava/lang/String;)Ljava/util/Map;
+}
+
+public final class dev/kuml/ui/layout/UiTextLayout {
+	public fun <init> (Ldev/kuml/ui/layout/UiTextStyle;Ljava/util/List;ILdev/kuml/ui/HAlign;)V
+	public synthetic fun <init> (Ldev/kuml/ui/layout/UiTextStyle;Ljava/util/List;ILdev/kuml/ui/HAlign;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/ui/layout/UiTextStyle;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()I
+	public final fun component4 ()Ldev/kuml/ui/HAlign;
+	public final fun copy (Ldev/kuml/ui/layout/UiTextStyle;Ljava/util/List;ILdev/kuml/ui/HAlign;)Ldev/kuml/ui/layout/UiTextLayout;
+	public static synthetic fun copy$default (Ldev/kuml/ui/layout/UiTextLayout;Ldev/kuml/ui/layout/UiTextStyle;Ljava/util/List;ILdev/kuml/ui/HAlign;ILjava/lang/Object;)Ldev/kuml/ui/layout/UiTextLayout;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlign ()Ldev/kuml/ui/HAlign;
+	public final fun getLineHeight ()I
+	public final fun getLines ()Ljava/util/List;
+	public final fun getStyle ()Ldev/kuml/ui/layout/UiTextStyle;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/layout/UiTextMetrics {
+	public fun <init> ()V
+	public fun <init> (I)V
+	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun advance (Ldev/kuml/ui/layout/UiTextStyle;)I
+	public final fun lineHeight (Ldev/kuml/ui/layout/UiTextStyle;)I
+	public final fun lineWidth (Ljava/lang/String;Ldev/kuml/ui/layout/UiTextStyle;)I
+	public final fun wrap (Ljava/lang/String;Ldev/kuml/ui/layout/UiTextStyle;I)Ldev/kuml/ui/layout/UiTextLayout;
+}
+
+public final class dev/kuml/ui/layout/UiTextStyle : java/lang/Enum {
+	public static final field Body Ldev/kuml/ui/layout/UiTextStyle;
+	public static final field Caption Ldev/kuml/ui/layout/UiTextStyle;
+	public static final field H1 Ldev/kuml/ui/layout/UiTextStyle;
+	public static final field H2 Ldev/kuml/ui/layout/UiTextStyle;
+	public static final field H3 Ldev/kuml/ui/layout/UiTextStyle;
+	public static final field Label Ldev/kuml/ui/layout/UiTextStyle;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/layout/UiTextStyle;
+	public static fun values ()[Ldev/kuml/ui/layout/UiTextStyle;
+}
+

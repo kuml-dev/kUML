@@ -1,0 +1,661 @@
+public final class dev/kuml/workspace/ConvertReport {
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ldev/kuml/workspace/ConvertReport;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/ConvertReport;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/workspace/ConvertReport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConverted ()Ljava/util/List;
+	public final fun getFindings ()Ljava/util/List;
+	public final fun getSkipped ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/Frontmatter {
+	public fun <init> (Ljava/util/Map;Ljava/util/List;ZI)V
+	public final fun component1 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Z
+	public final fun component4 ()I
+	public final fun copy (Ljava/util/Map;Ljava/util/List;ZI)Ldev/kuml/workspace/Frontmatter;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/Frontmatter;Ljava/util/Map;Ljava/util/List;ZIILjava/lang/Object;)Ldev/kuml/workspace/Frontmatter;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBodyStartLine ()I
+	public final fun getFields ()Ljava/util/Map;
+	public final fun getPresent ()Z
+	public final fun getTags ()Ljava/util/List;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/FrontmatterParser {
+	public static final field INSTANCE Ldev/kuml/workspace/FrontmatterParser;
+	public final fun parse (Ljava/lang/String;)Ldev/kuml/workspace/Frontmatter;
+}
+
+public final class dev/kuml/workspace/FrontmatterWriter {
+	public static final field INSTANCE Ldev/kuml/workspace/FrontmatterWriter;
+	public final fun escapeScalar (Ljava/lang/String;)Ljava/lang/String;
+	public final fun removeField (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun setField (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/MarkdownLink {
+	public fun <init> (Ljava/lang/String;I)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun copy (Ljava/lang/String;I)Ldev/kuml/workspace/MarkdownLink;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/MarkdownLink;Ljava/lang/String;IILjava/lang/Object;)Ldev/kuml/workspace/MarkdownLink;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLine ()I
+	public final fun getTarget ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/OkfAliasFix {
+	public static final field INSTANCE Ldev/kuml/workspace/OkfAliasFix;
+	public final fun canonicalizeType (Ljava/lang/String;)Ljava/lang/String;
+	public final fun typeLineNumber (Ljava/lang/String;)Ljava/lang/Integer;
+	public final fun typeValueSpan (Ljava/lang/String;)Ldev/kuml/workspace/OkfAliasFix$TypeValueSpan;
+}
+
+public final class dev/kuml/workspace/OkfAliasFix$TypeValueSpan {
+	public fun <init> (IIILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (IIILjava/lang/String;)Ldev/kuml/workspace/OkfAliasFix$TypeValueSpan;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/OkfAliasFix$TypeValueSpan;IIILjava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/OkfAliasFix$TypeValueSpan;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEndColumn ()I
+	public final fun getLine ()I
+	public final fun getStartColumn ()I
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/workspace/OkfAliasRewriteResult {
+	public abstract fun getRelativePath ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/OkfAliasRewriteResult$Rewritten : dev/kuml/workspace/OkfAliasRewriteResult {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/workspace/OkfAliasRewriteResult$Rewritten;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/OkfAliasRewriteResult$Rewritten;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/OkfAliasRewriteResult$Rewritten;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlias ()Ljava/lang/String;
+	public final fun getCanonical ()Ljava/lang/String;
+	public fun getRelativePath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/OkfAliasRewriteResult$Skipped : dev/kuml/workspace/OkfAliasRewriteResult {
+	public fun <init> (Ljava/lang/String;Ldev/kuml/workspace/OkfAliasSkipReason;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/workspace/OkfAliasSkipReason;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/workspace/OkfAliasSkipReason;)Ldev/kuml/workspace/OkfAliasRewriteResult$Skipped;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/OkfAliasRewriteResult$Skipped;Ljava/lang/String;Ldev/kuml/workspace/OkfAliasSkipReason;ILjava/lang/Object;)Ldev/kuml/workspace/OkfAliasRewriteResult$Skipped;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ldev/kuml/workspace/OkfAliasSkipReason;
+	public fun getRelativePath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/OkfAliasRewriteResult$Unchanged : dev/kuml/workspace/OkfAliasRewriteResult {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/workspace/OkfAliasRewriteResult$Unchanged;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/OkfAliasRewriteResult$Unchanged;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/OkfAliasRewriteResult$Unchanged;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getRelativePath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/OkfAliasRewriteResult$WouldRewrite : dev/kuml/workspace/OkfAliasRewriteResult {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/workspace/OkfAliasRewriteResult$WouldRewrite;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/OkfAliasRewriteResult$WouldRewrite;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/OkfAliasRewriteResult$WouldRewrite;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlias ()Ljava/lang/String;
+	public final fun getCanonical ()Ljava/lang/String;
+	public fun getRelativePath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/OkfAliasRewriter {
+	public static final field INSTANCE Ldev/kuml/workspace/OkfAliasRewriter;
+	public final fun rewrite (Ljava/io/File;Ljava/util/List;Ljava/util/Collection;Z)Ljava/util/List;
+}
+
+public final class dev/kuml/workspace/OkfAliasSkipReason : java/lang/Enum {
+	public static final field CHANGED_ON_DISK Ldev/kuml/workspace/OkfAliasSkipReason;
+	public static final field IO_ERROR Ldev/kuml/workspace/OkfAliasSkipReason;
+	public static final field NOT_A_REGULAR_FILE Ldev/kuml/workspace/OkfAliasSkipReason;
+	public static final field NOT_MARKDOWN Ldev/kuml/workspace/OkfAliasSkipReason;
+	public static final field NOT_UTF8 Ldev/kuml/workspace/OkfAliasSkipReason;
+	public static final field OUTSIDE_ROOT Ldev/kuml/workspace/OkfAliasSkipReason;
+	public static final field SYMLINK Ldev/kuml/workspace/OkfAliasSkipReason;
+	public static final field TOO_LARGE Ldev/kuml/workspace/OkfAliasSkipReason;
+	public static final field UNKNOWN_DOCUMENT Ldev/kuml/workspace/OkfAliasSkipReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/workspace/OkfAliasSkipReason;
+	public static fun values ()[Ldev/kuml/workspace/OkfAliasSkipReason;
+}
+
+public final class dev/kuml/workspace/OkfConverter {
+	public static final field INSTANCE Ldev/kuml/workspace/OkfConverter;
+	public final fun extractBlocks (Ldev/kuml/workspace/OkfDocument;)Ljava/util/List;
+	public final fun sanitizeStem (Ljava/lang/String;)Ljava/lang/String;
+	public final fun wrapAsOkf (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun wrapAsOkf$default (Ldev/kuml/workspace/OkfConverter;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/OkfConverter$ExtractedScript {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;I)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;I)Ldev/kuml/workspace/OkfConverter$ExtractedScript;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/OkfConverter$ExtractedScript;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Ldev/kuml/workspace/OkfConverter$ExtractedScript;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlockIndex ()I
+	public final fun getDslSource ()Ljava/lang/String;
+	public final fun getStem ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/workspace/OkfDeleteResult {
+}
+
+public final class dev/kuml/workspace/OkfDeleteResult$Deleted : dev/kuml/workspace/OkfDeleteResult {
+	public fun <init> (Ljava/io/File;)V
+	public final fun component1 ()Ljava/io/File;
+	public final fun copy (Ljava/io/File;)Ldev/kuml/workspace/OkfDeleteResult$Deleted;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/OkfDeleteResult$Deleted;Ljava/io/File;ILjava/lang/Object;)Ldev/kuml/workspace/OkfDeleteResult$Deleted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFile ()Ljava/io/File;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/OkfDeleteResult$Failed : dev/kuml/workspace/OkfDeleteResult {
+	public fun <init> (Ljava/lang/Throwable;)V
+	public final fun component1 ()Ljava/lang/Throwable;
+	public final fun copy (Ljava/lang/Throwable;)Ldev/kuml/workspace/OkfDeleteResult$Failed;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/OkfDeleteResult$Failed;Ljava/lang/Throwable;ILjava/lang/Object;)Ldev/kuml/workspace/OkfDeleteResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Ljava/lang/Throwable;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/OkfDeleteResult$Rejected : dev/kuml/workspace/OkfDeleteResult {
+	public fun <init> (Ldev/kuml/workspace/WorkspaceWriteGuard$Rejection;)V
+	public final fun component1 ()Ldev/kuml/workspace/WorkspaceWriteGuard$Rejection;
+	public final fun copy (Ldev/kuml/workspace/WorkspaceWriteGuard$Rejection;)Ldev/kuml/workspace/OkfDeleteResult$Rejected;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/OkfDeleteResult$Rejected;Ldev/kuml/workspace/WorkspaceWriteGuard$Rejection;ILjava/lang/Object;)Ldev/kuml/workspace/OkfDeleteResult$Rejected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRejection ()Ldev/kuml/workspace/WorkspaceWriteGuard$Rejection;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/OkfDocument {
+	public fun <init> (Ljava/io/File;Ljava/lang/String;Ldev/kuml/workspace/Frontmatter;Ldev/kuml/workspace/OkfType;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/io/File;Ljava/lang/String;Ldev/kuml/workspace/Frontmatter;Ldev/kuml/workspace/OkfType;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/io/File;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/workspace/Frontmatter;
+	public final fun component4 ()Ldev/kuml/workspace/OkfType;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/io/File;Ljava/lang/String;Ldev/kuml/workspace/Frontmatter;Ldev/kuml/workspace/OkfType;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/Integer;)Ldev/kuml/workspace/OkfDocument;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/OkfDocument;Ljava/io/File;Ljava/lang/String;Ldev/kuml/workspace/Frontmatter;Ldev/kuml/workspace/OkfType;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/kuml/workspace/OkfDocument;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFile ()Ljava/io/File;
+	public final fun getFrontmatter ()Ldev/kuml/workspace/Frontmatter;
+	public final fun getKumlBlocks ()Ljava/util/List;
+	public final fun getLinks ()Ljava/util/List;
+	public final fun getRawType ()Ljava/lang/String;
+	public final fun getRelativePath ()Ljava/lang/String;
+	public final fun getType ()Ldev/kuml/workspace/OkfType;
+	public final fun getTypeLine ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/OkfDocumentParser {
+	public static final field INSTANCE Ldev/kuml/workspace/OkfDocumentParser;
+	public static final field MAX_MD_FILE_SIZE_BYTES J
+	public final fun extractLinks (Ljava/lang/String;)Ljava/util/List;
+	public final fun parse (Ljava/io/File;Ljava/io/File;Ljava/lang/String;)Ldev/kuml/workspace/OkfDocument;
+	public final fun parseFile (Ljava/io/File;Ljava/io/File;)Ldev/kuml/workspace/OkfDocument;
+}
+
+public final class dev/kuml/workspace/OkfDocumentWriter {
+	public static final field INSTANCE Ldev/kuml/workspace/OkfDocumentWriter;
+	public final fun create (Ljava/io/File;Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;)Ldev/kuml/workspace/OkfWriteResult;
+	public static synthetic fun create$default (Ldev/kuml/workspace/OkfDocumentWriter;Ljava/io/File;Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;ILjava/lang/Object;)Ldev/kuml/workspace/OkfWriteResult;
+	public final fun delete (Ljava/io/File;Ljava/io/File;Ljava/util/Collection;)Ldev/kuml/workspace/OkfDeleteResult;
+	public final fun save (Ljava/io/File;Ljava/io/File;Ljava/lang/String;Ljava/util/Collection;)Ldev/kuml/workspace/OkfWriteResult;
+}
+
+public final class dev/kuml/workspace/OkfFinding {
+	public fun <init> (Ljava/lang/String;Ldev/kuml/workspace/OkfSeverity;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/kuml/workspace/OkfSeverity;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/workspace/OkfSeverity;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()I
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/workspace/OkfSeverity;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/workspace/OkfFinding;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/OkfFinding;Ljava/lang/String;Ldev/kuml/workspace/OkfSeverity;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/OkfFinding;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCanonicalId ()Ljava/lang/String;
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getFile ()Ljava/lang/String;
+	public final fun getLine ()I
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getSeverity ()Ldev/kuml/workspace/OkfSeverity;
+	public final fun getSuggestion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/workspace/OkfSaveDecision {
+}
+
+public final class dev/kuml/workspace/OkfSaveDecision$Allow : dev/kuml/workspace/OkfSaveDecision {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/kuml/workspace/OkfSaveDecision$Allow;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/OkfSaveDecision$Allow;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/workspace/OkfSaveDecision$Allow;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getWarnings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/OkfSaveDecision$Block : dev/kuml/workspace/OkfSaveDecision {
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Ldev/kuml/workspace/OkfSaveDecision$Block;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/OkfSaveDecision$Block;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/workspace/OkfSaveDecision$Block;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlocking ()Ljava/util/List;
+	public final fun getWarnings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/OkfSaveGate {
+	public static final field INSTANCE Ldev/kuml/workspace/OkfSaveGate;
+	public final fun decide (Ljava/util/List;)Ldev/kuml/workspace/OkfSaveDecision;
+	public final fun getBLOCKING_CODES ()Ljava/util/Set;
+}
+
+public final class dev/kuml/workspace/OkfSeverity : java/lang/Enum {
+	public static final field ERROR Ldev/kuml/workspace/OkfSeverity;
+	public static final field INFO Ldev/kuml/workspace/OkfSeverity;
+	public static final field WARNING Ldev/kuml/workspace/OkfSeverity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/workspace/OkfSeverity;
+	public static fun values ()[Ldev/kuml/workspace/OkfSeverity;
+}
+
+public final class dev/kuml/workspace/OkfType : java/lang/Enum {
+	public static final field ARTICLE Ldev/kuml/workspace/OkfType;
+	public static final field BPMN_CHOREOGRAPHY Ldev/kuml/workspace/OkfType;
+	public static final field BPMN_COLLABORATION Ldev/kuml/workspace/OkfType;
+	public static final field BPMN_CONVERSATION Ldev/kuml/workspace/OkfType;
+	public static final field BPMN_PROCESS Ldev/kuml/workspace/OkfType;
+	public static final field C4_CODE_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field C4_COMPONENT_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field C4_CONTAINER_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field C4_CONTEXT_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field C4_DEPLOYMENT_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field C4_DYNAMIC_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field C4_LANDSCAPE_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field CONCEPT Ldev/kuml/workspace/OkfType;
+	public static final field CONCEPT_COLLECTION Ldev/kuml/workspace/OkfType;
+	public static final field Companion Ldev/kuml/workspace/OkfType$Companion;
+	public static final field ERM_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field GLOSSARY Ldev/kuml/workspace/OkfType;
+	public static final field KUML_WORKSPACE Ldev/kuml/workspace/OkfType;
+	public static final field SERVICE_BLUEPRINT Ldev/kuml/workspace/OkfType;
+	public static final field SYSML2_ACTIVITY Ldev/kuml/workspace/OkfType;
+	public static final field SYSML2_BLOCK_DEFINITION Ldev/kuml/workspace/OkfType;
+	public static final field SYSML2_INTERNAL_BLOCK Ldev/kuml/workspace/OkfType;
+	public static final field SYSML2_PACKAGE_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field SYSML2_PARAMETRIC Ldev/kuml/workspace/OkfType;
+	public static final field SYSML2_REQUIREMENT Ldev/kuml/workspace/OkfType;
+	public static final field SYSML2_SEQUENCE Ldev/kuml/workspace/OkfType;
+	public static final field SYSML2_STATE_MACHINE Ldev/kuml/workspace/OkfType;
+	public static final field SYSML2_USE_CASE Ldev/kuml/workspace/OkfType;
+	public static final field UML_ACTIVITY_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field UML_CLASS_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field UML_COMMUNICATION_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field UML_COMPONENT_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field UML_COMPOSITE_STRUCTURE_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field UML_DEPLOYMENT_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field UML_INTERACTION_OVERVIEW_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field UML_OBJECT_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field UML_PACKAGE_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field UML_PROFILE_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field UML_SEQUENCE_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field UML_STATE_MACHINE Ldev/kuml/workspace/OkfType;
+	public static final field UML_TIMING_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field UML_USE_CASE_DIAGRAM Ldev/kuml/workspace/OkfType;
+	public static final field VOCABULARY_VERSION Ljava/lang/String;
+	public final fun getAliases ()Ljava/util/Set;
+	public final fun getDescription ()Ljava/lang/String;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getRequiresKumlBlock ()Z
+	public final fun getSince ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/workspace/OkfType;
+	public static fun values ()[Ldev/kuml/workspace/OkfType;
+}
+
+public final class dev/kuml/workspace/OkfType$Companion {
+	public final fun canonicalIdFor (Ljava/lang/String;)Ljava/lang/String;
+	public final fun fromId (Ljava/lang/String;)Ldev/kuml/workspace/OkfType;
+	public final fun getDiagramTypes ()Ljava/util/Set;
+	public final fun isAlias (Ljava/lang/String;)Z
+}
+
+public final class dev/kuml/workspace/OkfValidator {
+	public static final field INSTANCE Ldev/kuml/workspace/OkfValidator;
+	public final fun aliasFinding (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;)Ldev/kuml/workspace/OkfFinding;
+	public final fun validate (Ldev/kuml/workspace/OkfWorkspace;ZZ)Ljava/util/List;
+	public static synthetic fun validate$default (Ldev/kuml/workspace/OkfValidator;Ldev/kuml/workspace/OkfWorkspace;ZZILjava/lang/Object;)Ljava/util/List;
+	public final fun validateDocument (Ljava/io/File;Ldev/kuml/workspace/OkfDocument;ZZ)Ljava/util/List;
+	public static synthetic fun validateDocument$default (Ldev/kuml/workspace/OkfValidator;Ljava/io/File;Ldev/kuml/workspace/OkfDocument;ZZILjava/lang/Object;)Ljava/util/List;
+}
+
+public final class dev/kuml/workspace/OkfWorkspace {
+	public fun <init> (Ljava/io/File;Ldev/kuml/workspace/WorkspaceMode;ZLjava/util/List;Ldev/kuml/workspace/WorkspaceMarker;)V
+	public synthetic fun <init> (Ljava/io/File;Ldev/kuml/workspace/WorkspaceMode;ZLjava/util/List;Ldev/kuml/workspace/WorkspaceMarker;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/io/File;
+	public final fun component2 ()Ldev/kuml/workspace/WorkspaceMode;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ldev/kuml/workspace/WorkspaceMarker;
+	public final fun copy (Ljava/io/File;Ldev/kuml/workspace/WorkspaceMode;ZLjava/util/List;Ldev/kuml/workspace/WorkspaceMarker;)Ldev/kuml/workspace/OkfWorkspace;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/OkfWorkspace;Ljava/io/File;Ldev/kuml/workspace/WorkspaceMode;ZLjava/util/List;Ldev/kuml/workspace/WorkspaceMarker;ILjava/lang/Object;)Ldev/kuml/workspace/OkfWorkspace;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDocuments ()Ljava/util/List;
+	public final fun getMarker ()Ldev/kuml/workspace/WorkspaceMarker;
+	public final fun getMarkerFound ()Z
+	public final fun getMode ()Ldev/kuml/workspace/WorkspaceMode;
+	public final fun getRoot ()Ljava/io/File;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/workspace/OkfWriteResult {
+}
+
+public final class dev/kuml/workspace/OkfWriteResult$Blocked : dev/kuml/workspace/OkfWriteResult {
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Ldev/kuml/workspace/OkfWriteResult$Blocked;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/OkfWriteResult$Blocked;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/workspace/OkfWriteResult$Blocked;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlocking ()Ljava/util/List;
+	public final fun getWarnings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/OkfWriteResult$CreateRejected : dev/kuml/workspace/OkfWriteResult {
+	public fun <init> (Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;)V
+	public final fun component1 ()Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;
+	public final fun copy (Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;)Ldev/kuml/workspace/OkfWriteResult$CreateRejected;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/OkfWriteResult$CreateRejected;Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;ILjava/lang/Object;)Ldev/kuml/workspace/OkfWriteResult$CreateRejected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRejection ()Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/OkfWriteResult$Failed : dev/kuml/workspace/OkfWriteResult {
+	public fun <init> (Ljava/lang/Throwable;)V
+	public final fun component1 ()Ljava/lang/Throwable;
+	public final fun copy (Ljava/lang/Throwable;)Ldev/kuml/workspace/OkfWriteResult$Failed;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/OkfWriteResult$Failed;Ljava/lang/Throwable;ILjava/lang/Object;)Ldev/kuml/workspace/OkfWriteResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Ljava/lang/Throwable;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/OkfWriteResult$Rejected : dev/kuml/workspace/OkfWriteResult {
+	public fun <init> (Ldev/kuml/workspace/WorkspaceWriteGuard$Rejection;)V
+	public final fun component1 ()Ldev/kuml/workspace/WorkspaceWriteGuard$Rejection;
+	public final fun copy (Ldev/kuml/workspace/WorkspaceWriteGuard$Rejection;)Ldev/kuml/workspace/OkfWriteResult$Rejected;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/OkfWriteResult$Rejected;Ldev/kuml/workspace/WorkspaceWriteGuard$Rejection;ILjava/lang/Object;)Ldev/kuml/workspace/OkfWriteResult$Rejected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRejection ()Ldev/kuml/workspace/WorkspaceWriteGuard$Rejection;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/OkfWriteResult$TooLarge : dev/kuml/workspace/OkfWriteResult {
+	public fun <init> (JJ)V
+	public final fun component1 ()J
+	public final fun component2 ()J
+	public final fun copy (JJ)Ldev/kuml/workspace/OkfWriteResult$TooLarge;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/OkfWriteResult$TooLarge;JJILjava/lang/Object;)Ldev/kuml/workspace/OkfWriteResult$TooLarge;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBytes ()J
+	public final fun getLimit ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/OkfWriteResult$Written : dev/kuml/workspace/OkfWriteResult {
+	public fun <init> (Ljava/io/File;Ljava/util/List;)V
+	public final fun component1 ()Ljava/io/File;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/io/File;Ljava/util/List;)Ldev/kuml/workspace/OkfWriteResult$Written;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/OkfWriteResult$Written;Ljava/io/File;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/workspace/OkfWriteResult$Written;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFile ()Ljava/io/File;
+	public final fun getWarnings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/ResolvedLink {
+	public fun <init> (Ldev/kuml/workspace/OkfDocument;Ldev/kuml/workspace/OkfDocument;I)V
+	public final fun component1 ()Ldev/kuml/workspace/OkfDocument;
+	public final fun component2 ()Ldev/kuml/workspace/OkfDocument;
+	public final fun component3 ()I
+	public final fun copy (Ldev/kuml/workspace/OkfDocument;Ldev/kuml/workspace/OkfDocument;I)Ldev/kuml/workspace/ResolvedLink;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/ResolvedLink;Ldev/kuml/workspace/OkfDocument;Ldev/kuml/workspace/OkfDocument;IILjava/lang/Object;)Ldev/kuml/workspace/ResolvedLink;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFrom ()Ldev/kuml/workspace/OkfDocument;
+	public final fun getLine ()I
+	public final fun getTo ()Ldev/kuml/workspace/OkfDocument;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/WorkspaceDocumentResolver {
+	public static final field INSTANCE Ldev/kuml/workspace/WorkspaceDocumentResolver;
+	public final fun resolve-0E7RQCE (Ljava/io/File;Ljava/lang/String;Ljava/util/Set;)Ljava/lang/Object;
+	public static synthetic fun resolve-0E7RQCE$default (Ldev/kuml/workspace/WorkspaceDocumentResolver;Ljava/io/File;Ljava/lang/String;Ljava/util/Set;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun resolveForCreate-0E7RQCE (Ljava/io/File;Ljava/lang/String;Ljava/util/Set;)Ljava/lang/Object;
+	public static synthetic fun resolveForCreate-0E7RQCE$default (Ldev/kuml/workspace/WorkspaceDocumentResolver;Ljava/io/File;Ljava/lang/String;Ljava/util/Set;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class dev/kuml/workspace/WorkspaceDocumentResolver$DocumentResolutionException : java/lang/Exception {
+	public fun <init> (Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getRejection ()Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;
+	public final fun getRequested ()Ljava/lang/String;
+	public final fun getSuggestion ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/WorkspaceDocumentResolver$Rejection : java/lang/Enum {
+	public static final field ABSOLUTE_PATH Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;
+	public static final field ALREADY_EXISTS Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;
+	public static final field EMPTY Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;
+	public static final field EXCLUDED Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;
+	public static final field INVALID_NAME Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;
+	public static final field IO_ERROR Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;
+	public static final field NOT_A_REGULAR_FILE Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;
+	public static final field NOT_FOUND Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;
+	public static final field NOT_MARKDOWN Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;
+	public static final field OUTSIDE_ROOT Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;
+	public static final field PARENT_SEGMENT Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;
+	public static final field SYMLINK_ESCAPE Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;
+	public static final field TOO_DEEP Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;
+	public static fun values ()[Ldev/kuml/workspace/WorkspaceDocumentResolver$Rejection;
+}
+
+public final class dev/kuml/workspace/WorkspaceGraphIndex {
+	public static final field Companion Ldev/kuml/workspace/WorkspaceGraphIndex$Companion;
+	public final fun backlinks (Ldev/kuml/workspace/OkfDocument;)Ljava/util/List;
+	public final fun outgoing (Ldev/kuml/workspace/OkfDocument;)Ljava/util/List;
+}
+
+public final class dev/kuml/workspace/WorkspaceGraphIndex$Companion {
+	public final fun build (Ldev/kuml/workspace/OkfWorkspace;)Ldev/kuml/workspace/WorkspaceGraphIndex;
+}
+
+public final class dev/kuml/workspace/WorkspaceMarker {
+	public fun <init> (Ldev/kuml/workspace/WorkspaceMode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ldev/kuml/core/model/note/NotePrefixKinds;)V
+	public synthetic fun <init> (Ldev/kuml/workspace/WorkspaceMode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ldev/kuml/core/model/note/NotePrefixKinds;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/workspace/WorkspaceMode;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/Boolean;
+	public final fun component7 ()Ldev/kuml/core/model/note/NotePrefixKinds;
+	public final fun copy (Ldev/kuml/workspace/WorkspaceMode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ldev/kuml/core/model/note/NotePrefixKinds;)Ldev/kuml/workspace/WorkspaceMarker;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/WorkspaceMarker;Ldev/kuml/workspace/WorkspaceMode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ldev/kuml/core/model/note/NotePrefixKinds;ILjava/lang/Object;)Ldev/kuml/workspace/WorkspaceMarker;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKumlVersion ()Ljava/lang/String;
+	public final fun getMode ()Ldev/kuml/workspace/WorkspaceMode;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getNotePrefixKinds ()Ldev/kuml/core/model/note/NotePrefixKinds;
+	public final fun getOkfVersion ()Ljava/lang/String;
+	public final fun getStrict ()Ljava/lang/Boolean;
+	public final fun getVocabulary ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/WorkspaceMarkerParser {
+	public static final field INSTANCE Ldev/kuml/workspace/WorkspaceMarkerParser;
+	public final fun parse (Ljava/lang/String;)Ldev/kuml/workspace/WorkspaceMarker;
+}
+
+public final class dev/kuml/workspace/WorkspaceMode : java/lang/Enum {
+	public static final field ENGINEERING Ldev/kuml/workspace/WorkspaceMode;
+	public static final field KNOWLEDGE Ldev/kuml/workspace/WorkspaceMode;
+	public static final field UNKNOWN Ldev/kuml/workspace/WorkspaceMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/workspace/WorkspaceMode;
+	public static fun values ()[Ldev/kuml/workspace/WorkspaceMode;
+}
+
+public final class dev/kuml/workspace/WorkspaceScanner {
+	public static final field INSTANCE Ldev/kuml/workspace/WorkspaceScanner;
+	public final fun canonicalRoot (Ljava/io/File;)Ljava/io/File;
+	public final fun diagramScripts (Ljava/io/File;Ljava/util/Set;)Ljava/util/List;
+	public static synthetic fun diagramScripts$default (Ldev/kuml/workspace/WorkspaceScanner;Ljava/io/File;Ljava/util/Set;ILjava/lang/Object;)Ljava/util/List;
+	public final fun readMarker (Ljava/io/File;)Ldev/kuml/workspace/WorkspaceMarker;
+	public final fun scan (Ljava/io/File;Ljava/util/Set;)Ldev/kuml/workspace/OkfWorkspace;
+	public static synthetic fun scan$default (Ldev/kuml/workspace/WorkspaceScanner;Ljava/io/File;Ljava/util/Set;ILjava/lang/Object;)Ldev/kuml/workspace/OkfWorkspace;
+	public final fun scanDocument-0E7RQCE (Ljava/io/File;Ljava/lang/String;Ljava/util/Set;)Ljava/lang/Object;
+	public static synthetic fun scanDocument-0E7RQCE$default (Ldev/kuml/workspace/WorkspaceScanner;Ljava/io/File;Ljava/lang/String;Ljava/util/Set;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class dev/kuml/workspace/WorkspaceWriteGuard {
+	public static final field INSTANCE Ldev/kuml/workspace/WorkspaceWriteGuard;
+	public final fun resolveCreatable-gIAlu-s (Ljava/io/File;Ljava/io/File;)Ljava/lang/Object;
+	public final fun resolveWritable-0E7RQCE (Ljava/io/File;Ljava/io/File;Ljava/util/Collection;)Ljava/lang/Object;
+}
+
+public final class dev/kuml/workspace/WorkspaceWriteGuard$Rejection : java/lang/Enum {
+	public static final field IO_ERROR Ldev/kuml/workspace/WorkspaceWriteGuard$Rejection;
+	public static final field NOT_A_REGULAR_FILE Ldev/kuml/workspace/WorkspaceWriteGuard$Rejection;
+	public static final field OUTSIDE_ROOT Ldev/kuml/workspace/WorkspaceWriteGuard$Rejection;
+	public static final field SYMLINK Ldev/kuml/workspace/WorkspaceWriteGuard$Rejection;
+	public static final field UNKNOWN_DOCUMENT Ldev/kuml/workspace/WorkspaceWriteGuard$Rejection;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/workspace/WorkspaceWriteGuard$Rejection;
+	public static fun values ()[Ldev/kuml/workspace/WorkspaceWriteGuard$Rejection;
+}
+
+public final class dev/kuml/workspace/WorkspaceWriteGuard$WriteGuardException : java/lang/Exception {
+	public fun <init> (Ldev/kuml/workspace/WorkspaceWriteGuard$Rejection;)V
+	public final fun getRejection ()Ldev/kuml/workspace/WorkspaceWriteGuard$Rejection;
+}
+
+public final class dev/kuml/workspace/scaffold/WorkspaceInitSpec {
+	public static final field Companion Ldev/kuml/workspace/scaffold/WorkspaceInitSpec$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/workspace/scaffold/WorkspaceInitSpec;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/scaffold/WorkspaceInitSpec;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/scaffold/WorkspaceInitSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKumlVersion ()Ljava/lang/String;
+	public final fun getMode ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getOkfVersion ()Ljava/lang/String;
+	public final fun getSlug ()Ljava/lang/String;
+	public final fun getVocabularyVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun toVars ()Ljava/util/Map;
+}
+
+public final class dev/kuml/workspace/scaffold/WorkspaceInitSpec$Companion {
+	public final fun escapeKotlinStringLiteral (Ljava/lang/String;)Ljava/lang/String;
+	public final fun from (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/workspace/scaffold/WorkspaceInitSpec;
+	public final fun slugify (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/scaffold/WorkspaceScaffolder {
+	public static final field INSTANCE Ldev/kuml/workspace/scaffold/WorkspaceScaffolder;
+	public final fun scaffold (Ldev/kuml/workspace/scaffold/WorkspaceInitSpec;Ljava/io/File;ZLkotlin/jvm/functions/Function1;)V
+	public final fun templateFiles (Ljava/lang/String;)Ljava/util/List;
+}
+

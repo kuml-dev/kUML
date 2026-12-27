@@ -1,0 +1,555 @@
+public abstract class dev/kuml/ai/KumlAiException : java/lang/RuntimeException {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/kuml/ai/KumlAiException$BudgetExceeded : dev/kuml/ai/KumlAiException {
+	public fun <init> (DD)V
+	public final fun getBudgetUsd ()D
+	public final fun getSpentUsd ()D
+}
+
+public final class dev/kuml/ai/KumlAiException$MissingApiKey : dev/kuml/ai/KumlAiException {
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getProvider-wD0SSzw ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/KumlAiException$PrivacyModeViolation : dev/kuml/ai/KumlAiException {
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAttemptedProvider-wD0SSzw ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/KumlAiException$SettingsCorrupted : dev/kuml/ai/KumlAiException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/kuml/ai/KumlAiException$UnknownProvider : dev/kuml/ai/KumlAiException {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getProviderId ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/KumlAiException$VaultUnavailable : dev/kuml/ai/KumlAiException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/kuml/ai/KumlAiExecutor : java/io/Closeable {
+	public static final field Companion Ldev/kuml/ai/KumlAiExecutor$Companion;
+	public final fun budgetGuard ()Ldev/kuml/ai/budget/BudgetGuard;
+	public fun close ()V
+	public final fun completeText (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ai/spi/KumlModelRef;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun currentSettings ()Ldev/kuml/ai/settings/KumlAiSettings;
+	public final fun execute (Lai/koog/prompt/Prompt;Lai/koog/prompt/llm/LLModel;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun execute (Lai/koog/prompt/Prompt;Lai/koog/prompt/llm/LLModel;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun execute (Lai/koog/prompt/Prompt;Ldev/kuml/ai/spi/KumlModelRef;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun execute (Lai/koog/prompt/Prompt;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun executeStreaming (Lai/koog/prompt/Prompt;Lai/koog/prompt/llm/LLModel;)Lkotlinx/coroutines/flow/Flow;
+	public final fun promptExecutor ()Lai/koog/prompt/executor/model/PromptExecutor;
+	public final fun resolvedModelId (Ldev/kuml/ai/spi/KumlModelRef;)Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/KumlAiExecutor$Companion {
+	public final fun fromSettings (Ldev/kuml/ai/settings/KumlAiSettings;Ldev/kuml/ai/vault/ApiKeyVault;Ldev/kuml/ai/provider/ProviderRegistry;)Ldev/kuml/ai/KumlAiExecutor;
+	public static synthetic fun fromSettings$default (Ldev/kuml/ai/KumlAiExecutor$Companion;Ldev/kuml/ai/settings/KumlAiSettings;Ldev/kuml/ai/vault/ApiKeyVault;Ldev/kuml/ai/provider/ProviderRegistry;ILjava/lang/Object;)Ldev/kuml/ai/KumlAiExecutor;
+}
+
+public final class dev/kuml/ai/bench/AiBench {
+	public static final field INSTANCE Ldev/kuml/ai/bench/AiBench;
+	public final fun run (Ljava/util/List;Ldev/kuml/ai/KumlAiExecutor;Ljava/lang/String;Ldev/kuml/ai/spi/KumlModelRef;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/kuml/ai/bench/AiBench$ProviderUnreachableException : java/lang/Exception {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public final fun getProviderId ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/bench/AiBenchKt {
+	public static final fun resolveModel (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/spi/KumlModelRef;
+}
+
+public final class dev/kuml/ai/bench/BenchReport {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/kuml/ai/bench/BenchReport;
+	public static synthetic fun copy$default (Ldev/kuml/ai/bench/BenchReport;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ai/bench/BenchReport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAllPassed ()Z
+	public final fun getFailed ()I
+	public final fun getModel ()Ljava/lang/String;
+	public final fun getPassed ()I
+	public final fun getProvider ()Ljava/lang/String;
+	public final fun getResults ()Ljava/util/List;
+	public final fun getTotal ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/bench/BenchTask {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/kuml/ai/bench/BenchTask;
+	public static synthetic fun copy$default (Ldev/kuml/ai/bench/BenchTask;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ai/bench/BenchTask;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExpectedSubstrings ()Ljava/util/List;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getSystemPrompt ()Ljava/lang/String;
+	public final fun getUserPrompt ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/bench/BenchTaskResult {
+	public fun <init> (Ldev/kuml/ai/bench/BenchTask;Ljava/lang/String;ZJJJLjava/lang/String;)V
+	public synthetic fun <init> (Ldev/kuml/ai/bench/BenchTask;Ljava/lang/String;ZJJJLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/ai/bench/BenchTask;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun component4 ()J
+	public final fun component5 ()J
+	public final fun component6 ()J
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy (Ldev/kuml/ai/bench/BenchTask;Ljava/lang/String;ZJJJLjava/lang/String;)Ldev/kuml/ai/bench/BenchTaskResult;
+	public static synthetic fun copy$default (Ldev/kuml/ai/bench/BenchTaskResult;Ldev/kuml/ai/bench/BenchTask;Ljava/lang/String;ZJJJLjava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/bench/BenchTaskResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActual ()Ljava/lang/String;
+	public final fun getError ()Ljava/lang/String;
+	public final fun getInputTokens ()J
+	public final fun getLatencyMs ()J
+	public final fun getOutputTokens ()J
+	public final fun getPass ()Z
+	public final fun getTask ()Ldev/kuml/ai/bench/BenchTask;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/bench/BenchTaskSuite {
+	public static final field INSTANCE Ldev/kuml/ai/bench/BenchTaskSuite;
+	public final fun getAll ()Ljava/util/List;
+	public final fun take (I)Ljava/util/List;
+}
+
+public final class dev/kuml/ai/budget/BudgetGuard {
+	public fun <init> (Ljava/lang/Double;Ldev/kuml/ai/pricing/CostEstimator;)V
+	public final fun checkBeforeCall ()V
+	public final fun getCurrentSpendUsd ()D
+	public final fun getLimitUsd ()Ljava/lang/Double;
+	public final fun recordUsage (Ljava/lang/String;Ljava/lang/String;JJ)V
+	public final fun reset ()V
+}
+
+public final class dev/kuml/ai/koog/KoogModelMappingKt {
+	public static final fun resolveKoogModel (Ldev/kuml/ai/provider/ProviderRegistry;Ljava/lang/String;Ljava/lang/String;)Lai/koog/prompt/llm/LLModel;
+	public static final fun toKoogModel (Ldev/kuml/ai/spi/KumlModelRef;)Lai/koog/prompt/llm/LLModel;
+	public static final fun toKumlModelRef (Lai/koog/prompt/llm/LLModel;)Ldev/kuml/ai/spi/KumlModelRef;
+}
+
+public final class dev/kuml/ai/pricing/CostEstimator {
+	public static final field Companion Ldev/kuml/ai/pricing/CostEstimator$Companion;
+	public fun <init> (Ljava/util/List;)V
+	public final fun estimate (Ljava/lang/String;Ljava/lang/String;JJ)Ljava/lang/Double;
+	public final fun rows ()Ljava/util/List;
+}
+
+public final class dev/kuml/ai/pricing/CostEstimator$Companion {
+	public final fun empty ()Ldev/kuml/ai/pricing/CostEstimator;
+	public final fun fromDocument (Ldev/kuml/ai/pricing/PricingDocument;)Ldev/kuml/ai/pricing/CostEstimator;
+}
+
+public final class dev/kuml/ai/pricing/PricingDocument {
+	public static final field Companion Ldev/kuml/ai/pricing/PricingDocument$Companion;
+	public fun <init> ()V
+	public fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (ILjava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/kuml/ai/pricing/PricingDocument;
+	public static synthetic fun copy$default (Ldev/kuml/ai/pricing/PricingDocument;ILjava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ai/pricing/PricingDocument;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEntries ()Ljava/util/List;
+	public final fun getGeneratedAt ()Ljava/lang/String;
+	public final fun getSchemaVersion ()I
+	public final fun getSource ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/pricing/PricingDocument$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/pricing/PricingDocument$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/pricing/PricingDocument;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/pricing/PricingDocument;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/pricing/PricingDocument$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/pricing/PricingEntry {
+	public static final field Companion Ldev/kuml/ai/pricing/PricingEntry$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;DDLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;DDLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()D
+	public final fun component4 ()D
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;DDLjava/lang/String;)Ldev/kuml/ai/pricing/PricingEntry;
+	public static synthetic fun copy$default (Ldev/kuml/ai/pricing/PricingEntry;Ljava/lang/String;Ljava/lang/String;DDLjava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/pricing/PricingEntry;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInputPricePerMToken ()D
+	public final fun getModelId ()Ljava/lang/String;
+	public final fun getOutputPricePerMToken ()D
+	public final fun getProviderId ()Ljava/lang/String;
+	public final fun getUpdatedAt ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/pricing/PricingEntry$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/pricing/PricingEntry$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/pricing/PricingEntry;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/pricing/PricingEntry;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/pricing/PricingEntry$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/ai/pricing/PricingFetcher {
+	public abstract fun fetch ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/pricing/ProviderPricingService {
+	public static final field Companion Ldev/kuml/ai/pricing/ProviderPricingService$Companion;
+	public static final field FALLBACK_RESOURCE Ljava/lang/String;
+	public final fun load ()Ldev/kuml/ai/pricing/ProviderPricingService$LoadedPricing;
+}
+
+public final class dev/kuml/ai/pricing/ProviderPricingService$Companion {
+	public final fun bundledEstimator ()Ldev/kuml/ai/pricing/CostEstimator;
+	public final fun create ()Ldev/kuml/ai/pricing/ProviderPricingService;
+	public final fun forTest (Ldev/kuml/ai/pricing/PricingFetcher;)Ldev/kuml/ai/pricing/ProviderPricingService;
+	public final fun loadFallback (Lkotlinx/serialization/json/Json;)Ldev/kuml/ai/pricing/PricingDocument;
+	public static synthetic fun loadFallback$default (Ldev/kuml/ai/pricing/ProviderPricingService$Companion;Lkotlinx/serialization/json/Json;ILjava/lang/Object;)Ldev/kuml/ai/pricing/PricingDocument;
+}
+
+public final class dev/kuml/ai/pricing/ProviderPricingService$LoadedPricing {
+	public fun <init> (Ldev/kuml/ai/pricing/PricingDocument;Z)V
+	public final fun component1 ()Ldev/kuml/ai/pricing/PricingDocument;
+	public final fun component2 ()Z
+	public final fun copy (Ldev/kuml/ai/pricing/PricingDocument;Z)Ldev/kuml/ai/pricing/ProviderPricingService$LoadedPricing;
+	public static synthetic fun copy$default (Ldev/kuml/ai/pricing/ProviderPricingService$LoadedPricing;Ldev/kuml/ai/pricing/PricingDocument;ZILjava/lang/Object;)Ldev/kuml/ai/pricing/ProviderPricingService$LoadedPricing;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDocument ()Ldev/kuml/ai/pricing/PricingDocument;
+	public final fun getLive ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/privacy/PrivacyEnforcer {
+	public fun <init> (Z)V
+	public final fun getPrivacyMode ()Z
+	public final fun guard-p89n16U (Ljava/lang/String;)Ljava/lang/String;
+	public final fun isAllowed-iTdMQ4I (Ljava/lang/String;)Z
+}
+
+public final class dev/kuml/ai/privacy/PrivacyMode {
+	public static final field INSTANCE Ldev/kuml/ai/privacy/PrivacyMode;
+	public final fun getLOCAL_PROVIDERS ()Ljava/util/Set;
+	public final fun isLocal-iTdMQ4I (Ljava/lang/String;)Z
+}
+
+public final class dev/kuml/ai/provider/BuiltInProviders {
+	public static final field INSTANCE Ldev/kuml/ai/provider/BuiltInProviders;
+	public final fun all ()Ljava/util/List;
+	public final fun anthropic ()Ldev/kuml/ai/provider/KumlLlmProvider;
+	public final fun gonka ()Ldev/kuml/ai/provider/KumlLlmProvider;
+	public final fun google ()Ldev/kuml/ai/provider/KumlLlmProvider;
+	public final fun ollama ()Ldev/kuml/ai/provider/KumlLlmProvider;
+	public final fun openAi ()Ldev/kuml/ai/provider/KumlLlmProvider;
+}
+
+public final class dev/kuml/ai/provider/KumlLlmProvider {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lai/koog/prompt/llm/LLMProvider;ZLkotlin/jvm/functions/Function1;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lai/koog/prompt/llm/LLMProvider;ZLkotlin/jvm/functions/Function1;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun component6 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Lai/koog/prompt/llm/LLMProvider;ZLkotlin/jvm/functions/Function1;Ljava/util/List;)Ldev/kuml/ai/provider/KumlLlmProvider;
+	public static synthetic fun copy$default (Ldev/kuml/ai/provider/KumlLlmProvider;Ljava/lang/String;Ljava/lang/String;Lai/koog/prompt/llm/LLMProvider;ZLkotlin/jvm/functions/Function1;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ai/provider/KumlLlmProvider;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDisplayName ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getProviderId-wD0SSzw ()Ljava/lang/String;
+	public final fun getSupportedModels ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun isCustomProvider ()Z
+	public final fun isLocal ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/provider/ModelCatalog {
+	public static final field INSTANCE Ldev/kuml/ai/provider/ModelCatalog;
+	public final fun descriptorsFor (Ljava/lang/String;)Ljava/util/List;
+	public final fun modelsFor (Ljava/lang/String;)Ljava/util/List;
+}
+
+public final class dev/kuml/ai/provider/OllamaModelCatalogKt {
+	public static final fun fetchOllamaModelIds (Ldev/kuml/ai/provider/BuiltInProviders;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun fetchOllamaModelIds$default (Ldev/kuml/ai/provider/BuiltInProviders;JLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public abstract class dev/kuml/ai/provider/OllamaModelListResult {
+}
+
+public final class dev/kuml/ai/provider/OllamaModelListResult$Failure : dev/kuml/ai/provider/OllamaModelListResult {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/ai/provider/OllamaModelListResult$Failure;
+	public static synthetic fun copy$default (Ldev/kuml/ai/provider/OllamaModelListResult$Failure;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/provider/OllamaModelListResult$Failure;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/provider/OllamaModelListResult$Success : dev/kuml/ai/provider/OllamaModelListResult {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/kuml/ai/provider/OllamaModelListResult$Success;
+	public static synthetic fun copy$default (Ldev/kuml/ai/provider/OllamaModelListResult$Success;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ai/provider/OllamaModelListResult$Success;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getModelIds ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/provider/ProviderRegistry {
+	public static final field Companion Ldev/kuml/ai/provider/ProviderRegistry$Companion;
+	public final fun all ()Ljava/util/Collection;
+	public final fun byProviderId-iTdMQ4I (Ljava/lang/String;)Ldev/kuml/ai/provider/KumlLlmProvider;
+	public final fun get (Ljava/lang/String;)Ldev/kuml/ai/provider/KumlLlmProvider;
+	public final fun resolveModelRef (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/spi/KumlModelRef;
+}
+
+public final class dev/kuml/ai/provider/ProviderRegistry$Companion {
+	public final fun builtIns ()Ldev/kuml/ai/provider/ProviderRegistry;
+	public final fun discover ()Ldev/kuml/ai/provider/ProviderRegistry;
+}
+
+public final class dev/kuml/ai/settings/KumlAiSettings {
+	public static final field CURRENT_SCHEMA_VERSION I
+	public static final field Companion Ldev/kuml/ai/settings/KumlAiSettings$Companion;
+	public fun <init> ()V
+	public fun <init> (ILjava/util/Set;Ljava/lang/String;Ljava/util/Map;ZLjava/lang/Double;Ljava/lang/String;DZ)V
+	public synthetic fun <init> (ILjava/util/Set;Ljava/lang/String;Ljava/util/Map;ZLjava/lang/Double;Ljava/lang/String;DZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/util/Set;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun component5 ()Z
+	public final fun component6 ()Ljava/lang/Double;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()D
+	public final fun component9 ()Z
+	public final fun copy (ILjava/util/Set;Ljava/lang/String;Ljava/util/Map;ZLjava/lang/Double;Ljava/lang/String;DZ)Ldev/kuml/ai/settings/KumlAiSettings;
+	public static synthetic fun copy$default (Ldev/kuml/ai/settings/KumlAiSettings;ILjava/util/Set;Ljava/lang/String;Ljava/util/Map;ZLjava/lang/Double;Ljava/lang/String;DZILjava/lang/Object;)Ldev/kuml/ai/settings/KumlAiSettings;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCostBudgetUsd ()Ljava/lang/Double;
+	public final fun getDefaultModels ()Ljava/util/Map;
+	public final fun getDefaultProvider ()Ljava/lang/String;
+	public final fun getEnabledProviders ()Ljava/util/Set;
+	public final fun getLegacyKeychainNoticeDismissed ()Z
+	public final fun getPrivacyMode ()Z
+	public final fun getSchemaVersion ()I
+	public final fun getSystemPrompt ()Ljava/lang/String;
+	public final fun getTemperature ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/settings/KumlAiSettings$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/settings/KumlAiSettings$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/settings/KumlAiSettings;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/settings/KumlAiSettings;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/settings/KumlAiSettings$Companion {
+	public final fun getDEFAULT_SYSTEM_PROMPT ()Ljava/lang/String;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/settings/KumlAiSettingsSchemaV1 {
+	public static final field INSTANCE Ldev/kuml/ai/settings/KumlAiSettingsSchemaV1;
+	public static final field VERSION I
+	public final fun getNewInV1 ()Ljava/util/Set;
+}
+
+public final class dev/kuml/ai/settings/KumlAiSettingsStore {
+	public static final field Companion Ldev/kuml/ai/settings/KumlAiSettingsStore$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/nio/file/Path;Lkotlinx/serialization/json/Json;)V
+	public synthetic fun <init> (Ljava/nio/file/Path;Lkotlinx/serialization/json/Json;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun load ()Ldev/kuml/ai/settings/KumlAiSettings;
+	public final fun save (Ldev/kuml/ai/settings/KumlAiSettings;)V
+}
+
+public final class dev/kuml/ai/settings/KumlAiSettingsStore$Companion {
+	public final fun getDEFAULT_JSON ()Lkotlinx/serialization/json/Json;
+}
+
+public final class dev/kuml/ai/settings/XdgPaths {
+	public static final field INSTANCE Ldev/kuml/ai/settings/XdgPaths;
+	public final fun aiSettingsPath ()Ljava/nio/file/Path;
+	public final fun kumlConfigDir ()Ljava/nio/file/Path;
+	public final fun plainSecretsPath ()Ljava/nio/file/Path;
+}
+
+public final class dev/kuml/ai/vault/ApiKeyVault {
+	public static final field Companion Ldev/kuml/ai/vault/ApiKeyVault$Companion;
+	public final fun delete-iTdMQ4I (Ljava/lang/String;)V
+	public final fun enableMasterPassword ([C)V
+	public final fun get-iTdMQ4I (Ljava/lang/String;)Ljava/lang/String;
+	public final fun getBackend ()Ldev/kuml/ai/vault/KeyVaultBackend;
+	public final fun has-iTdMQ4I (Ljava/lang/String;)Ljava/lang/Boolean;
+	public final fun hasLegacySharedKeychainItem ()Z
+	public final fun isFallback ()Z
+	public final fun isMasterPasswordEnabled ()Z
+	public final fun lock ()V
+	public final fun put-KunHHbY (Ljava/lang/String;Ljava/lang/String;)V
+}
+
+public final class dev/kuml/ai/vault/ApiKeyVault$Companion {
+	public final fun detect ()Ldev/kuml/ai/vault/ApiKeyVault;
+}
+
+public abstract interface class dev/kuml/ai/vault/KeyVaultBackend {
+	public static final field Companion Ldev/kuml/ai/vault/KeyVaultBackend$Companion;
+	public abstract fun delete (Ljava/lang/String;)V
+	public abstract fun get (Ljava/lang/String;)Ljava/lang/String;
+	public abstract fun getDisplayName ()Ljava/lang/String;
+	public fun has (Ljava/lang/String;)Ljava/lang/Boolean;
+	public abstract fun isAvailable ()Z
+	public abstract fun put (Ljava/lang/String;Ljava/lang/String;)V
+}
+
+public final class dev/kuml/ai/vault/KeyVaultBackend$Companion {
+	public final fun keyFor-iTdMQ4I (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/vault/KeyVaultBackend$DefaultImpls {
+	public static fun has (Ldev/kuml/ai/vault/KeyVaultBackend;Ljava/lang/String;)Ljava/lang/Boolean;
+}
+
+public final class dev/kuml/ai/vault/LinuxSecretToolBackend : dev/kuml/ai/vault/KeyVaultBackend {
+	public static final field Companion Ldev/kuml/ai/vault/LinuxSecretToolBackend$Companion;
+	public static final field DEFAULT_SERVICE Ljava/lang/String;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun delete (Ljava/lang/String;)V
+	public fun get (Ljava/lang/String;)Ljava/lang/String;
+	public fun getDisplayName ()Ljava/lang/String;
+	public fun has (Ljava/lang/String;)Ljava/lang/Boolean;
+	public fun isAvailable ()Z
+	public fun put (Ljava/lang/String;Ljava/lang/String;)V
+}
+
+public final class dev/kuml/ai/vault/LinuxSecretToolBackend$Companion {
+}
+
+public final class dev/kuml/ai/vault/MacOsKeychainBackend : dev/kuml/ai/vault/KeyVaultBackend {
+	public static final field Companion Ldev/kuml/ai/vault/MacOsKeychainBackend$Companion;
+	public static final field DEFAULT_SERVICE Ljava/lang/String;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun delete (Ljava/lang/String;)V
+	public fun get (Ljava/lang/String;)Ljava/lang/String;
+	public fun getDisplayName ()Ljava/lang/String;
+	public fun has (Ljava/lang/String;)Ljava/lang/Boolean;
+	public fun isAvailable ()Z
+	public final fun legacySharedItemExists ()Z
+	public fun put (Ljava/lang/String;Ljava/lang/String;)V
+}
+
+public final class dev/kuml/ai/vault/MacOsKeychainBackend$Companion {
+}
+
+public final class dev/kuml/ai/vault/MasterPasswordVaultBackend : dev/kuml/ai/vault/KeyVaultBackend {
+	public static final field Companion Ldev/kuml/ai/vault/MasterPasswordVaultBackend$Companion;
+	public fun delete (Ljava/lang/String;)V
+	public fun get (Ljava/lang/String;)Ljava/lang/String;
+	public fun getDisplayName ()Ljava/lang/String;
+	public fun has (Ljava/lang/String;)Ljava/lang/Boolean;
+	public fun isAvailable ()Z
+	public final fun isLocked ()Z
+	public final fun lock ()V
+	public fun put (Ljava/lang/String;Ljava/lang/String;)V
+}
+
+public final class dev/kuml/ai/vault/MasterPasswordVaultBackend$Companion {
+	public final fun create ([CLdev/kuml/ai/vault/KeyVaultBackend;)Ldev/kuml/ai/vault/MasterPasswordVaultBackend;
+}
+
+public final class dev/kuml/ai/vault/OsDetection {
+	public static final field INSTANCE Ldev/kuml/ai/vault/OsDetection;
+	public final fun current ()Ldev/kuml/ai/vault/OsDetection$Os;
+}
+
+public final class dev/kuml/ai/vault/OsDetection$Os : java/lang/Enum {
+	public static final field LINUX Ldev/kuml/ai/vault/OsDetection$Os;
+	public static final field MAC Ldev/kuml/ai/vault/OsDetection$Os;
+	public static final field OTHER Ldev/kuml/ai/vault/OsDetection$Os;
+	public static final field WINDOWS Ldev/kuml/ai/vault/OsDetection$Os;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ai/vault/OsDetection$Os;
+	public static fun values ()[Ldev/kuml/ai/vault/OsDetection$Os;
+}
+
+public final class dev/kuml/ai/vault/PlainJsonFallbackBackend : dev/kuml/ai/vault/KeyVaultBackend {
+	public fun <init> ()V
+	public fun <init> (Ljava/nio/file/Path;)V
+	public synthetic fun <init> (Ljava/nio/file/Path;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun delete (Ljava/lang/String;)V
+	public fun get (Ljava/lang/String;)Ljava/lang/String;
+	public fun getDisplayName ()Ljava/lang/String;
+	public fun has (Ljava/lang/String;)Ljava/lang/Boolean;
+	public fun isAvailable ()Z
+	public fun put (Ljava/lang/String;Ljava/lang/String;)V
+}
+
+public final class dev/kuml/ai/vault/WindowsDpapiBackend : dev/kuml/ai/vault/KeyVaultBackend {
+	public fun <init> ()V
+	public fun <init> (Ljava/nio/file/Path;)V
+	public synthetic fun <init> (Ljava/nio/file/Path;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun delete (Ljava/lang/String;)V
+	public fun get (Ljava/lang/String;)Ljava/lang/String;
+	public fun getDisplayName ()Ljava/lang/String;
+	public fun has (Ljava/lang/String;)Ljava/lang/Boolean;
+	public fun isAvailable ()Z
+	public fun put (Ljava/lang/String;Ljava/lang/String;)V
+}
+

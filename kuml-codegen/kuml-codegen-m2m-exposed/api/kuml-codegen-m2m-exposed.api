@@ -1,0 +1,67 @@
+public final class dev/kuml/codegen/m2m/exposed/ErmExposedGenerator : dev/kuml/codegen/api/ErmCodeGenerator {
+	public fun <init> ()V
+	public fun generate (Ldev/kuml/erm/model/ErmModel;Ljava/io/File;Ljava/util/Map;)Ljava/util/List;
+	public fun getDisplayName ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+}
+
+public final class dev/kuml/codegen/m2m/exposed/ErmToExposedTransformer : dev/kuml/codegen/m2m/KumlTransformer {
+	public fun <init> ()V
+	public fun getDescription ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun transform (Ldev/kuml/erm/model/ErmModel;Ldev/kuml/codegen/m2m/TransformContext;)Ldev/kuml/codegen/m2m/TransformResult;
+	public synthetic fun transform (Ljava/lang/Object;Ldev/kuml/codegen/m2m/TransformContext;)Ldev/kuml/codegen/m2m/TransformResult;
+}
+
+public final class dev/kuml/codegen/m2m/exposed/ErmToExposedTransformerProvider : dev/kuml/codegen/m2m/KumlTransformerProvider {
+	public fun <init> ()V
+	public synthetic fun transformer ()Ldev/kuml/codegen/m2m/KumlTransformer;
+	public fun transformer ()Ldev/kuml/codegen/m2m/exposed/ErmToExposedTransformer;
+}
+
+public final class dev/kuml/codegen/m2m/exposed/UmlToExposedPsmTransformer : dev/kuml/codegen/m2m/KumlTransformer {
+	public fun <init> ()V
+	public fun getDescription ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun transform (Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/codegen/m2m/TransformContext;)Ldev/kuml/codegen/m2m/TransformResult;
+	public synthetic fun transform (Ljava/lang/Object;Ldev/kuml/codegen/m2m/TransformContext;)Ldev/kuml/codegen/m2m/TransformResult;
+}
+
+public final class dev/kuml/codegen/m2m/exposed/UmlToExposedPsmTransformerProvider : dev/kuml/codegen/m2m/KumlTransformerProvider {
+	public fun <init> ()V
+	public synthetic fun transformer ()Ldev/kuml/codegen/m2m/KumlTransformer;
+	public fun transformer ()Ldev/kuml/codegen/m2m/exposed/UmlToExposedPsmTransformer;
+}
+
+public final class dev/kuml/codegen/m2m/exposed/UmlToExposedTransformer : dev/kuml/codegen/m2m/KumlTransformer {
+	public fun <init> ()V
+	public fun getDescription ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun transform (Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/codegen/m2m/TransformContext;)Ldev/kuml/codegen/m2m/TransformResult;
+	public synthetic fun transform (Ljava/lang/Object;Ldev/kuml/codegen/m2m/TransformContext;)Ldev/kuml/codegen/m2m/TransformResult;
+}
+
+public final class dev/kuml/codegen/m2m/exposed/UmlToExposedTransformerProvider : dev/kuml/codegen/m2m/KumlTransformerProvider {
+	public fun <init> ()V
+	public synthetic fun transformer ()Ldev/kuml/codegen/m2m/KumlTransformer;
+	public fun transformer ()Ldev/kuml/codegen/m2m/exposed/UmlToExposedTransformer;
+}
+
+public final class dev/kuml/codegen/m2m/exposed/UmlToExposedViaErmScriptTransformer : dev/kuml/codegen/m2m/KumlTransformer {
+	public fun <init> ()V
+	public fun getDescription ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun transform (Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/codegen/m2m/TransformContext;)Ldev/kuml/codegen/m2m/TransformResult;
+	public synthetic fun transform (Ljava/lang/Object;Ldev/kuml/codegen/m2m/TransformContext;)Ldev/kuml/codegen/m2m/TransformResult;
+}
+
+public final class dev/kuml/codegen/m2m/exposed/UmlToExposedViaErmScriptTransformerProvider : dev/kuml/codegen/m2m/KumlTransformerProvider {
+	public fun <init> ()V
+	public synthetic fun transformer ()Ldev/kuml/codegen/m2m/KumlTransformer;
+	public fun transformer ()Ldev/kuml/codegen/m2m/exposed/UmlToExposedViaErmScriptTransformer;
+}
+
+public final class dev/kuml/codegen/m2m/exposed/UnsafeUmlNameException : java/lang/RuntimeException {
+	public fun <init> (Ljava/lang/String;)V
+}
+

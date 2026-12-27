@@ -1,0 +1,1339 @@
+public final class dev/kuml/core/model/ActivityDiagramConfig : dev/kuml/core/model/DiagramConfig {
+	public static final field Companion Ldev/kuml/core/model/ActivityDiagramConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLdev/kuml/core/model/ActivityOrientation;)V
+	public synthetic fun <init> (ZLdev/kuml/core/model/ActivityOrientation;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ldev/kuml/core/model/ActivityOrientation;
+	public final fun copy (ZLdev/kuml/core/model/ActivityOrientation;)Ldev/kuml/core/model/ActivityDiagramConfig;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/ActivityDiagramConfig;ZLdev/kuml/core/model/ActivityOrientation;ILjava/lang/Object;)Ldev/kuml/core/model/ActivityDiagramConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOrientation ()Ldev/kuml/core/model/ActivityOrientation;
+	public final fun getShowGuardLabels ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/ActivityDiagramConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/ActivityDiagramConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/ActivityDiagramConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/ActivityDiagramConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/ActivityDiagramConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/ActivityOrientation : java/lang/Enum {
+	public static final field Companion Ldev/kuml/core/model/ActivityOrientation$Companion;
+	public static final field LEFT_RIGHT Ldev/kuml/core/model/ActivityOrientation;
+	public static final field TOP_DOWN Ldev/kuml/core/model/ActivityOrientation;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/core/model/ActivityOrientation;
+	public static fun values ()[Ldev/kuml/core/model/ActivityOrientation;
+}
+
+public final class dev/kuml/core/model/ActivityOrientation$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/ActorStyle : java/lang/Enum {
+	public static final field Companion Ldev/kuml/core/model/ActorStyle$Companion;
+	public static final field RECTANGLE Ldev/kuml/core/model/ActorStyle;
+	public static final field STICK_FIGURE Ldev/kuml/core/model/ActorStyle;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/core/model/ActorStyle;
+	public static fun values ()[Ldev/kuml/core/model/ActorStyle;
+}
+
+public final class dev/kuml/core/model/ActorStyle$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/ClassDiagramConfig : dev/kuml/core/model/DiagramConfig {
+	public static final field Companion Ldev/kuml/core/model/ClassDiagramConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZZZLdev/kuml/core/model/VisibilityFilter;ZZZ)V
+	public synthetic fun <init> (ZZZLdev/kuml/core/model/VisibilityFilter;ZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Ldev/kuml/core/model/VisibilityFilter;
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Z
+	public final fun copy (ZZZLdev/kuml/core/model/VisibilityFilter;ZZZ)Ldev/kuml/core/model/ClassDiagramConfig;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/ClassDiagramConfig;ZZZLdev/kuml/core/model/VisibilityFilter;ZZZILjava/lang/Object;)Ldev/kuml/core/model/ClassDiagramConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getShowAttributes ()Z
+	public final fun getShowInheritedMembers ()Z
+	public final fun getShowOperationDetails ()Z
+	public final fun getShowOperations ()Z
+	public final fun getShowPackageNames ()Z
+	public final fun getShowVisibility ()Z
+	public final fun getVisibilityFilter ()Ldev/kuml/core/model/VisibilityFilter;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/ClassDiagramConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/ClassDiagramConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/ClassDiagramConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/ClassDiagramConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/ClassDiagramConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/CommunicationDiagramConfig : dev/kuml/core/model/DiagramConfig {
+	public static final field Companion Ldev/kuml/core/model/CommunicationDiagramConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Z)V
+	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Ldev/kuml/core/model/CommunicationDiagramConfig;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/CommunicationDiagramConfig;ZILjava/lang/Object;)Ldev/kuml/core/model/CommunicationDiagramConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getShowSequenceNumbers ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/CommunicationDiagramConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/CommunicationDiagramConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/CommunicationDiagramConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/CommunicationDiagramConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/CommunicationDiagramConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/ComponentDiagramConfig : dev/kuml/core/model/DiagramConfig {
+	public static final field Companion Ldev/kuml/core/model/ComponentDiagramConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZZZZ)V
+	public synthetic fun <init> (ZZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun copy (ZZZZ)Ldev/kuml/core/model/ComponentDiagramConfig;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/ComponentDiagramConfig;ZZZZILjava/lang/Object;)Ldev/kuml/core/model/ComponentDiagramConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getShowInterfaceContracts ()Z
+	public final fun getShowNestedComponents ()Z
+	public final fun getShowPortLabels ()Z
+	public final fun getShowStereotype ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/ComponentDiagramConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/ComponentDiagramConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/ComponentDiagramConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/ComponentDiagramConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/ComponentDiagramConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/CompositeStructureDiagramConfig : dev/kuml/core/model/DiagramConfig {
+	public static final field Companion Ldev/kuml/core/model/CompositeStructureDiagramConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZZ)V
+	public synthetic fun <init> (ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun copy (ZZ)Ldev/kuml/core/model/CompositeStructureDiagramConfig;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/CompositeStructureDiagramConfig;ZZILjava/lang/Object;)Ldev/kuml/core/model/CompositeStructureDiagramConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getShowPortLabels ()Z
+	public final fun getShowRoleNames ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/CompositeStructureDiagramConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/CompositeStructureDiagramConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/CompositeStructureDiagramConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/CompositeStructureDiagramConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/CompositeStructureDiagramConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/DeploymentDiagramConfig : dev/kuml/core/model/DiagramConfig {
+	public static final field Companion Ldev/kuml/core/model/DeploymentDiagramConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZZ)V
+	public synthetic fun <init> (ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun copy (ZZ)Ldev/kuml/core/model/DeploymentDiagramConfig;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/DeploymentDiagramConfig;ZZILjava/lang/Object;)Ldev/kuml/core/model/DeploymentDiagramConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getShowArtifactStereotype ()Z
+	public final fun getShowHardwareStereotype ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/DeploymentDiagramConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/DeploymentDiagramConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/DeploymentDiagramConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/DeploymentDiagramConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/DeploymentDiagramConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/core/model/DiagramConfig {
+	public static final field Companion Ldev/kuml/core/model/DiagramConfig$Companion;
+}
+
+public final class dev/kuml/core/model/DiagramConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/DiagramType : java/lang/Enum {
+	public static final field ACTIVITY Ldev/kuml/core/model/DiagramType;
+	public static final field BLUEPRINT Ldev/kuml/core/model/DiagramType;
+	public static final field BPMN_CHOREOGRAPHY Ldev/kuml/core/model/DiagramType;
+	public static final field BPMN_COLLABORATION Ldev/kuml/core/model/DiagramType;
+	public static final field BPMN_CONVERSATION Ldev/kuml/core/model/DiagramType;
+	public static final field BPMN_PROCESS Ldev/kuml/core/model/DiagramType;
+	public static final field CLASS Ldev/kuml/core/model/DiagramType;
+	public static final field COMMUNICATION Ldev/kuml/core/model/DiagramType;
+	public static final field COMPONENT Ldev/kuml/core/model/DiagramType;
+	public static final field COMPOSITE_STRUCTURE Ldev/kuml/core/model/DiagramType;
+	public static final field Companion Ldev/kuml/core/model/DiagramType$Companion;
+	public static final field DEPLOYMENT Ldev/kuml/core/model/DiagramType;
+	public static final field INTERACTION_OVERVIEW Ldev/kuml/core/model/DiagramType;
+	public static final field JOURNEY Ldev/kuml/core/model/DiagramType;
+	public static final field OBJECT Ldev/kuml/core/model/DiagramType;
+	public static final field PACKAGE Ldev/kuml/core/model/DiagramType;
+	public static final field PROFILE Ldev/kuml/core/model/DiagramType;
+	public static final field SEQUENCE Ldev/kuml/core/model/DiagramType;
+	public static final field STATE Ldev/kuml/core/model/DiagramType;
+	public static final field TIMING Ldev/kuml/core/model/DiagramType;
+	public static final field USE_CASE Ldev/kuml/core/model/DiagramType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/core/model/DiagramType;
+	public static fun values ()[Ldev/kuml/core/model/DiagramType;
+}
+
+public final class dev/kuml/core/model/DiagramType$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/InteractionOverviewDiagramConfig : dev/kuml/core/model/DiagramConfig {
+	public static final field Companion Ldev/kuml/core/model/InteractionOverviewDiagramConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Z)V
+	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Ldev/kuml/core/model/InteractionOverviewDiagramConfig;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/InteractionOverviewDiagramConfig;ZILjava/lang/Object;)Ldev/kuml/core/model/InteractionOverviewDiagramConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getShowFrameLabels ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/InteractionOverviewDiagramConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/InteractionOverviewDiagramConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/InteractionOverviewDiagramConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/InteractionOverviewDiagramConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/InteractionOverviewDiagramConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/KumlDiagram : dev/kuml/core/model/KumlNamespaceMember {
+	public static final field Companion Ldev/kuml/core/model/KumlDiagram$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/core/model/DiagramType;Ljava/util/List;Ljava/lang/String;Ljava/util/Map;Ldev/kuml/core/model/DiagramConfig;Ldev/kuml/core/model/layout/LayoutSpec;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/kuml/core/model/DiagramType;Ljava/util/List;Ljava/lang/String;Ljava/util/Map;Ldev/kuml/core/model/DiagramConfig;Ldev/kuml/core/model/layout/LayoutSpec;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/core/model/DiagramType;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun component6 ()Ldev/kuml/core/model/DiagramConfig;
+	public final fun component7 ()Ldev/kuml/core/model/layout/LayoutSpec;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/core/model/DiagramType;Ljava/util/List;Ljava/lang/String;Ljava/util/Map;Ldev/kuml/core/model/DiagramConfig;Ldev/kuml/core/model/layout/LayoutSpec;)Ldev/kuml/core/model/KumlDiagram;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/KumlDiagram;Ljava/lang/String;Ldev/kuml/core/model/DiagramType;Ljava/util/List;Ljava/lang/String;Ljava/util/Map;Ldev/kuml/core/model/DiagramConfig;Ldev/kuml/core/model/layout/LayoutSpec;ILjava/lang/Object;)Ldev/kuml/core/model/KumlDiagram;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConfig ()Ldev/kuml/core/model/DiagramConfig;
+	public final fun getElements ()Ljava/util/List;
+	public fun getId ()Ljava/lang/String;
+	public final fun getLayout ()Ldev/kuml/core/model/layout/LayoutSpec;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getType ()Ldev/kuml/core/model/DiagramType;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/KumlDiagram$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/KumlDiagram$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/KumlDiagram;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/KumlDiagram;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/KumlDiagram$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/core/model/KumlElement {
+	public abstract fun getId ()Ljava/lang/String;
+	public abstract fun getMetadata ()Ljava/util/Map;
+}
+
+public abstract interface class dev/kuml/core/model/KumlEvalContext {
+	public abstract fun getCurrentVertexIds ()Ljava/util/List;
+	public abstract fun getVariables ()Ljava/util/Map;
+	public abstract fun isTerminated ()Z
+}
+
+public abstract interface class dev/kuml/core/model/KumlMetaValue {
+	public static final field Companion Ldev/kuml/core/model/KumlMetaValue$Companion;
+}
+
+public final class dev/kuml/core/model/KumlMetaValue$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/KumlMetaValue$Decimal : dev/kuml/core/model/KumlMetaValue {
+	public static final field Companion Ldev/kuml/core/model/KumlMetaValue$Decimal$Companion;
+	public fun <init> (D)V
+	public final fun component1 ()D
+	public final fun copy (D)Ldev/kuml/core/model/KumlMetaValue$Decimal;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/KumlMetaValue$Decimal;DILjava/lang/Object;)Ldev/kuml/core/model/KumlMetaValue$Decimal;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/KumlMetaValue$Decimal$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/KumlMetaValue$Decimal$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/KumlMetaValue$Decimal;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/KumlMetaValue$Decimal;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/KumlMetaValue$Decimal$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/KumlMetaValue$Entries : dev/kuml/core/model/KumlMetaValue {
+	public static final field Companion Ldev/kuml/core/model/KumlMetaValue$Entries$Companion;
+	public fun <init> (Ljava/util/Map;)V
+	public final fun component1 ()Ljava/util/Map;
+	public final fun copy (Ljava/util/Map;)Ldev/kuml/core/model/KumlMetaValue$Entries;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/KumlMetaValue$Entries;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/core/model/KumlMetaValue$Entries;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/KumlMetaValue$Entries$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/KumlMetaValue$Entries$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/KumlMetaValue$Entries;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/KumlMetaValue$Entries;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/KumlMetaValue$Entries$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/KumlMetaValue$Flag : dev/kuml/core/model/KumlMetaValue {
+	public static final field Companion Ldev/kuml/core/model/KumlMetaValue$Flag$Companion;
+	public fun <init> (Z)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Ldev/kuml/core/model/KumlMetaValue$Flag;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/KumlMetaValue$Flag;ZILjava/lang/Object;)Ldev/kuml/core/model/KumlMetaValue$Flag;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/KumlMetaValue$Flag$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/KumlMetaValue$Flag$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/KumlMetaValue$Flag;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/KumlMetaValue$Flag;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/KumlMetaValue$Flag$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/KumlMetaValue$Integer : dev/kuml/core/model/KumlMetaValue {
+	public static final field Companion Ldev/kuml/core/model/KumlMetaValue$Integer$Companion;
+	public fun <init> (J)V
+	public final fun component1 ()J
+	public final fun copy (J)Ldev/kuml/core/model/KumlMetaValue$Integer;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/KumlMetaValue$Integer;JILjava/lang/Object;)Ldev/kuml/core/model/KumlMetaValue$Integer;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/KumlMetaValue$Integer$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/KumlMetaValue$Integer$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/KumlMetaValue$Integer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/KumlMetaValue$Integer;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/KumlMetaValue$Integer$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/KumlMetaValue$Items : dev/kuml/core/model/KumlMetaValue {
+	public static final field Companion Ldev/kuml/core/model/KumlMetaValue$Items$Companion;
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/kuml/core/model/KumlMetaValue$Items;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/KumlMetaValue$Items;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/core/model/KumlMetaValue$Items;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/KumlMetaValue$Items$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/KumlMetaValue$Items$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/KumlMetaValue$Items;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/KumlMetaValue$Items;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/KumlMetaValue$Items$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/KumlMetaValue$Text : dev/kuml/core/model/KumlMetaValue {
+	public static final field Companion Ldev/kuml/core/model/KumlMetaValue$Text$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/core/model/KumlMetaValue$Text;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/KumlMetaValue$Text;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/core/model/KumlMetaValue$Text;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/KumlMetaValue$Text$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/KumlMetaValue$Text$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/KumlMetaValue$Text;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/KumlMetaValue$Text;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/KumlMetaValue$Text$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/KumlModel {
+	public fun <init> (Ldev/kuml/core/model/KumlElement;Ldev/kuml/core/model/ModelingLanguage;Ldev/kuml/core/model/ModelLevel;Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ldev/kuml/core/model/KumlElement;Ldev/kuml/core/model/ModelingLanguage;Ldev/kuml/core/model/ModelLevel;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/core/model/KumlElement;
+	public final fun component2 ()Ldev/kuml/core/model/ModelingLanguage;
+	public final fun component3 ()Ldev/kuml/core/model/ModelLevel;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun copy (Ldev/kuml/core/model/KumlElement;Ldev/kuml/core/model/ModelingLanguage;Ldev/kuml/core/model/ModelLevel;Ljava/lang/String;Ljava/util/Map;)Ldev/kuml/core/model/KumlModel;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/KumlModel;Ldev/kuml/core/model/KumlElement;Ldev/kuml/core/model/ModelingLanguage;Ldev/kuml/core/model/ModelLevel;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/core/model/KumlModel;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLanguage ()Ldev/kuml/core/model/ModelingLanguage;
+	public final fun getLevel ()Ldev/kuml/core/model/ModelLevel;
+	public final fun getMetadata ()Ljava/util/Map;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getRoot ()Ldev/kuml/core/model/KumlElement;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/core/model/KumlNamespaceMember : dev/kuml/core/model/KumlElement {
+	public abstract fun getName ()Ljava/lang/String;
+}
+
+public final class dev/kuml/core/model/ModelLevel : java/lang/Enum {
+	public static final field CIM Ldev/kuml/core/model/ModelLevel;
+	public static final field DEPLOYMENT Ldev/kuml/core/model/ModelLevel;
+	public static final field PIM Ldev/kuml/core/model/ModelLevel;
+	public static final field PSM Ldev/kuml/core/model/ModelLevel;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/core/model/ModelLevel;
+	public static fun values ()[Ldev/kuml/core/model/ModelLevel;
+}
+
+public final class dev/kuml/core/model/ModelingLanguage : java/lang/Enum {
+	public static final field C4 Ldev/kuml/core/model/ModelingLanguage;
+	public static final field MIXED Ldev/kuml/core/model/ModelingLanguage;
+	public static final field SYSML2 Ldev/kuml/core/model/ModelingLanguage;
+	public static final field UML Ldev/kuml/core/model/ModelingLanguage;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/core/model/ModelingLanguage;
+	public static fun values ()[Ldev/kuml/core/model/ModelingLanguage;
+}
+
+public final class dev/kuml/core/model/ObjectDiagramConfig : dev/kuml/core/model/DiagramConfig {
+	public static final field Companion Ldev/kuml/core/model/ObjectDiagramConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZZZZ)V
+	public synthetic fun <init> (ZZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun copy (ZZZZ)Ldev/kuml/core/model/ObjectDiagramConfig;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/ObjectDiagramConfig;ZZZZILjava/lang/Object;)Ldev/kuml/core/model/ObjectDiagramConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getShowClassifierType ()Z
+	public final fun getShowNullSlots ()Z
+	public final fun getShowSlotCompartment ()Z
+	public final fun getShowSlotTypes ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/ObjectDiagramConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/ObjectDiagramConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/ObjectDiagramConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/ObjectDiagramConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/ObjectDiagramConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/PackageDiagramConfig : dev/kuml/core/model/DiagramConfig {
+	public static final field Companion Ldev/kuml/core/model/PackageDiagramConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZZ)V
+	public synthetic fun <init> (ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun copy (ZZ)Ldev/kuml/core/model/PackageDiagramConfig;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/PackageDiagramConfig;ZZILjava/lang/Object;)Ldev/kuml/core/model/PackageDiagramConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getShowFolderTabs ()Z
+	public final fun getShowStereotypes ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/PackageDiagramConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/PackageDiagramConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/PackageDiagramConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/PackageDiagramConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/PackageDiagramConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/ProfileDiagramConfig : dev/kuml/core/model/DiagramConfig {
+	public static final field Companion Ldev/kuml/core/model/ProfileDiagramConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Z)V
+	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Ldev/kuml/core/model/ProfileDiagramConfig;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/ProfileDiagramConfig;ZILjava/lang/Object;)Ldev/kuml/core/model/ProfileDiagramConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getShowMetaclassStereotype ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/ProfileDiagramConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/ProfileDiagramConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/ProfileDiagramConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/ProfileDiagramConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/ProfileDiagramConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/SequenceDiagramConfig : dev/kuml/core/model/DiagramConfig {
+	public static final field Companion Ldev/kuml/core/model/SequenceDiagramConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZZZZ)V
+	public synthetic fun <init> (ZZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun copy (ZZZZ)Ldev/kuml/core/model/SequenceDiagramConfig;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/SequenceDiagramConfig;ZZZZILjava/lang/Object;)Ldev/kuml/core/model/SequenceDiagramConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNumberFragmentBranches ()Z
+	public final fun getShowActivationBars ()Z
+	public final fun getShowReturnArrows ()Z
+	public final fun getShowSequenceNumbers ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/SequenceDiagramConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/SequenceDiagramConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/SequenceDiagramConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/SequenceDiagramConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/SequenceDiagramConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/StateDiagramConfig : dev/kuml/core/model/DiagramConfig {
+	public static final field Companion Ldev/kuml/core/model/StateDiagramConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZZZLdev/kuml/core/model/StateDiagramOrientation;)V
+	public synthetic fun <init> (ZZZLdev/kuml/core/model/StateDiagramOrientation;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Ldev/kuml/core/model/StateDiagramOrientation;
+	public final fun copy (ZZZLdev/kuml/core/model/StateDiagramOrientation;)Ldev/kuml/core/model/StateDiagramConfig;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/StateDiagramConfig;ZZZLdev/kuml/core/model/StateDiagramOrientation;ILjava/lang/Object;)Ldev/kuml/core/model/StateDiagramConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOrientation ()Ldev/kuml/core/model/StateDiagramOrientation;
+	public final fun getShowEffects ()Z
+	public final fun getShowEntryExitActions ()Z
+	public final fun getShowGuards ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/StateDiagramConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/StateDiagramConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/StateDiagramConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/StateDiagramConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/StateDiagramConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/StateDiagramOrientation : java/lang/Enum {
+	public static final field Companion Ldev/kuml/core/model/StateDiagramOrientation$Companion;
+	public static final field LEFT_RIGHT Ldev/kuml/core/model/StateDiagramOrientation;
+	public static final field TOP_DOWN Ldev/kuml/core/model/StateDiagramOrientation;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/core/model/StateDiagramOrientation;
+	public static fun values ()[Ldev/kuml/core/model/StateDiagramOrientation;
+}
+
+public final class dev/kuml/core/model/StateDiagramOrientation$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/TimingDiagramConfig : dev/kuml/core/model/DiagramConfig {
+	public static final field Companion Ldev/kuml/core/model/TimingDiagramConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (Z)V
+	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Ldev/kuml/core/model/TimingDiagramConfig;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/TimingDiagramConfig;ZILjava/lang/Object;)Ldev/kuml/core/model/TimingDiagramConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getShowTickLabels ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/TimingDiagramConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/TimingDiagramConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/TimingDiagramConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/TimingDiagramConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/TimingDiagramConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/UseCaseDiagramConfig : dev/kuml/core/model/DiagramConfig {
+	public static final field Companion Ldev/kuml/core/model/UseCaseDiagramConfig$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLdev/kuml/core/model/ActorStyle;)V
+	public synthetic fun <init> (ZLdev/kuml/core/model/ActorStyle;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ldev/kuml/core/model/ActorStyle;
+	public final fun copy (ZLdev/kuml/core/model/ActorStyle;)Ldev/kuml/core/model/UseCaseDiagramConfig;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/UseCaseDiagramConfig;ZLdev/kuml/core/model/ActorStyle;ILjava/lang/Object;)Ldev/kuml/core/model/UseCaseDiagramConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActorStyle ()Ldev/kuml/core/model/ActorStyle;
+	public final fun getShowSubjectBox ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/UseCaseDiagramConfig$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/UseCaseDiagramConfig$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/UseCaseDiagramConfig;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/UseCaseDiagramConfig;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/UseCaseDiagramConfig$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/VisibilityFilter : java/lang/Enum {
+	public static final field ALL Ldev/kuml/core/model/VisibilityFilter;
+	public static final field PUBLIC_AND_PROTECTED Ldev/kuml/core/model/VisibilityFilter;
+	public static final field PUBLIC_ONLY Ldev/kuml/core/model/VisibilityFilter;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/core/model/VisibilityFilter;
+	public static fun values ()[Ldev/kuml/core/model/VisibilityFilter;
+}
+
+public final class dev/kuml/core/model/layout/ActorSide : java/lang/Enum {
+	public static final field Auto Ldev/kuml/core/model/layout/ActorSide;
+	public static final field Both Ldev/kuml/core/model/layout/ActorSide;
+	public static final field Companion Ldev/kuml/core/model/layout/ActorSide$Companion;
+	public static final field Left Ldev/kuml/core/model/layout/ActorSide;
+	public static final field Right Ldev/kuml/core/model/layout/ActorSide;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/core/model/layout/ActorSide;
+	public static fun values ()[Ldev/kuml/core/model/layout/ActorSide;
+}
+
+public final class dev/kuml/core/model/layout/ActorSide$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/layout/IdLayoutBuilder : dev/kuml/core/model/layout/LayoutSpecBuilder {
+	public fun <init> ()V
+}
+
+public final class dev/kuml/core/model/layout/LayoutBlockScope {
+	public static final field Companion Ldev/kuml/core/model/layout/LayoutBlockScope$Companion;
+	public fun <init> ()V
+	public final fun layout (Lkotlin/jvm/functions/Function1;)V
+	public final fun result ()Ldev/kuml/core/model/layout/LayoutSpec;
+}
+
+public final class dev/kuml/core/model/layout/LayoutBlockScope$Companion {
+	public final fun specOf (Lkotlin/jvm/functions/Function1;)Ldev/kuml/core/model/layout/LayoutSpec;
+}
+
+public final class dev/kuml/core/model/layout/LayoutCodes {
+	public static final field ACTIVITY_EXPANSION_EDGE_NOT_SNAPPED Ljava/lang/String;
+	public static final field ACTIVITY_HINT_UNSUPPORTED Ljava/lang/String;
+	public static final field ACTIVITY_PARTITIONS_NOT_DRAWN Ljava/lang/String;
+	public static final field ACTIVITY_REGION_NOT_ENCLOSED Ljava/lang/String;
+	public static final field ACTIVITY_STRUCTURED_NOT_NESTED Ljava/lang/String;
+	public static final field ASPECT_UNREACHED Ljava/lang/String;
+	public static final field BOUNDARY_DIRECTION_IGNORED Ljava/lang/String;
+	public static final field DUPLICATE_GROUP_MEMBERSHIP Ljava/lang/String;
+	public static final field ELEMENT_HINT_IGNORED Ljava/lang/String;
+	public static final field FIRST_LAST_NESTED_GROUP_IGNORED Ljava/lang/String;
+	public static final field INSTANCE Ldev/kuml/core/model/layout/LayoutCodes;
+	public static final field LABEL_NO_FREE_SPOT Ljava/lang/String;
+	public static final field LAYER_PIN_CONFLICT Ljava/lang/String;
+	public static final field MAX_WIDTH_UNREACHED Ljava/lang/String;
+	public static final field NO_EFFECT Ljava/lang/String;
+	public static final field OUT_OF_RANGE Ljava/lang/String;
+	public static final field REGION_OVERLAP Ljava/lang/String;
+	public static final field SAME_LAYER_ACROSS_GROUPS_IGNORED Ljava/lang/String;
+	public static final field SAME_LAYER_NOT_HONOURED Ljava/lang/String;
+	public static final field SAME_LAYER_WIDENS_ROW Ljava/lang/String;
+	public static final field STM_LABEL_NO_FREE_SPOT Ljava/lang/String;
+	public static final field UNKNOWN_ID Ljava/lang/String;
+}
+
+public final class dev/kuml/core/model/layout/LayoutFlow : java/lang/Enum {
+	public static final field Companion Ldev/kuml/core/model/layout/LayoutFlow$Companion;
+	public static final field Down Ldev/kuml/core/model/layout/LayoutFlow;
+	public static final field Left Ldev/kuml/core/model/layout/LayoutFlow;
+	public static final field Right Ldev/kuml/core/model/layout/LayoutFlow;
+	public static final field Up Ldev/kuml/core/model/layout/LayoutFlow;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/core/model/layout/LayoutFlow;
+	public static fun values ()[Ldev/kuml/core/model/layout/LayoutFlow;
+}
+
+public final class dev/kuml/core/model/layout/LayoutFlow$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/layout/LayoutLimits {
+	public static final field ASPECT_MAX D
+	public static final field ASPECT_MIN D
+	public static final field ASPECT_TOLERANCE D
+	public static final field GRID_DEFAULT_ASPECT D
+	public static final field GRID_GUTTER_PX F
+	public static final field GRID_MAX_GROUPS I
+	public static final field GROUPS I
+	public static final field IDS_PER_GROUP I
+	public static final field IMPLICIT_FRAME D
+	public static final field INSTANCE Ldev/kuml/core/model/layout/LayoutLimits;
+	public static final field LABEL_MAX_WIDTH_MAX I
+	public static final field LABEL_MAX_WIDTH_MIN I
+	public static final field MAX_ITERATIONS I
+	public static final field MAX_WIDTH_MAX I
+	public static final field MAX_WIDTH_MIN I
+	public static final field RAIL_BLOCK_GAP_PX F
+	public static final field RAIL_GAP_PX F
+	public static final field WRAP_COLUMNS_MAX I
+}
+
+public final class dev/kuml/core/model/layout/LayoutMetaKeys {
+	public static final field ENGINE Ljava/lang/String;
+	public static final field GENERALIZATION_LABEL Ljava/lang/String;
+	public static final field GENERALIZATION_SET_CONSTRAINTS Ljava/lang/String;
+	public static final field GENERALIZATION_SET_POWERTYPE_TEXT Ljava/lang/String;
+	public static final field GENERALIZATION_SET_STYLE Ljava/lang/String;
+	public static final field GRID_COL Ljava/lang/String;
+	public static final field GRID_COL_SPAN Ljava/lang/String;
+	public static final field GRID_ROW Ljava/lang/String;
+	public static final field GRID_ROW_SPAN Ljava/lang/String;
+	public static final field INSTANCE Ldev/kuml/core/model/layout/LayoutMetaKeys;
+	public static final field MERGE_EDGES Ljava/lang/String;
+	public static final field NAMESPACE Ljava/lang/String;
+	public static final field PARTS_LAYOUT Ljava/lang/String;
+	public static final field PINNED Ljava/lang/String;
+	public static final field RELATIVE Ljava/lang/String;
+	public static final field REL_KIND Ljava/lang/String;
+	public static final field REL_OTHER Ljava/lang/String;
+	public static final field SHARED_TARGET Ljava/lang/String;
+	public static final field TEMPLATE_BINDING_STYLE Ljava/lang/String;
+}
+
+public final class dev/kuml/core/model/layout/LayoutOption : java/lang/Enum {
+	public static final field ACTOR_SIDE Ldev/kuml/core/model/layout/LayoutOption;
+	public static final field ASPECT_RATIO Ldev/kuml/core/model/layout/LayoutOption;
+	public static final field BOUNDARY_DIRECTION Ldev/kuml/core/model/layout/LayoutOption;
+	public static final field DIRECTION Ldev/kuml/core/model/layout/LayoutOption;
+	public static final field FIRST Ldev/kuml/core/model/layout/LayoutOption;
+	public static final field LABEL_MAX_WIDTH Ldev/kuml/core/model/layout/LayoutOption;
+	public static final field LAST Ldev/kuml/core/model/layout/LayoutOption;
+	public static final field MAX_WIDTH Ldev/kuml/core/model/layout/LayoutOption;
+	public static final field SAME_LAYER Ldev/kuml/core/model/layout/LayoutOption;
+	public static final field SHOW_SUBJECT_EDGES Ldev/kuml/core/model/layout/LayoutOption;
+	public static final field WRAP_COLUMNS Ldev/kuml/core/model/layout/LayoutOption;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/core/model/layout/LayoutOption;
+	public static fun values ()[Ldev/kuml/core/model/layout/LayoutOption;
+}
+
+public final class dev/kuml/core/model/layout/LayoutSpec {
+	public static final field Companion Ldev/kuml/core/model/layout/LayoutSpec$Companion;
+	public fun <init> ()V
+	public fun <init> (Ldev/kuml/core/model/layout/LayoutFlow;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Boolean;Ldev/kuml/core/model/layout/ActorSide;Ldev/kuml/core/model/layout/LayoutFlow;)V
+	public synthetic fun <init> (Ldev/kuml/core/model/layout/LayoutFlow;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Boolean;Ldev/kuml/core/model/layout/ActorSide;Ldev/kuml/core/model/layout/LayoutFlow;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/core/model/layout/LayoutFlow;
+	public final fun component10 ()Ldev/kuml/core/model/layout/ActorSide;
+	public final fun component11 ()Ldev/kuml/core/model/layout/LayoutFlow;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/lang/Integer;
+	public final fun component7 ()Ljava/lang/Double;
+	public final fun component8 ()Ljava/lang/Integer;
+	public final fun component9 ()Ljava/lang/Boolean;
+	public final fun copy (Ldev/kuml/core/model/layout/LayoutFlow;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Boolean;Ldev/kuml/core/model/layout/ActorSide;Ldev/kuml/core/model/layout/LayoutFlow;)Ldev/kuml/core/model/layout/LayoutSpec;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/layout/LayoutSpec;Ldev/kuml/core/model/layout/LayoutFlow;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Integer;Ljava/lang/Boolean;Ldev/kuml/core/model/layout/ActorSide;Ldev/kuml/core/model/layout/LayoutFlow;ILjava/lang/Object;)Ldev/kuml/core/model/layout/LayoutSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActorSide ()Ldev/kuml/core/model/layout/ActorSide;
+	public final fun getAspectRatio ()Ljava/lang/Double;
+	public final fun getBoundaryDirection ()Ldev/kuml/core/model/layout/LayoutFlow;
+	public final fun getDirection ()Ldev/kuml/core/model/layout/LayoutFlow;
+	public final fun getFirst ()Ljava/util/List;
+	public final fun getLabelMaxWidth ()Ljava/lang/Integer;
+	public final fun getLast ()Ljava/util/List;
+	public final fun getMaxWidth ()Ljava/lang/Integer;
+	public final fun getSameLayer ()Ljava/util/List;
+	public final fun getShowSubjectEdges ()Ljava/lang/Boolean;
+	public final fun getWrapColumns ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public final fun isEmpty ()Z
+	public final fun mergedWith (Ldev/kuml/core/model/layout/LayoutSpec;)Ldev/kuml/core/model/layout/LayoutSpec;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/layout/LayoutSpec$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/layout/LayoutSpec$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/layout/LayoutSpec;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/layout/LayoutSpec;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/layout/LayoutSpec$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public class dev/kuml/core/model/layout/LayoutSpecBuilder {
+	protected fun <init> ()V
+	protected final fun addFirst (Ljava/util/List;)V
+	protected final fun addLast (Ljava/util/List;)V
+	protected final fun addSameLayer (Ljava/util/List;)V
+	public final fun build ()Ldev/kuml/core/model/layout/LayoutSpec;
+	public final fun first ([Ljava/lang/String;)V
+	protected final fun getActorSideValue ()Ldev/kuml/core/model/layout/ActorSide;
+	public final fun getAspectRatio ()Ljava/lang/Double;
+	public final fun getBoundaryDirection ()Ldev/kuml/core/model/layout/LayoutFlow;
+	public final fun getDirection ()Ldev/kuml/core/model/layout/LayoutFlow;
+	public final fun getDown ()Ldev/kuml/core/model/layout/LayoutFlow;
+	public final fun getLabelMaxWidth ()Ljava/lang/Integer;
+	public final fun getLeft ()Ldev/kuml/core/model/layout/LayoutFlow;
+	public final fun getMaxWidth ()Ljava/lang/Integer;
+	public final fun getRight ()Ldev/kuml/core/model/layout/LayoutFlow;
+	protected final fun getShowSubjectEdgesValue ()Ljava/lang/Boolean;
+	public final fun getUp ()Ldev/kuml/core/model/layout/LayoutFlow;
+	public final fun getWrapColumns ()Ljava/lang/Integer;
+	public final fun last ([Ljava/lang/String;)V
+	public final fun sameLayer ([Ljava/lang/String;)V
+	protected final fun setActorSideValue (Ldev/kuml/core/model/layout/ActorSide;)V
+	public final fun setAspectRatio (Ljava/lang/Double;)V
+	public final fun setBoundaryDirection (Ldev/kuml/core/model/layout/LayoutFlow;)V
+	public final fun setDirection (Ldev/kuml/core/model/layout/LayoutFlow;)V
+	public final fun setLabelMaxWidth (Ljava/lang/Integer;)V
+	public final fun setMaxWidth (Ljava/lang/Integer;)V
+	protected final fun setShowSubjectEdgesValue (Ljava/lang/Boolean;)V
+	public final fun setWrapColumns (Ljava/lang/Integer;)V
+}
+
+public final class dev/kuml/core/model/layout/LayoutSpecCollector {
+	public fun <init> ()V
+	public final fun add (Ldev/kuml/core/model/layout/LayoutSpec;)V
+	public final fun result ()Ldev/kuml/core/model/layout/LayoutSpec;
+}
+
+public final class dev/kuml/core/model/note/KumlNote {
+	public static final field Companion Ldev/kuml/core/model/note/KumlNote$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/core/model/note/NoteKind;Ljava/lang/Integer;Ldev/kuml/core/model/note/NotePlacement;Ldev/kuml/core/model/note/NotePin;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/core/model/note/NoteKind;Ljava/lang/Integer;Ldev/kuml/core/model/note/NotePlacement;Ldev/kuml/core/model/note/NotePin;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/core/model/note/NoteKind;
+	public final fun component4 ()Ljava/lang/Integer;
+	public final fun component5 ()Ldev/kuml/core/model/note/NotePlacement;
+	public final fun component6 ()Ldev/kuml/core/model/note/NotePin;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/core/model/note/NoteKind;Ljava/lang/Integer;Ldev/kuml/core/model/note/NotePlacement;Ldev/kuml/core/model/note/NotePin;)Ldev/kuml/core/model/note/KumlNote;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/note/KumlNote;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/core/model/note/NoteKind;Ljava/lang/Integer;Ldev/kuml/core/model/note/NotePlacement;Ldev/kuml/core/model/note/NotePin;ILjava/lang/Object;)Ldev/kuml/core/model/note/KumlNote;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKind ()Ldev/kuml/core/model/note/NoteKind;
+	public final fun getPin ()Ldev/kuml/core/model/note/NotePin;
+	public final fun getPlacement ()Ldev/kuml/core/model/note/NotePlacement;
+	public final fun getSourceLine ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/note/KumlNote$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/note/KumlNote$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/note/KumlNote;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/note/KumlNote;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/note/KumlNote$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/note/KumlNoteCodes {
+	public static final field ANCHOR_NOT_DRAWABLE Ljava/lang/String;
+	public static final field ANCHOR_UNKNOWN Ljava/lang/String;
+	public static final field INSTANCE Ldev/kuml/core/model/note/KumlNoteCodes;
+	public static final field LIMIT_APPLIED Ljava/lang/String;
+	public static final field MAX_ANCHORS_PER_NOTE I
+	public static final field MAX_NOTES_PER_DIAGRAM I
+	public static final field MAX_PIN_OVERLAP_IDS I
+	public static final field PIN_ANCHOR_LINE Ljava/lang/String;
+	public static final field PIN_ANCHOR_LINE_MAX_PX F
+	public static final field PIN_IN_FOREIGN_FRAME Ljava/lang/String;
+	public static final field PIN_OUTSIDE_HOME_FRAME Ljava/lang/String;
+	public static final field PIN_OVERLAPS Ljava/lang/String;
+	public static final field PIN_UNSUPPORTED Ljava/lang/String;
+	public static final field PLACEMENT_IGNORED Ljava/lang/String;
+	public static final field PLACEMENT_NOT_HONOURED Ljava/lang/String;
+	public static final field PREFIX_KIND_MISMATCH Ljava/lang/String;
+}
+
+public final class dev/kuml/core/model/note/KumlNoteCodes$NoteNotDrawnReason {
+	public static final field INSTANCE Ldev/kuml/core/model/note/KumlNoteCodes$NoteNotDrawnReason;
+	public static final field KIND_UNSUPPORTED Ljava/lang/String;
+	public static final field NESTED Ljava/lang/String;
+	public static final field OTHER_LEVEL Ljava/lang/String;
+	public static final field ROW_ONLY Ljava/lang/String;
+}
+
+public final class dev/kuml/core/model/note/KumlNoteIssue {
+	public fun <init> (Ljava/lang/String;Ldev/kuml/core/model/note/KumlNoteIssue$Severity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/kuml/core/model/note/KumlNoteIssue$Severity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/core/model/note/KumlNoteIssue$Severity;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/core/model/note/KumlNoteIssue$Severity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;)Ldev/kuml/core/model/note/KumlNoteIssue;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/note/KumlNoteIssue;Ljava/lang/String;Ldev/kuml/core/model/note/KumlNoteIssue$Severity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/kuml/core/model/note/KumlNoteIssue;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getSeverity ()Ldev/kuml/core/model/note/KumlNoteIssue$Severity;
+	public final fun getSourceLine ()Ljava/lang/Integer;
+	public final fun getSubjectId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/core/model/note/KumlNoteIssue$Severity : java/lang/Enum {
+	public static final field ERROR Ldev/kuml/core/model/note/KumlNoteIssue$Severity;
+	public static final field WARNING Ldev/kuml/core/model/note/KumlNoteIssue$Severity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/core/model/note/KumlNoteIssue$Severity;
+	public static fun values ()[Ldev/kuml/core/model/note/KumlNoteIssue$Severity;
+}
+
+public final class dev/kuml/core/model/note/KumlNoteKt {
+	public static final fun isHint (Ldev/kuml/core/model/note/NotePlacement;)Z
+}
+
+public final class dev/kuml/core/model/note/KumlNoteLimits {
+	public static final field ELLIPSIS Ljava/lang/String;
+	public static final field INSTANCE Ldev/kuml/core/model/note/KumlNoteLimits;
+	public static final field MAX_BODY_CHARS I
+	public static final field MAX_DISPLAY_CHARS I
+	public static final field MAX_DISPLAY_LINES I
+	public static final field MAX_NESTING I
+	public static final field MAX_PARSE_CHARS I
+	public static final field MAX_SPANS I
+	public static final field MAX_URL_LEN I
+	public static final field PIN_MAX_GAP D
+	public static final field PIN_MAX_SHIFT D
+}
+
+public final class dev/kuml/core/model/note/KumlNoteLink {
+	public static final field Companion Ldev/kuml/core/model/note/KumlNoteLink$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/core/model/note/KumlNoteLink;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/note/KumlNoteLink;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/core/model/note/KumlNoteLink;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getNoteId ()Ljava/lang/String;
+	public final fun getTargetId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/note/KumlNoteLink$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/note/KumlNoteLink$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/note/KumlNoteLink;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/note/KumlNoteLink;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/note/KumlNoteLink$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/core/model/note/NoteBlock {
+	public abstract fun getSpans ()Ljava/util/List;
+}
+
+public final class dev/kuml/core/model/note/NoteDoc {
+	public fun <init> (Ljava/util/List;Z)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Z
+	public final fun copy (Ljava/util/List;Z)Ldev/kuml/core/model/note/NoteDoc;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/note/NoteDoc;Ljava/util/List;ZILjava/lang/Object;)Ldev/kuml/core/model/note/NoteDoc;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlocks ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun isPlain ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/core/model/note/NoteKind : java/lang/Enum {
+	public static final field ASSUMPTION Ldev/kuml/core/model/note/NoteKind;
+	public static final field Companion Ldev/kuml/core/model/note/NoteKind$Companion;
+	public static final field DECISION Ldev/kuml/core/model/note/NoteKind;
+	public static final field DEPRECATED Ldev/kuml/core/model/note/NoteKind;
+	public static final field ERROR Ldev/kuml/core/model/note/NoteKind;
+	public static final field EXAMPLE Ldev/kuml/core/model/note/NoteKind;
+	public static final field HINT Ldev/kuml/core/model/note/NoteKind;
+	public static final field IMPORTANT Ldev/kuml/core/model/note/NoteKind;
+	public static final field INFO Ldev/kuml/core/model/note/NoteKind;
+	public static final field NOTE Ldev/kuml/core/model/note/NoteKind;
+	public static final field QUESTION Ldev/kuml/core/model/note/NoteKind;
+	public static final field REFERENCE Ldev/kuml/core/model/note/NoteKind;
+	public static final field RISK Ldev/kuml/core/model/note/NoteKind;
+	public static final field SUCCESS Ldev/kuml/core/model/note/NoteKind;
+	public static final field TODO Ldev/kuml/core/model/note/NoteKind;
+	public static final field WARNING Ldev/kuml/core/model/note/NoteKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getHasIcon ()Z
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/core/model/note/NoteKind;
+	public static fun values ()[Ldev/kuml/core/model/note/NoteKind;
+}
+
+public final class dev/kuml/core/model/note/NoteKind$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/note/NoteListItem : dev/kuml/core/model/note/NoteBlock {
+	public fun <init> (ZILjava/util/List;)V
+	public final fun component1 ()Z
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (ZILjava/util/List;)Ldev/kuml/core/model/note/NoteListItem;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/note/NoteListItem;ZILjava/util/List;ILjava/lang/Object;)Ldev/kuml/core/model/note/NoteListItem;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNumber ()I
+	public final fun getOrdered ()Z
+	public fun getSpans ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/core/model/note/NoteMarkup {
+	public static final field INSTANCE Ldev/kuml/core/model/note/NoteMarkup;
+	public final fun isAllowedHref (Ljava/lang/String;)Z
+	public final fun parse (Ljava/lang/String;)Ldev/kuml/core/model/note/NoteDoc;
+}
+
+public final class dev/kuml/core/model/note/NoteParagraph : dev/kuml/core/model/note/NoteBlock {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/kuml/core/model/note/NoteParagraph;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/note/NoteParagraph;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/core/model/note/NoteParagraph;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getSpans ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/core/model/note/NotePin {
+	public static final field Companion Ldev/kuml/core/model/note/NotePin$Companion;
+	public static final field DEFAULT_GAP D
+	public fun <init> (Ldev/kuml/core/model/note/NotePlacement;DD)V
+	public synthetic fun <init> (Ldev/kuml/core/model/note/NotePlacement;DDILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/core/model/note/NotePlacement;
+	public final fun component2 ()D
+	public final fun component3 ()D
+	public final fun copy (Ldev/kuml/core/model/note/NotePlacement;DD)Ldev/kuml/core/model/note/NotePin;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/note/NotePin;Ldev/kuml/core/model/note/NotePlacement;DDILjava/lang/Object;)Ldev/kuml/core/model/note/NotePin;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGap ()D
+	public final fun getShift ()D
+	public final fun getSide ()Ldev/kuml/core/model/note/NotePlacement;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/core/model/note/NotePin$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/core/model/note/NotePin$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/core/model/note/NotePin;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/core/model/note/NotePin;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/note/NotePin$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/note/NotePinKt {
+	public static final fun effectiveHint (Ldev/kuml/core/model/note/NotePlacement;Ldev/kuml/core/model/note/NotePin;)Ldev/kuml/core/model/note/NotePlacement;
+	public static final fun pin (Ldev/kuml/core/model/note/NotePlacement;Ljava/lang/Number;Ljava/lang/Number;)Ldev/kuml/core/model/note/NotePin;
+	public static synthetic fun pin$default (Ldev/kuml/core/model/note/NotePlacement;Ljava/lang/Number;Ljava/lang/Number;ILjava/lang/Object;)Ldev/kuml/core/model/note/NotePin;
+}
+
+public final class dev/kuml/core/model/note/NotePinPrintKt {
+	public static final fun toDsl (Ldev/kuml/core/model/note/NotePin;)Ljava/lang/String;
+}
+
+public final class dev/kuml/core/model/note/NotePlacement : java/lang/Enum {
+	public static final field ABOVE Ldev/kuml/core/model/note/NotePlacement;
+	public static final field BELOW Ldev/kuml/core/model/note/NotePlacement;
+	public static final field Companion Ldev/kuml/core/model/note/NotePlacement$Companion;
+	public static final field LEFT Ldev/kuml/core/model/note/NotePlacement;
+	public static final field NEAR Ldev/kuml/core/model/note/NotePlacement;
+	public static final field RIGHT Ldev/kuml/core/model/note/NotePlacement;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/core/model/note/NotePlacement;
+	public static fun values ()[Ldev/kuml/core/model/note/NotePlacement;
+}
+
+public final class dev/kuml/core/model/note/NotePlacement$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/core/model/note/NotePrefixKinds {
+	public static final field Companion Ldev/kuml/core/model/note/NotePrefixKinds$Companion;
+	public static final field MAX_ENTRIES I
+	public static final field MAX_PREFIX_LENGTH I
+	public static final field MAX_SCAN_CHARS I
+	public fun <init> (Ljava/util/Map;)V
+	public final fun expectedKindFor (Ljava/lang/String;)Lkotlin/Pair;
+	public final fun isEmpty ()Z
+	public final fun prefixToken (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class dev/kuml/core/model/note/NotePrefixKinds$Companion {
+	public final fun getEMPTY ()Ldev/kuml/core/model/note/NotePrefixKinds;
+}
+
+public final class dev/kuml/core/model/note/NoteSpan {
+	public fun <init> (Ljava/lang/String;ZZZLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ZZZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;ZZZLjava/lang/String;)Ldev/kuml/core/model/note/NoteSpan;
+	public static synthetic fun copy$default (Ldev/kuml/core/model/note/NoteSpan;Ljava/lang/String;ZZZLjava/lang/String;ILjava/lang/Object;)Ldev/kuml/core/model/note/NoteSpan;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBold ()Z
+	public final fun getCode ()Z
+	public final fun getHref ()Ljava/lang/String;
+	public final fun getItalic ()Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isPlain ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/core/model/note/ScriptLineKt {
+	public static final fun callerScriptLine ()Ljava/lang/Integer;
+}
+

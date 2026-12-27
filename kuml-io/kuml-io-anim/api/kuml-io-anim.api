@@ -1,0 +1,114 @@
+public final class dev/kuml/io/anim/AnimEncoderException : java/lang/Exception {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/kuml/io/anim/AnimFormat : java/lang/Enum {
+	public static final field APNG Ldev/kuml/io/anim/AnimFormat;
+	public static final field MP4 Ldev/kuml/io/anim/AnimFormat;
+	public static final field WEBP Ldev/kuml/io/anim/AnimFormat;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/io/anim/AnimFormat;
+	public static fun values ()[Ldev/kuml/io/anim/AnimFormat;
+}
+
+public final class dev/kuml/io/anim/AnimRenderOptions {
+	public static final field Companion Ldev/kuml/io/anim/AnimRenderOptions$Companion;
+	public fun <init> ()V
+	public fun <init> (Ldev/kuml/io/anim/AnimFormat;IIZLjava/lang/String;IJJJJ)V
+	public synthetic fun <init> (Ldev/kuml/io/anim/AnimFormat;IIZLjava/lang/String;IJJJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/io/anim/AnimFormat;
+	public final fun component10 ()J
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()I
+	public final fun component7 ()J
+	public final fun component8 ()J
+	public final fun component9 ()J
+	public final fun copy (Ldev/kuml/io/anim/AnimFormat;IIZLjava/lang/String;IJJJJ)Ldev/kuml/io/anim/AnimRenderOptions;
+	public static synthetic fun copy$default (Ldev/kuml/io/anim/AnimRenderOptions;Ldev/kuml/io/anim/AnimFormat;IIZLjava/lang/String;IJJJJILjava/lang/Object;)Ldev/kuml/io/anim/AnimRenderOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackgroundColor ()Ljava/lang/String;
+	public final fun getFormat ()Ldev/kuml/io/anim/AnimFormat;
+	public final fun getFps ()I
+	public final fun getMaxDurationMs ()J
+	public final fun getMaxFrames ()I
+	public final fun getMaxSizeBytes ()J
+	public final fun getMaxSvgBytes ()J
+	public final fun getTransparent ()Z
+	public final fun getWarnSizeBytes ()J
+	public final fun getWidthPx ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/anim/AnimRenderOptions$Companion {
+	public final fun getDEFAULT ()Ldev/kuml/io/anim/AnimRenderOptions;
+}
+
+public final class dev/kuml/io/anim/ApngEncoder {
+	public static final field INSTANCE Ldev/kuml/io/anim/ApngEncoder;
+	public final fun encode (Ljava/util/List;JI)[B
+	public static synthetic fun encode$default (Ldev/kuml/io/anim/ApngEncoder;Ljava/util/List;JIILjava/lang/Object;)[B
+}
+
+public final class dev/kuml/io/anim/BatikFrameSampler {
+	public static final field INSTANCE Ldev/kuml/io/anim/BatikFrameSampler;
+	public final fun sample (Ljava/lang/String;Ldev/kuml/render/smil/SmilTimeline;Ldev/kuml/io/anim/FrameBudget;Ldev/kuml/io/anim/AnimRenderOptions;)Ljava/util/List;
+}
+
+public final class dev/kuml/io/anim/EncoderBinaryLocator {
+	public static final field INSTANCE Ldev/kuml/io/anim/EncoderBinaryLocator;
+	public final fun findWebpBinary ()Ljava/lang/String;
+	public final fun isFfmpegAvailable ()Z
+	public final fun isWebpAvailable ()Z
+}
+
+public final class dev/kuml/io/anim/FrameBudget {
+	public static final field Companion Ldev/kuml/io/anim/FrameBudget$Companion;
+	public fun <init> (IJIJ)V
+	public final fun component1 ()I
+	public final fun component2 ()J
+	public final fun component3 ()I
+	public final fun component4 ()J
+	public final fun copy (IJIJ)Ldev/kuml/io/anim/FrameBudget;
+	public static synthetic fun copy$default (Ldev/kuml/io/anim/FrameBudget;IJIJILjava/lang/Object;)Ldev/kuml/io/anim/FrameBudget;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClampedDurationMs ()J
+	public final fun getEffectiveFps ()I
+	public final fun getFrameCount ()I
+	public final fun getIntervalMs ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/anim/FrameBudget$Companion {
+	public final fun compute (JLdev/kuml/io/anim/AnimRenderOptions;)Ldev/kuml/io/anim/FrameBudget;
+}
+
+public final class dev/kuml/io/anim/KumlAnimRenderer {
+	public static final field INSTANCE Ldev/kuml/io/anim/KumlAnimRenderer;
+	public final fun toAnimated (Ljava/lang/String;Ldev/kuml/render/smil/SmilTimeline;Ldev/kuml/io/anim/AnimRenderOptions;)[B
+	public static synthetic fun toAnimated$default (Ldev/kuml/io/anim/KumlAnimRenderer;Ljava/lang/String;Ldev/kuml/render/smil/SmilTimeline;Ldev/kuml/io/anim/AnimRenderOptions;ILjava/lang/Object;)[B
+	public final fun toAnimatedFile (Ljava/lang/String;Ldev/kuml/render/smil/SmilTimeline;Ljava/nio/file/Path;Ldev/kuml/io/anim/AnimRenderOptions;)V
+	public static synthetic fun toAnimatedFile$default (Ldev/kuml/io/anim/KumlAnimRenderer;Ljava/lang/String;Ldev/kuml/render/smil/SmilTimeline;Ljava/nio/file/Path;Ldev/kuml/io/anim/AnimRenderOptions;ILjava/lang/Object;)V
+}
+
+public final class dev/kuml/io/anim/Mp4Encoder {
+	public static final field INSTANCE Ldev/kuml/io/anim/Mp4Encoder;
+	public final fun encode (Ljava/util/List;J)[B
+}
+
+public final class dev/kuml/io/anim/SmilTimelineFrameSampler {
+	public static final field INSTANCE Ldev/kuml/io/anim/SmilTimelineFrameSampler;
+	public final fun sample (Ljava/lang/String;Ldev/kuml/render/smil/SmilTimeline;Ldev/kuml/io/anim/FrameBudget;Ldev/kuml/io/anim/AnimRenderOptions;)Ljava/util/List;
+}
+
+public final class dev/kuml/io/anim/WebpEncoder {
+	public static final field INSTANCE Ldev/kuml/io/anim/WebpEncoder;
+	public final fun encode (Ljava/util/List;JI)[B
+	public static synthetic fun encode$default (Ldev/kuml/io/anim/WebpEncoder;Ljava/util/List;JIILjava/lang/Object;)[B
+}
+

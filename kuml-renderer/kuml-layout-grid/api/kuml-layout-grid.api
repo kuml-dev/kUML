@@ -1,0 +1,13 @@
+public final class dev/kuml/layout/grid/GridLayoutEngine : dev/kuml/layout/KumlLayoutEngine {
+	public fun <init> ()V
+	public fun getCapabilities ()Ldev/kuml/layout/LayoutCapabilities;
+	public fun getId-nwJt2ZY ()Ljava/lang/String;
+	public fun layout (Ldev/kuml/layout/LayoutGraph;Ldev/kuml/layout/LayoutHints;)Ldev/kuml/layout/LayoutResult;
+}
+
+public final class dev/kuml/layout/grid/GridLayoutEngineProvider : dev/kuml/layout/KumlLayoutEngineProvider {
+	public fun <init> ()V
+	public fun engine ()Ldev/kuml/layout/KumlLayoutEngine;
+	public fun getId-nwJt2ZY ()Ljava/lang/String;
+}
+

@@ -1,0 +1,4 @@
+public abstract interface class dev/kuml/plugin/api/reverse/KumlReversePlugin : dev/kuml/plugin/api/core/KumlPlugin {
+	public abstract fun engines ()Ljava/util/List;
+}
+

@@ -1,0 +1,337 @@
+// Klib ABI Dump
+// Targets: [js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.kuml:kuml-themes-core>
+abstract interface dev.kuml.renderer.theme.core/KumlThemeProvider { // dev.kuml.renderer.theme.core/KumlThemeProvider|null[0]
+    abstract val name // dev.kuml.renderer.theme.core/KumlThemeProvider.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String // dev.kuml.renderer.theme.core/KumlThemeProvider.name.<get-name>|<get-name>(){}[0]
+
+    abstract fun theme(): dev.kuml.renderer.theme.core/KumlTheme // dev.kuml.renderer.theme.core/KumlThemeProvider.theme|theme(){}[0]
+}
+
+final class dev.kuml.renderer.theme.core/KumlBorders { // dev.kuml.renderer.theme.core/KumlBorders|null[0]
+    constructor <init>(kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float) // dev.kuml.renderer.theme.core/KumlBorders.<init>|<init>(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+
+    final val cornerRadiusPx // dev.kuml.renderer.theme.core/KumlBorders.cornerRadiusPx|{}cornerRadiusPx[0]
+        final fun <get-cornerRadiusPx>(): kotlin/Float // dev.kuml.renderer.theme.core/KumlBorders.cornerRadiusPx.<get-cornerRadiusPx>|<get-cornerRadiusPx>(){}[0]
+    final val regularPx // dev.kuml.renderer.theme.core/KumlBorders.regularPx|{}regularPx[0]
+        final fun <get-regularPx>(): kotlin/Float // dev.kuml.renderer.theme.core/KumlBorders.regularPx.<get-regularPx>|<get-regularPx>(){}[0]
+    final val thickPx // dev.kuml.renderer.theme.core/KumlBorders.thickPx|{}thickPx[0]
+        final fun <get-thickPx>(): kotlin/Float // dev.kuml.renderer.theme.core/KumlBorders.thickPx.<get-thickPx>|<get-thickPx>(){}[0]
+    final val thinPx // dev.kuml.renderer.theme.core/KumlBorders.thinPx|{}thinPx[0]
+        final fun <get-thinPx>(): kotlin/Float // dev.kuml.renderer.theme.core/KumlBorders.thinPx.<get-thinPx>|<get-thinPx>(){}[0]
+
+    final fun component1(): kotlin/Float // dev.kuml.renderer.theme.core/KumlBorders.component1|component1(){}[0]
+    final fun component2(): kotlin/Float // dev.kuml.renderer.theme.core/KumlBorders.component2|component2(){}[0]
+    final fun component3(): kotlin/Float // dev.kuml.renderer.theme.core/KumlBorders.component3|component3(){}[0]
+    final fun component4(): kotlin/Float // dev.kuml.renderer.theme.core/KumlBorders.component4|component4(){}[0]
+    final fun copy(kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ...): dev.kuml.renderer.theme.core/KumlBorders // dev.kuml.renderer.theme.core/KumlBorders.copy|copy(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.renderer.theme.core/KumlBorders.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.renderer.theme.core/KumlBorders.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.renderer.theme.core/KumlBorders.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.renderer.theme.core/KumlBorders> { // dev.kuml.renderer.theme.core/KumlBorders.$serializer|null[0]
+        final val descriptor // dev.kuml.renderer.theme.core/KumlBorders.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.renderer.theme.core/KumlBorders.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.renderer.theme.core/KumlBorders.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.renderer.theme.core/KumlBorders // dev.kuml.renderer.theme.core/KumlBorders.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.renderer.theme.core/KumlBorders) // dev.kuml.renderer.theme.core/KumlBorders.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.renderer.theme.core.KumlBorders){}[0]
+    }
+
+    final object Companion { // dev.kuml.renderer.theme.core/KumlBorders.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.renderer.theme.core/KumlBorders> // dev.kuml.renderer.theme.core/KumlBorders.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.renderer.theme.core/KumlColor { // dev.kuml.renderer.theme.core/KumlColor|null[0]
+    constructor <init>(kotlin/Int) // dev.kuml.renderer.theme.core/KumlColor.<init>|<init>(kotlin.Int){}[0]
+
+    final val rgb // dev.kuml.renderer.theme.core/KumlColor.rgb|{}rgb[0]
+        final fun <get-rgb>(): kotlin/Int // dev.kuml.renderer.theme.core/KumlColor.rgb.<get-rgb>|<get-rgb>(){}[0]
+
+    final fun component1(): kotlin/Int // dev.kuml.renderer.theme.core/KumlColor.component1|component1(){}[0]
+    final fun copy(kotlin/Int = ...): dev.kuml.renderer.theme.core/KumlColor // dev.kuml.renderer.theme.core/KumlColor.copy|copy(kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.renderer.theme.core/KumlColor.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.renderer.theme.core/KumlColor.hashCode|hashCode(){}[0]
+    final fun toHex(): kotlin/String // dev.kuml.renderer.theme.core/KumlColor.toHex|toHex(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.renderer.theme.core/KumlColor.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.renderer.theme.core/KumlColor> { // dev.kuml.renderer.theme.core/KumlColor.$serializer|null[0]
+        final val descriptor // dev.kuml.renderer.theme.core/KumlColor.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.renderer.theme.core/KumlColor.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.renderer.theme.core/KumlColor.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.renderer.theme.core/KumlColor // dev.kuml.renderer.theme.core/KumlColor.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.renderer.theme.core/KumlColor) // dev.kuml.renderer.theme.core/KumlColor.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.renderer.theme.core.KumlColor){}[0]
+    }
+
+    final object Companion { // dev.kuml.renderer.theme.core/KumlColor.Companion|null[0]
+        final val Black // dev.kuml.renderer.theme.core/KumlColor.Companion.Black|{}Black[0]
+            final fun <get-Black>(): dev.kuml.renderer.theme.core/KumlColor // dev.kuml.renderer.theme.core/KumlColor.Companion.Black.<get-Black>|<get-Black>(){}[0]
+        final val White // dev.kuml.renderer.theme.core/KumlColor.Companion.White|{}White[0]
+            final fun <get-White>(): dev.kuml.renderer.theme.core/KumlColor // dev.kuml.renderer.theme.core/KumlColor.Companion.White.<get-White>|<get-White>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.renderer.theme.core/KumlColor> // dev.kuml.renderer.theme.core/KumlColor.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.renderer.theme.core/KumlColors { // dev.kuml.renderer.theme.core/KumlColors|null[0]
+    constructor <init>(dev.kuml.renderer.theme.core/KumlColor, dev.kuml.renderer.theme.core/KumlColor, dev.kuml.renderer.theme.core/KumlColor, dev.kuml.renderer.theme.core/KumlColor, dev.kuml.renderer.theme.core/KumlColor, dev.kuml.renderer.theme.core/KumlColor, dev.kuml.renderer.theme.core/KumlColor, dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ...) // dev.kuml.renderer.theme.core/KumlColors.<init>|<init>(dev.kuml.renderer.theme.core.KumlColor;dev.kuml.renderer.theme.core.KumlColor;dev.kuml.renderer.theme.core.KumlColor;dev.kuml.renderer.theme.core.KumlColor;dev.kuml.renderer.theme.core.KumlColor;dev.kuml.renderer.theme.core.KumlColor;dev.kuml.renderer.theme.core.KumlColor;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?){}[0]
+
+    final val accent // dev.kuml.renderer.theme.core/KumlColors.accent|{}accent[0]
+        final fun <get-accent>(): dev.kuml.renderer.theme.core/KumlColor // dev.kuml.renderer.theme.core/KumlColors.accent.<get-accent>|<get-accent>(){}[0]
+    final val activeStateStroke // dev.kuml.renderer.theme.core/KumlColors.activeStateStroke|{}activeStateStroke[0]
+        final fun <get-activeStateStroke>(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.activeStateStroke.<get-activeStateStroke>|<get-activeStateStroke>(){}[0]
+    final val background // dev.kuml.renderer.theme.core/KumlColors.background|{}background[0]
+        final fun <get-background>(): dev.kuml.renderer.theme.core/KumlColor // dev.kuml.renderer.theme.core/KumlColors.background.<get-background>|<get-background>(){}[0]
+    final val border // dev.kuml.renderer.theme.core/KumlColors.border|{}border[0]
+        final fun <get-border>(): dev.kuml.renderer.theme.core/KumlColor // dev.kuml.renderer.theme.core/KumlColors.border.<get-border>|<get-border>(){}[0]
+    final val c4PersonExternalBorder // dev.kuml.renderer.theme.core/KumlColors.c4PersonExternalBorder|{}c4PersonExternalBorder[0]
+        final fun <get-c4PersonExternalBorder>(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.c4PersonExternalBorder.<get-c4PersonExternalBorder>|<get-c4PersonExternalBorder>(){}[0]
+    final val c4PersonExternalFill // dev.kuml.renderer.theme.core/KumlColors.c4PersonExternalFill|{}c4PersonExternalFill[0]
+        final fun <get-c4PersonExternalFill>(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.c4PersonExternalFill.<get-c4PersonExternalFill>|<get-c4PersonExternalFill>(){}[0]
+    final val c4SystemExternalBorder // dev.kuml.renderer.theme.core/KumlColors.c4SystemExternalBorder|{}c4SystemExternalBorder[0]
+        final fun <get-c4SystemExternalBorder>(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.c4SystemExternalBorder.<get-c4SystemExternalBorder>|<get-c4SystemExternalBorder>(){}[0]
+    final val c4SystemExternalFill // dev.kuml.renderer.theme.core/KumlColors.c4SystemExternalFill|{}c4SystemExternalFill[0]
+        final fun <get-c4SystemExternalFill>(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.c4SystemExternalFill.<get-c4SystemExternalFill>|<get-c4SystemExternalFill>(){}[0]
+    final val edge // dev.kuml.renderer.theme.core/KumlColors.edge|{}edge[0]
+        final fun <get-edge>(): dev.kuml.renderer.theme.core/KumlColor // dev.kuml.renderer.theme.core/KumlColors.edge.<get-edge>|<get-edge>(){}[0]
+    final val edgeMuted // dev.kuml.renderer.theme.core/KumlColors.edgeMuted|{}edgeMuted[0]
+        final fun <get-edgeMuted>(): dev.kuml.renderer.theme.core/KumlColor // dev.kuml.renderer.theme.core/KumlColors.edgeMuted.<get-edgeMuted>|<get-edgeMuted>(){}[0]
+    final val effectiveNodeFill // dev.kuml.renderer.theme.core/KumlColors.effectiveNodeFill|{}effectiveNodeFill[0]
+        final fun <get-effectiveNodeFill>(): dev.kuml.renderer.theme.core/KumlColor // dev.kuml.renderer.theme.core/KumlColors.effectiveNodeFill.<get-effectiveNodeFill>|<get-effectiveNodeFill>(){}[0]
+    final val foreground // dev.kuml.renderer.theme.core/KumlColors.foreground|{}foreground[0]
+        final fun <get-foreground>(): dev.kuml.renderer.theme.core/KumlColor // dev.kuml.renderer.theme.core/KumlColors.foreground.<get-foreground>|<get-foreground>(){}[0]
+    final val muted // dev.kuml.renderer.theme.core/KumlColors.muted|{}muted[0]
+        final fun <get-muted>(): dev.kuml.renderer.theme.core/KumlColor // dev.kuml.renderer.theme.core/KumlColors.muted.<get-muted>|<get-muted>(){}[0]
+    final val nodeFill // dev.kuml.renderer.theme.core/KumlColors.nodeFill|{}nodeFill[0]
+        final fun <get-nodeFill>(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.nodeFill.<get-nodeFill>|<get-nodeFill>(){}[0]
+    final val noteDanger // dev.kuml.renderer.theme.core/KumlColors.noteDanger|{}noteDanger[0]
+        final fun <get-noteDanger>(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.noteDanger.<get-noteDanger>|<get-noteDanger>(){}[0]
+    final val noteHint // dev.kuml.renderer.theme.core/KumlColors.noteHint|{}noteHint[0]
+        final fun <get-noteHint>(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.noteHint.<get-noteHint>|<get-noteHint>(){}[0]
+    final val noteImportant // dev.kuml.renderer.theme.core/KumlColors.noteImportant|{}noteImportant[0]
+        final fun <get-noteImportant>(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.noteImportant.<get-noteImportant>|<get-noteImportant>(){}[0]
+    final val noteInfo // dev.kuml.renderer.theme.core/KumlColors.noteInfo|{}noteInfo[0]
+        final fun <get-noteInfo>(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.noteInfo.<get-noteInfo>|<get-noteInfo>(){}[0]
+    final val noteSuccess // dev.kuml.renderer.theme.core/KumlColors.noteSuccess|{}noteSuccess[0]
+        final fun <get-noteSuccess>(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.noteSuccess.<get-noteSuccess>|<get-noteSuccess>(){}[0]
+    final val noteWarning // dev.kuml.renderer.theme.core/KumlColors.noteWarning|{}noteWarning[0]
+        final fun <get-noteWarning>(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.noteWarning.<get-noteWarning>|<get-noteWarning>(){}[0]
+
+    final fun component1(): dev.kuml.renderer.theme.core/KumlColor // dev.kuml.renderer.theme.core/KumlColors.component1|component1(){}[0]
+    final fun component10(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.component10|component10(){}[0]
+    final fun component11(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.component11|component11(){}[0]
+    final fun component12(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.component12|component12(){}[0]
+    final fun component13(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.component13|component13(){}[0]
+    final fun component14(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.component14|component14(){}[0]
+    final fun component15(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.component15|component15(){}[0]
+    final fun component16(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.component16|component16(){}[0]
+    final fun component17(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.component17|component17(){}[0]
+    final fun component18(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.component18|component18(){}[0]
+    final fun component19(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.component19|component19(){}[0]
+    final fun component2(): dev.kuml.renderer.theme.core/KumlColor // dev.kuml.renderer.theme.core/KumlColors.component2|component2(){}[0]
+    final fun component3(): dev.kuml.renderer.theme.core/KumlColor // dev.kuml.renderer.theme.core/KumlColors.component3|component3(){}[0]
+    final fun component4(): dev.kuml.renderer.theme.core/KumlColor // dev.kuml.renderer.theme.core/KumlColors.component4|component4(){}[0]
+    final fun component5(): dev.kuml.renderer.theme.core/KumlColor // dev.kuml.renderer.theme.core/KumlColors.component5|component5(){}[0]
+    final fun component6(): dev.kuml.renderer.theme.core/KumlColor // dev.kuml.renderer.theme.core/KumlColors.component6|component6(){}[0]
+    final fun component7(): dev.kuml.renderer.theme.core/KumlColor // dev.kuml.renderer.theme.core/KumlColors.component7|component7(){}[0]
+    final fun component8(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.component8|component8(){}[0]
+    final fun component9(): dev.kuml.renderer.theme.core/KumlColor? // dev.kuml.renderer.theme.core/KumlColors.component9|component9(){}[0]
+    final fun copy(dev.kuml.renderer.theme.core/KumlColor = ..., dev.kuml.renderer.theme.core/KumlColor = ..., dev.kuml.renderer.theme.core/KumlColor = ..., dev.kuml.renderer.theme.core/KumlColor = ..., dev.kuml.renderer.theme.core/KumlColor = ..., dev.kuml.renderer.theme.core/KumlColor = ..., dev.kuml.renderer.theme.core/KumlColor = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ..., dev.kuml.renderer.theme.core/KumlColor? = ...): dev.kuml.renderer.theme.core/KumlColors // dev.kuml.renderer.theme.core/KumlColors.copy|copy(dev.kuml.renderer.theme.core.KumlColor;dev.kuml.renderer.theme.core.KumlColor;dev.kuml.renderer.theme.core.KumlColor;dev.kuml.renderer.theme.core.KumlColor;dev.kuml.renderer.theme.core.KumlColor;dev.kuml.renderer.theme.core.KumlColor;dev.kuml.renderer.theme.core.KumlColor;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?;dev.kuml.renderer.theme.core.KumlColor?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.renderer.theme.core/KumlColors.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.renderer.theme.core/KumlColors.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.renderer.theme.core/KumlColors.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.renderer.theme.core/KumlColors> { // dev.kuml.renderer.theme.core/KumlColors.$serializer|null[0]
+        final val descriptor // dev.kuml.renderer.theme.core/KumlColors.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.renderer.theme.core/KumlColors.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.renderer.theme.core/KumlColors.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.renderer.theme.core/KumlColors // dev.kuml.renderer.theme.core/KumlColors.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.renderer.theme.core/KumlColors) // dev.kuml.renderer.theme.core/KumlColors.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.renderer.theme.core.KumlColors){}[0]
+    }
+
+    final object Companion { // dev.kuml.renderer.theme.core/KumlColors.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.renderer.theme.core/KumlColors> // dev.kuml.renderer.theme.core/KumlColors.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.renderer.theme.core/KumlFont { // dev.kuml.renderer.theme.core/KumlFont|null[0]
+    constructor <init>(kotlin/String, kotlin/Float, kotlin/Int = ..., kotlin/Boolean = ...) // dev.kuml.renderer.theme.core/KumlFont.<init>|<init>(kotlin.String;kotlin.Float;kotlin.Int;kotlin.Boolean){}[0]
+
+    final val family // dev.kuml.renderer.theme.core/KumlFont.family|{}family[0]
+        final fun <get-family>(): kotlin/String // dev.kuml.renderer.theme.core/KumlFont.family.<get-family>|<get-family>(){}[0]
+    final val italic // dev.kuml.renderer.theme.core/KumlFont.italic|{}italic[0]
+        final fun <get-italic>(): kotlin/Boolean // dev.kuml.renderer.theme.core/KumlFont.italic.<get-italic>|<get-italic>(){}[0]
+    final val sizePt // dev.kuml.renderer.theme.core/KumlFont.sizePt|{}sizePt[0]
+        final fun <get-sizePt>(): kotlin/Float // dev.kuml.renderer.theme.core/KumlFont.sizePt.<get-sizePt>|<get-sizePt>(){}[0]
+    final val weight // dev.kuml.renderer.theme.core/KumlFont.weight|{}weight[0]
+        final fun <get-weight>(): kotlin/Int // dev.kuml.renderer.theme.core/KumlFont.weight.<get-weight>|<get-weight>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.renderer.theme.core/KumlFont.component1|component1(){}[0]
+    final fun component2(): kotlin/Float // dev.kuml.renderer.theme.core/KumlFont.component2|component2(){}[0]
+    final fun component3(): kotlin/Int // dev.kuml.renderer.theme.core/KumlFont.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // dev.kuml.renderer.theme.core/KumlFont.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Float = ..., kotlin/Int = ..., kotlin/Boolean = ...): dev.kuml.renderer.theme.core/KumlFont // dev.kuml.renderer.theme.core/KumlFont.copy|copy(kotlin.String;kotlin.Float;kotlin.Int;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.renderer.theme.core/KumlFont.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.renderer.theme.core/KumlFont.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.renderer.theme.core/KumlFont.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.renderer.theme.core/KumlFont> { // dev.kuml.renderer.theme.core/KumlFont.$serializer|null[0]
+        final val descriptor // dev.kuml.renderer.theme.core/KumlFont.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.renderer.theme.core/KumlFont.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.renderer.theme.core/KumlFont.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.renderer.theme.core/KumlFont // dev.kuml.renderer.theme.core/KumlFont.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.renderer.theme.core/KumlFont) // dev.kuml.renderer.theme.core/KumlFont.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.renderer.theme.core.KumlFont){}[0]
+    }
+
+    final object Companion { // dev.kuml.renderer.theme.core/KumlFont.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.renderer.theme.core/KumlFont> // dev.kuml.renderer.theme.core/KumlFont.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.renderer.theme.core/KumlTheme { // dev.kuml.renderer.theme.core/KumlTheme|null[0]
+    constructor <init>(kotlin/String, dev.kuml.renderer.theme.core/KumlColors, dev.kuml.renderer.theme.core/KumlTypography, dev.kuml.renderer.theme.core/KumlBorders, dev.kuml.renderer.theme.core/StereotypeTheme = ...) // dev.kuml.renderer.theme.core/KumlTheme.<init>|<init>(kotlin.String;dev.kuml.renderer.theme.core.KumlColors;dev.kuml.renderer.theme.core.KumlTypography;dev.kuml.renderer.theme.core.KumlBorders;dev.kuml.renderer.theme.core.StereotypeTheme){}[0]
+
+    final val borders // dev.kuml.renderer.theme.core/KumlTheme.borders|{}borders[0]
+        final fun <get-borders>(): dev.kuml.renderer.theme.core/KumlBorders // dev.kuml.renderer.theme.core/KumlTheme.borders.<get-borders>|<get-borders>(){}[0]
+    final val colors // dev.kuml.renderer.theme.core/KumlTheme.colors|{}colors[0]
+        final fun <get-colors>(): dev.kuml.renderer.theme.core/KumlColors // dev.kuml.renderer.theme.core/KumlTheme.colors.<get-colors>|<get-colors>(){}[0]
+    final val name // dev.kuml.renderer.theme.core/KumlTheme.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.renderer.theme.core/KumlTheme.name.<get-name>|<get-name>(){}[0]
+    final val stereotypes // dev.kuml.renderer.theme.core/KumlTheme.stereotypes|{}stereotypes[0]
+        final fun <get-stereotypes>(): dev.kuml.renderer.theme.core/StereotypeTheme // dev.kuml.renderer.theme.core/KumlTheme.stereotypes.<get-stereotypes>|<get-stereotypes>(){}[0]
+    final val typography // dev.kuml.renderer.theme.core/KumlTheme.typography|{}typography[0]
+        final fun <get-typography>(): dev.kuml.renderer.theme.core/KumlTypography // dev.kuml.renderer.theme.core/KumlTheme.typography.<get-typography>|<get-typography>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.renderer.theme.core/KumlTheme.component1|component1(){}[0]
+    final fun component2(): dev.kuml.renderer.theme.core/KumlColors // dev.kuml.renderer.theme.core/KumlTheme.component2|component2(){}[0]
+    final fun component3(): dev.kuml.renderer.theme.core/KumlTypography // dev.kuml.renderer.theme.core/KumlTheme.component3|component3(){}[0]
+    final fun component4(): dev.kuml.renderer.theme.core/KumlBorders // dev.kuml.renderer.theme.core/KumlTheme.component4|component4(){}[0]
+    final fun component5(): dev.kuml.renderer.theme.core/StereotypeTheme // dev.kuml.renderer.theme.core/KumlTheme.component5|component5(){}[0]
+    final fun copy(kotlin/String = ..., dev.kuml.renderer.theme.core/KumlColors = ..., dev.kuml.renderer.theme.core/KumlTypography = ..., dev.kuml.renderer.theme.core/KumlBorders = ..., dev.kuml.renderer.theme.core/StereotypeTheme = ...): dev.kuml.renderer.theme.core/KumlTheme // dev.kuml.renderer.theme.core/KumlTheme.copy|copy(kotlin.String;dev.kuml.renderer.theme.core.KumlColors;dev.kuml.renderer.theme.core.KumlTypography;dev.kuml.renderer.theme.core.KumlBorders;dev.kuml.renderer.theme.core.StereotypeTheme){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.renderer.theme.core/KumlTheme.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.renderer.theme.core/KumlTheme.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.renderer.theme.core/KumlTheme.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.renderer.theme.core/KumlTheme> { // dev.kuml.renderer.theme.core/KumlTheme.$serializer|null[0]
+        final val descriptor // dev.kuml.renderer.theme.core/KumlTheme.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.renderer.theme.core/KumlTheme.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.renderer.theme.core/KumlTheme.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.renderer.theme.core/KumlTheme // dev.kuml.renderer.theme.core/KumlTheme.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.renderer.theme.core/KumlTheme) // dev.kuml.renderer.theme.core/KumlTheme.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.renderer.theme.core.KumlTheme){}[0]
+    }
+
+    final object Companion { // dev.kuml.renderer.theme.core/KumlTheme.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.renderer.theme.core/KumlTheme> // dev.kuml.renderer.theme.core/KumlTheme.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.renderer.theme.core/KumlTypography { // dev.kuml.renderer.theme.core/KumlTypography|null[0]
+    constructor <init>(dev.kuml.renderer.theme.core/KumlFont, dev.kuml.renderer.theme.core/KumlFont, dev.kuml.renderer.theme.core/KumlFont, dev.kuml.renderer.theme.core/KumlFont, dev.kuml.renderer.theme.core/KumlFont) // dev.kuml.renderer.theme.core/KumlTypography.<init>|<init>(dev.kuml.renderer.theme.core.KumlFont;dev.kuml.renderer.theme.core.KumlFont;dev.kuml.renderer.theme.core.KumlFont;dev.kuml.renderer.theme.core.KumlFont;dev.kuml.renderer.theme.core.KumlFont){}[0]
+
+    final val body // dev.kuml.renderer.theme.core/KumlTypography.body|{}body[0]
+        final fun <get-body>(): dev.kuml.renderer.theme.core/KumlFont // dev.kuml.renderer.theme.core/KumlTypography.body.<get-body>|<get-body>(){}[0]
+    final val small // dev.kuml.renderer.theme.core/KumlTypography.small|{}small[0]
+        final fun <get-small>(): dev.kuml.renderer.theme.core/KumlFont // dev.kuml.renderer.theme.core/KumlTypography.small.<get-small>|<get-small>(){}[0]
+    final val stereotype // dev.kuml.renderer.theme.core/KumlTypography.stereotype|{}stereotype[0]
+        final fun <get-stereotype>(): dev.kuml.renderer.theme.core/KumlFont // dev.kuml.renderer.theme.core/KumlTypography.stereotype.<get-stereotype>|<get-stereotype>(){}[0]
+    final val subtitle // dev.kuml.renderer.theme.core/KumlTypography.subtitle|{}subtitle[0]
+        final fun <get-subtitle>(): dev.kuml.renderer.theme.core/KumlFont // dev.kuml.renderer.theme.core/KumlTypography.subtitle.<get-subtitle>|<get-subtitle>(){}[0]
+    final val title // dev.kuml.renderer.theme.core/KumlTypography.title|{}title[0]
+        final fun <get-title>(): dev.kuml.renderer.theme.core/KumlFont // dev.kuml.renderer.theme.core/KumlTypography.title.<get-title>|<get-title>(){}[0]
+
+    final fun component1(): dev.kuml.renderer.theme.core/KumlFont // dev.kuml.renderer.theme.core/KumlTypography.component1|component1(){}[0]
+    final fun component2(): dev.kuml.renderer.theme.core/KumlFont // dev.kuml.renderer.theme.core/KumlTypography.component2|component2(){}[0]
+    final fun component3(): dev.kuml.renderer.theme.core/KumlFont // dev.kuml.renderer.theme.core/KumlTypography.component3|component3(){}[0]
+    final fun component4(): dev.kuml.renderer.theme.core/KumlFont // dev.kuml.renderer.theme.core/KumlTypography.component4|component4(){}[0]
+    final fun component5(): dev.kuml.renderer.theme.core/KumlFont // dev.kuml.renderer.theme.core/KumlTypography.component5|component5(){}[0]
+    final fun copy(dev.kuml.renderer.theme.core/KumlFont = ..., dev.kuml.renderer.theme.core/KumlFont = ..., dev.kuml.renderer.theme.core/KumlFont = ..., dev.kuml.renderer.theme.core/KumlFont = ..., dev.kuml.renderer.theme.core/KumlFont = ...): dev.kuml.renderer.theme.core/KumlTypography // dev.kuml.renderer.theme.core/KumlTypography.copy|copy(dev.kuml.renderer.theme.core.KumlFont;dev.kuml.renderer.theme.core.KumlFont;dev.kuml.renderer.theme.core.KumlFont;dev.kuml.renderer.theme.core.KumlFont;dev.kuml.renderer.theme.core.KumlFont){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.renderer.theme.core/KumlTypography.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.renderer.theme.core/KumlTypography.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.renderer.theme.core/KumlTypography.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.renderer.theme.core/KumlTypography> { // dev.kuml.renderer.theme.core/KumlTypography.$serializer|null[0]
+        final val descriptor // dev.kuml.renderer.theme.core/KumlTypography.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.renderer.theme.core/KumlTypography.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.renderer.theme.core/KumlTypography.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.renderer.theme.core/KumlTypography // dev.kuml.renderer.theme.core/KumlTypography.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.renderer.theme.core/KumlTypography) // dev.kuml.renderer.theme.core/KumlTypography.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.renderer.theme.core.KumlTypography){}[0]
+    }
+
+    final object Companion { // dev.kuml.renderer.theme.core/KumlTypography.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.renderer.theme.core/KumlTypography> // dev.kuml.renderer.theme.core/KumlTypography.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.renderer.theme.core/StereotypeTheme { // dev.kuml.renderer.theme.core/StereotypeTheme|null[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Boolean = ..., kotlin/Float = ...) // dev.kuml.renderer.theme.core/StereotypeTheme.<init>|<init>(kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.String;kotlin.Float;kotlin.Float;kotlin.Boolean;kotlin.Float){}[0]
+
+    final val featureStereotypeFontSize // dev.kuml.renderer.theme.core/StereotypeTheme.featureStereotypeFontSize|{}featureStereotypeFontSize[0]
+        final fun <get-featureStereotypeFontSize>(): kotlin/Float // dev.kuml.renderer.theme.core/StereotypeTheme.featureStereotypeFontSize.<get-featureStereotypeFontSize>|<get-featureStereotypeFontSize>(){}[0]
+    final val headerFontSize // dev.kuml.renderer.theme.core/StereotypeTheme.headerFontSize|{}headerFontSize[0]
+        final fun <get-headerFontSize>(): kotlin/Float // dev.kuml.renderer.theme.core/StereotypeTheme.headerFontSize.<get-headerFontSize>|<get-headerFontSize>(){}[0]
+    final val joinSeparator // dev.kuml.renderer.theme.core/StereotypeTheme.joinSeparator|{}joinSeparator[0]
+        final fun <get-joinSeparator>(): kotlin/String // dev.kuml.renderer.theme.core/StereotypeTheme.joinSeparator.<get-joinSeparator>|<get-joinSeparator>(){}[0]
+    final val showConstraints // dev.kuml.renderer.theme.core/StereotypeTheme.showConstraints|{}showConstraints[0]
+        final fun <get-showConstraints>(): kotlin/Boolean // dev.kuml.renderer.theme.core/StereotypeTheme.showConstraints.<get-showConstraints>|<get-showConstraints>(){}[0]
+    final val showFeatureStereotypes // dev.kuml.renderer.theme.core/StereotypeTheme.showFeatureStereotypes|{}showFeatureStereotypes[0]
+        final fun <get-showFeatureStereotypes>(): kotlin/Boolean // dev.kuml.renderer.theme.core/StereotypeTheme.showFeatureStereotypes.<get-showFeatureStereotypes>|<get-showFeatureStereotypes>(){}[0]
+    final val showIcons // dev.kuml.renderer.theme.core/StereotypeTheme.showIcons|{}showIcons[0]
+        final fun <get-showIcons>(): kotlin/Boolean // dev.kuml.renderer.theme.core/StereotypeTheme.showIcons.<get-showIcons>|<get-showIcons>(){}[0]
+    final val showTaggedValues // dev.kuml.renderer.theme.core/StereotypeTheme.showTaggedValues|{}showTaggedValues[0]
+        final fun <get-showTaggedValues>(): kotlin/Boolean // dev.kuml.renderer.theme.core/StereotypeTheme.showTaggedValues.<get-showTaggedValues>|<get-showTaggedValues>(){}[0]
+    final val taggedValueFontSize // dev.kuml.renderer.theme.core/StereotypeTheme.taggedValueFontSize|{}taggedValueFontSize[0]
+        final fun <get-taggedValueFontSize>(): kotlin/Float // dev.kuml.renderer.theme.core/StereotypeTheme.taggedValueFontSize.<get-taggedValueFontSize>|<get-taggedValueFontSize>(){}[0]
+
+    final fun component1(): kotlin/Boolean // dev.kuml.renderer.theme.core/StereotypeTheme.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // dev.kuml.renderer.theme.core/StereotypeTheme.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // dev.kuml.renderer.theme.core/StereotypeTheme.component3|component3(){}[0]
+    final fun component4(): kotlin/String // dev.kuml.renderer.theme.core/StereotypeTheme.component4|component4(){}[0]
+    final fun component5(): kotlin/Float // dev.kuml.renderer.theme.core/StereotypeTheme.component5|component5(){}[0]
+    final fun component6(): kotlin/Float // dev.kuml.renderer.theme.core/StereotypeTheme.component6|component6(){}[0]
+    final fun component7(): kotlin/Boolean // dev.kuml.renderer.theme.core/StereotypeTheme.component7|component7(){}[0]
+    final fun component8(): kotlin/Float // dev.kuml.renderer.theme.core/StereotypeTheme.component8|component8(){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Boolean = ..., kotlin/Float = ...): dev.kuml.renderer.theme.core/StereotypeTheme // dev.kuml.renderer.theme.core/StereotypeTheme.copy|copy(kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.String;kotlin.Float;kotlin.Float;kotlin.Boolean;kotlin.Float){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.renderer.theme.core/StereotypeTheme.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.renderer.theme.core/StereotypeTheme.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.renderer.theme.core/StereotypeTheme.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.renderer.theme.core/StereotypeTheme> { // dev.kuml.renderer.theme.core/StereotypeTheme.$serializer|null[0]
+        final val descriptor // dev.kuml.renderer.theme.core/StereotypeTheme.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.renderer.theme.core/StereotypeTheme.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.renderer.theme.core/StereotypeTheme.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.renderer.theme.core/StereotypeTheme // dev.kuml.renderer.theme.core/StereotypeTheme.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.renderer.theme.core/StereotypeTheme) // dev.kuml.renderer.theme.core/StereotypeTheme.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.renderer.theme.core.StereotypeTheme){}[0]
+    }
+
+    final object Companion { // dev.kuml.renderer.theme.core/StereotypeTheme.Companion|null[0]
+        final val Default // dev.kuml.renderer.theme.core/StereotypeTheme.Companion.Default|{}Default[0]
+            final fun <get-Default>(): dev.kuml.renderer.theme.core/StereotypeTheme // dev.kuml.renderer.theme.core/StereotypeTheme.Companion.Default.<get-Default>|<get-Default>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.renderer.theme.core/StereotypeTheme> // dev.kuml.renderer.theme.core/StereotypeTheme.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final object dev.kuml.renderer.theme.core/ThemeRegistry { // dev.kuml.renderer.theme.core/ThemeRegistry|null[0]
+    final fun clear() // dev.kuml.renderer.theme.core/ThemeRegistry.clear|clear(){}[0]
+    final fun get(kotlin/String): dev.kuml.renderer.theme.core/KumlTheme? // dev.kuml.renderer.theme.core/ThemeRegistry.get|get(kotlin.String){}[0]
+    final fun loadFromClasspath() // dev.kuml.renderer.theme.core/ThemeRegistry.loadFromClasspath|loadFromClasspath(){}[0]
+    final fun names(): kotlin.collections/List<kotlin/String> // dev.kuml.renderer.theme.core/ThemeRegistry.names|names(){}[0]
+    final fun register(dev.kuml.renderer.theme.core/KumlThemeProvider) // dev.kuml.renderer.theme.core/ThemeRegistry.register|register(dev.kuml.renderer.theme.core.KumlThemeProvider){}[0]
+}
+
+final fun dev.kuml.renderer.theme.core/ElegantTheme(): dev.kuml.renderer.theme.core/KumlTheme // dev.kuml.renderer.theme.core/ElegantTheme|ElegantTheme(){}[0]
+final fun dev.kuml.renderer.theme.core/KumlBrandTheme(): dev.kuml.renderer.theme.core/KumlTheme // dev.kuml.renderer.theme.core/KumlBrandTheme|KumlBrandTheme(){}[0]
+final fun dev.kuml.renderer.theme.core/PlainTheme(): dev.kuml.renderer.theme.core/KumlTheme // dev.kuml.renderer.theme.core/PlainTheme|PlainTheme(){}[0]
+final fun dev.kuml.renderer.theme.core/PlayfulTheme(): dev.kuml.renderer.theme.core/KumlTheme // dev.kuml.renderer.theme.core/PlayfulTheme|PlayfulTheme(){}[0]

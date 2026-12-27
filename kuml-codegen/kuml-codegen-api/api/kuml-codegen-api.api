@@ -1,0 +1,94 @@
+public final class dev/kuml/codegen/api/CodeGenRegistry {
+	public static final field INSTANCE Ldev/kuml/codegen/api/CodeGenRegistry;
+	public final fun clear ()V
+	public final fun get (Ljava/lang/String;)Ldev/kuml/codegen/api/KumlCodeGenerator;
+	public final fun loadFromClasspath ()V
+	public final fun names ()Ljava/util/List;
+	public final fun register (Ldev/kuml/codegen/api/KumlCodeGeneratorProvider;)V
+}
+
+public final class dev/kuml/codegen/api/CodeGenerationException : java/lang/RuntimeException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/kuml/codegen/api/ErmCodeGenRegistry {
+	public static final field INSTANCE Ldev/kuml/codegen/api/ErmCodeGenRegistry;
+	public final fun clear ()V
+	public final fun get (Ljava/lang/String;)Ldev/kuml/codegen/api/ErmCodeGenerator;
+	public final fun loadFromClasspath ()V
+	public final fun names ()Ljava/util/List;
+	public final fun register (Ldev/kuml/codegen/api/ErmCodeGeneratorProvider;)V
+}
+
+public abstract interface class dev/kuml/codegen/api/ErmCodeGenerator {
+	public abstract fun generate (Ldev/kuml/erm/model/ErmModel;Ljava/io/File;Ljava/util/Map;)Ljava/util/List;
+	public abstract fun getDisplayName ()Ljava/lang/String;
+	public abstract fun getId ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/codegen/api/ErmCodeGeneratorProvider {
+	public abstract fun generator ()Ldev/kuml/codegen/api/ErmCodeGenerator;
+}
+
+public abstract interface class dev/kuml/codegen/api/KumlCodeGenerator {
+	public abstract fun generate (Ldev/kuml/core/model/KumlDiagram;Ljava/io/File;Ljava/util/Map;)Ljava/util/List;
+	public abstract fun getDisplayName ()Ljava/lang/String;
+	public abstract fun getId ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/codegen/api/KumlCodeGeneratorProvider {
+	public abstract fun generator ()Ldev/kuml/codegen/api/KumlCodeGenerator;
+}
+
+public final class dev/kuml/codegen/api/SafeOutput {
+	public static final field INSTANCE Ldev/kuml/codegen/api/SafeOutput;
+	public final fun requireIdentifier (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun requirePackageName (Ljava/lang/String;)Ljava/lang/String;
+	public final fun resolveInside (Ljava/io/File;Ljava/lang/String;)Ljava/io/File;
+}
+
+public final class dev/kuml/codegen/api/UnsafeGeneratedNameException : java/lang/IllegalArgumentException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public abstract interface class dev/kuml/codegen/api/customtype/CustomTypeHook {
+	public abstract fun recognize (Ljava/lang/String;)Ldev/kuml/codegen/api/customtype/PostGisGeometryType;
+}
+
+public final class dev/kuml/codegen/api/customtype/CustomTypeHooks {
+	public static final field INSTANCE Ldev/kuml/codegen/api/customtype/CustomTypeHooks;
+	public final fun getDEFAULT ()Ljava/util/List;
+	public final fun recognize (Ljava/lang/String;)Ldev/kuml/codegen/api/customtype/PostGisGeometryType;
+}
+
+public final class dev/kuml/codegen/api/customtype/PostGisGeometryKind : java/lang/Enum {
+	public static final field GEOMETRY Ldev/kuml/codegen/api/customtype/PostGisGeometryKind;
+	public static final field LINESTRING Ldev/kuml/codegen/api/customtype/PostGisGeometryKind;
+	public static final field POINT Ldev/kuml/codegen/api/customtype/PostGisGeometryKind;
+	public static final field POLYGON Ldev/kuml/codegen/api/customtype/PostGisGeometryKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getPg ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/codegen/api/customtype/PostGisGeometryKind;
+	public static fun values ()[Ldev/kuml/codegen/api/customtype/PostGisGeometryKind;
+}
+
+public final class dev/kuml/codegen/api/customtype/PostGisGeometryType {
+	public fun <init> (Ldev/kuml/codegen/api/customtype/PostGisGeometryKind;Ljava/lang/Integer;)V
+	public final fun component1 ()Ldev/kuml/codegen/api/customtype/PostGisGeometryKind;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun copy (Ldev/kuml/codegen/api/customtype/PostGisGeometryKind;Ljava/lang/Integer;)Ldev/kuml/codegen/api/customtype/PostGisGeometryType;
+	public static synthetic fun copy$default (Ldev/kuml/codegen/api/customtype/PostGisGeometryType;Ldev/kuml/codegen/api/customtype/PostGisGeometryKind;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/kuml/codegen/api/customtype/PostGisGeometryType;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Ldev/kuml/codegen/api/customtype/PostGisGeometryKind;
+	public final fun getSrid ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public final fun postgresType ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/codegen/api/customtype/PostGisTypeHook : dev/kuml/codegen/api/customtype/CustomTypeHook {
+	public static final field INSTANCE Ldev/kuml/codegen/api/customtype/PostGisTypeHook;
+	public fun recognize (Ljava/lang/String;)Ldev/kuml/codegen/api/customtype/PostGisGeometryType;
+}
+

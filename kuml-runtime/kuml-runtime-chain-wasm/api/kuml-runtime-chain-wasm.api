@@ -1,0 +1,403 @@
+public final class dev/kuml/runtime/chain/wasm/CosmWasmBridgeFactory : dev/kuml/runtime/chain/wasm/WasmAdapterFactory {
+	public fun <init> ()V
+	public fun create ()Ldev/kuml/runtime/chain/KumlChainAdapter;
+	public fun getFactoryId ()Ljava/lang/String;
+	public fun supportsChainId (Ljava/lang/String;)Z
+}
+
+public final class dev/kuml/runtime/chain/wasm/SubstrateBlockClock : dev/kuml/runtime/chain/BlockClock, java/lang/AutoCloseable {
+	public fun <init> (Ldev/kuml/runtime/chain/wasm/rpc/SubstrateRpcClient;J)V
+	public synthetic fun <init> (Ldev/kuml/runtime/chain/wasm/rpc/SubstrateRpcClient;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun close ()V
+	public fun currentBlock ()J
+	public fun currentTime ()Ljava/time/Instant;
+}
+
+public final class dev/kuml/runtime/chain/wasm/SubstrateInkFactory : dev/kuml/runtime/chain/wasm/WasmAdapterFactory {
+	public fun <init> ()V
+	public fun create ()Ldev/kuml/runtime/chain/KumlChainAdapter;
+	public fun getFactoryId ()Ljava/lang/String;
+	public fun supportsChainId (Ljava/lang/String;)Z
+}
+
+public final class dev/kuml/runtime/chain/wasm/SubstrateWasmAdapter : dev/kuml/runtime/chain/KumlChainAdapter, java/lang/AutoCloseable {
+	public static final field Companion Ldev/kuml/runtime/chain/wasm/SubstrateWasmAdapter$Companion;
+	public fun <init> ()V
+	public fun <init> (Ldev/kuml/runtime/chain/wasm/rpc/SubstrateRpcUrlValidator;JJLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;)V
+	public synthetic fun <init> (Ldev/kuml/runtime/chain/wasm/rpc/SubstrateRpcUrlValidator;JJLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun blockClock ()Ldev/kuml/runtime/chain/BlockClock;
+	public fun close ()V
+	public fun connect (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun replay (J)Lkotlinx/coroutines/flow/Flow;
+	public fun subscribe ()Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class dev/kuml/runtime/chain/wasm/SubstrateWasmAdapter$Companion {
+	public final fun resolveAbiFromChain (Ldev/kuml/runtime/chain/wasm/rpc/SubstrateRpcClient;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class dev/kuml/runtime/chain/wasm/WasmAdapterFactory {
+	public static final field Companion Ldev/kuml/runtime/chain/wasm/WasmAdapterFactory$Companion;
+	public abstract fun create ()Ldev/kuml/runtime/chain/KumlChainAdapter;
+	public abstract fun getFactoryId ()Ljava/lang/String;
+	public abstract fun supportsChainId (Ljava/lang/String;)Z
+}
+
+public final class dev/kuml/runtime/chain/wasm/WasmAdapterFactory$Companion {
+	public final fun availableFactoryIds ()Ljava/util/List;
+	public final fun forChain (Ljava/lang/String;)Ldev/kuml/runtime/chain/wasm/WasmAdapterFactory;
+}
+
+public final class dev/kuml/runtime/chain/wasm/ink/DecodedInkEvent {
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/util/Map;)Ldev/kuml/runtime/chain/wasm/ink/DecodedInkEvent;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/chain/wasm/ink/DecodedInkEvent;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/runtime/chain/wasm/ink/DecodedInkEvent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getValues ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/chain/wasm/ink/InkAbiException : java/lang/RuntimeException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/kuml/runtime/chain/wasm/ink/InkAbiMetadata {
+	public static final field Companion Ldev/kuml/runtime/chain/wasm/ink/InkAbiMetadata$Companion;
+	public final fun eventByIndex (I)Ldev/kuml/runtime/chain/wasm/ink/InkEventSpec;
+	public final fun eventBySignatureTopic (Ljava/lang/String;)Ldev/kuml/runtime/chain/wasm/ink/InkEventSpec;
+	public final fun getEvents ()Ljava/util/List;
+	public final fun getMessages ()Ljava/util/List;
+	public final fun getVersion ()Ljava/lang/String;
+	public final fun typeOf (I)Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef;
+}
+
+public final class dev/kuml/runtime/chain/wasm/ink/InkAbiMetadata$Companion {
+	public final fun parse (Lkotlinx/serialization/json/JsonElement;)Ldev/kuml/runtime/chain/wasm/ink/InkAbiMetadata;
+}
+
+public final class dev/kuml/runtime/chain/wasm/ink/InkCompositeField {
+	public fun <init> (Ljava/lang/String;I)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun copy (Ljava/lang/String;I)Ldev/kuml/runtime/chain/wasm/ink/InkCompositeField;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/chain/wasm/ink/InkCompositeField;Ljava/lang/String;IILjava/lang/Object;)Ldev/kuml/runtime/chain/wasm/ink/InkCompositeField;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getTypeId ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/chain/wasm/ink/InkEventDecoder {
+	public fun <init> (Ldev/kuml/runtime/chain/wasm/ink/InkAbiMetadata;I)V
+	public synthetic fun <init> (Ldev/kuml/runtime/chain/wasm/ink/InkAbiMetadata;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun decode (Ljava/util/List;[B)Ldev/kuml/runtime/chain/wasm/ink/DecodedInkEvent;
+}
+
+public final class dev/kuml/runtime/chain/wasm/ink/InkEventField {
+	public fun <init> (Ljava/lang/String;IZ)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()Z
+	public final fun copy (Ljava/lang/String;IZ)Ldev/kuml/runtime/chain/wasm/ink/InkEventField;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/chain/wasm/ink/InkEventField;Ljava/lang/String;IZILjava/lang/Object;)Ldev/kuml/runtime/chain/wasm/ink/InkEventField;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIndexed ()Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getTypeId ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/chain/wasm/ink/InkEventSpec {
+	public fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;)Ldev/kuml/runtime/chain/wasm/ink/InkEventSpec;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/chain/wasm/ink/InkEventSpec;Ljava/lang/String;ILjava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/runtime/chain/wasm/ink/InkEventSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFields ()Ljava/util/List;
+	public final fun getIndex ()I
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getSignatureTopic ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/chain/wasm/ink/InkMessageSpec {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Z)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Z)Ldev/kuml/runtime/chain/wasm/ink/InkMessageSpec;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/chain/wasm/ink/InkMessageSpec;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/kuml/runtime/chain/wasm/ink/InkMessageSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getMutates ()Z
+	public final fun getSelector ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/runtime/chain/wasm/ink/InkTypeDef {
+	public abstract fun getId ()I
+}
+
+public final class dev/kuml/runtime/chain/wasm/ink/InkTypeDef$Composite : dev/kuml/runtime/chain/wasm/ink/InkTypeDef {
+	public fun <init> (ILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (ILjava/util/List;)Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$Composite;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$Composite;ILjava/util/List;ILjava/lang/Object;)Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$Composite;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFields ()Ljava/util/List;
+	public fun getId ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/chain/wasm/ink/InkTypeDef$FixedArray : dev/kuml/runtime/chain/wasm/ink/InkTypeDef {
+	public fun <init> (III)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun copy (III)Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$FixedArray;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$FixedArray;IIIILjava/lang/Object;)Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$FixedArray;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElementTypeId ()I
+	public fun getId ()I
+	public final fun getLen ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/chain/wasm/ink/InkTypeDef$Primitive : dev/kuml/runtime/chain/wasm/ink/InkTypeDef {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$Primitive;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$Primitive;ILjava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$Primitive;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()I
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/chain/wasm/ink/InkTypeDef$Sequence : dev/kuml/runtime/chain/wasm/ink/InkTypeDef {
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$Sequence;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$Sequence;IIILjava/lang/Object;)Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$Sequence;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElementTypeId ()I
+	public fun getId ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/chain/wasm/ink/InkTypeDef$Tuple : dev/kuml/runtime/chain/wasm/ink/InkTypeDef {
+	public fun <init> (ILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (ILjava/util/List;)Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$Tuple;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$Tuple;ILjava/util/List;ILjava/lang/Object;)Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$Tuple;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()I
+	public final fun getMemberTypeIds ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/chain/wasm/ink/InkTypeDef$Unknown : dev/kuml/runtime/chain/wasm/ink/InkTypeDef {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$Unknown;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$Unknown;IILjava/lang/Object;)Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$Unknown;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/chain/wasm/ink/InkTypeDef$Variant : dev/kuml/runtime/chain/wasm/ink/InkTypeDef {
+	public fun <init> (ILjava/util/Map;)V
+	public synthetic fun <init> (ILjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/util/Map;
+	public final fun copy (ILjava/util/Map;)Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$Variant;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$Variant;ILjava/util/Map;ILjava/lang/Object;)Ldev/kuml/runtime/chain/wasm/ink/InkTypeDef$Variant;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()I
+	public final fun getVariants ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public class dev/kuml/runtime/chain/wasm/rpc/SubstrateRpcClient {
+	public static final field Companion Ldev/kuml/runtime/chain/wasm/rpc/SubstrateRpcClient$Companion;
+	public static final field DEFAULT_MAX_RESPONSE_BYTES J
+	public static final field GET_KUML_IDENTITY_SELECTOR Ljava/lang/String;
+	public static final field GET_METADATA_SELECTOR Ljava/lang/String;
+	public static final field READ_ONLY_GAS_LIMIT_PROOF_SIZE J
+	public static final field READ_ONLY_GAS_LIMIT_REF_TIME J
+	public static final field SYSTEM_EVENTS_KEY Ljava/lang/String;
+	public static final field TIMESTAMP_NOW_KEY Ljava/lang/String;
+	public fun <init> (Ljava/lang/String;Ljava/net/http/HttpClient;Ljava/time/Duration;J)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/net/http/HttpClient;Ljava/time/Duration;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun call (Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun contractEmittedAt (JLjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun contractsCall (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun currentBlockTimestamp ()Ljava/time/Instant;
+	public fun currentHead (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun fetchContractMetadata (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun readRegistryIdentity (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/kuml/runtime/chain/wasm/rpc/SubstrateRpcClient$Companion {
+	public final fun base58Decode (Ljava/lang/String;)[B
+	public final fun defaultHttpClient ()Ljava/net/http/HttpClient;
+	public final fun hexToBytes (Ljava/lang/String;)[B
+	public final fun parseHexQuantity (Ljava/lang/String;)J
+	public final fun readLimited (Ljava/io/InputStream;J)Ljava/lang/String;
+	public final fun sanitizeUrl (Ljava/lang/String;)Ljava/lang/String;
+	public final fun ss58Checksum ([B)[B
+	public final fun toHttpUrl (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/chain/wasm/rpc/SubstrateRpcClient$RawContractEvent {
+	public fun <init> (JLjava/lang/String;Ljava/util/List;[B)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()[B
+	public final fun copy (JLjava/lang/String;Ljava/util/List;[B)Ldev/kuml/runtime/chain/wasm/rpc/SubstrateRpcClient$RawContractEvent;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/chain/wasm/rpc/SubstrateRpcClient$RawContractEvent;JLjava/lang/String;Ljava/util/List;[BILjava/lang/Object;)Ldev/kuml/runtime/chain/wasm/rpc/SubstrateRpcClient$RawContractEvent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlockNumber ()J
+	public final fun getDataScale ()[B
+	public final fun getExtrinsicHash ()Ljava/lang/String;
+	public final fun getTopicsHex ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/runtime/chain/wasm/rpc/SubstrateRpcUrlValidator {
+	public static final field Companion Ldev/kuml/runtime/chain/wasm/rpc/SubstrateRpcUrlValidator$Companion;
+	public abstract fun validate (Ljava/lang/String;)V
+}
+
+public final class dev/kuml/runtime/chain/wasm/rpc/SubstrateRpcUrlValidator$Companion {
+	public final fun getDefault ()Ldev/kuml/runtime/chain/wasm/rpc/SubstrateRpcUrlValidator;
+	public final fun getNoOp ()Ldev/kuml/runtime/chain/wasm/rpc/SubstrateRpcUrlValidator;
+}
+
+public final class dev/kuml/runtime/chain/wasm/rpc/SubstrateSystemEventsParser {
+	public static final field CONTRACT_EMITTED_EVENT_INDEX I
+	public static final field DEFAULT_CONTRACTS_PALLET_INDEX I
+	public static final field INSTANCE Ldev/kuml/runtime/chain/wasm/rpc/SubstrateSystemEventsParser;
+	public final fun parseContractEmitted (Ljava/lang/String;JLjava/lang/String;I)Ljava/util/List;
+	public static synthetic fun parseContractEmitted$default (Ldev/kuml/runtime/chain/wasm/rpc/SubstrateSystemEventsParser;Ljava/lang/String;JLjava/lang/String;IILjava/lang/Object;)Ljava/util/List;
+}
+
+public abstract class dev/kuml/runtime/chain/wasm/rpc/SubstrateWasmException : java/lang/RuntimeException {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/kuml/runtime/chain/wasm/rpc/SubstrateWasmException$InvalidAddress : dev/kuml/runtime/chain/wasm/rpc/SubstrateWasmException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class dev/kuml/runtime/chain/wasm/rpc/SubstrateWasmException$InvalidUrl : dev/kuml/runtime/chain/wasm/rpc/SubstrateWasmException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class dev/kuml/runtime/chain/wasm/rpc/SubstrateWasmException$MalformedResponse : dev/kuml/runtime/chain/wasm/rpc/SubstrateWasmException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/kuml/runtime/chain/wasm/rpc/SubstrateWasmException$NetworkError : dev/kuml/runtime/chain/wasm/rpc/SubstrateWasmException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/kuml/runtime/chain/wasm/rpc/SubstrateWasmException$RpcError : dev/kuml/runtime/chain/wasm/rpc/SubstrateWasmException {
+	public fun <init> (ILjava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (ILjava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCode ()I
+	public final fun getRpcData ()Ljava/lang/String;
+	public final fun getRpcMessage ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/chain/wasm/scale/ScaleCodec {
+	public static final field DEFAULT_MAX_COLLECTION_LEN I
+	public static final field INSTANCE Ldev/kuml/runtime/chain/wasm/scale/ScaleCodec;
+	public final fun encodeCompact (J)[B
+	public final fun encodeU16 (I)[B
+	public final fun encodeU32 (J)[B
+	public final fun encodeU64 (J)[B
+	public final fun encodeU8 (I)[B
+	public final fun reader ([BI)Ldev/kuml/runtime/chain/wasm/scale/ScaleReader;
+	public static synthetic fun reader$default (Ldev/kuml/runtime/chain/wasm/scale/ScaleCodec;[BIILjava/lang/Object;)Ldev/kuml/runtime/chain/wasm/scale/ScaleReader;
+}
+
+public final class dev/kuml/runtime/chain/wasm/scale/ScaleException : java/lang/RuntimeException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/kuml/runtime/chain/wasm/scale/ScaleReader {
+	public fun <init> ([BI)V
+	public synthetic fun <init> ([BIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getPosition ()I
+	public final fun getRemaining ()I
+	public final fun readBool ()Z
+	public final fun readByteVec ()[B
+	public final fun readCollectionLen ()I
+	public final fun readCompact ()J
+	public final fun readFixedBytes (I)[B
+	public final fun readOption (Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+	public final fun readResult (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/kuml/runtime/chain/wasm/scale/ScaleResult;
+	public final fun readString ()Ljava/lang/String;
+	public final fun readU128Hex ()Ljava/lang/String;
+	public final fun readU16 ()I
+	public final fun readU32 ()J
+	public final fun readU64 ()J
+	public final fun readU8 ()I
+	public final fun readVec (Lkotlin/jvm/functions/Function1;)Ljava/util/List;
+}
+
+public abstract interface class dev/kuml/runtime/chain/wasm/scale/ScaleResult {
+}
+
+public final class dev/kuml/runtime/chain/wasm/scale/ScaleResult$Err : dev/kuml/runtime/chain/wasm/scale/ScaleResult {
+	public fun <init> (Ljava/lang/Object;)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun copy (Ljava/lang/Object;)Ldev/kuml/runtime/chain/wasm/scale/ScaleResult$Err;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/chain/wasm/scale/ScaleResult$Err;Ljava/lang/Object;ILjava/lang/Object;)Ldev/kuml/runtime/chain/wasm/scale/ScaleResult$Err;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/chain/wasm/scale/ScaleResult$Ok : dev/kuml/runtime/chain/wasm/scale/ScaleResult {
+	public fun <init> (Ljava/lang/Object;)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun copy (Ljava/lang/Object;)Ldev/kuml/runtime/chain/wasm/scale/ScaleResult$Ok;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/chain/wasm/scale/ScaleResult$Ok;Ljava/lang/Object;ILjava/lang/Object;)Ldev/kuml/runtime/chain/wasm/scale/ScaleResult$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

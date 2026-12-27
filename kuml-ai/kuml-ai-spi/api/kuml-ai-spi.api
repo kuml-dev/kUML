@@ -1,0 +1,81 @@
+public abstract interface class dev/kuml/ai/spi/KumlLlmProviderSpi {
+	public abstract fun buildClient (Ljava/lang/String;Ljava/util/Map;)Ljava/lang/Object;
+	public abstract fun getDisplayName ()Ljava/lang/String;
+	public abstract fun getId ()Ljava/lang/String;
+	public abstract fun isLocalProvider ()Z
+	public abstract fun supportedModels ()Ljava/util/List;
+}
+
+public final class dev/kuml/ai/spi/KumlLlmProviderSpiKt {
+	public static final fun validateBaseUrl (Ljava/lang/String;Z)V
+}
+
+public final class dev/kuml/ai/spi/KumlModelRef {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-wD0SSzw ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy-KunHHbY (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/spi/KumlModelRef;
+	public static synthetic fun copy-KunHHbY$default (Ldev/kuml/ai/spi/KumlModelRef;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/spi/KumlModelRef;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getModelId ()Ljava/lang/String;
+	public final fun getProvider-wD0SSzw ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/spi/KumlProviderId {
+	public static final field Companion Ldev/kuml/ai/spi/KumlProviderId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Ldev/kuml/ai/spi/KumlProviderId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/spi/KumlProviderId$Companion {
+	public final fun getANTHROPIC-wD0SSzw ()Ljava/lang/String;
+	public final fun getBUILT_IN ()Ljava/util/Set;
+	public final fun getGONKA-wD0SSzw ()Ljava/lang/String;
+	public final fun getGOOGLE-wD0SSzw ()Ljava/lang/String;
+	public final fun getOLLAMA-wD0SSzw ()Ljava/lang/String;
+	public final fun getOPENAI-wD0SSzw ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/ai/spi/KumlToolSetFactory {
+	public abstract fun create (Ljava/lang/Object;)Ljava/lang/Object;
+	public abstract fun getDisplayName ()Ljava/lang/String;
+	public abstract fun getId ()Ljava/lang/String;
+	public abstract fun getRequiredCapabilities ()Ljava/util/Set;
+}
+
+public final class dev/kuml/ai/spi/ModelDescriptor {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;)Ldev/kuml/ai/spi/ModelDescriptor;
+	public static synthetic fun copy$default (Ldev/kuml/ai/spi/ModelDescriptor;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/kuml/ai/spi/ModelDescriptor;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContextWindowTokens ()Ljava/lang/Integer;
+	public final fun getDisplayName ()Ljava/lang/String;
+	public final fun getModelId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/spi/ToolSetCapability : java/lang/Enum {
+	public static final field FILE_SYSTEM Ldev/kuml/ai/spi/ToolSetCapability;
+	public static final field NETWORK Ldev/kuml/ai/spi/ToolSetCapability;
+	public static final field SHELL Ldev/kuml/ai/spi/ToolSetCapability;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ai/spi/ToolSetCapability;
+	public static fun values ()[Ldev/kuml/ai/spi/ToolSetCapability;
+}
+

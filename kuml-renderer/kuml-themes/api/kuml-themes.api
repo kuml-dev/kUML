@@ -1,0 +1,84 @@
+public final class dev/kuml/renderer/theme/ComposeKumlBorders {
+	public static final field $stable I
+	public synthetic fun <init> (FFFFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-D9Ej5fM ()F
+	public final fun component2-D9Ej5fM ()F
+	public final fun component3-D9Ej5fM ()F
+	public final fun component4-D9Ej5fM ()F
+	public final fun copy-a9UjIt4 (FFFF)Ldev/kuml/renderer/theme/ComposeKumlBorders;
+	public static synthetic fun copy-a9UjIt4$default (Ldev/kuml/renderer/theme/ComposeKumlBorders;FFFFILjava/lang/Object;)Ldev/kuml/renderer/theme/ComposeKumlBorders;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCornerRadius-D9Ej5fM ()F
+	public final fun getRegular-D9Ej5fM ()F
+	public final fun getThick-D9Ej5fM ()F
+	public final fun getThin-D9Ej5fM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/renderer/theme/ComposeKumlColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun component5-0d7_KjU ()J
+	public final fun component6-0d7_KjU ()J
+	public final fun component7-0d7_KjU ()J
+	public final fun copy-4JmcsL4 (JJJJJJJ)Ldev/kuml/renderer/theme/ComposeKumlColors;
+	public static synthetic fun copy-4JmcsL4$default (Ldev/kuml/renderer/theme/ComposeKumlColors;JJJJJJJILjava/lang/Object;)Ldev/kuml/renderer/theme/ComposeKumlColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccent-0d7_KjU ()J
+	public final fun getBackground-0d7_KjU ()J
+	public final fun getBorder-0d7_KjU ()J
+	public final fun getEdge-0d7_KjU ()J
+	public final fun getEdgeMuted-0d7_KjU ()J
+	public final fun getForeground-0d7_KjU ()J
+	public final fun getMuted-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/renderer/theme/ComposeKumlTheme {
+	public abstract fun getBorders ()Ldev/kuml/renderer/theme/ComposeKumlBorders;
+	public abstract fun getColors ()Ldev/kuml/renderer/theme/ComposeKumlColors;
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun getTypography ()Ldev/kuml/renderer/theme/ComposeKumlTypography;
+}
+
+public final class dev/kuml/renderer/theme/ComposeKumlTypography {
+	public static final field $stable I
+	public fun <init> (Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;)V
+	public final fun component1 ()Landroidx/compose/ui/text/TextStyle;
+	public final fun component2 ()Landroidx/compose/ui/text/TextStyle;
+	public final fun component3 ()Landroidx/compose/ui/text/TextStyle;
+	public final fun component4 ()Landroidx/compose/ui/text/TextStyle;
+	public final fun component5 ()Landroidx/compose/ui/text/TextStyle;
+	public final fun copy (Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;)Ldev/kuml/renderer/theme/ComposeKumlTypography;
+	public static synthetic fun copy$default (Ldev/kuml/renderer/theme/ComposeKumlTypography;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;ILjava/lang/Object;)Ldev/kuml/renderer/theme/ComposeKumlTypography;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Landroidx/compose/ui/text/TextStyle;
+	public final fun getSmall ()Landroidx/compose/ui/text/TextStyle;
+	public final fun getStereotype ()Landroidx/compose/ui/text/TextStyle;
+	public final fun getSubtitle ()Landroidx/compose/ui/text/TextStyle;
+	public final fun getTitle ()Landroidx/compose/ui/text/TextStyle;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/renderer/theme/PlainTheme : dev/kuml/renderer/theme/ComposeKumlTheme {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/kuml/renderer/theme/PlainTheme;
+	public fun getBorders ()Ldev/kuml/renderer/theme/ComposeKumlBorders;
+	public fun getColors ()Ldev/kuml/renderer/theme/ComposeKumlColors;
+	public fun getName ()Ljava/lang/String;
+	public fun getTypography ()Ldev/kuml/renderer/theme/ComposeKumlTypography;
+}
+
+public final class dev/kuml/renderer/theme/ThemeAdapterKt {
+	public static final fun toCompose (Ldev/kuml/renderer/theme/core/KumlColor;)J
+	public static final fun toCompose (Ldev/kuml/renderer/theme/core/KumlFont;)Landroidx/compose/ui/text/TextStyle;
+	public static final fun toCompose (Ldev/kuml/renderer/theme/core/KumlTheme;)Ldev/kuml/renderer/theme/ComposeKumlTheme;
+}
+

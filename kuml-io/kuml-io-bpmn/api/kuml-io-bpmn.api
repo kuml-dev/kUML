@@ -1,0 +1,18 @@
+public final class dev/kuml/io/bpmn/BpmnXml {
+	public static final field INSTANCE Ldev/kuml/io/bpmn/BpmnXml;
+	public final fun export (Ldev/kuml/bpmn/model/BpmnModel;)Ljava/lang/String;
+	public final fun import (Ljava/io/InputStream;)Ldev/kuml/bpmn/model/BpmnModel;
+	public final fun import (Ljava/lang/String;)Ldev/kuml/bpmn/model/BpmnModel;
+}
+
+public final class dev/kuml/io/bpmn/BpmnXmlExporter {
+	public fun <init> ()V
+	public final fun export (Ldev/kuml/bpmn/model/BpmnModel;)Ljava/lang/String;
+}
+
+public final class dev/kuml/io/bpmn/BpmnXmlImporter {
+	public fun <init> ()V
+	public final fun import (Ljava/io/InputStream;)Ldev/kuml/bpmn/model/BpmnModel;
+	public final fun import (Ljava/lang/String;)Ldev/kuml/bpmn/model/BpmnModel;
+}
+

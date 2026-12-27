@@ -1,0 +1,2081 @@
+public final class dev/kuml/runtime/ActionPhase : java/lang/Enum {
+	public static final field Companion Ldev/kuml/runtime/ActionPhase$Companion;
+	public static final field DO_ACTIVITY Ldev/kuml/runtime/ActionPhase;
+	public static final field EFFECT Ldev/kuml/runtime/ActionPhase;
+	public static final field ENTRY Ldev/kuml/runtime/ActionPhase;
+	public static final field EXIT Ldev/kuml/runtime/ActionPhase;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/runtime/ActionPhase;
+	public static fun values ()[Ldev/kuml/runtime/ActionPhase;
+}
+
+public final class dev/kuml/runtime/ActionPhase$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/AdvanceResult {
+	public fun <init> (Ljava/util/List;Ljava/time/Instant;Z)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/time/Instant;
+	public final fun component3 ()Z
+	public final fun copy (Ljava/util/List;Ljava/time/Instant;Z)Ldev/kuml/runtime/AdvanceResult;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/AdvanceResult;Ljava/util/List;Ljava/time/Instant;ZILjava/lang/Object;)Ldev/kuml/runtime/AdvanceResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFiredTransitionIds ()Ljava/util/List;
+	public final fun getNow ()Ljava/time/Instant;
+	public final fun getTerminated ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract class dev/kuml/runtime/AiTraceEntry : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/AiTraceEntry$Companion;
+	public synthetic fun <init> (ILkotlinx/serialization/internal/SerializationConstructorMarker;)V
+	public abstract fun getSessionId ()Ljava/lang/String;
+	public static final synthetic fun write$Self (Ldev/kuml/runtime/AiTraceEntry;Lkotlinx/serialization/encoding/CompositeEncoder;Lkotlinx/serialization/descriptors/SerialDescriptor;)V
+}
+
+public final class dev/kuml/runtime/AiTraceEntry$Applied : dev/kuml/runtime/AiTraceEntry {
+	public static final field Companion Ldev/kuml/runtime/AiTraceEntry$Applied$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/AiTraceEntry$Applied;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/AiTraceEntry$Applied;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/AiTraceEntry$Applied;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElementId ()Ljava/lang/String;
+	public final fun getPatchId ()Ljava/lang/String;
+	public final fun getPatchKind ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getSessionId ()Ljava/lang/String;
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/AiTraceEntry$Applied$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/AiTraceEntry$Applied$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/AiTraceEntry$Applied;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/AiTraceEntry$Applied;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/AiTraceEntry$Applied$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/AiTraceEntry$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/AiTraceEntry$Rejected : dev/kuml/runtime/AiTraceEntry {
+	public static final field Companion Ldev/kuml/runtime/AiTraceEntry$Rejected$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/AiTraceEntry$Rejected;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/AiTraceEntry$Rejected;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/AiTraceEntry$Rejected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPatchId ()Ljava/lang/String;
+	public final fun getReason ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getSessionId ()Ljava/lang/String;
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/AiTraceEntry$Rejected$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/AiTraceEntry$Rejected$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/AiTraceEntry$Rejected;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/AiTraceEntry$Rejected;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/AiTraceEntry$Rejected$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/AiTraceEntry$SessionAborted : dev/kuml/runtime/AiTraceEntry {
+	public static final field Companion Ldev/kuml/runtime/AiTraceEntry$SessionAborted$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)Ldev/kuml/runtime/AiTraceEntry$SessionAborted;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/AiTraceEntry$SessionAborted;JLjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/AiTraceEntry$SessionAborted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public final fun getRejectedPatchIds ()Ljava/util/List;
+	public fun getSeqNo ()J
+	public fun getSessionId ()Ljava/lang/String;
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/AiTraceEntry$SessionAborted$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/AiTraceEntry$SessionAborted$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/AiTraceEntry$SessionAborted;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/AiTraceEntry$SessionAborted;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/AiTraceEntry$SessionAborted$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/AiTraceEntry$SessionStarted : dev/kuml/runtime/AiTraceEntry {
+	public static final field Companion Ldev/kuml/runtime/AiTraceEntry$SessionStarted$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/AiTraceEntry$SessionStarted;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/AiTraceEntry$SessionStarted;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/AiTraceEntry$SessionStarted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBaseModelFingerprint ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getSessionId ()Ljava/lang/String;
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/AiTraceEntry$SessionStarted$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/AiTraceEntry$SessionStarted$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/AiTraceEntry$SessionStarted;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/AiTraceEntry$SessionStarted;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/AiTraceEntry$SessionStarted$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/AiTraceEntry$Validated : dev/kuml/runtime/AiTraceEntry {
+	public static final field Companion Ldev/kuml/runtime/AiTraceEntry$Validated$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()I
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Ldev/kuml/runtime/AiTraceEntry$Validated;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/AiTraceEntry$Validated;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Ldev/kuml/runtime/AiTraceEntry$Validated;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getErrorCount ()I
+	public final fun getPatchId ()Ljava/lang/String;
+	public final fun getPatchKind ()Ljava/lang/String;
+	public final fun getPhase ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getSessionId ()Ljava/lang/String;
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/AiTraceEntry$Validated$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/AiTraceEntry$Validated$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/AiTraceEntry$Validated;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/AiTraceEntry$Validated;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/AiTraceEntry$Validated$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/ArmedTimer {
+	public static final field Companion Ldev/kuml/runtime/ArmedTimer$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;JJ)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()J
+	public final fun component4 ()J
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;JJ)Ldev/kuml/runtime/ArmedTimer;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/ArmedTimer;Ljava/lang/String;Ljava/lang/String;JJILjava/lang/Object;)Ldev/kuml/runtime/ArmedTimer;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDueEpochMs ()J
+	public final fun getSeq ()J
+	public final fun getSourceId ()Ljava/lang/String;
+	public final fun getTransitionId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/ArmedTimer$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/ArmedTimer$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/ArmedTimer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/ArmedTimer;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/ArmedTimer$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/ArmedTimerView {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/time/Instant;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/time/Instant;
+	public final fun component4-UwyO8pc ()J
+	public final fun copy-Wn2Vu4Y (Ljava/lang/String;Ljava/lang/String;Ljava/time/Instant;J)Ldev/kuml/runtime/ArmedTimerView;
+	public static synthetic fun copy-Wn2Vu4Y$default (Ldev/kuml/runtime/ArmedTimerView;Ljava/lang/String;Ljava/lang/String;Ljava/time/Instant;JILjava/lang/Object;)Ldev/kuml/runtime/ArmedTimerView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDueAt ()Ljava/time/Instant;
+	public final fun getRemaining-UwyO8pc ()J
+	public final fun getSourceId ()Ljava/lang/String;
+	public final fun getTransitionId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/runtime/BehaviourInterpreter {
+	public abstract fun restore (Ljava/lang/Object;Ldev/kuml/runtime/Snapshot;)Ldev/kuml/runtime/ModelInstance;
+	public abstract fun snapshot (Ldev/kuml/runtime/ModelInstance;)Ldev/kuml/runtime/Snapshot;
+	public abstract fun start (Ljava/lang/Object;)Ldev/kuml/runtime/ModelInstance;
+	public abstract fun step (Ldev/kuml/runtime/ModelInstance;Ldev/kuml/runtime/Event;)Ldev/kuml/runtime/StepResult;
+}
+
+public abstract interface class dev/kuml/runtime/EffectInvoker {
+	public static final field Companion Ldev/kuml/runtime/EffectInvoker$Companion;
+	public abstract fun invoke (Ljava/lang/String;Ldev/kuml/runtime/ActionPhase;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/runtime/StateMachineInstance;Ldev/kuml/runtime/Event;)Ldev/kuml/runtime/InvocationOutcome;
+}
+
+public final class dev/kuml/runtime/EffectInvoker$Companion {
+	public final fun getNoOp ()Ldev/kuml/runtime/EffectInvoker;
+}
+
+public final class dev/kuml/runtime/Event {
+	public static final field Companion Ldev/kuml/runtime/Event$Companion;
+	public fun <init> (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lkotlinx/serialization/json/JsonObject;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/Event;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/Event;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/Event;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPayload ()Lkotlinx/serialization/json/JsonObject;
+	public final fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/Event$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/Event$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/Event;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/Event;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/Event$Companion {
+	public final fun of (Ljava/lang/String;)Ldev/kuml/runtime/Event;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/EventFile {
+	public static final field Companion Ldev/kuml/runtime/EventFile$Companion;
+	public static final field SCHEMA Ljava/lang/String;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Ldev/kuml/runtime/EventFile;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/EventFile;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/runtime/EventFile;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEvents ()Ljava/util/List;
+	public final fun getSchema ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/EventFile$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/EventFile$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/EventFile;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/EventFile;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/EventFile$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/EventKt {
+	public static final fun toFlatEvalMap (Ldev/kuml/runtime/Event;)Ljava/util/Map;
+}
+
+public abstract interface class dev/kuml/runtime/GuardEvaluator {
+	public static final field Companion Ldev/kuml/runtime/GuardEvaluator$Companion;
+	public abstract fun evaluate (Ljava/lang/String;Ldev/kuml/runtime/ModelInstance;Ldev/kuml/runtime/Event;)Ldev/kuml/runtime/GuardResult;
+}
+
+public final class dev/kuml/runtime/GuardEvaluator$Companion {
+	public final fun getAlwaysTrue ()Ldev/kuml/runtime/GuardEvaluator;
+}
+
+public abstract interface class dev/kuml/runtime/GuardResult {
+}
+
+public final class dev/kuml/runtime/GuardResult$Failed : dev/kuml/runtime/GuardResult {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/runtime/GuardResult$Failed;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/GuardResult$Failed;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/GuardResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/GuardResult$False : dev/kuml/runtime/GuardResult {
+	public static final field INSTANCE Ldev/kuml/runtime/GuardResult$False;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/GuardResult$True : dev/kuml/runtime/GuardResult {
+	public static final field INSTANCE Ldev/kuml/runtime/GuardResult$True;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/runtime/InvocationOutcome {
+}
+
+public final class dev/kuml/runtime/InvocationOutcome$Error : dev/kuml/runtime/InvocationOutcome {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Throwable;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Throwable;)Ldev/kuml/runtime/InvocationOutcome$Error;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/InvocationOutcome$Error;Ljava/lang/String;Ljava/lang/Throwable;ILjava/lang/Object;)Ldev/kuml/runtime/InvocationOutcome$Error;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Ljava/lang/Throwable;
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/InvocationOutcome$Success : dev/kuml/runtime/InvocationOutcome {
+	public static final field INSTANCE Ldev/kuml/runtime/InvocationOutcome$Success;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/KumlRuntimeJsonKt {
+	public static final fun getKumlRuntimeJson ()Lkotlinx/serialization/json/Json;
+}
+
+public abstract interface class dev/kuml/runtime/ModelInstance {
+	public abstract fun getCurrentVertices ()Ljava/util/List;
+	public abstract fun getModel ()Ljava/lang/Object;
+	public abstract fun getTrace ()Ljava/util/List;
+	public abstract fun getVariables ()Ljava/util/Map;
+	public abstract fun isTerminated ()Z
+}
+
+public abstract interface class dev/kuml/runtime/ModelPatch {
+}
+
+public final class dev/kuml/runtime/ModelPatch$ChangeGuard : dev/kuml/runtime/ModelPatch {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/ModelPatch$ChangeGuard;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/ModelPatch$ChangeGuard;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/ModelPatch$ChangeGuard;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNewOcl ()Ljava/lang/String;
+	public final fun getTransitionId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/ModelPatchKt {
+	public static final fun applyPatch (Ldev/kuml/runtime/StateMachineRuntime;Ldev/kuml/runtime/StateMachineInstance;Ldev/kuml/runtime/ModelPatch;Ldev/kuml/runtime/snapshot/MigrationPolicy;Z)Ldev/kuml/runtime/PatchResult;
+	public static synthetic fun applyPatch$default (Ldev/kuml/runtime/StateMachineRuntime;Ldev/kuml/runtime/StateMachineInstance;Ldev/kuml/runtime/ModelPatch;Ldev/kuml/runtime/snapshot/MigrationPolicy;ZILjava/lang/Object;)Ldev/kuml/runtime/PatchResult;
+	public static final fun defaultGuardScope ()Ldev/kuml/core/ocl/OclScope;
+}
+
+public final class dev/kuml/runtime/OclGuardEvaluator : dev/kuml/runtime/GuardEvaluator {
+	public fun <init> ()V
+	public fun evaluate (Ljava/lang/String;Ldev/kuml/runtime/ModelInstance;Ldev/kuml/runtime/Event;)Ldev/kuml/runtime/GuardResult;
+}
+
+public abstract interface class dev/kuml/runtime/PatchResult {
+}
+
+public final class dev/kuml/runtime/PatchResult$Applied : dev/kuml/runtime/PatchResult {
+	public fun <init> (Ldev/kuml/runtime/StateMachineInstance;Ldev/kuml/uml/UmlStateMachine;Ldev/kuml/runtime/ModelPatch;)V
+	public final fun component1 ()Ldev/kuml/runtime/StateMachineInstance;
+	public final fun component2 ()Ldev/kuml/uml/UmlStateMachine;
+	public final fun component3 ()Ldev/kuml/runtime/ModelPatch;
+	public final fun copy (Ldev/kuml/runtime/StateMachineInstance;Ldev/kuml/uml/UmlStateMachine;Ldev/kuml/runtime/ModelPatch;)Ldev/kuml/runtime/PatchResult$Applied;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/PatchResult$Applied;Ldev/kuml/runtime/StateMachineInstance;Ldev/kuml/uml/UmlStateMachine;Ldev/kuml/runtime/ModelPatch;ILjava/lang/Object;)Ldev/kuml/runtime/PatchResult$Applied;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInstance ()Ldev/kuml/runtime/StateMachineInstance;
+	public final fun getModel ()Ldev/kuml/uml/UmlStateMachine;
+	public final fun getPatch ()Ldev/kuml/runtime/ModelPatch;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/runtime/PatchResult$Rejected : dev/kuml/runtime/PatchResult {
+	public abstract fun getMessage ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/PatchResult$Rejected$InvalidOcl : dev/kuml/runtime/PatchResult$Rejected {
+	public fun <init> (Ljava/lang/String;Ldev/kuml/core/ocl/OclCheckResult$Error;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/core/ocl/OclCheckResult$Error;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/core/ocl/OclCheckResult$Error;)Ldev/kuml/runtime/PatchResult$Rejected$InvalidOcl;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/PatchResult$Rejected$InvalidOcl;Ljava/lang/String;Ldev/kuml/core/ocl/OclCheckResult$Error;ILjava/lang/Object;)Ldev/kuml/runtime/PatchResult$Rejected$InvalidOcl;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Ldev/kuml/core/ocl/OclCheckResult$Error;
+	public fun getMessage ()Ljava/lang/String;
+	public final fun getTransitionId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/PatchResult$Rejected$MigrationRejected : dev/kuml/runtime/PatchResult$Rejected {
+	public fun <init> (Ldev/kuml/runtime/snapshot/MigrationException;)V
+	public final fun component1 ()Ldev/kuml/runtime/snapshot/MigrationException;
+	public final fun copy (Ldev/kuml/runtime/snapshot/MigrationException;)Ldev/kuml/runtime/PatchResult$Rejected$MigrationRejected;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/PatchResult$Rejected$MigrationRejected;Ldev/kuml/runtime/snapshot/MigrationException;ILjava/lang/Object;)Ldev/kuml/runtime/PatchResult$Rejected$MigrationRejected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Ldev/kuml/runtime/snapshot/MigrationException;
+	public fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/PatchResult$Rejected$ProtectedNotConfirmed : dev/kuml/runtime/PatchResult$Rejected {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/runtime/PatchResult$Rejected$ProtectedNotConfirmed;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/PatchResult$Rejected$ProtectedNotConfirmed;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/PatchResult$Rejected$ProtectedNotConfirmed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getMessage ()Ljava/lang/String;
+	public final fun getTransitionId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/PatchResult$Rejected$TransitionNotFound : dev/kuml/runtime/PatchResult$Rejected {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/runtime/PatchResult$Rejected$TransitionNotFound;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/PatchResult$Rejected$TransitionNotFound;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/PatchResult$Rejected$TransitionNotFound;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getMessage ()Ljava/lang/String;
+	public final fun getTransitionId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/runtime/ProseGuardPolicy {
+}
+
+public final class dev/kuml/runtime/ProseGuardPolicy$Allow : dev/kuml/runtime/ProseGuardPolicy {
+	public static final field INSTANCE Ldev/kuml/runtime/ProseGuardPolicy$Allow;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/ProseGuardPolicy$Ask : dev/kuml/runtime/ProseGuardPolicy {
+	public fun <init> (Lkotlin/jvm/functions/Function1;)V
+	public final fun getDecide ()Lkotlin/jvm/functions/Function1;
+}
+
+public final class dev/kuml/runtime/ProseGuardPolicy$Block : dev/kuml/runtime/ProseGuardPolicy {
+	public static final field INSTANCE Ldev/kuml/runtime/ProseGuardPolicy$Block;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/RuntimeValuesKt {
+	public static final fun runtimeValueToJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+	public static final fun toRuntimeValue (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+}
+
+public final class dev/kuml/runtime/Snapshot {
+	public static final field Companion Ldev/kuml/runtime/Snapshot$Companion;
+	public fun <init> (Ljava/util/List;Ljava/util/Map;J)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun component3 ()J
+	public final fun copy (Ljava/util/List;Ljava/util/Map;J)Ldev/kuml/runtime/Snapshot;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/Snapshot;Ljava/util/List;Ljava/util/Map;JILjava/lang/Object;)Ldev/kuml/runtime/Snapshot;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCurrentVertexIds ()Ljava/util/List;
+	public final fun getTraceSeqNo ()J
+	public final fun getVariables ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/Snapshot$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/Snapshot$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/Snapshot;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/Snapshot;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/Snapshot$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/StateMachineInstance : dev/kuml/core/model/KumlEvalContext, dev/kuml/runtime/ModelInstance {
+	public fun getCurrentVertexIds ()Ljava/util/List;
+	public fun getCurrentVertices ()Ljava/util/List;
+	public fun getModel ()Ldev/kuml/uml/UmlStateMachine;
+	public synthetic fun getModel ()Ljava/lang/Object;
+	public fun getTrace ()Ljava/util/List;
+	public fun getVariables ()Ljava/util/Map;
+	public fun isTerminated ()Z
+}
+
+public final class dev/kuml/runtime/StateMachineRuntime : dev/kuml/runtime/BehaviourInterpreter {
+	public fun <init> ()V
+	public fun <init> (Ldev/kuml/runtime/GuardEvaluator;Lkotlin/jvm/functions/Function0;Ldev/kuml/runtime/EffectInvoker;Ldev/kuml/runtime/StmRuntimeLimits;Ldev/kuml/runtime/ProseGuardPolicy;Ljava/time/Instant;)V
+	public synthetic fun <init> (Ldev/kuml/runtime/GuardEvaluator;Lkotlin/jvm/functions/Function0;Ldev/kuml/runtime/EffectInvoker;Ldev/kuml/runtime/StmRuntimeLimits;Ldev/kuml/runtime/ProseGuardPolicy;Ljava/time/Instant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun activeLeaves (Ldev/kuml/runtime/StateMachineInstance;)Ljava/util/List;
+	public final fun advance-HG0u8IE (Ldev/kuml/runtime/StateMachineInstance;J)Ldev/kuml/runtime/AdvanceResult;
+	public final fun advanceToNextTimer (Ldev/kuml/runtime/StateMachineInstance;)Ldev/kuml/runtime/AdvanceResult;
+	public final fun armedTimers (Ldev/kuml/runtime/StateMachineInstance;)Ljava/util/List;
+	public final fun historyMemory (Ldev/kuml/runtime/StateMachineInstance;)Ljava/util/Map;
+	public final fun nextTimerDue (Ldev/kuml/runtime/StateMachineInstance;)Ljava/time/Instant;
+	public fun restore (Ldev/kuml/uml/UmlStateMachine;Ldev/kuml/runtime/Snapshot;)Ldev/kuml/runtime/StateMachineInstance;
+	public synthetic fun restore (Ljava/lang/Object;Ldev/kuml/runtime/Snapshot;)Ldev/kuml/runtime/ModelInstance;
+	public final fun restoreFrom (Ldev/kuml/uml/UmlStateMachine;Ldev/kuml/runtime/snapshot/StateMachineSnapshot;Ldev/kuml/runtime/snapshot/MigrationPolicy;)Ldev/kuml/runtime/StateMachineInstance;
+	public static synthetic fun restoreFrom$default (Ldev/kuml/runtime/StateMachineRuntime;Ldev/kuml/uml/UmlStateMachine;Ldev/kuml/runtime/snapshot/StateMachineSnapshot;Ldev/kuml/runtime/snapshot/MigrationPolicy;ILjava/lang/Object;)Ldev/kuml/runtime/StateMachineInstance;
+	public synthetic fun snapshot (Ldev/kuml/runtime/ModelInstance;)Ldev/kuml/runtime/Snapshot;
+	public fun snapshot (Ldev/kuml/runtime/StateMachineInstance;)Ldev/kuml/runtime/Snapshot;
+	public final fun snapshotFull (Ldev/kuml/runtime/StateMachineInstance;)Ldev/kuml/runtime/snapshot/StateMachineSnapshot;
+	public fun start (Ldev/kuml/uml/UmlStateMachine;)Ldev/kuml/runtime/StateMachineInstance;
+	public synthetic fun start (Ljava/lang/Object;)Ldev/kuml/runtime/ModelInstance;
+	public synthetic fun step (Ldev/kuml/runtime/ModelInstance;Ldev/kuml/runtime/Event;)Ldev/kuml/runtime/StepResult;
+	public fun step (Ldev/kuml/runtime/StateMachineInstance;Ldev/kuml/runtime/Event;)Ldev/kuml/runtime/StepResult;
+	public final fun virtualNow (Ldev/kuml/runtime/StateMachineInstance;)Ljava/time/Instant;
+}
+
+public abstract interface class dev/kuml/runtime/StepResult {
+}
+
+public final class dev/kuml/runtime/StepResult$Error : dev/kuml/runtime/StepResult {
+	public fun <init> (Ljava/lang/Throwable;)V
+	public final fun component1 ()Ljava/lang/Throwable;
+	public final fun copy (Ljava/lang/Throwable;)Ldev/kuml/runtime/StepResult$Error;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/StepResult$Error;Ljava/lang/Throwable;ILjava/lang/Object;)Ldev/kuml/runtime/StepResult$Error;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Ljava/lang/Throwable;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/StepResult$GuardFailed : dev/kuml/runtime/StepResult {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/StepResult$GuardFailed;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/StepResult$GuardFailed;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/StepResult$GuardFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getTransitionId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/StepResult$Stayed : dev/kuml/runtime/StepResult {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/runtime/StepResult$Stayed;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/StepResult$Stayed;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/StepResult$Stayed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/StepResult$Terminated : dev/kuml/runtime/StepResult {
+	public static final field INSTANCE Ldev/kuml/runtime/StepResult$Terminated;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/StepResult$Transitioned : dev/kuml/runtime/StepResult {
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ldev/kuml/runtime/StepResult$Transitioned;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/StepResult$Transitioned;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/runtime/StepResult$Transitioned;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFromVertexIds ()Ljava/util/List;
+	public final fun getToVertexIds ()Ljava/util/List;
+	public final fun getTransitionIds ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/StmLimitExceededException : java/lang/IllegalStateException {
+	public fun <init> (Ljava/lang/String;JLjava/lang/String;)V
+	public final fun getLimit ()Ljava/lang/String;
+	public final fun getStateId ()Ljava/lang/String;
+	public final fun getValue ()J
+}
+
+public final class dev/kuml/runtime/StmRuntimeLimits {
+	public static final field Companion Ldev/kuml/runtime/StmRuntimeLimits$Companion;
+	public synthetic fun <init> (IIJIIIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (IIJIIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3-UwyO8pc ()J
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun component6 ()I
+	public final fun component7 ()I
+	public final fun copy-SYHnMyU (IIJIIII)Ldev/kuml/runtime/StmRuntimeLimits;
+	public static synthetic fun copy-SYHnMyU$default (Ldev/kuml/runtime/StmRuntimeLimits;IIJIIIIILjava/lang/Object;)Ldev/kuml/runtime/StmRuntimeLimits;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMaxActiveLeaves ()I
+	public final fun getMaxAdvanceHorizon-UwyO8pc ()J
+	public final fun getMaxArmedTimers ()I
+	public final fun getMaxDepth ()I
+	public final fun getMaxFiringsPerAdvance ()I
+	public final fun getMaxJunctionChain ()I
+	public final fun getMaxRegions ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/StmRuntimeLimits$Companion {
+	public final fun getDEFAULT ()Ldev/kuml/runtime/StmRuntimeLimits;
+}
+
+public final class dev/kuml/runtime/StmRuntimeSupportKt {
+	public static final fun applyTimeEvent (Ldev/kuml/runtime/StateMachineRuntime;Ldev/kuml/runtime/StateMachineInstance;Ljava/lang/String;)Ldev/kuml/runtime/AdvanceResult;
+}
+
+public final class dev/kuml/runtime/TimeEvents {
+	public static final field INSTANCE Ldev/kuml/runtime/TimeEvents;
+	public static final field MAX_LENGTH I
+	public final fun isTimeEvent (Ljava/lang/String;)Z
+	public final fun parse (Ljava/lang/String;)Ldev/kuml/runtime/TimeStep;
+}
+
+public abstract interface class dev/kuml/runtime/TimeStep {
+}
+
+public final class dev/kuml/runtime/TimeStep$By : dev/kuml/runtime/TimeStep {
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UwyO8pc ()J
+	public final fun copy-LRDsOJo (J)Ldev/kuml/runtime/TimeStep$By;
+	public static synthetic fun copy-LRDsOJo$default (Ldev/kuml/runtime/TimeStep$By;JILjava/lang/Object;)Ldev/kuml/runtime/TimeStep$By;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDuration-UwyO8pc ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/TimeStep$Next : dev/kuml/runtime/TimeStep {
+	public static final field INSTANCE Ldev/kuml/runtime/TimeStep$Next;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/TraceDiff {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceDiff;
+	public final fun compare (Ljava/util/List;Ljava/util/List;)Ldev/kuml/runtime/TraceDiff$Report;
+}
+
+public abstract interface class dev/kuml/runtime/TraceDiff$Mismatch {
+	public abstract fun toLines ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/TraceDiff$Mismatch$ExtraActual : dev/kuml/runtime/TraceDiff$Mismatch {
+	public fun <init> (ILdev/kuml/runtime/TraceEntry;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ldev/kuml/runtime/TraceEntry;
+	public final fun copy (ILdev/kuml/runtime/TraceEntry;)Ldev/kuml/runtime/TraceDiff$Mismatch$ExtraActual;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceDiff$Mismatch$ExtraActual;ILdev/kuml/runtime/TraceEntry;ILjava/lang/Object;)Ldev/kuml/runtime/TraceDiff$Mismatch$ExtraActual;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActual ()Ldev/kuml/runtime/TraceEntry;
+	public final fun getIndex ()I
+	public fun hashCode ()I
+	public fun toLines ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/TraceDiff$Mismatch$MissingExpected : dev/kuml/runtime/TraceDiff$Mismatch {
+	public fun <init> (ILdev/kuml/runtime/TraceEntry;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ldev/kuml/runtime/TraceEntry;
+	public final fun copy (ILdev/kuml/runtime/TraceEntry;)Ldev/kuml/runtime/TraceDiff$Mismatch$MissingExpected;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceDiff$Mismatch$MissingExpected;ILdev/kuml/runtime/TraceEntry;ILjava/lang/Object;)Ldev/kuml/runtime/TraceDiff$Mismatch$MissingExpected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExpected ()Ldev/kuml/runtime/TraceEntry;
+	public final fun getIndex ()I
+	public fun hashCode ()I
+	public fun toLines ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/TraceDiff$Mismatch$ValueDiffer : dev/kuml/runtime/TraceDiff$Mismatch {
+	public fun <init> (ILdev/kuml/runtime/TraceEntry;Ldev/kuml/runtime/TraceEntry;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ldev/kuml/runtime/TraceEntry;
+	public final fun component3 ()Ldev/kuml/runtime/TraceEntry;
+	public final fun copy (ILdev/kuml/runtime/TraceEntry;Ldev/kuml/runtime/TraceEntry;)Ldev/kuml/runtime/TraceDiff$Mismatch$ValueDiffer;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceDiff$Mismatch$ValueDiffer;ILdev/kuml/runtime/TraceEntry;Ldev/kuml/runtime/TraceEntry;ILjava/lang/Object;)Ldev/kuml/runtime/TraceDiff$Mismatch$ValueDiffer;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActual ()Ldev/kuml/runtime/TraceEntry;
+	public final fun getExpected ()Ldev/kuml/runtime/TraceEntry;
+	public final fun getIndex ()I
+	public fun hashCode ()I
+	public fun toLines ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/TraceDiff$Report {
+	public fun <init> (ILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (ILjava/util/List;)Ldev/kuml/runtime/TraceDiff$Report;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceDiff$Report;ILjava/util/List;ILjava/lang/Object;)Ldev/kuml/runtime/TraceDiff$Report;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMatched ()I
+	public final fun getMismatches ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun isMatch ()Z
+	public final fun toHumanReadable ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract class dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$Companion;
+	public synthetic fun <init> (ILkotlinx/serialization/internal/SerializationConstructorMarker;)V
+	public abstract fun getSeqNo ()J
+	public abstract fun getTimestamp ()Ljava/lang/String;
+	public static final synthetic fun write$Self (Ldev/kuml/runtime/TraceEntry;Lkotlinx/serialization/encoding/CompositeEncoder;Lkotlinx/serialization/descriptors/SerialDescriptor;)V
+}
+
+public final class dev/kuml/runtime/TraceEntry$ActionError : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$ActionError$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/TraceEntry$ActionError;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$ActionError;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$ActionError;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public final fun getTransitionId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$ActionError$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$ActionError$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$ActionError;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$ActionError;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$ActionError$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$ActionInvoked : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$ActionInvoked$Companion;
+	public fun <init> (JLjava/lang/String;Ldev/kuml/runtime/ActionPhase;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/runtime/ActionPhase;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ldev/kuml/runtime/ActionPhase;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/TraceEntry$ActionInvoked;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$ActionInvoked;JLjava/lang/String;Ldev/kuml/runtime/ActionPhase;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$ActionInvoked;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAction ()Ljava/lang/String;
+	public final fun getPhase ()Ldev/kuml/runtime/ActionPhase;
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public final fun getTransitionId ()Ljava/lang/String;
+	public final fun getVertexId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$ActionInvoked$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$ActionInvoked$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$ActionInvoked;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$ActionInvoked;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$ActionInvoked$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$ActivityActionInvoked : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$ActivityActionInvoked$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;J)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()J
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;J)Ldev/kuml/runtime/TraceEntry$ActivityActionInvoked;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$ActivityActionInvoked;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;JILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$ActivityActionInvoked;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Ljava/lang/String;
+	public final fun getClock ()J
+	public final fun getNodeId ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$ActivityActionInvoked$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$ActivityActionInvoked$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$ActivityActionInvoked;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$ActivityActionInvoked;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$ActivityActionInvoked$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$ActivityTerminated : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$ActivityTerminated$Companion;
+	public fun <init> (JLjava/lang/String;J)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()J
+	public final fun copy (JLjava/lang/String;J)Ldev/kuml/runtime/TraceEntry$ActivityTerminated;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$ActivityTerminated;JLjava/lang/String;JILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$ActivityTerminated;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClock ()J
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$ActivityTerminated$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$ActivityTerminated$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$ActivityTerminated;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$ActivityTerminated;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$ActivityTerminated$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$ClockStarted : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$ClockStarted$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/TraceEntry$ClockStarted;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$ClockStarted;JLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$ClockStarted;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getSeqNo ()J
+	public final fun getStartTime ()Ljava/lang/String;
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$ClockStarted$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$ClockStarted$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$ClockStarted;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$ClockStarted;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$ClockStarted$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$DecisionTaken : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$DecisionTaken$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;J)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()J
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;J)Ldev/kuml/runtime/TraceEntry$DecisionTaken;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$DecisionTaken;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$DecisionTaken;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChosenEdgeId ()Ljava/lang/String;
+	public final fun getClock ()J
+	public final fun getGuard ()Ljava/lang/String;
+	public final fun getNodeId ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$DecisionTaken$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$DecisionTaken$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$DecisionTaken;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$DecisionTaken;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$DecisionTaken$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$EventReceived : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$EventReceived$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Lkotlinx/serialization/json/JsonObject;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)Ldev/kuml/runtime/TraceEntry$EventReceived;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$EventReceived;JLjava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;ILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$EventReceived;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEventName ()Ljava/lang/String;
+	public final fun getPayload ()Lkotlinx/serialization/json/JsonObject;
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$EventReceived$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$EventReceived$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$EventReceived;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$EventReceived;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$EventReceived$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$FlowFinalConsumed : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$FlowFinalConsumed$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;J)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()J
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;J)Ldev/kuml/runtime/TraceEntry$FlowFinalConsumed;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$FlowFinalConsumed;JLjava/lang/String;Ljava/lang/String;JILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$FlowFinalConsumed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClock ()J
+	public final fun getNodeId ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$FlowFinalConsumed$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$FlowFinalConsumed$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$FlowFinalConsumed;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$FlowFinalConsumed;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$FlowFinalConsumed$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$ForkSplit : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$ForkSplit$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/util/List;J)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()J
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Ljava/util/List;J)Ldev/kuml/runtime/TraceEntry$ForkSplit;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$ForkSplit;JLjava/lang/String;Ljava/lang/String;Ljava/util/List;JILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$ForkSplit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClock ()J
+	public final fun getNodeId ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public final fun getTargetNodeIds ()Ljava/util/List;
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$ForkSplit$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$ForkSplit$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$ForkSplit;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$ForkSplit;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$ForkSplit$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$GuardEvaluated : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$GuardEvaluated$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Z
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Ldev/kuml/runtime/TraceEntry$GuardEvaluated;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$GuardEvaluated;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$GuardEvaluated;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGuard ()Ljava/lang/String;
+	public final fun getResult ()Z
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public final fun getTransitionId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$GuardEvaluated$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$GuardEvaluated$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$GuardEvaluated;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$GuardEvaluated;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$GuardEvaluated$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$GuardNotEvaluable : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$GuardNotEvaluable$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/TraceEntry$GuardNotEvaluable;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$GuardNotEvaluable;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$GuardNotEvaluable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGuard ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public final fun getTransitionId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$GuardNotEvaluable$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$GuardNotEvaluable$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$GuardNotEvaluable;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$GuardNotEvaluable;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$GuardNotEvaluable$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$GuardWarning : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$GuardWarning$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/TraceEntry$GuardWarning;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$GuardWarning;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$GuardWarning;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGuard ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public final fun getTransitionId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$GuardWarning$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$GuardWarning$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$GuardWarning;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$GuardWarning;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$GuardWarning$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$JoinReached : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$JoinReached$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/util/List;ZJ)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Z
+	public final fun component6 ()J
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Ljava/util/List;ZJ)Ldev/kuml/runtime/TraceEntry$JoinReached;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$JoinReached;JLjava/lang/String;Ljava/lang/String;Ljava/util/List;ZJILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$JoinReached;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAwaitingEdgeIds ()Ljava/util/List;
+	public final fun getClock ()J
+	public final fun getNodeId ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isReady ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$JoinReached$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$JoinReached$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$JoinReached;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$JoinReached;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$JoinReached$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$JoinWaiting : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$JoinWaiting$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/kuml/runtime/TraceEntry$JoinWaiting;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$JoinWaiting;JLjava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$JoinWaiting;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getJoinId ()Ljava/lang/String;
+	public final fun getMissing ()Ljava/util/List;
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$JoinWaiting$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$JoinWaiting$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$JoinWaiting;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$JoinWaiting;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$JoinWaiting$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$MessageReceived : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$MessageReceived$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/TraceEntry$MessageReceived;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$MessageReceived;JLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$MessageReceived;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessageId ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$MessageReceived$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$MessageReceived$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$MessageReceived;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$MessageReceived;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$MessageReceived$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$MessageSent : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$MessageSent$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/TraceEntry$MessageSent;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$MessageSent;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$MessageSent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFromLifelineId ()Ljava/lang/String;
+	public final fun getMessageId ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public final fun getToLifelineId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$MessageSent$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$MessageSent$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$MessageSent;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$MessageSent;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$MessageSent$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$NotFired : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$NotFired$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/TraceEntry$NotFired;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$NotFired;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$NotFired;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public final fun getTransitionId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$NotFired$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$NotFired$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$NotFired;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$NotFired;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$NotFired$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$Preempted : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$Preempted$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/TraceEntry$Preempted;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$Preempted;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$Preempted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getByTransitionId ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public final fun getTransitionId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$Preempted$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$Preempted$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$Preempted;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$Preempted;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$Preempted$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$RegionInterrupted : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$RegionInterrupted$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;IJ)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()I
+	public final fun component7 ()J
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;IJ)Ldev/kuml/runtime/TraceEntry$RegionInterrupted;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$RegionInterrupted;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;IJILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$RegionInterrupted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClock ()J
+	public final fun getEdgeId ()Ljava/lang/String;
+	public final fun getRegionId ()Ljava/lang/String;
+	public final fun getRemovedNodeIds ()Ljava/util/List;
+	public final fun getRemovedTokenCount ()I
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$RegionInterrupted$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$RegionInterrupted$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$RegionInterrupted;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$RegionInterrupted;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$RegionInterrupted$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$StateEntered : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$StateEntered$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/TraceEntry$StateEntered;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$StateEntered;JLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$StateEntered;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public final fun getVertexId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$StateEntered$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$StateEntered$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$StateEntered;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$StateEntered;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$StateEntered$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$StateExited : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$StateExited$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/TraceEntry$StateExited;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$StateExited;JLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$StateExited;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public final fun getVertexId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$StateExited$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$StateExited$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$StateExited;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$StateExited;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$StateExited$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$Stayed : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$Stayed$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/TraceEntry$Stayed;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$Stayed;JLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$Stayed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$Stayed$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$Stayed$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$Stayed;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$Stayed;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$Stayed$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$Terminated : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$Terminated$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/TraceEntry$Terminated;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$Terminated;JLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$Terminated;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFinalVertexId ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$Terminated$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$Terminated$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$Terminated;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$Terminated;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$Terminated$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$TimerFired : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$TimerFired$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/TraceEntry$TimerFired;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$TimerFired;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$TimerFired;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDueTime ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public final fun getTransitionId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$TimerFired$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$TimerFired$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$TimerFired;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$TimerFired;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$TimerFired$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$TokenConsumed : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$TokenConsumed$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;J)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()J
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;J)Ldev/kuml/runtime/TraceEntry$TokenConsumed;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$TokenConsumed;JLjava/lang/String;Ljava/lang/String;JILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$TokenConsumed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClock ()J
+	public final fun getNodeId ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$TokenConsumed$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$TokenConsumed$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$TokenConsumed;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$TokenConsumed;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$TokenConsumed$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$TokenPlaced : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$TokenPlaced$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;J)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()J
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;J)Ldev/kuml/runtime/TraceEntry$TokenPlaced;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$TokenPlaced;JLjava/lang/String;Ljava/lang/String;JILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$TokenPlaced;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClock ()J
+	public final fun getNodeId ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$TokenPlaced$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$TokenPlaced$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$TokenPlaced;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$TokenPlaced;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$TokenPlaced$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$TransitionFired : dev/kuml/runtime/TraceEntry {
+	public static final field Companion Ldev/kuml/runtime/TraceEntry$TransitionFired$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/TraceEntry$TransitionFired;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceEntry$TransitionFired;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/TraceEntry$TransitionFired;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFromVertexId ()Ljava/lang/String;
+	public fun getSeqNo ()J
+	public fun getTimestamp ()Ljava/lang/String;
+	public final fun getToVertexId ()Ljava/lang/String;
+	public final fun getTransitionId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceEntry$TransitionFired$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceEntry$TransitionFired$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceEntry$TransitionFired;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceEntry$TransitionFired;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceEntry$TransitionFired$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceFile {
+	public static final field Companion Ldev/kuml/runtime/TraceFile$Companion;
+	public static final field SCHEMA Ljava/lang/String;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/kuml/runtime/TraceFile;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/TraceFile;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/runtime/TraceFile;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEntries ()Ljava/util/List;
+	public final fun getModelId ()Ljava/lang/String;
+	public final fun getSchema ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/TraceFile$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/TraceFile$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/TraceFile;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/TraceFile;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceFile$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/TraceIoKt {
+	public static final fun loadEvents (Ljava/io/File;)Ljava/util/List;
+	public static final fun loadTrace (Ljava/io/File;)Ldev/kuml/runtime/TraceFile;
+	public static final fun writeTrace (Ljava/util/List;Ljava/io/File;Ljava/lang/String;)V
+	public static synthetic fun writeTrace$default (Ljava/util/List;Ljava/io/File;Ljava/lang/String;ILjava/lang/Object;)V
+}
+
+public final class dev/kuml/runtime/activity/ActivityDeadlockException : java/lang/RuntimeException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class dev/kuml/runtime/activity/ActivityEdgeSpec {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Z
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)Ldev/kuml/runtime/activity/ActivityEdgeSpec;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/activity/ActivityEdgeSpec;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/activity/ActivityEdgeSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGuard ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getObjectType ()Ljava/lang/String;
+	public final fun getSourceNodeId ()Ljava/lang/String;
+	public final fun getTargetNodeId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isObjectFlow ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/activity/ActivityGuardEvaluator : dev/kuml/runtime/GuardEvaluator {
+	public fun <init> ()V
+	public fun evaluate (Ljava/lang/String;Ldev/kuml/runtime/ModelInstance;Ldev/kuml/runtime/Event;)Ldev/kuml/runtime/GuardResult;
+}
+
+public final class dev/kuml/runtime/activity/ActivityInstance {
+	public static final field Companion Ldev/kuml/runtime/activity/ActivityInstance$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/Map;ZJLjava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/Map;ZJLjava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/Map;
+	public final fun component2 ()Z
+	public final fun component3 ()J
+	public final fun component4 ()Ljava/util/Map;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun component6 ()Ljava/util/Map;
+	public final fun copy (Ljava/util/Map;ZJLjava/util/Map;Ljava/util/Map;Ljava/util/Map;)Ldev/kuml/runtime/activity/ActivityInstance;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/activity/ActivityInstance;Ljava/util/Map;ZJLjava/util/Map;Ljava/util/Map;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/runtime/activity/ActivityInstance;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClock ()J
+	public final fun getEdgeTokens ()Ljava/util/Map;
+	public final fun getJoinEdgeTokens ()Ljava/util/Map;
+	public final fun getJoinTokensReceived ()Ljava/util/Map;
+	public final fun getTokenCounts ()Ljava/util/Map;
+	public fun hashCode ()I
+	public final fun isTerminated ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/activity/ActivityInstance$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/activity/ActivityInstance$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/activity/ActivityInstance;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/activity/ActivityInstance;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/activity/ActivityInstance$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/activity/ActivityInstanceKt {
+	public static final fun clearJoinArrivals (Ldev/kuml/runtime/activity/ActivityInstance;Ljava/lang/String;)Ldev/kuml/runtime/activity/ActivityInstance;
+	public static final fun consumeJoinArrivals (Ldev/kuml/runtime/activity/ActivityInstance;Ljava/lang/String;Ljava/util/Collection;)Ldev/kuml/runtime/activity/ActivityInstance;
+	public static final fun getTotalTokens (Ldev/kuml/runtime/activity/ActivityInstance;)I
+	public static final fun incrementClock (Ldev/kuml/runtime/activity/ActivityInstance;)Ldev/kuml/runtime/activity/ActivityInstance;
+	public static final fun takeEdgeTokens (Ldev/kuml/runtime/activity/ActivityInstance;Ljava/lang/String;I)Ldev/kuml/runtime/activity/ActivityInstance;
+	public static final fun withEdgeToken (Ldev/kuml/runtime/activity/ActivityInstance;Ljava/lang/String;)Ldev/kuml/runtime/activity/ActivityInstance;
+	public static final fun withJoinArrival (Ldev/kuml/runtime/activity/ActivityInstance;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/activity/ActivityInstance;
+	public static final fun withTokenAt (Ldev/kuml/runtime/activity/ActivityInstance;Ljava/lang/String;)Ldev/kuml/runtime/activity/ActivityInstance;
+	public static final fun withoutRegionTokens (Ldev/kuml/runtime/activity/ActivityInstance;Ljava/util/Set;Ljava/util/Set;)Lkotlin/Pair;
+	public static final fun withoutTokenAt (Ldev/kuml/runtime/activity/ActivityInstance;Ljava/lang/String;)Ldev/kuml/runtime/activity/ActivityInstance;
+}
+
+public final class dev/kuml/runtime/activity/ActivityNodeSpec {
+	public fun <init> (Ljava/lang/String;Ldev/kuml/sysml2/ActivityNodeKind;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/kuml/sysml2/ActivityNodeKind;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/sysml2/ActivityNodeKind;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/sysml2/ActivityNodeKind;Ljava/lang/String;)Ldev/kuml/runtime/activity/ActivityNodeSpec;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/activity/ActivityNodeSpec;Ljava/lang/String;Ldev/kuml/sysml2/ActivityNodeKind;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/activity/ActivityNodeSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActionBody ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKind ()Ldev/kuml/sysml2/ActivityNodeKind;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/activity/ActivityRuntime {
+	public fun <init> (Ldev/kuml/runtime/activity/ActivityRuntimeSpec;Ldev/kuml/runtime/GuardEvaluator;)V
+	public synthetic fun <init> (Ldev/kuml/runtime/activity/ActivityRuntimeSpec;Ldev/kuml/runtime/GuardEvaluator;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getSpec ()Ldev/kuml/runtime/activity/ActivityRuntimeSpec;
+	public final fun restoreFrom (Ldev/kuml/runtime/snapshot/ActivityInstanceSnapshot;Ldev/kuml/runtime/snapshot/MigrationPolicy;)Ldev/kuml/runtime/activity/ActivityInstance;
+	public static synthetic fun restoreFrom$default (Ldev/kuml/runtime/activity/ActivityRuntime;Ldev/kuml/runtime/snapshot/ActivityInstanceSnapshot;Ldev/kuml/runtime/snapshot/MigrationPolicy;ILjava/lang/Object;)Ldev/kuml/runtime/activity/ActivityInstance;
+	public final fun run (Ldev/kuml/runtime/activity/ActivityInstance;Ljava/util/Map;IZ)Lkotlin/Pair;
+	public static synthetic fun run$default (Ldev/kuml/runtime/activity/ActivityRuntime;Ldev/kuml/runtime/activity/ActivityInstance;Ljava/util/Map;IZILjava/lang/Object;)Lkotlin/Pair;
+	public final fun snapshotFull (Ldev/kuml/runtime/activity/ActivityInstance;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/snapshot/ActivityInstanceSnapshot;
+	public final fun start (Ljava/util/Map;)Lkotlin/Pair;
+	public static synthetic fun start$default (Ldev/kuml/runtime/activity/ActivityRuntime;Ljava/util/Map;ILjava/lang/Object;)Lkotlin/Pair;
+	public final fun step (Ldev/kuml/runtime/activity/ActivityInstance;Ljava/util/Map;)Lkotlin/Pair;
+	public static synthetic fun step$default (Ldev/kuml/runtime/activity/ActivityRuntime;Ldev/kuml/runtime/activity/ActivityInstance;Ljava/util/Map;ILjava/lang/Object;)Lkotlin/Pair;
+}
+
+public final class dev/kuml/runtime/activity/ActivityRuntimeSpec {
+	public fun <init> (Ljava/util/Map;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/Map;Ljava/util/List;)Ldev/kuml/runtime/activity/ActivityRuntimeSpec;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/activity/ActivityRuntimeSpec;Ljava/util/Map;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/runtime/activity/ActivityRuntimeSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEdges ()Ljava/util/List;
+	public final fun getNodes ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/snapshot/ActivityInstanceSnapshot {
+	public static final field Companion Ldev/kuml/runtime/snapshot/ActivityInstanceSnapshot$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/runtime/activity/ActivityInstance;I)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/runtime/activity/ActivityInstance;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/runtime/activity/ActivityInstance;
+	public final fun component4 ()I
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/runtime/activity/ActivityInstance;I)Ldev/kuml/runtime/snapshot/ActivityInstanceSnapshot;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/snapshot/ActivityInstanceSnapshot;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/runtime/activity/ActivityInstance;IILjava/lang/Object;)Ldev/kuml/runtime/snapshot/ActivityInstanceSnapshot;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInstance ()Ldev/kuml/runtime/activity/ActivityInstance;
+	public final fun getModelFingerprint ()Ljava/lang/String;
+	public final fun getModelId ()Ljava/lang/String;
+	public final fun getSchemaVersion ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/snapshot/ActivityInstanceSnapshot$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/snapshot/ActivityInstanceSnapshot$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/snapshot/ActivityInstanceSnapshot;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/snapshot/ActivityInstanceSnapshot;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/snapshot/ActivityInstanceSnapshot$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/snapshot/MigrationException : java/lang/RuntimeException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getActual ()Ljava/lang/String;
+	public final fun getExpected ()Ljava/lang/String;
+	public final fun getReason ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/runtime/snapshot/MigrationPolicy {
+	public abstract fun check (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/Set;)V
+	public fun onPatch (Ldev/kuml/runtime/ModelPatch;Ljava/util/List;Ljava/util/Set;)V
+}
+
+public final class dev/kuml/runtime/snapshot/MigrationPolicy$AcceptIfFingerprintMatches : dev/kuml/runtime/snapshot/MigrationPolicy {
+	public static final field INSTANCE Ldev/kuml/runtime/snapshot/MigrationPolicy$AcceptIfFingerprintMatches;
+	public fun check (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/Set;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun onPatch (Ldev/kuml/runtime/ModelPatch;Ljava/util/List;Ljava/util/Set;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/snapshot/MigrationPolicy$AcceptIfVerticesPresent : dev/kuml/runtime/snapshot/MigrationPolicy {
+	public fun <init> ()V
+	public fun check (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/Set;)V
+	public fun onPatch (Ldev/kuml/runtime/ModelPatch;Ljava/util/List;Ljava/util/Set;)V
+}
+
+public final class dev/kuml/runtime/snapshot/MigrationPolicy$Custom : dev/kuml/runtime/snapshot/MigrationPolicy {
+	public fun <init> (Lkotlin/jvm/functions/Function4;)V
+	public fun check (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/Set;)V
+	public fun onPatch (Ldev/kuml/runtime/ModelPatch;Ljava/util/List;Ljava/util/Set;)V
+}
+
+public final class dev/kuml/runtime/snapshot/MigrationPolicy$DefaultImpls {
+	public static fun onPatch (Ldev/kuml/runtime/snapshot/MigrationPolicy;Ldev/kuml/runtime/ModelPatch;Ljava/util/List;Ljava/util/Set;)V
+}
+
+public final class dev/kuml/runtime/snapshot/MigrationPolicy$Reject : dev/kuml/runtime/snapshot/MigrationPolicy {
+	public static final field INSTANCE Ldev/kuml/runtime/snapshot/MigrationPolicy$Reject;
+	public fun check (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/Set;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun onPatch (Ldev/kuml/runtime/ModelPatch;Ljava/util/List;Ljava/util/Set;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/snapshot/ModelFingerprintKt {
+	public static final fun fingerprint (Ldev/kuml/uml/UmlStateMachine;)Ljava/lang/String;
+	public static final fun fingerprintActivity (Ljava/util/Set;Ljava/util/Set;)Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/snapshot/SnapshotIoKt {
+	public static final fun readActivityInstanceSnapshot (Ljava/io/File;)Ldev/kuml/runtime/snapshot/ActivityInstanceSnapshot;
+	public static final fun readStateMachineSnapshot (Ljava/io/File;)Ldev/kuml/runtime/snapshot/StateMachineSnapshot;
+	public static final fun writeActivityInstanceSnapshot (Ldev/kuml/runtime/snapshot/ActivityInstanceSnapshot;Ljava/io/File;)V
+	public static final fun writeStateMachineSnapshot (Ldev/kuml/runtime/snapshot/StateMachineSnapshot;Ljava/io/File;)V
+}
+
+public final class dev/kuml/runtime/snapshot/StateMachineSnapshot {
+	public static final field CURRENT_SCHEMA_VERSION I
+	public static final field Companion Ldev/kuml/runtime/snapshot/StateMachineSnapshot$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/Map;Ljava/util/List;Ljava/util/List;JZILjava/util/Map;Ljava/util/List;Ljava/lang/Long;J)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/Map;Ljava/util/List;Ljava/util/List;JZILjava/util/Map;Ljava/util/List;Ljava/lang/Long;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/Map;
+	public final fun component11 ()Ljava/util/List;
+	public final fun component12 ()Ljava/lang/Long;
+	public final fun component13 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()J
+	public final fun component8 ()Z
+	public final fun component9 ()I
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/Map;Ljava/util/List;Ljava/util/List;JZILjava/util/Map;Ljava/util/List;Ljava/lang/Long;J)Ldev/kuml/runtime/snapshot/StateMachineSnapshot;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/snapshot/StateMachineSnapshot;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/Map;Ljava/util/List;Ljava/util/List;JZILjava/util/Map;Ljava/util/List;Ljava/lang/Long;JILjava/lang/Object;)Ldev/kuml/runtime/snapshot/StateMachineSnapshot;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArmedTimers ()Ljava/util/List;
+	public final fun getCurrentVertexIds ()Ljava/util/List;
+	public final fun getHistoryMemory ()Ljava/util/Map;
+	public final fun getInternalQueue ()Ljava/util/List;
+	public final fun getModelFingerprint ()Ljava/lang/String;
+	public final fun getModelId ()Ljava/lang/String;
+	public final fun getSchemaVersion ()I
+	public final fun getSeqCounter ()J
+	public final fun getTimerSeq ()J
+	public final fun getTrace ()Ljava/util/List;
+	public final fun getVariables ()Ljava/util/Map;
+	public final fun getVirtualNowEpochMs ()Ljava/lang/Long;
+	public fun hashCode ()I
+	public final fun isTerminated ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/snapshot/StateMachineSnapshot$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/snapshot/StateMachineSnapshot$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/snapshot/StateMachineSnapshot;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/snapshot/StateMachineSnapshot;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/snapshot/StateMachineSnapshot$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/sysml2/Sysml2ActivityAdapter {
+	public static final field INSTANCE Ldev/kuml/runtime/sysml2/Sysml2ActivityAdapter;
+	public final fun runtimeFor (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ActDiagram;Ldev/kuml/runtime/GuardEvaluator;)Ldev/kuml/runtime/activity/ActivityRuntime;
+	public static synthetic fun runtimeFor$default (Ldev/kuml/runtime/sysml2/Sysml2ActivityAdapter;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ActDiagram;Ldev/kuml/runtime/GuardEvaluator;ILjava/lang/Object;)Ldev/kuml/runtime/activity/ActivityRuntime;
+	public final fun toSpec (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ActDiagram;)Ldev/kuml/runtime/activity/ActivityRuntimeSpec;
+}
+
+public final class dev/kuml/runtime/sysml2/Sysml2RuntimeHandle {
+	public fun <init> (Ldev/kuml/runtime/StateMachineRuntime;Ldev/kuml/runtime/StateMachineInstance;Ldev/kuml/uml/UmlStateMachine;)V
+	public final fun component1 ()Ldev/kuml/runtime/StateMachineRuntime;
+	public final fun component2 ()Ldev/kuml/runtime/StateMachineInstance;
+	public final fun component3 ()Ldev/kuml/uml/UmlStateMachine;
+	public final fun copy (Ldev/kuml/runtime/StateMachineRuntime;Ldev/kuml/runtime/StateMachineInstance;Ldev/kuml/uml/UmlStateMachine;)Ldev/kuml/runtime/sysml2/Sysml2RuntimeHandle;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/sysml2/Sysml2RuntimeHandle;Ldev/kuml/runtime/StateMachineRuntime;Ldev/kuml/runtime/StateMachineInstance;Ldev/kuml/uml/UmlStateMachine;ILjava/lang/Object;)Ldev/kuml/runtime/sysml2/Sysml2RuntimeHandle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInstance ()Ldev/kuml/runtime/StateMachineInstance;
+	public final fun getRuntime ()Ldev/kuml/runtime/StateMachineRuntime;
+	public final fun getStateMachine ()Ldev/kuml/uml/UmlStateMachine;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/sysml2/Sysml2StateMachineAdapter {
+	public static final field INSTANCE Ldev/kuml/runtime/sysml2/Sysml2StateMachineAdapter;
+	public final fun getDEFAULT_VIRTUAL_START ()Ljava/time/Instant;
+	public final fun runtimeFor (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/StmDiagram;Lkotlin/jvm/functions/Function0;Ljava/time/Instant;Ldev/kuml/runtime/ProseGuardPolicy;Ldev/kuml/runtime/StmRuntimeLimits;)Ldev/kuml/runtime/sysml2/Sysml2RuntimeHandle;
+	public static synthetic fun runtimeFor$default (Ldev/kuml/runtime/sysml2/Sysml2StateMachineAdapter;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/StmDiagram;Lkotlin/jvm/functions/Function0;Ljava/time/Instant;Ldev/kuml/runtime/ProseGuardPolicy;Ldev/kuml/runtime/StmRuntimeLimits;ILjava/lang/Object;)Ldev/kuml/runtime/sysml2/Sysml2RuntimeHandle;
+	public final fun simulationBlockReason (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/StmDiagram;)Ljava/lang/String;
+	public final fun toUmlStateMachine (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/StmDiagram;)Ldev/kuml/uml/UmlStateMachine;
+	public final fun virtualStartFor (Ldev/kuml/uml/UmlStateMachine;Ljava/time/Instant;)Ljava/time/Instant;
+}
+

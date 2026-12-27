@@ -1,0 +1,99 @@
+public final class dev/kuml/asciidoc/AsciidocBlockExtractor {
+	public static final field INSTANCE Ldev/kuml/asciidoc/AsciidocBlockExtractor;
+	public final fun extract (Ljava/lang/String;)Ljava/util/List;
+}
+
+public final class dev/kuml/asciidoc/AsciidocBlockKind : java/lang/Enum {
+	public static final field BLOCK_MACRO Ldev/kuml/asciidoc/AsciidocBlockKind;
+	public static final field LISTING Ldev/kuml/asciidoc/AsciidocBlockKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/asciidoc/AsciidocBlockKind;
+	public static fun values ()[Ldev/kuml/asciidoc/AsciidocBlockKind;
+}
+
+public final class dev/kuml/asciidoc/AsciidocKumlBlock {
+	public fun <init> (Ldev/kuml/asciidoc/AsciidocBlockKind;Ljava/lang/String;Ljava/lang/String;IILjava/util/Map;)V
+	public synthetic fun <init> (Ldev/kuml/asciidoc/AsciidocBlockKind;Ljava/lang/String;Ljava/lang/String;IILjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/asciidoc/AsciidocBlockKind;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun component6 ()Ljava/util/Map;
+	public final fun copy (Ldev/kuml/asciidoc/AsciidocBlockKind;Ljava/lang/String;Ljava/lang/String;IILjava/util/Map;)Ldev/kuml/asciidoc/AsciidocKumlBlock;
+	public static synthetic fun copy$default (Ldev/kuml/asciidoc/AsciidocKumlBlock;Ldev/kuml/asciidoc/AsciidocBlockKind;Ljava/lang/String;Ljava/lang/String;IILjava/util/Map;ILjava/lang/Object;)Ldev/kuml/asciidoc/AsciidocKumlBlock;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttributes ()Ljava/util/Map;
+	public final fun getEndLine ()I
+	public final fun getKind ()Ldev/kuml/asciidoc/AsciidocBlockKind;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getScreen ()Ljava/lang/String;
+	public final fun getShowSource ()Ljava/lang/Boolean;
+	public final fun getSource ()Ljava/lang/String;
+	public final fun getStartLine ()I
+	public final fun getTargetPath ()Ljava/lang/String;
+	public final fun getTextScale ()Ljava/lang/String;
+	public final fun getTheme ()Ljava/lang/String;
+	public final fun getVariant ()Ljava/lang/String;
+	public final fun getWidth ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract class dev/kuml/asciidoc/AsciidocOutputMode {
+}
+
+public final class dev/kuml/asciidoc/AsciidocOutputMode$InlineSvg : dev/kuml/asciidoc/AsciidocOutputMode {
+	public static final field INSTANCE Ldev/kuml/asciidoc/AsciidocOutputMode$InlineSvg;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/asciidoc/AsciidocOutputMode$LinkedPng : dev/kuml/asciidoc/AsciidocOutputMode {
+	public fun <init> (Ljava/io/File;I)V
+	public synthetic fun <init> (Ljava/io/File;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/io/File;
+	public final fun component2 ()I
+	public final fun copy (Ljava/io/File;I)Ldev/kuml/asciidoc/AsciidocOutputMode$LinkedPng;
+	public static synthetic fun copy$default (Ldev/kuml/asciidoc/AsciidocOutputMode$LinkedPng;Ljava/io/File;IILjava/lang/Object;)Ldev/kuml/asciidoc/AsciidocOutputMode$LinkedPng;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAssetsDir ()Ljava/io/File;
+	public final fun getWidthPx ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/asciidoc/AsciidocOutputMode$LinkedSvg : dev/kuml/asciidoc/AsciidocOutputMode {
+	public fun <init> (Ljava/io/File;)V
+	public final fun component1 ()Ljava/io/File;
+	public final fun copy (Ljava/io/File;)Ldev/kuml/asciidoc/AsciidocOutputMode$LinkedSvg;
+	public static synthetic fun copy$default (Ldev/kuml/asciidoc/AsciidocOutputMode$LinkedSvg;Ljava/io/File;ILjava/lang/Object;)Ldev/kuml/asciidoc/AsciidocOutputMode$LinkedSvg;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAssetsDir ()Ljava/io/File;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/asciidoc/AsciidocProcessResult {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Ldev/kuml/asciidoc/AsciidocProcessResult;
+	public static synthetic fun copy$default (Ldev/kuml/asciidoc/AsciidocProcessResult;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/asciidoc/AsciidocProcessResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAssets ()Ljava/util/List;
+	public final fun getOutput ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/asciidoc/AsciidocProcessor {
+	public fun <init> ()V
+	public fun <init> (Ljava/io/File;)V
+	public synthetic fun <init> (Ljava/io/File;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun process (Ljava/lang/String;Ldev/kuml/asciidoc/AsciidocOutputMode;Ljava/lang/String;Z)Ldev/kuml/asciidoc/AsciidocProcessResult;
+	public static synthetic fun process$default (Ldev/kuml/asciidoc/AsciidocProcessor;Ljava/lang/String;Ldev/kuml/asciidoc/AsciidocOutputMode;Ljava/lang/String;ZILjava/lang/Object;)Ldev/kuml/asciidoc/AsciidocProcessResult;
+}
+

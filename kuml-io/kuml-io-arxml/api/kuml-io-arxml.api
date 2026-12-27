@@ -1,0 +1,221 @@
+public final class dev/kuml/io/arxml/AdaptiveImportResult {
+	public fun <init> (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/core/model/KumlModel;Ldev/kuml/io/arxml/ArxmlAdaptiveVersion;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/core/model/KumlModel;Ldev/kuml/io/arxml/ArxmlAdaptiveVersion;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/sysml2/Sysml2Model;
+	public final fun component2 ()Ldev/kuml/core/model/KumlModel;
+	public final fun component3 ()Ldev/kuml/io/arxml/ArxmlAdaptiveVersion;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/core/model/KumlModel;Ldev/kuml/io/arxml/ArxmlAdaptiveVersion;Ljava/util/List;Ljava/util/List;)Ldev/kuml/io/arxml/AdaptiveImportResult;
+	public static synthetic fun copy$default (Ldev/kuml/io/arxml/AdaptiveImportResult;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/core/model/KumlModel;Ldev/kuml/io/arxml/ArxmlAdaptiveVersion;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/io/arxml/AdaptiveImportResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKumlModel ()Ldev/kuml/core/model/KumlModel;
+	public final fun getModel ()Ldev/kuml/sysml2/Sysml2Model;
+	public final fun getUnresolved ()Ljava/util/List;
+	public final fun getVersion ()Ldev/kuml/io/arxml/ArxmlAdaptiveVersion;
+	public final fun getWarnings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/arxml/ArxmlAdaptiveImporter {
+	public fun <init> ()V
+	public fun <init> (Ldev/kuml/io/arxml/ArxmlAdaptiveVersion;)V
+	public synthetic fun <init> (Ldev/kuml/io/arxml/ArxmlAdaptiveVersion;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getVersion ()Ldev/kuml/io/arxml/ArxmlAdaptiveVersion;
+	public final fun import (Ljava/io/File;)Ldev/kuml/io/arxml/AdaptiveImportResult;
+	public final fun importFromString (Ljava/lang/String;)Ldev/kuml/io/arxml/AdaptiveImportResult;
+}
+
+public final class dev/kuml/io/arxml/ArxmlAdaptiveVersion : java/lang/Enum {
+	public static final field Companion Ldev/kuml/io/arxml/ArxmlAdaptiveVersion$Companion;
+	public static final field R19_03 Ldev/kuml/io/arxml/ArxmlAdaptiveVersion;
+	public static final field R20_11 Ldev/kuml/io/arxml/ArxmlAdaptiveVersion;
+	public static final field R21_11 Ldev/kuml/io/arxml/ArxmlAdaptiveVersion;
+	public static final field R22_11 Ldev/kuml/io/arxml/ArxmlAdaptiveVersion;
+	public static final field R23_11 Ldev/kuml/io/arxml/ArxmlAdaptiveVersion;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getNamespaceUri ()Ljava/lang/String;
+	public final fun getSchemaLabel ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/io/arxml/ArxmlAdaptiveVersion;
+	public static fun values ()[Ldev/kuml/io/arxml/ArxmlAdaptiveVersion;
+}
+
+public final class dev/kuml/io/arxml/ArxmlAdaptiveVersion$Companion {
+	public final fun detect (Lorg/jdom2/Element;Ljava/util/List;)Ldev/kuml/io/arxml/ArxmlAdaptiveVersion;
+	public static synthetic fun detect$default (Ldev/kuml/io/arxml/ArxmlAdaptiveVersion$Companion;Lorg/jdom2/Element;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/io/arxml/ArxmlAdaptiveVersion;
+	public final fun isAdaptiveDocument (Lorg/jdom2/Element;)Z
+}
+
+public final class dev/kuml/io/arxml/ArxmlClassicExporter {
+	public fun <init> ()V
+	public fun <init> (Ldev/kuml/io/arxml/ArxmlVersion;Z)V
+	public synthetic fun <init> (Ldev/kuml/io/arxml/ArxmlVersion;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun export (Ldev/kuml/core/model/KumlModel;)Ljava/lang/String;
+	public final fun export (Ldev/kuml/core/model/KumlModel;Ljava/io/File;)V
+	public final fun getEmitAdaptiveManifests ()Z
+	public final fun getVersion ()Ldev/kuml/io/arxml/ArxmlVersion;
+}
+
+public final class dev/kuml/io/arxml/ArxmlClassicImporter {
+	public fun <init> ()V
+	public fun <init> (Ldev/kuml/io/arxml/ArxmlVersion;)V
+	public synthetic fun <init> (Ldev/kuml/io/arxml/ArxmlVersion;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getVersion ()Ldev/kuml/io/arxml/ArxmlVersion;
+	public final fun import (Ljava/io/File;)Ldev/kuml/io/arxml/ImportResult;
+	public final fun importFromString (Ljava/lang/String;)Ldev/kuml/io/arxml/ImportResult;
+}
+
+public final class dev/kuml/io/arxml/ArxmlParseResult {
+	public fun <init> (Ldev/kuml/uml/UmlPackage;Ldev/kuml/io/arxml/ArxmlVersion;Ljava/util/List;)V
+	public synthetic fun <init> (Ldev/kuml/uml/UmlPackage;Ldev/kuml/io/arxml/ArxmlVersion;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/uml/UmlPackage;
+	public final fun component2 ()Ldev/kuml/io/arxml/ArxmlVersion;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ldev/kuml/uml/UmlPackage;Ldev/kuml/io/arxml/ArxmlVersion;Ljava/util/List;)Ldev/kuml/io/arxml/ArxmlParseResult;
+	public static synthetic fun copy$default (Ldev/kuml/io/arxml/ArxmlParseResult;Ldev/kuml/uml/UmlPackage;Ldev/kuml/io/arxml/ArxmlVersion;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/io/arxml/ArxmlParseResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRootPackage ()Ldev/kuml/uml/UmlPackage;
+	public final fun getVersion ()Ldev/kuml/io/arxml/ArxmlVersion;
+	public final fun getWarnings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/arxml/ArxmlReader {
+	public fun <init> ()V
+	public fun <init> (Ldev/kuml/io/arxml/ArxmlVersion;)V
+	public synthetic fun <init> (Ldev/kuml/io/arxml/ArxmlVersion;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getVersion ()Ldev/kuml/io/arxml/ArxmlVersion;
+	public final fun read (Ljava/io/File;)Ldev/kuml/io/arxml/ArxmlParseResult;
+	public final fun readFromString (Ljava/lang/String;)Ldev/kuml/io/arxml/ArxmlParseResult;
+}
+
+public final class dev/kuml/io/arxml/ArxmlSchema {
+	public static final field ATTR_DEST Ljava/lang/String;
+	public static final field AUTOSAR_NS_R40 Ljava/lang/String;
+	public static final field ELEM_ADAPTIVE_APPLICATION_SWC Ljava/lang/String;
+	public static final field ELEM_APPLICATION_SWC Ljava/lang/String;
+	public static final field ELEM_AR_PACKAGE Ljava/lang/String;
+	public static final field ELEM_AR_PACKAGES Ljava/lang/String;
+	public static final field ELEM_AUTOSAR Ljava/lang/String;
+	public static final field ELEM_BEHAVIOR_SPEC Ljava/lang/String;
+	public static final field ELEM_CLIENT_SERVER_INTERFACE Ljava/lang/String;
+	public static final field ELEM_COMPOSITION_SWC Ljava/lang/String;
+	public static final field ELEM_DATA_RECEIVED_EVENT Ljava/lang/String;
+	public static final field ELEM_ELEMENTS Ljava/lang/String;
+	public static final field ELEM_EVENTS Ljava/lang/String;
+	public static final field ELEM_INIT_EVENT Ljava/lang/String;
+	public static final field ELEM_INTERNAL_BEHAVIORS Ljava/lang/String;
+	public static final field ELEM_MACHINE_DESIGN Ljava/lang/String;
+	public static final field ELEM_MACHINE_MANIFEST Ljava/lang/String;
+	public static final field ELEM_MANIFEST Ljava/lang/String;
+	public static final field ELEM_OPERATION_INVOKED_EVENT Ljava/lang/String;
+	public static final field ELEM_PORTS Ljava/lang/String;
+	public static final field ELEM_PROVIDED_INTERFACE_TREF Ljava/lang/String;
+	public static final field ELEM_P_PORT_PROTOTYPE Ljava/lang/String;
+	public static final field ELEM_REQUIRED_INTERFACE_TREF Ljava/lang/String;
+	public static final field ELEM_RUNNABLES Ljava/lang/String;
+	public static final field ELEM_RUNNABLE_ENTITY Ljava/lang/String;
+	public static final field ELEM_R_PORT_PROTOTYPE Ljava/lang/String;
+	public static final field ELEM_SENDER_RECEIVER_INTERFACE Ljava/lang/String;
+	public static final field ELEM_SERVICE_INSTANCE Ljava/lang/String;
+	public static final field ELEM_SERVICE_MANIFEST Ljava/lang/String;
+	public static final field ELEM_SHORT_NAME Ljava/lang/String;
+	public static final field ELEM_START_ON_EVENT_REF Ljava/lang/String;
+	public static final field ELEM_SWC_INTERNAL_BEHAVIOR Ljava/lang/String;
+	public static final field ELEM_SWC_MODE_SWITCH_EVENT Ljava/lang/String;
+	public static final field ELEM_TIMING_EVENT Ljava/lang/String;
+	public static final field INSTANCE Ldev/kuml/io/arxml/ArxmlSchema;
+	public static final field STEREOTYPE_ADAPTIVE_APPLICATION Ljava/lang/String;
+	public static final field STEREOTYPE_AUTOSAR_PORT Ljava/lang/String;
+	public static final field STEREOTYPE_BEHAVIOR_SPEC Ljava/lang/String;
+	public static final field STEREOTYPE_COM_INTERFACE Ljava/lang/String;
+	public static final field STEREOTYPE_MACHINE Ljava/lang/String;
+	public static final field STEREOTYPE_MANIFEST Ljava/lang/String;
+	public static final field STEREOTYPE_RUNNABLE Ljava/lang/String;
+	public static final field STEREOTYPE_SERVICE_INSTANCE Ljava/lang/String;
+	public static final field STEREOTYPE_SOFTWARE_COMPONENT Ljava/lang/String;
+	public static final field XSI_NS Ljava/lang/String;
+	public final fun arNamespace (Ldev/kuml/io/arxml/ArxmlAdaptiveVersion;)Lorg/jdom2/Namespace;
+	public final fun arNamespace (Ldev/kuml/io/arxml/ArxmlVersion;)Lorg/jdom2/Namespace;
+	public final fun isAdaptiveSchemaLabel (Ljava/lang/String;)Z
+}
+
+public final class dev/kuml/io/arxml/ArxmlVersion : java/lang/Enum {
+	public static final field Companion Ldev/kuml/io/arxml/ArxmlVersion$Companion;
+	public static final field R19_11 Ldev/kuml/io/arxml/ArxmlVersion;
+	public static final field R20_11 Ldev/kuml/io/arxml/ArxmlVersion;
+	public static final field R21_11 Ldev/kuml/io/arxml/ArxmlVersion;
+	public static final field R22_11 Ldev/kuml/io/arxml/ArxmlVersion;
+	public static final field R23_11 Ldev/kuml/io/arxml/ArxmlVersion;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getNamespaceUri ()Ljava/lang/String;
+	public final fun getSchemaLabel ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/io/arxml/ArxmlVersion;
+	public static fun values ()[Ldev/kuml/io/arxml/ArxmlVersion;
+}
+
+public final class dev/kuml/io/arxml/ArxmlVersion$Companion {
+	public final fun detect (Lorg/jdom2/Element;)Ldev/kuml/io/arxml/ArxmlVersion;
+	public final fun fromNamespace (Ljava/lang/String;)Ldev/kuml/io/arxml/ArxmlVersion;
+}
+
+public final class dev/kuml/io/arxml/ArxmlWriter {
+	public fun <init> ()V
+	public fun <init> (Ldev/kuml/io/arxml/ArxmlVersion;)V
+	public synthetic fun <init> (Ldev/kuml/io/arxml/ArxmlVersion;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getVersion ()Ldev/kuml/io/arxml/ArxmlVersion;
+	public final fun write (Ldev/kuml/uml/UmlPackage;)Ljava/lang/String;
+	public final fun write (Ldev/kuml/uml/UmlPackage;Ljava/io/File;)V
+}
+
+public final class dev/kuml/io/arxml/ImportResult {
+	public fun <init> (Ldev/kuml/core/model/KumlModel;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ldev/kuml/core/model/KumlModel;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/core/model/KumlModel;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ldev/kuml/core/model/KumlModel;Ljava/util/List;Ljava/util/List;)Ldev/kuml/io/arxml/ImportResult;
+	public static synthetic fun copy$default (Ldev/kuml/io/arxml/ImportResult;Ldev/kuml/core/model/KumlModel;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/io/arxml/ImportResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getModel ()Ldev/kuml/core/model/KumlModel;
+	public final fun getUnresolved ()Ljava/util/List;
+	public final fun getWarnings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/arxml/ImportResult$UnresolvedRef {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/io/arxml/ImportResult$UnresolvedRef;
+	public static synthetic fun copy$default (Ldev/kuml/io/arxml/ImportResult$UnresolvedRef;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/io/arxml/ImportResult$UnresolvedRef;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFromPath ()Ljava/lang/String;
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getTargetPath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/arxml/RunnableTrigger : java/lang/Enum {
+	public static final field Companion Ldev/kuml/io/arxml/RunnableTrigger$Companion;
+	public static final field DATA_RECEIVED Ldev/kuml/io/arxml/RunnableTrigger;
+	public static final field INIT Ldev/kuml/io/arxml/RunnableTrigger;
+	public static final field MODE_SWITCH Ldev/kuml/io/arxml/RunnableTrigger;
+	public static final field OPERATION_INVOKED Ldev/kuml/io/arxml/RunnableTrigger;
+	public static final field TIMING Ldev/kuml/io/arxml/RunnableTrigger;
+	public static final field UNKNOWN Ldev/kuml/io/arxml/RunnableTrigger;
+	public final fun getArxmlElementName ()Ljava/lang/String;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/io/arxml/RunnableTrigger;
+	public static fun values ()[Ldev/kuml/io/arxml/RunnableTrigger;
+}
+
+public final class dev/kuml/io/arxml/RunnableTrigger$Companion {
+	public final fun fromArxmlElementName (Ljava/lang/String;)Ldev/kuml/io/arxml/RunnableTrigger;
+}
+

@@ -1,0 +1,4 @@
+public final class dev/kuml/profile/javaee/JavaEeProfileKt {
+	public static final fun getJavaEeProfile ()Ldev/kuml/profile/KumlProfile;
+}
+

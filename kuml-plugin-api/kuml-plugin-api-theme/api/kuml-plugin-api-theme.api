@@ -1,0 +1,4 @@
+public abstract interface class dev/kuml/plugin/api/theme/KumlThemePlugin : dev/kuml/plugin/api/core/KumlPlugin {
+	public abstract fun themes ()Ljava/util/List;
+}
+

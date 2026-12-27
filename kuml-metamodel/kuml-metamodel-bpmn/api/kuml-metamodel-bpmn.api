@@ -1,0 +1,1826 @@
+public final class dev/kuml/bpmn/constraint/BpmnConstraintChecker {
+	public fun <init> ()V
+	public final fun check (Ldev/kuml/bpmn/model/BpmnModel;)Ljava/util/List;
+}
+
+public final class dev/kuml/bpmn/constraint/BpmnDisplayCheckerKt {
+	public static final fun displayWarningLines (Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/BpmnDiagram;I)Ljava/util/List;
+	public static synthetic fun displayWarningLines$default (Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/BpmnDiagram;IILjava/lang/Object;)Ljava/util/List;
+	public static final fun displayWarnings (Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/BpmnDiagram;)Ljava/util/List;
+}
+
+public final class dev/kuml/bpmn/constraint/BpmnDisplayWarning {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/bpmn/constraint/BpmnDisplayWarning;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/constraint/BpmnDisplayWarning;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/bpmn/constraint/BpmnDisplayWarning;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElementId ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/bpmn/constraint/BpmnNoteChecker {
+	public static final field INSTANCE Ldev/kuml/bpmn/constraint/BpmnNoteChecker;
+	public static final field UNKNOWN_REF Ljava/lang/String;
+	public static final field UNSUPPORTED_TARGET Ljava/lang/String;
+	public final fun check (Ldev/kuml/bpmn/model/BpmnModel;)Ljava/util/List;
+}
+
+public final class dev/kuml/bpmn/constraint/ConstraintViolation {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/constraint/ViolationSeverity;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/bpmn/constraint/ViolationSeverity;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/constraint/ViolationSeverity;)Ldev/kuml/bpmn/constraint/ConstraintViolation;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/constraint/ConstraintViolation;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/constraint/ViolationSeverity;ILjava/lang/Object;)Ldev/kuml/bpmn/constraint/ConstraintViolation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElementId ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getSeverity ()Ldev/kuml/bpmn/constraint/ViolationSeverity;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/bpmn/constraint/ViolationSeverity : java/lang/Enum {
+	public static final field ERROR Ldev/kuml/bpmn/constraint/ViolationSeverity;
+	public static final field WARNING Ldev/kuml/bpmn/constraint/ViolationSeverity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/bpmn/constraint/ViolationSeverity;
+	public static fun values ()[Ldev/kuml/bpmn/constraint/ViolationSeverity;
+}
+
+public abstract interface annotation class dev/kuml/bpmn/dsl/BpmnDsl : java/lang/annotation/Annotation {
+}
+
+public final class dev/kuml/bpmn/dsl/BpmnModelBuilder {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun build ()Ldev/kuml/bpmn/model/BpmnModel;
+	public final fun choreography (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
+	public static synthetic fun choreography$default (Ldev/kuml/bpmn/dsl/BpmnModelBuilder;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun choreographyDiagram (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun choreographyDiagram$default (Ldev/kuml/bpmn/dsl/BpmnModelBuilder;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun collaboration (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun collaboration$default (Ldev/kuml/bpmn/dsl/BpmnModelBuilder;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun collaborationDiagram (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun collaborationDiagram$default (Ldev/kuml/bpmn/dsl/BpmnModelBuilder;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun conversation (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
+	public static synthetic fun conversation$default (Ldev/kuml/bpmn/dsl/BpmnModelBuilder;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun conversationDiagram (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun conversationDiagram$default (Ldev/kuml/bpmn/dsl/BpmnModelBuilder;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun dataStore (Ljava/lang/String;Ljava/lang/String;Z)Ljava/lang/String;
+	public static synthetic fun dataStore$default (Ldev/kuml/bpmn/dsl/BpmnModelBuilder;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ljava/lang/String;
+	public final fun diagram (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun diagram$default (Ldev/kuml/bpmn/dsl/BpmnModelBuilder;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun process (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun process$default (Ldev/kuml/bpmn/dsl/BpmnModelBuilder;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+}
+
+public final class dev/kuml/bpmn/dsl/BpmnModelBuilderKt {
+	public static final fun bpmnModel (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/kuml/bpmn/model/BpmnModel;
+}
+
+public final class dev/kuml/bpmn/dsl/ChoreographyBuilder {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun endEvent (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun endEvent$default (Ldev/kuml/bpmn/dsl/ChoreographyBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun gateway (Ldev/kuml/bpmn/model/GatewayType;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun gateway$default (Ldev/kuml/bpmn/dsl/ChoreographyBuilder;Ldev/kuml/bpmn/model/GatewayType;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun intermediateEvent (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun intermediateEvent$default (Ldev/kuml/bpmn/dsl/ChoreographyBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun sequenceFlow (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun sequenceFlow$default (Ldev/kuml/bpmn/dsl/ChoreographyBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun startEvent (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun startEvent$default (Ldev/kuml/bpmn/dsl/ChoreographyBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun task (Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
+	public static synthetic fun task$default (Ldev/kuml/bpmn/dsl/ChoreographyBuilder;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class dev/kuml/bpmn/dsl/ChoreographyDiagramBuilder {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun include ([Ljava/lang/String;)V
+}
+
+public final class dev/kuml/bpmn/dsl/ChoreographyTaskBuilder {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getLoopType ()Ldev/kuml/bpmn/model/BpmnLoopType;
+	public final fun isMultiInstance ()Z
+	public final fun message (Ljava/lang/String;Ljava/lang/String;Z)Ldev/kuml/bpmn/model/ChoreographyMessageFlow;
+	public static synthetic fun message$default (Ldev/kuml/bpmn/dsl/ChoreographyTaskBuilder;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/kuml/bpmn/model/ChoreographyMessageFlow;
+	public final fun setLoopType (Ldev/kuml/bpmn/model/BpmnLoopType;)V
+	public final fun setMultiInstance (Z)V
+}
+
+public final class dev/kuml/bpmn/dsl/CollaborationBuilder {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun blackBoxPool (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun blackBoxPool$default (Ldev/kuml/bpmn/dsl/CollaborationBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun messageFlow (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun messageFlow$default (Ldev/kuml/bpmn/dsl/CollaborationBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun note (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ldev/kuml/core/model/note/NoteKind;Ldev/kuml/core/model/note/NotePlacement;Ldev/kuml/core/model/note/NotePin;)Ljava/lang/String;
+	public static synthetic fun note$default (Ldev/kuml/bpmn/dsl/CollaborationBuilder;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ldev/kuml/core/model/note/NoteKind;Ldev/kuml/core/model/note/NotePlacement;Ldev/kuml/core/model/note/NotePin;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun pool (Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ljava/lang/String;
+	public static synthetic fun pool$default (Ldev/kuml/bpmn/dsl/CollaborationBuilder;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun textAnnotation (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ldev/kuml/core/model/note/NoteKind;Ldev/kuml/core/model/note/NotePlacement;Ldev/kuml/core/model/note/NotePin;)Ljava/lang/String;
+	public static synthetic fun textAnnotation$default (Ldev/kuml/bpmn/dsl/CollaborationBuilder;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ldev/kuml/core/model/note/NoteKind;Ldev/kuml/core/model/note/NotePlacement;Ldev/kuml/core/model/note/NotePin;ILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class dev/kuml/bpmn/dsl/CollaborationDiagramBuilder {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun include ([Ljava/lang/String;)V
+}
+
+public final class dev/kuml/bpmn/dsl/ConversationBuilder {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun callConversation (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun callConversation$default (Ldev/kuml/bpmn/dsl/ConversationBuilder;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun link (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun link$default (Ldev/kuml/bpmn/dsl/ConversationBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun node (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun node$default (Ldev/kuml/bpmn/dsl/ConversationBuilder;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun participant (Ljava/lang/String;)Ljava/lang/String;
+	public final fun subConversation (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
+	public static synthetic fun subConversation$default (Ldev/kuml/bpmn/dsl/ConversationBuilder;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class dev/kuml/bpmn/dsl/ConversationDiagramBuilder {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun include ([Ljava/lang/String;)V
+}
+
+public final class dev/kuml/bpmn/dsl/LaneBuilder {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun contains ([Ljava/lang/String;)V
+	public final fun lane (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
+	public static synthetic fun lane$default (Ldev/kuml/bpmn/dsl/LaneBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class dev/kuml/bpmn/dsl/PoolBuilder {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Z)V
+	public final fun getProcessRef ()Ljava/lang/String;
+	public final fun lane (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
+	public static synthetic fun lane$default (Ldev/kuml/bpmn/dsl/PoolBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun process (Ljava/lang/String;)V
+	public final fun setProcessRef (Ljava/lang/String;)V
+}
+
+public final class dev/kuml/bpmn/dsl/ProcessBuilder {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun boundaryEvent (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/EventDefinition;Z)Ljava/lang/String;
+	public static synthetic fun boundaryEvent$default (Ldev/kuml/bpmn/dsl/ProcessBuilder;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/EventDefinition;ZILjava/lang/Object;)Ljava/lang/String;
+	public final fun callActivity (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun callActivity$default (Ldev/kuml/bpmn/dsl/ProcessBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun constraint (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun dataAssociation (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun dataInput (Ljava/lang/String;Z)Ljava/lang/String;
+	public static synthetic fun dataInput$default (Ldev/kuml/bpmn/dsl/ProcessBuilder;Ljava/lang/String;ZILjava/lang/Object;)Ljava/lang/String;
+	public final fun dataObject (Ljava/lang/String;Z)Ljava/lang/String;
+	public static synthetic fun dataObject$default (Ldev/kuml/bpmn/dsl/ProcessBuilder;Ljava/lang/String;ZILjava/lang/Object;)Ljava/lang/String;
+	public final fun dataOutput (Ljava/lang/String;Z)Ljava/lang/String;
+	public static synthetic fun dataOutput$default (Ldev/kuml/bpmn/dsl/ProcessBuilder;Ljava/lang/String;ZILjava/lang/Object;)Ljava/lang/String;
+	public final fun endEvent (Ljava/lang/String;Ldev/kuml/bpmn/model/EventDefinition;)Ljava/lang/String;
+	public static synthetic fun endEvent$default (Ldev/kuml/bpmn/dsl/ProcessBuilder;Ljava/lang/String;Ldev/kuml/bpmn/model/EventDefinition;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun flowsTo (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun gateway (Ldev/kuml/bpmn/model/GatewayType;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun gateway$default (Ldev/kuml/bpmn/dsl/ProcessBuilder;Ldev/kuml/bpmn/model/GatewayType;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun intermediateEvent (Ljava/lang/String;Ldev/kuml/bpmn/model/EventDefinition;Z)Ljava/lang/String;
+	public static synthetic fun intermediateEvent$default (Ldev/kuml/bpmn/dsl/ProcessBuilder;Ljava/lang/String;Ldev/kuml/bpmn/model/EventDefinition;ZILjava/lang/Object;)Ljava/lang/String;
+	public final fun note (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ldev/kuml/core/model/note/NoteKind;Ldev/kuml/core/model/note/NotePlacement;Ldev/kuml/core/model/note/NotePin;)Ljava/lang/String;
+	public static synthetic fun note$default (Ldev/kuml/bpmn/dsl/ProcessBuilder;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ldev/kuml/core/model/note/NoteKind;Ldev/kuml/core/model/note/NotePlacement;Ldev/kuml/core/model/note/NotePin;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun sequenceFlow (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
+	public static synthetic fun sequenceFlow$default (Ldev/kuml/bpmn/dsl/ProcessBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)V
+	public final fun startEvent (Ljava/lang/String;Ldev/kuml/bpmn/model/EventDefinition;)Ljava/lang/String;
+	public static synthetic fun startEvent$default (Ldev/kuml/bpmn/dsl/ProcessBuilder;Ljava/lang/String;Ldev/kuml/bpmn/model/EventDefinition;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun subProcess (Ljava/lang/String;ZZZLkotlin/jvm/functions/Function1;)Ljava/lang/String;
+	public static synthetic fun subProcess$default (Ldev/kuml/bpmn/dsl/ProcessBuilder;Ljava/lang/String;ZZZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun task (Ljava/lang/String;Ldev/kuml/bpmn/model/TaskType;Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
+	public static synthetic fun task$default (Ldev/kuml/bpmn/dsl/ProcessBuilder;Ljava/lang/String;Ldev/kuml/bpmn/model/TaskType;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun textAnnotation (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ldev/kuml/core/model/note/NoteKind;Ldev/kuml/core/model/note/NotePlacement;Ldev/kuml/core/model/note/NotePin;)Ljava/lang/String;
+	public static synthetic fun textAnnotation$default (Ldev/kuml/bpmn/dsl/ProcessBuilder;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ldev/kuml/core/model/note/NoteKind;Ldev/kuml/core/model/note/NotePlacement;Ldev/kuml/core/model/note/NotePin;ILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class dev/kuml/bpmn/dsl/ProcessDiagramBuilder {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getName ()Ljava/lang/String;
+	public final fun getProcessId ()Ljava/lang/String;
+	public final fun include ([Ljava/lang/String;)V
+}
+
+public final class dev/kuml/bpmn/dsl/SubConversationBuilder {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun callConversation (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun callConversation$default (Ldev/kuml/bpmn/dsl/SubConversationBuilder;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun node (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun node$default (Ldev/kuml/bpmn/dsl/SubConversationBuilder;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun subConversation (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
+	public static synthetic fun subConversation$default (Ldev/kuml/bpmn/dsl/SubConversationBuilder;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class dev/kuml/bpmn/dsl/TaskBuilder {
+	public fun <init> ()V
+	public final fun boundaryEvent (Ljava/lang/String;)V
+	public final fun multiInstance (ZLjava/lang/String;)V
+	public static synthetic fun multiInstance$default (Ldev/kuml/bpmn/dsl/TaskBuilder;ZLjava/lang/String;ILjava/lang/Object;)V
+	public final fun standardLoop (ZLjava/lang/String;)V
+	public static synthetic fun standardLoop$default (Ldev/kuml/bpmn/dsl/TaskBuilder;ZLjava/lang/String;ILjava/lang/Object;)V
+}
+
+public abstract interface class dev/kuml/bpmn/model/BpmnActivity : dev/kuml/bpmn/model/BpmnFlowNode {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnActivity$Companion;
+	public abstract fun getBoundaryEvents ()Ljava/util/List;
+	public abstract fun getLoopCharacteristics ()Ldev/kuml/bpmn/model/LoopCharacteristics;
+}
+
+public final class dev/kuml/bpmn/model/BpmnActivity$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnAssociation : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnAssociation$Companion;
+	public fun <init> (Ldev/kuml/core/model/note/KumlNoteLink;Ldev/kuml/bpmn/model/BpmnAssociationDirection;Ljava/util/Map;)V
+	public synthetic fun <init> (Ldev/kuml/core/model/note/KumlNoteLink;Ldev/kuml/bpmn/model/BpmnAssociationDirection;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/core/model/note/KumlNoteLink;
+	public final fun component2 ()Ldev/kuml/bpmn/model/BpmnAssociationDirection;
+	public final fun component3 ()Ljava/util/Map;
+	public final fun copy (Ldev/kuml/core/model/note/KumlNoteLink;Ldev/kuml/bpmn/model/BpmnAssociationDirection;Ljava/util/Map;)Ldev/kuml/bpmn/model/BpmnAssociation;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/BpmnAssociation;Ldev/kuml/core/model/note/KumlNoteLink;Ldev/kuml/bpmn/model/BpmnAssociationDirection;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/BpmnAssociation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDirection ()Ldev/kuml/bpmn/model/BpmnAssociationDirection;
+	public fun getId ()Ljava/lang/String;
+	public final fun getLink ()Ldev/kuml/core/model/note/KumlNoteLink;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/BpmnAssociation$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/BpmnAssociation$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/BpmnAssociation;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/BpmnAssociation;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnAssociation$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnAssociationDirection : java/lang/Enum {
+	public static final field BOTH Ldev/kuml/bpmn/model/BpmnAssociationDirection;
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnAssociationDirection$Companion;
+	public static final field NONE Ldev/kuml/bpmn/model/BpmnAssociationDirection;
+	public static final field ONE Ldev/kuml/bpmn/model/BpmnAssociationDirection;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/bpmn/model/BpmnAssociationDirection;
+	public static fun values ()[Ldev/kuml/bpmn/model/BpmnAssociationDirection;
+}
+
+public final class dev/kuml/bpmn/model/BpmnAssociationDirection$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnCallActivity : dev/kuml/bpmn/model/BpmnActivity {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnCallActivity$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/LoopCharacteristics;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/LoopCharacteristics;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ldev/kuml/bpmn/model/LoopCharacteristics;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/LoopCharacteristics;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)Ldev/kuml/bpmn/model/BpmnCallActivity;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/BpmnCallActivity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/LoopCharacteristics;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/BpmnCallActivity;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getBoundaryEvents ()Ljava/util/List;
+	public final fun getCalledElement ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun getIncoming ()Ljava/util/List;
+	public fun getLoopCharacteristics ()Ldev/kuml/bpmn/model/LoopCharacteristics;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public fun getOutgoing ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/BpmnCallActivity$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/BpmnCallActivity$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/BpmnCallActivity;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/BpmnCallActivity;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnCallActivity$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnChoreography : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnChoreography$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)Ldev/kuml/bpmn/model/BpmnChoreography;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/BpmnChoreography;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/BpmnChoreography;
+	public final fun elementById (Ljava/lang/String;)Ldev/kuml/bpmn/model/BpmnElement;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEvents ()Ljava/util/List;
+	public final fun getGateways ()Ljava/util/List;
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getSequenceFlows ()Ljava/util/List;
+	public final fun getTasks ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/BpmnChoreography$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/BpmnChoreography$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/BpmnChoreography;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/BpmnChoreography;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnChoreography$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnCollaboration : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnCollaboration$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)Ldev/kuml/bpmn/model/BpmnCollaboration;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/BpmnCollaboration;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/BpmnCollaboration;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAssociations ()Ljava/util/List;
+	public fun getId ()Ljava/lang/String;
+	public final fun getMessageFlows ()Ljava/util/List;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getParticipants ()Ljava/util/List;
+	public final fun getTextAnnotations ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/BpmnCollaboration$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/BpmnCollaboration$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/BpmnCollaboration;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/BpmnCollaboration;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnCollaboration$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnConversation : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnConversation$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)Ldev/kuml/bpmn/model/BpmnConversation;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/BpmnConversation;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/BpmnConversation;
+	public final fun elementById (Ljava/lang/String;)Ldev/kuml/bpmn/model/BpmnElement;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()Ljava/lang/String;
+	public final fun getLinks ()Ljava/util/List;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getNodes ()Ljava/util/List;
+	public final fun getParticipants ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/BpmnConversation$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/BpmnConversation$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/BpmnConversation;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/BpmnConversation;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnConversation$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnDataInput : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnDataInput$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;)Ldev/kuml/bpmn/model/BpmnDataInput;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/BpmnDataInput;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/BpmnDataInput;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCollection ()Z
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/BpmnDataInput$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/BpmnDataInput$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/BpmnDataInput;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/BpmnDataInput;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnDataInput$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnDataObject : dev/kuml/bpmn/model/BpmnFlowElement {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnDataObject$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;)Ldev/kuml/bpmn/model/BpmnDataObject;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/BpmnDataObject;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/BpmnDataObject;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCollection ()Z
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/BpmnDataObject$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/BpmnDataObject$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/BpmnDataObject;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/BpmnDataObject;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnDataObject$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnDataOutput : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnDataOutput$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;)Ldev/kuml/bpmn/model/BpmnDataOutput;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/BpmnDataOutput;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/BpmnDataOutput;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCollection ()Z
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/BpmnDataOutput$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/BpmnDataOutput$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/BpmnDataOutput;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/BpmnDataOutput;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnDataOutput$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnDataStore : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnDataStore$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;)Ldev/kuml/bpmn/model/BpmnDataStore;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/BpmnDataStore;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/BpmnDataStore;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getUnlimited ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/BpmnDataStore$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/BpmnDataStore$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/BpmnDataStore;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/BpmnDataStore;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnDataStore$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnDataViewKt {
+	public static final fun dataElements (Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/ProcessDiagram;)Ldev/kuml/bpmn/model/ProcessDataElements;
+}
+
+public abstract interface class dev/kuml/bpmn/model/BpmnDiagram {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnDiagram$Companion;
+	public abstract fun getElementIds ()Ljava/util/List;
+	public abstract fun getName ()Ljava/lang/String;
+}
+
+public final class dev/kuml/bpmn/model/BpmnDiagram$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/bpmn/model/BpmnElement : dev/kuml/core/model/KumlElement {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnElement$Companion;
+	public abstract fun getName ()Ljava/lang/String;
+}
+
+public final class dev/kuml/bpmn/model/BpmnElement$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnEvent : dev/kuml/bpmn/model/BpmnFlowNode {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnEvent$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/EventPosition;Ldev/kuml/bpmn/model/EventDefinition;Ldev/kuml/bpmn/model/EventBehaviour;ZLjava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/EventPosition;Ldev/kuml/bpmn/model/EventDefinition;Ldev/kuml/bpmn/model/EventBehaviour;ZLjava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/bpmn/model/EventPosition;
+	public final fun component4 ()Ldev/kuml/bpmn/model/EventDefinition;
+	public final fun component5 ()Ldev/kuml/bpmn/model/EventBehaviour;
+	public final fun component6 ()Z
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/EventPosition;Ldev/kuml/bpmn/model/EventDefinition;Ldev/kuml/bpmn/model/EventBehaviour;ZLjava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)Ldev/kuml/bpmn/model/BpmnEvent;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/BpmnEvent;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/EventPosition;Ldev/kuml/bpmn/model/EventDefinition;Ldev/kuml/bpmn/model/EventBehaviour;ZLjava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/BpmnEvent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttachedToRef ()Ljava/lang/String;
+	public final fun getBehaviour ()Ldev/kuml/bpmn/model/EventBehaviour;
+	public final fun getDefinition ()Ldev/kuml/bpmn/model/EventDefinition;
+	public fun getId ()Ljava/lang/String;
+	public fun getIncoming ()Ljava/util/List;
+	public final fun getInterrupting ()Z
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public fun getOutgoing ()Ljava/util/List;
+	public final fun getPosition ()Ldev/kuml/bpmn/model/EventPosition;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/BpmnEvent$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/BpmnEvent$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/BpmnEvent;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/BpmnEvent;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnEvent$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/bpmn/model/BpmnFlowElement : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnFlowElement$Companion;
+}
+
+public final class dev/kuml/bpmn/model/BpmnFlowElement$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/bpmn/model/BpmnFlowNode : dev/kuml/bpmn/model/BpmnFlowElement {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnFlowNode$Companion;
+	public abstract fun getIncoming ()Ljava/util/List;
+	public abstract fun getOutgoing ()Ljava/util/List;
+}
+
+public final class dev/kuml/bpmn/model/BpmnFlowNode$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnGateway : dev/kuml/bpmn/model/BpmnFlowNode {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnGateway$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/GatewayType;Ldev/kuml/bpmn/model/GatewayDirection;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/GatewayType;Ldev/kuml/bpmn/model/GatewayDirection;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/bpmn/model/GatewayType;
+	public final fun component4 ()Ldev/kuml/bpmn/model/GatewayDirection;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/GatewayType;Ldev/kuml/bpmn/model/GatewayDirection;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)Ldev/kuml/bpmn/model/BpmnGateway;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/BpmnGateway;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/GatewayType;Ldev/kuml/bpmn/model/GatewayDirection;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/BpmnGateway;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDefaultFlow ()Ljava/lang/String;
+	public final fun getDirection ()Ldev/kuml/bpmn/model/GatewayDirection;
+	public final fun getGatewayType ()Ldev/kuml/bpmn/model/GatewayType;
+	public fun getId ()Ljava/lang/String;
+	public fun getIncoming ()Ljava/util/List;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public fun getOutgoing ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/BpmnGateway$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/BpmnGateway$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/BpmnGateway;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/BpmnGateway;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnGateway$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnInputOutputSpecification {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnInputOutputSpecification$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Ldev/kuml/bpmn/model/BpmnInputOutputSpecification;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/BpmnInputOutputSpecification;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/bpmn/model/BpmnInputOutputSpecification;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDataInputs ()Ljava/util/List;
+	public final fun getDataOutputs ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/BpmnInputOutputSpecification$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/BpmnInputOutputSpecification$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/BpmnInputOutputSpecification;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/BpmnInputOutputSpecification;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnInputOutputSpecification$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnLane : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnLane$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)Ldev/kuml/bpmn/model/BpmnLane;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/BpmnLane;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/BpmnLane;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChildLanes ()Ljava/util/List;
+	public final fun getFlowNodeRefs ()Ljava/util/List;
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/BpmnLane$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/BpmnLane$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/BpmnLane;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/BpmnLane;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnLane$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnLoopType : java/lang/Enum {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnLoopType$Companion;
+	public static final field MULTI_INSTANCE_PARALLEL Ldev/kuml/bpmn/model/BpmnLoopType;
+	public static final field MULTI_INSTANCE_SEQUENTIAL Ldev/kuml/bpmn/model/BpmnLoopType;
+	public static final field NONE Ldev/kuml/bpmn/model/BpmnLoopType;
+	public static final field STANDARD Ldev/kuml/bpmn/model/BpmnLoopType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/bpmn/model/BpmnLoopType;
+	public static fun values ()[Ldev/kuml/bpmn/model/BpmnLoopType;
+}
+
+public final class dev/kuml/bpmn/model/BpmnLoopType$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnModel {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnModel$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun allAnchorableIds ()Ljava/util/Set;
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)Ldev/kuml/bpmn/model/BpmnModel;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/BpmnModel;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/BpmnModel;
+	public final fun elementById (Ljava/lang/String;)Ldev/kuml/bpmn/model/BpmnElement;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChoreographies ()Ljava/util/List;
+	public final fun getCollaborations ()Ljava/util/List;
+	public final fun getConversations ()Ljava/util/List;
+	public final fun getDataStores ()Ljava/util/List;
+	public final fun getDiagrams ()Ljava/util/List;
+	public final fun getMetadata ()Ljava/util/Map;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getProcesses ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/BpmnModel$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/BpmnModel$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/BpmnModel;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/BpmnModel;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnModelKt {
+	public static final fun renderableElements (Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/ProcessDiagram;)Ljava/util/List;
+}
+
+public final class dev/kuml/bpmn/model/BpmnParticipant : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnParticipant$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Z
+	public final fun component6 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/util/Map;)Ldev/kuml/bpmn/model/BpmnParticipant;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/BpmnParticipant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/BpmnParticipant;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHorizontal ()Z
+	public fun getId ()Ljava/lang/String;
+	public final fun getLanes ()Ljava/util/List;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getProcessRef ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/BpmnParticipant$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/BpmnParticipant$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/BpmnParticipant;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/BpmnParticipant;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnParticipant$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnProcess : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnProcess$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ldev/kuml/bpmn/model/BpmnInputOutputSpecification;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ldev/kuml/bpmn/model/BpmnInputOutputSpecification;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ldev/kuml/bpmn/model/BpmnInputOutputSpecification;
+	public final fun component11 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ldev/kuml/bpmn/model/BpmnInputOutputSpecification;Ljava/util/Map;)Ldev/kuml/bpmn/model/BpmnProcess;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/BpmnProcess;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ldev/kuml/bpmn/model/BpmnInputOutputSpecification;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/BpmnProcess;
+	public final fun elementById (Ljava/lang/String;)Ldev/kuml/bpmn/model/BpmnElement;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAssociations ()Ljava/util/List;
+	public final fun getConstraints ()Ljava/util/List;
+	public final fun getDataAssociations ()Ljava/util/List;
+	public final fun getDataObjects ()Ljava/util/List;
+	public final fun getFlowNodes ()Ljava/util/List;
+	public fun getId ()Ljava/lang/String;
+	public final fun getIoSpecification ()Ldev/kuml/bpmn/model/BpmnInputOutputSpecification;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getSequenceFlows ()Ljava/util/List;
+	public final fun getTextAnnotations ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun renderableElements ()Ljava/util/List;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/BpmnProcess$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/BpmnProcess$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/BpmnProcess;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/BpmnProcess;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnProcess$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnSubProcess : dev/kuml/bpmn/model/BpmnActivity {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnSubProcess$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZZZLjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ldev/kuml/bpmn/model/LoopCharacteristics;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZZZLjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ldev/kuml/bpmn/model/LoopCharacteristics;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/List;
+	public final fun component11 ()Ldev/kuml/bpmn/model/LoopCharacteristics;
+	public final fun component12 ()Ljava/util/List;
+	public final fun component13 ()Ljava/util/List;
+	public final fun component14 ()Ljava/util/List;
+	public final fun component15 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZZZLjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ldev/kuml/bpmn/model/LoopCharacteristics;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)Ldev/kuml/bpmn/model/BpmnSubProcess;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/BpmnSubProcess;Ljava/lang/String;Ljava/lang/String;ZZZLjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ldev/kuml/bpmn/model/LoopCharacteristics;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/BpmnSubProcess;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getBoundaryEvents ()Ljava/util/List;
+	public final fun getExpanded ()Z
+	public final fun getFlowElementNodes ()Ljava/util/List;
+	public final fun getFlowElements ()Ljava/util/List;
+	public fun getId ()Ljava/lang/String;
+	public fun getIncoming ()Ljava/util/List;
+	public final fun getInnerDataAssociations ()Ljava/util/List;
+	public final fun getInnerDataObjects ()Ljava/util/List;
+	public final fun getInnerSequenceFlows ()Ljava/util/List;
+	public fun getLoopCharacteristics ()Ldev/kuml/bpmn/model/LoopCharacteristics;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public fun getOutgoing ()Ljava/util/List;
+	public final fun getTransactional ()Z
+	public final fun getTriggeredByEvent ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/BpmnSubProcess$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/BpmnSubProcess$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/BpmnSubProcess;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/BpmnSubProcess;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnSubProcess$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnTask : dev/kuml/bpmn/model/BpmnActivity {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnTask$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/TaskType;Ldev/kuml/bpmn/model/LoopCharacteristics;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/TaskType;Ldev/kuml/bpmn/model/LoopCharacteristics;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/bpmn/model/TaskType;
+	public final fun component4 ()Ldev/kuml/bpmn/model/LoopCharacteristics;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/TaskType;Ldev/kuml/bpmn/model/LoopCharacteristics;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)Ldev/kuml/bpmn/model/BpmnTask;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/BpmnTask;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/TaskType;Ldev/kuml/bpmn/model/LoopCharacteristics;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/BpmnTask;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getBoundaryEvents ()Ljava/util/List;
+	public fun getId ()Ljava/lang/String;
+	public fun getIncoming ()Ljava/util/List;
+	public fun getLoopCharacteristics ()Ldev/kuml/bpmn/model/LoopCharacteristics;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public fun getOutgoing ()Ljava/util/List;
+	public final fun getTaskType ()Ldev/kuml/bpmn/model/TaskType;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/BpmnTask$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/BpmnTask$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/BpmnTask;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/BpmnTask;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnTask$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnTextAnnotation : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/BpmnTextAnnotation$Companion;
+	public fun <init> (Ldev/kuml/core/model/note/KumlNote;Ljava/util/Map;)V
+	public synthetic fun <init> (Ldev/kuml/core/model/note/KumlNote;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/core/model/note/KumlNote;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun copy (Ldev/kuml/core/model/note/KumlNote;Ljava/util/Map;)Ldev/kuml/bpmn/model/BpmnTextAnnotation;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/BpmnTextAnnotation;Ldev/kuml/core/model/note/KumlNote;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/BpmnTextAnnotation;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getNote ()Ldev/kuml/core/model/note/KumlNote;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/BpmnTextAnnotation$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/BpmnTextAnnotation$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/BpmnTextAnnotation;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/BpmnTextAnnotation;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/BpmnTextAnnotation$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/CallConversation : dev/kuml/bpmn/model/ConversationNodeElement {
+	public static final field Companion Ldev/kuml/bpmn/model/CallConversation$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/Map;)Ldev/kuml/bpmn/model/CallConversation;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/CallConversation;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/CallConversation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCalledCollaborationRef ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public fun getParticipants ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/CallConversation$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/CallConversation$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/CallConversation;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/CallConversation;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/CallConversation$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/ChoreographyDiagram : dev/kuml/bpmn/model/BpmnDiagram {
+	public static final field Companion Ldev/kuml/bpmn/model/ChoreographyDiagram$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/kuml/bpmn/model/ChoreographyDiagram;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/ChoreographyDiagram;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/bpmn/model/ChoreographyDiagram;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChoreographyId ()Ljava/lang/String;
+	public fun getElementIds ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/ChoreographyDiagram$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/ChoreographyDiagram$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/ChoreographyDiagram;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/ChoreographyDiagram;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/ChoreographyDiagram$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/ChoreographyEvent : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/ChoreographyEvent$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/EventPosition;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/EventPosition;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/bpmn/model/EventPosition;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/EventPosition;Ljava/util/Map;)Ldev/kuml/bpmn/model/ChoreographyEvent;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/ChoreographyEvent;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/EventPosition;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/ChoreographyEvent;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getPosition ()Ldev/kuml/bpmn/model/EventPosition;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/ChoreographyEvent$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/ChoreographyEvent$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/ChoreographyEvent;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/ChoreographyEvent;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/ChoreographyEvent$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/ChoreographyGateway : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/ChoreographyGateway$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/GatewayType;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/GatewayType;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/bpmn/model/GatewayType;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/GatewayType;Ljava/util/Map;)Ldev/kuml/bpmn/model/ChoreographyGateway;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/ChoreographyGateway;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/bpmn/model/GatewayType;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/ChoreographyGateway;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getType ()Ldev/kuml/bpmn/model/GatewayType;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/ChoreographyGateway$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/ChoreographyGateway$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/ChoreographyGateway;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/ChoreographyGateway;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/ChoreographyGateway$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/ChoreographyMessageFlow : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/ChoreographyMessageFlow$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;)Ldev/kuml/bpmn/model/ChoreographyMessageFlow;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/ChoreographyMessageFlow;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/ChoreographyMessageFlow;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getParticipantRef ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isInitiating ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/ChoreographyMessageFlow$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/ChoreographyMessageFlow$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/ChoreographyMessageFlow;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/ChoreographyMessageFlow;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/ChoreographyMessageFlow$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/ChoreographySequenceFlow : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/ChoreographySequenceFlow$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Ldev/kuml/bpmn/model/ChoreographySequenceFlow;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/ChoreographySequenceFlow;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/ChoreographySequenceFlow;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCondition ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getSourceRef ()Ljava/lang/String;
+	public final fun getTargetRef ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/ChoreographySequenceFlow$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/ChoreographySequenceFlow$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/ChoreographySequenceFlow;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/ChoreographySequenceFlow;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/ChoreographySequenceFlow$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/ChoreographyTask : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/ChoreographyTask$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ZLdev/kuml/bpmn/model/BpmnLoopType;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ZLdev/kuml/bpmn/model/BpmnLoopType;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Z
+	public final fun component7 ()Ldev/kuml/bpmn/model/BpmnLoopType;
+	public final fun component8 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ZLdev/kuml/bpmn/model/BpmnLoopType;Ljava/util/Map;)Ldev/kuml/bpmn/model/ChoreographyTask;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/ChoreographyTask;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ZLdev/kuml/bpmn/model/BpmnLoopType;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/ChoreographyTask;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()Ljava/lang/String;
+	public final fun getInitiatingParticipant ()Ljava/lang/String;
+	public final fun getLoopType ()Ldev/kuml/bpmn/model/BpmnLoopType;
+	public final fun getMessageFlows ()Ljava/util/List;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getParticipants ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun isMultiInstance ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/ChoreographyTask$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/ChoreographyTask$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/ChoreographyTask;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/ChoreographyTask;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/ChoreographyTask$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/CollaborationDiagram : dev/kuml/bpmn/model/BpmnDiagram {
+	public static final field Companion Ldev/kuml/bpmn/model/CollaborationDiagram$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/kuml/bpmn/model/CollaborationDiagram;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/CollaborationDiagram;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/bpmn/model/CollaborationDiagram;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCollaborationId ()Ljava/lang/String;
+	public fun getElementIds ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/CollaborationDiagram$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/CollaborationDiagram$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/CollaborationDiagram;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/CollaborationDiagram;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/CollaborationDiagram$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/ConversationDiagram : dev/kuml/bpmn/model/BpmnDiagram {
+	public static final field Companion Ldev/kuml/bpmn/model/ConversationDiagram$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/kuml/bpmn/model/ConversationDiagram;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/ConversationDiagram;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/bpmn/model/ConversationDiagram;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConversationId ()Ljava/lang/String;
+	public fun getElementIds ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/ConversationDiagram$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/ConversationDiagram$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/ConversationDiagram;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/ConversationDiagram;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/ConversationDiagram$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/ConversationLink : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/ConversationLink$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Ldev/kuml/bpmn/model/ConversationLink;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/ConversationLink;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/ConversationLink;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConversationNodeRef ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getParticipantRef ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/ConversationLink$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/ConversationLink$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/ConversationLink;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/ConversationLink;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/ConversationLink$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/ConversationNode : dev/kuml/bpmn/model/ConversationNodeElement {
+	public static final field Companion Ldev/kuml/bpmn/model/ConversationNode$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/Map;)Ldev/kuml/bpmn/model/ConversationNode;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/ConversationNode;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/ConversationNode;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public fun getParticipants ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/ConversationNode$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/ConversationNode$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/ConversationNode;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/ConversationNode;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/ConversationNode$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/bpmn/model/ConversationNodeElement : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/ConversationNodeElement$Companion;
+	public abstract fun getParticipants ()Ljava/util/List;
+}
+
+public final class dev/kuml/bpmn/model/ConversationNodeElement$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/DataAssociation : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/DataAssociation$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Ldev/kuml/bpmn/model/DataAssociation;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/DataAssociation;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/DataAssociation;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getSourceRef ()Ljava/lang/String;
+	public final fun getTargetRef ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/DataAssociation$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/DataAssociation$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/DataAssociation;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/DataAssociation;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/DataAssociation$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/EventBehaviour : java/lang/Enum {
+	public static final field CATCHING Ldev/kuml/bpmn/model/EventBehaviour;
+	public static final field Companion Ldev/kuml/bpmn/model/EventBehaviour$Companion;
+	public static final field THROWING Ldev/kuml/bpmn/model/EventBehaviour;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/bpmn/model/EventBehaviour;
+	public static fun values ()[Ldev/kuml/bpmn/model/EventBehaviour;
+}
+
+public final class dev/kuml/bpmn/model/EventBehaviour$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/EventDefinition : java/lang/Enum {
+	public static final field CANCEL Ldev/kuml/bpmn/model/EventDefinition;
+	public static final field COMPENSATION Ldev/kuml/bpmn/model/EventDefinition;
+	public static final field CONDITIONAL Ldev/kuml/bpmn/model/EventDefinition;
+	public static final field Companion Ldev/kuml/bpmn/model/EventDefinition$Companion;
+	public static final field ERROR Ldev/kuml/bpmn/model/EventDefinition;
+	public static final field ESCALATION Ldev/kuml/bpmn/model/EventDefinition;
+	public static final field LINK Ldev/kuml/bpmn/model/EventDefinition;
+	public static final field MESSAGE Ldev/kuml/bpmn/model/EventDefinition;
+	public static final field MULTIPLE Ldev/kuml/bpmn/model/EventDefinition;
+	public static final field NONE Ldev/kuml/bpmn/model/EventDefinition;
+	public static final field PARALLEL_MULTIPLE Ldev/kuml/bpmn/model/EventDefinition;
+	public static final field SIGNAL Ldev/kuml/bpmn/model/EventDefinition;
+	public static final field TERMINATE Ldev/kuml/bpmn/model/EventDefinition;
+	public static final field TIMER Ldev/kuml/bpmn/model/EventDefinition;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/bpmn/model/EventDefinition;
+	public static fun values ()[Ldev/kuml/bpmn/model/EventDefinition;
+}
+
+public final class dev/kuml/bpmn/model/EventDefinition$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/EventPosition : java/lang/Enum {
+	public static final field Companion Ldev/kuml/bpmn/model/EventPosition$Companion;
+	public static final field END Ldev/kuml/bpmn/model/EventPosition;
+	public static final field INTERMEDIATE Ldev/kuml/bpmn/model/EventPosition;
+	public static final field START Ldev/kuml/bpmn/model/EventPosition;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/bpmn/model/EventPosition;
+	public static fun values ()[Ldev/kuml/bpmn/model/EventPosition;
+}
+
+public final class dev/kuml/bpmn/model/EventPosition$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/GatewayDirection : java/lang/Enum {
+	public static final field CONVERGING Ldev/kuml/bpmn/model/GatewayDirection;
+	public static final field Companion Ldev/kuml/bpmn/model/GatewayDirection$Companion;
+	public static final field DIVERGING Ldev/kuml/bpmn/model/GatewayDirection;
+	public static final field MIXED Ldev/kuml/bpmn/model/GatewayDirection;
+	public static final field UNSPECIFIED Ldev/kuml/bpmn/model/GatewayDirection;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/bpmn/model/GatewayDirection;
+	public static fun values ()[Ldev/kuml/bpmn/model/GatewayDirection;
+}
+
+public final class dev/kuml/bpmn/model/GatewayDirection$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/GatewayType : java/lang/Enum {
+	public static final field COMPLEX Ldev/kuml/bpmn/model/GatewayType;
+	public static final field Companion Ldev/kuml/bpmn/model/GatewayType$Companion;
+	public static final field EVENT_BASED Ldev/kuml/bpmn/model/GatewayType;
+	public static final field EXCLUSIVE Ldev/kuml/bpmn/model/GatewayType;
+	public static final field INCLUSIVE Ldev/kuml/bpmn/model/GatewayType;
+	public static final field PARALLEL Ldev/kuml/bpmn/model/GatewayType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/bpmn/model/GatewayType;
+	public static fun values ()[Ldev/kuml/bpmn/model/GatewayType;
+}
+
+public final class dev/kuml/bpmn/model/GatewayType$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/bpmn/model/LoopCharacteristics {
+	public static final field Companion Ldev/kuml/bpmn/model/LoopCharacteristics$Companion;
+}
+
+public final class dev/kuml/bpmn/model/LoopCharacteristics$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/MessageFlow : dev/kuml/bpmn/model/BpmnElement {
+	public static final field Companion Ldev/kuml/bpmn/model/MessageFlow$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Ldev/kuml/bpmn/model/MessageFlow;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/MessageFlow;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/MessageFlow;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getSourceRef ()Ljava/lang/String;
+	public final fun getTargetRef ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/MessageFlow$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/MessageFlow$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/MessageFlow;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/MessageFlow;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/MessageFlow$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/MultiInstanceLoop : dev/kuml/bpmn/model/LoopCharacteristics {
+	public static final field Companion Ldev/kuml/bpmn/model/MultiInstanceLoop$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;)V
+	public synthetic fun <init> (ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ZLjava/lang/String;)Ldev/kuml/bpmn/model/MultiInstanceLoop;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/MultiInstanceLoop;ZLjava/lang/String;ILjava/lang/Object;)Ldev/kuml/bpmn/model/MultiInstanceLoop;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCardinality ()Ljava/lang/String;
+	public final fun getSequential ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/MultiInstanceLoop$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/MultiInstanceLoop$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/MultiInstanceLoop;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/MultiInstanceLoop;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/MultiInstanceLoop$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/ProcessDataElements {
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Ldev/kuml/bpmn/model/ProcessDataElements;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/ProcessDataElements;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/bpmn/model/ProcessDataElements;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAssociations ()Ljava/util/List;
+	public final fun getStores ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/bpmn/model/ProcessDiagram : dev/kuml/bpmn/model/BpmnDiagram {
+	public static final field Companion Ldev/kuml/bpmn/model/ProcessDiagram$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/kuml/bpmn/model/ProcessDiagram;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/ProcessDiagram;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/bpmn/model/ProcessDiagram;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getElementIds ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+	public final fun getProcessId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/ProcessDiagram$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/ProcessDiagram$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/ProcessDiagram;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/ProcessDiagram;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/ProcessDiagram$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/SequenceFlow : dev/kuml/bpmn/model/BpmnFlowElement {
+	public static final field Companion Ldev/kuml/bpmn/model/SequenceFlow$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLjava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Z
+	public final fun component7 ()Z
+	public final fun component8 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLjava/util/Map;)Ldev/kuml/bpmn/model/SequenceFlow;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/SequenceFlow;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLjava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/SequenceFlow;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConditionExpression ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public final fun getImmediate ()Z
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getSourceRef ()Ljava/lang/String;
+	public final fun getTargetRef ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isDefault ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/SequenceFlow$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/SequenceFlow$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/SequenceFlow;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/SequenceFlow;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/SequenceFlow$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/StandardLoop : dev/kuml/bpmn/model/LoopCharacteristics {
+	public static final field Companion Ldev/kuml/bpmn/model/StandardLoop$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;)V
+	public synthetic fun <init> (ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ZLjava/lang/String;)Ldev/kuml/bpmn/model/StandardLoop;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/StandardLoop;ZLjava/lang/String;ILjava/lang/Object;)Ldev/kuml/bpmn/model/StandardLoop;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLoopCondition ()Ljava/lang/String;
+	public final fun getTestBefore ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/StandardLoop$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/StandardLoop$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/StandardLoop;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/StandardLoop;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/StandardLoop$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/SubConversation : dev/kuml/bpmn/model/ConversationNodeElement {
+	public static final field Companion Ldev/kuml/bpmn/model/SubConversation$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun childById (Ljava/lang/String;)Ldev/kuml/bpmn/model/BpmnElement;
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)Ldev/kuml/bpmn/model/SubConversation;
+	public static synthetic fun copy$default (Ldev/kuml/bpmn/model/SubConversation;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/bpmn/model/SubConversation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChildren ()Ljava/util/List;
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public fun getParticipants ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/bpmn/model/SubConversation$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/bpmn/model/SubConversation$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/bpmn/model/SubConversation;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/bpmn/model/SubConversation;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/SubConversation$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/bpmn/model/TaskType : java/lang/Enum {
+	public static final field BUSINESS_RULE Ldev/kuml/bpmn/model/TaskType;
+	public static final field Companion Ldev/kuml/bpmn/model/TaskType$Companion;
+	public static final field MANUAL Ldev/kuml/bpmn/model/TaskType;
+	public static final field NONE Ldev/kuml/bpmn/model/TaskType;
+	public static final field RECEIVE Ldev/kuml/bpmn/model/TaskType;
+	public static final field SCRIPT Ldev/kuml/bpmn/model/TaskType;
+	public static final field SEND Ldev/kuml/bpmn/model/TaskType;
+	public static final field SERVICE Ldev/kuml/bpmn/model/TaskType;
+	public static final field USER Ldev/kuml/bpmn/model/TaskType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/bpmn/model/TaskType;
+	public static fun values ()[Ldev/kuml/bpmn/model/TaskType;
+}
+
+public final class dev/kuml/bpmn/model/TaskType$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+

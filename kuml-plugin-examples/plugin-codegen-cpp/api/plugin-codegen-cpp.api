@@ -1,0 +1,65 @@
+public final class dev/kuml/plugin/examples/cpp/CppCodeGenerator : dev/kuml/codegen/api/KumlCodeGenerator {
+	public fun <init> ()V
+	public fun generate (Ldev/kuml/core/model/KumlDiagram;Ljava/io/File;Ljava/util/Map;)Ljava/util/List;
+	public fun getDisplayName ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+}
+
+public final class dev/kuml/plugin/examples/cpp/CppCodegenPlugin : dev/kuml/plugin/api/codegen/KumlCodegenPlugin {
+	public fun <init> ()V
+	public fun generators ()Ljava/util/List;
+	public fun getDescriptor ()Ldev/kuml/plugin/api/core/PluginDescriptor;
+}
+
+public final class dev/kuml/plugin/examples/cpp/CppGeneratorOptions {
+	public static final field Companion Ldev/kuml/plugin/examples/cpp/CppGeneratorOptions$Companion;
+	public fun <init> ()V
+	public fun <init> (ZZLdev/kuml/plugin/examples/cpp/CppNamespaceStyle;Ldev/kuml/plugin/examples/cpp/CppNamingConvention;Ljava/lang/String;)V
+	public synthetic fun <init> (ZZLdev/kuml/plugin/examples/cpp/CppNamespaceStyle;Ldev/kuml/plugin/examples/cpp/CppNamingConvention;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Ldev/kuml/plugin/examples/cpp/CppNamespaceStyle;
+	public final fun component4 ()Ldev/kuml/plugin/examples/cpp/CppNamingConvention;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (ZZLdev/kuml/plugin/examples/cpp/CppNamespaceStyle;Ldev/kuml/plugin/examples/cpp/CppNamingConvention;Ljava/lang/String;)Ldev/kuml/plugin/examples/cpp/CppGeneratorOptions;
+	public static synthetic fun copy$default (Ldev/kuml/plugin/examples/cpp/CppGeneratorOptions;ZZLdev/kuml/plugin/examples/cpp/CppNamespaceStyle;Ldev/kuml/plugin/examples/cpp/CppNamingConvention;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/plugin/examples/cpp/CppGeneratorOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGenerateCpp ()Z
+	public final fun getNamespaceName ()Ljava/lang/String;
+	public final fun getNamespaceStyle ()Ldev/kuml/plugin/examples/cpp/CppNamespaceStyle;
+	public final fun getNaming ()Ldev/kuml/plugin/examples/cpp/CppNamingConvention;
+	public final fun getUseSmartPointers ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/plugin/examples/cpp/CppGeneratorOptions$Companion {
+	public final fun from (Ljava/util/Map;)Ldev/kuml/plugin/examples/cpp/CppGeneratorOptions;
+}
+
+public final class dev/kuml/plugin/examples/cpp/CppNamespaceStyle : java/lang/Enum {
+	public static final field FLAT Ldev/kuml/plugin/examples/cpp/CppNamespaceStyle;
+	public static final field NESTED Ldev/kuml/plugin/examples/cpp/CppNamespaceStyle;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/plugin/examples/cpp/CppNamespaceStyle;
+	public static fun values ()[Ldev/kuml/plugin/examples/cpp/CppNamespaceStyle;
+}
+
+public final class dev/kuml/plugin/examples/cpp/CppNamingConvention : java/lang/Enum {
+	public static final field DEFAULT Ldev/kuml/plugin/examples/cpp/CppNamingConvention;
+	public static final field SNAKE_CASE Ldev/kuml/plugin/examples/cpp/CppNamingConvention;
+	public final fun apply (Ljava/lang/String;)Ljava/lang/String;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/plugin/examples/cpp/CppNamingConvention;
+	public static fun values ()[Ldev/kuml/plugin/examples/cpp/CppNamingConvention;
+}
+
+public final class dev/kuml/plugin/examples/cpp/CppTypeMapper {
+	public fun <init> ()V
+	public fun <init> (Ldev/kuml/plugin/examples/cpp/CppNamingConvention;)V
+	public synthetic fun <init> (Ldev/kuml/plugin/examples/cpp/CppNamingConvention;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun headerIncludesFor (Ljava/util/Collection;ZZ)Ljava/util/List;
+	public static synthetic fun headerIncludesFor$default (Ldev/kuml/plugin/examples/cpp/CppTypeMapper;Ljava/util/Collection;ZZILjava/lang/Object;)Ljava/util/List;
+	public final fun mapType (Ljava/lang/String;)Ljava/lang/String;
+}
+

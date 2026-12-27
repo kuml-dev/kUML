@@ -1,0 +1,4 @@
+public abstract interface class dev/kuml/plugin/api/codegen/KumlCodegenPlugin : dev/kuml/plugin/api/core/KumlPlugin {
+	public abstract fun generators ()Ljava/util/List;
+}
+

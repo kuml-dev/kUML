@@ -1,0 +1,4 @@
+public final class dev/kuml/profile/exposed/ExposedProfileKt {
+	public static final fun getExposedProfile ()Ldev/kuml/profile/KumlProfile;
+}
+

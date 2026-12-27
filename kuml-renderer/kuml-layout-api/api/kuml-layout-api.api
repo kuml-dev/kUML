@@ -1,0 +1,1431 @@
+public final class dev/kuml/layout/BlockingEdge {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getEdge-GppkxZE ()Ljava/lang/String;
+	public final fun getGroup-9vDd0bw ()Ljava/lang/String;
+}
+
+public final class dev/kuml/layout/DiagramKind : java/lang/Enum {
+	public static final field C4Component Ldev/kuml/layout/DiagramKind;
+	public static final field C4Container Ldev/kuml/layout/DiagramKind;
+	public static final field C4Context Ldev/kuml/layout/DiagramKind;
+	public static final field C4Deployment Ldev/kuml/layout/DiagramKind;
+	public static final field C4Dynamic Ldev/kuml/layout/DiagramKind;
+	public static final field C4Landscape Ldev/kuml/layout/DiagramKind;
+	public static final field Generic Ldev/kuml/layout/DiagramKind;
+	public static final field UmlClass Ldev/kuml/layout/DiagramKind;
+	public static final field UmlComponent Ldev/kuml/layout/DiagramKind;
+	public static final field UmlSequence Ldev/kuml/layout/DiagramKind;
+	public static final field UmlState Ldev/kuml/layout/DiagramKind;
+	public static final field UmlUseCase Ldev/kuml/layout/DiagramKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/layout/DiagramKind;
+	public static fun values ()[Ldev/kuml/layout/DiagramKind;
+}
+
+public final class dev/kuml/layout/EdgeHints {
+	public static final field BUNDLE_GENERALIZATION Ljava/lang/String;
+	public static final field BUNDLE_NONE Ljava/lang/String;
+	public static final field BUNDLE_REALIZATION Ljava/lang/String;
+	public static final field Companion Ldev/kuml/layout/EdgeHints$Companion;
+	public fun <init> ()V
+	public fun <init> (Ldev/kuml/layout/EdgeRouteStyle;Ljava/lang/Float;ZLjava/lang/String;ZZ)V
+	public synthetic fun <init> (Ldev/kuml/layout/EdgeRouteStyle;Ljava/lang/Float;ZLjava/lang/String;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/layout/EdgeRouteStyle;
+	public final fun component2 ()Ljava/lang/Float;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun copy (Ldev/kuml/layout/EdgeRouteStyle;Ljava/lang/Float;ZLjava/lang/String;ZZ)Ldev/kuml/layout/EdgeHints;
+	public static synthetic fun copy$default (Ldev/kuml/layout/EdgeHints;Ldev/kuml/layout/EdgeRouteStyle;Ljava/lang/Float;ZLjava/lang/String;ZZILjava/lang/Object;)Ldev/kuml/layout/EdgeHints;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBundleAlways ()Z
+	public final fun getBundleAtSource ()Z
+	public final fun getBundleKey ()Ljava/lang/String;
+	public final fun getKeepDirection ()Z
+	public final fun getRouteStyle ()Ldev/kuml/layout/EdgeRouteStyle;
+	public final fun getTargetAnchorOffset ()Ljava/lang/Float;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/EdgeHints$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/EdgeHints$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/EdgeHints;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/EdgeHints;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/EdgeHints$Companion {
+	public final fun getNONE ()Ldev/kuml/layout/EdgeHints;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/EdgeId {
+	public static final field Companion Ldev/kuml/layout/EdgeId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Ldev/kuml/layout/EdgeId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/EdgeId$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/EdgeId$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize-mo-atyw (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/String;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize-f2SGNyk (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/String;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/EdgeId$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/layout/EdgeRoute {
+	public static final field Companion Ldev/kuml/layout/EdgeRoute$Companion;
+	public abstract fun getSource ()Ldev/kuml/layout/Point;
+	public abstract fun getTarget ()Ldev/kuml/layout/Point;
+}
+
+public final class dev/kuml/layout/EdgeRoute$Bezier : dev/kuml/layout/EdgeRoute {
+	public static final field Companion Ldev/kuml/layout/EdgeRoute$Bezier$Companion;
+	public fun <init> (Ldev/kuml/layout/Point;Ldev/kuml/layout/Point;Ljava/util/List;)V
+	public final fun component1 ()Ldev/kuml/layout/Point;
+	public final fun component2 ()Ldev/kuml/layout/Point;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ldev/kuml/layout/Point;Ldev/kuml/layout/Point;Ljava/util/List;)Ldev/kuml/layout/EdgeRoute$Bezier;
+	public static synthetic fun copy$default (Ldev/kuml/layout/EdgeRoute$Bezier;Ldev/kuml/layout/Point;Ldev/kuml/layout/Point;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/layout/EdgeRoute$Bezier;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getControlPoints ()Ljava/util/List;
+	public fun getSource ()Ldev/kuml/layout/Point;
+	public fun getTarget ()Ldev/kuml/layout/Point;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/EdgeRoute$Bezier$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/EdgeRoute$Bezier$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/EdgeRoute$Bezier;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/EdgeRoute$Bezier;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/EdgeRoute$Bezier$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/EdgeRoute$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/EdgeRoute$Direct : dev/kuml/layout/EdgeRoute {
+	public static final field Companion Ldev/kuml/layout/EdgeRoute$Direct$Companion;
+	public fun <init> (Ldev/kuml/layout/Point;Ldev/kuml/layout/Point;)V
+	public final fun component1 ()Ldev/kuml/layout/Point;
+	public final fun component2 ()Ldev/kuml/layout/Point;
+	public final fun copy (Ldev/kuml/layout/Point;Ldev/kuml/layout/Point;)Ldev/kuml/layout/EdgeRoute$Direct;
+	public static synthetic fun copy$default (Ldev/kuml/layout/EdgeRoute$Direct;Ldev/kuml/layout/Point;Ldev/kuml/layout/Point;ILjava/lang/Object;)Ldev/kuml/layout/EdgeRoute$Direct;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getSource ()Ldev/kuml/layout/Point;
+	public fun getTarget ()Ldev/kuml/layout/Point;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/EdgeRoute$Direct$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/EdgeRoute$Direct$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/EdgeRoute$Direct;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/EdgeRoute$Direct;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/EdgeRoute$Direct$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/EdgeRoute$OrthogonalRounded : dev/kuml/layout/EdgeRoute {
+	public static final field Companion Ldev/kuml/layout/EdgeRoute$OrthogonalRounded$Companion;
+	public fun <init> (Ldev/kuml/layout/Point;Ldev/kuml/layout/Point;Ljava/util/List;F)V
+	public final fun component1 ()Ldev/kuml/layout/Point;
+	public final fun component2 ()Ldev/kuml/layout/Point;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()F
+	public final fun copy (Ldev/kuml/layout/Point;Ldev/kuml/layout/Point;Ljava/util/List;F)Ldev/kuml/layout/EdgeRoute$OrthogonalRounded;
+	public static synthetic fun copy$default (Ldev/kuml/layout/EdgeRoute$OrthogonalRounded;Ldev/kuml/layout/Point;Ldev/kuml/layout/Point;Ljava/util/List;FILjava/lang/Object;)Ldev/kuml/layout/EdgeRoute$OrthogonalRounded;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCornerRadiusPx ()F
+	public fun getSource ()Ldev/kuml/layout/Point;
+	public fun getTarget ()Ldev/kuml/layout/Point;
+	public final fun getWaypoints ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/EdgeRoute$OrthogonalRounded$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/EdgeRoute$OrthogonalRounded$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/EdgeRoute$OrthogonalRounded;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/EdgeRoute$OrthogonalRounded;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/EdgeRoute$OrthogonalRounded$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/EdgeRoute$TreeRounded : dev/kuml/layout/EdgeRoute {
+	public static final field Companion Ldev/kuml/layout/EdgeRoute$TreeRounded$Companion;
+	public fun <init> (Ldev/kuml/layout/Point;Ldev/kuml/layout/Point;Ljava/util/List;F)V
+	public final fun component1 ()Ldev/kuml/layout/Point;
+	public final fun component2 ()Ldev/kuml/layout/Point;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()F
+	public final fun copy (Ldev/kuml/layout/Point;Ldev/kuml/layout/Point;Ljava/util/List;F)Ldev/kuml/layout/EdgeRoute$TreeRounded;
+	public static synthetic fun copy$default (Ldev/kuml/layout/EdgeRoute$TreeRounded;Ldev/kuml/layout/Point;Ldev/kuml/layout/Point;Ljava/util/List;FILjava/lang/Object;)Ldev/kuml/layout/EdgeRoute$TreeRounded;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCornerRadiusPx ()F
+	public fun getSource ()Ldev/kuml/layout/Point;
+	public fun getTarget ()Ldev/kuml/layout/Point;
+	public final fun getWaypoints ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/EdgeRoute$TreeRounded$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/EdgeRoute$TreeRounded$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/EdgeRoute$TreeRounded;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/EdgeRoute$TreeRounded;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/EdgeRoute$TreeRounded$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/EdgeRouteStyle : java/lang/Enum {
+	public static final field Bezier Ldev/kuml/layout/EdgeRouteStyle;
+	public static final field Direct Ldev/kuml/layout/EdgeRouteStyle;
+	public static final field OrthogonalRounded Ldev/kuml/layout/EdgeRouteStyle;
+	public static final field TreeRounded Ldev/kuml/layout/EdgeRouteStyle;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/layout/EdgeRouteStyle;
+	public static fun values ()[Ldev/kuml/layout/EdgeRouteStyle;
+}
+
+public final class dev/kuml/layout/EndpointRef {
+	public static final field Companion Ldev/kuml/layout/EndpointRef$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UCdym_s ()Ljava/lang/String;
+	public final fun component2-x4edtfY ()Ljava/lang/String;
+	public final fun copy-nLUf5CQ (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/layout/EndpointRef;
+	public static synthetic fun copy-nLUf5CQ$default (Ldev/kuml/layout/EndpointRef;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/layout/EndpointRef;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNodeId-UCdym_s ()Ljava/lang/String;
+	public final fun getPortId-x4edtfY ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/EndpointRef$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/EndpointRef$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/EndpointRef;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/EndpointRef;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/EndpointRef$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/GeometryKt {
+	public static final field LAYOUT_SPACING_SCALE F
+}
+
+public final class dev/kuml/layout/GroupId {
+	public static final field Companion Ldev/kuml/layout/GroupId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Ldev/kuml/layout/GroupId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/GroupId$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/GroupId$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize-ojOdfZw (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/String;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize-_9yKNE0 (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/String;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/GroupId$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/GroupLayout {
+	public static final field Companion Ldev/kuml/layout/GroupLayout$Companion;
+	public fun <init> (Ldev/kuml/layout/Rect;)V
+	public final fun component1 ()Ldev/kuml/layout/Rect;
+	public final fun copy (Ldev/kuml/layout/Rect;)Ldev/kuml/layout/GroupLayout;
+	public static synthetic fun copy$default (Ldev/kuml/layout/GroupLayout;Ldev/kuml/layout/Rect;ILjava/lang/Object;)Ldev/kuml/layout/GroupLayout;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBounds ()Ldev/kuml/layout/Rect;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/GroupLayout$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/GroupLayout$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/GroupLayout;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/GroupLayout;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/GroupLayout$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/HeaderTextWidths {
+	public static final field Companion Ldev/kuml/layout/HeaderTextWidths$Companion;
+	public fun <init> (FFF)V
+	public synthetic fun <init> (FFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun copy (FFF)Ldev/kuml/layout/HeaderTextWidths;
+	public static synthetic fun copy$default (Ldev/kuml/layout/HeaderTextWidths;FFFILjava/lang/Object;)Ldev/kuml/layout/HeaderTextWidths;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActions ()F
+	public final fun getSideEntryGap ()F
+	public final fun getTitle ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/HeaderTextWidths$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/HeaderTextWidths$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/HeaderTextWidths;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/HeaderTextWidths;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/HeaderTextWidths$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/IbdNestedFrame {
+	public static final field Companion Ldev/kuml/layout/IbdNestedFrame$Companion;
+	public fun <init> (Ljava/lang/String;ILdev/kuml/layout/Rect;FLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;ILdev/kuml/layout/Rect;FLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()Ldev/kuml/layout/Rect;
+	public final fun component4 ()F
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;ILdev/kuml/layout/Rect;FLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/kuml/layout/IbdNestedFrame;
+	public static synthetic fun copy$default (Ldev/kuml/layout/IbdNestedFrame;Ljava/lang/String;ILdev/kuml/layout/Rect;FLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/layout/IbdNestedFrame;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttributeLines ()Ljava/util/List;
+	public final fun getBounds ()Ldev/kuml/layout/Rect;
+	public final fun getHeaderHeight ()F
+	public final fun getLevel ()I
+	public final fun getNodeId ()Ljava/lang/String;
+	public final fun getParentPath ()Ljava/lang/String;
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/IbdNestedFrame$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/IbdNestedFrame$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/IbdNestedFrame;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/IbdNestedFrame;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/IbdNestedFrame$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/IgnoredMembership {
+	public static final field Companion Ldev/kuml/layout/IgnoredMembership$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UCdym_s ()Ljava/lang/String;
+	public final fun component2-9vDd0bw ()Ljava/lang/String;
+	public final fun component3-9vDd0bw ()Ljava/lang/String;
+	public final fun copy-5LgrRBw (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/layout/IgnoredMembership;
+	public static synthetic fun copy-5LgrRBw$default (Ldev/kuml/layout/IgnoredMembership;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/layout/IgnoredMembership;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIgnoredGroup-9vDd0bw ()Ljava/lang/String;
+	public final fun getKeptGroup-9vDd0bw ()Ljava/lang/String;
+	public final fun getNodeId-UCdym_s ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/IgnoredMembership$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/IgnoredMembership$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/IgnoredMembership;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/IgnoredMembership;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/IgnoredMembership$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/Insets {
+	public static final field Companion Ldev/kuml/layout/Insets$Companion;
+	public fun <init> (FFFF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun copy (FFFF)Ldev/kuml/layout/Insets;
+	public static synthetic fun copy$default (Ldev/kuml/layout/Insets;FFFFILjava/lang/Object;)Ldev/kuml/layout/Insets;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBottom ()F
+	public final fun getLeft ()F
+	public final fun getRight ()F
+	public final fun getTop ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/Insets$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/Insets$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/Insets;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/Insets;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/Insets$Companion {
+	public final fun getZERO ()Ldev/kuml/layout/Insets;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/layout/KumlEdgeRouter {
+	public abstract fun route (Ljava/util/List;Ldev/kuml/layout/EdgeRouteStyle;Ldev/kuml/layout/EdgeHints;)Ldev/kuml/layout/EdgeRoute;
+}
+
+public abstract interface class dev/kuml/layout/KumlLayoutEngine {
+	public abstract fun getCapabilities ()Ldev/kuml/layout/LayoutCapabilities;
+	public abstract fun getId-nwJt2ZY ()Ljava/lang/String;
+	public abstract fun layout (Ldev/kuml/layout/LayoutGraph;Ldev/kuml/layout/LayoutHints;)Ldev/kuml/layout/LayoutResult;
+	public static synthetic fun layout$default (Ldev/kuml/layout/KumlLayoutEngine;Ldev/kuml/layout/LayoutGraph;Ldev/kuml/layout/LayoutHints;ILjava/lang/Object;)Ldev/kuml/layout/LayoutResult;
+}
+
+public final class dev/kuml/layout/KumlLayoutEngine$DefaultImpls {
+	public static synthetic fun layout$default (Ldev/kuml/layout/KumlLayoutEngine;Ldev/kuml/layout/LayoutGraph;Ldev/kuml/layout/LayoutHints;ILjava/lang/Object;)Ldev/kuml/layout/LayoutResult;
+}
+
+public abstract interface class dev/kuml/layout/KumlLayoutEngineProvider {
+	public abstract fun engine ()Ldev/kuml/layout/KumlLayoutEngine;
+	public abstract fun getId-nwJt2ZY ()Ljava/lang/String;
+}
+
+public final class dev/kuml/layout/LayerPin : java/lang/Enum {
+	public static final field Companion Ldev/kuml/layout/LayerPin$Companion;
+	public static final field First Ldev/kuml/layout/LayerPin;
+	public static final field Last Ldev/kuml/layout/LayerPin;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/layout/LayerPin;
+	public static fun values ()[Ldev/kuml/layout/LayerPin;
+}
+
+public final class dev/kuml/layout/LayerPin$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/LayoutCapabilities {
+	public static final field Companion Ldev/kuml/layout/LayoutCapabilities$Companion;
+	public fun <init> (ZLjava/util/Set;Ljava/util/Set;ZZIZZ)V
+	public synthetic fun <init> (ZLjava/util/Set;Ljava/util/Set;ZZIZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/util/Set;
+	public final fun component3 ()Ljava/util/Set;
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()I
+	public final fun component7 ()Z
+	public final fun component8 ()Z
+	public final fun copy (ZLjava/util/Set;Ljava/util/Set;ZZIZZ)Ldev/kuml/layout/LayoutCapabilities;
+	public static synthetic fun copy$default (Ldev/kuml/layout/LayoutCapabilities;ZLjava/util/Set;Ljava/util/Set;ZZIZZILjava/lang/Object;)Ldev/kuml/layout/LayoutCapabilities;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDeterministic ()Z
+	public final fun getMaxRecommendedNodes ()I
+	public final fun getRespectsGridHints ()Z
+	public final fun getRespectsRelativeConstraints ()Z
+	public final fun getSupportedDiagramKinds ()Ljava/util/Set;
+	public final fun getSupportedEdgeStyles ()Ljava/util/Set;
+	public final fun getSupportsLayerHints ()Z
+	public final fun getSupportsPorts ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/LayoutCapabilities$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/LayoutCapabilities$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/LayoutCapabilities;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/LayoutCapabilities;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/LayoutCapabilities$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/LayoutDirection : java/lang/Enum {
+	public static final field BottomToTop Ldev/kuml/layout/LayoutDirection;
+	public static final field LeftToRight Ldev/kuml/layout/LayoutDirection;
+	public static final field RightToLeft Ldev/kuml/layout/LayoutDirection;
+	public static final field TopToBottom Ldev/kuml/layout/LayoutDirection;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/layout/LayoutDirection;
+	public static fun values ()[Ldev/kuml/layout/LayoutDirection;
+}
+
+public final class dev/kuml/layout/LayoutEdge {
+	public static final field Companion Ldev/kuml/layout/LayoutEdge$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ldev/kuml/layout/EndpointRef;Ldev/kuml/layout/EndpointRef;Ldev/kuml/layout/EdgeHints;Ldev/kuml/layout/Size;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/kuml/layout/EndpointRef;Ldev/kuml/layout/EndpointRef;Ldev/kuml/layout/EdgeHints;Ldev/kuml/layout/Size;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-GppkxZE ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/layout/EndpointRef;
+	public final fun component3 ()Ldev/kuml/layout/EndpointRef;
+	public final fun component4 ()Ldev/kuml/layout/EdgeHints;
+	public final fun component5 ()Ldev/kuml/layout/Size;
+	public final fun copy-vTl_RSg (Ljava/lang/String;Ldev/kuml/layout/EndpointRef;Ldev/kuml/layout/EndpointRef;Ldev/kuml/layout/EdgeHints;Ldev/kuml/layout/Size;)Ldev/kuml/layout/LayoutEdge;
+	public static synthetic fun copy-vTl_RSg$default (Ldev/kuml/layout/LayoutEdge;Ljava/lang/String;Ldev/kuml/layout/EndpointRef;Ldev/kuml/layout/EndpointRef;Ldev/kuml/layout/EdgeHints;Ldev/kuml/layout/Size;ILjava/lang/Object;)Ldev/kuml/layout/LayoutEdge;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCenterLabel ()Ldev/kuml/layout/Size;
+	public final fun getHints ()Ldev/kuml/layout/EdgeHints;
+	public final fun getId-GppkxZE ()Ljava/lang/String;
+	public final fun getSource ()Ldev/kuml/layout/EndpointRef;
+	public final fun getTarget ()Ldev/kuml/layout/EndpointRef;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/LayoutEdge$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/LayoutEdge$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/LayoutEdge;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/LayoutEdge;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/LayoutEdge$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/LayoutEngineId {
+	public static final field Companion Ldev/kuml/layout/LayoutEngineId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Ldev/kuml/layout/LayoutEngineId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/LayoutEngineId$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/LayoutEngineId$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize-g41D-GM (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/String;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize-T7EHlQk (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/String;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/LayoutEngineId$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/LayoutEngineRegistry {
+	public static final field INSTANCE Ldev/kuml/layout/LayoutEngineRegistry;
+	public final fun clear ()V
+	public final fun get (Ljava/lang/String;)Ldev/kuml/layout/KumlLayoutEngine;
+	public final fun get-aCB1qaM (Ljava/lang/String;)Ldev/kuml/layout/KumlLayoutEngine;
+	public final fun ids ()Ljava/util/List;
+	public final fun loadFromClasspath ()V
+	public final fun pickFor-rka5HwU (Ldev/kuml/layout/DiagramKind;Ljava/lang/String;)Ldev/kuml/layout/KumlLayoutEngine;
+	public static synthetic fun pickFor-rka5HwU$default (Ldev/kuml/layout/LayoutEngineRegistry;Ldev/kuml/layout/DiagramKind;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/layout/KumlLayoutEngine;
+	public final fun register (Ldev/kuml/layout/KumlLayoutEngineProvider;)V
+}
+
+public final class dev/kuml/layout/LayoutGraph {
+	public static final field Companion Ldev/kuml/layout/LayoutGraph$Companion;
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ldev/kuml/layout/LayoutGraph;
+	public static synthetic fun copy$default (Ldev/kuml/layout/LayoutGraph;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/layout/LayoutGraph;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEdges ()Ljava/util/List;
+	public final fun getGroups ()Ljava/util/List;
+	public final fun getIgnoredMemberships ()Ljava/util/List;
+	public final fun getNodes ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/LayoutGraph$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/LayoutGraph$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/LayoutGraph;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/LayoutGraph;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/LayoutGraph$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/LayoutGraphKt {
+	public static final fun blockingEdgeInSubtree (Ldev/kuml/layout/LayoutGraph;Ldev/kuml/layout/LayoutGroup;)Ljava/lang/String;
+	public static final fun blockingEdgeInSubtreeDetailed (Ldev/kuml/layout/LayoutGraph;Ldev/kuml/layout/LayoutGroup;)Ldev/kuml/layout/BlockingEdge;
+	public static final fun crossingEdgeOf (Ldev/kuml/layout/LayoutGraph;Ldev/kuml/layout/LayoutGroup;)Ljava/lang/String;
+	public static final fun descendantGroups (Ldev/kuml/layout/LayoutGraph;Ldev/kuml/layout/LayoutGroup;)Ljava/util/List;
+}
+
+public final class dev/kuml/layout/LayoutGroup {
+	public static final field Companion Ldev/kuml/layout/LayoutGroup$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/layout/Insets;ZLdev/kuml/layout/Size;Ljava/lang/Integer;Ldev/kuml/layout/Size;Ldev/kuml/layout/HeaderTextWidths;Ldev/kuml/layout/LayoutDirection;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/layout/Insets;ZLdev/kuml/layout/Size;Ljava/lang/Integer;Ldev/kuml/layout/Size;Ldev/kuml/layout/HeaderTextWidths;Ldev/kuml/layout/LayoutDirection;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-9vDd0bw ()Ljava/lang/String;
+	public final fun component10 ()Z
+	public final fun component2-Bb6_5-o ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/layout/Insets;
+	public final fun component4 ()Z
+	public final fun component5 ()Ldev/kuml/layout/Size;
+	public final fun component6 ()Ljava/lang/Integer;
+	public final fun component7 ()Ldev/kuml/layout/Size;
+	public final fun component8 ()Ldev/kuml/layout/HeaderTextWidths;
+	public final fun component9 ()Ldev/kuml/layout/LayoutDirection;
+	public final fun copy-P8UWNGI (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/layout/Insets;ZLdev/kuml/layout/Size;Ljava/lang/Integer;Ldev/kuml/layout/Size;Ldev/kuml/layout/HeaderTextWidths;Ldev/kuml/layout/LayoutDirection;Z)Ldev/kuml/layout/LayoutGroup;
+	public static synthetic fun copy-P8UWNGI$default (Ldev/kuml/layout/LayoutGroup;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/layout/Insets;ZLdev/kuml/layout/Size;Ljava/lang/Integer;Ldev/kuml/layout/Size;Ldev/kuml/layout/HeaderTextWidths;Ldev/kuml/layout/LayoutDirection;ZILjava/lang/Object;)Ldev/kuml/layout/LayoutGroup;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDirection ()Ldev/kuml/layout/LayoutDirection;
+	public final fun getHeaderTextWidths ()Ldev/kuml/layout/HeaderTextWidths;
+	public final fun getId-9vDd0bw ()Ljava/lang/String;
+	public final fun getLayoutAsCompound ()Z
+	public final fun getMemberLayerHints ()Z
+	public final fun getMinSize ()Ldev/kuml/layout/Size;
+	public final fun getNoteStrip ()Ldev/kuml/layout/Size;
+	public final fun getPadding ()Ldev/kuml/layout/Insets;
+	public final fun getParent-Bb6_5-o ()Ljava/lang/String;
+	public final fun getWrapColumns ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/LayoutGroup$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/LayoutGroup$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/LayoutGroup;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/LayoutGroup;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/LayoutGroup$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/LayoutHints {
+	public static final field Companion Ldev/kuml/layout/LayoutHints$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Long;JLdev/kuml/layout/EdgeRouteStyle;Ldev/kuml/layout/LayoutDirection;Ldev/kuml/layout/Spacing;ZZLdev/kuml/layout/ModelOrder;ZLjava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/Long;JLdev/kuml/layout/EdgeRouteStyle;Ldev/kuml/layout/LayoutDirection;Ldev/kuml/layout/Spacing;ZZLdev/kuml/layout/ModelOrder;ZLjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Long;
+	public final fun component10 ()Ljava/util/Map;
+	public final fun component2 ()J
+	public final fun component3 ()Ldev/kuml/layout/EdgeRouteStyle;
+	public final fun component4 ()Ldev/kuml/layout/LayoutDirection;
+	public final fun component5 ()Ldev/kuml/layout/Spacing;
+	public final fun component6 ()Z
+	public final fun component7 ()Z
+	public final fun component8 ()Ldev/kuml/layout/ModelOrder;
+	public final fun component9 ()Z
+	public final fun copy (Ljava/lang/Long;JLdev/kuml/layout/EdgeRouteStyle;Ldev/kuml/layout/LayoutDirection;Ldev/kuml/layout/Spacing;ZZLdev/kuml/layout/ModelOrder;ZLjava/util/Map;)Ldev/kuml/layout/LayoutHints;
+	public static synthetic fun copy$default (Ldev/kuml/layout/LayoutHints;Ljava/lang/Long;JLdev/kuml/layout/EdgeRouteStyle;Ldev/kuml/layout/LayoutDirection;Ldev/kuml/layout/Spacing;ZZLdev/kuml/layout/ModelOrder;ZLjava/util/Map;ILjava/lang/Object;)Ldev/kuml/layout/LayoutHints;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAutoAspect ()Z
+	public final fun getDefaultEdgeStyle ()Ldev/kuml/layout/EdgeRouteStyle;
+	public final fun getDeterministicSeed ()Ljava/lang/Long;
+	public final fun getDirection ()Ldev/kuml/layout/LayoutDirection;
+	public final fun getEngineOptions ()Ljava/util/Map;
+	public final fun getMergeEdges ()Z
+	public final fun getModelOrder ()Ldev/kuml/layout/ModelOrder;
+	public final fun getPreserveNodeOrder ()Z
+	public final fun getSpacing ()Ldev/kuml/layout/Spacing;
+	public final fun getTimeBudgetMillis ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/LayoutHints$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/LayoutHints$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/LayoutHints;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/LayoutHints;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/LayoutHints$Companion {
+	public final fun getDEFAULT ()Ldev/kuml/layout/LayoutHints;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/LayoutNode {
+	public static final field Companion Ldev/kuml/layout/LayoutNode$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ldev/kuml/layout/Size;Ldev/kuml/layout/NodeHints;Ljava/lang/String;Ljava/util/List;Ldev/kuml/layout/Size;Ldev/kuml/layout/NoteRoom;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/kuml/layout/Size;Ldev/kuml/layout/NodeHints;Ljava/lang/String;Ljava/util/List;Ldev/kuml/layout/Size;Ldev/kuml/layout/NoteRoom;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UCdym_s ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/layout/Size;
+	public final fun component3 ()Ldev/kuml/layout/NodeHints;
+	public final fun component4-Bb6_5-o ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ldev/kuml/layout/Size;
+	public final fun component7 ()Ldev/kuml/layout/NoteRoom;
+	public final fun copy-ZEcLZ5M (Ljava/lang/String;Ldev/kuml/layout/Size;Ldev/kuml/layout/NodeHints;Ljava/lang/String;Ljava/util/List;Ldev/kuml/layout/Size;Ldev/kuml/layout/NoteRoom;)Ldev/kuml/layout/LayoutNode;
+	public static synthetic fun copy-ZEcLZ5M$default (Ldev/kuml/layout/LayoutNode;Ljava/lang/String;Ldev/kuml/layout/Size;Ldev/kuml/layout/NodeHints;Ljava/lang/String;Ljava/util/List;Ldev/kuml/layout/Size;Ldev/kuml/layout/NoteRoom;ILjava/lang/Object;)Ldev/kuml/layout/LayoutNode;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExternalLabelSize ()Ldev/kuml/layout/Size;
+	public final fun getGroupId-Bb6_5-o ()Ljava/lang/String;
+	public final fun getHints ()Ldev/kuml/layout/NodeHints;
+	public final fun getId-UCdym_s ()Ljava/lang/String;
+	public final fun getIntrinsicSize ()Ldev/kuml/layout/Size;
+	public final fun getNoteRoom ()Ldev/kuml/layout/NoteRoom;
+	public final fun getPorts ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/LayoutNode$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/LayoutNode$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/LayoutNode;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/LayoutNode;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/LayoutNode$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/LayoutPort {
+	public static final field Companion Ldev/kuml/layout/LayoutPort$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ldev/kuml/layout/PortSide;ILdev/kuml/layout/Size;Ldev/kuml/layout/Size;Ljava/lang/Float;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/kuml/layout/PortSide;ILdev/kuml/layout/Size;Ldev/kuml/layout/Size;Ljava/lang/Float;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-OvMqc6Q ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/layout/PortSide;
+	public final fun component3 ()I
+	public final fun component4 ()Ldev/kuml/layout/Size;
+	public final fun component5 ()Ldev/kuml/layout/Size;
+	public final fun component6 ()Ljava/lang/Float;
+	public final fun copy-aSAGoqg (Ljava/lang/String;Ldev/kuml/layout/PortSide;ILdev/kuml/layout/Size;Ldev/kuml/layout/Size;Ljava/lang/Float;)Ldev/kuml/layout/LayoutPort;
+	public static synthetic fun copy-aSAGoqg$default (Ldev/kuml/layout/LayoutPort;Ljava/lang/String;Ldev/kuml/layout/PortSide;ILdev/kuml/layout/Size;Ldev/kuml/layout/Size;Ljava/lang/Float;ILjava/lang/Object;)Ldev/kuml/layout/LayoutPort;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId-OvMqc6Q ()Ljava/lang/String;
+	public final fun getLabelSize ()Ldev/kuml/layout/Size;
+	public final fun getOffset ()Ljava/lang/Float;
+	public final fun getOrder ()I
+	public final fun getSide ()Ldev/kuml/layout/PortSide;
+	public final fun getSize ()Ldev/kuml/layout/Size;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/LayoutPort$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/LayoutPort$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/LayoutPort;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/LayoutPort;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/LayoutPort$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/LayoutResult {
+	public static final field Companion Ldev/kuml/layout/LayoutResult$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Long;Ldev/kuml/layout/Size;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Long;Ldev/kuml/layout/Size;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-nwJt2ZY ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Long;
+	public final fun component3 ()Ldev/kuml/layout/Size;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun component6 ()Ljava/util/Map;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/util/List;
+	public final fun copy-xP8F7OU (Ljava/lang/String;Ljava/lang/Long;Ldev/kuml/layout/Size;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/List;Ljava/util/List;)Ldev/kuml/layout/LayoutResult;
+	public static synthetic fun copy-xP8F7OU$default (Ldev/kuml/layout/LayoutResult;Ljava/lang/String;Ljava/lang/Long;Ldev/kuml/layout/Size;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/layout/LayoutResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCanvas ()Ldev/kuml/layout/Size;
+	public final fun getEdges ()Ljava/util/Map;
+	public final fun getEngineId-nwJt2ZY ()Ljava/lang/String;
+	public final fun getGroups ()Ljava/util/Map;
+	public final fun getIbdNestedFrames ()Ljava/util/List;
+	public final fun getNodes ()Ljava/util/Map;
+	public final fun getSeed ()Ljava/lang/Long;
+	public final fun getWarnings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/LayoutResult$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/LayoutResult$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/LayoutResult;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/LayoutResult;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/LayoutResult$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/LayoutWarning {
+	public static final field Companion Ldev/kuml/layout/LayoutWarning$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Ldev/kuml/layout/LayoutWarning;
+	public static synthetic fun copy$default (Ldev/kuml/layout/LayoutWarning;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/layout/LayoutWarning;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAffectedEdges ()Ljava/util/List;
+	public final fun getAffectedNodes ()Ljava/util/List;
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/LayoutWarning$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/LayoutWarning$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/LayoutWarning;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/LayoutWarning;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/LayoutWarning$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/ModelOrder : java/lang/Enum {
+	public static final field Companion Ldev/kuml/layout/ModelOrder$Companion;
+	public static final field NodesAndEdges Ldev/kuml/layout/ModelOrder;
+	public static final field None Ldev/kuml/layout/ModelOrder;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/layout/ModelOrder;
+	public static fun values ()[Ldev/kuml/layout/ModelOrder;
+}
+
+public final class dev/kuml/layout/ModelOrder$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/NodeHints {
+	public static final field Companion Ldev/kuml/layout/NodeHints$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Integer;Ljava/lang/Integer;IIZLjava/util/List;Ljava/lang/Integer;Ldev/kuml/layout/LayerPin;ZZZ)V
+	public synthetic fun <init> (Ljava/lang/Integer;Ljava/lang/Integer;IIZLjava/util/List;Ljava/lang/Integer;Ldev/kuml/layout/LayerPin;ZZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/Integer;
+	public final fun component10 ()Z
+	public final fun component11 ()Z
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()Z
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/lang/Integer;
+	public final fun component8 ()Ldev/kuml/layout/LayerPin;
+	public final fun component9 ()Z
+	public final fun copy (Ljava/lang/Integer;Ljava/lang/Integer;IIZLjava/util/List;Ljava/lang/Integer;Ldev/kuml/layout/LayerPin;ZZZ)Ldev/kuml/layout/NodeHints;
+	public static synthetic fun copy$default (Ldev/kuml/layout/NodeHints;Ljava/lang/Integer;Ljava/lang/Integer;IIZLjava/util/List;Ljava/lang/Integer;Ldev/kuml/layout/LayerPin;ZZZILjava/lang/Object;)Ldev/kuml/layout/NodeHints;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBandable ()Z
+	public final fun getGridCol ()Ljava/lang/Integer;
+	public final fun getGridColSpan ()I
+	public final fun getGridRow ()Ljava/lang/Integer;
+	public final fun getGridRowSpan ()I
+	public final fun getInitialState ()Z
+	public final fun getLayerIndex ()Ljava/lang/Integer;
+	public final fun getLayerPin ()Ldev/kuml/layout/LayerPin;
+	public final fun getPinned ()Z
+	public final fun getRail ()Z
+	public final fun getRelative ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/NodeHints$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/NodeHints$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/NodeHints;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/NodeHints;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/NodeHints$Companion {
+	public final fun getNONE ()Ldev/kuml/layout/NodeHints;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/NodeId {
+	public static final field Companion Ldev/kuml/layout/NodeId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Ldev/kuml/layout/NodeId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/NodeId$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/NodeId$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize-9FtNYkY (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/String;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize-7xqXGFY (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/String;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/NodeId$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/NodeLayout {
+	public static final field Companion Ldev/kuml/layout/NodeLayout$Companion;
+	public fun <init> (Ldev/kuml/layout/Rect;Ljava/util/Map;Ljava/util/Map;)V
+	public synthetic fun <init> (Ldev/kuml/layout/Rect;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/layout/Rect;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun component3 ()Ljava/util/Map;
+	public final fun copy (Ldev/kuml/layout/Rect;Ljava/util/Map;Ljava/util/Map;)Ldev/kuml/layout/NodeLayout;
+	public static synthetic fun copy$default (Ldev/kuml/layout/NodeLayout;Ldev/kuml/layout/Rect;Ljava/util/Map;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/layout/NodeLayout;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBounds ()Ldev/kuml/layout/Rect;
+	public final fun getLabels ()Ljava/util/Map;
+	public final fun getPorts ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/NodeLayout$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/NodeLayout$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/NodeLayout;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/NodeLayout;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/NodeLayout$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/NoteRoom {
+	public static final field Companion Ldev/kuml/layout/NoteRoom$Companion;
+	public fun <init> ()V
+	public fun <init> (FF)V
+	public synthetic fun <init> (FFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun copy (FF)Ldev/kuml/layout/NoteRoom;
+	public static synthetic fun copy$default (Ldev/kuml/layout/NoteRoom;FFILjava/lang/Object;)Ldev/kuml/layout/NoteRoom;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBottom ()F
+	public final fun getTop ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/NoteRoom$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/NoteRoom$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/NoteRoom;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/NoteRoom;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/NoteRoom$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/Point {
+	public static final field Companion Ldev/kuml/layout/Point$Companion;
+	public fun <init> (FF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun copy (FF)Ldev/kuml/layout/Point;
+	public static synthetic fun copy$default (Ldev/kuml/layout/Point;FFILjava/lang/Object;)Ldev/kuml/layout/Point;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getX ()F
+	public final fun getY ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/Point$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/Point$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/Point;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/Point;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/Point$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/PortId {
+	public static final field Companion Ldev/kuml/layout/PortId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Ldev/kuml/layout/PortId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/PortId$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/PortId$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize-N5bRO24 (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/String;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize-PwFZmO8 (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/String;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/PortId$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/PortSide : java/lang/Enum {
+	public static final field Companion Ldev/kuml/layout/PortSide$Companion;
+	public static final field East Ldev/kuml/layout/PortSide;
+	public static final field North Ldev/kuml/layout/PortSide;
+	public static final field South Ldev/kuml/layout/PortSide;
+	public static final field West Ldev/kuml/layout/PortSide;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/layout/PortSide;
+	public static fun values ()[Ldev/kuml/layout/PortSide;
+}
+
+public final class dev/kuml/layout/PortSide$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/Rect {
+	public static final field Companion Ldev/kuml/layout/Rect$Companion;
+	public fun <init> (Ldev/kuml/layout/Point;Ldev/kuml/layout/Size;)V
+	public final fun component1 ()Ldev/kuml/layout/Point;
+	public final fun component2 ()Ldev/kuml/layout/Size;
+	public final fun copy (Ldev/kuml/layout/Point;Ldev/kuml/layout/Size;)Ldev/kuml/layout/Rect;
+	public static synthetic fun copy$default (Ldev/kuml/layout/Rect;Ldev/kuml/layout/Point;Ldev/kuml/layout/Size;ILjava/lang/Object;)Ldev/kuml/layout/Rect;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOrigin ()Ldev/kuml/layout/Point;
+	public final fun getSize ()Ldev/kuml/layout/Size;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/Rect$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/Rect$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/Rect;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/Rect;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/Rect$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/layout/RelativeConstraint {
+	public static final field Companion Ldev/kuml/layout/RelativeConstraint$Companion;
+}
+
+public final class dev/kuml/layout/RelativeConstraint$Above : dev/kuml/layout/RelativeConstraint {
+	public static final field Companion Ldev/kuml/layout/RelativeConstraint$Above$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UCdym_s ()Ljava/lang/String;
+	public final fun copy-OpOFhpU (Ljava/lang/String;)Ldev/kuml/layout/RelativeConstraint$Above;
+	public static synthetic fun copy-OpOFhpU$default (Ldev/kuml/layout/RelativeConstraint$Above;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/layout/RelativeConstraint$Above;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOther-UCdym_s ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/RelativeConstraint$Above$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/RelativeConstraint$Above$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/RelativeConstraint$Above;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/RelativeConstraint$Above;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/RelativeConstraint$Above$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/RelativeConstraint$Below : dev/kuml/layout/RelativeConstraint {
+	public static final field Companion Ldev/kuml/layout/RelativeConstraint$Below$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UCdym_s ()Ljava/lang/String;
+	public final fun copy-OpOFhpU (Ljava/lang/String;)Ldev/kuml/layout/RelativeConstraint$Below;
+	public static synthetic fun copy-OpOFhpU$default (Ldev/kuml/layout/RelativeConstraint$Below;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/layout/RelativeConstraint$Below;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOther-UCdym_s ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/RelativeConstraint$Below$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/RelativeConstraint$Below$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/RelativeConstraint$Below;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/RelativeConstraint$Below;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/RelativeConstraint$Below$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/RelativeConstraint$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/RelativeConstraint$LeftOf : dev/kuml/layout/RelativeConstraint {
+	public static final field Companion Ldev/kuml/layout/RelativeConstraint$LeftOf$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UCdym_s ()Ljava/lang/String;
+	public final fun copy-OpOFhpU (Ljava/lang/String;)Ldev/kuml/layout/RelativeConstraint$LeftOf;
+	public static synthetic fun copy-OpOFhpU$default (Ldev/kuml/layout/RelativeConstraint$LeftOf;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/layout/RelativeConstraint$LeftOf;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOther-UCdym_s ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/RelativeConstraint$LeftOf$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/RelativeConstraint$LeftOf$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/RelativeConstraint$LeftOf;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/RelativeConstraint$LeftOf;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/RelativeConstraint$LeftOf$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/RelativeConstraint$RightOf : dev/kuml/layout/RelativeConstraint {
+	public static final field Companion Ldev/kuml/layout/RelativeConstraint$RightOf$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UCdym_s ()Ljava/lang/String;
+	public final fun copy-OpOFhpU (Ljava/lang/String;)Ldev/kuml/layout/RelativeConstraint$RightOf;
+	public static synthetic fun copy-OpOFhpU$default (Ldev/kuml/layout/RelativeConstraint$RightOf;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/layout/RelativeConstraint$RightOf;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOther-UCdym_s ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/RelativeConstraint$RightOf$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/RelativeConstraint$RightOf$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/RelativeConstraint$RightOf;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/RelativeConstraint$RightOf;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/RelativeConstraint$RightOf$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/RelativeConstraint$SameColAs : dev/kuml/layout/RelativeConstraint {
+	public static final field Companion Ldev/kuml/layout/RelativeConstraint$SameColAs$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UCdym_s ()Ljava/lang/String;
+	public final fun copy-OpOFhpU (Ljava/lang/String;)Ldev/kuml/layout/RelativeConstraint$SameColAs;
+	public static synthetic fun copy-OpOFhpU$default (Ldev/kuml/layout/RelativeConstraint$SameColAs;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/layout/RelativeConstraint$SameColAs;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOther-UCdym_s ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/RelativeConstraint$SameColAs$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/RelativeConstraint$SameColAs$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/RelativeConstraint$SameColAs;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/RelativeConstraint$SameColAs;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/RelativeConstraint$SameColAs$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/RelativeConstraint$SameRowAs : dev/kuml/layout/RelativeConstraint {
+	public static final field Companion Ldev/kuml/layout/RelativeConstraint$SameRowAs$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-UCdym_s ()Ljava/lang/String;
+	public final fun copy-OpOFhpU (Ljava/lang/String;)Ldev/kuml/layout/RelativeConstraint$SameRowAs;
+	public static synthetic fun copy-OpOFhpU$default (Ldev/kuml/layout/RelativeConstraint$SameRowAs;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/layout/RelativeConstraint$SameRowAs;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOther-UCdym_s ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/RelativeConstraint$SameRowAs$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/RelativeConstraint$SameRowAs$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/RelativeConstraint$SameRowAs;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/RelativeConstraint$SameRowAs;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/RelativeConstraint$SameRowAs$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/RouteGeometryKt {
+	public static final fun arcLengthMidpoint (Ldev/kuml/layout/EdgeRoute;)Ldev/kuml/layout/Point;
+	public static final fun borderIntersectionTowards (Ldev/kuml/layout/Rect;Ldev/kuml/layout/Point;)Ldev/kuml/layout/Point;
+	public static final fun polylinePoints (Ldev/kuml/layout/EdgeRoute;)Ljava/util/List;
+}
+
+public final class dev/kuml/layout/Size {
+	public static final field Companion Ldev/kuml/layout/Size$Companion;
+	public fun <init> (FF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun copy (FF)Ldev/kuml/layout/Size;
+	public static synthetic fun copy$default (Ldev/kuml/layout/Size;FFILjava/lang/Object;)Ldev/kuml/layout/Size;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight ()F
+	public final fun getWidth ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/Size$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/Size$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/Size;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/Size;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/Size$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/Spacing {
+	public static final field Companion Ldev/kuml/layout/Spacing$Companion;
+	public fun <init> (FFFFF)V
+	public synthetic fun <init> (FFFFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun component5 ()F
+	public final fun copy (FFFFF)Ldev/kuml/layout/Spacing;
+	public static synthetic fun copy$default (Ldev/kuml/layout/Spacing;FFFFFILjava/lang/Object;)Ldev/kuml/layout/Spacing;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEdgeToEdge ()F
+	public final fun getEdgeToEdgeBetweenLayers ()F
+	public final fun getGroupPadding ()F
+	public final fun getLayerToLayer ()F
+	public final fun getNodeToNode ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/layout/Spacing$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/layout/Spacing$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/layout/Spacing;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/layout/Spacing;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/Spacing$Companion {
+	public final fun getDEFAULT ()Ldev/kuml/layout/Spacing;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/layout/TextWrap {
+	public static final field INSTANCE Ldev/kuml/layout/TextWrap;
+	public final fun wrapToWidth (Ljava/lang/String;FF)Ljava/util/List;
+}
+

@@ -1,0 +1,13 @@
+public final class dev/kuml/llm/anthropic/AnthropicBackend : dev/kuml/llm/core/LlmBackend {
+	public static final field Companion Ldev/kuml/llm/anthropic/AnthropicBackend$Companion;
+	public static final field DEFAULT_MODEL Ljava/lang/String;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;IJ)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun complete (Ljava/util/List;Ljava/lang/String;)Ldev/kuml/llm/core/LlmResponse;
+	public fun getId ()Ljava/lang/String;
+	public fun getModel ()Ljava/lang/String;
+}
+
+public final class dev/kuml/llm/anthropic/AnthropicBackend$Companion {
+}
+

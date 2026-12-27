@@ -1,0 +1,27 @@
+// Klib ABI Dump
+// Targets: [js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.kuml:kuml-layout-grid>
+final class dev.kuml.layout.grid/GridLayoutEngine : dev.kuml.layout/KumlLayoutEngine { // dev.kuml.layout.grid/GridLayoutEngine|null[0]
+    constructor <init>() // dev.kuml.layout.grid/GridLayoutEngine.<init>|<init>(){}[0]
+
+    final val capabilities // dev.kuml.layout.grid/GridLayoutEngine.capabilities|{}capabilities[0]
+        final fun <get-capabilities>(): dev.kuml.layout/LayoutCapabilities // dev.kuml.layout.grid/GridLayoutEngine.capabilities.<get-capabilities>|<get-capabilities>(){}[0]
+    final val id // dev.kuml.layout.grid/GridLayoutEngine.id|{}id[0]
+        final fun <get-id>(): dev.kuml.layout/LayoutEngineId // dev.kuml.layout.grid/GridLayoutEngine.id.<get-id>|<get-id>(){}[0]
+
+    final fun layout(dev.kuml.layout/LayoutGraph, dev.kuml.layout/LayoutHints): dev.kuml.layout/LayoutResult // dev.kuml.layout.grid/GridLayoutEngine.layout|layout(dev.kuml.layout.LayoutGraph;dev.kuml.layout.LayoutHints){}[0]
+}
+
+final class dev.kuml.layout.grid/GridLayoutEngineProvider : dev.kuml.layout/KumlLayoutEngineProvider { // dev.kuml.layout.grid/GridLayoutEngineProvider|null[0]
+    constructor <init>() // dev.kuml.layout.grid/GridLayoutEngineProvider.<init>|<init>(){}[0]
+
+    final val id // dev.kuml.layout.grid/GridLayoutEngineProvider.id|{}id[0]
+        final fun <get-id>(): dev.kuml.layout/LayoutEngineId // dev.kuml.layout.grid/GridLayoutEngineProvider.id.<get-id>|<get-id>(){}[0]
+
+    final fun engine(): dev.kuml.layout/KumlLayoutEngine // dev.kuml.layout.grid/GridLayoutEngineProvider.engine|engine(){}[0]
+}

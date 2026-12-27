@@ -5,6 +5,8 @@ import com.vanniktech.maven.publish.KotlinMultiplatform
 import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import com.vanniktech.maven.publish.SourcesJar
 import org.gradle.api.publish.maven.tasks.AbstractPublishToMaven
+import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
     // `base` gives the root project its own lifecycle `check` task (it has no
@@ -168,7 +170,24 @@ tasks.register("verifyDetektCoverage") {
     }
 }
 
-tasks.named("check") { dependsOn("verifyDetektCoverage") }
+// Structural guard: every module that is published to Maven Central must have
+// the ABI check, otherwise its public API could change unnoticed.
+tasks.register("verifyAbiCoverage") {
+    group = "verification"
+    description = "Fails if a Maven Central module has no ABI check."
+
+    val offenders =
+        subprojects
+            .filter {
+                it.pluginManager.hasPlugin("com.vanniktech.maven.publish") && "checkKotlinAbi" !in it.tasks.names
+            }.map { it.path }
+
+    doLast {
+        check(offenders.isEmpty()) { "Published modules without ABI validation: ${offenders.joinToString()}" }
+    }
+}
+
+tasks.named("check") { dependsOn("verifyDetektCoverage", "verifyAbiCoverage") }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Maven Central publishing — applied to library modules only.
@@ -374,6 +393,24 @@ fun Project.configureKumlPublishing() {
     }
 }
 
+// ABI baseline of the published modules (docs/api-compatibility.adoc). Uses the
+// ABI validation built into the Kotlin Gradle plugin; it registers
+// `checkKotlinAbi` / `updateKotlinAbi` and hooks the check into `check`.
+@OptIn(ExperimentalAbiValidation::class)
+fun Project.enableKumlAbiValidation() {
+    extensions.configure<KotlinBaseExtension>("kotlin") {
+        abiValidation {
+            filters {
+                exclude {
+                    // Compose-generated holder classes; lambda names are source-position hashes.
+                    // The pattern deliberately has no "$": "ComposableSingletons$*" does not match them.
+                    byNames.add("**.ComposableSingletons**")
+                }
+            }
+        }
+    }
+}
+
 subprojects {
     if (name in nonPublishedModules) return@subprojects
 
@@ -384,6 +421,8 @@ subprojects {
         // java-gradle-plugin — it gets its own GradlePlugin(...) publication
         // branch below, so skip the generic KotlinJvm(...) branch here to
         // avoid two competing "maven"-style publications in the same project.
+        // Must come before the return: kuml-gradle-plugin needs the ABI check too.
+        enableKumlAbiValidation()
         if (pluginManager.hasPlugin("java-gradle-plugin")) return@withPlugin
         configureKumlPublishing()
         configure<MavenPublishBaseExtension> {
@@ -434,6 +473,7 @@ subprojects {
     // produced automatically per target under KMP, so JavadocJar is the only
     // knob needed here.
     pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
+        enableKumlAbiValidation()
         configureKumlPublishing()
         configure<MavenPublishBaseExtension> {
             configure(KotlinMultiplatform(javadocJar = JavadocJar.Empty()))

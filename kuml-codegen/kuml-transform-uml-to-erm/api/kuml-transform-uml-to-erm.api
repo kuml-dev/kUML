@@ -1,0 +1,84 @@
+public final class dev/kuml/transform/umlerm/InheritanceStrategy : java/lang/Enum {
+	public static final field Companion Ldev/kuml/transform/umlerm/InheritanceStrategy$Companion;
+	public static final field JOINED Ldev/kuml/transform/umlerm/InheritanceStrategy;
+	public static final field SINGLE_TABLE Ldev/kuml/transform/umlerm/InheritanceStrategy;
+	public static final field TABLE_PER_CLASS Ldev/kuml/transform/umlerm/InheritanceStrategy;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/transform/umlerm/InheritanceStrategy;
+	public static fun values ()[Ldev/kuml/transform/umlerm/InheritanceStrategy;
+}
+
+public final class dev/kuml/transform/umlerm/InheritanceStrategy$Companion {
+	public final fun fromTag (Ljava/lang/String;)Ldev/kuml/transform/umlerm/InheritanceStrategy;
+}
+
+public final class dev/kuml/transform/umlerm/UmlModelMergeException : java/lang/IllegalStateException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)V
+	public final fun getCanonicalClassName ()Ljava/lang/String;
+	public final fun getCanonicalOrigin ()Ljava/lang/String;
+	public final fun getConflictingClassName ()Ljava/lang/String;
+	public final fun getConflictingOrigin ()Ljava/lang/String;
+	public final fun getMissingAttributes ()Ljava/util/List;
+	public final fun getTableName ()Ljava/lang/String;
+}
+
+public final class dev/kuml/transform/umlerm/UmlModelMerger {
+	public static final field DEFAULT_MERGED_NAME Ljava/lang/String;
+	public static final field INSTANCE Ldev/kuml/transform/umlerm/UmlModelMerger;
+	public final fun merge (Ljava/util/List;Ljava/lang/String;)Ldev/kuml/core/model/KumlDiagram;
+	public static synthetic fun merge$default (Ldev/kuml/transform/umlerm/UmlModelMerger;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/core/model/KumlDiagram;
+}
+
+public final class dev/kuml/transform/umlerm/UmlModelSource {
+	public fun <init> (Ljava/lang/String;Ldev/kuml/core/model/KumlDiagram;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/core/model/KumlDiagram;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/core/model/KumlDiagram;)Ldev/kuml/transform/umlerm/UmlModelSource;
+	public static synthetic fun copy$default (Ldev/kuml/transform/umlerm/UmlModelSource;Ljava/lang/String;Ldev/kuml/core/model/KumlDiagram;ILjava/lang/Object;)Ldev/kuml/transform/umlerm/UmlModelSource;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDiagram ()Ldev/kuml/core/model/KumlDiagram;
+	public final fun getOrigin ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/transform/umlerm/UmlToErmScriptTransformer : dev/kuml/codegen/m2m/KumlTransformer {
+	public fun <init> ()V
+	public fun getDescription ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun transform (Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/codegen/m2m/TransformContext;)Ldev/kuml/codegen/m2m/TransformResult;
+	public synthetic fun transform (Ljava/lang/Object;Ldev/kuml/codegen/m2m/TransformContext;)Ldev/kuml/codegen/m2m/TransformResult;
+}
+
+public final class dev/kuml/transform/umlerm/UmlToErmScriptTransformerProvider : dev/kuml/codegen/m2m/KumlTransformerProvider {
+	public fun <init> ()V
+	public synthetic fun transformer ()Ldev/kuml/codegen/m2m/KumlTransformer;
+	public fun transformer ()Ldev/kuml/transform/umlerm/UmlToErmScriptTransformer;
+}
+
+public final class dev/kuml/transform/umlerm/UmlToErmTransformer : dev/kuml/codegen/m2m/KumlTransformer {
+	public fun <init> ()V
+	public fun getDescription ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun transform (Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/codegen/m2m/TransformContext;)Ldev/kuml/codegen/m2m/TransformResult;
+	public synthetic fun transform (Ljava/lang/Object;Ldev/kuml/codegen/m2m/TransformContext;)Ldev/kuml/codegen/m2m/TransformResult;
+}
+
+public final class dev/kuml/transform/umlerm/UmlToErmTransformerProvider : dev/kuml/codegen/m2m/KumlTransformerProvider {
+	public fun <init> ()V
+	public synthetic fun transformer ()Ldev/kuml/codegen/m2m/KumlTransformer;
+	public fun transformer ()Ldev/kuml/transform/umlerm/UmlToErmTransformer;
+}
+
+public final class dev/kuml/transform/umlerm/UnresolvedColumnForeignKeyException : java/lang/RuntimeException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class dev/kuml/transform/umlerm/UnresolvedIndexException : java/lang/RuntimeException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class dev/kuml/transform/umlerm/UnsafeUmlNameException : java/lang/RuntimeException {
+	public fun <init> (Ljava/lang/String;)V
+}
+

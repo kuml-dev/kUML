@@ -1,0 +1,614 @@
+public final class dev/kuml/io/svg/ActFinalCanvas {
+	public fun <init> (FFZ)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()Z
+	public final fun copy (FFZ)Ldev/kuml/io/svg/ActFinalCanvas;
+	public static synthetic fun copy$default (Ldev/kuml/io/svg/ActFinalCanvas;FFZILjava/lang/Object;)Ldev/kuml/io/svg/ActFinalCanvas;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHasNotes ()Z
+	public final fun getHeight ()F
+	public final fun getWidth ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/KumlSvgRenderer {
+	public static final field INSTANCE Ldev/kuml/io/svg/KumlSvgRenderer;
+	public final fun actFinalCanvas (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ActDiagram;Ldev/kuml/layout/LayoutResult;F)Ldev/kuml/io/svg/ActFinalCanvas;
+	public final fun bddFinalCanvas (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/BdDiagram;Ldev/kuml/layout/LayoutResult;F)Ldev/kuml/io/svg/ActFinalCanvas;
+	public final fun ermLabelGeometry (Ldev/kuml/erm/model/ErmModel;Ldev/kuml/layout/LayoutResult;F)Ldev/kuml/io/svg/KumlSvgRenderer$ErmLabelGeometry;
+	public static synthetic fun ermLabelGeometry$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/erm/model/ErmModel;Ldev/kuml/layout/LayoutResult;FILjava/lang/Object;)Ldev/kuml/io/svg/KumlSvgRenderer$ErmLabelGeometry;
+	public final fun parLabelPlan (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ParDiagram;Ldev/kuml/layout/LayoutResult;)Ldev/kuml/layout/bridge/label/Sysml2LabelPlanResult;
+	public final fun toSvg (Ldev/kuml/blueprint/model/BlueprintModel;Ldev/kuml/blueprint/model/BlueprintDiagram;Ldev/kuml/renderer/theme/core/KumlTheme;)Ljava/lang/String;
+	public final fun toSvg (Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/ChoreographyDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/lang/String;
+	public final fun toSvg (Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/CollaborationDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/lang/String;
+	public final fun toSvg (Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/ConversationDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/lang/String;
+	public final fun toSvg (Ldev/kuml/c4/model/C4Diagram;Ldev/kuml/c4/model/C4Model;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/lang/String;
+	public final fun toSvg (Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/lang/String;
+	public final fun toSvg (Ldev/kuml/erm/model/ErmModel;Ldev/kuml/erm/model/ErmDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;Ldev/kuml/erm/model/ErmNotation;)Ljava/lang/String;
+	public final fun toSvg (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ActDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/lang/String;
+	public final fun toSvg (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/BdDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/lang/String;
+	public final fun toSvg (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/IbdDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
+	public final fun toSvg (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ParDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/lang/String;
+	public final fun toSvg (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ReqDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/lang/String;
+	public final fun toSvg (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/SeqDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/lang/String;
+	public final fun toSvg (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/StmDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/lang/String;
+	public final fun toSvg (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/Sysml2PackageDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/lang/String;
+	public final fun toSvg (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/UcDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/lang/String;
+	public static synthetic fun toSvg$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/blueprint/model/BlueprintModel;Ldev/kuml/blueprint/model/BlueprintDiagram;Ldev/kuml/renderer/theme/core/KumlTheme;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toSvg$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/ChoreographyDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toSvg$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/CollaborationDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toSvg$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/ConversationDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toSvg$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/c4/model/C4Diagram;Ldev/kuml/c4/model/C4Model;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toSvg$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toSvg$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/erm/model/ErmModel;Ldev/kuml/erm/model/ErmDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;Ldev/kuml/erm/model/ErmNotation;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toSvg$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ActDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toSvg$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/BdDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toSvg$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/IbdDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toSvg$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ParDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toSvg$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ReqDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toSvg$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/SeqDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toSvg$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/StmDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toSvg$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/Sysml2PackageDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toSvg$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/UcDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun ucFinalCanvas (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/UcDiagram;Ldev/kuml/layout/LayoutResult;F)Ldev/kuml/io/svg/ActFinalCanvas;
+}
+
+public final class dev/kuml/io/svg/KumlSvgRenderer$ErmLabelGeometry {
+	public fun <init> (Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
+	public final fun component1 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun component3 ()Ljava/util/Map;
+	public final fun copy (Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)Ldev/kuml/io/svg/KumlSvgRenderer$ErmLabelGeometry;
+	public static synthetic fun copy$default (Ldev/kuml/io/svg/KumlSvgRenderer$ErmLabelGeometry;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/io/svg/KumlSvgRenderer$ErmLabelGeometry;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLabels ()Ljava/util/Map;
+	public final fun getNodes ()Ljava/util/Map;
+	public final fun getRoutes ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/KumlSvgRenderer_jvmKt {
+	public static final fun toSvgFile (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/blueprint/model/BlueprintModel;Ldev/kuml/blueprint/model/BlueprintDiagram;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;)Ljava/io/File;
+	public static final fun toSvgFile (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/ChoreographyDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/io/File;
+	public static final fun toSvgFile (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/CollaborationDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/io/File;
+	public static final fun toSvgFile (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/ConversationDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/io/File;
+	public static final fun toSvgFile (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/io/File;
+	public static final fun toSvgFile (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/erm/model/ErmModel;Ldev/kuml/erm/model/ErmDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;Ldev/kuml/erm/model/ErmNotation;)Ljava/io/File;
+	public static final fun toSvgFile (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ActDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/io/File;
+	public static final fun toSvgFile (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/BdDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/io/File;
+	public static final fun toSvgFile (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/IbdDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;Lkotlin/jvm/functions/Function1;)Ljava/io/File;
+	public static final fun toSvgFile (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ParDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/io/File;
+	public static final fun toSvgFile (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ReqDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/io/File;
+	public static final fun toSvgFile (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/SeqDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/io/File;
+	public static final fun toSvgFile (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/StmDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/io/File;
+	public static final fun toSvgFile (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/UcDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;)Ljava/io/File;
+	public static synthetic fun toSvgFile$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/blueprint/model/BlueprintModel;Ldev/kuml/blueprint/model/BlueprintDiagram;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;ILjava/lang/Object;)Ljava/io/File;
+	public static synthetic fun toSvgFile$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/ChoreographyDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/io/File;
+	public static synthetic fun toSvgFile$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/CollaborationDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/io/File;
+	public static synthetic fun toSvgFile$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/ConversationDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/io/File;
+	public static synthetic fun toSvgFile$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/io/File;
+	public static synthetic fun toSvgFile$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/erm/model/ErmModel;Ldev/kuml/erm/model/ErmDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;Ldev/kuml/erm/model/ErmNotation;ILjava/lang/Object;)Ljava/io/File;
+	public static synthetic fun toSvgFile$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ActDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/io/File;
+	public static synthetic fun toSvgFile$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/BdDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/io/File;
+	public static synthetic fun toSvgFile$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/IbdDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/io/File;
+	public static synthetic fun toSvgFile$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ParDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/io/File;
+	public static synthetic fun toSvgFile$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ReqDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/io/File;
+	public static synthetic fun toSvgFile$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/SeqDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/io/File;
+	public static synthetic fun toSvgFile$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/StmDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/io/File;
+	public static synthetic fun toSvgFile$default (Ldev/kuml/io/svg/KumlSvgRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/UcDiagram;Ldev/kuml/layout/LayoutResult;Ljava/nio/file/Path;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;ILjava/lang/Object;)Ljava/io/File;
+}
+
+public final class dev/kuml/io/svg/SvgRenderOptions {
+	public static final field Companion Ldev/kuml/io/svg/SvgRenderOptions$Companion;
+	public static final field DEFAULT_HIGHLIGHT_STROKE_COLOR Ljava/lang/String;
+	public fun <init> ()V
+	public fun <init> (ZZFZLjava/util/Set;Ljava/lang/String;FFLjava/util/Set;ZZLjava/util/Set;)V
+	public synthetic fun <init> (ZZFZLjava/util/Set;Ljava/lang/String;FFLjava/util/Set;ZZLjava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component10 ()Z
+	public final fun component11 ()Z
+	public final fun component12 ()Ljava/util/Set;
+	public final fun component2 ()Z
+	public final fun component3 ()F
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/util/Set;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()F
+	public final fun component8 ()F
+	public final fun component9 ()Ljava/util/Set;
+	public final fun copy (ZZFZLjava/util/Set;Ljava/lang/String;FFLjava/util/Set;ZZLjava/util/Set;)Ldev/kuml/io/svg/SvgRenderOptions;
+	public static synthetic fun copy$default (Ldev/kuml/io/svg/SvgRenderOptions;ZZFZLjava/util/Set;Ljava/lang/String;FFLjava/util/Set;ZZLjava/util/Set;ILjava/lang/Object;)Ldev/kuml/io/svg/SvgRenderOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEmbedThemeAsComment ()Z
+	public final fun getHighlightRingOffsetPx ()F
+	public final fun getHighlightStrokeColor ()Ljava/lang/String;
+	public final fun getHighlightStrokeWidthPx ()F
+	public final fun getHighlightVertexIds ()Ljava/util/Set;
+	public final fun getIncludeXmlDeclaration ()Z
+	public final fun getPaddingPx ()F
+	public final fun getPaintCanvasBackground ()Z
+	public final fun getPreparedHighlightEdgeIds ()Ljava/util/Set;
+	public final fun getPreparedHighlightVertexIds ()Ljava/util/Set;
+	public final fun getPrettyPrint ()Z
+	public final fun getWatermark ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/SvgRenderOptions$Companion {
+	public final fun getDEFAULT ()Ldev/kuml/io/svg/SvgRenderOptions;
+}
+
+public final class dev/kuml/io/svg/activity/smil/ActivityAnimationContext {
+	public static final field Companion Ldev/kuml/io/svg/activity/smil/ActivityAnimationContext$Companion;
+	public static final field MAX_ANIMATIONS I
+	public synthetic fun <init> (DLjava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (DLjava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-alTIFyY ()D
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy-HMeFr94 (DLjava/lang/String;Ljava/lang/String;)Ldev/kuml/io/svg/activity/smil/ActivityAnimationContext;
+	public static synthetic fun copy-HMeFr94$default (Ldev/kuml/io/svg/activity/smil/ActivityAnimationContext;DLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/io/svg/activity/smil/ActivityAnimationContext;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHighlightColor ()Ljava/lang/String;
+	public final fun getSpeedFactor-alTIFyY ()D
+	public final fun getTokenColor ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/activity/smil/ActivityAnimationContext$Companion {
+	public final fun getDEFAULT ()Ldev/kuml/io/svg/activity/smil/ActivityAnimationContext;
+}
+
+public final class dev/kuml/io/svg/activity/smil/ActivitySmilRenderer {
+	public static final field INSTANCE Ldev/kuml/io/svg/activity/smil/ActivitySmilRenderer;
+	public final fun render (Ldev/kuml/core/model/KumlDiagram;Ljava/util/List;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;Ldev/kuml/runtime/TraceFile;Ldev/kuml/io/svg/activity/smil/ActivityAnimationContext;)Ldev/kuml/io/svg/activity/smil/AnimatedActivityRenderResult;
+	public static synthetic fun render$default (Ldev/kuml/io/svg/activity/smil/ActivitySmilRenderer;Ldev/kuml/core/model/KumlDiagram;Ljava/util/List;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;Ldev/kuml/runtime/TraceFile;Ldev/kuml/io/svg/activity/smil/ActivityAnimationContext;ILjava/lang/Object;)Ldev/kuml/io/svg/activity/smil/AnimatedActivityRenderResult;
+	public final fun renderWithBaseSvg (Ljava/lang/String;Ljava/util/List;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/svg/SvgRenderOptions;Ldev/kuml/runtime/TraceFile;Ldev/kuml/io/svg/activity/smil/ActivityAnimationContext;)Ldev/kuml/io/svg/activity/smil/AnimatedActivityRenderResult;
+	public static synthetic fun renderWithBaseSvg$default (Ldev/kuml/io/svg/activity/smil/ActivitySmilRenderer;Ljava/lang/String;Ljava/util/List;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/svg/SvgRenderOptions;Ldev/kuml/runtime/TraceFile;Ldev/kuml/io/svg/activity/smil/ActivityAnimationContext;ILjava/lang/Object;)Ldev/kuml/io/svg/activity/smil/AnimatedActivityRenderResult;
+}
+
+public final class dev/kuml/io/svg/activity/smil/AnimatedActivityRenderResult {
+	public fun <init> (Ljava/lang/String;ZLdev/kuml/render/smil/SmilTimeline;)V
+	public synthetic fun <init> (Ljava/lang/String;ZLdev/kuml/render/smil/SmilTimeline;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Ldev/kuml/render/smil/SmilTimeline;
+	public final fun copy (Ljava/lang/String;ZLdev/kuml/render/smil/SmilTimeline;)Ldev/kuml/io/svg/activity/smil/AnimatedActivityRenderResult;
+	public static synthetic fun copy$default (Ldev/kuml/io/svg/activity/smil/AnimatedActivityRenderResult;Ljava/lang/String;ZLdev/kuml/render/smil/SmilTimeline;ILjava/lang/Object;)Ldev/kuml/io/svg/activity/smil/AnimatedActivityRenderResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHasAnimation ()Z
+	public final fun getSvg ()Ljava/lang/String;
+	public final fun getTimeline ()Ldev/kuml/render/smil/SmilTimeline;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/bpmn/smil/AnimatedBpmnRenderResult {
+	public fun <init> (Ljava/lang/String;ZLdev/kuml/render/smil/SmilTimeline;)V
+	public synthetic fun <init> (Ljava/lang/String;ZLdev/kuml/render/smil/SmilTimeline;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Ldev/kuml/render/smil/SmilTimeline;
+	public final fun copy (Ljava/lang/String;ZLdev/kuml/render/smil/SmilTimeline;)Ldev/kuml/io/svg/bpmn/smil/AnimatedBpmnRenderResult;
+	public static synthetic fun copy$default (Ldev/kuml/io/svg/bpmn/smil/AnimatedBpmnRenderResult;Ljava/lang/String;ZLdev/kuml/render/smil/SmilTimeline;ILjava/lang/Object;)Ldev/kuml/io/svg/bpmn/smil/AnimatedBpmnRenderResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHasAnimation ()Z
+	public final fun getSvg ()Ljava/lang/String;
+	public final fun getTimeline ()Ldev/kuml/render/smil/SmilTimeline;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/bpmn/smil/BpmnAnimationContext {
+	public static final field Companion Ldev/kuml/io/svg/bpmn/smil/BpmnAnimationContext$Companion;
+	public static final field LOOP_INFINITE I
+	public static final field MAX_ANIMATIONS I
+	public synthetic fun <init> (DLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (DLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-alTIFyY ()D
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()I
+	public final fun component8 ()J
+	public final fun copy-CTXm0J0 (DLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IJ)Ldev/kuml/io/svg/bpmn/smil/BpmnAnimationContext;
+	public static synthetic fun copy-CTXm0J0$default (Ldev/kuml/io/svg/bpmn/smil/BpmnAnimationContext;DLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IJILjava/lang/Object;)Ldev/kuml/io/svg/bpmn/smil/BpmnAnimationContext;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEndEventColor ()Ljava/lang/String;
+	public final fun getHighlightColor ()Ljava/lang/String;
+	public final fun getLoopCount ()I
+	public final fun getLoopGapMs ()J
+	public final fun getSpeedFactor-alTIFyY ()D
+	public final fun getStartEventColor ()Ljava/lang/String;
+	public final fun getTaskHighlightColor ()Ljava/lang/String;
+	public final fun getTokenColor ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/bpmn/smil/BpmnAnimationContext$Companion {
+	public final fun getDEFAULT ()Ldev/kuml/io/svg/bpmn/smil/BpmnAnimationContext;
+}
+
+public final class dev/kuml/io/svg/bpmn/smil/BpmnSmilRenderer {
+	public static final field INSTANCE Ldev/kuml/io/svg/bpmn/smil/BpmnSmilRenderer;
+	public final fun render (Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;Ldev/kuml/runtime/TraceFile;Ldev/kuml/io/svg/bpmn/smil/BpmnAnimationContext;)Ldev/kuml/io/svg/bpmn/smil/AnimatedBpmnRenderResult;
+	public static synthetic fun render$default (Ldev/kuml/io/svg/bpmn/smil/BpmnSmilRenderer;Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;Ldev/kuml/runtime/TraceFile;Ldev/kuml/io/svg/bpmn/smil/BpmnAnimationContext;ILjava/lang/Object;)Ldev/kuml/io/svg/bpmn/smil/AnimatedBpmnRenderResult;
+}
+
+public final class dev/kuml/io/svg/stm/smil/AnimatedStmRenderResult {
+	public fun <init> (Ljava/lang/String;ZLdev/kuml/render/smil/SmilTimeline;)V
+	public synthetic fun <init> (Ljava/lang/String;ZLdev/kuml/render/smil/SmilTimeline;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Ldev/kuml/render/smil/SmilTimeline;
+	public final fun copy (Ljava/lang/String;ZLdev/kuml/render/smil/SmilTimeline;)Ldev/kuml/io/svg/stm/smil/AnimatedStmRenderResult;
+	public static synthetic fun copy$default (Ldev/kuml/io/svg/stm/smil/AnimatedStmRenderResult;Ljava/lang/String;ZLdev/kuml/render/smil/SmilTimeline;ILjava/lang/Object;)Ldev/kuml/io/svg/stm/smil/AnimatedStmRenderResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHasAnimation ()Z
+	public final fun getSvg ()Ljava/lang/String;
+	public final fun getTimeline ()Ldev/kuml/render/smil/SmilTimeline;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/stm/smil/StmAnimationContext {
+	public static final field Companion Ldev/kuml/io/svg/stm/smil/StmAnimationContext$Companion;
+	public static final field MAX_ANIMATIONS I
+	public synthetic fun <init> (DLjava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (DLjava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-alTIFyY ()D
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy-HMeFr94 (DLjava/lang/String;Ljava/lang/String;)Ldev/kuml/io/svg/stm/smil/StmAnimationContext;
+	public static synthetic fun copy-HMeFr94$default (Ldev/kuml/io/svg/stm/smil/StmAnimationContext;DLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/io/svg/stm/smil/StmAnimationContext;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHighlightColor ()Ljava/lang/String;
+	public final fun getNormalColor ()Ljava/lang/String;
+	public final fun getSpeedFactor-alTIFyY ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/stm/smil/StmAnimationContext$Companion {
+	public final fun getDEFAULT ()Ldev/kuml/io/svg/stm/smil/StmAnimationContext;
+}
+
+public final class dev/kuml/io/svg/stm/smil/StmSmilRenderer {
+	public static final field INSTANCE Ldev/kuml/io/svg/stm/smil/StmSmilRenderer;
+	public final fun render (Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/uml/UmlStateMachine;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;Ldev/kuml/runtime/TraceFile;Ldev/kuml/io/svg/stm/smil/StmAnimationContext;)Ldev/kuml/io/svg/stm/smil/AnimatedStmRenderResult;
+	public static synthetic fun render$default (Ldev/kuml/io/svg/stm/smil/StmSmilRenderer;Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/uml/UmlStateMachine;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;Ldev/kuml/runtime/TraceFile;Ldev/kuml/io/svg/stm/smil/StmAnimationContext;ILjava/lang/Object;)Ldev/kuml/io/svg/stm/smil/AnimatedStmRenderResult;
+	public final fun renderWithBaseSvg (Ljava/lang/String;Ldev/kuml/uml/UmlStateMachine;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/svg/SvgRenderOptions;Ldev/kuml/runtime/TraceFile;Ldev/kuml/io/svg/stm/smil/StmAnimationContext;)Ldev/kuml/io/svg/stm/smil/AnimatedStmRenderResult;
+	public static synthetic fun renderWithBaseSvg$default (Ldev/kuml/io/svg/stm/smil/StmSmilRenderer;Ljava/lang/String;Ldev/kuml/uml/UmlStateMachine;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/svg/SvgRenderOptions;Ldev/kuml/runtime/TraceFile;Ldev/kuml/io/svg/stm/smil/StmAnimationContext;ILjava/lang/Object;)Ldev/kuml/io/svg/stm/smil/AnimatedStmRenderResult;
+}
+
+public final class dev/kuml/io/svg/ui/UiArtefact {
+	public fun <init> (Ljava/lang/String;Ldev/kuml/io/svg/ui/UiArtefactKind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/io/svg/ui/UiArtefactKind;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/io/svg/ui/UiArtefactKind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/io/svg/ui/UiArtefact;
+	public static synthetic fun copy$default (Ldev/kuml/io/svg/ui/UiArtefact;Ljava/lang/String;Ldev/kuml/io/svg/ui/UiArtefactKind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/io/svg/ui/UiArtefact;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDialogId ()Ljava/lang/String;
+	public final fun getKind ()Ldev/kuml/io/svg/ui/UiArtefactKind;
+	public final fun getScreenId ()Ljava/lang/String;
+	public final fun getSuffix ()Ljava/lang/String;
+	public final fun getSvg ()Ljava/lang/String;
+	public final fun getVariantName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/ui/UiArtefactKind : java/lang/Enum {
+	public static final field Dialog Ldev/kuml/io/svg/ui/UiArtefactKind;
+	public static final field Screen Ldev/kuml/io/svg/ui/UiArtefactKind;
+	public static final field Variant Ldev/kuml/io/svg/ui/UiArtefactKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/io/svg/ui/UiArtefactKind;
+	public static fun values ()[Ldev/kuml/io/svg/ui/UiArtefactKind;
+}
+
+public final class dev/kuml/io/svg/ui/UiContrastPair {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;D)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()D
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;D)Ldev/kuml/io/svg/ui/UiContrastPair;
+	public static synthetic fun copy$default (Ldev/kuml/io/svg/ui/UiContrastPair;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DILjava/lang/Object;)Ldev/kuml/io/svg/ui/UiContrastPair;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackground ()Ljava/lang/String;
+	public final fun getForeground ()Ljava/lang/String;
+	public final fun getMinRatio ()D
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/ui/UiRenderException : java/lang/IllegalArgumentException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class dev/kuml/io/svg/ui/UiRenderOutput {
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ldev/kuml/io/svg/ui/UiRenderOutput;
+	public static synthetic fun copy$default (Ldev/kuml/io/svg/ui/UiRenderOutput;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/io/svg/ui/UiRenderOutput;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArtefacts ()Ljava/util/List;
+	public final fun getNotes ()Ljava/util/List;
+	public final fun getWarnings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/ui/UiRenderSelection {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;I)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;I)Ldev/kuml/io/svg/ui/UiRenderSelection;
+	public static synthetic fun copy$default (Ldev/kuml/io/svg/ui/UiRenderSelection;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Ldev/kuml/io/svg/ui/UiRenderSelection;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getScreenId ()Ljava/lang/String;
+	public final fun getTextScalePercent ()I
+	public final fun getVariantName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/ui/UiRendering {
+	public static final field INSTANCE Ldev/kuml/io/svg/ui/UiRendering;
+	public static final field MAX_ARTEFACTS I
+	public final fun render (Ldev/kuml/ui/UiModel;Ldev/kuml/io/svg/ui/UiRenderSelection;Ldev/kuml/io/svg/ui/UiTheme;)Ldev/kuml/io/svg/ui/UiRenderOutput;
+	public static synthetic fun render$default (Ldev/kuml/io/svg/ui/UiRendering;Ldev/kuml/ui/UiModel;Ldev/kuml/io/svg/ui/UiRenderSelection;Ldev/kuml/io/svg/ui/UiTheme;ILjava/lang/Object;)Ldev/kuml/io/svg/ui/UiRenderOutput;
+	public final fun requireRenderable (Ldev/kuml/ui/UiModel;)V
+	public final fun sanitize (Ljava/lang/String;I)Ljava/lang/String;
+	public static synthetic fun sanitize$default (Ldev/kuml/io/svg/ui/UiRendering;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/String;
+	public final fun singleSvg (Ldev/kuml/ui/UiModel;Ldev/kuml/io/svg/ui/UiRenderSelection;Ldev/kuml/io/svg/ui/UiTheme;)Lkotlin/Pair;
+	public static synthetic fun singleSvg$default (Ldev/kuml/io/svg/ui/UiRendering;Ldev/kuml/ui/UiModel;Ldev/kuml/io/svg/ui/UiRenderSelection;Ldev/kuml/io/svg/ui/UiTheme;ILjava/lang/Object;)Lkotlin/Pair;
+	public final fun validate (Ldev/kuml/ui/UiModel;)Ljava/util/List;
+}
+
+public final class dev/kuml/io/svg/ui/UiStatusMarker : java/lang/Enum {
+	public static final field ColorOnly Ldev/kuml/io/svg/ui/UiStatusMarker;
+	public static final field TextAndIcon Ldev/kuml/io/svg/ui/UiStatusMarker;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/io/svg/ui/UiStatusMarker;
+	public static fun values ()[Ldev/kuml/io/svg/ui/UiStatusMarker;
+}
+
+public final class dev/kuml/io/svg/ui/UiSvgCodes {
+	public static final field INSTANCE Ldev/kuml/io/svg/ui/UiSvgCodes;
+	public static final field TOO_DEEP Ljava/lang/String;
+	public static final field UNKNOWN_SOURCE Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/ui/UiSvgDialog {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/io/svg/ui/UiSvgDialog;
+	public static synthetic fun copy$default (Ldev/kuml/io/svg/ui/UiSvgDialog;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/io/svg/ui/UiSvgDialog;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDialogId ()Ljava/lang/String;
+	public final fun getSvg ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/ui/UiSvgRenderer {
+	public static final field INSTANCE Ldev/kuml/io/svg/ui/UiSvgRenderer;
+	public final fun render (Ldev/kuml/ui/UiModel;Ldev/kuml/ui/layout/UiLayoutResult;Ldev/kuml/io/svg/ui/UiTheme;)Ldev/kuml/io/svg/ui/UiSvgResult;
+	public static synthetic fun render$default (Ldev/kuml/io/svg/ui/UiSvgRenderer;Ldev/kuml/ui/UiModel;Ldev/kuml/ui/layout/UiLayoutResult;Ldev/kuml/io/svg/ui/UiTheme;ILjava/lang/Object;)Ldev/kuml/io/svg/ui/UiSvgResult;
+}
+
+public final class dev/kuml/io/svg/ui/UiSvgResult {
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Ldev/kuml/io/svg/ui/UiSvgResult;
+	public static synthetic fun copy$default (Ldev/kuml/io/svg/ui/UiSvgResult;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/io/svg/ui/UiSvgResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getScreens ()Ljava/util/List;
+	public final fun getWarnings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/ui/UiSvgScreen {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/kuml/io/svg/ui/UiSvgScreen;
+	public static synthetic fun copy$default (Ldev/kuml/io/svg/ui/UiSvgScreen;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/io/svg/ui/UiSvgScreen;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDialogs ()Ljava/util/List;
+	public final fun getScreenId ()Ljava/lang/String;
+	public final fun getSvg ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/ui/UiTheme {
+	public static final field Companion Ldev/kuml/io/svg/ui/UiTheme$Companion;
+	public static final field TEXT_MIN D
+	public static final field UI_MIN D
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/util/List;IIIIILdev/kuml/io/svg/ui/UiStatusMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/util/List;IIIIILdev/kuml/io/svg/ui/UiStatusMarker;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component13 ()Ljava/lang/String;
+	public final fun component14 ()Ljava/lang/String;
+	public final fun component15 ()I
+	public final fun component16 ()Ljava/lang/String;
+	public final fun component17 ()Ljava/util/List;
+	public final fun component18 ()I
+	public final fun component19 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component20 ()I
+	public final fun component21 ()I
+	public final fun component22 ()I
+	public final fun component23 ()Ldev/kuml/io/svg/ui/UiStatusMarker;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun contrastPairs ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/util/List;IIIIILdev/kuml/io/svg/ui/UiStatusMarker;)Ldev/kuml/io/svg/ui/UiTheme;
+	public static synthetic fun copy$default (Ldev/kuml/io/svg/ui/UiTheme;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/util/List;IIIIILdev/kuml/io/svg/ui/UiStatusMarker;ILjava/lang/Object;)Ldev/kuml/io/svg/ui/UiTheme;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBorderDefault ()Ljava/lang/String;
+	public final fun getBorderFocus ()Ljava/lang/String;
+	public final fun getBorderStrong ()Ljava/lang/String;
+	public final fun getDivider ()Ljava/lang/String;
+	public final fun getFontFamily ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getRadiusChip ()I
+	public final fun getRadiusControl ()I
+	public final fun getRadiusDialog ()I
+	public final fun getScrimColor ()Ljava/lang/String;
+	public final fun getScrimPercent ()I
+	public final fun getStatusMarker ()Ldev/kuml/io/svg/ui/UiStatusMarker;
+	public final fun getStrokeThick ()I
+	public final fun getStrokeThin ()I
+	public final fun getSurfaceDefault ()Ljava/lang/String;
+	public final fun getSurfaceInverse ()Ljava/lang/String;
+	public final fun getSurfaceSubtle ()Ljava/lang/String;
+	public final fun getSurfaceSunken ()Ljava/lang/String;
+	public final fun getTextDefault ()Ljava/lang/String;
+	public final fun getTextDisabled ()Ljava/lang/String;
+	public final fun getTextInverse ()Ljava/lang/String;
+	public final fun getTextMuted ()Ljava/lang/String;
+	public final fun getTypography ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun scrimOver (Ljava/lang/String;)Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+	public final fun type (Ldev/kuml/ui/layout/UiTextStyle;)Ldev/kuml/io/svg/ui/UiTypeSpec;
+}
+
+public final class dev/kuml/io/svg/ui/UiTheme$Companion {
+	public final fun getWireframe ()Ldev/kuml/io/svg/ui/UiTheme;
+}
+
+public final class dev/kuml/io/svg/ui/UiTypeSpec {
+	public fun <init> (Ldev/kuml/ui/layout/UiTextStyle;II)V
+	public final fun component1 ()Ldev/kuml/ui/layout/UiTextStyle;
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun copy (Ldev/kuml/ui/layout/UiTextStyle;II)Ldev/kuml/io/svg/ui/UiTypeSpec;
+	public static synthetic fun copy$default (Ldev/kuml/io/svg/ui/UiTypeSpec;Ldev/kuml/ui/layout/UiTextStyle;IIILjava/lang/Object;)Ldev/kuml/io/svg/ui/UiTypeSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFontSize ()I
+	public final fun getStyle ()Ldev/kuml/ui/layout/UiTextStyle;
+	public final fun getWeight ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/ui/WcagContrast {
+	public static final field INSTANCE Ldev/kuml/io/svg/ui/WcagContrast;
+	public final fun parse (Ljava/lang/String;)[I
+	public final fun ratio (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Double;
+	public final fun relativeLuminance (Ljava/lang/String;)Ljava/lang/Double;
+}
+
+public final class dev/kuml/io/svg/ui/validate/UiRenderValidator {
+	public static final field INSTANCE Ldev/kuml/io/svg/ui/validate/UiRenderValidator;
+	public final fun validate (Ldev/kuml/ui/UiModel;Ldev/kuml/ui/layout/UiLayoutResult;Ldev/kuml/io/svg/ui/UiTheme;)Ljava/util/List;
+	public static synthetic fun validate$default (Ldev/kuml/io/svg/ui/validate/UiRenderValidator;Ldev/kuml/ui/UiModel;Ldev/kuml/ui/layout/UiLayoutResult;Ldev/kuml/io/svg/ui/UiTheme;ILjava/lang/Object;)Ljava/util/List;
+	public final fun validateAll (Ldev/kuml/ui/UiModel;Ldev/kuml/ui/layout/UiLayoutResult;Ldev/kuml/io/svg/ui/UiTheme;)Ljava/util/List;
+	public static synthetic fun validateAll$default (Ldev/kuml/io/svg/ui/validate/UiRenderValidator;Ldev/kuml/ui/UiModel;Ldev/kuml/ui/layout/UiLayoutResult;Ldev/kuml/io/svg/ui/UiTheme;ILjava/lang/Object;)Ljava/util/List;
+}
+
+public final class dev/kuml/io/svg/ui/validate/UiThemeValidator {
+	public static final field INSTANCE Ldev/kuml/io/svg/ui/validate/UiThemeValidator;
+	public final fun validate (Ldev/kuml/io/svg/ui/UiTheme;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
+	public static synthetic fun validate$default (Ldev/kuml/io/svg/ui/validate/UiThemeValidator;Ldev/kuml/io/svg/ui/UiTheme;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/util/List;
+}
+
+public final class dev/kuml/io/svg/uml/UmlAssociationLabelPlan {
+	public static final field INSTANCE Ldev/kuml/io/svg/uml/UmlAssociationLabelPlan;
+	public final fun planFor (Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;)Ljava/util/Map;
+}
+
+public final class dev/kuml/io/svg/uml/UmlLabelKeys {
+	public static final field CENTER Ljava/lang/String;
+	public static final field INSTANCE Ldev/kuml/io/svg/uml/UmlLabelKeys;
+	public static final field SOURCE_MULT Ljava/lang/String;
+	public static final field SOURCE_ROLE Ljava/lang/String;
+	public static final field TARGET_MULT Ljava/lang/String;
+	public static final field TARGET_ROLE Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/uml/smil/AnimatedSequenceRenderResult {
+	public fun <init> (Ljava/lang/String;ZLdev/kuml/render/smil/SmilTimeline;)V
+	public synthetic fun <init> (Ljava/lang/String;ZLdev/kuml/render/smil/SmilTimeline;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Ldev/kuml/render/smil/SmilTimeline;
+	public final fun copy (Ljava/lang/String;ZLdev/kuml/render/smil/SmilTimeline;)Ldev/kuml/io/svg/uml/smil/AnimatedSequenceRenderResult;
+	public static synthetic fun copy$default (Ldev/kuml/io/svg/uml/smil/AnimatedSequenceRenderResult;Ljava/lang/String;ZLdev/kuml/render/smil/SmilTimeline;ILjava/lang/Object;)Ldev/kuml/io/svg/uml/smil/AnimatedSequenceRenderResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHasAnimation ()Z
+	public final fun getSvg ()Ljava/lang/String;
+	public final fun getTimeline ()Ldev/kuml/render/smil/SmilTimeline;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/uml/smil/SequenceAnimationContext {
+	public static final field Companion Ldev/kuml/io/svg/uml/smil/SequenceAnimationContext$Companion;
+	public static final field LOOP_INFINITE I
+	public static final field MAX_ANIMATIONS I
+	public static final field MAX_TOTAL_ANIMATION_STEPS J
+	public synthetic fun <init> (DLjava/lang/String;IJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (DLjava/lang/String;IJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-alTIFyY ()D
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun component4 ()J
+	public final fun copy-l9ONN5s (DLjava/lang/String;IJ)Ldev/kuml/io/svg/uml/smil/SequenceAnimationContext;
+	public static synthetic fun copy-l9ONN5s$default (Ldev/kuml/io/svg/uml/smil/SequenceAnimationContext;DLjava/lang/String;IJILjava/lang/Object;)Ldev/kuml/io/svg/uml/smil/SequenceAnimationContext;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDotColor ()Ljava/lang/String;
+	public final fun getLoopCount ()I
+	public final fun getLoopGapMs ()J
+	public final fun getSpeedFactor-alTIFyY ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/svg/uml/smil/SequenceAnimationContext$Companion {
+	public final fun getDEFAULT ()Ldev/kuml/io/svg/uml/smil/SequenceAnimationContext;
+}
+
+public final class dev/kuml/io/svg/uml/smil/SequenceSmilRenderer {
+	public static final field INSTANCE Ldev/kuml/io/svg/uml/smil/SequenceSmilRenderer;
+	public final fun render (Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;Ldev/kuml/runtime/TraceFile;Ldev/kuml/io/svg/uml/smil/SequenceAnimationContext;)Ldev/kuml/io/svg/uml/smil/AnimatedSequenceRenderResult;
+	public static synthetic fun render$default (Ldev/kuml/io/svg/uml/smil/SequenceSmilRenderer;Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/core/KumlTheme;Ldev/kuml/io/svg/SvgRenderOptions;Ldev/kuml/runtime/TraceFile;Ldev/kuml/io/svg/uml/smil/SequenceAnimationContext;ILjava/lang/Object;)Ldev/kuml/io/svg/uml/smil/AnimatedSequenceRenderResult;
+	public final fun renderWithBaseSvg (Ljava/lang/String;Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/svg/SvgRenderOptions;Ldev/kuml/runtime/TraceFile;Ldev/kuml/io/svg/uml/smil/SequenceAnimationContext;)Ldev/kuml/io/svg/uml/smil/AnimatedSequenceRenderResult;
+	public static synthetic fun renderWithBaseSvg$default (Ldev/kuml/io/svg/uml/smil/SequenceSmilRenderer;Ljava/lang/String;Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/svg/SvgRenderOptions;Ldev/kuml/runtime/TraceFile;Ldev/kuml/io/svg/uml/smil/SequenceAnimationContext;ILjava/lang/Object;)Ldev/kuml/io/svg/uml/smil/AnimatedSequenceRenderResult;
+}
+

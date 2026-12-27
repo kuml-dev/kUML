@@ -1,0 +1,4 @@
+public final class dev/kuml/profile/soaml/SoamlProfileKt {
+	public static final fun getSoamlProfile ()Ldev/kuml/profile/KumlProfile;
+}
+

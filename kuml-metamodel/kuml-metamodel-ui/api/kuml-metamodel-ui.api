@@ -1,0 +1,2484 @@
+public final class dev/kuml/ui/A11y {
+	public static final field Companion Ldev/kuml/ui/A11y$Companion;
+	public fun <init> (Ldev/kuml/ui/A11yRole;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;ZZLdev/kuml/ui/LiveRegion;Ljava/lang/Integer;)V
+	public final fun component1 ()Ldev/kuml/ui/A11yRole;
+	public final fun component10 ()Ljava/lang/Integer;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/lang/Integer;
+	public final fun component6 ()Ljava/lang/Integer;
+	public final fun component7 ()Z
+	public final fun component8 ()Z
+	public final fun component9 ()Ldev/kuml/ui/LiveRegion;
+	public final fun copy (Ldev/kuml/ui/A11yRole;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;ZZLdev/kuml/ui/LiveRegion;Ljava/lang/Integer;)Ldev/kuml/ui/A11y;
+	public static synthetic fun copy$default (Ldev/kuml/ui/A11y;Ldev/kuml/ui/A11yRole;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/Integer;Ljava/lang/Integer;ZZLdev/kuml/ui/LiveRegion;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/kuml/ui/A11y;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDecorative ()Z
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getFocusable ()Z
+	public final fun getHeadingLevel ()Ljava/lang/Integer;
+	public final fun getHidden ()Z
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getLiveRegion ()Ldev/kuml/ui/LiveRegion;
+	public final fun getReadingOrder ()Ljava/lang/Integer;
+	public final fun getRole ()Ldev/kuml/ui/A11yRole;
+	public final fun getTabIndex ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/A11y$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/A11y$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/A11y;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/A11y;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/A11y$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/A11yRole : java/lang/Enum {
+	public static final field Alert Ldev/kuml/ui/A11yRole;
+	public static final field AlertDialog Ldev/kuml/ui/A11yRole;
+	public static final field Banner Ldev/kuml/ui/A11yRole;
+	public static final field Button Ldev/kuml/ui/A11yRole;
+	public static final field Cell Ldev/kuml/ui/A11yRole;
+	public static final field ColumnHeader Ldev/kuml/ui/A11yRole;
+	public static final field ComboBox Ldev/kuml/ui/A11yRole;
+	public static final field ContentInfo Ldev/kuml/ui/A11yRole;
+	public static final field Definition Ldev/kuml/ui/A11yRole;
+	public static final field DescriptionList Ldev/kuml/ui/A11yRole;
+	public static final field Dialog Ldev/kuml/ui/A11yRole;
+	public static final field Form Ldev/kuml/ui/A11yRole;
+	public static final field Generic Ldev/kuml/ui/A11yRole;
+	public static final field Group Ldev/kuml/ui/A11yRole;
+	public static final field Heading Ldev/kuml/ui/A11yRole;
+	public static final field Img Ldev/kuml/ui/A11yRole;
+	public static final field Link Ldev/kuml/ui/A11yRole;
+	public static final field List Ldev/kuml/ui/A11yRole;
+	public static final field ListBox Ldev/kuml/ui/A11yRole;
+	public static final field ListItem Ldev/kuml/ui/A11yRole;
+	public static final field Main Ldev/kuml/ui/A11yRole;
+	public static final field Navigation Ldev/kuml/ui/A11yRole;
+	public static final field Note Ldev/kuml/ui/A11yRole;
+	public static final field Paragraph Ldev/kuml/ui/A11yRole;
+	public static final field Presentational Ldev/kuml/ui/A11yRole;
+	public static final field Region Ldev/kuml/ui/A11yRole;
+	public static final field Row Ldev/kuml/ui/A11yRole;
+	public static final field SearchBox Ldev/kuml/ui/A11yRole;
+	public static final field Separator Ldev/kuml/ui/A11yRole;
+	public static final field SpinButton Ldev/kuml/ui/A11yRole;
+	public static final field Status Ldev/kuml/ui/A11yRole;
+	public static final field Switch Ldev/kuml/ui/A11yRole;
+	public static final field Tab Ldev/kuml/ui/A11yRole;
+	public static final field TabList Ldev/kuml/ui/A11yRole;
+	public static final field TabPanel Ldev/kuml/ui/A11yRole;
+	public static final field Table Ldev/kuml/ui/A11yRole;
+	public static final field Term Ldev/kuml/ui/A11yRole;
+	public static final field Text Ldev/kuml/ui/A11yRole;
+	public static final field TextBox Ldev/kuml/ui/A11yRole;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/A11yRole;
+	public static fun values ()[Ldev/kuml/ui/A11yRole;
+}
+
+public final class dev/kuml/ui/ActionEmphasis : java/lang/Enum {
+	public static final field Button Ldev/kuml/ui/ActionEmphasis;
+	public static final field Link Ldev/kuml/ui/ActionEmphasis;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/ActionEmphasis;
+	public static fun values ()[Ldev/kuml/ui/ActionEmphasis;
+}
+
+public final class dev/kuml/ui/ActionIntent : java/lang/Enum {
+	public static final field Destructive Ldev/kuml/ui/ActionIntent;
+	public static final field Primary Ldev/kuml/ui/ActionIntent;
+	public static final field Secondary Ldev/kuml/ui/ActionIntent;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/ActionIntent;
+	public static fun values ()[Ldev/kuml/ui/ActionIntent;
+}
+
+public final class dev/kuml/ui/AspectRatio : java/lang/Enum {
+	public static final field R16x9 Ldev/kuml/ui/AspectRatio;
+	public static final field R4x3 Ldev/kuml/ui/AspectRatio;
+	public static final field Square Ldev/kuml/ui/AspectRatio;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/AspectRatio;
+	public static fun values ()[Ldev/kuml/ui/AspectRatio;
+}
+
+public final class dev/kuml/ui/BoxAlign : java/lang/Enum {
+	public static final field Bottom Ldev/kuml/ui/BoxAlign;
+	public static final field BottomEnd Ldev/kuml/ui/BoxAlign;
+	public static final field BottomStart Ldev/kuml/ui/BoxAlign;
+	public static final field Center Ldev/kuml/ui/BoxAlign;
+	public static final field End Ldev/kuml/ui/BoxAlign;
+	public static final field Start Ldev/kuml/ui/BoxAlign;
+	public static final field Top Ldev/kuml/ui/BoxAlign;
+	public static final field TopEnd Ldev/kuml/ui/BoxAlign;
+	public static final field TopStart Ldev/kuml/ui/BoxAlign;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/BoxAlign;
+	public static fun values ()[Ldev/kuml/ui/BoxAlign;
+}
+
+public final class dev/kuml/ui/CollectionCol {
+	public static final field Companion Ldev/kuml/ui/CollectionCol$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/HAlign;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/HAlign;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/HAlign;)Ldev/kuml/ui/CollectionCol;
+	public static synthetic fun copy$default (Ldev/kuml/ui/CollectionCol;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/HAlign;ILjava/lang/Object;)Ldev/kuml/ui/CollectionCol;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlign ()Ldev/kuml/ui/HAlign;
+	public final fun getHeader ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/CollectionCol$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/CollectionCol$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/CollectionCol;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/CollectionCol;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/CollectionCol$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/CollectionRow {
+	public static final field Companion Ldev/kuml/ui/CollectionRow$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ldev/kuml/ui/UiState;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ldev/kuml/ui/UiState;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ldev/kuml/ui/UiState;)Ldev/kuml/ui/CollectionRow;
+	public static synthetic fun copy$default (Ldev/kuml/ui/CollectionRow;Ljava/lang/String;Ljava/util/List;Ldev/kuml/ui/UiState;ILjava/lang/Object;)Ldev/kuml/ui/CollectionRow;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCells ()Ljava/util/List;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getState ()Ldev/kuml/ui/UiState;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/CollectionRow$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/CollectionRow$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/CollectionRow;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/CollectionRow;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/CollectionRow$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/CollectionSlots {
+	public static final field Companion Ldev/kuml/ui/CollectionSlots$Companion;
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ldev/kuml/ui/CollectionSlots;
+	public static synthetic fun copy$default (Ldev/kuml/ui/CollectionSlots;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ui/CollectionSlots;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEmpty ()Ljava/util/List;
+	public final fun getError ()Ljava/util/List;
+	public final fun getLoading ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/CollectionSlots$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/CollectionSlots$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/CollectionSlots;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/CollectionSlots;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/CollectionSlots$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/CollectionView : java/lang/Enum {
+	public static final field Cards Ldev/kuml/ui/CollectionView;
+	public static final field List Ldev/kuml/ui/CollectionView;
+	public static final field Table Ldev/kuml/ui/CollectionView;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/CollectionView;
+	public static fun values ()[Ldev/kuml/ui/CollectionView;
+}
+
+public final class dev/kuml/ui/CrossAlign : java/lang/Enum {
+	public static final field Center Ldev/kuml/ui/CrossAlign;
+	public static final field End Ldev/kuml/ui/CrossAlign;
+	public static final field Start Ldev/kuml/ui/CrossAlign;
+	public static final field Stretch Ldev/kuml/ui/CrossAlign;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/CrossAlign;
+	public static fun values ()[Ldev/kuml/ui/CrossAlign;
+}
+
+public final class dev/kuml/ui/DefaultsContext : java/lang/Enum {
+	public static final field Box Ldev/kuml/ui/DefaultsContext;
+	public static final field Card Ldev/kuml/ui/DefaultsContext;
+	public static final field Column Ldev/kuml/ui/DefaultsContext;
+	public static final field Dialog Ldev/kuml/ui/DefaultsContext;
+	public static final field Form Ldev/kuml/ui/DefaultsContext;
+	public static final field RegionContent Ldev/kuml/ui/DefaultsContext;
+	public static final field RegionFooter Ldev/kuml/ui/DefaultsContext;
+	public static final field RegionHeader Ldev/kuml/ui/DefaultsContext;
+	public static final field RegionNavigation Ldev/kuml/ui/DefaultsContext;
+	public static final field Row Ldev/kuml/ui/DefaultsContext;
+	public static final field Section Ldev/kuml/ui/DefaultsContext;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/DefaultsContext;
+	public static fun values ()[Ldev/kuml/ui/DefaultsContext;
+}
+
+public final class dev/kuml/ui/DetailEntry {
+	public static final field Companion Ldev/kuml/ui/DetailEntry$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ui/DetailEntry;
+	public static synthetic fun copy$default (Ldev/kuml/ui/DetailEntry;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ui/DetailEntry;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/DetailEntry$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/DetailEntry$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/DetailEntry;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/DetailEntry;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/DetailEntry$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/Device : java/lang/Enum {
+	public static final field Desktop Ldev/kuml/ui/Device;
+	public static final field Phone Ldev/kuml/ui/Device;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/Device;
+	public static fun values ()[Ldev/kuml/ui/Device;
+}
+
+public final class dev/kuml/ui/DialogActions : java/lang/Enum {
+	public static final field End Ldev/kuml/ui/DialogActions;
+	public static final field Stretch Ldev/kuml/ui/DialogActions;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/DialogActions;
+	public static fun values ()[Ldev/kuml/ui/DialogActions;
+}
+
+public final class dev/kuml/ui/Dimension : java/lang/Enum {
+	public static final field L Ldev/kuml/ui/Dimension;
+	public static final field M Ldev/kuml/ui/Dimension;
+	public static final field S Ldev/kuml/ui/Dimension;
+	public static final field Xl Ldev/kuml/ui/Dimension;
+	public static final field Xs Ldev/kuml/ui/Dimension;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/Dimension;
+	public static fun values ()[Ldev/kuml/ui/Dimension;
+}
+
+public final class dev/kuml/ui/ElementRef : dev/kuml/ui/FocusTarget, dev/kuml/ui/UiRef {
+	public fun <init> (Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/Elevation : java/lang/Enum {
+	public static final field Flat Ldev/kuml/ui/Elevation;
+	public static final field Raised Ldev/kuml/ui/Elevation;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/Elevation;
+	public static fun values ()[Ldev/kuml/ui/Elevation;
+}
+
+public final class dev/kuml/ui/ErrorSummary : java/lang/Enum {
+	public static final field None Ldev/kuml/ui/ErrorSummary;
+	public static final field Top Ldev/kuml/ui/ErrorSummary;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/ErrorSummary;
+	public static fun values ()[Ldev/kuml/ui/ErrorSummary;
+}
+
+public abstract interface class dev/kuml/ui/FieldKind {
+	public static final field Companion Ldev/kuml/ui/FieldKind$Companion;
+}
+
+public final class dev/kuml/ui/FieldKind$Choice : dev/kuml/ui/FieldKind {
+	public static final field Companion Ldev/kuml/ui/FieldKind$Choice$Companion;
+	public fun <init> (Ljava/util/List;Ldev/kuml/ui/SelectionMode;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;Ldev/kuml/ui/SelectionMode;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ldev/kuml/ui/SelectionMode;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ldev/kuml/ui/SelectionMode;Ljava/util/List;)Ldev/kuml/ui/FieldKind$Choice;
+	public static synthetic fun copy$default (Ldev/kuml/ui/FieldKind$Choice;Ljava/util/List;Ldev/kuml/ui/SelectionMode;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ui/FieldKind$Choice;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOptions ()Ljava/util/List;
+	public final fun getSelected ()Ljava/util/List;
+	public final fun getSelection ()Ldev/kuml/ui/SelectionMode;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/FieldKind$Choice$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/FieldKind$Choice$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/FieldKind$Choice;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/FieldKind$Choice;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/FieldKind$Choice$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/FieldKind$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/FieldKind$Date : dev/kuml/ui/FieldKind {
+	public static final field INSTANCE Ldev/kuml/ui/FieldKind$Date;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/FieldKind$Email : dev/kuml/ui/FieldKind {
+	public static final field INSTANCE Ldev/kuml/ui/FieldKind$Email;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/FieldKind$Multiline : dev/kuml/ui/FieldKind {
+	public static final field INSTANCE Ldev/kuml/ui/FieldKind$Multiline;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/FieldKind$Number : dev/kuml/ui/FieldKind {
+	public static final field INSTANCE Ldev/kuml/ui/FieldKind$Number;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/FieldKind$Search : dev/kuml/ui/FieldKind {
+	public static final field INSTANCE Ldev/kuml/ui/FieldKind$Search;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/FieldKind$Secret : dev/kuml/ui/FieldKind {
+	public static final field INSTANCE Ldev/kuml/ui/FieldKind$Secret;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/FieldKind$Text : dev/kuml/ui/FieldKind {
+	public static final field INSTANCE Ldev/kuml/ui/FieldKind$Text;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/FieldKind$Toggle : dev/kuml/ui/FieldKind {
+	public static final field Companion Ldev/kuml/ui/FieldKind$Toggle$Companion;
+	public fun <init> ()V
+	public fun <init> (Z)V
+	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Ldev/kuml/ui/FieldKind$Toggle;
+	public static synthetic fun copy$default (Ldev/kuml/ui/FieldKind$Toggle;ZILjava/lang/Object;)Ldev/kuml/ui/FieldKind$Toggle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOn ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/FieldKind$Toggle$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/FieldKind$Toggle$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/FieldKind$Toggle;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/FieldKind$Toggle;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/FieldKind$Toggle$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/ui/FocusReturn {
+	public static final field Companion Ldev/kuml/ui/FocusReturn$Companion;
+}
+
+public final class dev/kuml/ui/FocusReturn$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/FocusReturn$Element : dev/kuml/ui/FocusReturn {
+	public static final field Companion Ldev/kuml/ui/FocusReturn$Element$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/ui/FocusReturn$Element;
+	public static synthetic fun copy$default (Ldev/kuml/ui/FocusReturn$Element;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ui/FocusReturn$Element;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/FocusReturn$Element$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/FocusReturn$Element$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/FocusReturn$Element;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/FocusReturn$Element;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/FocusReturn$Element$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/FocusReturn$ScreenStart : dev/kuml/ui/FocusReturn {
+	public static final field INSTANCE Ldev/kuml/ui/FocusReturn$ScreenStart;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/ui/FocusTarget {
+}
+
+public final class dev/kuml/ui/FocusTarget$ScreenStart : dev/kuml/ui/FocusTarget {
+	public static final field INSTANCE Ldev/kuml/ui/FocusTarget$ScreenStart;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/FormLayout : java/lang/Enum {
+	public static final field Inline Ldev/kuml/ui/FormLayout;
+	public static final field Stacked Ldev/kuml/ui/FormLayout;
+	public static final field TwoColumn Ldev/kuml/ui/FormLayout;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/FormLayout;
+	public static fun values ()[Ldev/kuml/ui/FormLayout;
+}
+
+public final class dev/kuml/ui/HAlign : java/lang/Enum {
+	public static final field Center Ldev/kuml/ui/HAlign;
+	public static final field End Ldev/kuml/ui/HAlign;
+	public static final field Start Ldev/kuml/ui/HAlign;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/HAlign;
+	public static fun values ()[Ldev/kuml/ui/HAlign;
+}
+
+public final class dev/kuml/ui/LiveRegion : java/lang/Enum {
+	public static final field Assertive Ldev/kuml/ui/LiveRegion;
+	public static final field Polite Ldev/kuml/ui/LiveRegion;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/LiveRegion;
+	public static fun values ()[Ldev/kuml/ui/LiveRegion;
+}
+
+public final class dev/kuml/ui/MainArrange : java/lang/Enum {
+	public static final field Center Ldev/kuml/ui/MainArrange;
+	public static final field End Ldev/kuml/ui/MainArrange;
+	public static final field SpaceBetween Ldev/kuml/ui/MainArrange;
+	public static final field Start Ldev/kuml/ui/MainArrange;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/MainArrange;
+	public static fun values ()[Ldev/kuml/ui/MainArrange;
+}
+
+public final class dev/kuml/ui/Patch {
+	public static final field Companion Ldev/kuml/ui/Patch$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiState;Ljava/lang/Boolean;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/UiState;
+	public final fun component3 ()Ljava/lang/Boolean;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiState;Ljava/lang/Boolean;Ljava/lang/String;)Ldev/kuml/ui/Patch;
+	public static synthetic fun copy$default (Ldev/kuml/ui/Patch;Ljava/lang/String;Ldev/kuml/ui/UiState;Ljava/lang/Boolean;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ui/Patch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOpen ()Ljava/lang/Boolean;
+	public final fun getSelectedTabId ()Ljava/lang/String;
+	public final fun getState ()Ldev/kuml/ui/UiState;
+	public final fun getTargetId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/Patch$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/Patch$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/Patch;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/Patch;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/Patch$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/PlaceholderKind : java/lang/Enum {
+	public static final field Chart Ldev/kuml/ui/PlaceholderKind;
+	public static final field Image Ldev/kuml/ui/PlaceholderKind;
+	public static final field Map Ldev/kuml/ui/PlaceholderKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/PlaceholderKind;
+	public static fun values ()[Ldev/kuml/ui/PlaceholderKind;
+}
+
+public final class dev/kuml/ui/RegionKind : java/lang/Enum {
+	public static final field Content Ldev/kuml/ui/RegionKind;
+	public static final field Footer Ldev/kuml/ui/RegionKind;
+	public static final field Header Ldev/kuml/ui/RegionKind;
+	public static final field Navigation Ldev/kuml/ui/RegionKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/RegionKind;
+	public static fun values ()[Ldev/kuml/ui/RegionKind;
+}
+
+public final class dev/kuml/ui/RowDensity : java/lang/Enum {
+	public static final field Compact Ldev/kuml/ui/RowDensity;
+	public static final field Regular Ldev/kuml/ui/RowDensity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/RowDensity;
+	public static fun values ()[Ldev/kuml/ui/RowDensity;
+}
+
+public final class dev/kuml/ui/ScreenRef : dev/kuml/ui/UiRef {
+	public fun <init> (Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/ScreenVariant {
+	public static final field Companion Ldev/kuml/ui/ScreenVariant$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiState;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/UiState;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiState;Ljava/util/List;)Ldev/kuml/ui/ScreenVariant;
+	public static synthetic fun copy$default (Ldev/kuml/ui/ScreenVariant;Ljava/lang/String;Ldev/kuml/ui/UiState;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ui/ScreenVariant;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPatches ()Ljava/util/List;
+	public final fun getScreenState ()Ldev/kuml/ui/UiState;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/ScreenVariant$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/ScreenVariant$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/ScreenVariant;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/ScreenVariant;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/ScreenVariant$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/ui/SectionLayout {
+	public static final field Companion Ldev/kuml/ui/SectionLayout$Companion;
+}
+
+public final class dev/kuml/ui/SectionLayout$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/SectionLayout$Grid : dev/kuml/ui/SectionLayout {
+	public static final field Companion Ldev/kuml/ui/SectionLayout$Grid$Companion;
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/kuml/ui/SectionLayout$Grid;
+	public static synthetic fun copy$default (Ldev/kuml/ui/SectionLayout$Grid;IILjava/lang/Object;)Ldev/kuml/ui/SectionLayout$Grid;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColumns ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/SectionLayout$Grid$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/SectionLayout$Grid$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/SectionLayout$Grid;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/SectionLayout$Grid;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/SectionLayout$Grid$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/SectionLayout$Stack : dev/kuml/ui/SectionLayout {
+	public static final field INSTANCE Ldev/kuml/ui/SectionLayout$Stack;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/SelectionMode : java/lang/Enum {
+	public static final field Multi Ldev/kuml/ui/SelectionMode;
+	public static final field Single Ldev/kuml/ui/SelectionMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/SelectionMode;
+	public static fun values ()[Ldev/kuml/ui/SelectionMode;
+}
+
+public final class dev/kuml/ui/Severity : java/lang/Enum {
+	public static final field Error Ldev/kuml/ui/Severity;
+	public static final field Info Ldev/kuml/ui/Severity;
+	public static final field Success Ldev/kuml/ui/Severity;
+	public static final field Warning Ldev/kuml/ui/Severity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/Severity;
+	public static fun values ()[Ldev/kuml/ui/Severity;
+}
+
+public final class dev/kuml/ui/Spacing : java/lang/Enum {
+	public static final field L Ldev/kuml/ui/Spacing;
+	public static final field M Ldev/kuml/ui/Spacing;
+	public static final field None Ldev/kuml/ui/Spacing;
+	public static final field S Ldev/kuml/ui/Spacing;
+	public static final field Xl Ldev/kuml/ui/Spacing;
+	public static final field Xs Ldev/kuml/ui/Spacing;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/Spacing;
+	public static fun values ()[Ldev/kuml/ui/Spacing;
+}
+
+public final class dev/kuml/ui/SpacingPadding {
+	public fun <init> (Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;)V
+	public final fun component1 ()Ldev/kuml/ui/Spacing;
+	public final fun component2 ()Ldev/kuml/ui/Spacing;
+	public final fun copy (Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;)Ldev/kuml/ui/SpacingPadding;
+	public static synthetic fun copy$default (Ldev/kuml/ui/SpacingPadding;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;ILjava/lang/Object;)Ldev/kuml/ui/SpacingPadding;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPadding ()Ldev/kuml/ui/Spacing;
+	public final fun getSpacing ()Ldev/kuml/ui/Spacing;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/Trend : java/lang/Enum {
+	public static final field Down Ldev/kuml/ui/Trend;
+	public static final field Flat Ldev/kuml/ui/Trend;
+	public static final field Up Ldev/kuml/ui/Trend;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/Trend;
+	public static fun values ()[Ldev/kuml/ui/Trend;
+}
+
+public final class dev/kuml/ui/TypeStyle : java/lang/Enum {
+	public static final field Body Ldev/kuml/ui/TypeStyle;
+	public static final field Caption Ldev/kuml/ui/TypeStyle;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/TypeStyle;
+	public static fun values ()[Ldev/kuml/ui/TypeStyle;
+}
+
+public final class dev/kuml/ui/UiAction : dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiAction$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/ActionIntent;Ldev/kuml/ui/ActionEmphasis;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/UiSize;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component5 ()Ldev/kuml/ui/A11y;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ldev/kuml/ui/ActionIntent;
+	public final fun component8 ()Ldev/kuml/ui/ActionEmphasis;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/ActionIntent;Ldev/kuml/ui/ActionEmphasis;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ui/UiAction;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiAction;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/ActionIntent;Ldev/kuml/ui/ActionEmphasis;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ui/UiAction;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getA11y ()Ldev/kuml/ui/A11y;
+	public final fun getEmphasis ()Ldev/kuml/ui/ActionEmphasis;
+	public fun getHeight ()Ldev/kuml/ui/UiSize;
+	public final fun getIcon ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public final fun getIntent ()Ldev/kuml/ui/ActionIntent;
+	public final fun getLabel ()Ljava/lang/String;
+	public fun getState ()Ldev/kuml/ui/UiState;
+	public final fun getTarget ()Ljava/lang/String;
+	public fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiAction$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiAction$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiAction;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiAction;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiAction$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiApplyVariantKt {
+	public static final fun applyVariant (Ldev/kuml/ui/UiModel;Ldev/kuml/ui/UiScreen;Ljava/lang/String;)Ldev/kuml/ui/UiModel;
+	public static final fun applyVariant (Ldev/kuml/ui/UiModel;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ui/UiModel;
+}
+
+public final class dev/kuml/ui/UiBlock : java/lang/Enum {
+	public static final field Action Ldev/kuml/ui/UiBlock;
+	public static final field Box Ldev/kuml/ui/UiBlock;
+	public static final field Card Ldev/kuml/ui/UiBlock;
+	public static final field ChipPlain Ldev/kuml/ui/UiBlock;
+	public static final field ChipSelectable Ldev/kuml/ui/UiBlock;
+	public static final field Col Ldev/kuml/ui/UiBlock;
+	public static final field Collection Ldev/kuml/ui/UiBlock;
+	public static final field Column Ldev/kuml/ui/UiBlock;
+	public static final field Detail Ldev/kuml/ui/UiBlock;
+	public static final field Dialog Ldev/kuml/ui/UiBlock;
+	public static final field Divider Ldev/kuml/ui/UiBlock;
+	public static final field Field Ldev/kuml/ui/UiBlock;
+	public static final field Form Ldev/kuml/ui/UiBlock;
+	public static final field Icon Ldev/kuml/ui/UiBlock;
+	public static final field Image Ldev/kuml/ui/UiBlock;
+	public static final field Notice Ldev/kuml/ui/UiBlock;
+	public static final field Placeholder Ldev/kuml/ui/UiBlock;
+	public static final field Region Ldev/kuml/ui/UiBlock;
+	public static final field Row Ldev/kuml/ui/UiBlock;
+	public static final field SampleRow Ldev/kuml/ui/UiBlock;
+	public static final field Screen Ldev/kuml/ui/UiBlock;
+	public static final field Section Ldev/kuml/ui/UiBlock;
+	public static final field Spacer Ldev/kuml/ui/UiBlock;
+	public static final field Stat Ldev/kuml/ui/UiBlock;
+	public static final field Tab Ldev/kuml/ui/UiBlock;
+	public static final field Tabs Ldev/kuml/ui/UiBlock;
+	public static final field Text Ldev/kuml/ui/UiBlock;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/UiBlock;
+	public static fun values ()[Ldev/kuml/ui/UiBlock;
+}
+
+public final class dev/kuml/ui/UiBox : dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiBox$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ldev/kuml/ui/BoxAlign;Ldev/kuml/ui/Spacing;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/UiSize;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component5 ()Ldev/kuml/ui/A11y;
+	public final fun component6 ()Ldev/kuml/ui/BoxAlign;
+	public final fun component7 ()Ldev/kuml/ui/Spacing;
+	public final fun component8 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ldev/kuml/ui/BoxAlign;Ldev/kuml/ui/Spacing;Ljava/util/List;)Ldev/kuml/ui/UiBox;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiBox;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ldev/kuml/ui/BoxAlign;Ldev/kuml/ui/Spacing;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ui/UiBox;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getA11y ()Ldev/kuml/ui/A11y;
+	public final fun getAlign ()Ldev/kuml/ui/BoxAlign;
+	public final fun getChildren ()Ljava/util/List;
+	public fun getHeight ()Ldev/kuml/ui/UiSize;
+	public fun getId ()Ljava/lang/String;
+	public final fun getPadding ()Ldev/kuml/ui/Spacing;
+	public fun getState ()Ldev/kuml/ui/UiState;
+	public fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiBox$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiBox$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiBox;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiBox;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiBox$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiCard : dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiCard$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/Elevation;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ldev/kuml/ui/Spacing;
+	public final fun component11 ()Ldev/kuml/ui/Spacing;
+	public final fun component12 ()Ljava/util/List;
+	public final fun component2 ()Ldev/kuml/ui/UiSize;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component5 ()Ldev/kuml/ui/A11y;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ldev/kuml/ui/Elevation;
+	public final fun component8 ()Ldev/kuml/ui/CrossAlign;
+	public final fun component9 ()Ldev/kuml/ui/MainArrange;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/Elevation;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/util/List;)Ldev/kuml/ui/UiCard;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiCard;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/Elevation;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ui/UiCard;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getA11y ()Ldev/kuml/ui/A11y;
+	public final fun getAlign ()Ldev/kuml/ui/CrossAlign;
+	public final fun getArrange ()Ldev/kuml/ui/MainArrange;
+	public final fun getChildren ()Ljava/util/List;
+	public final fun getElevation ()Ldev/kuml/ui/Elevation;
+	public fun getHeight ()Ldev/kuml/ui/UiSize;
+	public fun getId ()Ljava/lang/String;
+	public final fun getPadding ()Ldev/kuml/ui/Spacing;
+	public final fun getSpacing ()Ldev/kuml/ui/Spacing;
+	public fun getState ()Ldev/kuml/ui/UiState;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiCard$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiCard$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiCard;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiCard;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiCard$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiChip : dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiChip$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;ZLjava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/UiSize;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component5 ()Ldev/kuml/ui/A11y;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Z
+	public final fun component8 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;ZLjava/lang/String;)Ldev/kuml/ui/UiChip;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiChip;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;ZLjava/lang/String;ILjava/lang/Object;)Ldev/kuml/ui/UiChip;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getA11y ()Ldev/kuml/ui/A11y;
+	public fun getHeight ()Ldev/kuml/ui/UiSize;
+	public final fun getIcon ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getSelectable ()Z
+	public fun getState ()Ldev/kuml/ui/UiState;
+	public fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiChip$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiChip$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiChip;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiChip;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiChip$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiCollection : dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiCollection$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/CollectionView;Ldev/kuml/ui/RowDensity;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ldev/kuml/ui/CollectionSlots;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/List;
+	public final fun component11 ()Ljava/util/List;
+	public final fun component12 ()Ldev/kuml/ui/CollectionSlots;
+	public final fun component2 ()Ldev/kuml/ui/UiSize;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component5 ()Ldev/kuml/ui/A11y;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ldev/kuml/ui/CollectionView;
+	public final fun component8 ()Ldev/kuml/ui/RowDensity;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/CollectionView;Ldev/kuml/ui/RowDensity;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ldev/kuml/ui/CollectionSlots;)Ldev/kuml/ui/UiCollection;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiCollection;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/CollectionView;Ldev/kuml/ui/RowDensity;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ldev/kuml/ui/CollectionSlots;ILjava/lang/Object;)Ldev/kuml/ui/UiCollection;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getA11y ()Ldev/kuml/ui/A11y;
+	public final fun getCols ()Ljava/util/List;
+	public final fun getDensity ()Ldev/kuml/ui/RowDensity;
+	public fun getHeight ()Ldev/kuml/ui/UiSize;
+	public fun getId ()Ljava/lang/String;
+	public final fun getPresentation ()Ldev/kuml/ui/CollectionView;
+	public final fun getRowTarget ()Ljava/lang/String;
+	public final fun getRows ()Ljava/util/List;
+	public final fun getSlots ()Ldev/kuml/ui/CollectionSlots;
+	public fun getState ()Ldev/kuml/ui/UiState;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiCollection$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiCollection$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiCollection;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiCollection;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiCollection$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiColumn : dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiColumn$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/List;
+	public final fun component2 ()Ldev/kuml/ui/UiSize;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component5 ()Ldev/kuml/ui/A11y;
+	public final fun component6 ()Ldev/kuml/ui/CrossAlign;
+	public final fun component7 ()Ldev/kuml/ui/MainArrange;
+	public final fun component8 ()Ldev/kuml/ui/Spacing;
+	public final fun component9 ()Ldev/kuml/ui/Spacing;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/util/List;)Ldev/kuml/ui/UiColumn;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiColumn;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ui/UiColumn;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getA11y ()Ldev/kuml/ui/A11y;
+	public final fun getAlign ()Ldev/kuml/ui/CrossAlign;
+	public final fun getArrange ()Ldev/kuml/ui/MainArrange;
+	public final fun getChildren ()Ljava/util/List;
+	public fun getHeight ()Ldev/kuml/ui/UiSize;
+	public fun getId ()Ljava/lang/String;
+	public final fun getPadding ()Ldev/kuml/ui/Spacing;
+	public final fun getSpacing ()Ldev/kuml/ui/Spacing;
+	public fun getState ()Ldev/kuml/ui/UiState;
+	public fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiColumn$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiColumn$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiColumn;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiColumn;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiColumn$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiDefaults {
+	public static final field INSTANCE Ldev/kuml/ui/UiDefaults;
+	public final fun forVersion (I)Ldev/kuml/ui/UiDefaultsTable;
+	public final fun getSupportedVersions ()Ljava/util/Set;
+}
+
+public final class dev/kuml/ui/UiDefaultsTable {
+	public fun <init> (ILdev/kuml/ui/Device;ZLdev/kuml/ui/UiState;ZZLdev/kuml/ui/DialogActions;Ljava/lang/String;Ldev/kuml/ui/UiState;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/CollectionView;Ldev/kuml/ui/RowDensity;Ljava/lang/String;Ldev/kuml/ui/ActionIntent;Ldev/kuml/ui/ActionEmphasis;Ldev/kuml/ui/FormLayout;Ldev/kuml/ui/ErrorSummary;Ldev/kuml/ui/SectionLayout;Ldev/kuml/ui/Elevation;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/BoxAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Severity;Ldev/kuml/ui/TypeStyle;Ldev/kuml/ui/FieldKind;ZLjava/lang/String;Ljava/lang/String;ZZLdev/kuml/ui/PlaceholderKind;Ldev/kuml/ui/AspectRatio;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/HAlign;ZLjava/util/Map;)V
+	public final fun autocompleteFor (Ldev/kuml/ui/FieldKind;)Ljava/lang/String;
+	public final fun component1 ()I
+	public final fun component10 ()Ldev/kuml/ui/UiSize;
+	public final fun component11 ()Ldev/kuml/ui/UiSize;
+	public final fun component12 ()Ldev/kuml/ui/CollectionView;
+	public final fun component13 ()Ldev/kuml/ui/RowDensity;
+	public final fun component14 ()Ljava/lang/String;
+	public final fun component15 ()Ldev/kuml/ui/ActionIntent;
+	public final fun component16 ()Ldev/kuml/ui/ActionEmphasis;
+	public final fun component17 ()Ldev/kuml/ui/FormLayout;
+	public final fun component18 ()Ldev/kuml/ui/ErrorSummary;
+	public final fun component19 ()Ldev/kuml/ui/SectionLayout;
+	public final fun component2 ()Ldev/kuml/ui/Device;
+	public final fun component20 ()Ldev/kuml/ui/Elevation;
+	public final fun component21 ()Ldev/kuml/ui/CrossAlign;
+	public final fun component22 ()Ldev/kuml/ui/CrossAlign;
+	public final fun component23 ()Ldev/kuml/ui/CrossAlign;
+	public final fun component24 ()Ldev/kuml/ui/CrossAlign;
+	public final fun component25 ()Ldev/kuml/ui/CrossAlign;
+	public final fun component26 ()Ldev/kuml/ui/CrossAlign;
+	public final fun component27 ()Ldev/kuml/ui/BoxAlign;
+	public final fun component28 ()Ldev/kuml/ui/MainArrange;
+	public final fun component29 ()Ldev/kuml/ui/Severity;
+	public final fun component3 ()Z
+	public final fun component30 ()Ldev/kuml/ui/TypeStyle;
+	public final fun component31 ()Ldev/kuml/ui/FieldKind;
+	public final fun component32 ()Z
+	public final fun component33 ()Ljava/lang/String;
+	public final fun component34 ()Ljava/lang/String;
+	public final fun component35 ()Z
+	public final fun component36 ()Z
+	public final fun component37 ()Ldev/kuml/ui/PlaceholderKind;
+	public final fun component38 ()Ldev/kuml/ui/AspectRatio;
+	public final fun component39 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component40 ()Ldev/kuml/ui/HAlign;
+	public final fun component41 ()Z
+	public final fun component42 ()Ljava/util/Map;
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Ldev/kuml/ui/DialogActions;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ldev/kuml/ui/UiState;
+	public final fun contextFor (Ldev/kuml/ui/RegionKind;)Ldev/kuml/ui/DefaultsContext;
+	public final fun copy (ILdev/kuml/ui/Device;ZLdev/kuml/ui/UiState;ZZLdev/kuml/ui/DialogActions;Ljava/lang/String;Ldev/kuml/ui/UiState;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/CollectionView;Ldev/kuml/ui/RowDensity;Ljava/lang/String;Ldev/kuml/ui/ActionIntent;Ldev/kuml/ui/ActionEmphasis;Ldev/kuml/ui/FormLayout;Ldev/kuml/ui/ErrorSummary;Ldev/kuml/ui/SectionLayout;Ldev/kuml/ui/Elevation;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/BoxAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Severity;Ldev/kuml/ui/TypeStyle;Ldev/kuml/ui/FieldKind;ZLjava/lang/String;Ljava/lang/String;ZZLdev/kuml/ui/PlaceholderKind;Ldev/kuml/ui/AspectRatio;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/HAlign;ZLjava/util/Map;)Ldev/kuml/ui/UiDefaultsTable;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiDefaultsTable;ILdev/kuml/ui/Device;ZLdev/kuml/ui/UiState;ZZLdev/kuml/ui/DialogActions;Ljava/lang/String;Ldev/kuml/ui/UiState;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/CollectionView;Ldev/kuml/ui/RowDensity;Ljava/lang/String;Ldev/kuml/ui/ActionIntent;Ldev/kuml/ui/ActionEmphasis;Ldev/kuml/ui/FormLayout;Ldev/kuml/ui/ErrorSummary;Ldev/kuml/ui/SectionLayout;Ldev/kuml/ui/Elevation;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/BoxAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Severity;Ldev/kuml/ui/TypeStyle;Ldev/kuml/ui/FieldKind;ZLjava/lang/String;Ljava/lang/String;ZZLdev/kuml/ui/PlaceholderKind;Ldev/kuml/ui/AspectRatio;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/HAlign;ZLjava/util/Map;IILjava/lang/Object;)Ldev/kuml/ui/UiDefaultsTable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActionEmphasis ()Ldev/kuml/ui/ActionEmphasis;
+	public final fun getActionIntent ()Ldev/kuml/ui/ActionIntent;
+	public final fun getAlignBox ()Ldev/kuml/ui/BoxAlign;
+	public final fun getAlignCard ()Ldev/kuml/ui/CrossAlign;
+	public final fun getAlignColumn ()Ldev/kuml/ui/CrossAlign;
+	public final fun getAlignForm ()Ldev/kuml/ui/CrossAlign;
+	public final fun getAlignRegion ()Ldev/kuml/ui/CrossAlign;
+	public final fun getAlignRow ()Ldev/kuml/ui/CrossAlign;
+	public final fun getAlignSection ()Ldev/kuml/ui/CrossAlign;
+	public final fun getArrange ()Ldev/kuml/ui/MainArrange;
+	public final fun getAutocompleteEmail ()Ljava/lang/String;
+	public final fun getAutocompleteSecret ()Ljava/lang/String;
+	public final fun getCardElevation ()Ldev/kuml/ui/Elevation;
+	public final fun getChipSelectable ()Z
+	public final fun getColAlign ()Ldev/kuml/ui/HAlign;
+	public final fun getColWidth ()Ldev/kuml/ui/UiSize;
+	public final fun getCollectionDensity ()Ldev/kuml/ui/RowDensity;
+	public final fun getCollectionPresentation ()Ldev/kuml/ui/CollectionView;
+	public final fun getCollectionRowTarget ()Ljava/lang/String;
+	public final fun getDialogActions ()Ldev/kuml/ui/DialogActions;
+	public final fun getDialogCloseOnEscape ()Z
+	public final fun getDialogInitialFocus ()Ljava/lang/String;
+	public final fun getDialogOpen ()Z
+	public final fun getFieldKind ()Ldev/kuml/ui/FieldKind;
+	public final fun getFieldRequired ()Z
+	public final fun getFormErrorSummary ()Ldev/kuml/ui/ErrorSummary;
+	public final fun getFormLayout ()Ldev/kuml/ui/FormLayout;
+	public final fun getHeight ()Ldev/kuml/ui/UiSize;
+	public final fun getNoticeSeverity ()Ldev/kuml/ui/Severity;
+	public final fun getPlaceholderKind ()Ldev/kuml/ui/PlaceholderKind;
+	public final fun getRatio ()Ldev/kuml/ui/AspectRatio;
+	public final fun getSchemaVersion ()I
+	public final fun getScreenDevice ()Ldev/kuml/ui/Device;
+	public final fun getScreenShowTitle ()Z
+	public final fun getScreenState ()Ldev/kuml/ui/UiState;
+	public final fun getSectionLayout ()Ldev/kuml/ui/SectionLayout;
+	public final fun getSpacingPadding ()Ljava/util/Map;
+	public final fun getState ()Ldev/kuml/ui/UiState;
+	public final fun getTabSelected ()Z
+	public final fun getTabsDefaultSelectsFirst ()Z
+	public final fun getTextStyle ()Ldev/kuml/ui/TypeStyle;
+	public final fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/UiDetail : dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiDetail$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/UiSize;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component5 ()Ldev/kuml/ui/A11y;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ljava/util/List;)Ldev/kuml/ui/UiDetail;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiDetail;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ui/UiDetail;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getA11y ()Ldev/kuml/ui/A11y;
+	public final fun getEntries ()Ljava/util/List;
+	public fun getHeight ()Ldev/kuml/ui/UiSize;
+	public fun getId ()Ljava/lang/String;
+	public fun getState ()Ldev/kuml/ui/UiState;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiDetail$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiDetail$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiDetail;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiDetail;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiDetail$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiDialog {
+	public static final field Companion Ldev/kuml/ui/UiDialog$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/FocusReturn;Ljava/lang/String;Ldev/kuml/ui/DialogActions;ZZLdev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ldev/kuml/ui/UiState;
+	public final fun component11 ()Ldev/kuml/ui/A11y;
+	public final fun component12 ()Ljava/util/List;
+	public final fun component13 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/ui/FocusReturn;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ldev/kuml/ui/DialogActions;
+	public final fun component6 ()Z
+	public final fun component7 ()Z
+	public final fun component8 ()Ldev/kuml/ui/Spacing;
+	public final fun component9 ()Ldev/kuml/ui/Spacing;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/FocusReturn;Ljava/lang/String;Ldev/kuml/ui/DialogActions;ZZLdev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/util/List;Ljava/util/List;)Ldev/kuml/ui/UiDialog;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiDialog;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/FocusReturn;Ljava/lang/String;Ldev/kuml/ui/DialogActions;ZZLdev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ui/UiDialog;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getA11y ()Ldev/kuml/ui/A11y;
+	public final fun getActions ()Ldev/kuml/ui/DialogActions;
+	public final fun getChildren ()Ljava/util/List;
+	public final fun getCloseOnEscape ()Z
+	public final fun getFooter ()Ljava/util/List;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getInitialFocus ()Ljava/lang/String;
+	public final fun getOpen ()Z
+	public final fun getPadding ()Ldev/kuml/ui/Spacing;
+	public final fun getReturnFocusTo ()Ldev/kuml/ui/FocusReturn;
+	public final fun getSpacing ()Ldev/kuml/ui/Spacing;
+	public final fun getState ()Ldev/kuml/ui/UiState;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiDialog$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiDialog$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiDialog;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiDialog;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiDialog$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiDivider : dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiDivider$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/UiSize;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component5 ()Ldev/kuml/ui/A11y;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;)Ldev/kuml/ui/UiDivider;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiDivider;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;ILjava/lang/Object;)Ldev/kuml/ui/UiDivider;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getA11y ()Ldev/kuml/ui/A11y;
+	public fun getHeight ()Ldev/kuml/ui/UiSize;
+	public fun getId ()Ljava/lang/String;
+	public fun getState ()Ldev/kuml/ui/UiState;
+	public fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiDivider$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiDivider$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiDivider;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiDivider;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiDivider$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiEnumsKt {
+	public static final fun canonicalRank (Ldev/kuml/ui/RegionKind;)I
+}
+
+public final class dev/kuml/ui/UiField : dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiField$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/FieldKind;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/lang/String;
+	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/UiSize;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component5 ()Ldev/kuml/ui/A11y;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ldev/kuml/ui/FieldKind;
+	public final fun component8 ()Z
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/FieldKind;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ui/UiField;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiField;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/FieldKind;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ui/UiField;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getA11y ()Ldev/kuml/ui/A11y;
+	public final fun getAutocomplete ()Ljava/lang/String;
+	public fun getHeight ()Ldev/kuml/ui/UiSize;
+	public final fun getHint ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public final fun getKind ()Ldev/kuml/ui/FieldKind;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getPlaceholder ()Ljava/lang/String;
+	public final fun getRequired ()Z
+	public fun getState ()Ldev/kuml/ui/UiState;
+	public final fun getValue ()Ljava/lang/String;
+	public fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiField$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiField$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiField;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiField;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiField$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiForm : dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiForm$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/FormLayout;Ldev/kuml/ui/ErrorSummary;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/Spacing;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ldev/kuml/ui/Spacing;
+	public final fun component11 ()Ljava/util/List;
+	public final fun component2 ()Ldev/kuml/ui/UiSize;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component5 ()Ldev/kuml/ui/A11y;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ldev/kuml/ui/FormLayout;
+	public final fun component8 ()Ldev/kuml/ui/ErrorSummary;
+	public final fun component9 ()Ldev/kuml/ui/CrossAlign;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/FormLayout;Ldev/kuml/ui/ErrorSummary;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/Spacing;Ljava/util/List;)Ldev/kuml/ui/UiForm;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiForm;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/FormLayout;Ldev/kuml/ui/ErrorSummary;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/Spacing;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ui/UiForm;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getA11y ()Ldev/kuml/ui/A11y;
+	public final fun getAlign ()Ldev/kuml/ui/CrossAlign;
+	public final fun getChildren ()Ljava/util/List;
+	public final fun getErrorSummary ()Ldev/kuml/ui/ErrorSummary;
+	public fun getHeight ()Ldev/kuml/ui/UiSize;
+	public fun getId ()Ljava/lang/String;
+	public final fun getLayout ()Ldev/kuml/ui/FormLayout;
+	public final fun getSpacing ()Ldev/kuml/ui/Spacing;
+	public fun getState ()Ldev/kuml/ui/UiState;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiForm$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiForm$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiForm;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiForm;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiForm$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiIcon : dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiIcon$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/UiSize;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component5 ()Ldev/kuml/ui/A11y;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ui/UiIcon;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiIcon;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ui/UiIcon;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getA11y ()Ldev/kuml/ui/A11y;
+	public fun getHeight ()Ldev/kuml/ui/UiSize;
+	public fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun getState ()Ldev/kuml/ui/UiState;
+	public fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiIcon$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiIcon$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiIcon;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiIcon;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiIcon$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiImage : dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiImage$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/AspectRatio;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/UiSize;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component5 ()Ldev/kuml/ui/A11y;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ldev/kuml/ui/AspectRatio;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/AspectRatio;)Ldev/kuml/ui/UiImage;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiImage;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/AspectRatio;ILjava/lang/Object;)Ldev/kuml/ui/UiImage;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getA11y ()Ldev/kuml/ui/A11y;
+	public final fun getAlt ()Ljava/lang/String;
+	public fun getHeight ()Ldev/kuml/ui/UiSize;
+	public fun getId ()Ljava/lang/String;
+	public final fun getRatio ()Ldev/kuml/ui/AspectRatio;
+	public fun getState ()Ldev/kuml/ui/UiState;
+	public fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiImage$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiImage$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiImage;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiImage;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiImage$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiJson {
+	public static final field INSTANCE Ldev/kuml/ui/UiJson;
+	public final fun decode (Ljava/lang/String;)Ldev/kuml/ui/UiModel;
+	public final fun encode (Ldev/kuml/ui/UiModel;)Ljava/lang/String;
+	public final fun getJson ()Lkotlinx/serialization/json/Json;
+}
+
+public final class dev/kuml/ui/UiModel {
+	public static final field Companion Ldev/kuml/ui/UiModel$Companion;
+	public static final field DEFAULT_SCHEMA_VERSION I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/util/Map;)Ldev/kuml/ui/UiModel;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiModel;Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/ui/UiModel;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLang ()Ljava/lang/String;
+	public final fun getMetadata ()Ljava/util/Map;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getSchemaVersion ()I
+	public final fun getScreens ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiModel$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiModel$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiModel;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiModel;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiNode$Companion;
+	public abstract fun getA11y ()Ldev/kuml/ui/A11y;
+	public abstract fun getHeight ()Ldev/kuml/ui/UiSize;
+	public abstract fun getId ()Ljava/lang/String;
+	public abstract fun getState ()Ldev/kuml/ui/UiState;
+	public abstract fun getWidth ()Ldev/kuml/ui/UiSize;
+}
+
+public final class dev/kuml/ui/UiNode$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiNotice : dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiNotice$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/Severity;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/UiSize;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component5 ()Ldev/kuml/ui/A11y;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ldev/kuml/ui/Severity;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/Severity;Ljava/lang/String;)Ldev/kuml/ui/UiNotice;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiNotice;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/Severity;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ui/UiNotice;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getA11y ()Ldev/kuml/ui/A11y;
+	public fun getHeight ()Ldev/kuml/ui/UiSize;
+	public fun getId ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getSeverity ()Ldev/kuml/ui/Severity;
+	public fun getState ()Ldev/kuml/ui/UiState;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiNotice$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiNotice$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiNotice;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiNotice;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiNotice$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiPlaceholder : dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiPlaceholder$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/PlaceholderKind;Ldev/kuml/ui/AspectRatio;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/UiSize;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component5 ()Ldev/kuml/ui/A11y;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ldev/kuml/ui/PlaceholderKind;
+	public final fun component8 ()Ldev/kuml/ui/AspectRatio;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/PlaceholderKind;Ldev/kuml/ui/AspectRatio;)Ldev/kuml/ui/UiPlaceholder;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiPlaceholder;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/PlaceholderKind;Ldev/kuml/ui/AspectRatio;ILjava/lang/Object;)Ldev/kuml/ui/UiPlaceholder;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getA11y ()Ldev/kuml/ui/A11y;
+	public fun getHeight ()Ldev/kuml/ui/UiSize;
+	public fun getId ()Ljava/lang/String;
+	public final fun getKind ()Ldev/kuml/ui/PlaceholderKind;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getRatio ()Ldev/kuml/ui/AspectRatio;
+	public fun getState ()Ldev/kuml/ui/UiState;
+	public fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiPlaceholder$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiPlaceholder$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiPlaceholder;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiPlaceholder;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiPlaceholder$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/ui/UiRef {
+	public abstract fun getId ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/UiRefKt {
+	public static final fun toFocusReturn (Ldev/kuml/ui/FocusTarget;)Ldev/kuml/ui/FocusReturn;
+}
+
+public final class dev/kuml/ui/UiRegion {
+	public static final field Companion Ldev/kuml/ui/UiRegion$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/RegionKind;Ljava/lang/String;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ldev/kuml/ui/UiState;
+	public final fun component11 ()Ldev/kuml/ui/A11y;
+	public final fun component12 ()Ljava/util/List;
+	public final fun component2 ()Ldev/kuml/ui/RegionKind;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ldev/kuml/ui/CrossAlign;
+	public final fun component5 ()Ldev/kuml/ui/MainArrange;
+	public final fun component6 ()Ldev/kuml/ui/Spacing;
+	public final fun component7 ()Ldev/kuml/ui/Spacing;
+	public final fun component8 ()Ldev/kuml/ui/UiSize;
+	public final fun component9 ()Ldev/kuml/ui/UiSize;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/RegionKind;Ljava/lang/String;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/util/List;)Ldev/kuml/ui/UiRegion;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiRegion;Ljava/lang/String;Ldev/kuml/ui/RegionKind;Ljava/lang/String;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ui/UiRegion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getA11y ()Ldev/kuml/ui/A11y;
+	public final fun getAlign ()Ldev/kuml/ui/CrossAlign;
+	public final fun getArrange ()Ldev/kuml/ui/MainArrange;
+	public final fun getChildren ()Ljava/util/List;
+	public final fun getHeight ()Ldev/kuml/ui/UiSize;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKind ()Ldev/kuml/ui/RegionKind;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getPadding ()Ldev/kuml/ui/Spacing;
+	public final fun getSpacing ()Ldev/kuml/ui/Spacing;
+	public final fun getState ()Ldev/kuml/ui/UiState;
+	public final fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiRegion$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiRegion$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiRegion;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiRegion;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiRegion$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiRow : dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiRow$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/List;
+	public final fun component2 ()Ldev/kuml/ui/UiSize;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component5 ()Ldev/kuml/ui/A11y;
+	public final fun component6 ()Ldev/kuml/ui/CrossAlign;
+	public final fun component7 ()Ldev/kuml/ui/MainArrange;
+	public final fun component8 ()Ldev/kuml/ui/Spacing;
+	public final fun component9 ()Ldev/kuml/ui/Spacing;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/util/List;)Ldev/kuml/ui/UiRow;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiRow;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ui/UiRow;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getA11y ()Ldev/kuml/ui/A11y;
+	public final fun getAlign ()Ldev/kuml/ui/CrossAlign;
+	public final fun getArrange ()Ldev/kuml/ui/MainArrange;
+	public final fun getChildren ()Ljava/util/List;
+	public fun getHeight ()Ldev/kuml/ui/UiSize;
+	public fun getId ()Ljava/lang/String;
+	public final fun getPadding ()Ldev/kuml/ui/Spacing;
+	public final fun getSpacing ()Ldev/kuml/ui/Spacing;
+	public fun getState ()Ldev/kuml/ui/UiState;
+	public fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiRow$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiRow$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiRow;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiRow;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiRow$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiScreen {
+	public static final field Companion Ldev/kuml/ui/UiScreen$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLdev/kuml/ui/Device;Ldev/kuml/ui/UiState;Ljava/util/List;Ljava/util/List;Ldev/kuml/ui/A11y;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLdev/kuml/ui/Device;Ldev/kuml/ui/UiState;Ljava/util/List;Ljava/util/List;Ldev/kuml/ui/A11y;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun component4 ()Ldev/kuml/ui/Device;
+	public final fun component5 ()Ldev/kuml/ui/UiState;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ldev/kuml/ui/A11y;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZLdev/kuml/ui/Device;Ldev/kuml/ui/UiState;Ljava/util/List;Ljava/util/List;Ldev/kuml/ui/A11y;Ljava/util/List;)Ldev/kuml/ui/UiScreen;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiScreen;Ljava/lang/String;Ljava/lang/String;ZLdev/kuml/ui/Device;Ldev/kuml/ui/UiState;Ljava/util/List;Ljava/util/List;Ldev/kuml/ui/A11y;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ui/UiScreen;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getA11y ()Ldev/kuml/ui/A11y;
+	public final fun getDevice ()Ldev/kuml/ui/Device;
+	public final fun getDialogs ()Ljava/util/List;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getRegions ()Ljava/util/List;
+	public final fun getShowTitle ()Z
+	public final fun getState ()Ldev/kuml/ui/UiState;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getVariants ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiScreen$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiScreen$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiScreen;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiScreen;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiScreen$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiSection : dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiSection$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/SectionLayout;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ldev/kuml/ui/Spacing;
+	public final fun component11 ()Ldev/kuml/ui/Spacing;
+	public final fun component12 ()Ljava/util/List;
+	public final fun component2 ()Ldev/kuml/ui/UiSize;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component5 ()Ldev/kuml/ui/A11y;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ldev/kuml/ui/SectionLayout;
+	public final fun component8 ()Ldev/kuml/ui/CrossAlign;
+	public final fun component9 ()Ldev/kuml/ui/MainArrange;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/SectionLayout;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/util/List;)Ldev/kuml/ui/UiSection;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiSection;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/SectionLayout;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ui/UiSection;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getA11y ()Ldev/kuml/ui/A11y;
+	public final fun getAlign ()Ldev/kuml/ui/CrossAlign;
+	public final fun getArrange ()Ldev/kuml/ui/MainArrange;
+	public final fun getChildren ()Ljava/util/List;
+	public fun getHeight ()Ldev/kuml/ui/UiSize;
+	public fun getId ()Ljava/lang/String;
+	public final fun getLayout ()Ldev/kuml/ui/SectionLayout;
+	public final fun getPadding ()Ldev/kuml/ui/Spacing;
+	public final fun getSpacing ()Ldev/kuml/ui/Spacing;
+	public fun getState ()Ldev/kuml/ui/UiState;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiSection$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiSection$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiSection;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiSection;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiSection$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/ui/UiSize {
+	public static final field Companion Ldev/kuml/ui/UiSize$Companion;
+}
+
+public final class dev/kuml/ui/UiSize$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiSize$Fill : dev/kuml/ui/UiSize {
+	public static final field Companion Ldev/kuml/ui/UiSize$Fill$Companion;
+	public fun <init> ()V
+	public fun <init> (I)V
+	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/kuml/ui/UiSize$Fill;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiSize$Fill;IILjava/lang/Object;)Ldev/kuml/ui/UiSize$Fill;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getWeight ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiSize$Fill$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiSize$Fill$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiSize$Fill;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiSize$Fill;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiSize$Fill$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiSize$FixedDp : dev/kuml/ui/UiSize {
+	public static final field Companion Ldev/kuml/ui/UiSize$FixedDp$Companion;
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/kuml/ui/UiSize$FixedDp;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiSize$FixedDp;IILjava/lang/Object;)Ldev/kuml/ui/UiSize$FixedDp;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDp ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiSize$FixedDp$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiSize$FixedDp$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiSize$FixedDp;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiSize$FixedDp;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiSize$FixedDp$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiSize$FixedToken : dev/kuml/ui/UiSize {
+	public static final field Companion Ldev/kuml/ui/UiSize$FixedToken$Companion;
+	public fun <init> (Ldev/kuml/ui/Dimension;)V
+	public final fun component1 ()Ldev/kuml/ui/Dimension;
+	public final fun copy (Ldev/kuml/ui/Dimension;)Ldev/kuml/ui/UiSize$FixedToken;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiSize$FixedToken;Ldev/kuml/ui/Dimension;ILjava/lang/Object;)Ldev/kuml/ui/UiSize$FixedToken;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getToken ()Ldev/kuml/ui/Dimension;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiSize$FixedToken$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiSize$FixedToken$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiSize$FixedToken;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiSize$FixedToken;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiSize$FixedToken$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiSize$Hug : dev/kuml/ui/UiSize {
+	public static final field INSTANCE Ldev/kuml/ui/UiSize$Hug;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/UiSpacer : dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiSpacer$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ldev/kuml/ui/Spacing;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/UiSize;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component5 ()Ldev/kuml/ui/A11y;
+	public final fun component6 ()Ldev/kuml/ui/Spacing;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ldev/kuml/ui/Spacing;)Ldev/kuml/ui/UiSpacer;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiSpacer;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ldev/kuml/ui/Spacing;ILjava/lang/Object;)Ldev/kuml/ui/UiSpacer;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getA11y ()Ldev/kuml/ui/A11y;
+	public fun getHeight ()Ldev/kuml/ui/UiSize;
+	public fun getId ()Ljava/lang/String;
+	public final fun getSize ()Ldev/kuml/ui/Spacing;
+	public fun getState ()Ldev/kuml/ui/UiState;
+	public fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiSpacer$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiSpacer$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiSpacer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiSpacer;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiSpacer$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiStat : dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiStat$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/Trend;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/UiSize;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component5 ()Ldev/kuml/ui/A11y;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ldev/kuml/ui/Trend;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/Trend;)Ldev/kuml/ui/UiStat;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiStat;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/Trend;ILjava/lang/Object;)Ldev/kuml/ui/UiStat;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getA11y ()Ldev/kuml/ui/A11y;
+	public final fun getDelta ()Ljava/lang/String;
+	public fun getHeight ()Ldev/kuml/ui/UiSize;
+	public fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public fun getState ()Ldev/kuml/ui/UiState;
+	public final fun getTrend ()Ldev/kuml/ui/Trend;
+	public final fun getValue ()Ljava/lang/String;
+	public fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiStat$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiStat$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiStat;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiStat;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiStat$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/ui/UiState {
+	public static final field Companion Ldev/kuml/ui/UiState$Companion;
+}
+
+public final class dev/kuml/ui/UiState$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiState$Default : dev/kuml/ui/UiState {
+	public static final field INSTANCE Ldev/kuml/ui/UiState$Default;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/UiState$Disabled : dev/kuml/ui/UiState {
+	public static final field INSTANCE Ldev/kuml/ui/UiState$Disabled;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/UiState$Empty : dev/kuml/ui/UiState {
+	public static final field INSTANCE Ldev/kuml/ui/UiState$Empty;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/UiState$Error : dev/kuml/ui/UiState {
+	public static final field Companion Ldev/kuml/ui/UiState$Error$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/ui/UiState$Error;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiState$Error;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ui/UiState$Error;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiState$Error$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiState$Error$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiState$Error;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiState$Error;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiState$Error$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiState$Focused : dev/kuml/ui/UiState {
+	public static final field INSTANCE Ldev/kuml/ui/UiState$Focused;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/UiState$Loading : dev/kuml/ui/UiState {
+	public static final field INSTANCE Ldev/kuml/ui/UiState$Loading;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/UiState$Selected : dev/kuml/ui/UiState {
+	public static final field INSTANCE Ldev/kuml/ui/UiState$Selected;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/UiStateKind : java/lang/Enum {
+	public static final field Default Ldev/kuml/ui/UiStateKind;
+	public static final field Disabled Ldev/kuml/ui/UiStateKind;
+	public static final field Empty Ldev/kuml/ui/UiStateKind;
+	public static final field Error Ldev/kuml/ui/UiStateKind;
+	public static final field Focused Ldev/kuml/ui/UiStateKind;
+	public static final field Loading Ldev/kuml/ui/UiStateKind;
+	public static final field Selected Ldev/kuml/ui/UiStateKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/UiStateKind;
+	public static fun values ()[Ldev/kuml/ui/UiStateKind;
+}
+
+public final class dev/kuml/ui/UiStateMatrix {
+	public static final field INSTANCE Ldev/kuml/ui/UiStateMatrix;
+	public final fun allowed (Ldev/kuml/ui/UiBlock;)Ljava/util/Set;
+	public final fun explain (Ldev/kuml/ui/UiBlock;Ldev/kuml/ui/UiState;)Ljava/lang/String;
+	public final fun getTable ()Ljava/util/Map;
+	public final fun isAllowed (Ldev/kuml/ui/UiBlock;Ldev/kuml/ui/UiState;)Z
+}
+
+public final class dev/kuml/ui/UiStateMatrixKt {
+	public static final fun kind (Ldev/kuml/ui/UiState;)Ldev/kuml/ui/UiStateKind;
+	public static final fun toBlock (Ldev/kuml/ui/UiNode;)Ldev/kuml/ui/UiBlock;
+}
+
+public final class dev/kuml/ui/UiTab {
+	public static final field Companion Ldev/kuml/ui/UiTab$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ldev/kuml/ui/UiState;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ldev/kuml/ui/UiState;
+	public final fun component6 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ldev/kuml/ui/UiState;Ljava/util/List;)Ldev/kuml/ui/UiTab;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiTab;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ldev/kuml/ui/UiState;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ui/UiTab;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChildren ()Ljava/util/List;
+	public final fun getIcon ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getSelected ()Z
+	public final fun getState ()Ldev/kuml/ui/UiState;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiTab$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiTab$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiTab;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiTab;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiTab$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiTabs : dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiTabs$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/UiSize;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component5 ()Ldev/kuml/ui/A11y;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ljava/util/List;)Ldev/kuml/ui/UiTabs;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiTabs;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ui/UiTabs;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getA11y ()Ldev/kuml/ui/A11y;
+	public fun getHeight ()Ldev/kuml/ui/UiSize;
+	public fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public fun getState ()Ldev/kuml/ui/UiState;
+	public final fun getTabs ()Ljava/util/List;
+	public fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiTabs$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiTabs$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiTabs;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiTabs;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiTabs$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiText : dev/kuml/ui/UiNode {
+	public static final field Companion Ldev/kuml/ui/UiText$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/TypeStyle;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/UiSize;
+	public final fun component3 ()Ldev/kuml/ui/UiSize;
+	public final fun component4 ()Ldev/kuml/ui/UiState;
+	public final fun component5 ()Ldev/kuml/ui/A11y;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ldev/kuml/ui/TypeStyle;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/TypeStyle;)Ldev/kuml/ui/UiText;
+	public static synthetic fun copy$default (Ldev/kuml/ui/UiText;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/A11y;Ljava/lang/String;Ldev/kuml/ui/TypeStyle;ILjava/lang/Object;)Ldev/kuml/ui/UiText;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getA11y ()Ldev/kuml/ui/A11y;
+	public final fun getContent ()Ljava/lang/String;
+	public fun getHeight ()Ldev/kuml/ui/UiSize;
+	public fun getId ()Ljava/lang/String;
+	public fun getState ()Ldev/kuml/ui/UiState;
+	public final fun getStyle ()Ldev/kuml/ui/TypeStyle;
+	public fun getWidth ()Ldev/kuml/ui/UiSize;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ui/UiText$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ui/UiText$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ui/UiText;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ui/UiText;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/UiText$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ui/dsl/A11yOverride {
+	public fun <init> ()V
+	public fun <init> (Ldev/kuml/ui/A11yRole;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Boolean;Ldev/kuml/ui/LiveRegion;)V
+	public synthetic fun <init> (Ldev/kuml/ui/A11yRole;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Boolean;Ldev/kuml/ui/LiveRegion;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/ui/A11yRole;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/Boolean;
+	public final fun component5 ()Ljava/lang/Integer;
+	public final fun component6 ()Ljava/lang/Integer;
+	public final fun component7 ()Ljava/lang/Boolean;
+	public final fun component8 ()Ldev/kuml/ui/LiveRegion;
+	public final fun copy (Ldev/kuml/ui/A11yRole;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Boolean;Ldev/kuml/ui/LiveRegion;)Ldev/kuml/ui/dsl/A11yOverride;
+	public static synthetic fun copy$default (Ldev/kuml/ui/dsl/A11yOverride;Ldev/kuml/ui/A11yRole;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Boolean;Ldev/kuml/ui/LiveRegion;ILjava/lang/Object;)Ldev/kuml/ui/dsl/A11yOverride;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getFocusable ()Ljava/lang/Boolean;
+	public final fun getHidden ()Ljava/lang/Boolean;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getLiveRegion ()Ldev/kuml/ui/LiveRegion;
+	public final fun getReadingOrder ()Ljava/lang/Integer;
+	public final fun getRole ()Ldev/kuml/ui/A11yRole;
+	public final fun getTabIndex ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract class dev/kuml/ui/dsl/BasicScope : dev/kuml/ui/dsl/NodeCollector {
+	public final fun action (Ljava/lang/String;Ldev/kuml/ui/ActionIntent;Ldev/kuml/ui/ActionEmphasis;Ldev/kuml/ui/ScreenRef;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun action$default (Ldev/kuml/ui/dsl/BasicScope;Ljava/lang/String;Ldev/kuml/ui/ActionIntent;Ldev/kuml/ui/ActionEmphasis;Ldev/kuml/ui/ScreenRef;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun box (Ldev/kuml/ui/BoxAlign;Ldev/kuml/ui/Spacing;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun box$default (Ldev/kuml/ui/dsl/BasicScope;Ldev/kuml/ui/BoxAlign;Ldev/kuml/ui/Spacing;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun chip (Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun chip$default (Ldev/kuml/ui/dsl/BasicScope;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun column (Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun column$default (Ldev/kuml/ui/dsl/BasicScope;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun detail (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun detail$default (Ldev/kuml/ui/dsl/BasicScope;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun divider (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/dsl/A11yOverride;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun divider$default (Ldev/kuml/ui/dsl/BasicScope;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/dsl/A11yOverride;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun field (Ljava/lang/String;Ldev/kuml/ui/FieldKind;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun field$default (Ldev/kuml/ui/dsl/BasicScope;Ljava/lang/String;Ldev/kuml/ui/FieldKind;Ljava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun icon (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun icon$default (Ldev/kuml/ui/dsl/BasicScope;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun image (Ljava/lang/String;Ldev/kuml/ui/AspectRatio;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun image$default (Ldev/kuml/ui/dsl/BasicScope;Ljava/lang/String;Ldev/kuml/ui/AspectRatio;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun notice (Ljava/lang/String;Ldev/kuml/ui/Severity;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun notice$default (Ldev/kuml/ui/dsl/BasicScope;Ljava/lang/String;Ldev/kuml/ui/Severity;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun placeholder (Ljava/lang/String;Ldev/kuml/ui/PlaceholderKind;Ldev/kuml/ui/AspectRatio;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun placeholder$default (Ldev/kuml/ui/dsl/BasicScope;Ljava/lang/String;Ldev/kuml/ui/PlaceholderKind;Ldev/kuml/ui/AspectRatio;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun row (Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun row$default (Ldev/kuml/ui/dsl/BasicScope;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun spacer (Ldev/kuml/ui/Spacing;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/dsl/A11yOverride;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun spacer$default (Ldev/kuml/ui/dsl/BasicScope;Ldev/kuml/ui/Spacing;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/dsl/A11yOverride;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun stat (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/Trend;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun stat$default (Ldev/kuml/ui/dsl/BasicScope;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/Trend;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun text (Ljava/lang/String;Ldev/kuml/ui/TypeStyle;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun text$default (Ldev/kuml/ui/dsl/BasicScope;Ljava/lang/String;Ldev/kuml/ui/TypeStyle;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+}
+
+public final class dev/kuml/ui/dsl/CollectionScope {
+	public final fun col (Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/HAlign;Ljava/lang/String;)V
+	public static synthetic fun col$default (Ldev/kuml/ui/dsl/CollectionScope;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/HAlign;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun sampleRow ([Ljava/lang/String;Ldev/kuml/ui/UiState;Ljava/lang/String;)V
+	public static synthetic fun sampleRow$default (Ldev/kuml/ui/dsl/CollectionScope;[Ljava/lang/String;Ldev/kuml/ui/UiState;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun whenEmpty (Lkotlin/jvm/functions/Function1;)V
+	public final fun whenError (Lkotlin/jvm/functions/Function1;)V
+	public final fun whenLoading (Lkotlin/jvm/functions/Function1;)V
+}
+
+public class dev/kuml/ui/dsl/ContentScope : dev/kuml/ui/dsl/BasicScope {
+	public final fun card (Ljava/lang/String;Ldev/kuml/ui/Elevation;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun card$default (Ldev/kuml/ui/dsl/ContentScope;Ljava/lang/String;Ldev/kuml/ui/Elevation;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun collection (Ljava/lang/String;Ldev/kuml/ui/CollectionView;Ldev/kuml/ui/RowDensity;Ldev/kuml/ui/ScreenRef;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun collection$default (Ldev/kuml/ui/dsl/ContentScope;Ljava/lang/String;Ldev/kuml/ui/CollectionView;Ldev/kuml/ui/RowDensity;Ldev/kuml/ui/ScreenRef;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun form (Ljava/lang/String;Ldev/kuml/ui/FormLayout;Ldev/kuml/ui/ErrorSummary;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/Spacing;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun form$default (Ldev/kuml/ui/dsl/ContentScope;Ljava/lang/String;Ldev/kuml/ui/FormLayout;Ldev/kuml/ui/ErrorSummary;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/Spacing;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun section (Ljava/lang/String;Ldev/kuml/ui/SectionLayout;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun section$default (Ldev/kuml/ui/dsl/ContentScope;Ljava/lang/String;Ldev/kuml/ui/SectionLayout;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun tabs (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun tabs$default (Ldev/kuml/ui/dsl/ContentScope;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+}
+
+public final class dev/kuml/ui/dsl/DetailScope {
+	public final fun entry (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public static synthetic fun entry$default (Ldev/kuml/ui/dsl/DetailScope;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
+}
+
+public final class dev/kuml/ui/dsl/DialogScope : dev/kuml/ui/dsl/ContentScope {
+	public final fun footer (Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class dev/kuml/ui/dsl/FooterScope : dev/kuml/ui/dsl/NodeCollector {
+	public final fun action (Ljava/lang/String;Ldev/kuml/ui/ActionIntent;Ldev/kuml/ui/ActionEmphasis;Ldev/kuml/ui/ScreenRef;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun action$default (Ldev/kuml/ui/dsl/FooterScope;Ljava/lang/String;Ldev/kuml/ui/ActionIntent;Ldev/kuml/ui/ActionEmphasis;Ldev/kuml/ui/ScreenRef;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun text (Ljava/lang/String;Ldev/kuml/ui/TypeStyle;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun text$default (Ldev/kuml/ui/dsl/FooterScope;Ljava/lang/String;Ldev/kuml/ui/TypeStyle;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+}
+
+public final class dev/kuml/ui/dsl/FormScope : dev/kuml/ui/dsl/BasicScope {
+}
+
+public abstract class dev/kuml/ui/dsl/NodeCollector {
+}
+
+public final class dev/kuml/ui/dsl/PatchScope {
+	public final fun getOpen ()Ljava/lang/Boolean;
+	public final fun getSelectedTab ()Ldev/kuml/ui/ElementRef;
+	public final fun getState ()Ldev/kuml/ui/UiState;
+	public final fun setOpen (Ljava/lang/Boolean;)V
+	public final fun setSelectedTab (Ldev/kuml/ui/ElementRef;)V
+	public final fun setState (Ldev/kuml/ui/UiState;)V
+}
+
+public final class dev/kuml/ui/dsl/ScreenScope : dev/kuml/ui/dsl/ContentScope {
+	public final fun dialog (Ljava/lang/String;Ldev/kuml/ui/FocusTarget;Ldev/kuml/ui/ElementRef;Ldev/kuml/ui/DialogActions;Ljava/lang/Boolean;Ljava/lang/Boolean;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/lang/String;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun dialog$default (Ldev/kuml/ui/dsl/ScreenScope;Ljava/lang/String;Ldev/kuml/ui/FocusTarget;Ldev/kuml/ui/ElementRef;Ldev/kuml/ui/DialogActions;Ljava/lang/Boolean;Ljava/lang/Boolean;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/lang/String;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun region (Ldev/kuml/ui/RegionKind;Ljava/lang/String;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun region$default (Ldev/kuml/ui/dsl/ScreenScope;Ldev/kuml/ui/RegionKind;Ljava/lang/String;Ldev/kuml/ui/CrossAlign;Ldev/kuml/ui/MainArrange;Ldev/kuml/ui/Spacing;Ldev/kuml/ui/Spacing;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun variant (Ljava/lang/String;Ldev/kuml/ui/UiState;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun variant$default (Ldev/kuml/ui/dsl/ScreenScope;Ljava/lang/String;Ldev/kuml/ui/UiState;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+}
+
+public final class dev/kuml/ui/dsl/SlotScope : dev/kuml/ui/dsl/NodeCollector {
+	public final fun action (Ljava/lang/String;Ldev/kuml/ui/ActionIntent;Ldev/kuml/ui/ActionEmphasis;Ldev/kuml/ui/ScreenRef;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun action$default (Ldev/kuml/ui/dsl/SlotScope;Ljava/lang/String;Ldev/kuml/ui/ActionIntent;Ldev/kuml/ui/ActionEmphasis;Ldev/kuml/ui/ScreenRef;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun icon (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun icon$default (Ldev/kuml/ui/dsl/SlotScope;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun image (Ljava/lang/String;Ldev/kuml/ui/AspectRatio;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun image$default (Ldev/kuml/ui/dsl/SlotScope;Ljava/lang/String;Ldev/kuml/ui/AspectRatio;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun notice (Ljava/lang/String;Ldev/kuml/ui/Severity;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun notice$default (Ldev/kuml/ui/dsl/SlotScope;Ljava/lang/String;Ldev/kuml/ui/Severity;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun placeholder (Ljava/lang/String;Ldev/kuml/ui/PlaceholderKind;Ldev/kuml/ui/AspectRatio;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun placeholder$default (Ldev/kuml/ui/dsl/SlotScope;Ljava/lang/String;Ldev/kuml/ui/PlaceholderKind;Ldev/kuml/ui/AspectRatio;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+	public final fun text (Ljava/lang/String;Ldev/kuml/ui/TypeStyle;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun text$default (Ldev/kuml/ui/dsl/SlotScope;Ljava/lang/String;Ldev/kuml/ui/TypeStyle;Ljava/lang/String;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiSize;Ldev/kuml/ui/UiState;Ldev/kuml/ui/dsl/A11yOverride;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+}
+
+public final class dev/kuml/ui/dsl/TabsScope {
+	public final fun tab (Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ldev/kuml/ui/UiState;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/kuml/ui/ElementRef;
+	public static synthetic fun tab$default (Ldev/kuml/ui/dsl/TabsScope;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/String;Ldev/kuml/ui/UiState;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/kuml/ui/ElementRef;
+}
+
+public final class dev/kuml/ui/dsl/UiBuildException : java/lang/IllegalArgumentException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getRuleId ()Ljava/lang/String;
+}
+
+public abstract interface annotation class dev/kuml/ui/dsl/UiDsl : java/lang/annotation/Annotation {
+}
+
+public final class dev/kuml/ui/dsl/UiDslKt {
+	public static final fun ui (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/functions/Function1;)Ldev/kuml/ui/UiModel;
+	public static synthetic fun ui$default (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/kuml/ui/UiModel;
+}
+
+public final class dev/kuml/ui/dsl/UiHelpersKt {
+	public static final fun a11y (Ldev/kuml/ui/A11yRole;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Boolean;Ldev/kuml/ui/LiveRegion;)Ldev/kuml/ui/dsl/A11yOverride;
+	public static synthetic fun a11y$default (Ldev/kuml/ui/A11yRole;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Boolean;Ldev/kuml/ui/LiveRegion;ILjava/lang/Object;)Ldev/kuml/ui/dsl/A11yOverride;
+	public static final fun elementRef (Ljava/lang/String;)Ldev/kuml/ui/ElementRef;
+	public static final fun fill (I)Ldev/kuml/ui/UiSize;
+	public static synthetic fun fill$default (IILjava/lang/Object;)Ldev/kuml/ui/UiSize;
+	public static final fun fixed (I)Ldev/kuml/ui/UiSize;
+	public static final fun fixed (Ldev/kuml/ui/Dimension;)Ldev/kuml/ui/UiSize;
+	public static final fun getHug ()Ldev/kuml/ui/UiSize;
+	public static final fun grid (I)Ldev/kuml/ui/SectionLayout;
+	public static final fun screenRef (Ljava/lang/String;)Ldev/kuml/ui/ScreenRef;
+}
+
+public final class dev/kuml/ui/dsl/UiModelScope {
+	public final fun screen (Ljava/lang/String;Ldev/kuml/ui/Device;Ljava/lang/Boolean;Ljava/lang/String;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;)Ldev/kuml/ui/ScreenRef;
+	public static synthetic fun screen$default (Ldev/kuml/ui/dsl/UiModelScope;Ljava/lang/String;Ldev/kuml/ui/Device;Ljava/lang/Boolean;Ljava/lang/String;Ldev/kuml/ui/dsl/A11yOverride;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/kuml/ui/ScreenRef;
+}
+
+public final class dev/kuml/ui/dsl/VariantScope {
+	public final fun patch (Ldev/kuml/ui/ElementRef;Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class dev/kuml/ui/dsl/print/UiDslPrinter {
+	public static final field INSTANCE Ldev/kuml/ui/dsl/print/UiDslPrinter;
+	public final fun print (Ldev/kuml/ui/UiModel;)Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/dsl/print/UiPrintException : java/lang/IllegalArgumentException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class dev/kuml/ui/validate/DiagnosticLevel : java/lang/Enum {
+	public static final field Error Ldev/kuml/ui/validate/DiagnosticLevel;
+	public static final field Hint Ldev/kuml/ui/validate/DiagnosticLevel;
+	public static final field Warning Ldev/kuml/ui/validate/DiagnosticLevel;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/validate/DiagnosticLevel;
+	public static fun values ()[Ldev/kuml/ui/validate/DiagnosticLevel;
+}
+
+public final class dev/kuml/ui/validate/UiDiagnostic {
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/validate/DiagnosticLevel;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/validate/DiagnosticLevel;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/validate/DiagnosticLevel;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ui/validate/UiDiagnostic;
+	public static synthetic fun copy$default (Ldev/kuml/ui/validate/UiDiagnostic;Ljava/lang/String;Ldev/kuml/ui/validate/DiagnosticLevel;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ui/validate/UiDiagnostic;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElementId ()Ljava/lang/String;
+	public final fun getLevel ()Ldev/kuml/ui/validate/DiagnosticLevel;
+	public final fun getLocation ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getRuleId ()Ljava/lang/String;
+	public final fun getScreenId ()Ljava/lang/String;
+	public final fun getVariant ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/validate/UiDiagnosticOrder {
+	public static final field INSTANCE Ldev/kuml/ui/validate/UiDiagnosticOrder;
+	public final fun getComparator ()Ljava/util/Comparator;
+}
+
+public final class dev/kuml/ui/validate/UiDiagnosticText {
+	public static final field INSTANCE Ldev/kuml/ui/validate/UiDiagnosticText;
+	public final fun plain (Ljava/lang/String;)Ljava/lang/String;
+	public final fun quoted (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/validate/UiRule {
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ui/validate/DiagnosticLevel;Ljava/lang/String;Ldev/kuml/ui/validate/UiRuleSource;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/kuml/ui/validate/DiagnosticLevel;Ljava/lang/String;Ldev/kuml/ui/validate/UiRuleSource;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ui/validate/DiagnosticLevel;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ldev/kuml/ui/validate/UiRuleSource;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ui/validate/DiagnosticLevel;Ljava/lang/String;Ldev/kuml/ui/validate/UiRuleSource;)Ldev/kuml/ui/validate/UiRule;
+	public static synthetic fun copy$default (Ldev/kuml/ui/validate/UiRule;Ljava/lang/String;Ldev/kuml/ui/validate/DiagnosticLevel;Ljava/lang/String;Ldev/kuml/ui/validate/UiRuleSource;ILjava/lang/Object;)Ldev/kuml/ui/validate/UiRule;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCheckedOnModel ()Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLevel ()Ldev/kuml/ui/validate/DiagnosticLevel;
+	public final fun getSource ()Ldev/kuml/ui/validate/UiRuleSource;
+	public final fun getSummary ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ui/validate/UiRuleSource : java/lang/Enum {
+	public static final field Builder Ldev/kuml/ui/validate/UiRuleSource;
+	public static final field Layout Ldev/kuml/ui/validate/UiRuleSource;
+	public static final field Model Ldev/kuml/ui/validate/UiRuleSource;
+	public static final field Theme Ldev/kuml/ui/validate/UiRuleSource;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ui/validate/UiRuleSource;
+	public static fun values ()[Ldev/kuml/ui/validate/UiRuleSource;
+}
+
+public final class dev/kuml/ui/validate/UiRules {
+	public static final field INSTANCE Ldev/kuml/ui/validate/UiRules;
+	public final fun byId (Ljava/lang/String;)Ldev/kuml/ui/validate/UiRule;
+	public final fun diagnostic (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ui/validate/UiDiagnostic;
+	public static synthetic fun diagnostic$default (Ldev/kuml/ui/validate/UiRules;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ui/validate/UiDiagnostic;
+	public final fun getAll ()Ljava/util/List;
+}
+
+public final class dev/kuml/ui/validate/UiValidator {
+	public static final field INSTANCE Ldev/kuml/ui/validate/UiValidator;
+	public final fun validate (Ldev/kuml/ui/UiModel;)Ljava/util/List;
+}
+
+public final class dev/kuml/ui/validate/UiValidatorKt {
+	public static final fun validate (Ldev/kuml/ui/UiModel;)Ljava/util/List;
+}
+

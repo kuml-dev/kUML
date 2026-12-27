@@ -1,0 +1,753 @@
+public final class dev/kuml/blueprint/constraint/BlueprintCodes {
+	public static final field CROSS_KIND_ID Ljava/lang/String;
+	public static final field DUPLICATE_STEP_ID Ljava/lang/String;
+	public static final field INSTANCE Ldev/kuml/blueprint/constraint/BlueprintCodes;
+}
+
+public final class dev/kuml/blueprint/constraint/BlueprintConstraintChecker {
+	public fun <init> ()V
+	public final fun check (Ldev/kuml/blueprint/model/BlueprintModel;)Ljava/util/List;
+}
+
+public final class dev/kuml/blueprint/constraint/BlueprintDuplicateIds {
+	public static final field INSTANCE Ldev/kuml/blueprint/constraint/BlueprintDuplicateIds;
+	public final fun crossKindIds (Ldev/kuml/blueprint/model/BlueprintModel;)Ljava/util/List;
+	public final fun duplicateStepIds (Ldev/kuml/blueprint/model/BlueprintModel;)Ljava/util/List;
+}
+
+public final class dev/kuml/blueprint/constraint/ConstraintViolation {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/constraint/ViolationSeverity;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/blueprint/constraint/ViolationSeverity;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/constraint/ViolationSeverity;)Ldev/kuml/blueprint/constraint/ConstraintViolation;
+	public static synthetic fun copy$default (Ldev/kuml/blueprint/constraint/ConstraintViolation;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/constraint/ViolationSeverity;ILjava/lang/Object;)Ldev/kuml/blueprint/constraint/ConstraintViolation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElementId ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getSeverity ()Ldev/kuml/blueprint/constraint/ViolationSeverity;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/blueprint/constraint/CrossKindId {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Ldev/kuml/blueprint/constraint/CrossKindId;
+	public static synthetic fun copy$default (Ldev/kuml/blueprint/constraint/CrossKindId;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/blueprint/constraint/CrossKindId;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKinds ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun message ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/blueprint/constraint/DuplicateStepId {
+	public fun <init> (Ljava/lang/String;I)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun copy (Ljava/lang/String;I)Ldev/kuml/blueprint/constraint/DuplicateStepId;
+	public static synthetic fun copy$default (Ldev/kuml/blueprint/constraint/DuplicateStepId;Ljava/lang/String;IILjava/lang/Object;)Ldev/kuml/blueprint/constraint/DuplicateStepId;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCount ()I
+	public final fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun message ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/blueprint/constraint/ViolationSeverity : java/lang/Enum {
+	public static final field ERROR Ldev/kuml/blueprint/constraint/ViolationSeverity;
+	public static final field WARNING Ldev/kuml/blueprint/constraint/ViolationSeverity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/blueprint/constraint/ViolationSeverity;
+	public static fun values ()[Ldev/kuml/blueprint/constraint/ViolationSeverity;
+}
+
+public abstract interface annotation class dev/kuml/blueprint/dsl/BlueprintDsl : java/lang/annotation/Annotation {
+}
+
+public final class dev/kuml/blueprint/dsl/BlueprintModelBuilder {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun actor (Ljava/lang/String;Ldev/kuml/blueprint/model/ActorRole;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun actor$default (Ldev/kuml/blueprint/dsl/BlueprintModelBuilder;Ljava/lang/String;Ldev/kuml/blueprint/model/ActorRole;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun blueprintDiagram (Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;ZLdev/kuml/blueprint/model/BlueprintLabels;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun blueprintDiagram$default (Ldev/kuml/blueprint/dsl/BlueprintModelBuilder;Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;ZLdev/kuml/blueprint/model/BlueprintLabels;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun build ()Ldev/kuml/blueprint/model/BlueprintModel;
+	public final fun channel (Ljava/lang/String;Ldev/kuml/blueprint/model/ChannelKind;)Ljava/lang/String;
+	public static synthetic fun channel$default (Ldev/kuml/blueprint/dsl/BlueprintModelBuilder;Ljava/lang/String;Ldev/kuml/blueprint/model/ChannelKind;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun connection (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/ConnectionStyle;)V
+	public static synthetic fun connection$default (Ldev/kuml/blueprint/dsl/BlueprintModelBuilder;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/ConnectionStyle;ILjava/lang/Object;)V
+	public final fun flowsTo (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun journeyDiagram (Ljava/lang/String;Ljava/util/Set;ZLdev/kuml/blueprint/model/BlueprintLabels;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun journeyDiagram$default (Ldev/kuml/blueprint/dsl/BlueprintModelBuilder;Ljava/lang/String;Ljava/util/Set;ZLdev/kuml/blueprint/model/BlueprintLabels;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun note (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ldev/kuml/core/model/note/NoteKind;Ldev/kuml/core/model/note/NotePlacement;Ldev/kuml/core/model/note/NotePin;)Ljava/lang/String;
+	public static synthetic fun note$default (Ldev/kuml/blueprint/dsl/BlueprintModelBuilder;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ldev/kuml/core/model/note/NoteKind;Ldev/kuml/core/model/note/NotePlacement;Ldev/kuml/core/model/note/NotePin;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun phase (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
+	public final fun touchpoint (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/TouchpointSymbol;)Ljava/lang/String;
+	public static synthetic fun touchpoint$default (Ldev/kuml/blueprint/dsl/BlueprintModelBuilder;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/TouchpointSymbol;ILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class dev/kuml/blueprint/dsl/BlueprintModelBuilderKt {
+	public static final fun blueprint (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/kuml/blueprint/model/BlueprintModel;
+}
+
+public final class dev/kuml/blueprint/dsl/PhaseBuilder {
+	public fun <init> (Ljava/lang/String;Ldev/kuml/blueprint/dsl/BlueprintModelBuilder;)V
+	public final fun backstage (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun backstage$default (Ldev/kuml/blueprint/dsl/PhaseBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun customer (Ljava/lang/String;Ldev/kuml/blueprint/model/Sentiment;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun customer$default (Ldev/kuml/blueprint/dsl/PhaseBuilder;Ljava/lang/String;Ldev/kuml/blueprint/model/Sentiment;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun frontstage (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun frontstage$default (Ldev/kuml/blueprint/dsl/PhaseBuilder;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun step (Ljava/lang/String;Ldev/kuml/blueprint/model/BlueprintLayer;Ljava/util/List;Ljava/lang/String;Ldev/kuml/blueprint/model/Sentiment;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun step$default (Ldev/kuml/blueprint/dsl/PhaseBuilder;Ljava/lang/String;Ldev/kuml/blueprint/model/BlueprintLayer;Ljava/util/List;Ljava/lang/String;Ldev/kuml/blueprint/model/Sentiment;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun support (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun support$default (Ldev/kuml/blueprint/dsl/PhaseBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class dev/kuml/blueprint/dsl/print/BlueprintDslPrinter {
+	public static final field INSTANCE Ldev/kuml/blueprint/dsl/print/BlueprintDslPrinter;
+	public final fun print (Ldev/kuml/blueprint/model/BlueprintModel;)Ljava/lang/String;
+}
+
+public final class dev/kuml/blueprint/model/Actor : dev/kuml/blueprint/model/BlueprintElement {
+	public static final field Companion Ldev/kuml/blueprint/model/Actor$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/ActorRole;Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/ActorRole;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/blueprint/model/ActorRole;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/ActorRole;Ljava/lang/String;Ljava/util/Map;)Ldev/kuml/blueprint/model/Actor;
+	public static synthetic fun copy$default (Ldev/kuml/blueprint/model/Actor;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/ActorRole;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/blueprint/model/Actor;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDescription ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getRole ()Ldev/kuml/blueprint/model/ActorRole;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/blueprint/model/Actor$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/blueprint/model/Actor$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/blueprint/model/Actor;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/blueprint/model/Actor;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/Actor$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/ActorRole : java/lang/Enum {
+	public static final field CUSTOMER Ldev/kuml/blueprint/model/ActorRole;
+	public static final field Companion Ldev/kuml/blueprint/model/ActorRole$Companion;
+	public static final field PARTNER Ldev/kuml/blueprint/model/ActorRole;
+	public static final field STAFF Ldev/kuml/blueprint/model/ActorRole;
+	public static final field SYSTEM Ldev/kuml/blueprint/model/ActorRole;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/blueprint/model/ActorRole;
+	public static fun values ()[Ldev/kuml/blueprint/model/ActorRole;
+}
+
+public final class dev/kuml/blueprint/model/ActorRole$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/blueprint/model/BlueprintDiagram {
+	public static final field Companion Ldev/kuml/blueprint/model/BlueprintDiagram$Companion;
+	public abstract fun getElementIds ()Ljava/util/List;
+	public abstract fun getLabels ()Ldev/kuml/blueprint/model/BlueprintLabels;
+	public abstract fun getLayout ()Ldev/kuml/core/model/layout/LayoutSpec;
+	public abstract fun getName ()Ljava/lang/String;
+}
+
+public final class dev/kuml/blueprint/model/BlueprintDiagram$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/BlueprintDiagramFull : dev/kuml/blueprint/model/BlueprintDiagram {
+	public static final field Companion Ldev/kuml/blueprint/model/BlueprintDiagramFull$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;ZLjava/util/List;Ldev/kuml/core/model/layout/LayoutSpec;Ldev/kuml/blueprint/model/BlueprintLabels;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;ZLjava/util/List;Ldev/kuml/core/model/layout/LayoutSpec;Ldev/kuml/blueprint/model/BlueprintLabels;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/Set;
+	public final fun component3 ()Ljava/util/Set;
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ldev/kuml/core/model/layout/LayoutSpec;
+	public final fun component7 ()Ldev/kuml/blueprint/model/BlueprintLabels;
+	public final fun copy (Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;ZLjava/util/List;Ldev/kuml/core/model/layout/LayoutSpec;Ldev/kuml/blueprint/model/BlueprintLabels;)Ldev/kuml/blueprint/model/BlueprintDiagramFull;
+	public static synthetic fun copy$default (Ldev/kuml/blueprint/model/BlueprintDiagramFull;Ljava/lang/String;Ljava/util/Set;Ljava/util/Set;ZLjava/util/List;Ldev/kuml/core/model/layout/LayoutSpec;Ldev/kuml/blueprint/model/BlueprintLabels;ILjava/lang/Object;)Ldev/kuml/blueprint/model/BlueprintDiagramFull;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getElementIds ()Ljava/util/List;
+	public fun getLabels ()Ldev/kuml/blueprint/model/BlueprintLabels;
+	public fun getLayout ()Ldev/kuml/core/model/layout/LayoutSpec;
+	public fun getName ()Ljava/lang/String;
+	public final fun getShowEmotionCurve ()Z
+	public final fun getShowLines ()Ljava/util/Set;
+	public final fun getVisibleLayers ()Ljava/util/Set;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/blueprint/model/BlueprintDiagramFull$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/blueprint/model/BlueprintDiagramFull$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/blueprint/model/BlueprintDiagramFull;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/blueprint/model/BlueprintDiagramFull;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/BlueprintDiagramFull$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/blueprint/model/BlueprintElement : dev/kuml/core/model/KumlElement {
+	public static final field Companion Ldev/kuml/blueprint/model/BlueprintElement$Companion;
+	public abstract fun getId ()Ljava/lang/String;
+	public abstract fun getMetadata ()Ljava/util/Map;
+	public abstract fun getName ()Ljava/lang/String;
+}
+
+public final class dev/kuml/blueprint/model/BlueprintElement$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/BlueprintGridConstants {
+	public static final field ACTOR_FONT_SIZE D
+	public static final field ACTOR_LINE_HEIGHT D
+	public static final field AVG_CHAR_WIDTH_PX D
+	public static final field BADGE_STEP D
+	public static final field BOTTOM_TEXT_CLEARANCE D
+	public static final field CAPTION_CHAR_WIDTH_PX D
+	public static final field CARD_FOOTER_BOTTOM_INSET D
+	public static final field CARD_FOOTER_GAP D
+	public static final field CARD_FOOTER_HEIGHT D
+	public static final field CARD_MARGIN_BOTTOM D
+	public static final field CARD_MARGIN_SIDE D
+	public static final field CARD_MARGIN_TOP D
+	public static final field CARD_MIN_HEIGHT D
+	public static final field CARD_STACK_GAP D
+	public static final field CARD_TEXT_INSET D
+	public static final field COLUMN_WIDTH D
+	public static final field EMOTION_BAND_HEIGHT D
+	public static final field FIRST_LINE_TOP_OFFSET D
+	public static final field FOOTER_ICON_GAP D
+	public static final field FOOTER_ICON_SIZE D
+	public static final field FOOTER_NAME_MIN_WIDTH D
+	public static final field HEADER_HEIGHT D
+	public static final field INSTANCE Ldev/kuml/blueprint/model/BlueprintGridConstants;
+	public static final field LABEL_CHAR_WIDTH_PX D
+	public static final field LABEL_COLUMN_TEXT_INSET D
+	public static final field LABEL_COLUMN_WIDTH D
+	public static final field LABEL_LINE_HEIGHT D
+	public static final field LEGEND_BADGE_DIAMETER D
+	public static final field LEGEND_BADGE_TEXT_GAP D
+	public static final field LEGEND_CHIP_GAP D
+	public static final field LEGEND_ICON_GAP D
+	public static final field LEGEND_ICON_SIZE D
+	public static final field LEGEND_ROW_HEIGHT D
+	public static final field LEGEND_TOP_PADDING D
+	public static final field MARKER_ROW_RESERVE D
+	public static final field MAX_ACTOR_NAME_CHARS I
+	public static final field MAX_ACTOR_NAME_LINES I
+	public static final field MAX_CARDS_PER_CELL I
+	public static final field MAX_LABEL_CHARS I
+	public static final field MAX_LABEL_LINES I
+	public static final field MAX_TITLE_CHARS I
+	public static final field MAX_TITLE_LINES I
+	public static final field NOTE_COLUMN_WIDTH D
+	public static final field PADDING D
+	public static final field ROW_HEIGHT D
+	public static final field SEPARATOR_LABEL_OFFSET D
+	public static final field SMALL_CHAR_WIDTH_PX D
+	public static final field TITLE_LINE_HEIGHT D
+	public final fun actorNameLines (Ljava/lang/String;I)Ljava/util/List;
+	public final fun captionWidth (Ldev/kuml/blueprint/model/BlueprintLabels;Ljava/util/Collection;)D
+	public final fun cardHeight (Ldev/kuml/blueprint/model/JourneyStep;Ljava/lang/String;I)D
+	public static synthetic fun cardHeight$default (Ldev/kuml/blueprint/model/BlueprintGridConstants;Ldev/kuml/blueprint/model/JourneyStep;Ljava/lang/String;IILjava/lang/Object;)D
+	public final fun cardTextWidth ()D
+	public final fun cardTitleLines (Ldev/kuml/blueprint/model/JourneyStep;)Ljava/util/List;
+	public final fun clipText (Ljava/lang/String;I)Ljava/lang/String;
+	public final fun footerBadgeLayout (IDD)Ldev/kuml/blueprint/model/BlueprintGridConstants$FooterBadges;
+	public final fun footerBadgeSlots (IZ)Ldev/kuml/blueprint/model/BlueprintGridConstants$FooterBadges;
+	public final fun footerHeight (I)D
+	public final fun hasFooter (Ldev/kuml/blueprint/model/JourneyStep;)Z
+	public final fun hasMarkerRow (Ldev/kuml/blueprint/model/JourneyStep;)Z
+	public final fun laneLabelLines (Ljava/lang/String;)Ljava/util/List;
+	public final fun layerHeights (Ldev/kuml/blueprint/model/BlueprintModel;Ljava/util/List;)Ljava/util/Map;
+	public final fun legendEntries (Ldev/kuml/blueprint/model/BlueprintModel;Ljava/util/Set;)Ljava/util/List;
+	public final fun legendHeight (Ldev/kuml/blueprint/model/BlueprintModel;DLjava/util/Set;)D
+	public final fun noteColumnWidth (Ldev/kuml/blueprint/model/BlueprintModel;)D
+	public final fun stackedCards (Ldev/kuml/blueprint/model/BlueprintModel;Ljava/lang/String;Ldev/kuml/blueprint/model/BlueprintLayer;D)Ljava/util/List;
+	public final fun wrapLegendEntries (Ljava/util/List;D)Ljava/util/List;
+	public final fun wrapWords (Ljava/lang/String;IZ)Ljava/util/List;
+	public static synthetic fun wrapWords$default (Ldev/kuml/blueprint/model/BlueprintGridConstants;Ljava/lang/String;IZILjava/lang/Object;)Ljava/util/List;
+}
+
+public final class dev/kuml/blueprint/model/BlueprintGridConstants$FooterBadges {
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Ldev/kuml/blueprint/model/BlueprintGridConstants$FooterBadges;
+	public static synthetic fun copy$default (Ldev/kuml/blueprint/model/BlueprintGridConstants$FooterBadges;IIILjava/lang/Object;)Ldev/kuml/blueprint/model/BlueprintGridConstants$FooterBadges;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOverflow ()I
+	public final fun getSlots ()I
+	public final fun getVisible ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/blueprint/model/BlueprintGridConstants$StackedCard {
+	public fun <init> (Ldev/kuml/blueprint/model/JourneyStep;DD)V
+	public final fun component1 ()Ldev/kuml/blueprint/model/JourneyStep;
+	public final fun component2 ()D
+	public final fun component3 ()D
+	public final fun copy (Ldev/kuml/blueprint/model/JourneyStep;DD)Ldev/kuml/blueprint/model/BlueprintGridConstants$StackedCard;
+	public static synthetic fun copy$default (Ldev/kuml/blueprint/model/BlueprintGridConstants$StackedCard;Ldev/kuml/blueprint/model/JourneyStep;DDILjava/lang/Object;)Ldev/kuml/blueprint/model/BlueprintGridConstants$StackedCard;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight ()D
+	public final fun getStep ()Ldev/kuml/blueprint/model/JourneyStep;
+	public final fun getYOffset ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/blueprint/model/BlueprintLabels {
+	public static final field Companion Ldev/kuml/blueprint/model/BlueprintLabels$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/blueprint/model/BlueprintLabels;
+	public static synthetic fun copy$default (Ldev/kuml/blueprint/model/BlueprintLabels;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/blueprint/model/BlueprintLabels;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackstage ()Ljava/lang/String;
+	public final fun getCustomerActions ()Ljava/lang/String;
+	public final fun getFrontstage ()Ljava/lang/String;
+	public final fun getLineOfInteraction ()Ljava/lang/String;
+	public final fun getLineOfInternalInteraction ()Ljava/lang/String;
+	public final fun getLineOfVisibility ()Ljava/lang/String;
+	public final fun getOpportunityPrefix ()Ljava/lang/String;
+	public final fun getPainPrefix ()Ljava/lang/String;
+	public final fun getSupportProcesses ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun layer (Ldev/kuml/blueprint/model/BlueprintLayer;)Ljava/lang/String;
+	public final fun line (Ldev/kuml/blueprint/model/BlueprintLine;)Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/blueprint/model/BlueprintLabels$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/blueprint/model/BlueprintLabels$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/blueprint/model/BlueprintLabels;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/blueprint/model/BlueprintLabels;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/BlueprintLabels$Companion {
+	public final fun getENGLISH ()Ldev/kuml/blueprint/model/BlueprintLabels;
+	public final fun getGERMAN ()Ldev/kuml/blueprint/model/BlueprintLabels;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/BlueprintLayer : java/lang/Enum {
+	public static final field BACKSTAGE Ldev/kuml/blueprint/model/BlueprintLayer;
+	public static final field CUSTOMER_ACTIONS Ldev/kuml/blueprint/model/BlueprintLayer;
+	public static final field Companion Ldev/kuml/blueprint/model/BlueprintLayer$Companion;
+	public static final field FRONTSTAGE Ldev/kuml/blueprint/model/BlueprintLayer;
+	public static final field SUPPORT_PROCESSES Ldev/kuml/blueprint/model/BlueprintLayer;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/blueprint/model/BlueprintLayer;
+	public static fun values ()[Ldev/kuml/blueprint/model/BlueprintLayer;
+}
+
+public final class dev/kuml/blueprint/model/BlueprintLayer$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/BlueprintLine : java/lang/Enum {
+	public static final field Companion Ldev/kuml/blueprint/model/BlueprintLine$Companion;
+	public static final field INTERACTION Ldev/kuml/blueprint/model/BlueprintLine;
+	public static final field INTERNAL_INTERACTION Ldev/kuml/blueprint/model/BlueprintLine;
+	public static final field VISIBILITY Ldev/kuml/blueprint/model/BlueprintLine;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/blueprint/model/BlueprintLine;
+	public static fun values ()[Ldev/kuml/blueprint/model/BlueprintLine;
+}
+
+public final class dev/kuml/blueprint/model/BlueprintLine$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/BlueprintModel {
+	public static final field Companion Ldev/kuml/blueprint/model/BlueprintModel$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun activeLayers ()Ljava/util/Set;
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/List;
+	public final fun component11 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)Ldev/kuml/blueprint/model/BlueprintModel;
+	public static synthetic fun copy$default (Ldev/kuml/blueprint/model/BlueprintModel;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/blueprint/model/BlueprintModel;
+	public final fun elementById (Ljava/lang/String;)Ldev/kuml/blueprint/model/BlueprintElement;
+	public final fun emotionCurve ()Ljava/util/List;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActors ()Ljava/util/List;
+	public final fun getChannels ()Ljava/util/List;
+	public final fun getConnections ()Ljava/util/List;
+	public final fun getDiagrams ()Ljava/util/List;
+	public final fun getMetadata ()Ljava/util/Map;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getNoteLinks ()Ljava/util/List;
+	public final fun getNotes ()Ljava/util/List;
+	public final fun getPhases ()Ljava/util/List;
+	public final fun getSteps ()Ljava/util/List;
+	public final fun getTouchpoints ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun orderedPhases ()Ljava/util/List;
+	public final fun stepsIn (Ljava/lang/String;Ldev/kuml/blueprint/model/BlueprintLayer;)Ljava/util/List;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/blueprint/model/BlueprintModel$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/blueprint/model/BlueprintModel$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/blueprint/model/BlueprintModel;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/blueprint/model/BlueprintModel;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/BlueprintModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/Channel : dev/kuml/blueprint/model/BlueprintElement {
+	public static final field Companion Ldev/kuml/blueprint/model/Channel$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/ChannelKind;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/ChannelKind;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/blueprint/model/ChannelKind;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/ChannelKind;Ljava/util/Map;)Ldev/kuml/blueprint/model/Channel;
+	public static synthetic fun copy$default (Ldev/kuml/blueprint/model/Channel;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/ChannelKind;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/blueprint/model/Channel;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()Ljava/lang/String;
+	public final fun getKind ()Ldev/kuml/blueprint/model/ChannelKind;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/blueprint/model/Channel$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/blueprint/model/Channel$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/blueprint/model/Channel;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/blueprint/model/Channel;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/Channel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/ChannelKind : java/lang/Enum {
+	public static final field APP Ldev/kuml/blueprint/model/ChannelKind;
+	public static final field CHAT Ldev/kuml/blueprint/model/ChannelKind;
+	public static final field Companion Ldev/kuml/blueprint/model/ChannelKind$Companion;
+	public static final field EMAIL Ldev/kuml/blueprint/model/ChannelKind;
+	public static final field IN_PERSON Ldev/kuml/blueprint/model/ChannelKind;
+	public static final field MAIL Ldev/kuml/blueprint/model/ChannelKind;
+	public static final field OTHER Ldev/kuml/blueprint/model/ChannelKind;
+	public static final field PHONE Ldev/kuml/blueprint/model/ChannelKind;
+	public static final field SOCIAL Ldev/kuml/blueprint/model/ChannelKind;
+	public static final field WEB Ldev/kuml/blueprint/model/ChannelKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/blueprint/model/ChannelKind;
+	public static fun values ()[Ldev/kuml/blueprint/model/ChannelKind;
+}
+
+public final class dev/kuml/blueprint/model/ChannelKind$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/ConnectionStyle : java/lang/Enum {
+	public static final field Companion Ldev/kuml/blueprint/model/ConnectionStyle$Companion;
+	public static final field DASHED Ldev/kuml/blueprint/model/ConnectionStyle;
+	public static final field SOLID Ldev/kuml/blueprint/model/ConnectionStyle;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/blueprint/model/ConnectionStyle;
+	public static fun values ()[Ldev/kuml/blueprint/model/ConnectionStyle;
+}
+
+public final class dev/kuml/blueprint/model/ConnectionStyle$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/JourneyDiagram : dev/kuml/blueprint/model/BlueprintDiagram {
+	public static final field Companion Ldev/kuml/blueprint/model/JourneyDiagram$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/Set;ZLjava/util/List;Ldev/kuml/core/model/layout/LayoutSpec;Ldev/kuml/blueprint/model/BlueprintLabels;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Set;ZLjava/util/List;Ldev/kuml/core/model/layout/LayoutSpec;Ldev/kuml/blueprint/model/BlueprintLabels;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/Set;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ldev/kuml/core/model/layout/LayoutSpec;
+	public final fun component6 ()Ldev/kuml/blueprint/model/BlueprintLabels;
+	public final fun copy (Ljava/lang/String;Ljava/util/Set;ZLjava/util/List;Ldev/kuml/core/model/layout/LayoutSpec;Ldev/kuml/blueprint/model/BlueprintLabels;)Ldev/kuml/blueprint/model/JourneyDiagram;
+	public static synthetic fun copy$default (Ldev/kuml/blueprint/model/JourneyDiagram;Ljava/lang/String;Ljava/util/Set;ZLjava/util/List;Ldev/kuml/core/model/layout/LayoutSpec;Ldev/kuml/blueprint/model/BlueprintLabels;ILjava/lang/Object;)Ldev/kuml/blueprint/model/JourneyDiagram;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getElementIds ()Ljava/util/List;
+	public fun getLabels ()Ldev/kuml/blueprint/model/BlueprintLabels;
+	public fun getLayout ()Ldev/kuml/core/model/layout/LayoutSpec;
+	public fun getName ()Ljava/lang/String;
+	public final fun getShowEmotionCurve ()Z
+	public final fun getVisibleLayers ()Ljava/util/Set;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/blueprint/model/JourneyDiagram$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/blueprint/model/JourneyDiagram$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/blueprint/model/JourneyDiagram;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/blueprint/model/JourneyDiagram;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/JourneyDiagram$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/JourneyStep : dev/kuml/blueprint/model/BlueprintElement {
+	public static final field Companion Ldev/kuml/blueprint/model/JourneyStep$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/BlueprintLayer;Ljava/util/List;Ljava/lang/String;Ldev/kuml/blueprint/model/Sentiment;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/BlueprintLayer;Ljava/util/List;Ljava/lang/String;Ldev/kuml/blueprint/model/Sentiment;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ldev/kuml/blueprint/model/BlueprintLayer;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ldev/kuml/blueprint/model/Sentiment;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/BlueprintLayer;Ljava/util/List;Ljava/lang/String;Ldev/kuml/blueprint/model/Sentiment;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Ldev/kuml/blueprint/model/JourneyStep;
+	public static synthetic fun copy$default (Ldev/kuml/blueprint/model/JourneyStep;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/BlueprintLayer;Ljava/util/List;Ljava/lang/String;Ldev/kuml/blueprint/model/Sentiment;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/blueprint/model/JourneyStep;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActorRef ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public final fun getLayer ()Ldev/kuml/blueprint/model/BlueprintLayer;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getOpportunity ()Ljava/lang/String;
+	public final fun getPainPoint ()Ljava/lang/String;
+	public final fun getPhaseRef ()Ljava/lang/String;
+	public final fun getSentiment ()Ldev/kuml/blueprint/model/Sentiment;
+	public final fun getTouchpointRefs ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/blueprint/model/JourneyStep$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/blueprint/model/JourneyStep$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/blueprint/model/JourneyStep;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/blueprint/model/JourneyStep;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/JourneyStep$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/Phase : dev/kuml/blueprint/model/BlueprintElement {
+	public static final field Companion Ldev/kuml/blueprint/model/Phase$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ILjava/util/Map;)Ldev/kuml/blueprint/model/Phase;
+	public static synthetic fun copy$default (Ldev/kuml/blueprint/model/Phase;Ljava/lang/String;Ljava/lang/String;ILjava/util/Map;ILjava/lang/Object;)Ldev/kuml/blueprint/model/Phase;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getOrder ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/blueprint/model/Phase$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/blueprint/model/Phase$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/blueprint/model/Phase;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/blueprint/model/Phase;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/Phase$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/Sentiment : java/lang/Enum {
+	public static final field Companion Ldev/kuml/blueprint/model/Sentiment$Companion;
+	public static final field NEGATIVE Ldev/kuml/blueprint/model/Sentiment;
+	public static final field NEUTRAL Ldev/kuml/blueprint/model/Sentiment;
+	public static final field POSITIVE Ldev/kuml/blueprint/model/Sentiment;
+	public static final field VERY_NEGATIVE Ldev/kuml/blueprint/model/Sentiment;
+	public static final field VERY_POSITIVE Ldev/kuml/blueprint/model/Sentiment;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getValue ()I
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/blueprint/model/Sentiment;
+	public static fun values ()[Ldev/kuml/blueprint/model/Sentiment;
+}
+
+public final class dev/kuml/blueprint/model/Sentiment$Companion {
+	public final fun of (I)Ldev/kuml/blueprint/model/Sentiment;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/StepConnection : dev/kuml/blueprint/model/BlueprintElement {
+	public static final field Companion Ldev/kuml/blueprint/model/StepConnection$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/ConnectionStyle;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/ConnectionStyle;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ldev/kuml/blueprint/model/ConnectionStyle;
+	public final fun component6 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/ConnectionStyle;Ljava/util/Map;)Ldev/kuml/blueprint/model/StepConnection;
+	public static synthetic fun copy$default (Ldev/kuml/blueprint/model/StepConnection;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/ConnectionStyle;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/blueprint/model/StepConnection;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getSourceRef ()Ljava/lang/String;
+	public final fun getStyle ()Ldev/kuml/blueprint/model/ConnectionStyle;
+	public final fun getTargetRef ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/blueprint/model/StepConnection$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/blueprint/model/StepConnection$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/blueprint/model/StepConnection;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/blueprint/model/StepConnection;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/StepConnection$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/Touchpoint : dev/kuml/blueprint/model/BlueprintElement {
+	public static final field Companion Ldev/kuml/blueprint/model/Touchpoint$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/TouchpointSymbol;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/TouchpointSymbol;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ldev/kuml/blueprint/model/TouchpointSymbol;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/TouchpointSymbol;Ljava/util/Map;)Ldev/kuml/blueprint/model/Touchpoint;
+	public static synthetic fun copy$default (Ldev/kuml/blueprint/model/Touchpoint;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/blueprint/model/TouchpointSymbol;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/blueprint/model/Touchpoint;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChannelRef ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getSymbol ()Ldev/kuml/blueprint/model/TouchpointSymbol;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/blueprint/model/Touchpoint$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/blueprint/model/Touchpoint$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/blueprint/model/Touchpoint;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/blueprint/model/Touchpoint;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/Touchpoint$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/blueprint/model/TouchpointSymbol : java/lang/Enum {
+	public static final field CIRCLE Ldev/kuml/blueprint/model/TouchpointSymbol;
+	public static final field Companion Ldev/kuml/blueprint/model/TouchpointSymbol$Companion;
+	public static final field DIAMOND Ldev/kuml/blueprint/model/TouchpointSymbol;
+	public static final field HEXAGON Ldev/kuml/blueprint/model/TouchpointSymbol;
+	public static final field SQUARE Ldev/kuml/blueprint/model/TouchpointSymbol;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/blueprint/model/TouchpointSymbol;
+	public static fun values ()[Ldev/kuml/blueprint/model/TouchpointSymbol;
+}
+
+public final class dev/kuml/blueprint/model/TouchpointSymbol$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+

@@ -1,0 +1,69 @@
+public abstract class dev/kuml/gradle/KumlExtension {
+	public fun <init> (Lorg/gradle/api/model/ObjectFactory;)V
+	public final fun getFailOnValidationViolations ()Lorg/gradle/api/provider/Property;
+	public final fun getFormat ()Lorg/gradle/api/provider/Property;
+	public final fun getGenerateOptions ()Lorg/gradle/api/provider/MapProperty;
+	public final fun getGeneratePackage ()Lorg/gradle/api/provider/Property;
+	public final fun getGenerator ()Lorg/gradle/api/provider/Property;
+	public final fun getMergeScripts ()Lorg/gradle/api/provider/Property;
+	public final fun getOutputDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public final fun getSkipNonUmlScripts ()Lorg/gradle/api/provider/Property;
+	public final fun getSourceDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public final fun getTheme ()Lorg/gradle/api/provider/Property;
+	public final fun getTransformModelName ()Lorg/gradle/api/provider/Property;
+	public final fun getTransformOptions ()Lorg/gradle/api/provider/MapProperty;
+	public final fun getTransformer ()Lorg/gradle/api/provider/Property;
+	public final fun getWatermark ()Lorg/gradle/api/provider/Property;
+	public final fun getWidthPx ()Lorg/gradle/api/provider/Property;
+}
+
+public abstract class dev/kuml/gradle/KumlGenerateTask : org/gradle/api/DefaultTask {
+	public fun <init> ()V
+	public final fun generate ()V
+	public abstract fun getGenerator ()Lorg/gradle/api/provider/Property;
+	public abstract fun getMergeScripts ()Lorg/gradle/api/provider/Property;
+	public abstract fun getModelName ()Lorg/gradle/api/provider/Property;
+	public abstract fun getOptions ()Lorg/gradle/api/provider/MapProperty;
+	public abstract fun getOutputDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public abstract fun getPackageName ()Lorg/gradle/api/provider/Property;
+	public abstract fun getSourceDir ()Lorg/gradle/api/file/DirectoryProperty;
+}
+
+public final class dev/kuml/gradle/KumlPlugin : org/gradle/api/Plugin {
+	public fun <init> ()V
+	public synthetic fun apply (Ljava/lang/Object;)V
+	public fun apply (Lorg/gradle/api/Project;)V
+}
+
+public abstract class dev/kuml/gradle/KumlRenderTask : org/gradle/api/DefaultTask {
+	public fun <init> ()V
+	public abstract fun getFormat ()Lorg/gradle/api/provider/Property;
+	public abstract fun getOutputDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public abstract fun getSourceDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public abstract fun getTheme ()Lorg/gradle/api/provider/Property;
+	public abstract fun getWatermark ()Lorg/gradle/api/provider/Property;
+	public abstract fun getWidthPx ()Lorg/gradle/api/provider/Property;
+	public final fun render ()V
+}
+
+public abstract class dev/kuml/gradle/KumlTransformTask : org/gradle/api/DefaultTask {
+	public fun <init> ()V
+	protected abstract fun getFileSystemOperations ()Lorg/gradle/api/file/FileSystemOperations;
+	public abstract fun getMaxScriptBytes ()Lorg/gradle/api/provider/Property;
+	public abstract fun getMaxScripts ()Lorg/gradle/api/provider/Property;
+	public abstract fun getModelName ()Lorg/gradle/api/provider/Property;
+	public abstract fun getOptions ()Lorg/gradle/api/provider/MapProperty;
+	public abstract fun getOutputDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public abstract fun getSkipNonUmlScripts ()Lorg/gradle/api/provider/Property;
+	public abstract fun getSourceDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public abstract fun getTransformer ()Lorg/gradle/api/provider/Property;
+	public final fun transform ()V
+}
+
+public abstract class dev/kuml/gradle/KumlValidateTask : org/gradle/api/DefaultTask {
+	public fun <init> ()V
+	public abstract fun getFailOnViolations ()Lorg/gradle/api/provider/Property;
+	public abstract fun getSourceDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public final fun validate ()V
+}
+

@@ -1,0 +1,943 @@
+public final class dev/kuml/erm/constraint/ConstraintViolation {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/erm/constraint/ViolationSeverity;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/erm/constraint/ViolationSeverity;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/erm/constraint/ViolationSeverity;)Ldev/kuml/erm/constraint/ConstraintViolation;
+	public static synthetic fun copy$default (Ldev/kuml/erm/constraint/ConstraintViolation;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/erm/constraint/ViolationSeverity;ILjava/lang/Object;)Ldev/kuml/erm/constraint/ConstraintViolation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElementId ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getSeverity ()Ldev/kuml/erm/constraint/ViolationSeverity;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/erm/constraint/ErmConstraintChecker {
+	public fun <init> ()V
+	public final fun check (Ldev/kuml/erm/model/ErmModel;)Ljava/util/List;
+}
+
+public final class dev/kuml/erm/constraint/ErmNoteChecker {
+	public static final field ANCHOR_UNKNOWN Ljava/lang/String;
+	public static final field ANCHOR_UNSUPPORTED Ljava/lang/String;
+	public static final field INSTANCE Ldev/kuml/erm/constraint/ErmNoteChecker;
+	public final fun check (Ldev/kuml/erm/model/ErmModel;)Ljava/util/List;
+}
+
+public final class dev/kuml/erm/constraint/ViolationSeverity : java/lang/Enum {
+	public static final field ERROR Ldev/kuml/erm/constraint/ViolationSeverity;
+	public static final field WARNING Ldev/kuml/erm/constraint/ViolationSeverity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/erm/constraint/ViolationSeverity;
+	public static fun values ()[Ldev/kuml/erm/constraint/ViolationSeverity;
+}
+
+public final class dev/kuml/erm/dsl/EntityBuilder {
+	public final fun attribute (Ljava/lang/String;Ldev/kuml/erm/model/ErmDataType;ZZZLjava/lang/String;ZLdev/kuml/erm/model/ErmForeignKey;)Ljava/lang/String;
+	public static synthetic fun attribute$default (Ldev/kuml/erm/dsl/EntityBuilder;Ljava/lang/String;Ldev/kuml/erm/model/ErmDataType;ZZZLjava/lang/String;ZLdev/kuml/erm/model/ErmForeignKey;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun check (Ljava/lang/String;Ljava/lang/String;)V
+	public static synthetic fun check$default (Ldev/kuml/erm/dsl/EntityBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun foreignKey (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/erm/model/ReferentialAction;Z)Ljava/lang/String;
+	public static synthetic fun foreignKey$default (Ldev/kuml/erm/dsl/EntityBuilder;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/erm/model/ReferentialAction;ZILjava/lang/Object;)Ljava/lang/String;
+	public final fun hypertable (Ljava/lang/String;Ljava/lang/String;)V
+	public static synthetic fun hypertable$default (Ldev/kuml/erm/dsl/EntityBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun id (Ljava/lang/String;Ldev/kuml/erm/model/ErmDataType;)Ljava/lang/String;
+	public static synthetic fun id$default (Ldev/kuml/erm/dsl/EntityBuilder;Ljava/lang/String;Ldev/kuml/erm/model/ErmDataType;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun index ([Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;)V
+	public static synthetic fun index$default (Ldev/kuml/erm/dsl/EntityBuilder;[Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun kotlinObjectName (Ljava/lang/String;)V
+}
+
+public abstract interface annotation class dev/kuml/erm/dsl/ErmDsl : java/lang/annotation/Annotation {
+}
+
+public final class dev/kuml/erm/dsl/ErmModelBuilder {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun build ()Ldev/kuml/erm/model/ErmModel;
+	public final fun category (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ZLjava/lang/String;)Ljava/lang/String;
+	public static synthetic fun category$default (Ldev/kuml/erm/dsl/ErmModelBuilder;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ZLjava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun diagram (Ljava/lang/String;Ldev/kuml/erm/model/ErmNotation;ZZLkotlin/jvm/functions/Function1;)V
+	public static synthetic fun diagram$default (Ldev/kuml/erm/dsl/ErmModelBuilder;Ljava/lang/String;Ldev/kuml/erm/model/ErmNotation;ZZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun entity (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Ljava/lang/String;
+	public static synthetic fun entity$default (Ldev/kuml/erm/dsl/ErmModelBuilder;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun manyToMany (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun note (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ldev/kuml/core/model/note/NoteKind;Ldev/kuml/core/model/note/NotePlacement;Ldev/kuml/core/model/note/NotePin;)Ljava/lang/String;
+	public static synthetic fun note$default (Ldev/kuml/erm/dsl/ErmModelBuilder;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ldev/kuml/core/model/note/NoteKind;Ldev/kuml/core/model/note/NotePlacement;Ldev/kuml/core/model/note/NotePin;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun oneToMany (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun oneToOne (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun relationship (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/erm/model/Cardinality;Ldev/kuml/erm/model/Cardinality;Ldev/kuml/erm/model/RelationshipKind;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun relationship$default (Ldev/kuml/erm/dsl/ErmModelBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/erm/model/Cardinality;Ldev/kuml/erm/model/Cardinality;Ldev/kuml/erm/model/RelationshipKind;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun view (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ljava/lang/String;
+	public static synthetic fun view$default (Ldev/kuml/erm/dsl/ErmModelBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class dev/kuml/erm/dsl/ErmModelBuilderKt {
+	public static final fun ermModel (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/kuml/erm/model/ErmModel;
+}
+
+public final class dev/kuml/erm/model/Cardinality {
+	public static final field Companion Ldev/kuml/erm/model/Cardinality$Companion;
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Ldev/kuml/erm/model/Cardinality;
+	public static synthetic fun copy$default (Ldev/kuml/erm/model/Cardinality;IIILjava/lang/Object;)Ldev/kuml/erm/model/Cardinality;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMany ()Z
+	public final fun getMax ()I
+	public final fun getMin ()I
+	public final fun getOptional ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/erm/model/Cardinality$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/erm/model/Cardinality$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/erm/model/Cardinality;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/erm/model/Cardinality;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/Cardinality$Companion {
+	public final fun getONE ()Ldev/kuml/erm/model/Cardinality;
+	public final fun getONE_MANY ()Ldev/kuml/erm/model/Cardinality;
+	public final fun getZERO_MANY ()Ldev/kuml/erm/model/Cardinality;
+	public final fun getZERO_ONE ()Ldev/kuml/erm/model/Cardinality;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmAttribute : dev/kuml/erm/model/ErmElement {
+	public static final field Companion Ldev/kuml/erm/model/ErmAttribute$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/erm/model/ErmDataType;ZZZLjava/lang/String;Ldev/kuml/erm/model/ErmForeignKey;ZLjava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/erm/model/ErmDataType;ZZZLjava/lang/String;Ldev/kuml/erm/model/ErmForeignKey;ZLjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/erm/model/ErmDataType;
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ldev/kuml/erm/model/ErmForeignKey;
+	public final fun component9 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/erm/model/ErmDataType;ZZZLjava/lang/String;Ldev/kuml/erm/model/ErmForeignKey;ZLjava/util/Map;)Ldev/kuml/erm/model/ErmAttribute;
+	public static synthetic fun copy$default (Ldev/kuml/erm/model/ErmAttribute;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/erm/model/ErmDataType;ZZZLjava/lang/String;Ldev/kuml/erm/model/ErmForeignKey;ZLjava/util/Map;ILjava/lang/Object;)Ldev/kuml/erm/model/ErmAttribute;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAutoIncrement ()Z
+	public final fun getDefault ()Ljava/lang/String;
+	public final fun getForeignKey ()Ldev/kuml/erm/model/ErmForeignKey;
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getNullable ()Z
+	public final fun getPrimaryKey ()Z
+	public final fun getType ()Ldev/kuml/erm/model/ErmDataType;
+	public final fun getUnique ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/erm/model/ErmAttribute$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmAttribute$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/erm/model/ErmAttribute;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/erm/model/ErmAttribute;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmAttribute$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmCategory : dev/kuml/erm/model/ErmElement {
+	public static final field Companion Ldev/kuml/erm/model/ErmCategory$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Z
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Ljava/util/Map;)Ldev/kuml/erm/model/ErmCategory;
+	public static synthetic fun copy$default (Ldev/kuml/erm/model/ErmCategory;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/erm/model/ErmCategory;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getComplete ()Z
+	public final fun getDiscriminatorAttributeId ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getSubtypeEntityIds ()Ljava/util/List;
+	public final fun getSupertypeEntityId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/erm/model/ErmCategory$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmCategory$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/erm/model/ErmCategory;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/erm/model/ErmCategory;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmCategory$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmCheckConstraint : dev/kuml/erm/model/ErmElement {
+	public static final field Companion Ldev/kuml/erm/model/ErmCheckConstraint$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Ldev/kuml/erm/model/ErmCheckConstraint;
+	public static synthetic fun copy$default (Ldev/kuml/erm/model/ErmCheckConstraint;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/erm/model/ErmCheckConstraint;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExpression ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/erm/model/ErmCheckConstraint$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmCheckConstraint$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/erm/model/ErmCheckConstraint;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/erm/model/ErmCheckConstraint;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmCheckConstraint$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/erm/model/ErmDataType {
+	public static final field Companion Ldev/kuml/erm/model/ErmDataType$Companion;
+	public abstract fun render ()Ljava/lang/String;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Blob : dev/kuml/erm/model/ErmDataType {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmDataType$Blob;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun render ()Ljava/lang/String;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Boolean : dev/kuml/erm/model/ErmDataType {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmDataType$Boolean;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun render ()Ljava/lang/String;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Custom : dev/kuml/erm/model/ErmDataType {
+	public static final field Companion Ldev/kuml/erm/model/ErmDataType$Custom$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/erm/model/ErmDataType$Custom;
+	public static synthetic fun copy$default (Ldev/kuml/erm/model/ErmDataType$Custom;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/erm/model/ErmDataType$Custom;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRaw ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun render ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/erm/model/ErmDataType$Custom$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmDataType$Custom$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/erm/model/ErmDataType$Custom;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/erm/model/ErmDataType$Custom;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Custom$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Date : dev/kuml/erm/model/ErmDataType {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmDataType$Date;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun render ()Ljava/lang/String;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Decimal : dev/kuml/erm/model/ErmDataType {
+	public static final field Companion Ldev/kuml/erm/model/ErmDataType$Decimal$Companion;
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Ldev/kuml/erm/model/ErmDataType$Decimal;
+	public static synthetic fun copy$default (Ldev/kuml/erm/model/ErmDataType$Decimal;IIILjava/lang/Object;)Ldev/kuml/erm/model/ErmDataType$Decimal;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPrecision ()I
+	public final fun getScale ()I
+	public fun hashCode ()I
+	public fun render ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/erm/model/ErmDataType$Decimal$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmDataType$Decimal$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/erm/model/ErmDataType$Decimal;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/erm/model/ErmDataType$Decimal;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Decimal$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Enum : dev/kuml/erm/model/ErmDataType {
+	public static final field Companion Ldev/kuml/erm/model/ErmDataType$Enum$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)Ldev/kuml/erm/model/ErmDataType$Enum;
+	public static synthetic fun copy$default (Ldev/kuml/erm/model/ErmDataType$Enum;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/erm/model/ErmDataType$Enum;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExternalFqName ()Ljava/lang/String;
+	public final fun getLength ()I
+	public final fun getName ()Ljava/lang/String;
+	public final fun getValues ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun render ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/erm/model/ErmDataType$Enum$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmDataType$Enum$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/erm/model/ErmDataType$Enum;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/erm/model/ErmDataType$Enum;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Enum$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Integer : dev/kuml/erm/model/ErmDataType {
+	public static final field Companion Ldev/kuml/erm/model/ErmDataType$Integer$Companion;
+	public fun <init> ()V
+	public fun <init> (I)V
+	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/kuml/erm/model/ErmDataType$Integer;
+	public static synthetic fun copy$default (Ldev/kuml/erm/model/ErmDataType$Integer;IILjava/lang/Object;)Ldev/kuml/erm/model/ErmDataType$Integer;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBits ()I
+	public fun hashCode ()I
+	public fun render ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/erm/model/ErmDataType$Integer$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmDataType$Integer$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/erm/model/ErmDataType$Integer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/erm/model/ErmDataType$Integer;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Integer$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Json : dev/kuml/erm/model/ErmDataType {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmDataType$Json;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun render ()Ljava/lang/String;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Real : dev/kuml/erm/model/ErmDataType {
+	public static final field Companion Ldev/kuml/erm/model/ErmDataType$Real$Companion;
+	public fun <init> ()V
+	public fun <init> (Z)V
+	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Ldev/kuml/erm/model/ErmDataType$Real;
+	public static synthetic fun copy$default (Ldev/kuml/erm/model/ErmDataType$Real;ZILjava/lang/Object;)Ldev/kuml/erm/model/ErmDataType$Real;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDouble ()Z
+	public fun hashCode ()I
+	public fun render ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/erm/model/ErmDataType$Real$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmDataType$Real$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/erm/model/ErmDataType$Real;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/erm/model/ErmDataType$Real;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Real$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Text : dev/kuml/erm/model/ErmDataType {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmDataType$Text;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun render ()Ljava/lang/String;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Time : dev/kuml/erm/model/ErmDataType {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmDataType$Time;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun render ()Ljava/lang/String;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Timestamp : dev/kuml/erm/model/ErmDataType {
+	public static final field Companion Ldev/kuml/erm/model/ErmDataType$Timestamp$Companion;
+	public fun <init> ()V
+	public fun <init> (Z)V
+	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Ldev/kuml/erm/model/ErmDataType$Timestamp;
+	public static synthetic fun copy$default (Ldev/kuml/erm/model/ErmDataType$Timestamp;ZILjava/lang/Object;)Ldev/kuml/erm/model/ErmDataType$Timestamp;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getWithTimeZone ()Z
+	public fun hashCode ()I
+	public fun render ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/erm/model/ErmDataType$Timestamp$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmDataType$Timestamp$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/erm/model/ErmDataType$Timestamp;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/erm/model/ErmDataType$Timestamp;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Timestamp$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Uuid : dev/kuml/erm/model/ErmDataType {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmDataType$Uuid;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun render ()Ljava/lang/String;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Varchar : dev/kuml/erm/model/ErmDataType {
+	public static final field Companion Ldev/kuml/erm/model/ErmDataType$Varchar$Companion;
+	public fun <init> ()V
+	public fun <init> (I)V
+	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/kuml/erm/model/ErmDataType$Varchar;
+	public static synthetic fun copy$default (Ldev/kuml/erm/model/ErmDataType$Varchar;IILjava/lang/Object;)Ldev/kuml/erm/model/ErmDataType$Varchar;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLength ()I
+	public fun hashCode ()I
+	public fun render ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/erm/model/ErmDataType$Varchar$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmDataType$Varchar$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/erm/model/ErmDataType$Varchar;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/erm/model/ErmDataType$Varchar;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmDataType$Varchar$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmDiagram {
+	public static final field Companion Ldev/kuml/erm/model/ErmDiagram$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/erm/model/ErmNotation;Ljava/util/List;ZZLdev/kuml/core/model/layout/LayoutSpec;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/kuml/erm/model/ErmNotation;Ljava/util/List;ZZLdev/kuml/core/model/layout/LayoutSpec;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/erm/model/ErmNotation;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Ldev/kuml/core/model/layout/LayoutSpec;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/erm/model/ErmNotation;Ljava/util/List;ZZLdev/kuml/core/model/layout/LayoutSpec;)Ldev/kuml/erm/model/ErmDiagram;
+	public static synthetic fun copy$default (Ldev/kuml/erm/model/ErmDiagram;Ljava/lang/String;Ldev/kuml/erm/model/ErmNotation;Ljava/util/List;ZZLdev/kuml/core/model/layout/LayoutSpec;ILjava/lang/Object;)Ldev/kuml/erm/model/ErmDiagram;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElementIds ()Ljava/util/List;
+	public final fun getLayout ()Ldev/kuml/core/model/layout/LayoutSpec;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getNotation ()Ldev/kuml/erm/model/ErmNotation;
+	public final fun getShowIndexes ()Z
+	public final fun getShowViews ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/erm/model/ErmDiagram$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmDiagram$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/erm/model/ErmDiagram;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/erm/model/ErmDiagram;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmDiagram$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/erm/model/ErmElement : dev/kuml/core/model/KumlElement {
+	public static final field Companion Ldev/kuml/erm/model/ErmElement$Companion;
+	public abstract fun getId ()Ljava/lang/String;
+	public abstract fun getMetadata ()Ljava/util/Map;
+	public abstract fun getName ()Ljava/lang/String;
+}
+
+public final class dev/kuml/erm/model/ErmElement$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmEntity : dev/kuml/erm/model/ErmElement {
+	public static final field Companion Ldev/kuml/erm/model/ErmEntity$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/util/List;Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/util/List;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun attributeByName (Ljava/lang/String;)Ldev/kuml/erm/model/ErmAttribute;
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/util/List;Ljava/util/List;Ljava/util/Map;)Ldev/kuml/erm/model/ErmEntity;
+	public static synthetic fun copy$default (Ldev/kuml/erm/model/ErmEntity;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/util/List;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/erm/model/ErmEntity;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttributes ()Ljava/util/List;
+	public final fun getChecks ()Ljava/util/List;
+	public fun getId ()Ljava/lang/String;
+	public final fun getIndexes ()Ljava/util/List;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getPrimaryKey ()Ljava/util/List;
+	public final fun getWeak ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/erm/model/ErmEntity$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmEntity$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/erm/model/ErmEntity;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/erm/model/ErmEntity;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmEntity$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmEnumNamingKt {
+	public static final fun ermEnumNeedsCustomMapping (Ljava/util/List;)Z
+	public static final fun sanitizeEnumConstantName (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class dev/kuml/erm/model/ErmForeignKey {
+	public static final field Companion Ldev/kuml/erm/model/ErmForeignKey$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/erm/model/ReferentialAction;Ldev/kuml/erm/model/ReferentialAction;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/erm/model/ReferentialAction;Ldev/kuml/erm/model/ReferentialAction;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/erm/model/ReferentialAction;
+	public final fun component4 ()Ldev/kuml/erm/model/ReferentialAction;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/erm/model/ReferentialAction;Ldev/kuml/erm/model/ReferentialAction;)Ldev/kuml/erm/model/ErmForeignKey;
+	public static synthetic fun copy$default (Ldev/kuml/erm/model/ErmForeignKey;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/erm/model/ReferentialAction;Ldev/kuml/erm/model/ReferentialAction;ILjava/lang/Object;)Ldev/kuml/erm/model/ErmForeignKey;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOnDelete ()Ldev/kuml/erm/model/ReferentialAction;
+	public final fun getOnUpdate ()Ldev/kuml/erm/model/ReferentialAction;
+	public final fun getTargetAttributeId ()Ljava/lang/String;
+	public final fun getTargetEntityId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/erm/model/ErmForeignKey$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmForeignKey$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/erm/model/ErmForeignKey;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/erm/model/ErmForeignKey;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmForeignKey$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmForeignKeyNamingKt {
+	public static final fun ermDefaultForeignKeyConstraintName (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class dev/kuml/erm/model/ErmIndex : dev/kuml/erm/model/ErmElement {
+	public static final field Companion Ldev/kuml/erm/model/ErmIndex$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Ljava/util/Map;)Ldev/kuml/erm/model/ErmIndex;
+	public static synthetic fun copy$default (Ldev/kuml/erm/model/ErmIndex;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLjava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/erm/model/ErmIndex;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttributeIds ()Ljava/util/List;
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getUnique ()Z
+	public final fun getWhere ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/erm/model/ErmIndex$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmIndex$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/erm/model/ErmIndex;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/erm/model/ErmIndex;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmIndex$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmMetadataKeys {
+	public static final field HT_CHUNK_INTERVAL Ljava/lang/String;
+	public static final field HT_TIME_COLUMN Ljava/lang/String;
+	public static final field HYPERTABLE Ljava/lang/String;
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmMetadataKeys;
+	public static final field KOTLIN_OBJECT_NAME Ljava/lang/String;
+}
+
+public final class dev/kuml/erm/model/ErmModel {
+	public static final field Companion Ldev/kuml/erm/model/ErmModel$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun anchorableIds ()Ljava/util/Set;
+	public final fun attributeById (Ljava/lang/String;)Ldev/kuml/erm/model/ErmAttribute;
+	public final fun categoriesOf (Ljava/lang/String;)Ljava/util/List;
+	public final fun categoryById (Ljava/lang/String;)Ldev/kuml/erm/model/ErmCategory;
+	public final fun checkById (Ljava/lang/String;)Ldev/kuml/erm/model/ErmCheckConstraint;
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/util/Map;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/List;Ljava/util/List;)Ldev/kuml/erm/model/ErmModel;
+	public static synthetic fun copy$default (Ldev/kuml/erm/model/ErmModel;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/erm/model/ErmModel;
+	public final fun elementById (Ljava/lang/String;)Ldev/kuml/erm/model/ErmElement;
+	public final fun entityById (Ljava/lang/String;)Ldev/kuml/erm/model/ErmEntity;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun firstDiagramOrNull ()Ldev/kuml/erm/model/ErmDiagram;
+	public final fun getCategories ()Ljava/util/List;
+	public final fun getDiagrams ()Ljava/util/List;
+	public final fun getEntities ()Ljava/util/List;
+	public final fun getMetadata ()Ljava/util/Map;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getNoteLinks ()Ljava/util/List;
+	public final fun getNotes ()Ljava/util/List;
+	public final fun getRelationships ()Ljava/util/List;
+	public final fun getViews ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun indexById (Ljava/lang/String;)Ldev/kuml/erm/model/ErmIndex;
+	public final fun relationshipById (Ljava/lang/String;)Ldev/kuml/erm/model/ErmRelationship;
+	public final fun relationshipsOf (Ljava/lang/String;)Ljava/util/List;
+	public fun toString ()Ljava/lang/String;
+	public final fun viewById (Ljava/lang/String;)Ldev/kuml/erm/model/ErmView;
+}
+
+public final synthetic class dev/kuml/erm/model/ErmModel$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmModel$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/erm/model/ErmModel;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/erm/model/ErmModel;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmModel$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmNotation : java/lang/Enum {
+	public static final field BACHMAN Ldev/kuml/erm/model/ErmNotation;
+	public static final field CHEN Ldev/kuml/erm/model/ErmNotation;
+	public static final field Companion Ldev/kuml/erm/model/ErmNotation$Companion;
+	public static final field IDEF1X Ldev/kuml/erm/model/ErmNotation;
+	public static final field MARTIN Ldev/kuml/erm/model/ErmNotation;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/erm/model/ErmNotation;
+	public static fun values ()[Ldev/kuml/erm/model/ErmNotation;
+}
+
+public final class dev/kuml/erm/model/ErmNotation$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmNote : dev/kuml/erm/model/ErmElement {
+	public static final field Companion Ldev/kuml/erm/model/ErmNote$Companion;
+	public fun <init> (Ldev/kuml/core/model/note/KumlNote;Ljava/util/Map;)V
+	public synthetic fun <init> (Ldev/kuml/core/model/note/KumlNote;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/core/model/note/KumlNote;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun copy (Ldev/kuml/core/model/note/KumlNote;Ljava/util/Map;)Ldev/kuml/erm/model/ErmNote;
+	public static synthetic fun copy$default (Ldev/kuml/erm/model/ErmNote;Ldev/kuml/core/model/note/KumlNote;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/erm/model/ErmNote;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getNote ()Ldev/kuml/core/model/note/KumlNote;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/erm/model/ErmNote$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmNote$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/erm/model/ErmNote;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/erm/model/ErmNote;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmNote$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmNoteLink : dev/kuml/erm/model/ErmElement {
+	public static final field Companion Ldev/kuml/erm/model/ErmNoteLink$Companion;
+	public fun <init> (Ldev/kuml/core/model/note/KumlNoteLink;Ljava/util/Map;)V
+	public synthetic fun <init> (Ldev/kuml/core/model/note/KumlNoteLink;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/core/model/note/KumlNoteLink;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun copy (Ldev/kuml/core/model/note/KumlNoteLink;Ljava/util/Map;)Ldev/kuml/erm/model/ErmNoteLink;
+	public static synthetic fun copy$default (Ldev/kuml/erm/model/ErmNoteLink;Ldev/kuml/core/model/note/KumlNoteLink;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/erm/model/ErmNoteLink;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()Ljava/lang/String;
+	public final fun getLink ()Ldev/kuml/core/model/note/KumlNoteLink;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/erm/model/ErmNoteLink$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmNoteLink$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/erm/model/ErmNoteLink;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/erm/model/ErmNoteLink;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmNoteLink$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmRelationship : dev/kuml/erm/model/ErmElement {
+	public static final field Companion Ldev/kuml/erm/model/ErmRelationship$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/erm/model/Cardinality;Ldev/kuml/erm/model/Cardinality;Ldev/kuml/erm/model/RelationshipKind;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/erm/model/Cardinality;Ldev/kuml/erm/model/Cardinality;Ldev/kuml/erm/model/RelationshipKind;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ldev/kuml/erm/model/Cardinality;
+	public final fun component6 ()Ldev/kuml/erm/model/Cardinality;
+	public final fun component7 ()Ldev/kuml/erm/model/RelationshipKind;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/erm/model/Cardinality;Ldev/kuml/erm/model/Cardinality;Ldev/kuml/erm/model/RelationshipKind;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Ldev/kuml/erm/model/ErmRelationship;
+	public static synthetic fun copy$default (Ldev/kuml/erm/model/ErmRelationship;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/erm/model/Cardinality;Ldev/kuml/erm/model/Cardinality;Ldev/kuml/erm/model/RelationshipKind;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/erm/model/ErmRelationship;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()Ljava/lang/String;
+	public final fun getKind ()Ldev/kuml/erm/model/RelationshipKind;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getSourceCardinality ()Ldev/kuml/erm/model/Cardinality;
+	public final fun getSourceEntityId ()Ljava/lang/String;
+	public final fun getSourceRole ()Ljava/lang/String;
+	public final fun getTargetCardinality ()Ldev/kuml/erm/model/Cardinality;
+	public final fun getTargetEntityId ()Ljava/lang/String;
+	public final fun getTargetRole ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/erm/model/ErmRelationship$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmRelationship$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/erm/model/ErmRelationship;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/erm/model/ErmRelationship;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmRelationship$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmView : dev/kuml/erm/model/ErmElement {
+	public static final field Companion Ldev/kuml/erm/model/ErmView$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/Map;)Ldev/kuml/erm/model/ErmView;
+	public static synthetic fun copy$default (Ldev/kuml/erm/model/ErmView;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/erm/model/ErmView;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public final fun getQuery ()Ljava/lang/String;
+	public final fun getReferencedEntityIds ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/erm/model/ErmView$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/erm/model/ErmView$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/erm/model/ErmView;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/erm/model/ErmView;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ErmView$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/ReferentialAction : java/lang/Enum {
+	public static final field CASCADE Ldev/kuml/erm/model/ReferentialAction;
+	public static final field Companion Ldev/kuml/erm/model/ReferentialAction$Companion;
+	public static final field NO_ACTION Ldev/kuml/erm/model/ReferentialAction;
+	public static final field RESTRICT Ldev/kuml/erm/model/ReferentialAction;
+	public static final field SET_DEFAULT Ldev/kuml/erm/model/ReferentialAction;
+	public static final field SET_NULL Ldev/kuml/erm/model/ReferentialAction;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/erm/model/ReferentialAction;
+	public static fun values ()[Ldev/kuml/erm/model/ReferentialAction;
+}
+
+public final class dev/kuml/erm/model/ReferentialAction$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/erm/model/RelationshipKind : java/lang/Enum {
+	public static final field Companion Ldev/kuml/erm/model/RelationshipKind$Companion;
+	public static final field IDENTIFYING Ldev/kuml/erm/model/RelationshipKind;
+	public static final field NON_IDENTIFYING Ldev/kuml/erm/model/RelationshipKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/erm/model/RelationshipKind;
+	public static fun values ()[Ldev/kuml/erm/model/RelationshipKind;
+}
+
+public final class dev/kuml/erm/model/RelationshipKind$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+

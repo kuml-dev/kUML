@@ -1,0 +1,7 @@
+public final class dev/kuml/renderer/kuiver/KumlKuiverRenderer {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/kuml/renderer/kuiver/KumlKuiverRenderer;
+	public final fun Render (Ldev/kuml/c4/model/C4Diagram;Ldev/kuml/c4/model/C4Model;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/ComposeKumlTheme;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public final fun Render (Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/renderer/theme/ComposeKumlTheme;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+

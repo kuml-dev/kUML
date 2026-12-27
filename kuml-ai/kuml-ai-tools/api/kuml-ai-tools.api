@@ -1,0 +1,1984 @@
+public final class dev/kuml/ai/tools/c4/C4EditingTools : ai/koog/agents/core/tools/reflect/ToolSet {
+	public fun <init> (Ldev/kuml/ai/tools/context/AgentEditingContext;)V
+	public final fun addComponent (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addComponent$default (Ldev/kuml/ai/tools/c4/C4EditingTools;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun addContainer (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addContainer$default (Ldev/kuml/ai/tools/c4/C4EditingTools;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun addPerson (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addPerson$default (Ldev/kuml/ai/tools/c4/C4EditingTools;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun addRelationship (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addRelationship$default (Ldev/kuml/ai/tools/c4/C4EditingTools;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun addSoftwareSystem (Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addSoftwareSystem$default (Ldev/kuml/ai/tools/c4/C4EditingTools;Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun asTools ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+	public fun getTool (Ljava/lang/String;)Lai/koog/agents/core/tools/reflect/ToolFromCallable;
+}
+
+public final class dev/kuml/ai/tools/codegen/CodeGenAiTools : ai/koog/agents/core/tools/reflect/ToolSet {
+	public fun <init> (Ldev/kuml/ai/tools/context/AgentEditingContext;)V
+	public final fun addJpaEntity (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addJpaEntity$default (Ldev/kuml/ai/tools/codegen/CodeGenAiTools;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun addSpringBean (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addSpringBean$default (Ldev/kuml/ai/tools/codegen/CodeGenAiTools;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun asTools ()Ljava/util/List;
+	public final fun generateCode (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getName ()Ljava/lang/String;
+	public fun getTool (Ljava/lang/String;)Lai/koog/agents/core/tools/reflect/ToolFromCallable;
+}
+
+public abstract interface class dev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult {
+	public static final field Companion Ldev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Companion;
+}
+
+public final class dev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Failure : dev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult {
+	public static final field Companion Ldev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Failure$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Failure;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Failure;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Failure;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Failure$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Failure$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Failure;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Failure;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Failure$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Success : dev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult {
+	public static final field Companion Ldev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Success$Companion;
+	public fun <init> (Ljava/util/List;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Ljava/lang/String;)Ldev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Success;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Success;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Success;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGeneratedFiles ()Ljava/util/List;
+	public final fun getGeneratorId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Success$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Success$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Success;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Success;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/codegen/CodeGenAiTools$CodeGenResult$Success$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/codegen/CodeGenAiTools$FieldSpec {
+	public static final field Companion Ldev/kuml/ai/tools/codegen/CodeGenAiTools$FieldSpec$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/codegen/CodeGenAiTools$FieldSpec;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/codegen/CodeGenAiTools$FieldSpec;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/codegen/CodeGenAiTools$FieldSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDefaultValue ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public final fun getVisibility ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/codegen/CodeGenAiTools$FieldSpec$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/codegen/CodeGenAiTools$FieldSpec$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/codegen/CodeGenAiTools$FieldSpec;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/codegen/CodeGenAiTools$FieldSpec;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/codegen/CodeGenAiTools$FieldSpec$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/AgentEditingContext {
+	public static final field Companion Ldev/kuml/ai/tools/context/AgentEditingContext$Companion;
+	public fun <init> (Ldev/kuml/ai/tools/context/AnyKumlModel;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ldev/kuml/ai/tools/context/AnyKumlModel;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun applyPatch (Ldev/kuml/ai/tools/context/ModelPatch;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getCurrentDiagramId ()Ljava/lang/String;
+	public final fun patches (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun resetTo (Ldev/kuml/ai/tools/context/Snapshot;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun resolveModel (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun setCurrentDiagramId (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun snapshot (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/kuml/ai/tools/context/AgentEditingContext$Companion {
+	public final fun emptyC4 (Ljava/lang/String;)Ldev/kuml/ai/tools/context/AgentEditingContext;
+	public static synthetic fun emptyC4$default (Ldev/kuml/ai/tools/context/AgentEditingContext$Companion;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/context/AgentEditingContext;
+	public final fun emptySysml2 (Ljava/lang/String;)Ldev/kuml/ai/tools/context/AgentEditingContext;
+	public static synthetic fun emptySysml2$default (Ldev/kuml/ai/tools/context/AgentEditingContext$Companion;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/context/AgentEditingContext;
+	public final fun emptyUml (Ljava/lang/String;)Ldev/kuml/ai/tools/context/AgentEditingContext;
+	public static synthetic fun emptyUml$default (Ldev/kuml/ai/tools/context/AgentEditingContext$Companion;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/context/AgentEditingContext;
+}
+
+public abstract interface class dev/kuml/ai/tools/context/AnyKumlModel {
+	public static final field Companion Ldev/kuml/ai/tools/context/AnyKumlModel$Companion;
+}
+
+public final class dev/kuml/ai/tools/context/AnyKumlModel$C4 : dev/kuml/ai/tools/context/AnyKumlModel {
+	public static final field Companion Ldev/kuml/ai/tools/context/AnyKumlModel$C4$Companion;
+	public fun <init> (Ldev/kuml/c4/model/C4Model;)V
+	public final fun component1 ()Ldev/kuml/c4/model/C4Model;
+	public final fun copy (Ldev/kuml/c4/model/C4Model;)Ldev/kuml/ai/tools/context/AnyKumlModel$C4;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/context/AnyKumlModel$C4;Ldev/kuml/c4/model/C4Model;ILjava/lang/Object;)Ldev/kuml/ai/tools/context/AnyKumlModel$C4;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getModel ()Ldev/kuml/c4/model/C4Model;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/context/AnyKumlModel$C4$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/context/AnyKumlModel$C4$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/context/AnyKumlModel$C4;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/context/AnyKumlModel$C4;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/AnyKumlModel$C4$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/AnyKumlModel$Companion {
+	public final fun emptyC4 (Ljava/lang/String;)Ldev/kuml/ai/tools/context/AnyKumlModel$C4;
+	public static synthetic fun emptyC4$default (Ldev/kuml/ai/tools/context/AnyKumlModel$Companion;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/context/AnyKumlModel$C4;
+	public final fun emptySysml2 (Ljava/lang/String;)Ldev/kuml/ai/tools/context/AnyKumlModel$Sysml2;
+	public static synthetic fun emptySysml2$default (Ldev/kuml/ai/tools/context/AnyKumlModel$Companion;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/context/AnyKumlModel$Sysml2;
+	public final fun emptyUml (Ljava/lang/String;)Ldev/kuml/ai/tools/context/AnyKumlModel$Uml;
+	public static synthetic fun emptyUml$default (Ldev/kuml/ai/tools/context/AnyKumlModel$Companion;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/context/AnyKumlModel$Uml;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/AnyKumlModel$Sysml2 : dev/kuml/ai/tools/context/AnyKumlModel {
+	public static final field Companion Ldev/kuml/ai/tools/context/AnyKumlModel$Sysml2$Companion;
+	public fun <init> (Ldev/kuml/sysml2/Sysml2Model;)V
+	public final fun component1 ()Ldev/kuml/sysml2/Sysml2Model;
+	public final fun copy (Ldev/kuml/sysml2/Sysml2Model;)Ldev/kuml/ai/tools/context/AnyKumlModel$Sysml2;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/context/AnyKumlModel$Sysml2;Ldev/kuml/sysml2/Sysml2Model;ILjava/lang/Object;)Ldev/kuml/ai/tools/context/AnyKumlModel$Sysml2;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getModel ()Ldev/kuml/sysml2/Sysml2Model;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/context/AnyKumlModel$Sysml2$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/context/AnyKumlModel$Sysml2$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/context/AnyKumlModel$Sysml2;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/context/AnyKumlModel$Sysml2;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/AnyKumlModel$Sysml2$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/AnyKumlModel$Uml : dev/kuml/ai/tools/context/AnyKumlModel {
+	public static final field Companion Ldev/kuml/ai/tools/context/AnyKumlModel$Uml$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Ldev/kuml/ai/tools/context/AnyKumlModel$Uml;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/context/AnyKumlModel$Uml;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ai/tools/context/AnyKumlModel$Uml;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDiagramId ()Ljava/lang/String;
+	public final fun getDiagramType ()Ljava/lang/String;
+	public final fun getElements ()Ljava/util/List;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getRelationships ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun toKumlModel ()Ldev/kuml/core/model/KumlModel;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/context/AnyKumlModel$Uml$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/context/AnyKumlModel$Uml$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/context/AnyKumlModel$Uml;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/context/AnyKumlModel$Uml;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/AnyKumlModel$Uml$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/AnyKumlModelKt {
+	public static final fun fromKumlDiagram (Ldev/kuml/ai/tools/context/AnyKumlModel$Uml$Companion;Ldev/kuml/core/model/KumlDiagram;)Ldev/kuml/ai/tools/context/AnyKumlModel$Uml;
+	public static final fun fromKumlModel (Ldev/kuml/ai/tools/context/AnyKumlModel$Uml$Companion;Ldev/kuml/core/model/KumlModel;)Ldev/kuml/ai/tools/context/AnyKumlModel$Uml;
+}
+
+public abstract interface class dev/kuml/ai/tools/context/ModelPatch {
+	public static final field Companion Ldev/kuml/ai/tools/context/ModelPatch$Companion;
+	public abstract fun getAppliedAt ()Ljava/lang/String;
+	public abstract fun getDiagramId ()Ljava/lang/String;
+	public abstract fun getPatchId ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/tools/context/ModelPatch$AddElement : dev/kuml/ai/tools/context/ModelPatch {
+	public static final field Companion Ldev/kuml/ai/tools/context/ModelPatch$AddElement$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Ldev/kuml/ai/tools/context/ModelPatch$AddElement;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/context/ModelPatch$AddElement;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/ai/tools/context/ModelPatch$AddElement;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getAppliedAt ()Ljava/lang/String;
+	public fun getDiagramId ()Ljava/lang/String;
+	public final fun getElementId ()Ljava/lang/String;
+	public final fun getElementKind ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun getPatchId ()Ljava/lang/String;
+	public final fun getPayload ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/context/ModelPatch$AddElement$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/context/ModelPatch$AddElement$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/context/ModelPatch$AddElement;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/context/ModelPatch$AddElement;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/ModelPatch$AddElement$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/ModelPatch$AddRelationship : dev/kuml/ai/tools/context/ModelPatch {
+	public static final field Companion Ldev/kuml/ai/tools/context/ModelPatch$AddRelationship$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Ldev/kuml/ai/tools/context/ModelPatch$AddRelationship;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/context/ModelPatch$AddRelationship;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/ai/tools/context/ModelPatch$AddRelationship;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getAppliedAt ()Ljava/lang/String;
+	public fun getDiagramId ()Ljava/lang/String;
+	public fun getPatchId ()Ljava/lang/String;
+	public final fun getPayload ()Ljava/util/Map;
+	public final fun getRelationshipId ()Ljava/lang/String;
+	public final fun getRelationshipKind ()Ljava/lang/String;
+	public final fun getSourceId ()Ljava/lang/String;
+	public final fun getTargetId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/context/ModelPatch$AddRelationship$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/context/ModelPatch$AddRelationship$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/context/ModelPatch$AddRelationship;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/context/ModelPatch$AddRelationship;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/ModelPatch$AddRelationship$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/ModelPatch$Companion {
+	public final fun newId ()Ljava/lang/String;
+	public final fun nowIso ()Ljava/lang/String;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/ModelPatch$RemoveElement : dev/kuml/ai/tools/context/ModelPatch {
+	public static final field Companion Ldev/kuml/ai/tools/context/ModelPatch$RemoveElement$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/context/ModelPatch$RemoveElement;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/context/ModelPatch$RemoveElement;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/context/ModelPatch$RemoveElement;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getAppliedAt ()Ljava/lang/String;
+	public fun getDiagramId ()Ljava/lang/String;
+	public final fun getElementId ()Ljava/lang/String;
+	public fun getPatchId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/context/ModelPatch$RemoveElement$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/context/ModelPatch$RemoveElement$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/context/ModelPatch$RemoveElement;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/context/ModelPatch$RemoveElement;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/ModelPatch$RemoveElement$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/ModelPatch$RenameElement : dev/kuml/ai/tools/context/ModelPatch {
+	public static final field Companion Ldev/kuml/ai/tools/context/ModelPatch$RenameElement$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/context/ModelPatch$RenameElement;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/context/ModelPatch$RenameElement;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/context/ModelPatch$RenameElement;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getAppliedAt ()Ljava/lang/String;
+	public fun getDiagramId ()Ljava/lang/String;
+	public final fun getElementId ()Ljava/lang/String;
+	public final fun getNewName ()Ljava/lang/String;
+	public final fun getOldName ()Ljava/lang/String;
+	public fun getPatchId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/context/ModelPatch$RenameElement$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/context/ModelPatch$RenameElement$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/context/ModelPatch$RenameElement;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/context/ModelPatch$RenameElement;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/ModelPatch$RenameElement$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/ModelPatch$UpdateAttribute : dev/kuml/ai/tools/context/ModelPatch {
+	public static final field Companion Ldev/kuml/ai/tools/context/ModelPatch$UpdateAttribute$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/context/ModelPatch$UpdateAttribute;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/context/ModelPatch$UpdateAttribute;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/context/ModelPatch$UpdateAttribute;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getAppliedAt ()Ljava/lang/String;
+	public final fun getAttributeId ()Ljava/lang/String;
+	public fun getDiagramId ()Ljava/lang/String;
+	public final fun getField ()Ljava/lang/String;
+	public final fun getNewValue ()Ljava/lang/String;
+	public final fun getOwnerId ()Ljava/lang/String;
+	public fun getPatchId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/context/ModelPatch$UpdateAttribute$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/context/ModelPatch$UpdateAttribute$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/context/ModelPatch$UpdateAttribute;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/context/ModelPatch$UpdateAttribute;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/ModelPatch$UpdateAttribute$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/ai/tools/context/PatchApplyResult {
+	public static final field Companion Ldev/kuml/ai/tools/context/PatchApplyResult$Companion;
+}
+
+public final class dev/kuml/ai/tools/context/PatchApplyResult$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/PatchApplyResult$Failure : dev/kuml/ai/tools/context/PatchApplyResult {
+	public static final field Companion Ldev/kuml/ai/tools/context/PatchApplyResult$Failure$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/context/PatchApplyResult$Failure;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/context/PatchApplyResult$Failure;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/context/PatchApplyResult$Failure;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHint ()Ljava/lang/String;
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/context/PatchApplyResult$Failure$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/context/PatchApplyResult$Failure$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/context/PatchApplyResult$Failure;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/context/PatchApplyResult$Failure;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/PatchApplyResult$Failure$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/PatchApplyResult$Success : dev/kuml/ai/tools/context/PatchApplyResult {
+	public static final field Companion Ldev/kuml/ai/tools/context/PatchApplyResult$Success$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/kuml/ai/tools/context/PatchApplyResult$Success;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/context/PatchApplyResult$Success;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ai/tools/context/PatchApplyResult$Success;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElementId ()Ljava/lang/String;
+	public final fun getPatchId ()Ljava/lang/String;
+	public final fun getWarnings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/context/PatchApplyResult$Success$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/context/PatchApplyResult$Success$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/context/PatchApplyResult$Success;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/context/PatchApplyResult$Success;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/PatchApplyResult$Success$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/Snapshot {
+	public static final field Companion Ldev/kuml/ai/tools/context/Snapshot$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ai/tools/context/AnyKumlModel;Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ldev/kuml/ai/tools/context/AnyKumlModel;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ai/tools/context/AnyKumlModel;Ljava/lang/String;Ljava/util/List;)Ldev/kuml/ai/tools/context/Snapshot;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/context/Snapshot;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/ai/tools/context/AnyKumlModel;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ai/tools/context/Snapshot;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCapturedAt ()Ljava/lang/String;
+	public final fun getCurrentDiagramId ()Ljava/lang/String;
+	public final fun getModel ()Ldev/kuml/ai/tools/context/AnyKumlModel;
+	public final fun getPatches ()Ljava/util/List;
+	public final fun getSnapshotId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/context/Snapshot$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/context/Snapshot$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/context/Snapshot;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/context/Snapshot;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/context/Snapshot$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/inspection/ModelInspectionTools : ai/koog/agents/core/tools/reflect/ToolSet {
+	public fun <init> (Ldev/kuml/ai/tools/context/AgentEditingContext;)V
+	public fun asTools ()Ljava/util/List;
+	public final fun findUnusedElements (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getElementDetails (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getName ()Ljava/lang/String;
+	public fun getTool (Ljava/lang/String;)Lai/koog/agents/core/tools/reflect/ToolFromCallable;
+	public final fun listElements (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/kuml/ai/tools/io/KumlHome {
+	public static final field INSTANCE Ldev/kuml/ai/tools/io/KumlHome;
+	public final fun auditDir ()Ljava/nio/file/Path;
+	public final fun base ()Ljava/nio/file/Path;
+	public final fun clearTestOverride ()V
+	public final fun overrideBaseForTest (Ljava/nio/file/Path;)V
+	public final fun patchesDir ()Ljava/nio/file/Path;
+}
+
+public final class dev/kuml/ai/tools/mcp/McpBridgeToolSet : ai/koog/agents/core/tools/reflect/ToolSet {
+	public static final field Companion Ldev/kuml/ai/tools/mcp/McpBridgeToolSet$Companion;
+	public fun asTools ()Ljava/util/List;
+	public final fun bridgedTools ()Ljava/util/List;
+	public final fun executeTool (Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)Ljava/lang/String;
+	public fun getName ()Ljava/lang/String;
+	public fun getTool (Ljava/lang/String;)Lai/koog/agents/core/tools/reflect/ToolFromCallable;
+}
+
+public final class dev/kuml/ai/tools/mcp/McpBridgeToolSet$Companion {
+	public final fun create ()Ldev/kuml/ai/tools/mcp/McpBridgeToolSet;
+}
+
+public final class dev/kuml/ai/tools/patch/ElementChange {
+	public static final field Companion Ldev/kuml/ai/tools/patch/ElementChange$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/patch/ElementChange;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/patch/ElementChange;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/patch/ElementChange;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAfter ()Ljava/lang/String;
+	public final fun getBefore ()Ljava/lang/String;
+	public final fun getElementId ()Ljava/lang/String;
+	public final fun getKind ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/patch/ElementChange$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/patch/ElementChange$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/patch/ElementChange;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/patch/ElementChange;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/ElementChange$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/PatchApplyEngine : java/lang/AutoCloseable {
+	public fun <init> (Ldev/kuml/ai/tools/context/AgentEditingContext;Ldev/kuml/ai/tools/patch/PatchValidator;Ldev/kuml/ai/tools/patch/aitrace/AiTraceSink;Ljava/time/Clock;Ljava/lang/String;Ldev/kuml/ai/tools/patch/store/PersistentPatchStore;Ldev/kuml/ai/tools/patch/SharedPatchBroker;)V
+	public synthetic fun <init> (Ldev/kuml/ai/tools/context/AgentEditingContext;Ldev/kuml/ai/tools/patch/PatchValidator;Ldev/kuml/ai/tools/patch/aitrace/AiTraceSink;Ljava/time/Clock;Ljava/lang/String;Ldev/kuml/ai/tools/patch/store/PersistentPatchStore;Ldev/kuml/ai/tools/patch/SharedPatchBroker;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun applyOne (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun buffer (Ldev/kuml/ai/tools/context/ModelPatch;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun buffer (Ldev/kuml/ai/tools/context/ModelPatch;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun close ()V
+	public final fun diff (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getOwnerId ()Ljava/lang/String;
+	public final fun getSessionId-k2bdgHs ()Ljava/lang/String;
+	public final fun pendingPatchIds (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun rejectAll (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun rejectAll$default (Ldev/kuml/ai/tools/patch/PatchApplyEngine;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun rejectOne (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun rejectOne$default (Ldev/kuml/ai/tools/patch/PatchApplyEngine;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun rejectedIds ()Ljava/util/Set;
+}
+
+public abstract interface class dev/kuml/ai/tools/patch/PatchApplyOutcome {
+	public static final field Companion Ldev/kuml/ai/tools/patch/PatchApplyOutcome$Companion;
+	public abstract fun getPatchId ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/tools/patch/PatchApplyOutcome$Applied : dev/kuml/ai/tools/patch/PatchApplyOutcome {
+	public static final field Companion Ldev/kuml/ai/tools/patch/PatchApplyOutcome$Applied$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Valid;Ldev/kuml/ai/tools/context/PatchApplyResult$Success;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Valid;
+	public final fun component3 ()Ldev/kuml/ai/tools/context/PatchApplyResult$Success;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Valid;Ldev/kuml/ai/tools/context/PatchApplyResult$Success;)Ldev/kuml/ai/tools/patch/PatchApplyOutcome$Applied;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/patch/PatchApplyOutcome$Applied;Ljava/lang/String;Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Valid;Ldev/kuml/ai/tools/context/PatchApplyResult$Success;ILjava/lang/Object;)Ldev/kuml/ai/tools/patch/PatchApplyOutcome$Applied;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getApplyResult ()Ldev/kuml/ai/tools/context/PatchApplyResult$Success;
+	public fun getPatchId ()Ljava/lang/String;
+	public final fun getValidation ()Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Valid;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/patch/PatchApplyOutcome$Applied$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/patch/PatchApplyOutcome$Applied$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/patch/PatchApplyOutcome$Applied;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/patch/PatchApplyOutcome$Applied;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/PatchApplyOutcome$Applied$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/PatchApplyOutcome$ApplyFailed : dev/kuml/ai/tools/patch/PatchApplyOutcome {
+	public static final field Companion Ldev/kuml/ai/tools/patch/PatchApplyOutcome$ApplyFailed$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/patch/PatchApplyOutcome$ApplyFailed;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/patch/PatchApplyOutcome$ApplyFailed;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/patch/PatchApplyOutcome$ApplyFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getPatchId ()Ljava/lang/String;
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/patch/PatchApplyOutcome$ApplyFailed$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/patch/PatchApplyOutcome$ApplyFailed$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/patch/PatchApplyOutcome$ApplyFailed;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/patch/PatchApplyOutcome$ApplyFailed;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/PatchApplyOutcome$ApplyFailed$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/PatchApplyOutcome$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/PatchApplyOutcome$ValidationFailed : dev/kuml/ai/tools/patch/PatchApplyOutcome {
+	public static final field Companion Ldev/kuml/ai/tools/patch/PatchApplyOutcome$ValidationFailed$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Invalid;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Invalid;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Invalid;)Ldev/kuml/ai/tools/patch/PatchApplyOutcome$ValidationFailed;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/patch/PatchApplyOutcome$ValidationFailed;Ljava/lang/String;Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Invalid;ILjava/lang/Object;)Ldev/kuml/ai/tools/patch/PatchApplyOutcome$ValidationFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getPatchId ()Ljava/lang/String;
+	public final fun getValidation ()Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Invalid;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/patch/PatchApplyOutcome$ValidationFailed$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/patch/PatchApplyOutcome$ValidationFailed$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/patch/PatchApplyOutcome$ValidationFailed;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/patch/PatchApplyOutcome$ValidationFailed;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/PatchApplyOutcome$ValidationFailed$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/ai/tools/patch/PatchBrokerEvent {
+}
+
+public final class dev/kuml/ai/tools/patch/PatchBrokerEvent$ConflictDetected : dev/kuml/ai/tools/patch/PatchBrokerEvent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/patch/PatchBrokerEvent$ConflictDetected;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/patch/PatchBrokerEvent$ConflictDetected;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/patch/PatchBrokerEvent$ConflictDetected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConflictingPatchId ()Ljava/lang/String;
+	public final fun getElementId ()Ljava/lang/String;
+	public final fun getSessionId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/tools/patch/PatchBrokerEvent$PatchAppliedBySession : dev/kuml/ai/tools/patch/PatchBrokerEvent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/patch/PatchBrokerEvent$PatchAppliedBySession;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/patch/PatchBrokerEvent$PatchAppliedBySession;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/patch/PatchBrokerEvent$PatchAppliedBySession;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElementId ()Ljava/lang/String;
+	public final fun getOwnerId ()Ljava/lang/String;
+	public final fun getPatchId ()Ljava/lang/String;
+	public final fun getSessionId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/tools/patch/PatchDiff {
+	public static final field Companion Ldev/kuml/ai/tools/patch/PatchDiff$Companion;
+	public fun <init> (Ljava/lang/String;Ldev/kuml/ai/tools/patch/apply/ModelSnippet;Ldev/kuml/ai/tools/patch/apply/ModelSnippet;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/kuml/ai/tools/patch/apply/ModelSnippet;Ldev/kuml/ai/tools/patch/apply/ModelSnippet;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/ai/tools/patch/apply/ModelSnippet;
+	public final fun component3 ()Ldev/kuml/ai/tools/patch/apply/ModelSnippet;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/ai/tools/patch/apply/ModelSnippet;Ldev/kuml/ai/tools/patch/apply/ModelSnippet;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/patch/PatchDiff;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/patch/PatchDiff;Ljava/lang/String;Ldev/kuml/ai/tools/patch/apply/ModelSnippet;Ldev/kuml/ai/tools/patch/apply/ModelSnippet;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/patch/PatchDiff;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAfter ()Ldev/kuml/ai/tools/patch/apply/ModelSnippet;
+	public final fun getBefore ()Ldev/kuml/ai/tools/patch/apply/ModelSnippet;
+	public final fun getElementChanges ()Ljava/util/List;
+	public final fun getPatchId ()Ljava/lang/String;
+	public final fun getSvgAfterPath ()Ljava/lang/String;
+	public final fun getSvgBeforePath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/patch/PatchDiff$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/patch/PatchDiff$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/patch/PatchDiff;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/patch/PatchDiff;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/PatchDiff$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/PatchReasonPrefix {
+	public static final field CONFLICT Ljava/lang/String;
+	public static final field INSTANCE Ldev/kuml/ai/tools/patch/PatchReasonPrefix;
+	public static final field OWNERSHIP_MISMATCH Ljava/lang/String;
+	public static final field VALIDATION Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/tools/patch/PatchSession {
+	public static final field Companion Ldev/kuml/ai/tools/patch/PatchSession$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-k2bdgHs ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy-biAJnM0 (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/patch/PatchSession;
+	public static synthetic fun copy-biAJnM0$default (Ldev/kuml/ai/tools/patch/PatchSession;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/patch/PatchSession;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOwnerId ()Ljava/lang/String;
+	public final fun getSessionId-k2bdgHs ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/tools/patch/PatchSession$Companion {
+	public final fun forCurrentUser ()Ldev/kuml/ai/tools/patch/PatchSession;
+}
+
+public final class dev/kuml/ai/tools/patch/PatchSessionId {
+	public static final field Companion Ldev/kuml/ai/tools/patch/PatchSessionId$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Ldev/kuml/ai/tools/patch/PatchSessionId;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/patch/PatchSessionId$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/patch/PatchSessionId$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize-ERGgnmU (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/String;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize-QKdL_mA (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/String;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/PatchSessionId$Companion {
+	public final fun newSession-k2bdgHs ()Ljava/lang/String;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/PatchValidator {
+	public static final field Companion Ldev/kuml/ai/tools/patch/PatchValidator$Companion;
+	public fun <init> ()V
+	public fun <init> (Ldev/kuml/runtime/sandbox/SandboxPolicy;ZLdev/kuml/ai/tools/patch/validation/RenderSmokeStrategy;)V
+	public synthetic fun <init> (Ldev/kuml/runtime/sandbox/SandboxPolicy;ZLdev/kuml/ai/tools/patch/validation/RenderSmokeStrategy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun validate (Ldev/kuml/ai/tools/context/AnyKumlModel;Ldev/kuml/ai/tools/context/ModelPatch;Lkotlin/jvm/functions/Function1;)Ldev/kuml/ai/tools/patch/validation/PatchValidationResult;
+}
+
+public final class dev/kuml/ai/tools/patch/PatchValidator$Companion {
+	public final fun desktop (Ldev/kuml/runtime/sandbox/SandboxPolicy;)Ldev/kuml/ai/tools/patch/PatchValidator;
+	public static synthetic fun desktop$default (Ldev/kuml/ai/tools/patch/PatchValidator$Companion;Ldev/kuml/runtime/sandbox/SandboxPolicy;ILjava/lang/Object;)Ldev/kuml/ai/tools/patch/PatchValidator;
+}
+
+public final class dev/kuml/ai/tools/patch/SharedPatchBroker {
+	public fun <init> ()V
+	public final fun publish (Ldev/kuml/ai/tools/patch/PatchBrokerEvent;)V
+	public final fun subscribe (Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
+}
+
+public final class dev/kuml/ai/tools/patch/aitrace/AiTraceAttributes {
+	public static final field BASE_FINGERPRINT Ljava/lang/String;
+	public static final field INSTANCE Ldev/kuml/ai/tools/patch/aitrace/AiTraceAttributes;
+	public static final field PATCH_ERR_COUNT Ljava/lang/String;
+	public static final field PATCH_ID Ljava/lang/String;
+	public static final field PATCH_KIND Ljava/lang/String;
+	public static final field PATCH_PHASE Ljava/lang/String;
+	public static final field REJECTED_COUNT Ljava/lang/String;
+	public static final field SESSION_ID Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/ai/tools/patch/aitrace/AiTraceSink {
+	public abstract fun emit (Ldev/kuml/runtime/AiTraceEntry;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/kuml/ai/tools/patch/aitrace/CompositeAiTraceSink : dev/kuml/ai/tools/patch/aitrace/AiTraceSink {
+	public fun <init> (Ldev/kuml/ai/tools/patch/aitrace/AiTraceSink;Ldev/kuml/ai/tools/patch/compliance/ComplianceSink;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ldev/kuml/ai/tools/patch/aitrace/AiTraceSink;Ldev/kuml/ai/tools/patch/compliance/ComplianceSink;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun emit (Ldev/kuml/runtime/AiTraceEntry;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/kuml/ai/tools/patch/aitrace/InMemoryAiTraceSink : dev/kuml/ai/tools/patch/aitrace/AiTraceSink {
+	public fun <init> ()V
+	public final fun clear ()V
+	public fun emit (Ldev/kuml/runtime/AiTraceEntry;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun snapshot ()Ljava/util/List;
+}
+
+public final class dev/kuml/ai/tools/patch/aitrace/NoopAiTraceSink : dev/kuml/ai/tools/patch/aitrace/AiTraceSink {
+	public static final field INSTANCE Ldev/kuml/ai/tools/patch/aitrace/NoopAiTraceSink;
+	public fun emit (Ldev/kuml/runtime/AiTraceEntry;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/kuml/ai/tools/patch/apply/ModelSnippet {
+	public static final field Companion Ldev/kuml/ai/tools/patch/apply/ModelSnippet$Companion;
+	public fun <init> (Ljava/util/List;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Ljava/lang/String;)Ldev/kuml/ai/tools/patch/apply/ModelSnippet;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/patch/apply/ModelSnippet;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/patch/apply/ModelSnippet;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElementIds ()Ljava/util/List;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/patch/apply/ModelSnippet$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/patch/apply/ModelSnippet$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/patch/apply/ModelSnippet;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/patch/apply/ModelSnippet;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/apply/ModelSnippet$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/ai/tools/patch/compliance/ComplianceEvent {
+	public static final field Companion Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$Companion;
+	public abstract fun getOwnerId ()Ljava/lang/String;
+	public abstract fun getSessionId ()Ljava/lang/String;
+	public abstract fun getTimestamp ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/tools/patch/compliance/ComplianceEvent$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/compliance/ComplianceEvent$PatchApplied : dev/kuml/ai/tools/patch/compliance/ComplianceEvent {
+	public static final field Companion Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$PatchApplied$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$PatchApplied;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$PatchApplied;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$PatchApplied;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElementId ()Ljava/lang/String;
+	public fun getOwnerId ()Ljava/lang/String;
+	public final fun getPatchId ()Ljava/lang/String;
+	public final fun getPatchKind ()Ljava/lang/String;
+	public fun getSessionId ()Ljava/lang/String;
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/patch/compliance/ComplianceEvent$PatchApplied$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$PatchApplied$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$PatchApplied;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$PatchApplied;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/compliance/ComplianceEvent$PatchApplied$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/compliance/ComplianceEvent$PatchRejected : dev/kuml/ai/tools/patch/compliance/ComplianceEvent {
+	public static final field Companion Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$PatchRejected$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$PatchRejected;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$PatchRejected;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$PatchRejected;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getOwnerId ()Ljava/lang/String;
+	public final fun getPatchId ()Ljava/lang/String;
+	public final fun getPatchKind ()Ljava/lang/String;
+	public final fun getReasonCode ()Ljava/lang/String;
+	public fun getSessionId ()Ljava/lang/String;
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/patch/compliance/ComplianceEvent$PatchRejected$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$PatchRejected$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$PatchRejected;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$PatchRejected;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/compliance/ComplianceEvent$PatchRejected$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/compliance/ComplianceEvent$SessionClosed : dev/kuml/ai/tools/patch/compliance/ComplianceEvent {
+	public static final field Companion Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$SessionClosed$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;II)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;II)Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$SessionClosed;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$SessionClosed;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIILjava/lang/Object;)Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$SessionClosed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAppliedCount ()I
+	public fun getOwnerId ()Ljava/lang/String;
+	public final fun getRejectedCount ()I
+	public fun getSessionId ()Ljava/lang/String;
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/patch/compliance/ComplianceEvent$SessionClosed$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$SessionClosed$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$SessionClosed;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$SessionClosed;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/compliance/ComplianceEvent$SessionClosed$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/compliance/ComplianceEvent$SessionOpened : dev/kuml/ai/tools/patch/compliance/ComplianceEvent {
+	public static final field Companion Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$SessionOpened$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$SessionOpened;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$SessionOpened;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$SessionOpened;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBaseFingerprint ()Ljava/lang/String;
+	public final fun getModelId ()Ljava/lang/String;
+	public fun getOwnerId ()Ljava/lang/String;
+	public final fun getProviderId ()Ljava/lang/String;
+	public fun getSessionId ()Ljava/lang/String;
+	public fun getTimestamp ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/patch/compliance/ComplianceEvent$SessionOpened$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$SessionOpened$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$SessionOpened;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent$SessionOpened;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/compliance/ComplianceEvent$SessionOpened$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/compliance/ComplianceJson {
+	public static final field INSTANCE Ldev/kuml/ai/tools/patch/compliance/ComplianceJson;
+	public final fun getInstance ()Lkotlinx/serialization/json/Json;
+}
+
+public abstract interface class dev/kuml/ai/tools/patch/compliance/ComplianceSink {
+	public abstract fun emit (Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent;)V
+}
+
+public final class dev/kuml/ai/tools/patch/compliance/FileComplianceSink : dev/kuml/ai/tools/patch/compliance/ComplianceSink {
+	public fun <init> ()V
+	public fun <init> (Ljava/nio/file/Path;Ljava/time/Clock;)V
+	public synthetic fun <init> (Ljava/nio/file/Path;Ljava/time/Clock;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun emit (Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent;)V
+}
+
+public final class dev/kuml/ai/tools/patch/compliance/InMemoryComplianceSink : dev/kuml/ai/tools/patch/compliance/ComplianceSink {
+	public fun <init> ()V
+	public final fun clear ()V
+	public fun emit (Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent;)V
+	public final fun snapshot ()Ljava/util/List;
+}
+
+public final class dev/kuml/ai/tools/patch/compliance/NoopComplianceSink : dev/kuml/ai/tools/patch/compliance/ComplianceSink {
+	public static final field INSTANCE Ldev/kuml/ai/tools/patch/compliance/NoopComplianceSink;
+	public fun emit (Ldev/kuml/ai/tools/patch/compliance/ComplianceEvent;)V
+}
+
+public final class dev/kuml/ai/tools/patch/compliance/ReasonCode {
+	public static final field CONFLICT Ljava/lang/String;
+	public static final field INSTANCE Ldev/kuml/ai/tools/patch/compliance/ReasonCode;
+	public static final field OWNERSHIP_MISMATCH Ljava/lang/String;
+	public static final field SESSION_ABORTED Ljava/lang/String;
+	public static final field USER_REJECTED Ljava/lang/String;
+	public static final field VALIDATION_FAILED Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/ai/tools/patch/store/InsertResult {
+}
+
+public final class dev/kuml/ai/tools/patch/store/InsertResult$ConflictDetected : dev/kuml/ai/tools/patch/store/InsertResult {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;J)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()J
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;J)Ldev/kuml/ai/tools/patch/store/InsertResult$ConflictDetected;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/patch/store/InsertResult$ConflictDetected;Ljava/lang/String;Ljava/lang/String;JILjava/lang/Object;)Ldev/kuml/ai/tools/patch/store/InsertResult$ConflictDetected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConflictingPatchId ()Ljava/lang/String;
+	public final fun getPatchId ()Ljava/lang/String;
+	public final fun getWindowMs ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/tools/patch/store/InsertResult$Inserted : dev/kuml/ai/tools/patch/store/InsertResult {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/ai/tools/patch/store/InsertResult$Inserted;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/patch/store/InsertResult$Inserted;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/patch/store/InsertResult$Inserted;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPatchId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/ai/tools/patch/store/PatchStatus : java/lang/Enum {
+	public static final field APPLIED Ldev/kuml/ai/tools/patch/store/PatchStatus;
+	public static final field PENDING Ldev/kuml/ai/tools/patch/store/PatchStatus;
+	public static final field REJECTED Ldev/kuml/ai/tools/patch/store/PatchStatus;
+	public static final field SUPERSEDED Ldev/kuml/ai/tools/patch/store/PatchStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ai/tools/patch/store/PatchStatus;
+	public static fun values ()[Ldev/kuml/ai/tools/patch/store/PatchStatus;
+}
+
+public final class dev/kuml/ai/tools/patch/store/PersistentPatchStore : java/lang/AutoCloseable {
+	public static final field Companion Ldev/kuml/ai/tools/patch/store/PersistentPatchStore$Companion;
+	public fun close ()V
+	public final fun findBySession (Ljava/lang/String;)Ljava/util/List;
+	public final fun insert (Ldev/kuml/ai/tools/context/ModelPatch;Ljava/lang/String;Ldev/kuml/ai/tools/patch/store/PatchStatus;)Ldev/kuml/ai/tools/patch/store/InsertResult;
+	public final fun updateStatus (Ljava/lang/String;Ldev/kuml/ai/tools/patch/store/PatchStatus;)V
+}
+
+public final class dev/kuml/ai/tools/patch/store/PersistentPatchStore$Companion {
+	public final fun open (Ljava/lang/String;Ljava/nio/file/Path;Ljava/time/Clock;)Ldev/kuml/ai/tools/patch/store/PersistentPatchStore;
+	public static synthetic fun open$default (Ldev/kuml/ai/tools/patch/store/PersistentPatchStore$Companion;Ljava/lang/String;Ljava/nio/file/Path;Ljava/time/Clock;ILjava/lang/Object;)Ldev/kuml/ai/tools/patch/store/PersistentPatchStore;
+}
+
+public final class dev/kuml/ai/tools/patch/store/PersistentPatchStoreKt {
+	public static final field CONFLICT_WINDOW_MS J
+}
+
+public final class dev/kuml/ai/tools/patch/store/StoredPatch {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLdev/kuml/ai/tools/patch/store/PatchStatus;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()J
+	public final fun component9 ()Ldev/kuml/ai/tools/patch/store/PatchStatus;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLdev/kuml/ai/tools/patch/store/PatchStatus;)Ldev/kuml/ai/tools/patch/store/StoredPatch;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/patch/store/StoredPatch;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLdev/kuml/ai/tools/patch/store/PatchStatus;ILjava/lang/Object;)Ldev/kuml/ai/tools/patch/store/StoredPatch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAppliedAt ()Ljava/lang/String;
+	public final fun getAppliedEpochMs ()J
+	public final fun getElementId ()Ljava/lang/String;
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getOwnerId ()Ljava/lang/String;
+	public final fun getPatchId ()Ljava/lang/String;
+	public final fun getPayload ()Ljava/lang/String;
+	public final fun getSessionId ()Ljava/lang/String;
+	public final fun getStatus ()Ldev/kuml/ai/tools/patch/store/PatchStatus;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/ai/tools/patch/validation/PatchValidationResult {
+	public static final field Companion Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Companion;
+}
+
+public final class dev/kuml/ai/tools/patch/validation/PatchValidationResult$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/validation/PatchValidationResult$Invalid : dev/kuml/ai/tools/patch/validation/PatchValidationResult {
+	public static final field Companion Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Invalid$Companion;
+	public fun <init> (Ljava/util/List;Ldev/kuml/ai/tools/patch/validation/ValidationPhase;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ldev/kuml/ai/tools/patch/validation/ValidationPhase;
+	public final fun copy (Ljava/util/List;Ldev/kuml/ai/tools/patch/validation/ValidationPhase;)Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Invalid;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Invalid;Ljava/util/List;Ldev/kuml/ai/tools/patch/validation/ValidationPhase;ILjava/lang/Object;)Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Invalid;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getErrors ()Ljava/util/List;
+	public final fun getPhase ()Ldev/kuml/ai/tools/patch/validation/ValidationPhase;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/patch/validation/PatchValidationResult$Invalid$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Invalid$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Invalid;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Invalid;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/validation/PatchValidationResult$Invalid$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/validation/PatchValidationResult$Valid : dev/kuml/ai/tools/patch/validation/PatchValidationResult {
+	public static final field Companion Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Valid$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Valid;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Valid;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Valid;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getWarnings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/patch/validation/PatchValidationResult$Valid$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Valid$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Valid;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/patch/validation/PatchValidationResult$Valid;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/validation/PatchValidationResult$Valid$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/ai/tools/patch/validation/RenderSmokeStrategy {
+	public abstract fun run (Ldev/kuml/ai/tools/context/AnyKumlModel;)Ldev/kuml/ai/tools/patch/validation/PatchValidationResult;
+}
+
+public final class dev/kuml/ai/tools/patch/validation/ValidationError {
+	public static final field Companion Ldev/kuml/ai/tools/patch/validation/ValidationError$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/patch/validation/ValidationError;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/patch/validation/ValidationError;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/patch/validation/ValidationError;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getLocationHint ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/patch/validation/ValidationError$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/patch/validation/ValidationError$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/patch/validation/ValidationError;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/patch/validation/ValidationError;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/validation/ValidationError$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/patch/validation/ValidationPhase : java/lang/Enum {
+	public static final field Companion Ldev/kuml/ai/tools/patch/validation/ValidationPhase$Companion;
+	public static final field RENDER Ldev/kuml/ai/tools/patch/validation/ValidationPhase;
+	public static final field SANDBOX Ldev/kuml/ai/tools/patch/validation/ValidationPhase;
+	public static final field STRUCTURAL Ldev/kuml/ai/tools/patch/validation/ValidationPhase;
+	public static final field TYPE_CHECK Ldev/kuml/ai/tools/patch/validation/ValidationPhase;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/ai/tools/patch/validation/ValidationPhase;
+	public static fun values ()[Ldev/kuml/ai/tools/patch/validation/ValidationPhase;
+}
+
+public final class dev/kuml/ai/tools/patch/validation/ValidationPhase$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/registry/KumlToolRegistry {
+	public static final field INSTANCE Ldev/kuml/ai/tools/registry/KumlToolRegistry;
+	public final fun buildWithExternal (Ldev/kuml/ai/tools/context/AgentEditingContext;)Lai/koog/agents/core/tools/ToolRegistry;
+	public final fun discoverExternal ()Ljava/util/List;
+	public final fun forC4 (Ldev/kuml/ai/tools/context/AgentEditingContext;)Lai/koog/agents/core/tools/ToolRegistry;
+	public final fun forCodeGen (Ldev/kuml/ai/tools/context/AgentEditingContext;)Lai/koog/agents/core/tools/ToolRegistry;
+	public final fun forSysml2 (Ldev/kuml/ai/tools/context/AgentEditingContext;)Lai/koog/agents/core/tools/ToolRegistry;
+	public final fun forUml (Ldev/kuml/ai/tools/context/AgentEditingContext;)Lai/koog/agents/core/tools/ToolRegistry;
+	public final fun full (Ldev/kuml/ai/tools/context/AgentEditingContext;)Lai/koog/agents/core/tools/ToolRegistry;
+	public final fun inspectionOnly (Ldev/kuml/ai/tools/context/AgentEditingContext;)Lai/koog/agents/core/tools/ToolRegistry;
+	public final fun withMcpBridge (Lai/koog/agents/core/tools/ToolRegistry;)Lai/koog/agents/core/tools/ToolRegistry;
+}
+
+public final class dev/kuml/ai/tools/render/RenderingTools : ai/koog/agents/core/tools/reflect/ToolSet {
+	public fun <init> (Ldev/kuml/ai/tools/context/AgentEditingContext;)V
+	public fun asTools ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+	public fun getTool (Ljava/lang/String;)Lai/koog/agents/core/tools/reflect/ToolFromCallable;
+	public final fun renderPreview (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun renderPreview$default (Ldev/kuml/ai/tools/render/RenderingTools;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun simulateStateMachine (Ljava/util/List;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun simulateStateMachine$default (Ldev/kuml/ai/tools/render/RenderingTools;Ljava/util/List;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun validateModel (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/kuml/ai/tools/result/ElementDetails {
+	public static final field Companion Ldev/kuml/ai/tools/result/ElementDetails$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ldev/kuml/ai/tools/result/ElementDetails;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/result/ElementDetails;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ai/tools/result/ElementDetails;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttributes ()Ljava/util/List;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getIncomingRelationshipIds ()Ljava/util/List;
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getOperations ()Ljava/util/List;
+	public final fun getOutgoingRelationshipIds ()Ljava/util/List;
+	public final fun getStereotypes ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/result/ElementDetails$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/result/ElementDetails$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/result/ElementDetails;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/result/ElementDetails;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/ElementDetails$AttributeView {
+	public static final field Companion Ldev/kuml/ai/tools/result/ElementDetails$AttributeView$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/result/ElementDetails$AttributeView;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/result/ElementDetails$AttributeView;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/result/ElementDetails$AttributeView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public final fun getVisibility ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/result/ElementDetails$AttributeView$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/result/ElementDetails$AttributeView$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/result/ElementDetails$AttributeView;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/result/ElementDetails$AttributeView;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/ElementDetails$AttributeView$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/ElementDetails$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/ElementDetails$OperationView {
+	public static final field Companion Ldev/kuml/ai/tools/result/ElementDetails$OperationView$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/result/ElementDetails$OperationView;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/result/ElementDetails$OperationView;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/result/ElementDetails$OperationView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getSignature ()Ljava/lang/String;
+	public final fun getVisibility ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/result/ElementDetails$OperationView$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/result/ElementDetails$OperationView$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/result/ElementDetails$OperationView;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/result/ElementDetails$OperationView;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/ElementDetails$OperationView$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/ElementSummary {
+	public static final field Companion Ldev/kuml/ai/tools/result/ElementSummary$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/result/ElementSummary;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/result/ElementSummary;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/result/ElementSummary;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getParentId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/result/ElementSummary$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/result/ElementSummary$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/result/ElementSummary;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/result/ElementSummary;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/ElementSummary$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/ai/tools/result/RemoveResult {
+	public static final field Companion Ldev/kuml/ai/tools/result/RemoveResult$Companion;
+}
+
+public final class dev/kuml/ai/tools/result/RemoveResult$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/RemoveResult$Failure : dev/kuml/ai/tools/result/RemoveResult {
+	public static final field Companion Ldev/kuml/ai/tools/result/RemoveResult$Failure$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/ai/tools/result/RemoveResult$Failure;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/result/RemoveResult$Failure;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/result/RemoveResult$Failure;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/result/RemoveResult$Failure$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/result/RemoveResult$Failure$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/result/RemoveResult$Failure;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/result/RemoveResult$Failure;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/RemoveResult$Failure$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/RemoveResult$Success : dev/kuml/ai/tools/result/RemoveResult {
+	public static final field Companion Ldev/kuml/ai/tools/result/RemoveResult$Success$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/result/RemoveResult$Success;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/result/RemoveResult$Success;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/result/RemoveResult$Success;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPatchId ()Ljava/lang/String;
+	public final fun getRemovedId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/result/RemoveResult$Success$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/result/RemoveResult$Success$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/result/RemoveResult$Success;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/result/RemoveResult$Success;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/RemoveResult$Success$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/ai/tools/result/RenameResult {
+	public static final field Companion Ldev/kuml/ai/tools/result/RenameResult$Companion;
+}
+
+public final class dev/kuml/ai/tools/result/RenameResult$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/RenameResult$Failure : dev/kuml/ai/tools/result/RenameResult {
+	public static final field Companion Ldev/kuml/ai/tools/result/RenameResult$Failure$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/ai/tools/result/RenameResult$Failure;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/result/RenameResult$Failure;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/result/RenameResult$Failure;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/result/RenameResult$Failure$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/result/RenameResult$Failure$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/result/RenameResult$Failure;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/result/RenameResult$Failure;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/RenameResult$Failure$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/RenameResult$Success : dev/kuml/ai/tools/result/RenameResult {
+	public static final field Companion Ldev/kuml/ai/tools/result/RenameResult$Success$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/result/RenameResult$Success;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/result/RenameResult$Success;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/result/RenameResult$Success;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElementId ()Ljava/lang/String;
+	public final fun getNewName ()Ljava/lang/String;
+	public final fun getOldName ()Ljava/lang/String;
+	public final fun getPatchId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/result/RenameResult$Success$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/result/RenameResult$Success$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/result/RenameResult$Success;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/result/RenameResult$Success;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/RenameResult$Success$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/ai/tools/result/RenderResult {
+	public static final field Companion Ldev/kuml/ai/tools/result/RenderResult$Companion;
+}
+
+public final class dev/kuml/ai/tools/result/RenderResult$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/RenderResult$Failure : dev/kuml/ai/tools/result/RenderResult {
+	public static final field Companion Ldev/kuml/ai/tools/result/RenderResult$Failure$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/ai/tools/result/RenderResult$Failure;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/result/RenderResult$Failure;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/result/RenderResult$Failure;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/result/RenderResult$Failure$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/result/RenderResult$Failure$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/result/RenderResult$Failure;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/result/RenderResult$Failure;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/RenderResult$Failure$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/RenderResult$Png : dev/kuml/ai/tools/result/RenderResult {
+	public static final field Companion Ldev/kuml/ai/tools/result/RenderResult$Png$Companion;
+	public fun <init> (Ljava/lang/String;II)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun copy (Ljava/lang/String;II)Ldev/kuml/ai/tools/result/RenderResult$Png;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/result/RenderResult$Png;Ljava/lang/String;IIILjava/lang/Object;)Ldev/kuml/ai/tools/result/RenderResult$Png;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFilePath ()Ljava/lang/String;
+	public final fun getHeightPx ()I
+	public final fun getWidthPx ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/result/RenderResult$Png$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/result/RenderResult$Png$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/result/RenderResult$Png;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/result/RenderResult$Png;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/RenderResult$Png$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/RenderResult$Svg : dev/kuml/ai/tools/result/RenderResult {
+	public static final field Companion Ldev/kuml/ai/tools/result/RenderResult$Svg$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/result/RenderResult$Svg;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/result/RenderResult$Svg;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/result/RenderResult$Svg;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFilePath ()Ljava/lang/String;
+	public final fun getSummary ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/result/RenderResult$Svg$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/result/RenderResult$Svg$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/result/RenderResult$Svg;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/result/RenderResult$Svg;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/RenderResult$Svg$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/ai/tools/result/SimulationResult {
+	public static final field Companion Ldev/kuml/ai/tools/result/SimulationResult$Companion;
+}
+
+public final class dev/kuml/ai/tools/result/SimulationResult$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/SimulationResult$Failure : dev/kuml/ai/tools/result/SimulationResult {
+	public static final field Companion Ldev/kuml/ai/tools/result/SimulationResult$Failure$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/ai/tools/result/SimulationResult$Failure;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/result/SimulationResult$Failure;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/result/SimulationResult$Failure;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/result/SimulationResult$Failure$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/result/SimulationResult$Failure$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/result/SimulationResult$Failure;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/result/SimulationResult$Failure;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/SimulationResult$Failure$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/SimulationResult$Trace : dev/kuml/ai/tools/result/SimulationResult {
+	public static final field Companion Ldev/kuml/ai/tools/result/SimulationResult$Trace$Companion;
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/lang/String;)Ldev/kuml/ai/tools/result/SimulationResult$Trace;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/result/SimulationResult$Trace;Ljava/util/List;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/result/SimulationResult$Trace;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFinalStates ()Ljava/util/List;
+	public final fun getSteps ()Ljava/util/List;
+	public final fun getTraceFilePath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/result/SimulationResult$Trace$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/result/SimulationResult$Trace$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/result/SimulationResult$Trace;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/result/SimulationResult$Trace;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/SimulationResult$Trace$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/UnusedReport {
+	public static final field Companion Ldev/kuml/ai/tools/result/UnusedReport$Companion;
+	public fun <init> (Ljava/util/List;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Ljava/lang/String;)Ldev/kuml/ai/tools/result/UnusedReport;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/result/UnusedReport;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/result/UnusedReport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRationale ()Ljava/lang/String;
+	public final fun getUnusedElementIds ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/result/UnusedReport$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/result/UnusedReport$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/result/UnusedReport;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/result/UnusedReport;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/UnusedReport$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/ai/tools/result/ValidateResult {
+	public static final field Companion Ldev/kuml/ai/tools/result/ValidateResult$Companion;
+}
+
+public final class dev/kuml/ai/tools/result/ValidateResult$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/ValidateResult$Issues : dev/kuml/ai/tools/result/ValidateResult {
+	public static final field Companion Ldev/kuml/ai/tools/result/ValidateResult$Issues$Companion;
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Ldev/kuml/ai/tools/result/ValidateResult$Issues;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/result/ValidateResult$Issues;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/ai/tools/result/ValidateResult$Issues;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getErrors ()Ljava/util/List;
+	public final fun getWarnings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/result/ValidateResult$Issues$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/result/ValidateResult$Issues$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/result/ValidateResult$Issues;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/result/ValidateResult$Issues;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/ValidateResult$Issues$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/ValidateResult$Ok : dev/kuml/ai/tools/result/ValidateResult {
+	public static final field Companion Ldev/kuml/ai/tools/result/ValidateResult$Ok$Companion;
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/kuml/ai/tools/result/ValidateResult$Ok;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/result/ValidateResult$Ok;IILjava/lang/Object;)Ldev/kuml/ai/tools/result/ValidateResult$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCheckedElements ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/result/ValidateResult$Ok$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/result/ValidateResult$Ok$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/result/ValidateResult$Ok;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/result/ValidateResult$Ok;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/result/ValidateResult$Ok$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/sysml2/Sysml2EditingTools : ai/koog/agents/core/tools/reflect/ToolSet {
+	public fun <init> (Ldev/kuml/ai/tools/context/AgentEditingContext;)V
+	public final fun addAction (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addAction$default (Ldev/kuml/ai/tools/sysml2/Sysml2EditingTools;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun addAttributeDef (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addAttributeDef$default (Ldev/kuml/ai/tools/sysml2/Sysml2EditingTools;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun addConstraint (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addConstraint$default (Ldev/kuml/ai/tools/sysml2/Sysml2EditingTools;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun addPartDef (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addPartDef$default (Ldev/kuml/ai/tools/sysml2/Sysml2EditingTools;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun addRequirement (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addRequirement$default (Ldev/kuml/ai/tools/sysml2/Sysml2EditingTools;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun addState (Ljava/lang/String;Ljava/lang/String;ZZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addState$default (Ldev/kuml/ai/tools/sysml2/Sysml2EditingTools;Ljava/lang/String;Ljava/lang/String;ZZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun addTransition (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addTransition$default (Ldev/kuml/ai/tools/sysml2/Sysml2EditingTools;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun addUseCase (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addUseCase$default (Ldev/kuml/ai/tools/sysml2/Sysml2EditingTools;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun asTools ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+	public fun getTool (Ljava/lang/String;)Lai/koog/agents/core/tools/reflect/ToolFromCallable;
+}
+
+public final class dev/kuml/ai/tools/uml/UmlEditingTools : ai/koog/agents/core/tools/reflect/ToolSet {
+	public fun <init> (Ldev/kuml/ai/tools/context/AgentEditingContext;)V
+	public final fun addAssociation (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addAssociation$default (Ldev/kuml/ai/tools/uml/UmlEditingTools;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun addAttribute (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addAttribute$default (Ldev/kuml/ai/tools/uml/UmlEditingTools;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun addClass (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addClass$default (Ldev/kuml/ai/tools/uml/UmlEditingTools;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun addGeneralization (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun addInterface (Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addInterface$default (Ldev/kuml/ai/tools/uml/UmlEditingTools;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun addOperation (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun addOperation$default (Ldev/kuml/ai/tools/uml/UmlEditingTools;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun asTools ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+	public fun getTool (Ljava/lang/String;)Lai/koog/agents/core/tools/reflect/ToolFromCallable;
+	public final fun removeElement (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun renameElement (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun setCurrentDiagram (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/kuml/ai/tools/uml/UmlEditingTools$AttributeSpec {
+	public static final field Companion Ldev/kuml/ai/tools/uml/UmlEditingTools$AttributeSpec$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/ai/tools/uml/UmlEditingTools$AttributeSpec;
+	public static synthetic fun copy$default (Ldev/kuml/ai/tools/uml/UmlEditingTools$AttributeSpec;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/ai/tools/uml/UmlEditingTools$AttributeSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDefaultValue ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public final fun getVisibility ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/ai/tools/uml/UmlEditingTools$AttributeSpec$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/ai/tools/uml/UmlEditingTools$AttributeSpec$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/ai/tools/uml/UmlEditingTools$AttributeSpec;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/ai/tools/uml/UmlEditingTools$AttributeSpec;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/ai/tools/uml/UmlEditingTools$AttributeSpec$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+

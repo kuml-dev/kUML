@@ -1,0 +1,4 @@
+public final class dev/kuml/profile/spring/SpringProfileKt {
+	public static final fun getSpringProfile ()Ldev/kuml/profile/KumlProfile;
+}
+

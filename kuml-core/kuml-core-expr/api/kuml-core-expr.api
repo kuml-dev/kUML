@@ -1,0 +1,256 @@
+public final class dev/kuml/expr/AssignEffect : dev/kuml/expr/KumlEffect {
+	public fun <init> (Ljava/util/List;Ldev/kuml/expr/KumlExpression;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ldev/kuml/expr/KumlExpression;
+	public final fun copy (Ljava/util/List;Ldev/kuml/expr/KumlExpression;)Ldev/kuml/expr/AssignEffect;
+	public static synthetic fun copy$default (Ldev/kuml/expr/AssignEffect;Ljava/util/List;Ldev/kuml/expr/KumlExpression;ILjava/lang/Object;)Ldev/kuml/expr/AssignEffect;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getTarget ()Ljava/util/List;
+	public final fun getValue ()Ldev/kuml/expr/KumlExpression;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/expr/AttributeRef : dev/kuml/expr/KumlExpression {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/kuml/expr/AttributeRef;
+	public static synthetic fun copy$default (Ldev/kuml/expr/AttributeRef;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/expr/AttributeRef;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPath ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/expr/BinaryOp : dev/kuml/expr/KumlExpression {
+	public fun <init> (Ldev/kuml/expr/BinaryOperator;Ldev/kuml/expr/KumlExpression;Ldev/kuml/expr/KumlExpression;)V
+	public final fun component1 ()Ldev/kuml/expr/BinaryOperator;
+	public final fun component2 ()Ldev/kuml/expr/KumlExpression;
+	public final fun component3 ()Ldev/kuml/expr/KumlExpression;
+	public final fun copy (Ldev/kuml/expr/BinaryOperator;Ldev/kuml/expr/KumlExpression;Ldev/kuml/expr/KumlExpression;)Ldev/kuml/expr/BinaryOp;
+	public static synthetic fun copy$default (Ldev/kuml/expr/BinaryOp;Ldev/kuml/expr/BinaryOperator;Ldev/kuml/expr/KumlExpression;Ldev/kuml/expr/KumlExpression;ILjava/lang/Object;)Ldev/kuml/expr/BinaryOp;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLeft ()Ldev/kuml/expr/KumlExpression;
+	public final fun getOp ()Ldev/kuml/expr/BinaryOperator;
+	public final fun getRight ()Ldev/kuml/expr/KumlExpression;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/expr/BinaryOperator : java/lang/Enum {
+	public static final field ADD Ldev/kuml/expr/BinaryOperator;
+	public static final field AND Ldev/kuml/expr/BinaryOperator;
+	public static final field DIV Ldev/kuml/expr/BinaryOperator;
+	public static final field EQ Ldev/kuml/expr/BinaryOperator;
+	public static final field GT Ldev/kuml/expr/BinaryOperator;
+	public static final field GTE Ldev/kuml/expr/BinaryOperator;
+	public static final field LT Ldev/kuml/expr/BinaryOperator;
+	public static final field LTE Ldev/kuml/expr/BinaryOperator;
+	public static final field MUL Ldev/kuml/expr/BinaryOperator;
+	public static final field NEQ Ldev/kuml/expr/BinaryOperator;
+	public static final field OR Ldev/kuml/expr/BinaryOperator;
+	public static final field SUB Ldev/kuml/expr/BinaryOperator;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/expr/BinaryOperator;
+	public static fun values ()[Ldev/kuml/expr/BinaryOperator;
+}
+
+public final class dev/kuml/expr/CallEffect : dev/kuml/expr/KumlEffect {
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Ldev/kuml/expr/CallEffect;
+	public static synthetic fun copy$default (Ldev/kuml/expr/CallEffect;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/expr/CallEffect;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArgs ()Ljava/util/List;
+	public final fun getReceiver ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/expr/EvaluationException : java/lang/RuntimeException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class dev/kuml/expr/ExpressionEffect : dev/kuml/expr/KumlEffect {
+	public fun <init> (Ldev/kuml/expr/KumlExpression;)V
+	public final fun component1 ()Ldev/kuml/expr/KumlExpression;
+	public final fun copy (Ldev/kuml/expr/KumlExpression;)Ldev/kuml/expr/ExpressionEffect;
+	public static synthetic fun copy$default (Ldev/kuml/expr/ExpressionEffect;Ldev/kuml/expr/KumlExpression;ILjava/lang/Object;)Ldev/kuml/expr/ExpressionEffect;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExpr ()Ldev/kuml/expr/KumlExpression;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/expr/ExpressionEvaluator {
+	public static final field INSTANCE Ldev/kuml/expr/ExpressionEvaluator;
+	public final fun evaluate (Ldev/kuml/expr/KumlExpression;Ljava/util/Map;)Ljava/lang/Object;
+	public static synthetic fun evaluate$default (Ldev/kuml/expr/ExpressionEvaluator;Ldev/kuml/expr/KumlExpression;Ljava/util/Map;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class dev/kuml/expr/ExpressionTypeChecker {
+	public static final field INSTANCE Ldev/kuml/expr/ExpressionTypeChecker;
+	public final fun infer (Ldev/kuml/expr/KumlExpression;Ljava/util/Map;)Ldev/kuml/expr/KumlType;
+	public static synthetic fun infer$default (Ldev/kuml/expr/ExpressionTypeChecker;Ldev/kuml/expr/KumlExpression;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/expr/KumlType;
+}
+
+public final class dev/kuml/expr/FunctionCall : dev/kuml/expr/KumlExpression {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Ldev/kuml/expr/FunctionCall;
+	public static synthetic fun copy$default (Ldev/kuml/expr/FunctionCall;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/expr/FunctionCall;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArgs ()Ljava/util/List;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract class dev/kuml/expr/KumlEffect {
+}
+
+public abstract class dev/kuml/expr/KumlExpression {
+}
+
+public abstract class dev/kuml/expr/KumlType {
+}
+
+public final class dev/kuml/expr/KumlType$Bool : dev/kuml/expr/KumlType {
+	public static final field INSTANCE Ldev/kuml/expr/KumlType$Bool;
+}
+
+public final class dev/kuml/expr/KumlType$Int : dev/kuml/expr/KumlType {
+	public static final field INSTANCE Ldev/kuml/expr/KumlType$Int;
+}
+
+public final class dev/kuml/expr/KumlType$Null : dev/kuml/expr/KumlType {
+	public static final field INSTANCE Ldev/kuml/expr/KumlType$Null;
+}
+
+public final class dev/kuml/expr/KumlType$Real : dev/kuml/expr/KumlType {
+	public static final field INSTANCE Ldev/kuml/expr/KumlType$Real;
+}
+
+public final class dev/kuml/expr/KumlType$Str : dev/kuml/expr/KumlType {
+	public static final field INSTANCE Ldev/kuml/expr/KumlType$Str;
+}
+
+public final class dev/kuml/expr/KumlType$TypeError : dev/kuml/expr/KumlType {
+	public fun <init> (Ljava/lang/String;I)V
+	public synthetic fun <init> (Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun copy (Ljava/lang/String;I)Ldev/kuml/expr/KumlType$TypeError;
+	public static synthetic fun copy$default (Ldev/kuml/expr/KumlType$TypeError;Ljava/lang/String;IILjava/lang/Object;)Ldev/kuml/expr/KumlType$TypeError;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColumn ()I
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/expr/KumlType$Unknown : dev/kuml/expr/KumlType {
+	public static final field INSTANCE Ldev/kuml/expr/KumlType$Unknown;
+}
+
+public final class dev/kuml/expr/LiteralBool : dev/kuml/expr/KumlExpression {
+	public fun <init> (Z)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Ldev/kuml/expr/LiteralBool;
+	public static synthetic fun copy$default (Ldev/kuml/expr/LiteralBool;ZILjava/lang/Object;)Ldev/kuml/expr/LiteralBool;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/expr/LiteralInt : dev/kuml/expr/KumlExpression {
+	public fun <init> (J)V
+	public final fun component1 ()J
+	public final fun copy (J)Ldev/kuml/expr/LiteralInt;
+	public static synthetic fun copy$default (Ldev/kuml/expr/LiteralInt;JILjava/lang/Object;)Ldev/kuml/expr/LiteralInt;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/expr/LiteralNull : dev/kuml/expr/KumlExpression {
+	public static final field INSTANCE Ldev/kuml/expr/LiteralNull;
+}
+
+public final class dev/kuml/expr/LiteralReal : dev/kuml/expr/KumlExpression {
+	public fun <init> (D)V
+	public final fun component1 ()D
+	public final fun copy (D)Ldev/kuml/expr/LiteralReal;
+	public static synthetic fun copy$default (Ldev/kuml/expr/LiteralReal;DILjava/lang/Object;)Ldev/kuml/expr/LiteralReal;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/expr/LiteralString : dev/kuml/expr/KumlExpression {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/expr/LiteralString;
+	public static synthetic fun copy$default (Ldev/kuml/expr/LiteralString;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/expr/LiteralString;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/expr/OclLikeExpressionParser {
+	public static final field INSTANCE Ldev/kuml/expr/OclLikeExpressionParser;
+	public static final field MAX_NESTING_DEPTH I
+	public static final field MAX_QUOTED_IDENT_LEN I
+	public final fun parse (Ljava/lang/String;)Ldev/kuml/expr/KumlExpression;
+	public final fun parseEffects (Ljava/lang/String;)Ljava/util/List;
+	public final fun tryParse (Ljava/lang/String;Ljava/util/List;)Ldev/kuml/expr/KumlExpression;
+	public static synthetic fun tryParse$default (Ldev/kuml/expr/OclLikeExpressionParser;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/expr/KumlExpression;
+	public final fun tryParseEffects (Ljava/lang/String;Ljava/util/List;)Ljava/util/List;
+	public static synthetic fun tryParseEffects$default (Ldev/kuml/expr/OclLikeExpressionParser;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ljava/util/List;
+}
+
+public final class dev/kuml/expr/ParseError {
+	public fun <init> (Ljava/lang/String;I)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun copy (Ljava/lang/String;I)Ldev/kuml/expr/ParseError;
+	public static synthetic fun copy$default (Ldev/kuml/expr/ParseError;Ljava/lang/String;IILjava/lang/Object;)Ldev/kuml/expr/ParseError;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColumn ()I
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/expr/ParseException : java/lang/RuntimeException {
+	public fun <init> (Ldev/kuml/expr/ParseError;)V
+	public final fun getError ()Ldev/kuml/expr/ParseError;
+}
+
+public final class dev/kuml/expr/UnaryOp : dev/kuml/expr/KumlExpression {
+	public fun <init> (Ldev/kuml/expr/UnaryOperator;Ldev/kuml/expr/KumlExpression;)V
+	public final fun component1 ()Ldev/kuml/expr/UnaryOperator;
+	public final fun component2 ()Ldev/kuml/expr/KumlExpression;
+	public final fun copy (Ldev/kuml/expr/UnaryOperator;Ldev/kuml/expr/KumlExpression;)Ldev/kuml/expr/UnaryOp;
+	public static synthetic fun copy$default (Ldev/kuml/expr/UnaryOp;Ldev/kuml/expr/UnaryOperator;Ldev/kuml/expr/KumlExpression;ILjava/lang/Object;)Ldev/kuml/expr/UnaryOp;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOp ()Ldev/kuml/expr/UnaryOperator;
+	public final fun getOperand ()Ldev/kuml/expr/KumlExpression;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/expr/UnaryOperator : java/lang/Enum {
+	public static final field NEG Ldev/kuml/expr/UnaryOperator;
+	public static final field NOT Ldev/kuml/expr/UnaryOperator;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/expr/UnaryOperator;
+	public static fun values ()[Ldev/kuml/expr/UnaryOperator;
+}
+

@@ -1,0 +1,130 @@
+public final class dev/kuml/io/emf/EmfBootstrap {
+	public static final field INSTANCE Ldev/kuml/io/emf/EmfBootstrap;
+	public final fun init ()V
+}
+
+public final class dev/kuml/io/emf/EmfProfileConverter {
+	public static final field Companion Ldev/kuml/io/emf/EmfProfileConverter$Companion;
+	public static final field METACLASS_ATTR_PREFIX Ljava/lang/String;
+	public fun <init> ()V
+	public final fun convertStereotypeFromEmf (Lorg/eclipse/uml2/uml/Stereotype;)Ldev/kuml/uml/UmlStereotype;
+	public final fun convertStereotypeToEmf (Ldev/kuml/uml/UmlStereotype;Lorg/eclipse/uml2/uml/Profile;)Lorg/eclipse/uml2/uml/Stereotype;
+	public final fun createEmfProfile (Ljava/lang/String;Ljava/util/List;)Lorg/eclipse/uml2/uml/Profile;
+	public final fun extractStereotypes (Lorg/eclipse/uml2/uml/Profile;)Ljava/util/List;
+}
+
+public final class dev/kuml/io/emf/EmfProfileConverter$Companion {
+}
+
+public final class dev/kuml/io/emf/EmfProfileToKumlConverter {
+	public fun <init> ()V
+	public final fun convert (Lorg/eclipse/uml2/uml/Profile;)Ldev/kuml/profile/KumlProfile;
+	public final fun convertStereotype (Lorg/eclipse/uml2/uml/Stereotype;)Ldev/kuml/profile/KumlStereotype;
+}
+
+public final class dev/kuml/io/emf/EmfToUmlConverter {
+	public fun <init> ()V
+	public final fun convert (Lorg/eclipse/uml2/uml/Model;)Ldev/kuml/core/model/KumlModel;
+	public final fun convertAssociation (Lorg/eclipse/uml2/uml/Association;)Ldev/kuml/uml/UmlAssociation;
+	public final fun convertClass (Lorg/eclipse/uml2/uml/Class;)Ldev/kuml/uml/UmlClass;
+	public final fun convertCollaboration (Lorg/eclipse/uml2/uml/Collaboration;)Ldev/kuml/uml/UmlCollaboration;
+	public final fun convertDataType (Lorg/eclipse/uml2/uml/DataType;)Ldev/kuml/uml/UmlDataType;
+	public final fun convertDependency (Lorg/eclipse/uml2/uml/Dependency;)Ldev/kuml/uml/UmlDependency;
+	public final fun convertEnumeration (Lorg/eclipse/uml2/uml/Enumeration;)Ldev/kuml/uml/UmlEnumeration;
+	public final fun convertInterface (Lorg/eclipse/uml2/uml/Interface;)Ldev/kuml/uml/UmlInterface;
+	public final fun convertOperation (Lorg/eclipse/uml2/uml/Operation;)Ldev/kuml/uml/UmlOperation;
+	public final fun convertProperty (Lorg/eclipse/uml2/uml/Property;)Ldev/kuml/uml/UmlProperty;
+}
+
+public final class dev/kuml/io/emf/KumlProfileToEmfConverter {
+	public static final field Companion Ldev/kuml/io/emf/KumlProfileToEmfConverter$Companion;
+	public static final field METACLASS_ATTR_PREFIX Ljava/lang/String;
+	public static final field PROFILE_ANNOTATION_SOURCE Ljava/lang/String;
+	public fun <init> ()V
+	public final fun convert (Ldev/kuml/profile/KumlProfile;)Lorg/eclipse/uml2/uml/Profile;
+	public final fun convertStereotype (Ldev/kuml/profile/KumlStereotype;Lorg/eclipse/uml2/uml/Profile;)Lorg/eclipse/uml2/uml/Stereotype;
+}
+
+public final class dev/kuml/io/emf/KumlProfileToEmfConverter$Companion {
+}
+
+public abstract class dev/kuml/io/emf/ProfileResult {
+}
+
+public final class dev/kuml/io/emf/ProfileResult$Failure : dev/kuml/io/emf/ProfileResult {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/Throwable;
+	public final fun copy (Ljava/lang/String;Ljava/lang/Throwable;)Ldev/kuml/io/emf/ProfileResult$Failure;
+	public static synthetic fun copy$default (Ldev/kuml/io/emf/ProfileResult$Failure;Ljava/lang/String;Ljava/lang/Throwable;ILjava/lang/Object;)Ldev/kuml/io/emf/ProfileResult$Failure;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Ljava/lang/Throwable;
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/emf/ProfileResult$Success : dev/kuml/io/emf/ProfileResult {
+	public fun <init> (Ldev/kuml/profile/KumlProfile;)V
+	public final fun component1 ()Ldev/kuml/profile/KumlProfile;
+	public final fun copy (Ldev/kuml/profile/KumlProfile;)Ldev/kuml/io/emf/ProfileResult$Success;
+	public static synthetic fun copy$default (Ldev/kuml/io/emf/ProfileResult$Success;Ldev/kuml/profile/KumlProfile;ILjava/lang/Object;)Ldev/kuml/io/emf/ProfileResult$Success;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getProfile ()Ldev/kuml/profile/KumlProfile;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/emf/ProfileXmiExporter {
+	public fun <init> ()V
+	public final fun export (Ldev/kuml/profile/KumlProfile;Ljava/io/File;)V
+	public final fun writeToString (Ldev/kuml/profile/KumlProfile;)Ljava/lang/String;
+}
+
+public final class dev/kuml/io/emf/ProfileXmiImporter {
+	public fun <init> ()V
+	public final fun import (Ljava/io/File;)Ldev/kuml/profile/KumlProfile;
+	public final fun importResult (Ljava/io/File;)Ldev/kuml/io/emf/ProfileResult;
+}
+
+public final class dev/kuml/io/emf/UmlToEmfConverter {
+	public fun <init> ()V
+	public final fun convert (Ldev/kuml/core/model/KumlModel;)Lorg/eclipse/uml2/uml/Model;
+	public final fun convertClass (Ldev/kuml/uml/UmlClass;Lorg/eclipse/uml2/uml/Model;)Lorg/eclipse/uml2/uml/Class;
+	public final fun convertEnumeration (Ldev/kuml/uml/UmlEnumeration;Lorg/eclipse/uml2/uml/Model;)Lorg/eclipse/uml2/uml/Enumeration;
+	public final fun convertInterface (Ldev/kuml/uml/UmlInterface;Lorg/eclipse/uml2/uml/Model;)Lorg/eclipse/uml2/uml/Interface;
+	public final fun getWarnings ()Ljava/util/List;
+	public final fun getXmiIds ()Ljava/util/Map;
+}
+
+public final class dev/kuml/io/emf/XmiExporter {
+	public fun <init> ()V
+	public final fun export (Ldev/kuml/core/model/KumlModel;Ljava/io/File;)V
+	public final fun export (Ldev/kuml/core/model/KumlModel;Ljava/io/File;Z)V
+	public final fun getWarnings ()Ljava/util/List;
+}
+
+public final class dev/kuml/io/emf/XmiImporter {
+	public fun <init> ()V
+	public final fun import (Ljava/io/File;)Ldev/kuml/core/model/KumlModel;
+}
+
+public final class dev/kuml/io/emf/XmiReader {
+	public fun <init> ()V
+	public final fun read (Ljava/io/File;)Lorg/eclipse/uml2/uml/Model;
+	public final fun readFromString (Ljava/lang/String;)Lorg/eclipse/uml2/uml/Model;
+}
+
+public final class dev/kuml/io/emf/XmiToolFilter {
+	public static final field INSTANCE Ldev/kuml/io/emf/XmiToolFilter;
+	public final fun normalize (Lorg/eclipse/uml2/uml/Model;)Lorg/eclipse/uml2/uml/Model;
+}
+
+public final class dev/kuml/io/emf/XmiWriter {
+	public fun <init> ()V
+	public final fun write (Lorg/eclipse/uml2/uml/Model;Ljava/io/File;Ljava/util/Map;Z)V
+	public static synthetic fun write$default (Ldev/kuml/io/emf/XmiWriter;Lorg/eclipse/uml2/uml/Model;Ljava/io/File;Ljava/util/Map;ZILjava/lang/Object;)V
+	public final fun writeToString (Lorg/eclipse/uml2/uml/Model;)Ljava/lang/String;
+}
+

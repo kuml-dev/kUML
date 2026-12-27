@@ -1,0 +1,127 @@
+= Public API compatibility (ABI baseline)
+:toc:
+
+== Purpose
+
+Every module that kUML publishes to Maven Central has a committed dump of its
+public binary interface (ABI). `./gradlew check` compares the code with that dump,
+so a signature can not be added, changed or removed without showing up in the
+diff of a commit.
+
+The check uses the ABI validation built into the Kotlin Gradle plugin. Kotlin
+still marks it as experimental, so task names or the DSL may change with a Kotlin
+upgrade.
+
+The baseline records the API as it is. It does not say that everything in it is
+meant to be public API.
+
+== Where the dumps live
+
+[cols="1,2"]
+|===
+|File |Content
+
+|`<module>/api/<name>.api`
+|JVM signatures
+
+|`<module>/api/<name>.klib.api`
+|klib signatures, only for modules with `js`/`wasmJs` targets
+|===
+
+The dumps are generated. Do not edit them by hand. `.gitattributes` pins them to
+LF line endings.
+
+The `js` and `wasmJs` targets are covered although they are not published to
+Maven Central, because they are built from source by other projects.
+
+== Checking
+
+[source,shell]
+----
+./gradlew checkKotlinAbi
+----
+
+`checkKotlinAbi` is part of `check`, so CI runs it. A failure prints a diff
+between the committed dump (`-` lines) and the current code (`+` lines).
+`verifyAbiCoverage`, also part of `check`, fails if a published module has no ABI
+check at all.
+
+== Updating
+
+After an intended API change:
+
+[source,shell]
+----
+./gradlew clean updateKotlinAbi
+# or for one module
+./gradlew :kuml-core:kuml-core-model:updateKotlinAbi
+----
+
+Review the diff of the `api/` files and commit it together with the code change.
+
+Removed or changed signatures break binary compatibility. List them in the
+`CHANGELOG`. Added signatures are usually compatible.
+
+== Adding and removing modules
+
+* A new published module is picked up automatically. Run its `updateKotlinAbi`
+  once and commit the initial dump. A module without sources gets an empty dump.
+* When a module, or its `jvm`, `js` or `wasmJs` target, is removed, delete the
+  orphaned dump files by hand. The check does not report them.
+
+== Not covered
+
+Only modules published to Maven Central are covered.
+
+[cols="1,2"]
+|===
+|Module |Reason
+
+|`kuml-cli`, `kuml-mcp`, `kuml-llm-bench`, `kuml-web`, `kuml-language-server`
+|Applications, shipped as distributions
+
+|`kuml-desktop`
+|Compose application
+
+|`kuml-jetbrains-plugin`
+|Published to the JetBrains Marketplace only
+
+|`kuml-packaging`
+|Installer build
+
+|`kuml-examples`
+|Examples
+
+|`kuml-tests:*`
+|Tests
+
+|`kuml-detekt-rules`
+|Build tooling
+
+|`kuml-scaffold`
+|Internal template engine
+
+|`kuml-lang-support`
+|Internal editor logic without its own releases
+
+|`kuml-wasm-playground`
+|Built from source by kuml.dev
+
+|Aggregator projects
+|No JAR of their own
+|===
+
+The list of modules that are not published is `nonPublishedModules` in the root
+`build.gradle.kts`.
+
+== Filtered classes
+
+The Compose compiler generates `ComposableSingletons` holder classes whose member
+names are hashes of source positions. They would change with unrelated edits, so
+they are filtered out (`**.ComposableSingletons**`).
+
+== Host independence
+
+The build has no Kotlin/Native targets, so the dumps do not depend on the host.
+If native targets are added, decide again how targets that a host can not build
+should be handled (`keepLocallyUnsupportedTargets`).

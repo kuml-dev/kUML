@@ -1,0 +1,1019 @@
+// Klib ABI Dump
+// Targets: [js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.kuml:kuml-metamodel-erm>
+open annotation class dev.kuml.erm.dsl/ErmDsl : kotlin/Annotation { // dev.kuml.erm.dsl/ErmDsl|null[0]
+    constructor <init>() // dev.kuml.erm.dsl/ErmDsl.<init>|<init>(){}[0]
+}
+
+final enum class dev.kuml.erm.constraint/ViolationSeverity : kotlin/Enum<dev.kuml.erm.constraint/ViolationSeverity> { // dev.kuml.erm.constraint/ViolationSeverity|null[0]
+    enum entry ERROR // dev.kuml.erm.constraint/ViolationSeverity.ERROR|null[0]
+    enum entry WARNING // dev.kuml.erm.constraint/ViolationSeverity.WARNING|null[0]
+
+    final val entries // dev.kuml.erm.constraint/ViolationSeverity.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.erm.constraint/ViolationSeverity> // dev.kuml.erm.constraint/ViolationSeverity.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.erm.constraint/ViolationSeverity // dev.kuml.erm.constraint/ViolationSeverity.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.erm.constraint/ViolationSeverity> // dev.kuml.erm.constraint/ViolationSeverity.values|values#static(){}[0]
+}
+
+final enum class dev.kuml.erm.model/ErmNotation : kotlin/Enum<dev.kuml.erm.model/ErmNotation> { // dev.kuml.erm.model/ErmNotation|null[0]
+    enum entry BACHMAN // dev.kuml.erm.model/ErmNotation.BACHMAN|null[0]
+    enum entry CHEN // dev.kuml.erm.model/ErmNotation.CHEN|null[0]
+    enum entry IDEF1X // dev.kuml.erm.model/ErmNotation.IDEF1X|null[0]
+    enum entry MARTIN // dev.kuml.erm.model/ErmNotation.MARTIN|null[0]
+
+    final val entries // dev.kuml.erm.model/ErmNotation.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.erm.model/ErmNotation> // dev.kuml.erm.model/ErmNotation.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.erm.model/ErmNotation // dev.kuml.erm.model/ErmNotation.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.erm.model/ErmNotation> // dev.kuml.erm.model/ErmNotation.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.erm.model/ErmNotation.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmNotation> // dev.kuml.erm.model/ErmNotation.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.erm.model/ErmNotation.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class dev.kuml.erm.model/ReferentialAction : kotlin/Enum<dev.kuml.erm.model/ReferentialAction> { // dev.kuml.erm.model/ReferentialAction|null[0]
+    enum entry CASCADE // dev.kuml.erm.model/ReferentialAction.CASCADE|null[0]
+    enum entry NO_ACTION // dev.kuml.erm.model/ReferentialAction.NO_ACTION|null[0]
+    enum entry RESTRICT // dev.kuml.erm.model/ReferentialAction.RESTRICT|null[0]
+    enum entry SET_DEFAULT // dev.kuml.erm.model/ReferentialAction.SET_DEFAULT|null[0]
+    enum entry SET_NULL // dev.kuml.erm.model/ReferentialAction.SET_NULL|null[0]
+
+    final val entries // dev.kuml.erm.model/ReferentialAction.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.erm.model/ReferentialAction> // dev.kuml.erm.model/ReferentialAction.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.erm.model/ReferentialAction // dev.kuml.erm.model/ReferentialAction.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.erm.model/ReferentialAction> // dev.kuml.erm.model/ReferentialAction.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.erm.model/ReferentialAction.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ReferentialAction> // dev.kuml.erm.model/ReferentialAction.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.erm.model/ReferentialAction.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class dev.kuml.erm.model/RelationshipKind : kotlin/Enum<dev.kuml.erm.model/RelationshipKind> { // dev.kuml.erm.model/RelationshipKind|null[0]
+    enum entry IDENTIFYING // dev.kuml.erm.model/RelationshipKind.IDENTIFYING|null[0]
+    enum entry NON_IDENTIFYING // dev.kuml.erm.model/RelationshipKind.NON_IDENTIFYING|null[0]
+
+    final val entries // dev.kuml.erm.model/RelationshipKind.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.erm.model/RelationshipKind> // dev.kuml.erm.model/RelationshipKind.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.erm.model/RelationshipKind // dev.kuml.erm.model/RelationshipKind.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.erm.model/RelationshipKind> // dev.kuml.erm.model/RelationshipKind.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.erm.model/RelationshipKind.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/RelationshipKind> // dev.kuml.erm.model/RelationshipKind.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.erm.model/RelationshipKind.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+sealed interface dev.kuml.erm.model/ErmDataType { // dev.kuml.erm.model/ErmDataType|null[0]
+    abstract fun render(): kotlin/String // dev.kuml.erm.model/ErmDataType.render|render(){}[0]
+
+    final class Custom : dev.kuml.erm.model/ErmDataType { // dev.kuml.erm.model/ErmDataType.Custom|null[0]
+        constructor <init>(kotlin/String) // dev.kuml.erm.model/ErmDataType.Custom.<init>|<init>(kotlin.String){}[0]
+
+        final val raw // dev.kuml.erm.model/ErmDataType.Custom.raw|{}raw[0]
+            final fun <get-raw>(): kotlin/String // dev.kuml.erm.model/ErmDataType.Custom.raw.<get-raw>|<get-raw>(){}[0]
+
+        final fun component1(): kotlin/String // dev.kuml.erm.model/ErmDataType.Custom.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): dev.kuml.erm.model/ErmDataType.Custom // dev.kuml.erm.model/ErmDataType.Custom.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmDataType.Custom.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Custom.hashCode|hashCode(){}[0]
+        final fun render(): kotlin/String // dev.kuml.erm.model/ErmDataType.Custom.render|render(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.erm.model/ErmDataType.Custom.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.erm.model/ErmDataType.Custom> { // dev.kuml.erm.model/ErmDataType.Custom.$serializer|null[0]
+            final val descriptor // dev.kuml.erm.model/ErmDataType.Custom.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.erm.model/ErmDataType.Custom.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.erm.model/ErmDataType.Custom.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.erm.model/ErmDataType.Custom // dev.kuml.erm.model/ErmDataType.Custom.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.erm.model/ErmDataType.Custom) // dev.kuml.erm.model/ErmDataType.Custom.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.erm.model.ErmDataType.Custom){}[0]
+        }
+
+        final object Companion { // dev.kuml.erm.model/ErmDataType.Custom.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmDataType.Custom> // dev.kuml.erm.model/ErmDataType.Custom.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Decimal : dev.kuml.erm.model/ErmDataType { // dev.kuml.erm.model/ErmDataType.Decimal|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int) // dev.kuml.erm.model/ErmDataType.Decimal.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
+
+        final val precision // dev.kuml.erm.model/ErmDataType.Decimal.precision|{}precision[0]
+            final fun <get-precision>(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Decimal.precision.<get-precision>|<get-precision>(){}[0]
+        final val scale // dev.kuml.erm.model/ErmDataType.Decimal.scale|{}scale[0]
+            final fun <get-scale>(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Decimal.scale.<get-scale>|<get-scale>(){}[0]
+
+        final fun component1(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Decimal.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Decimal.component2|component2(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ...): dev.kuml.erm.model/ErmDataType.Decimal // dev.kuml.erm.model/ErmDataType.Decimal.copy|copy(kotlin.Int;kotlin.Int){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmDataType.Decimal.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Decimal.hashCode|hashCode(){}[0]
+        final fun render(): kotlin/String // dev.kuml.erm.model/ErmDataType.Decimal.render|render(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.erm.model/ErmDataType.Decimal.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.erm.model/ErmDataType.Decimal> { // dev.kuml.erm.model/ErmDataType.Decimal.$serializer|null[0]
+            final val descriptor // dev.kuml.erm.model/ErmDataType.Decimal.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.erm.model/ErmDataType.Decimal.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.erm.model/ErmDataType.Decimal.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.erm.model/ErmDataType.Decimal // dev.kuml.erm.model/ErmDataType.Decimal.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.erm.model/ErmDataType.Decimal) // dev.kuml.erm.model/ErmDataType.Decimal.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.erm.model.ErmDataType.Decimal){}[0]
+        }
+
+        final object Companion { // dev.kuml.erm.model/ErmDataType.Decimal.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmDataType.Decimal> // dev.kuml.erm.model/ErmDataType.Decimal.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Enum : dev.kuml.erm.model/ErmDataType { // dev.kuml.erm.model/ErmDataType.Enum|null[0]
+        constructor <init>(kotlin/String, kotlin.collections/List<kotlin/String>, kotlin/String? = ...) // dev.kuml.erm.model/ErmDataType.Enum.<init>|<init>(kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.String?){}[0]
+
+        final val externalFqName // dev.kuml.erm.model/ErmDataType.Enum.externalFqName|{}externalFqName[0]
+            final fun <get-externalFqName>(): kotlin/String? // dev.kuml.erm.model/ErmDataType.Enum.externalFqName.<get-externalFqName>|<get-externalFqName>(){}[0]
+        final val length // dev.kuml.erm.model/ErmDataType.Enum.length|{}length[0]
+            final fun <get-length>(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Enum.length.<get-length>|<get-length>(){}[0]
+        final val name // dev.kuml.erm.model/ErmDataType.Enum.name|{}name[0]
+            final fun <get-name>(): kotlin/String // dev.kuml.erm.model/ErmDataType.Enum.name.<get-name>|<get-name>(){}[0]
+        final val values // dev.kuml.erm.model/ErmDataType.Enum.values|{}values[0]
+            final fun <get-values>(): kotlin.collections/List<kotlin/String> // dev.kuml.erm.model/ErmDataType.Enum.values.<get-values>|<get-values>(){}[0]
+
+        final fun component1(): kotlin/String // dev.kuml.erm.model/ErmDataType.Enum.component1|component1(){}[0]
+        final fun component2(): kotlin.collections/List<kotlin/String> // dev.kuml.erm.model/ErmDataType.Enum.component2|component2(){}[0]
+        final fun component3(): kotlin/String? // dev.kuml.erm.model/ErmDataType.Enum.component3|component3(){}[0]
+        final fun copy(kotlin/String = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/String? = ...): dev.kuml.erm.model/ErmDataType.Enum // dev.kuml.erm.model/ErmDataType.Enum.copy|copy(kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmDataType.Enum.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Enum.hashCode|hashCode(){}[0]
+        final fun render(): kotlin/String // dev.kuml.erm.model/ErmDataType.Enum.render|render(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.erm.model/ErmDataType.Enum.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.erm.model/ErmDataType.Enum> { // dev.kuml.erm.model/ErmDataType.Enum.$serializer|null[0]
+            final val descriptor // dev.kuml.erm.model/ErmDataType.Enum.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.erm.model/ErmDataType.Enum.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.erm.model/ErmDataType.Enum.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.erm.model/ErmDataType.Enum // dev.kuml.erm.model/ErmDataType.Enum.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.erm.model/ErmDataType.Enum) // dev.kuml.erm.model/ErmDataType.Enum.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.erm.model.ErmDataType.Enum){}[0]
+        }
+
+        final object Companion { // dev.kuml.erm.model/ErmDataType.Enum.Companion|null[0]
+            final val $childSerializers // dev.kuml.erm.model/ErmDataType.Enum.Companion.$childSerializers|{}$childSerializers[0]
+
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmDataType.Enum> // dev.kuml.erm.model/ErmDataType.Enum.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Integer : dev.kuml.erm.model/ErmDataType { // dev.kuml.erm.model/ErmDataType.Integer|null[0]
+        constructor <init>(kotlin/Int = ...) // dev.kuml.erm.model/ErmDataType.Integer.<init>|<init>(kotlin.Int){}[0]
+
+        final val bits // dev.kuml.erm.model/ErmDataType.Integer.bits|{}bits[0]
+            final fun <get-bits>(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Integer.bits.<get-bits>|<get-bits>(){}[0]
+
+        final fun component1(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Integer.component1|component1(){}[0]
+        final fun copy(kotlin/Int = ...): dev.kuml.erm.model/ErmDataType.Integer // dev.kuml.erm.model/ErmDataType.Integer.copy|copy(kotlin.Int){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmDataType.Integer.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Integer.hashCode|hashCode(){}[0]
+        final fun render(): kotlin/String // dev.kuml.erm.model/ErmDataType.Integer.render|render(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.erm.model/ErmDataType.Integer.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.erm.model/ErmDataType.Integer> { // dev.kuml.erm.model/ErmDataType.Integer.$serializer|null[0]
+            final val descriptor // dev.kuml.erm.model/ErmDataType.Integer.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.erm.model/ErmDataType.Integer.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.erm.model/ErmDataType.Integer.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.erm.model/ErmDataType.Integer // dev.kuml.erm.model/ErmDataType.Integer.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.erm.model/ErmDataType.Integer) // dev.kuml.erm.model/ErmDataType.Integer.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.erm.model.ErmDataType.Integer){}[0]
+        }
+
+        final object Companion { // dev.kuml.erm.model/ErmDataType.Integer.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmDataType.Integer> // dev.kuml.erm.model/ErmDataType.Integer.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Real : dev.kuml.erm.model/ErmDataType { // dev.kuml.erm.model/ErmDataType.Real|null[0]
+        constructor <init>(kotlin/Boolean = ...) // dev.kuml.erm.model/ErmDataType.Real.<init>|<init>(kotlin.Boolean){}[0]
+
+        final val double // dev.kuml.erm.model/ErmDataType.Real.double|{}double[0]
+            final fun <get-double>(): kotlin/Boolean // dev.kuml.erm.model/ErmDataType.Real.double.<get-double>|<get-double>(){}[0]
+
+        final fun component1(): kotlin/Boolean // dev.kuml.erm.model/ErmDataType.Real.component1|component1(){}[0]
+        final fun copy(kotlin/Boolean = ...): dev.kuml.erm.model/ErmDataType.Real // dev.kuml.erm.model/ErmDataType.Real.copy|copy(kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmDataType.Real.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Real.hashCode|hashCode(){}[0]
+        final fun render(): kotlin/String // dev.kuml.erm.model/ErmDataType.Real.render|render(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.erm.model/ErmDataType.Real.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.erm.model/ErmDataType.Real> { // dev.kuml.erm.model/ErmDataType.Real.$serializer|null[0]
+            final val descriptor // dev.kuml.erm.model/ErmDataType.Real.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.erm.model/ErmDataType.Real.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.erm.model/ErmDataType.Real.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.erm.model/ErmDataType.Real // dev.kuml.erm.model/ErmDataType.Real.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.erm.model/ErmDataType.Real) // dev.kuml.erm.model/ErmDataType.Real.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.erm.model.ErmDataType.Real){}[0]
+        }
+
+        final object Companion { // dev.kuml.erm.model/ErmDataType.Real.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmDataType.Real> // dev.kuml.erm.model/ErmDataType.Real.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Timestamp : dev.kuml.erm.model/ErmDataType { // dev.kuml.erm.model/ErmDataType.Timestamp|null[0]
+        constructor <init>(kotlin/Boolean = ...) // dev.kuml.erm.model/ErmDataType.Timestamp.<init>|<init>(kotlin.Boolean){}[0]
+
+        final val withTimeZone // dev.kuml.erm.model/ErmDataType.Timestamp.withTimeZone|{}withTimeZone[0]
+            final fun <get-withTimeZone>(): kotlin/Boolean // dev.kuml.erm.model/ErmDataType.Timestamp.withTimeZone.<get-withTimeZone>|<get-withTimeZone>(){}[0]
+
+        final fun component1(): kotlin/Boolean // dev.kuml.erm.model/ErmDataType.Timestamp.component1|component1(){}[0]
+        final fun copy(kotlin/Boolean = ...): dev.kuml.erm.model/ErmDataType.Timestamp // dev.kuml.erm.model/ErmDataType.Timestamp.copy|copy(kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmDataType.Timestamp.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Timestamp.hashCode|hashCode(){}[0]
+        final fun render(): kotlin/String // dev.kuml.erm.model/ErmDataType.Timestamp.render|render(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.erm.model/ErmDataType.Timestamp.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.erm.model/ErmDataType.Timestamp> { // dev.kuml.erm.model/ErmDataType.Timestamp.$serializer|null[0]
+            final val descriptor // dev.kuml.erm.model/ErmDataType.Timestamp.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.erm.model/ErmDataType.Timestamp.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.erm.model/ErmDataType.Timestamp.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.erm.model/ErmDataType.Timestamp // dev.kuml.erm.model/ErmDataType.Timestamp.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.erm.model/ErmDataType.Timestamp) // dev.kuml.erm.model/ErmDataType.Timestamp.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.erm.model.ErmDataType.Timestamp){}[0]
+        }
+
+        final object Companion { // dev.kuml.erm.model/ErmDataType.Timestamp.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmDataType.Timestamp> // dev.kuml.erm.model/ErmDataType.Timestamp.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Varchar : dev.kuml.erm.model/ErmDataType { // dev.kuml.erm.model/ErmDataType.Varchar|null[0]
+        constructor <init>(kotlin/Int = ...) // dev.kuml.erm.model/ErmDataType.Varchar.<init>|<init>(kotlin.Int){}[0]
+
+        final val length // dev.kuml.erm.model/ErmDataType.Varchar.length|{}length[0]
+            final fun <get-length>(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Varchar.length.<get-length>|<get-length>(){}[0]
+
+        final fun component1(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Varchar.component1|component1(){}[0]
+        final fun copy(kotlin/Int = ...): dev.kuml.erm.model/ErmDataType.Varchar // dev.kuml.erm.model/ErmDataType.Varchar.copy|copy(kotlin.Int){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmDataType.Varchar.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Varchar.hashCode|hashCode(){}[0]
+        final fun render(): kotlin/String // dev.kuml.erm.model/ErmDataType.Varchar.render|render(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.erm.model/ErmDataType.Varchar.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.erm.model/ErmDataType.Varchar> { // dev.kuml.erm.model/ErmDataType.Varchar.$serializer|null[0]
+            final val descriptor // dev.kuml.erm.model/ErmDataType.Varchar.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.erm.model/ErmDataType.Varchar.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.erm.model/ErmDataType.Varchar.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.erm.model/ErmDataType.Varchar // dev.kuml.erm.model/ErmDataType.Varchar.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.erm.model/ErmDataType.Varchar) // dev.kuml.erm.model/ErmDataType.Varchar.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.erm.model.ErmDataType.Varchar){}[0]
+        }
+
+        final object Companion { // dev.kuml.erm.model/ErmDataType.Varchar.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmDataType.Varchar> // dev.kuml.erm.model/ErmDataType.Varchar.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final object Blob : dev.kuml.erm.model/ErmDataType, kotlinx.serialization.internal/SerializerFactory { // dev.kuml.erm.model/ErmDataType.Blob|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmDataType.Blob.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Blob.hashCode|hashCode(){}[0]
+        final fun render(): kotlin/String // dev.kuml.erm.model/ErmDataType.Blob.render|render(){}[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmDataType.Blob> // dev.kuml.erm.model/ErmDataType.Blob.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.erm.model/ErmDataType.Blob.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+        final fun toString(): kotlin/String // dev.kuml.erm.model/ErmDataType.Blob.toString|toString(){}[0]
+    }
+
+    final object Boolean : dev.kuml.erm.model/ErmDataType, kotlinx.serialization.internal/SerializerFactory { // dev.kuml.erm.model/ErmDataType.Boolean|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmDataType.Boolean.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Boolean.hashCode|hashCode(){}[0]
+        final fun render(): kotlin/String // dev.kuml.erm.model/ErmDataType.Boolean.render|render(){}[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmDataType.Boolean> // dev.kuml.erm.model/ErmDataType.Boolean.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.erm.model/ErmDataType.Boolean.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+        final fun toString(): kotlin/String // dev.kuml.erm.model/ErmDataType.Boolean.toString|toString(){}[0]
+    }
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.erm.model/ErmDataType.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmDataType> // dev.kuml.erm.model/ErmDataType.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.erm.model/ErmDataType.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+
+    final object Date : dev.kuml.erm.model/ErmDataType, kotlinx.serialization.internal/SerializerFactory { // dev.kuml.erm.model/ErmDataType.Date|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmDataType.Date.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Date.hashCode|hashCode(){}[0]
+        final fun render(): kotlin/String // dev.kuml.erm.model/ErmDataType.Date.render|render(){}[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmDataType.Date> // dev.kuml.erm.model/ErmDataType.Date.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.erm.model/ErmDataType.Date.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+        final fun toString(): kotlin/String // dev.kuml.erm.model/ErmDataType.Date.toString|toString(){}[0]
+    }
+
+    final object Json : dev.kuml.erm.model/ErmDataType, kotlinx.serialization.internal/SerializerFactory { // dev.kuml.erm.model/ErmDataType.Json|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmDataType.Json.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Json.hashCode|hashCode(){}[0]
+        final fun render(): kotlin/String // dev.kuml.erm.model/ErmDataType.Json.render|render(){}[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmDataType.Json> // dev.kuml.erm.model/ErmDataType.Json.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.erm.model/ErmDataType.Json.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+        final fun toString(): kotlin/String // dev.kuml.erm.model/ErmDataType.Json.toString|toString(){}[0]
+    }
+
+    final object Text : dev.kuml.erm.model/ErmDataType, kotlinx.serialization.internal/SerializerFactory { // dev.kuml.erm.model/ErmDataType.Text|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmDataType.Text.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Text.hashCode|hashCode(){}[0]
+        final fun render(): kotlin/String // dev.kuml.erm.model/ErmDataType.Text.render|render(){}[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmDataType.Text> // dev.kuml.erm.model/ErmDataType.Text.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.erm.model/ErmDataType.Text.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+        final fun toString(): kotlin/String // dev.kuml.erm.model/ErmDataType.Text.toString|toString(){}[0]
+    }
+
+    final object Time : dev.kuml.erm.model/ErmDataType, kotlinx.serialization.internal/SerializerFactory { // dev.kuml.erm.model/ErmDataType.Time|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmDataType.Time.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Time.hashCode|hashCode(){}[0]
+        final fun render(): kotlin/String // dev.kuml.erm.model/ErmDataType.Time.render|render(){}[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmDataType.Time> // dev.kuml.erm.model/ErmDataType.Time.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.erm.model/ErmDataType.Time.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+        final fun toString(): kotlin/String // dev.kuml.erm.model/ErmDataType.Time.toString|toString(){}[0]
+    }
+
+    final object Uuid : dev.kuml.erm.model/ErmDataType, kotlinx.serialization.internal/SerializerFactory { // dev.kuml.erm.model/ErmDataType.Uuid|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmDataType.Uuid.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmDataType.Uuid.hashCode|hashCode(){}[0]
+        final fun render(): kotlin/String // dev.kuml.erm.model/ErmDataType.Uuid.render|render(){}[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmDataType.Uuid> // dev.kuml.erm.model/ErmDataType.Uuid.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.erm.model/ErmDataType.Uuid.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+        final fun toString(): kotlin/String // dev.kuml.erm.model/ErmDataType.Uuid.toString|toString(){}[0]
+    }
+}
+
+sealed interface dev.kuml.erm.model/ErmElement : dev.kuml.core.model/KumlElement { // dev.kuml.erm.model/ErmElement|null[0]
+    abstract val id // dev.kuml.erm.model/ErmElement.id|{}id[0]
+        abstract fun <get-id>(): kotlin/String // dev.kuml.erm.model/ErmElement.id.<get-id>|<get-id>(){}[0]
+    abstract val metadata // dev.kuml.erm.model/ErmElement.metadata|{}metadata[0]
+        abstract fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmElement.metadata.<get-metadata>|<get-metadata>(){}[0]
+    abstract val name // dev.kuml.erm.model/ErmElement.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String? // dev.kuml.erm.model/ErmElement.name.<get-name>|<get-name>(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.erm.model/ErmElement.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmElement> // dev.kuml.erm.model/ErmElement.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.erm.model/ErmElement.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final class dev.kuml.erm.constraint/ConstraintViolation { // dev.kuml.erm.constraint/ConstraintViolation|null[0]
+    constructor <init>(kotlin/String?, kotlin/String, dev.kuml.erm.constraint/ViolationSeverity) // dev.kuml.erm.constraint/ConstraintViolation.<init>|<init>(kotlin.String?;kotlin.String;dev.kuml.erm.constraint.ViolationSeverity){}[0]
+
+    final val elementId // dev.kuml.erm.constraint/ConstraintViolation.elementId|{}elementId[0]
+        final fun <get-elementId>(): kotlin/String? // dev.kuml.erm.constraint/ConstraintViolation.elementId.<get-elementId>|<get-elementId>(){}[0]
+    final val message // dev.kuml.erm.constraint/ConstraintViolation.message|{}message[0]
+        final fun <get-message>(): kotlin/String // dev.kuml.erm.constraint/ConstraintViolation.message.<get-message>|<get-message>(){}[0]
+    final val severity // dev.kuml.erm.constraint/ConstraintViolation.severity|{}severity[0]
+        final fun <get-severity>(): dev.kuml.erm.constraint/ViolationSeverity // dev.kuml.erm.constraint/ConstraintViolation.severity.<get-severity>|<get-severity>(){}[0]
+
+    final fun component1(): kotlin/String? // dev.kuml.erm.constraint/ConstraintViolation.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.erm.constraint/ConstraintViolation.component2|component2(){}[0]
+    final fun component3(): dev.kuml.erm.constraint/ViolationSeverity // dev.kuml.erm.constraint/ConstraintViolation.component3|component3(){}[0]
+    final fun copy(kotlin/String? = ..., kotlin/String = ..., dev.kuml.erm.constraint/ViolationSeverity = ...): dev.kuml.erm.constraint/ConstraintViolation // dev.kuml.erm.constraint/ConstraintViolation.copy|copy(kotlin.String?;kotlin.String;dev.kuml.erm.constraint.ViolationSeverity){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.constraint/ConstraintViolation.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.erm.constraint/ConstraintViolation.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.erm.constraint/ConstraintViolation.toString|toString(){}[0]
+}
+
+final class dev.kuml.erm.constraint/ErmConstraintChecker { // dev.kuml.erm.constraint/ErmConstraintChecker|null[0]
+    constructor <init>() // dev.kuml.erm.constraint/ErmConstraintChecker.<init>|<init>(){}[0]
+
+    final fun check(dev.kuml.erm.model/ErmModel): kotlin.collections/List<dev.kuml.erm.constraint/ConstraintViolation> // dev.kuml.erm.constraint/ErmConstraintChecker.check|check(dev.kuml.erm.model.ErmModel){}[0]
+}
+
+final class dev.kuml.erm.dsl/EntityBuilder { // dev.kuml.erm.dsl/EntityBuilder|null[0]
+    final fun attribute(kotlin/String, dev.kuml.erm.model/ErmDataType, kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/Boolean = ..., dev.kuml.erm.model/ErmForeignKey? = ...): kotlin/String // dev.kuml.erm.dsl/EntityBuilder.attribute|attribute(kotlin.String;dev.kuml.erm.model.ErmDataType;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.String?;kotlin.Boolean;dev.kuml.erm.model.ErmForeignKey?){}[0]
+    final fun check(kotlin/String, kotlin/String? = ...) // dev.kuml.erm.dsl/EntityBuilder.check|check(kotlin.String;kotlin.String?){}[0]
+    final fun foreignKey(kotlin/String, kotlin/String, dev.kuml.erm.model/ReferentialAction = ..., kotlin/Boolean = ...): kotlin/String // dev.kuml.erm.dsl/EntityBuilder.foreignKey|foreignKey(kotlin.String;kotlin.String;dev.kuml.erm.model.ReferentialAction;kotlin.Boolean){}[0]
+    final fun hypertable(kotlin/String, kotlin/String? = ...) // dev.kuml.erm.dsl/EntityBuilder.hypertable|hypertable(kotlin.String;kotlin.String?){}[0]
+    final fun id(kotlin/String = ..., dev.kuml.erm.model/ErmDataType = ...): kotlin/String // dev.kuml.erm.dsl/EntityBuilder.id|id(kotlin.String;dev.kuml.erm.model.ErmDataType){}[0]
+    final fun index(kotlin/Array<out kotlin/String>..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/String? = ...) // dev.kuml.erm.dsl/EntityBuilder.index|index(kotlin.Array<out|kotlin.String>...;kotlin.Boolean;kotlin.String?;kotlin.String?){}[0]
+    final fun kotlinObjectName(kotlin/String) // dev.kuml.erm.dsl/EntityBuilder.kotlinObjectName|kotlinObjectName(kotlin.String){}[0]
+}
+
+final class dev.kuml.erm.dsl/ErmModelBuilder { // dev.kuml.erm.dsl/ErmModelBuilder|null[0]
+    constructor <init>(kotlin/String) // dev.kuml.erm.dsl/ErmModelBuilder.<init>|<init>(kotlin.String){}[0]
+
+    final fun (kotlin/String).manyToMany(kotlin/String): kotlin/String // dev.kuml.erm.dsl/ErmModelBuilder.manyToMany|manyToMany@kotlin.String(kotlin.String){}[0]
+    final fun (kotlin/String).oneToMany(kotlin/String): kotlin/String // dev.kuml.erm.dsl/ErmModelBuilder.oneToMany|oneToMany@kotlin.String(kotlin.String){}[0]
+    final fun (kotlin/String).oneToOne(kotlin/String): kotlin/String // dev.kuml.erm.dsl/ErmModelBuilder.oneToOne|oneToOne@kotlin.String(kotlin.String){}[0]
+    final fun build(): dev.kuml.erm.model/ErmModel // dev.kuml.erm.dsl/ErmModelBuilder.build|build(){}[0]
+    final fun category(kotlin/String, kotlin.collections/List<kotlin/String>, kotlin/String? = ..., kotlin/Boolean = ..., kotlin/String? = ...): kotlin/String // dev.kuml.erm.dsl/ErmModelBuilder.category|category(kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.String?;kotlin.Boolean;kotlin.String?){}[0]
+    final fun diagram(kotlin/String, dev.kuml.erm.model/ErmNotation = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Function1<dev.kuml.core.model.layout/LayoutBlockScope, kotlin/Unit>? = ...) // dev.kuml.erm.dsl/ErmModelBuilder.diagram|diagram(kotlin.String;dev.kuml.erm.model.ErmNotation;kotlin.Boolean;kotlin.Boolean;kotlin.Function1<dev.kuml.core.model.layout.LayoutBlockScope,kotlin.Unit>?){}[0]
+    final fun entity(kotlin/String, kotlin/Boolean = ..., kotlin/Function1<dev.kuml.erm.dsl/EntityBuilder, kotlin/Unit>): kotlin/String // dev.kuml.erm.dsl/ErmModelBuilder.entity|entity(kotlin.String;kotlin.Boolean;kotlin.Function1<dev.kuml.erm.dsl.EntityBuilder,kotlin.Unit>){}[0]
+    final fun note(kotlin/String, kotlin/Array<out kotlin/String>..., kotlin/String? = ..., dev.kuml.core.model.note/NoteKind = ..., dev.kuml.core.model.note/NotePlacement? = ..., dev.kuml.core.model.note/NotePin? = ...): kotlin/String // dev.kuml.erm.dsl/ErmModelBuilder.note|note(kotlin.String;kotlin.Array<out|kotlin.String>...;kotlin.String?;dev.kuml.core.model.note.NoteKind;dev.kuml.core.model.note.NotePlacement?;dev.kuml.core.model.note.NotePin?){}[0]
+    final fun relationship(kotlin/String, kotlin/String, kotlin/String? = ..., dev.kuml.erm.model/Cardinality = ..., dev.kuml.erm.model/Cardinality = ..., dev.kuml.erm.model/RelationshipKind = ..., kotlin/String? = ..., kotlin/String? = ...): kotlin/String // dev.kuml.erm.dsl/ErmModelBuilder.relationship|relationship(kotlin.String;kotlin.String;kotlin.String?;dev.kuml.erm.model.Cardinality;dev.kuml.erm.model.Cardinality;dev.kuml.erm.model.RelationshipKind;kotlin.String?;kotlin.String?){}[0]
+    final fun view(kotlin/String, kotlin/String, kotlin.collections/List<kotlin/String> = ...): kotlin/String // dev.kuml.erm.dsl/ErmModelBuilder.view|view(kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
+}
+
+final class dev.kuml.erm.model/Cardinality { // dev.kuml.erm.model/Cardinality|null[0]
+    constructor <init>(kotlin/Int, kotlin/Int) // dev.kuml.erm.model/Cardinality.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
+
+    final val many // dev.kuml.erm.model/Cardinality.many|{}many[0]
+        final fun <get-many>(): kotlin/Boolean // dev.kuml.erm.model/Cardinality.many.<get-many>|<get-many>(){}[0]
+    final val max // dev.kuml.erm.model/Cardinality.max|{}max[0]
+        final fun <get-max>(): kotlin/Int // dev.kuml.erm.model/Cardinality.max.<get-max>|<get-max>(){}[0]
+    final val min // dev.kuml.erm.model/Cardinality.min|{}min[0]
+        final fun <get-min>(): kotlin/Int // dev.kuml.erm.model/Cardinality.min.<get-min>|<get-min>(){}[0]
+    final val optional // dev.kuml.erm.model/Cardinality.optional|{}optional[0]
+        final fun <get-optional>(): kotlin/Boolean // dev.kuml.erm.model/Cardinality.optional.<get-optional>|<get-optional>(){}[0]
+
+    final fun component1(): kotlin/Int // dev.kuml.erm.model/Cardinality.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // dev.kuml.erm.model/Cardinality.component2|component2(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Int = ...): dev.kuml.erm.model/Cardinality // dev.kuml.erm.model/Cardinality.copy|copy(kotlin.Int;kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/Cardinality.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.erm.model/Cardinality.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.erm.model/Cardinality.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.erm.model/Cardinality> { // dev.kuml.erm.model/Cardinality.$serializer|null[0]
+        final val descriptor // dev.kuml.erm.model/Cardinality.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.erm.model/Cardinality.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.erm.model/Cardinality.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.erm.model/Cardinality // dev.kuml.erm.model/Cardinality.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.erm.model/Cardinality) // dev.kuml.erm.model/Cardinality.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.erm.model.Cardinality){}[0]
+    }
+
+    final object Companion { // dev.kuml.erm.model/Cardinality.Companion|null[0]
+        final val ONE // dev.kuml.erm.model/Cardinality.Companion.ONE|{}ONE[0]
+            final fun <get-ONE>(): dev.kuml.erm.model/Cardinality // dev.kuml.erm.model/Cardinality.Companion.ONE.<get-ONE>|<get-ONE>(){}[0]
+        final val ONE_MANY // dev.kuml.erm.model/Cardinality.Companion.ONE_MANY|{}ONE_MANY[0]
+            final fun <get-ONE_MANY>(): dev.kuml.erm.model/Cardinality // dev.kuml.erm.model/Cardinality.Companion.ONE_MANY.<get-ONE_MANY>|<get-ONE_MANY>(){}[0]
+        final val ZERO_MANY // dev.kuml.erm.model/Cardinality.Companion.ZERO_MANY|{}ZERO_MANY[0]
+            final fun <get-ZERO_MANY>(): dev.kuml.erm.model/Cardinality // dev.kuml.erm.model/Cardinality.Companion.ZERO_MANY.<get-ZERO_MANY>|<get-ZERO_MANY>(){}[0]
+        final val ZERO_ONE // dev.kuml.erm.model/Cardinality.Companion.ZERO_ONE|{}ZERO_ONE[0]
+            final fun <get-ZERO_ONE>(): dev.kuml.erm.model/Cardinality // dev.kuml.erm.model/Cardinality.Companion.ZERO_ONE.<get-ZERO_ONE>|<get-ZERO_ONE>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/Cardinality> // dev.kuml.erm.model/Cardinality.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.erm.model/ErmAttribute : dev.kuml.erm.model/ErmElement { // dev.kuml.erm.model/ErmAttribute|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, dev.kuml.erm.model/ErmDataType, kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String? = ..., dev.kuml.erm.model/ErmForeignKey? = ..., kotlin/Boolean = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.erm.model/ErmAttribute.<init>|<init>(kotlin.String;kotlin.String?;dev.kuml.erm.model.ErmDataType;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.String?;dev.kuml.erm.model.ErmForeignKey?;kotlin.Boolean;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val autoIncrement // dev.kuml.erm.model/ErmAttribute.autoIncrement|{}autoIncrement[0]
+        final fun <get-autoIncrement>(): kotlin/Boolean // dev.kuml.erm.model/ErmAttribute.autoIncrement.<get-autoIncrement>|<get-autoIncrement>(){}[0]
+    final val default // dev.kuml.erm.model/ErmAttribute.default|{}default[0]
+        final fun <get-default>(): kotlin/String? // dev.kuml.erm.model/ErmAttribute.default.<get-default>|<get-default>(){}[0]
+    final val foreignKey // dev.kuml.erm.model/ErmAttribute.foreignKey|{}foreignKey[0]
+        final fun <get-foreignKey>(): dev.kuml.erm.model/ErmForeignKey? // dev.kuml.erm.model/ErmAttribute.foreignKey.<get-foreignKey>|<get-foreignKey>(){}[0]
+    final val id // dev.kuml.erm.model/ErmAttribute.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.erm.model/ErmAttribute.id.<get-id>|<get-id>(){}[0]
+    final val metadata // dev.kuml.erm.model/ErmAttribute.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmAttribute.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.erm.model/ErmAttribute.name|{}name[0]
+        final fun <get-name>(): kotlin/String? // dev.kuml.erm.model/ErmAttribute.name.<get-name>|<get-name>(){}[0]
+    final val nullable // dev.kuml.erm.model/ErmAttribute.nullable|{}nullable[0]
+        final fun <get-nullable>(): kotlin/Boolean // dev.kuml.erm.model/ErmAttribute.nullable.<get-nullable>|<get-nullable>(){}[0]
+    final val primaryKey // dev.kuml.erm.model/ErmAttribute.primaryKey|{}primaryKey[0]
+        final fun <get-primaryKey>(): kotlin/Boolean // dev.kuml.erm.model/ErmAttribute.primaryKey.<get-primaryKey>|<get-primaryKey>(){}[0]
+    final val type // dev.kuml.erm.model/ErmAttribute.type|{}type[0]
+        final fun <get-type>(): dev.kuml.erm.model/ErmDataType // dev.kuml.erm.model/ErmAttribute.type.<get-type>|<get-type>(){}[0]
+    final val unique // dev.kuml.erm.model/ErmAttribute.unique|{}unique[0]
+        final fun <get-unique>(): kotlin/Boolean // dev.kuml.erm.model/ErmAttribute.unique.<get-unique>|<get-unique>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.erm.model/ErmAttribute.component1|component1(){}[0]
+    final fun component10(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmAttribute.component10|component10(){}[0]
+    final fun component2(): kotlin/String? // dev.kuml.erm.model/ErmAttribute.component2|component2(){}[0]
+    final fun component3(): dev.kuml.erm.model/ErmDataType // dev.kuml.erm.model/ErmAttribute.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // dev.kuml.erm.model/ErmAttribute.component4|component4(){}[0]
+    final fun component5(): kotlin/Boolean // dev.kuml.erm.model/ErmAttribute.component5|component5(){}[0]
+    final fun component6(): kotlin/Boolean // dev.kuml.erm.model/ErmAttribute.component6|component6(){}[0]
+    final fun component7(): kotlin/String? // dev.kuml.erm.model/ErmAttribute.component7|component7(){}[0]
+    final fun component8(): dev.kuml.erm.model/ErmForeignKey? // dev.kuml.erm.model/ErmAttribute.component8|component8(){}[0]
+    final fun component9(): kotlin/Boolean // dev.kuml.erm.model/ErmAttribute.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ..., dev.kuml.erm.model/ErmDataType = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String? = ..., dev.kuml.erm.model/ErmForeignKey? = ..., kotlin/Boolean = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.erm.model/ErmAttribute // dev.kuml.erm.model/ErmAttribute.copy|copy(kotlin.String;kotlin.String?;dev.kuml.erm.model.ErmDataType;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.String?;dev.kuml.erm.model.ErmForeignKey?;kotlin.Boolean;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmAttribute.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmAttribute.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.erm.model/ErmAttribute.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.erm.model/ErmAttribute> { // dev.kuml.erm.model/ErmAttribute.$serializer|null[0]
+        final val descriptor // dev.kuml.erm.model/ErmAttribute.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.erm.model/ErmAttribute.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.erm.model/ErmAttribute.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.erm.model/ErmAttribute // dev.kuml.erm.model/ErmAttribute.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.erm.model/ErmAttribute) // dev.kuml.erm.model/ErmAttribute.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.erm.model.ErmAttribute){}[0]
+    }
+
+    final object Companion { // dev.kuml.erm.model/ErmAttribute.Companion|null[0]
+        final val $childSerializers // dev.kuml.erm.model/ErmAttribute.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmAttribute> // dev.kuml.erm.model/ErmAttribute.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.erm.model/ErmCategory : dev.kuml.erm.model/ErmElement { // dev.kuml.erm.model/ErmCategory|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, kotlin/String, kotlin.collections/List<kotlin/String>, kotlin/Boolean = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.erm.model/ErmCategory.<init>|<init>(kotlin.String;kotlin.String?;kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.Boolean;kotlin.String?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val complete // dev.kuml.erm.model/ErmCategory.complete|{}complete[0]
+        final fun <get-complete>(): kotlin/Boolean // dev.kuml.erm.model/ErmCategory.complete.<get-complete>|<get-complete>(){}[0]
+    final val discriminatorAttributeId // dev.kuml.erm.model/ErmCategory.discriminatorAttributeId|{}discriminatorAttributeId[0]
+        final fun <get-discriminatorAttributeId>(): kotlin/String? // dev.kuml.erm.model/ErmCategory.discriminatorAttributeId.<get-discriminatorAttributeId>|<get-discriminatorAttributeId>(){}[0]
+    final val id // dev.kuml.erm.model/ErmCategory.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.erm.model/ErmCategory.id.<get-id>|<get-id>(){}[0]
+    final val metadata // dev.kuml.erm.model/ErmCategory.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmCategory.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.erm.model/ErmCategory.name|{}name[0]
+        final fun <get-name>(): kotlin/String? // dev.kuml.erm.model/ErmCategory.name.<get-name>|<get-name>(){}[0]
+    final val subtypeEntityIds // dev.kuml.erm.model/ErmCategory.subtypeEntityIds|{}subtypeEntityIds[0]
+        final fun <get-subtypeEntityIds>(): kotlin.collections/List<kotlin/String> // dev.kuml.erm.model/ErmCategory.subtypeEntityIds.<get-subtypeEntityIds>|<get-subtypeEntityIds>(){}[0]
+    final val supertypeEntityId // dev.kuml.erm.model/ErmCategory.supertypeEntityId|{}supertypeEntityId[0]
+        final fun <get-supertypeEntityId>(): kotlin/String // dev.kuml.erm.model/ErmCategory.supertypeEntityId.<get-supertypeEntityId>|<get-supertypeEntityId>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.erm.model/ErmCategory.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.kuml.erm.model/ErmCategory.component2|component2(){}[0]
+    final fun component3(): kotlin/String // dev.kuml.erm.model/ErmCategory.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<kotlin/String> // dev.kuml.erm.model/ErmCategory.component4|component4(){}[0]
+    final fun component5(): kotlin/Boolean // dev.kuml.erm.model/ErmCategory.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // dev.kuml.erm.model/ErmCategory.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmCategory.component7|component7(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ..., kotlin/String = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.erm.model/ErmCategory // dev.kuml.erm.model/ErmCategory.copy|copy(kotlin.String;kotlin.String?;kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.Boolean;kotlin.String?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmCategory.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmCategory.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.erm.model/ErmCategory.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.erm.model/ErmCategory> { // dev.kuml.erm.model/ErmCategory.$serializer|null[0]
+        final val descriptor // dev.kuml.erm.model/ErmCategory.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.erm.model/ErmCategory.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.erm.model/ErmCategory.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.erm.model/ErmCategory // dev.kuml.erm.model/ErmCategory.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.erm.model/ErmCategory) // dev.kuml.erm.model/ErmCategory.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.erm.model.ErmCategory){}[0]
+    }
+
+    final object Companion { // dev.kuml.erm.model/ErmCategory.Companion|null[0]
+        final val $childSerializers // dev.kuml.erm.model/ErmCategory.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmCategory> // dev.kuml.erm.model/ErmCategory.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.erm.model/ErmCheckConstraint : dev.kuml.erm.model/ErmElement { // dev.kuml.erm.model/ErmCheckConstraint|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, kotlin/String, kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.erm.model/ErmCheckConstraint.<init>|<init>(kotlin.String;kotlin.String?;kotlin.String;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val expression // dev.kuml.erm.model/ErmCheckConstraint.expression|{}expression[0]
+        final fun <get-expression>(): kotlin/String // dev.kuml.erm.model/ErmCheckConstraint.expression.<get-expression>|<get-expression>(){}[0]
+    final val id // dev.kuml.erm.model/ErmCheckConstraint.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.erm.model/ErmCheckConstraint.id.<get-id>|<get-id>(){}[0]
+    final val metadata // dev.kuml.erm.model/ErmCheckConstraint.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmCheckConstraint.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.erm.model/ErmCheckConstraint.name|{}name[0]
+        final fun <get-name>(): kotlin/String? // dev.kuml.erm.model/ErmCheckConstraint.name.<get-name>|<get-name>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.erm.model/ErmCheckConstraint.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.kuml.erm.model/ErmCheckConstraint.component2|component2(){}[0]
+    final fun component3(): kotlin/String // dev.kuml.erm.model/ErmCheckConstraint.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmCheckConstraint.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ..., kotlin/String = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.erm.model/ErmCheckConstraint // dev.kuml.erm.model/ErmCheckConstraint.copy|copy(kotlin.String;kotlin.String?;kotlin.String;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmCheckConstraint.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmCheckConstraint.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.erm.model/ErmCheckConstraint.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.erm.model/ErmCheckConstraint> { // dev.kuml.erm.model/ErmCheckConstraint.$serializer|null[0]
+        final val descriptor // dev.kuml.erm.model/ErmCheckConstraint.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.erm.model/ErmCheckConstraint.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.erm.model/ErmCheckConstraint.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.erm.model/ErmCheckConstraint // dev.kuml.erm.model/ErmCheckConstraint.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.erm.model/ErmCheckConstraint) // dev.kuml.erm.model/ErmCheckConstraint.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.erm.model.ErmCheckConstraint){}[0]
+    }
+
+    final object Companion { // dev.kuml.erm.model/ErmCheckConstraint.Companion|null[0]
+        final val $childSerializers // dev.kuml.erm.model/ErmCheckConstraint.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmCheckConstraint> // dev.kuml.erm.model/ErmCheckConstraint.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.erm.model/ErmDiagram { // dev.kuml.erm.model/ErmDiagram|null[0]
+    constructor <init>(kotlin/String, dev.kuml.erm.model/ErmNotation = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., dev.kuml.core.model.layout/LayoutSpec? = ...) // dev.kuml.erm.model/ErmDiagram.<init>|<init>(kotlin.String;dev.kuml.erm.model.ErmNotation;kotlin.collections.List<kotlin.String>;kotlin.Boolean;kotlin.Boolean;dev.kuml.core.model.layout.LayoutSpec?){}[0]
+
+    final val elementIds // dev.kuml.erm.model/ErmDiagram.elementIds|{}elementIds[0]
+        final fun <get-elementIds>(): kotlin.collections/List<kotlin/String> // dev.kuml.erm.model/ErmDiagram.elementIds.<get-elementIds>|<get-elementIds>(){}[0]
+    final val layout // dev.kuml.erm.model/ErmDiagram.layout|{}layout[0]
+        final fun <get-layout>(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.erm.model/ErmDiagram.layout.<get-layout>|<get-layout>(){}[0]
+    final val name // dev.kuml.erm.model/ErmDiagram.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.erm.model/ErmDiagram.name.<get-name>|<get-name>(){}[0]
+    final val notation // dev.kuml.erm.model/ErmDiagram.notation|{}notation[0]
+        final fun <get-notation>(): dev.kuml.erm.model/ErmNotation // dev.kuml.erm.model/ErmDiagram.notation.<get-notation>|<get-notation>(){}[0]
+    final val showIndexes // dev.kuml.erm.model/ErmDiagram.showIndexes|{}showIndexes[0]
+        final fun <get-showIndexes>(): kotlin/Boolean // dev.kuml.erm.model/ErmDiagram.showIndexes.<get-showIndexes>|<get-showIndexes>(){}[0]
+    final val showViews // dev.kuml.erm.model/ErmDiagram.showViews|{}showViews[0]
+        final fun <get-showViews>(): kotlin/Boolean // dev.kuml.erm.model/ErmDiagram.showViews.<get-showViews>|<get-showViews>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.erm.model/ErmDiagram.component1|component1(){}[0]
+    final fun component2(): dev.kuml.erm.model/ErmNotation // dev.kuml.erm.model/ErmDiagram.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<kotlin/String> // dev.kuml.erm.model/ErmDiagram.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // dev.kuml.erm.model/ErmDiagram.component4|component4(){}[0]
+    final fun component5(): kotlin/Boolean // dev.kuml.erm.model/ErmDiagram.component5|component5(){}[0]
+    final fun component6(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.erm.model/ErmDiagram.component6|component6(){}[0]
+    final fun copy(kotlin/String = ..., dev.kuml.erm.model/ErmNotation = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., dev.kuml.core.model.layout/LayoutSpec? = ...): dev.kuml.erm.model/ErmDiagram // dev.kuml.erm.model/ErmDiagram.copy|copy(kotlin.String;dev.kuml.erm.model.ErmNotation;kotlin.collections.List<kotlin.String>;kotlin.Boolean;kotlin.Boolean;dev.kuml.core.model.layout.LayoutSpec?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmDiagram.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmDiagram.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.erm.model/ErmDiagram.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.erm.model/ErmDiagram> { // dev.kuml.erm.model/ErmDiagram.$serializer|null[0]
+        final val descriptor // dev.kuml.erm.model/ErmDiagram.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.erm.model/ErmDiagram.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.erm.model/ErmDiagram.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.erm.model/ErmDiagram // dev.kuml.erm.model/ErmDiagram.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.erm.model/ErmDiagram) // dev.kuml.erm.model/ErmDiagram.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.erm.model.ErmDiagram){}[0]
+    }
+
+    final object Companion { // dev.kuml.erm.model/ErmDiagram.Companion|null[0]
+        final val $childSerializers // dev.kuml.erm.model/ErmDiagram.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmDiagram> // dev.kuml.erm.model/ErmDiagram.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.erm.model/ErmEntity : dev.kuml.erm.model/ErmElement { // dev.kuml.erm.model/ErmEntity|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, kotlin.collections/List<dev.kuml.erm.model/ErmAttribute> = ..., kotlin/Boolean = ..., kotlin.collections/List<dev.kuml.erm.model/ErmIndex> = ..., kotlin.collections/List<dev.kuml.erm.model/ErmCheckConstraint> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.erm.model/ErmEntity.<init>|<init>(kotlin.String;kotlin.String?;kotlin.collections.List<dev.kuml.erm.model.ErmAttribute>;kotlin.Boolean;kotlin.collections.List<dev.kuml.erm.model.ErmIndex>;kotlin.collections.List<dev.kuml.erm.model.ErmCheckConstraint>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val attributes // dev.kuml.erm.model/ErmEntity.attributes|{}attributes[0]
+        final fun <get-attributes>(): kotlin.collections/List<dev.kuml.erm.model/ErmAttribute> // dev.kuml.erm.model/ErmEntity.attributes.<get-attributes>|<get-attributes>(){}[0]
+    final val checks // dev.kuml.erm.model/ErmEntity.checks|{}checks[0]
+        final fun <get-checks>(): kotlin.collections/List<dev.kuml.erm.model/ErmCheckConstraint> // dev.kuml.erm.model/ErmEntity.checks.<get-checks>|<get-checks>(){}[0]
+    final val id // dev.kuml.erm.model/ErmEntity.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.erm.model/ErmEntity.id.<get-id>|<get-id>(){}[0]
+    final val indexes // dev.kuml.erm.model/ErmEntity.indexes|{}indexes[0]
+        final fun <get-indexes>(): kotlin.collections/List<dev.kuml.erm.model/ErmIndex> // dev.kuml.erm.model/ErmEntity.indexes.<get-indexes>|<get-indexes>(){}[0]
+    final val metadata // dev.kuml.erm.model/ErmEntity.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmEntity.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.erm.model/ErmEntity.name|{}name[0]
+        final fun <get-name>(): kotlin/String? // dev.kuml.erm.model/ErmEntity.name.<get-name>|<get-name>(){}[0]
+    final val primaryKey // dev.kuml.erm.model/ErmEntity.primaryKey|{}primaryKey[0]
+        final fun <get-primaryKey>(): kotlin.collections/List<dev.kuml.erm.model/ErmAttribute> // dev.kuml.erm.model/ErmEntity.primaryKey.<get-primaryKey>|<get-primaryKey>(){}[0]
+    final val weak // dev.kuml.erm.model/ErmEntity.weak|{}weak[0]
+        final fun <get-weak>(): kotlin/Boolean // dev.kuml.erm.model/ErmEntity.weak.<get-weak>|<get-weak>(){}[0]
+
+    final fun attributeByName(kotlin/String): dev.kuml.erm.model/ErmAttribute? // dev.kuml.erm.model/ErmEntity.attributeByName|attributeByName(kotlin.String){}[0]
+    final fun component1(): kotlin/String // dev.kuml.erm.model/ErmEntity.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.kuml.erm.model/ErmEntity.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<dev.kuml.erm.model/ErmAttribute> // dev.kuml.erm.model/ErmEntity.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // dev.kuml.erm.model/ErmEntity.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/List<dev.kuml.erm.model/ErmIndex> // dev.kuml.erm.model/ErmEntity.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<dev.kuml.erm.model/ErmCheckConstraint> // dev.kuml.erm.model/ErmEntity.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmEntity.component7|component7(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ..., kotlin.collections/List<dev.kuml.erm.model/ErmAttribute> = ..., kotlin/Boolean = ..., kotlin.collections/List<dev.kuml.erm.model/ErmIndex> = ..., kotlin.collections/List<dev.kuml.erm.model/ErmCheckConstraint> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.erm.model/ErmEntity // dev.kuml.erm.model/ErmEntity.copy|copy(kotlin.String;kotlin.String?;kotlin.collections.List<dev.kuml.erm.model.ErmAttribute>;kotlin.Boolean;kotlin.collections.List<dev.kuml.erm.model.ErmIndex>;kotlin.collections.List<dev.kuml.erm.model.ErmCheckConstraint>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmEntity.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmEntity.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.erm.model/ErmEntity.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.erm.model/ErmEntity> { // dev.kuml.erm.model/ErmEntity.$serializer|null[0]
+        final val descriptor // dev.kuml.erm.model/ErmEntity.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.erm.model/ErmEntity.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.erm.model/ErmEntity.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.erm.model/ErmEntity // dev.kuml.erm.model/ErmEntity.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.erm.model/ErmEntity) // dev.kuml.erm.model/ErmEntity.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.erm.model.ErmEntity){}[0]
+    }
+
+    final object Companion { // dev.kuml.erm.model/ErmEntity.Companion|null[0]
+        final val $childSerializers // dev.kuml.erm.model/ErmEntity.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmEntity> // dev.kuml.erm.model/ErmEntity.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.erm.model/ErmForeignKey { // dev.kuml.erm.model/ErmForeignKey|null[0]
+    constructor <init>(kotlin/String, kotlin/String? = ..., dev.kuml.erm.model/ReferentialAction = ..., dev.kuml.erm.model/ReferentialAction = ...) // dev.kuml.erm.model/ErmForeignKey.<init>|<init>(kotlin.String;kotlin.String?;dev.kuml.erm.model.ReferentialAction;dev.kuml.erm.model.ReferentialAction){}[0]
+
+    final val onDelete // dev.kuml.erm.model/ErmForeignKey.onDelete|{}onDelete[0]
+        final fun <get-onDelete>(): dev.kuml.erm.model/ReferentialAction // dev.kuml.erm.model/ErmForeignKey.onDelete.<get-onDelete>|<get-onDelete>(){}[0]
+    final val onUpdate // dev.kuml.erm.model/ErmForeignKey.onUpdate|{}onUpdate[0]
+        final fun <get-onUpdate>(): dev.kuml.erm.model/ReferentialAction // dev.kuml.erm.model/ErmForeignKey.onUpdate.<get-onUpdate>|<get-onUpdate>(){}[0]
+    final val targetAttributeId // dev.kuml.erm.model/ErmForeignKey.targetAttributeId|{}targetAttributeId[0]
+        final fun <get-targetAttributeId>(): kotlin/String? // dev.kuml.erm.model/ErmForeignKey.targetAttributeId.<get-targetAttributeId>|<get-targetAttributeId>(){}[0]
+    final val targetEntityId // dev.kuml.erm.model/ErmForeignKey.targetEntityId|{}targetEntityId[0]
+        final fun <get-targetEntityId>(): kotlin/String // dev.kuml.erm.model/ErmForeignKey.targetEntityId.<get-targetEntityId>|<get-targetEntityId>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.erm.model/ErmForeignKey.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.kuml.erm.model/ErmForeignKey.component2|component2(){}[0]
+    final fun component3(): dev.kuml.erm.model/ReferentialAction // dev.kuml.erm.model/ErmForeignKey.component3|component3(){}[0]
+    final fun component4(): dev.kuml.erm.model/ReferentialAction // dev.kuml.erm.model/ErmForeignKey.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ..., dev.kuml.erm.model/ReferentialAction = ..., dev.kuml.erm.model/ReferentialAction = ...): dev.kuml.erm.model/ErmForeignKey // dev.kuml.erm.model/ErmForeignKey.copy|copy(kotlin.String;kotlin.String?;dev.kuml.erm.model.ReferentialAction;dev.kuml.erm.model.ReferentialAction){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmForeignKey.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmForeignKey.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.erm.model/ErmForeignKey.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.erm.model/ErmForeignKey> { // dev.kuml.erm.model/ErmForeignKey.$serializer|null[0]
+        final val descriptor // dev.kuml.erm.model/ErmForeignKey.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.erm.model/ErmForeignKey.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.erm.model/ErmForeignKey.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.erm.model/ErmForeignKey // dev.kuml.erm.model/ErmForeignKey.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.erm.model/ErmForeignKey) // dev.kuml.erm.model/ErmForeignKey.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.erm.model.ErmForeignKey){}[0]
+    }
+
+    final object Companion { // dev.kuml.erm.model/ErmForeignKey.Companion|null[0]
+        final val $childSerializers // dev.kuml.erm.model/ErmForeignKey.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmForeignKey> // dev.kuml.erm.model/ErmForeignKey.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.erm.model/ErmIndex : dev.kuml.erm.model/ErmElement { // dev.kuml.erm.model/ErmIndex|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, kotlin.collections/List<kotlin/String>, kotlin/Boolean = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.erm.model/ErmIndex.<init>|<init>(kotlin.String;kotlin.String?;kotlin.collections.List<kotlin.String>;kotlin.Boolean;kotlin.String?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val attributeIds // dev.kuml.erm.model/ErmIndex.attributeIds|{}attributeIds[0]
+        final fun <get-attributeIds>(): kotlin.collections/List<kotlin/String> // dev.kuml.erm.model/ErmIndex.attributeIds.<get-attributeIds>|<get-attributeIds>(){}[0]
+    final val id // dev.kuml.erm.model/ErmIndex.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.erm.model/ErmIndex.id.<get-id>|<get-id>(){}[0]
+    final val metadata // dev.kuml.erm.model/ErmIndex.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmIndex.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.erm.model/ErmIndex.name|{}name[0]
+        final fun <get-name>(): kotlin/String? // dev.kuml.erm.model/ErmIndex.name.<get-name>|<get-name>(){}[0]
+    final val unique // dev.kuml.erm.model/ErmIndex.unique|{}unique[0]
+        final fun <get-unique>(): kotlin/Boolean // dev.kuml.erm.model/ErmIndex.unique.<get-unique>|<get-unique>(){}[0]
+    final val where // dev.kuml.erm.model/ErmIndex.where|{}where[0]
+        final fun <get-where>(): kotlin/String? // dev.kuml.erm.model/ErmIndex.where.<get-where>|<get-where>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.erm.model/ErmIndex.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.kuml.erm.model/ErmIndex.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<kotlin/String> // dev.kuml.erm.model/ErmIndex.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // dev.kuml.erm.model/ErmIndex.component4|component4(){}[0]
+    final fun component5(): kotlin/String? // dev.kuml.erm.model/ErmIndex.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmIndex.component6|component6(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.erm.model/ErmIndex // dev.kuml.erm.model/ErmIndex.copy|copy(kotlin.String;kotlin.String?;kotlin.collections.List<kotlin.String>;kotlin.Boolean;kotlin.String?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmIndex.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmIndex.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.erm.model/ErmIndex.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.erm.model/ErmIndex> { // dev.kuml.erm.model/ErmIndex.$serializer|null[0]
+        final val descriptor // dev.kuml.erm.model/ErmIndex.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.erm.model/ErmIndex.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.erm.model/ErmIndex.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.erm.model/ErmIndex // dev.kuml.erm.model/ErmIndex.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.erm.model/ErmIndex) // dev.kuml.erm.model/ErmIndex.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.erm.model.ErmIndex){}[0]
+    }
+
+    final object Companion { // dev.kuml.erm.model/ErmIndex.Companion|null[0]
+        final val $childSerializers // dev.kuml.erm.model/ErmIndex.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmIndex> // dev.kuml.erm.model/ErmIndex.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.erm.model/ErmModel { // dev.kuml.erm.model/ErmModel|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/List<dev.kuml.erm.model/ErmEntity> = ..., kotlin.collections/List<dev.kuml.erm.model/ErmRelationship> = ..., kotlin.collections/List<dev.kuml.erm.model/ErmView> = ..., kotlin.collections/List<dev.kuml.erm.model/ErmDiagram> = ..., kotlin.collections/List<dev.kuml.erm.model/ErmCategory> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ..., kotlin.collections/List<dev.kuml.erm.model/ErmNote> = ..., kotlin.collections/List<dev.kuml.erm.model/ErmNoteLink> = ...) // dev.kuml.erm.model/ErmModel.<init>|<init>(kotlin.String;kotlin.collections.List<dev.kuml.erm.model.ErmEntity>;kotlin.collections.List<dev.kuml.erm.model.ErmRelationship>;kotlin.collections.List<dev.kuml.erm.model.ErmView>;kotlin.collections.List<dev.kuml.erm.model.ErmDiagram>;kotlin.collections.List<dev.kuml.erm.model.ErmCategory>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>;kotlin.collections.List<dev.kuml.erm.model.ErmNote>;kotlin.collections.List<dev.kuml.erm.model.ErmNoteLink>){}[0]
+
+    final val categories // dev.kuml.erm.model/ErmModel.categories|{}categories[0]
+        final fun <get-categories>(): kotlin.collections/List<dev.kuml.erm.model/ErmCategory> // dev.kuml.erm.model/ErmModel.categories.<get-categories>|<get-categories>(){}[0]
+    final val diagrams // dev.kuml.erm.model/ErmModel.diagrams|{}diagrams[0]
+        final fun <get-diagrams>(): kotlin.collections/List<dev.kuml.erm.model/ErmDiagram> // dev.kuml.erm.model/ErmModel.diagrams.<get-diagrams>|<get-diagrams>(){}[0]
+    final val entities // dev.kuml.erm.model/ErmModel.entities|{}entities[0]
+        final fun <get-entities>(): kotlin.collections/List<dev.kuml.erm.model/ErmEntity> // dev.kuml.erm.model/ErmModel.entities.<get-entities>|<get-entities>(){}[0]
+    final val metadata // dev.kuml.erm.model/ErmModel.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmModel.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.erm.model/ErmModel.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.erm.model/ErmModel.name.<get-name>|<get-name>(){}[0]
+    final val noteLinks // dev.kuml.erm.model/ErmModel.noteLinks|{}noteLinks[0]
+        final fun <get-noteLinks>(): kotlin.collections/List<dev.kuml.erm.model/ErmNoteLink> // dev.kuml.erm.model/ErmModel.noteLinks.<get-noteLinks>|<get-noteLinks>(){}[0]
+    final val notes // dev.kuml.erm.model/ErmModel.notes|{}notes[0]
+        final fun <get-notes>(): kotlin.collections/List<dev.kuml.erm.model/ErmNote> // dev.kuml.erm.model/ErmModel.notes.<get-notes>|<get-notes>(){}[0]
+    final val relationships // dev.kuml.erm.model/ErmModel.relationships|{}relationships[0]
+        final fun <get-relationships>(): kotlin.collections/List<dev.kuml.erm.model/ErmRelationship> // dev.kuml.erm.model/ErmModel.relationships.<get-relationships>|<get-relationships>(){}[0]
+    final val views // dev.kuml.erm.model/ErmModel.views|{}views[0]
+        final fun <get-views>(): kotlin.collections/List<dev.kuml.erm.model/ErmView> // dev.kuml.erm.model/ErmModel.views.<get-views>|<get-views>(){}[0]
+
+    final fun anchorableIds(): kotlin.collections/Set<kotlin/String> // dev.kuml.erm.model/ErmModel.anchorableIds|anchorableIds(){}[0]
+    final fun attributeById(kotlin/String): dev.kuml.erm.model/ErmAttribute? // dev.kuml.erm.model/ErmModel.attributeById|attributeById(kotlin.String){}[0]
+    final fun categoriesOf(kotlin/String): kotlin.collections/List<dev.kuml.erm.model/ErmCategory> // dev.kuml.erm.model/ErmModel.categoriesOf|categoriesOf(kotlin.String){}[0]
+    final fun categoryById(kotlin/String): dev.kuml.erm.model/ErmCategory? // dev.kuml.erm.model/ErmModel.categoryById|categoryById(kotlin.String){}[0]
+    final fun checkById(kotlin/String): dev.kuml.erm.model/ErmCheckConstraint? // dev.kuml.erm.model/ErmModel.checkById|checkById(kotlin.String){}[0]
+    final fun component1(): kotlin/String // dev.kuml.erm.model/ErmModel.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<dev.kuml.erm.model/ErmEntity> // dev.kuml.erm.model/ErmModel.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<dev.kuml.erm.model/ErmRelationship> // dev.kuml.erm.model/ErmModel.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<dev.kuml.erm.model/ErmView> // dev.kuml.erm.model/ErmModel.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/List<dev.kuml.erm.model/ErmDiagram> // dev.kuml.erm.model/ErmModel.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<dev.kuml.erm.model/ErmCategory> // dev.kuml.erm.model/ErmModel.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmModel.component7|component7(){}[0]
+    final fun component8(): kotlin.collections/List<dev.kuml.erm.model/ErmNote> // dev.kuml.erm.model/ErmModel.component8|component8(){}[0]
+    final fun component9(): kotlin.collections/List<dev.kuml.erm.model/ErmNoteLink> // dev.kuml.erm.model/ErmModel.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin.collections/List<dev.kuml.erm.model/ErmEntity> = ..., kotlin.collections/List<dev.kuml.erm.model/ErmRelationship> = ..., kotlin.collections/List<dev.kuml.erm.model/ErmView> = ..., kotlin.collections/List<dev.kuml.erm.model/ErmDiagram> = ..., kotlin.collections/List<dev.kuml.erm.model/ErmCategory> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ..., kotlin.collections/List<dev.kuml.erm.model/ErmNote> = ..., kotlin.collections/List<dev.kuml.erm.model/ErmNoteLink> = ...): dev.kuml.erm.model/ErmModel // dev.kuml.erm.model/ErmModel.copy|copy(kotlin.String;kotlin.collections.List<dev.kuml.erm.model.ErmEntity>;kotlin.collections.List<dev.kuml.erm.model.ErmRelationship>;kotlin.collections.List<dev.kuml.erm.model.ErmView>;kotlin.collections.List<dev.kuml.erm.model.ErmDiagram>;kotlin.collections.List<dev.kuml.erm.model.ErmCategory>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>;kotlin.collections.List<dev.kuml.erm.model.ErmNote>;kotlin.collections.List<dev.kuml.erm.model.ErmNoteLink>){}[0]
+    final fun elementById(kotlin/String): dev.kuml.erm.model/ErmElement? // dev.kuml.erm.model/ErmModel.elementById|elementById(kotlin.String){}[0]
+    final fun entityById(kotlin/String): dev.kuml.erm.model/ErmEntity? // dev.kuml.erm.model/ErmModel.entityById|entityById(kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmModel.equals|equals(kotlin.Any?){}[0]
+    final fun firstDiagramOrNull(): dev.kuml.erm.model/ErmDiagram? // dev.kuml.erm.model/ErmModel.firstDiagramOrNull|firstDiagramOrNull(){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmModel.hashCode|hashCode(){}[0]
+    final fun indexById(kotlin/String): dev.kuml.erm.model/ErmIndex? // dev.kuml.erm.model/ErmModel.indexById|indexById(kotlin.String){}[0]
+    final fun relationshipById(kotlin/String): dev.kuml.erm.model/ErmRelationship? // dev.kuml.erm.model/ErmModel.relationshipById|relationshipById(kotlin.String){}[0]
+    final fun relationshipsOf(kotlin/String): kotlin.collections/List<dev.kuml.erm.model/ErmRelationship> // dev.kuml.erm.model/ErmModel.relationshipsOf|relationshipsOf(kotlin.String){}[0]
+    final fun toString(): kotlin/String // dev.kuml.erm.model/ErmModel.toString|toString(){}[0]
+    final fun viewById(kotlin/String): dev.kuml.erm.model/ErmView? // dev.kuml.erm.model/ErmModel.viewById|viewById(kotlin.String){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.erm.model/ErmModel> { // dev.kuml.erm.model/ErmModel.$serializer|null[0]
+        final val descriptor // dev.kuml.erm.model/ErmModel.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.erm.model/ErmModel.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.erm.model/ErmModel.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.erm.model/ErmModel // dev.kuml.erm.model/ErmModel.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.erm.model/ErmModel) // dev.kuml.erm.model/ErmModel.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.erm.model.ErmModel){}[0]
+    }
+
+    final object Companion { // dev.kuml.erm.model/ErmModel.Companion|null[0]
+        final val $childSerializers // dev.kuml.erm.model/ErmModel.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmModel> // dev.kuml.erm.model/ErmModel.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.erm.model/ErmNote : dev.kuml.erm.model/ErmElement { // dev.kuml.erm.model/ErmNote|null[0]
+    constructor <init>(dev.kuml.core.model.note/KumlNote, kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.erm.model/ErmNote.<init>|<init>(dev.kuml.core.model.note.KumlNote;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val id // dev.kuml.erm.model/ErmNote.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.erm.model/ErmNote.id.<get-id>|<get-id>(){}[0]
+    final val metadata // dev.kuml.erm.model/ErmNote.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmNote.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.erm.model/ErmNote.name|{}name[0]
+        final fun <get-name>(): kotlin/String? // dev.kuml.erm.model/ErmNote.name.<get-name>|<get-name>(){}[0]
+    final val note // dev.kuml.erm.model/ErmNote.note|{}note[0]
+        final fun <get-note>(): dev.kuml.core.model.note/KumlNote // dev.kuml.erm.model/ErmNote.note.<get-note>|<get-note>(){}[0]
+
+    final fun component1(): dev.kuml.core.model.note/KumlNote // dev.kuml.erm.model/ErmNote.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmNote.component2|component2(){}[0]
+    final fun copy(dev.kuml.core.model.note/KumlNote = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.erm.model/ErmNote // dev.kuml.erm.model/ErmNote.copy|copy(dev.kuml.core.model.note.KumlNote;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmNote.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmNote.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.erm.model/ErmNote.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.erm.model/ErmNote> { // dev.kuml.erm.model/ErmNote.$serializer|null[0]
+        final val descriptor // dev.kuml.erm.model/ErmNote.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.erm.model/ErmNote.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.erm.model/ErmNote.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.erm.model/ErmNote // dev.kuml.erm.model/ErmNote.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.erm.model/ErmNote) // dev.kuml.erm.model/ErmNote.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.erm.model.ErmNote){}[0]
+    }
+
+    final object Companion { // dev.kuml.erm.model/ErmNote.Companion|null[0]
+        final val $childSerializers // dev.kuml.erm.model/ErmNote.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmNote> // dev.kuml.erm.model/ErmNote.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.erm.model/ErmNoteLink : dev.kuml.erm.model/ErmElement { // dev.kuml.erm.model/ErmNoteLink|null[0]
+    constructor <init>(dev.kuml.core.model.note/KumlNoteLink, kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.erm.model/ErmNoteLink.<init>|<init>(dev.kuml.core.model.note.KumlNoteLink;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val id // dev.kuml.erm.model/ErmNoteLink.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.erm.model/ErmNoteLink.id.<get-id>|<get-id>(){}[0]
+    final val link // dev.kuml.erm.model/ErmNoteLink.link|{}link[0]
+        final fun <get-link>(): dev.kuml.core.model.note/KumlNoteLink // dev.kuml.erm.model/ErmNoteLink.link.<get-link>|<get-link>(){}[0]
+    final val metadata // dev.kuml.erm.model/ErmNoteLink.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmNoteLink.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.erm.model/ErmNoteLink.name|{}name[0]
+        final fun <get-name>(): kotlin/String? // dev.kuml.erm.model/ErmNoteLink.name.<get-name>|<get-name>(){}[0]
+
+    final fun component1(): dev.kuml.core.model.note/KumlNoteLink // dev.kuml.erm.model/ErmNoteLink.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmNoteLink.component2|component2(){}[0]
+    final fun copy(dev.kuml.core.model.note/KumlNoteLink = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.erm.model/ErmNoteLink // dev.kuml.erm.model/ErmNoteLink.copy|copy(dev.kuml.core.model.note.KumlNoteLink;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmNoteLink.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmNoteLink.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.erm.model/ErmNoteLink.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.erm.model/ErmNoteLink> { // dev.kuml.erm.model/ErmNoteLink.$serializer|null[0]
+        final val descriptor // dev.kuml.erm.model/ErmNoteLink.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.erm.model/ErmNoteLink.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.erm.model/ErmNoteLink.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.erm.model/ErmNoteLink // dev.kuml.erm.model/ErmNoteLink.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.erm.model/ErmNoteLink) // dev.kuml.erm.model/ErmNoteLink.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.erm.model.ErmNoteLink){}[0]
+    }
+
+    final object Companion { // dev.kuml.erm.model/ErmNoteLink.Companion|null[0]
+        final val $childSerializers // dev.kuml.erm.model/ErmNoteLink.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmNoteLink> // dev.kuml.erm.model/ErmNoteLink.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.erm.model/ErmRelationship : dev.kuml.erm.model/ErmElement { // dev.kuml.erm.model/ErmRelationship|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, kotlin/String, kotlin/String, dev.kuml.erm.model/Cardinality, dev.kuml.erm.model/Cardinality, dev.kuml.erm.model/RelationshipKind = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.erm.model/ErmRelationship.<init>|<init>(kotlin.String;kotlin.String?;kotlin.String;kotlin.String;dev.kuml.erm.model.Cardinality;dev.kuml.erm.model.Cardinality;dev.kuml.erm.model.RelationshipKind;kotlin.String?;kotlin.String?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val id // dev.kuml.erm.model/ErmRelationship.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.erm.model/ErmRelationship.id.<get-id>|<get-id>(){}[0]
+    final val kind // dev.kuml.erm.model/ErmRelationship.kind|{}kind[0]
+        final fun <get-kind>(): dev.kuml.erm.model/RelationshipKind // dev.kuml.erm.model/ErmRelationship.kind.<get-kind>|<get-kind>(){}[0]
+    final val metadata // dev.kuml.erm.model/ErmRelationship.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmRelationship.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.erm.model/ErmRelationship.name|{}name[0]
+        final fun <get-name>(): kotlin/String? // dev.kuml.erm.model/ErmRelationship.name.<get-name>|<get-name>(){}[0]
+    final val sourceCardinality // dev.kuml.erm.model/ErmRelationship.sourceCardinality|{}sourceCardinality[0]
+        final fun <get-sourceCardinality>(): dev.kuml.erm.model/Cardinality // dev.kuml.erm.model/ErmRelationship.sourceCardinality.<get-sourceCardinality>|<get-sourceCardinality>(){}[0]
+    final val sourceEntityId // dev.kuml.erm.model/ErmRelationship.sourceEntityId|{}sourceEntityId[0]
+        final fun <get-sourceEntityId>(): kotlin/String // dev.kuml.erm.model/ErmRelationship.sourceEntityId.<get-sourceEntityId>|<get-sourceEntityId>(){}[0]
+    final val sourceRole // dev.kuml.erm.model/ErmRelationship.sourceRole|{}sourceRole[0]
+        final fun <get-sourceRole>(): kotlin/String? // dev.kuml.erm.model/ErmRelationship.sourceRole.<get-sourceRole>|<get-sourceRole>(){}[0]
+    final val targetCardinality // dev.kuml.erm.model/ErmRelationship.targetCardinality|{}targetCardinality[0]
+        final fun <get-targetCardinality>(): dev.kuml.erm.model/Cardinality // dev.kuml.erm.model/ErmRelationship.targetCardinality.<get-targetCardinality>|<get-targetCardinality>(){}[0]
+    final val targetEntityId // dev.kuml.erm.model/ErmRelationship.targetEntityId|{}targetEntityId[0]
+        final fun <get-targetEntityId>(): kotlin/String // dev.kuml.erm.model/ErmRelationship.targetEntityId.<get-targetEntityId>|<get-targetEntityId>(){}[0]
+    final val targetRole // dev.kuml.erm.model/ErmRelationship.targetRole|{}targetRole[0]
+        final fun <get-targetRole>(): kotlin/String? // dev.kuml.erm.model/ErmRelationship.targetRole.<get-targetRole>|<get-targetRole>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.erm.model/ErmRelationship.component1|component1(){}[0]
+    final fun component10(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmRelationship.component10|component10(){}[0]
+    final fun component2(): kotlin/String? // dev.kuml.erm.model/ErmRelationship.component2|component2(){}[0]
+    final fun component3(): kotlin/String // dev.kuml.erm.model/ErmRelationship.component3|component3(){}[0]
+    final fun component4(): kotlin/String // dev.kuml.erm.model/ErmRelationship.component4|component4(){}[0]
+    final fun component5(): dev.kuml.erm.model/Cardinality // dev.kuml.erm.model/ErmRelationship.component5|component5(){}[0]
+    final fun component6(): dev.kuml.erm.model/Cardinality // dev.kuml.erm.model/ErmRelationship.component6|component6(){}[0]
+    final fun component7(): dev.kuml.erm.model/RelationshipKind // dev.kuml.erm.model/ErmRelationship.component7|component7(){}[0]
+    final fun component8(): kotlin/String? // dev.kuml.erm.model/ErmRelationship.component8|component8(){}[0]
+    final fun component9(): kotlin/String? // dev.kuml.erm.model/ErmRelationship.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ..., kotlin/String = ..., kotlin/String = ..., dev.kuml.erm.model/Cardinality = ..., dev.kuml.erm.model/Cardinality = ..., dev.kuml.erm.model/RelationshipKind = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.erm.model/ErmRelationship // dev.kuml.erm.model/ErmRelationship.copy|copy(kotlin.String;kotlin.String?;kotlin.String;kotlin.String;dev.kuml.erm.model.Cardinality;dev.kuml.erm.model.Cardinality;dev.kuml.erm.model.RelationshipKind;kotlin.String?;kotlin.String?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmRelationship.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmRelationship.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.erm.model/ErmRelationship.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.erm.model/ErmRelationship> { // dev.kuml.erm.model/ErmRelationship.$serializer|null[0]
+        final val descriptor // dev.kuml.erm.model/ErmRelationship.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.erm.model/ErmRelationship.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.erm.model/ErmRelationship.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.erm.model/ErmRelationship // dev.kuml.erm.model/ErmRelationship.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.erm.model/ErmRelationship) // dev.kuml.erm.model/ErmRelationship.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.erm.model.ErmRelationship){}[0]
+    }
+
+    final object Companion { // dev.kuml.erm.model/ErmRelationship.Companion|null[0]
+        final val $childSerializers // dev.kuml.erm.model/ErmRelationship.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmRelationship> // dev.kuml.erm.model/ErmRelationship.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.erm.model/ErmView : dev.kuml.erm.model/ErmElement { // dev.kuml.erm.model/ErmView|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, kotlin/String, kotlin.collections/List<kotlin/String> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.erm.model/ErmView.<init>|<init>(kotlin.String;kotlin.String?;kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val id // dev.kuml.erm.model/ErmView.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.erm.model/ErmView.id.<get-id>|<get-id>(){}[0]
+    final val metadata // dev.kuml.erm.model/ErmView.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmView.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.erm.model/ErmView.name|{}name[0]
+        final fun <get-name>(): kotlin/String? // dev.kuml.erm.model/ErmView.name.<get-name>|<get-name>(){}[0]
+    final val query // dev.kuml.erm.model/ErmView.query|{}query[0]
+        final fun <get-query>(): kotlin/String // dev.kuml.erm.model/ErmView.query.<get-query>|<get-query>(){}[0]
+    final val referencedEntityIds // dev.kuml.erm.model/ErmView.referencedEntityIds|{}referencedEntityIds[0]
+        final fun <get-referencedEntityIds>(): kotlin.collections/List<kotlin/String> // dev.kuml.erm.model/ErmView.referencedEntityIds.<get-referencedEntityIds>|<get-referencedEntityIds>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.erm.model/ErmView.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.kuml.erm.model/ErmView.component2|component2(){}[0]
+    final fun component3(): kotlin/String // dev.kuml.erm.model/ErmView.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<kotlin/String> // dev.kuml.erm.model/ErmView.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.erm.model/ErmView.component5|component5(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ..., kotlin/String = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.erm.model/ErmView // dev.kuml.erm.model/ErmView.copy|copy(kotlin.String;kotlin.String?;kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.erm.model/ErmView.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.erm.model/ErmView.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.erm.model/ErmView.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.erm.model/ErmView> { // dev.kuml.erm.model/ErmView.$serializer|null[0]
+        final val descriptor // dev.kuml.erm.model/ErmView.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.erm.model/ErmView.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.erm.model/ErmView.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.erm.model/ErmView // dev.kuml.erm.model/ErmView.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.erm.model/ErmView) // dev.kuml.erm.model/ErmView.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.erm.model.ErmView){}[0]
+    }
+
+    final object Companion { // dev.kuml.erm.model/ErmView.Companion|null[0]
+        final val $childSerializers // dev.kuml.erm.model/ErmView.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.erm.model/ErmView> // dev.kuml.erm.model/ErmView.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final object dev.kuml.erm.constraint/ErmNoteChecker { // dev.kuml.erm.constraint/ErmNoteChecker|null[0]
+    final const val ANCHOR_UNKNOWN // dev.kuml.erm.constraint/ErmNoteChecker.ANCHOR_UNKNOWN|{}ANCHOR_UNKNOWN[0]
+        final fun <get-ANCHOR_UNKNOWN>(): kotlin/String // dev.kuml.erm.constraint/ErmNoteChecker.ANCHOR_UNKNOWN.<get-ANCHOR_UNKNOWN>|<get-ANCHOR_UNKNOWN>(){}[0]
+    final const val ANCHOR_UNSUPPORTED // dev.kuml.erm.constraint/ErmNoteChecker.ANCHOR_UNSUPPORTED|{}ANCHOR_UNSUPPORTED[0]
+        final fun <get-ANCHOR_UNSUPPORTED>(): kotlin/String // dev.kuml.erm.constraint/ErmNoteChecker.ANCHOR_UNSUPPORTED.<get-ANCHOR_UNSUPPORTED>|<get-ANCHOR_UNSUPPORTED>(){}[0]
+
+    final fun check(dev.kuml.erm.model/ErmModel): kotlin.collections/List<dev.kuml.core.model.note/KumlNoteIssue> // dev.kuml.erm.constraint/ErmNoteChecker.check|check(dev.kuml.erm.model.ErmModel){}[0]
+}
+
+final object dev.kuml.erm.model/ErmMetadataKeys { // dev.kuml.erm.model/ErmMetadataKeys|null[0]
+    final const val HT_CHUNK_INTERVAL // dev.kuml.erm.model/ErmMetadataKeys.HT_CHUNK_INTERVAL|{}HT_CHUNK_INTERVAL[0]
+        final fun <get-HT_CHUNK_INTERVAL>(): kotlin/String // dev.kuml.erm.model/ErmMetadataKeys.HT_CHUNK_INTERVAL.<get-HT_CHUNK_INTERVAL>|<get-HT_CHUNK_INTERVAL>(){}[0]
+    final const val HT_TIME_COLUMN // dev.kuml.erm.model/ErmMetadataKeys.HT_TIME_COLUMN|{}HT_TIME_COLUMN[0]
+        final fun <get-HT_TIME_COLUMN>(): kotlin/String // dev.kuml.erm.model/ErmMetadataKeys.HT_TIME_COLUMN.<get-HT_TIME_COLUMN>|<get-HT_TIME_COLUMN>(){}[0]
+    final const val HYPERTABLE // dev.kuml.erm.model/ErmMetadataKeys.HYPERTABLE|{}HYPERTABLE[0]
+        final fun <get-HYPERTABLE>(): kotlin/String // dev.kuml.erm.model/ErmMetadataKeys.HYPERTABLE.<get-HYPERTABLE>|<get-HYPERTABLE>(){}[0]
+    final const val KOTLIN_OBJECT_NAME // dev.kuml.erm.model/ErmMetadataKeys.KOTLIN_OBJECT_NAME|{}KOTLIN_OBJECT_NAME[0]
+        final fun <get-KOTLIN_OBJECT_NAME>(): kotlin/String // dev.kuml.erm.model/ErmMetadataKeys.KOTLIN_OBJECT_NAME.<get-KOTLIN_OBJECT_NAME>|<get-KOTLIN_OBJECT_NAME>(){}[0]
+}
+
+final fun dev.kuml.erm.dsl/ermModel(kotlin/String, kotlin/Function1<dev.kuml.erm.dsl/ErmModelBuilder, kotlin/Unit>): dev.kuml.erm.model/ErmModel // dev.kuml.erm.dsl/ermModel|ermModel(kotlin.String;kotlin.Function1<dev.kuml.erm.dsl.ErmModelBuilder,kotlin.Unit>){}[0]
+final fun dev.kuml.erm.model/ermDefaultForeignKeyConstraintName(kotlin/String, kotlin/String): kotlin/String // dev.kuml.erm.model/ermDefaultForeignKeyConstraintName|ermDefaultForeignKeyConstraintName(kotlin.String;kotlin.String){}[0]
+final fun dev.kuml.erm.model/ermEnumNeedsCustomMapping(kotlin.collections/List<kotlin/String>): kotlin/Boolean // dev.kuml.erm.model/ermEnumNeedsCustomMapping|ermEnumNeedsCustomMapping(kotlin.collections.List<kotlin.String>){}[0]
+final fun dev.kuml.erm.model/sanitizeEnumConstantName(kotlin/String): kotlin/String // dev.kuml.erm.model/sanitizeEnumConstantName|sanitizeEnumConstantName(kotlin.String){}[0]

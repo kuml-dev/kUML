@@ -1,0 +1,901 @@
+// Klib ABI Dump
+// Targets: [js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.kuml:kuml-metamodel-blueprint>
+open annotation class dev.kuml.blueprint.dsl/BlueprintDsl : kotlin/Annotation { // dev.kuml.blueprint.dsl/BlueprintDsl|null[0]
+    constructor <init>() // dev.kuml.blueprint.dsl/BlueprintDsl.<init>|<init>(){}[0]
+}
+
+final enum class dev.kuml.blueprint.constraint/ViolationSeverity : kotlin/Enum<dev.kuml.blueprint.constraint/ViolationSeverity> { // dev.kuml.blueprint.constraint/ViolationSeverity|null[0]
+    enum entry ERROR // dev.kuml.blueprint.constraint/ViolationSeverity.ERROR|null[0]
+    enum entry WARNING // dev.kuml.blueprint.constraint/ViolationSeverity.WARNING|null[0]
+
+    final val entries // dev.kuml.blueprint.constraint/ViolationSeverity.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.blueprint.constraint/ViolationSeverity> // dev.kuml.blueprint.constraint/ViolationSeverity.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.blueprint.constraint/ViolationSeverity // dev.kuml.blueprint.constraint/ViolationSeverity.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.blueprint.constraint/ViolationSeverity> // dev.kuml.blueprint.constraint/ViolationSeverity.values|values#static(){}[0]
+}
+
+final enum class dev.kuml.blueprint.model/ActorRole : kotlin/Enum<dev.kuml.blueprint.model/ActorRole> { // dev.kuml.blueprint.model/ActorRole|null[0]
+    enum entry CUSTOMER // dev.kuml.blueprint.model/ActorRole.CUSTOMER|null[0]
+    enum entry PARTNER // dev.kuml.blueprint.model/ActorRole.PARTNER|null[0]
+    enum entry STAFF // dev.kuml.blueprint.model/ActorRole.STAFF|null[0]
+    enum entry SYSTEM // dev.kuml.blueprint.model/ActorRole.SYSTEM|null[0]
+
+    final val entries // dev.kuml.blueprint.model/ActorRole.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.blueprint.model/ActorRole> // dev.kuml.blueprint.model/ActorRole.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.blueprint.model/ActorRole // dev.kuml.blueprint.model/ActorRole.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.blueprint.model/ActorRole> // dev.kuml.blueprint.model/ActorRole.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.blueprint.model/ActorRole.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.blueprint.model/ActorRole> // dev.kuml.blueprint.model/ActorRole.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.blueprint.model/ActorRole.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class dev.kuml.blueprint.model/BlueprintLayer : kotlin/Enum<dev.kuml.blueprint.model/BlueprintLayer> { // dev.kuml.blueprint.model/BlueprintLayer|null[0]
+    enum entry BACKSTAGE // dev.kuml.blueprint.model/BlueprintLayer.BACKSTAGE|null[0]
+    enum entry CUSTOMER_ACTIONS // dev.kuml.blueprint.model/BlueprintLayer.CUSTOMER_ACTIONS|null[0]
+    enum entry FRONTSTAGE // dev.kuml.blueprint.model/BlueprintLayer.FRONTSTAGE|null[0]
+    enum entry SUPPORT_PROCESSES // dev.kuml.blueprint.model/BlueprintLayer.SUPPORT_PROCESSES|null[0]
+
+    final val entries // dev.kuml.blueprint.model/BlueprintLayer.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.blueprint.model/BlueprintLayer> // dev.kuml.blueprint.model/BlueprintLayer.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.blueprint.model/BlueprintLayer // dev.kuml.blueprint.model/BlueprintLayer.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.blueprint.model/BlueprintLayer> // dev.kuml.blueprint.model/BlueprintLayer.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.blueprint.model/BlueprintLayer.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.blueprint.model/BlueprintLayer> // dev.kuml.blueprint.model/BlueprintLayer.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.blueprint.model/BlueprintLayer.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class dev.kuml.blueprint.model/BlueprintLine : kotlin/Enum<dev.kuml.blueprint.model/BlueprintLine> { // dev.kuml.blueprint.model/BlueprintLine|null[0]
+    enum entry INTERACTION // dev.kuml.blueprint.model/BlueprintLine.INTERACTION|null[0]
+    enum entry INTERNAL_INTERACTION // dev.kuml.blueprint.model/BlueprintLine.INTERNAL_INTERACTION|null[0]
+    enum entry VISIBILITY // dev.kuml.blueprint.model/BlueprintLine.VISIBILITY|null[0]
+
+    final val entries // dev.kuml.blueprint.model/BlueprintLine.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.blueprint.model/BlueprintLine> // dev.kuml.blueprint.model/BlueprintLine.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.blueprint.model/BlueprintLine // dev.kuml.blueprint.model/BlueprintLine.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.blueprint.model/BlueprintLine> // dev.kuml.blueprint.model/BlueprintLine.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.blueprint.model/BlueprintLine.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.blueprint.model/BlueprintLine> // dev.kuml.blueprint.model/BlueprintLine.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.blueprint.model/BlueprintLine.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class dev.kuml.blueprint.model/ChannelKind : kotlin/Enum<dev.kuml.blueprint.model/ChannelKind> { // dev.kuml.blueprint.model/ChannelKind|null[0]
+    enum entry APP // dev.kuml.blueprint.model/ChannelKind.APP|null[0]
+    enum entry CHAT // dev.kuml.blueprint.model/ChannelKind.CHAT|null[0]
+    enum entry EMAIL // dev.kuml.blueprint.model/ChannelKind.EMAIL|null[0]
+    enum entry IN_PERSON // dev.kuml.blueprint.model/ChannelKind.IN_PERSON|null[0]
+    enum entry MAIL // dev.kuml.blueprint.model/ChannelKind.MAIL|null[0]
+    enum entry OTHER // dev.kuml.blueprint.model/ChannelKind.OTHER|null[0]
+    enum entry PHONE // dev.kuml.blueprint.model/ChannelKind.PHONE|null[0]
+    enum entry SOCIAL // dev.kuml.blueprint.model/ChannelKind.SOCIAL|null[0]
+    enum entry WEB // dev.kuml.blueprint.model/ChannelKind.WEB|null[0]
+
+    final val entries // dev.kuml.blueprint.model/ChannelKind.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.blueprint.model/ChannelKind> // dev.kuml.blueprint.model/ChannelKind.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.blueprint.model/ChannelKind // dev.kuml.blueprint.model/ChannelKind.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.blueprint.model/ChannelKind> // dev.kuml.blueprint.model/ChannelKind.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.blueprint.model/ChannelKind.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.blueprint.model/ChannelKind> // dev.kuml.blueprint.model/ChannelKind.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.blueprint.model/ChannelKind.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class dev.kuml.blueprint.model/ConnectionStyle : kotlin/Enum<dev.kuml.blueprint.model/ConnectionStyle> { // dev.kuml.blueprint.model/ConnectionStyle|null[0]
+    enum entry DASHED // dev.kuml.blueprint.model/ConnectionStyle.DASHED|null[0]
+    enum entry SOLID // dev.kuml.blueprint.model/ConnectionStyle.SOLID|null[0]
+
+    final val entries // dev.kuml.blueprint.model/ConnectionStyle.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.blueprint.model/ConnectionStyle> // dev.kuml.blueprint.model/ConnectionStyle.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.blueprint.model/ConnectionStyle // dev.kuml.blueprint.model/ConnectionStyle.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.blueprint.model/ConnectionStyle> // dev.kuml.blueprint.model/ConnectionStyle.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.blueprint.model/ConnectionStyle.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.blueprint.model/ConnectionStyle> // dev.kuml.blueprint.model/ConnectionStyle.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.blueprint.model/ConnectionStyle.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class dev.kuml.blueprint.model/Sentiment : kotlin/Enum<dev.kuml.blueprint.model/Sentiment> { // dev.kuml.blueprint.model/Sentiment|null[0]
+    enum entry NEGATIVE // dev.kuml.blueprint.model/Sentiment.NEGATIVE|null[0]
+    enum entry NEUTRAL // dev.kuml.blueprint.model/Sentiment.NEUTRAL|null[0]
+    enum entry POSITIVE // dev.kuml.blueprint.model/Sentiment.POSITIVE|null[0]
+    enum entry VERY_NEGATIVE // dev.kuml.blueprint.model/Sentiment.VERY_NEGATIVE|null[0]
+    enum entry VERY_POSITIVE // dev.kuml.blueprint.model/Sentiment.VERY_POSITIVE|null[0]
+
+    final val entries // dev.kuml.blueprint.model/Sentiment.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.blueprint.model/Sentiment> // dev.kuml.blueprint.model/Sentiment.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val value // dev.kuml.blueprint.model/Sentiment.value|{}value[0]
+        final fun <get-value>(): kotlin/Int // dev.kuml.blueprint.model/Sentiment.value.<get-value>|<get-value>(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.blueprint.model/Sentiment // dev.kuml.blueprint.model/Sentiment.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.blueprint.model/Sentiment> // dev.kuml.blueprint.model/Sentiment.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.blueprint.model/Sentiment.Companion|null[0]
+        final fun of(kotlin/Int): dev.kuml.blueprint.model/Sentiment // dev.kuml.blueprint.model/Sentiment.Companion.of|of(kotlin.Int){}[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.blueprint.model/Sentiment> // dev.kuml.blueprint.model/Sentiment.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.blueprint.model/Sentiment.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class dev.kuml.blueprint.model/TouchpointSymbol : kotlin/Enum<dev.kuml.blueprint.model/TouchpointSymbol> { // dev.kuml.blueprint.model/TouchpointSymbol|null[0]
+    enum entry CIRCLE // dev.kuml.blueprint.model/TouchpointSymbol.CIRCLE|null[0]
+    enum entry DIAMOND // dev.kuml.blueprint.model/TouchpointSymbol.DIAMOND|null[0]
+    enum entry HEXAGON // dev.kuml.blueprint.model/TouchpointSymbol.HEXAGON|null[0]
+    enum entry SQUARE // dev.kuml.blueprint.model/TouchpointSymbol.SQUARE|null[0]
+
+    final val entries // dev.kuml.blueprint.model/TouchpointSymbol.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.blueprint.model/TouchpointSymbol> // dev.kuml.blueprint.model/TouchpointSymbol.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.blueprint.model/TouchpointSymbol // dev.kuml.blueprint.model/TouchpointSymbol.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.blueprint.model/TouchpointSymbol> // dev.kuml.blueprint.model/TouchpointSymbol.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.blueprint.model/TouchpointSymbol.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.blueprint.model/TouchpointSymbol> // dev.kuml.blueprint.model/TouchpointSymbol.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.blueprint.model/TouchpointSymbol.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+sealed interface dev.kuml.blueprint.model/BlueprintDiagram { // dev.kuml.blueprint.model/BlueprintDiagram|null[0]
+    abstract val elementIds // dev.kuml.blueprint.model/BlueprintDiagram.elementIds|{}elementIds[0]
+        abstract fun <get-elementIds>(): kotlin.collections/List<kotlin/String> // dev.kuml.blueprint.model/BlueprintDiagram.elementIds.<get-elementIds>|<get-elementIds>(){}[0]
+    abstract val labels // dev.kuml.blueprint.model/BlueprintDiagram.labels|{}labels[0]
+        abstract fun <get-labels>(): dev.kuml.blueprint.model/BlueprintLabels // dev.kuml.blueprint.model/BlueprintDiagram.labels.<get-labels>|<get-labels>(){}[0]
+    abstract val layout // dev.kuml.blueprint.model/BlueprintDiagram.layout|{}layout[0]
+        abstract fun <get-layout>(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.blueprint.model/BlueprintDiagram.layout.<get-layout>|<get-layout>(){}[0]
+    abstract val name // dev.kuml.blueprint.model/BlueprintDiagram.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String // dev.kuml.blueprint.model/BlueprintDiagram.name.<get-name>|<get-name>(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.blueprint.model/BlueprintDiagram.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.blueprint.model/BlueprintDiagram> // dev.kuml.blueprint.model/BlueprintDiagram.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.blueprint.model/BlueprintDiagram.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+sealed interface dev.kuml.blueprint.model/BlueprintElement : dev.kuml.core.model/KumlElement { // dev.kuml.blueprint.model/BlueprintElement|null[0]
+    abstract val id // dev.kuml.blueprint.model/BlueprintElement.id|{}id[0]
+        abstract fun <get-id>(): kotlin/String // dev.kuml.blueprint.model/BlueprintElement.id.<get-id>|<get-id>(){}[0]
+    abstract val metadata // dev.kuml.blueprint.model/BlueprintElement.metadata|{}metadata[0]
+        abstract fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.blueprint.model/BlueprintElement.metadata.<get-metadata>|<get-metadata>(){}[0]
+    abstract val name // dev.kuml.blueprint.model/BlueprintElement.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String? // dev.kuml.blueprint.model/BlueprintElement.name.<get-name>|<get-name>(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.blueprint.model/BlueprintElement.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.blueprint.model/BlueprintElement> // dev.kuml.blueprint.model/BlueprintElement.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.blueprint.model/BlueprintElement.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final class dev.kuml.blueprint.constraint/BlueprintConstraintChecker { // dev.kuml.blueprint.constraint/BlueprintConstraintChecker|null[0]
+    constructor <init>() // dev.kuml.blueprint.constraint/BlueprintConstraintChecker.<init>|<init>(){}[0]
+
+    final fun check(dev.kuml.blueprint.model/BlueprintModel): kotlin.collections/List<dev.kuml.blueprint.constraint/ConstraintViolation> // dev.kuml.blueprint.constraint/BlueprintConstraintChecker.check|check(dev.kuml.blueprint.model.BlueprintModel){}[0]
+}
+
+final class dev.kuml.blueprint.constraint/ConstraintViolation { // dev.kuml.blueprint.constraint/ConstraintViolation|null[0]
+    constructor <init>(kotlin/String?, kotlin/String, dev.kuml.blueprint.constraint/ViolationSeverity) // dev.kuml.blueprint.constraint/ConstraintViolation.<init>|<init>(kotlin.String?;kotlin.String;dev.kuml.blueprint.constraint.ViolationSeverity){}[0]
+
+    final val elementId // dev.kuml.blueprint.constraint/ConstraintViolation.elementId|{}elementId[0]
+        final fun <get-elementId>(): kotlin/String? // dev.kuml.blueprint.constraint/ConstraintViolation.elementId.<get-elementId>|<get-elementId>(){}[0]
+    final val message // dev.kuml.blueprint.constraint/ConstraintViolation.message|{}message[0]
+        final fun <get-message>(): kotlin/String // dev.kuml.blueprint.constraint/ConstraintViolation.message.<get-message>|<get-message>(){}[0]
+    final val severity // dev.kuml.blueprint.constraint/ConstraintViolation.severity|{}severity[0]
+        final fun <get-severity>(): dev.kuml.blueprint.constraint/ViolationSeverity // dev.kuml.blueprint.constraint/ConstraintViolation.severity.<get-severity>|<get-severity>(){}[0]
+
+    final fun component1(): kotlin/String? // dev.kuml.blueprint.constraint/ConstraintViolation.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.blueprint.constraint/ConstraintViolation.component2|component2(){}[0]
+    final fun component3(): dev.kuml.blueprint.constraint/ViolationSeverity // dev.kuml.blueprint.constraint/ConstraintViolation.component3|component3(){}[0]
+    final fun copy(kotlin/String? = ..., kotlin/String = ..., dev.kuml.blueprint.constraint/ViolationSeverity = ...): dev.kuml.blueprint.constraint/ConstraintViolation // dev.kuml.blueprint.constraint/ConstraintViolation.copy|copy(kotlin.String?;kotlin.String;dev.kuml.blueprint.constraint.ViolationSeverity){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.blueprint.constraint/ConstraintViolation.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.blueprint.constraint/ConstraintViolation.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.blueprint.constraint/ConstraintViolation.toString|toString(){}[0]
+}
+
+final class dev.kuml.blueprint.constraint/CrossKindId { // dev.kuml.blueprint.constraint/CrossKindId|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/List<kotlin/String>) // dev.kuml.blueprint.constraint/CrossKindId.<init>|<init>(kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
+
+    final val id // dev.kuml.blueprint.constraint/CrossKindId.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.blueprint.constraint/CrossKindId.id.<get-id>|<get-id>(){}[0]
+    final val kinds // dev.kuml.blueprint.constraint/CrossKindId.kinds|{}kinds[0]
+        final fun <get-kinds>(): kotlin.collections/List<kotlin/String> // dev.kuml.blueprint.constraint/CrossKindId.kinds.<get-kinds>|<get-kinds>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.blueprint.constraint/CrossKindId.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<kotlin/String> // dev.kuml.blueprint.constraint/CrossKindId.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin.collections/List<kotlin/String> = ...): dev.kuml.blueprint.constraint/CrossKindId // dev.kuml.blueprint.constraint/CrossKindId.copy|copy(kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.blueprint.constraint/CrossKindId.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.blueprint.constraint/CrossKindId.hashCode|hashCode(){}[0]
+    final fun message(): kotlin/String // dev.kuml.blueprint.constraint/CrossKindId.message|message(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.blueprint.constraint/CrossKindId.toString|toString(){}[0]
+}
+
+final class dev.kuml.blueprint.constraint/DuplicateStepId { // dev.kuml.blueprint.constraint/DuplicateStepId|null[0]
+    constructor <init>(kotlin/String, kotlin/Int) // dev.kuml.blueprint.constraint/DuplicateStepId.<init>|<init>(kotlin.String;kotlin.Int){}[0]
+
+    final val count // dev.kuml.blueprint.constraint/DuplicateStepId.count|{}count[0]
+        final fun <get-count>(): kotlin/Int // dev.kuml.blueprint.constraint/DuplicateStepId.count.<get-count>|<get-count>(){}[0]
+    final val id // dev.kuml.blueprint.constraint/DuplicateStepId.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.blueprint.constraint/DuplicateStepId.id.<get-id>|<get-id>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.blueprint.constraint/DuplicateStepId.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // dev.kuml.blueprint.constraint/DuplicateStepId.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Int = ...): dev.kuml.blueprint.constraint/DuplicateStepId // dev.kuml.blueprint.constraint/DuplicateStepId.copy|copy(kotlin.String;kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.blueprint.constraint/DuplicateStepId.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.blueprint.constraint/DuplicateStepId.hashCode|hashCode(){}[0]
+    final fun message(): kotlin/String // dev.kuml.blueprint.constraint/DuplicateStepId.message|message(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.blueprint.constraint/DuplicateStepId.toString|toString(){}[0]
+}
+
+final class dev.kuml.blueprint.dsl/BlueprintModelBuilder { // dev.kuml.blueprint.dsl/BlueprintModelBuilder|null[0]
+    constructor <init>(kotlin/String) // dev.kuml.blueprint.dsl/BlueprintModelBuilder.<init>|<init>(kotlin.String){}[0]
+
+    final fun (kotlin/String).flowsTo(kotlin/String): kotlin/String // dev.kuml.blueprint.dsl/BlueprintModelBuilder.flowsTo|flowsTo@kotlin.String(kotlin.String){}[0]
+    final fun actor(kotlin/String, dev.kuml.blueprint.model/ActorRole = ..., kotlin/String? = ...): kotlin/String // dev.kuml.blueprint.dsl/BlueprintModelBuilder.actor|actor(kotlin.String;dev.kuml.blueprint.model.ActorRole;kotlin.String?){}[0]
+    final fun blueprintDiagram(kotlin/String, kotlin.collections/Set<dev.kuml.blueprint.model/BlueprintLayer> = ..., kotlin.collections/Set<dev.kuml.blueprint.model/BlueprintLine> = ..., kotlin/Boolean = ..., dev.kuml.blueprint.model/BlueprintLabels = ..., kotlin/Function1<dev.kuml.core.model.layout/LayoutBlockScope, kotlin/Unit>? = ...) // dev.kuml.blueprint.dsl/BlueprintModelBuilder.blueprintDiagram|blueprintDiagram(kotlin.String;kotlin.collections.Set<dev.kuml.blueprint.model.BlueprintLayer>;kotlin.collections.Set<dev.kuml.blueprint.model.BlueprintLine>;kotlin.Boolean;dev.kuml.blueprint.model.BlueprintLabels;kotlin.Function1<dev.kuml.core.model.layout.LayoutBlockScope,kotlin.Unit>?){}[0]
+    final fun build(): dev.kuml.blueprint.model/BlueprintModel // dev.kuml.blueprint.dsl/BlueprintModelBuilder.build|build(){}[0]
+    final fun channel(kotlin/String, dev.kuml.blueprint.model/ChannelKind = ...): kotlin/String // dev.kuml.blueprint.dsl/BlueprintModelBuilder.channel|channel(kotlin.String;dev.kuml.blueprint.model.ChannelKind){}[0]
+    final fun connection(kotlin/String, kotlin/String, dev.kuml.blueprint.model/ConnectionStyle = ...) // dev.kuml.blueprint.dsl/BlueprintModelBuilder.connection|connection(kotlin.String;kotlin.String;dev.kuml.blueprint.model.ConnectionStyle){}[0]
+    final fun journeyDiagram(kotlin/String, kotlin.collections/Set<dev.kuml.blueprint.model/BlueprintLayer> = ..., kotlin/Boolean = ..., dev.kuml.blueprint.model/BlueprintLabels = ..., kotlin/Function1<dev.kuml.core.model.layout/LayoutBlockScope, kotlin/Unit>? = ...) // dev.kuml.blueprint.dsl/BlueprintModelBuilder.journeyDiagram|journeyDiagram(kotlin.String;kotlin.collections.Set<dev.kuml.blueprint.model.BlueprintLayer>;kotlin.Boolean;dev.kuml.blueprint.model.BlueprintLabels;kotlin.Function1<dev.kuml.core.model.layout.LayoutBlockScope,kotlin.Unit>?){}[0]
+    final fun note(kotlin/String, kotlin/Array<out kotlin/String>..., kotlin/String? = ..., dev.kuml.core.model.note/NoteKind = ..., dev.kuml.core.model.note/NotePlacement? = ..., dev.kuml.core.model.note/NotePin? = ...): kotlin/String // dev.kuml.blueprint.dsl/BlueprintModelBuilder.note|note(kotlin.String;kotlin.Array<out|kotlin.String>...;kotlin.String?;dev.kuml.core.model.note.NoteKind;dev.kuml.core.model.note.NotePlacement?;dev.kuml.core.model.note.NotePin?){}[0]
+    final fun phase(kotlin/String, kotlin/Function1<dev.kuml.blueprint.dsl/PhaseBuilder, kotlin/Unit>): kotlin/String // dev.kuml.blueprint.dsl/BlueprintModelBuilder.phase|phase(kotlin.String;kotlin.Function1<dev.kuml.blueprint.dsl.PhaseBuilder,kotlin.Unit>){}[0]
+    final fun touchpoint(kotlin/String, kotlin/String? = ..., dev.kuml.blueprint.model/TouchpointSymbol = ...): kotlin/String // dev.kuml.blueprint.dsl/BlueprintModelBuilder.touchpoint|touchpoint(kotlin.String;kotlin.String?;dev.kuml.blueprint.model.TouchpointSymbol){}[0]
+}
+
+final class dev.kuml.blueprint.dsl/PhaseBuilder { // dev.kuml.blueprint.dsl/PhaseBuilder|null[0]
+    constructor <init>(kotlin/String, dev.kuml.blueprint.dsl/BlueprintModelBuilder) // dev.kuml.blueprint.dsl/PhaseBuilder.<init>|<init>(kotlin.String;dev.kuml.blueprint.dsl.BlueprintModelBuilder){}[0]
+
+    final fun backstage(kotlin/String, kotlin/String? = ..., kotlin/String? = ...): kotlin/String // dev.kuml.blueprint.dsl/PhaseBuilder.backstage|backstage(kotlin.String;kotlin.String?;kotlin.String?){}[0]
+    final fun customer(kotlin/String, dev.kuml.blueprint.model/Sentiment, kotlin.collections/List<kotlin/String> = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ...): kotlin/String // dev.kuml.blueprint.dsl/PhaseBuilder.customer|customer(kotlin.String;dev.kuml.blueprint.model.Sentiment;kotlin.collections.List<kotlin.String>;kotlin.String?;kotlin.String?;kotlin.String?){}[0]
+    final fun frontstage(kotlin/String, kotlin.collections/List<kotlin/String> = ..., kotlin/String? = ..., kotlin/String? = ...): kotlin/String // dev.kuml.blueprint.dsl/PhaseBuilder.frontstage|frontstage(kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.String?;kotlin.String?){}[0]
+    final fun step(kotlin/String, dev.kuml.blueprint.model/BlueprintLayer = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/String? = ..., dev.kuml.blueprint.model/Sentiment? = ..., kotlin/String? = ..., kotlin/String? = ...): kotlin/String // dev.kuml.blueprint.dsl/PhaseBuilder.step|step(kotlin.String;dev.kuml.blueprint.model.BlueprintLayer;kotlin.collections.List<kotlin.String>;kotlin.String?;dev.kuml.blueprint.model.Sentiment?;kotlin.String?;kotlin.String?){}[0]
+    final fun support(kotlin/String, kotlin/String? = ..., kotlin/String? = ...): kotlin/String // dev.kuml.blueprint.dsl/PhaseBuilder.support|support(kotlin.String;kotlin.String?;kotlin.String?){}[0]
+}
+
+final class dev.kuml.blueprint.model/Actor : dev.kuml.blueprint.model/BlueprintElement { // dev.kuml.blueprint.model/Actor|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, dev.kuml.blueprint.model/ActorRole = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.blueprint.model/Actor.<init>|<init>(kotlin.String;kotlin.String?;dev.kuml.blueprint.model.ActorRole;kotlin.String?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val description // dev.kuml.blueprint.model/Actor.description|{}description[0]
+        final fun <get-description>(): kotlin/String? // dev.kuml.blueprint.model/Actor.description.<get-description>|<get-description>(){}[0]
+    final val id // dev.kuml.blueprint.model/Actor.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.blueprint.model/Actor.id.<get-id>|<get-id>(){}[0]
+    final val metadata // dev.kuml.blueprint.model/Actor.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.blueprint.model/Actor.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.blueprint.model/Actor.name|{}name[0]
+        final fun <get-name>(): kotlin/String? // dev.kuml.blueprint.model/Actor.name.<get-name>|<get-name>(){}[0]
+    final val role // dev.kuml.blueprint.model/Actor.role|{}role[0]
+        final fun <get-role>(): dev.kuml.blueprint.model/ActorRole // dev.kuml.blueprint.model/Actor.role.<get-role>|<get-role>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.blueprint.model/Actor.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.kuml.blueprint.model/Actor.component2|component2(){}[0]
+    final fun component3(): dev.kuml.blueprint.model/ActorRole // dev.kuml.blueprint.model/Actor.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // dev.kuml.blueprint.model/Actor.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.blueprint.model/Actor.component5|component5(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ..., dev.kuml.blueprint.model/ActorRole = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.blueprint.model/Actor // dev.kuml.blueprint.model/Actor.copy|copy(kotlin.String;kotlin.String?;dev.kuml.blueprint.model.ActorRole;kotlin.String?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.blueprint.model/Actor.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.blueprint.model/Actor.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.blueprint.model/Actor.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.blueprint.model/Actor> { // dev.kuml.blueprint.model/Actor.$serializer|null[0]
+        final val descriptor // dev.kuml.blueprint.model/Actor.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.blueprint.model/Actor.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.blueprint.model/Actor.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.blueprint.model/Actor // dev.kuml.blueprint.model/Actor.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.blueprint.model/Actor) // dev.kuml.blueprint.model/Actor.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.blueprint.model.Actor){}[0]
+    }
+
+    final object Companion { // dev.kuml.blueprint.model/Actor.Companion|null[0]
+        final val $childSerializers // dev.kuml.blueprint.model/Actor.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.blueprint.model/Actor> // dev.kuml.blueprint.model/Actor.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.blueprint.model/BlueprintDiagramFull : dev.kuml.blueprint.model/BlueprintDiagram { // dev.kuml.blueprint.model/BlueprintDiagramFull|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/Set<dev.kuml.blueprint.model/BlueprintLayer> = ..., kotlin.collections/Set<dev.kuml.blueprint.model/BlueprintLine> = ..., kotlin/Boolean = ..., kotlin.collections/List<kotlin/String> = ..., dev.kuml.core.model.layout/LayoutSpec? = ..., dev.kuml.blueprint.model/BlueprintLabels = ...) // dev.kuml.blueprint.model/BlueprintDiagramFull.<init>|<init>(kotlin.String;kotlin.collections.Set<dev.kuml.blueprint.model.BlueprintLayer>;kotlin.collections.Set<dev.kuml.blueprint.model.BlueprintLine>;kotlin.Boolean;kotlin.collections.List<kotlin.String>;dev.kuml.core.model.layout.LayoutSpec?;dev.kuml.blueprint.model.BlueprintLabels){}[0]
+
+    final val elementIds // dev.kuml.blueprint.model/BlueprintDiagramFull.elementIds|{}elementIds[0]
+        final fun <get-elementIds>(): kotlin.collections/List<kotlin/String> // dev.kuml.blueprint.model/BlueprintDiagramFull.elementIds.<get-elementIds>|<get-elementIds>(){}[0]
+    final val labels // dev.kuml.blueprint.model/BlueprintDiagramFull.labels|{}labels[0]
+        final fun <get-labels>(): dev.kuml.blueprint.model/BlueprintLabels // dev.kuml.blueprint.model/BlueprintDiagramFull.labels.<get-labels>|<get-labels>(){}[0]
+    final val layout // dev.kuml.blueprint.model/BlueprintDiagramFull.layout|{}layout[0]
+        final fun <get-layout>(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.blueprint.model/BlueprintDiagramFull.layout.<get-layout>|<get-layout>(){}[0]
+    final val name // dev.kuml.blueprint.model/BlueprintDiagramFull.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.blueprint.model/BlueprintDiagramFull.name.<get-name>|<get-name>(){}[0]
+    final val showEmotionCurve // dev.kuml.blueprint.model/BlueprintDiagramFull.showEmotionCurve|{}showEmotionCurve[0]
+        final fun <get-showEmotionCurve>(): kotlin/Boolean // dev.kuml.blueprint.model/BlueprintDiagramFull.showEmotionCurve.<get-showEmotionCurve>|<get-showEmotionCurve>(){}[0]
+    final val showLines // dev.kuml.blueprint.model/BlueprintDiagramFull.showLines|{}showLines[0]
+        final fun <get-showLines>(): kotlin.collections/Set<dev.kuml.blueprint.model/BlueprintLine> // dev.kuml.blueprint.model/BlueprintDiagramFull.showLines.<get-showLines>|<get-showLines>(){}[0]
+    final val visibleLayers // dev.kuml.blueprint.model/BlueprintDiagramFull.visibleLayers|{}visibleLayers[0]
+        final fun <get-visibleLayers>(): kotlin.collections/Set<dev.kuml.blueprint.model/BlueprintLayer> // dev.kuml.blueprint.model/BlueprintDiagramFull.visibleLayers.<get-visibleLayers>|<get-visibleLayers>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.blueprint.model/BlueprintDiagramFull.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/Set<dev.kuml.blueprint.model/BlueprintLayer> // dev.kuml.blueprint.model/BlueprintDiagramFull.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/Set<dev.kuml.blueprint.model/BlueprintLine> // dev.kuml.blueprint.model/BlueprintDiagramFull.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // dev.kuml.blueprint.model/BlueprintDiagramFull.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/List<kotlin/String> // dev.kuml.blueprint.model/BlueprintDiagramFull.component5|component5(){}[0]
+    final fun component6(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.blueprint.model/BlueprintDiagramFull.component6|component6(){}[0]
+    final fun component7(): dev.kuml.blueprint.model/BlueprintLabels // dev.kuml.blueprint.model/BlueprintDiagramFull.component7|component7(){}[0]
+    final fun copy(kotlin/String = ..., kotlin.collections/Set<dev.kuml.blueprint.model/BlueprintLayer> = ..., kotlin.collections/Set<dev.kuml.blueprint.model/BlueprintLine> = ..., kotlin/Boolean = ..., kotlin.collections/List<kotlin/String> = ..., dev.kuml.core.model.layout/LayoutSpec? = ..., dev.kuml.blueprint.model/BlueprintLabels = ...): dev.kuml.blueprint.model/BlueprintDiagramFull // dev.kuml.blueprint.model/BlueprintDiagramFull.copy|copy(kotlin.String;kotlin.collections.Set<dev.kuml.blueprint.model.BlueprintLayer>;kotlin.collections.Set<dev.kuml.blueprint.model.BlueprintLine>;kotlin.Boolean;kotlin.collections.List<kotlin.String>;dev.kuml.core.model.layout.LayoutSpec?;dev.kuml.blueprint.model.BlueprintLabels){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.blueprint.model/BlueprintDiagramFull.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.blueprint.model/BlueprintDiagramFull.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.blueprint.model/BlueprintDiagramFull.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.blueprint.model/BlueprintDiagramFull> { // dev.kuml.blueprint.model/BlueprintDiagramFull.$serializer|null[0]
+        final val descriptor // dev.kuml.blueprint.model/BlueprintDiagramFull.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.blueprint.model/BlueprintDiagramFull.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.blueprint.model/BlueprintDiagramFull.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.blueprint.model/BlueprintDiagramFull // dev.kuml.blueprint.model/BlueprintDiagramFull.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.blueprint.model/BlueprintDiagramFull) // dev.kuml.blueprint.model/BlueprintDiagramFull.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.blueprint.model.BlueprintDiagramFull){}[0]
+    }
+
+    final object Companion { // dev.kuml.blueprint.model/BlueprintDiagramFull.Companion|null[0]
+        final val $childSerializers // dev.kuml.blueprint.model/BlueprintDiagramFull.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.blueprint.model/BlueprintDiagramFull> // dev.kuml.blueprint.model/BlueprintDiagramFull.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.blueprint.model/BlueprintLabels { // dev.kuml.blueprint.model/BlueprintLabels|null[0]
+    constructor <init>(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ...) // dev.kuml.blueprint.model/BlueprintLabels.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String){}[0]
+
+    final val backstage // dev.kuml.blueprint.model/BlueprintLabels.backstage|{}backstage[0]
+        final fun <get-backstage>(): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.backstage.<get-backstage>|<get-backstage>(){}[0]
+    final val customerActions // dev.kuml.blueprint.model/BlueprintLabels.customerActions|{}customerActions[0]
+        final fun <get-customerActions>(): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.customerActions.<get-customerActions>|<get-customerActions>(){}[0]
+    final val frontstage // dev.kuml.blueprint.model/BlueprintLabels.frontstage|{}frontstage[0]
+        final fun <get-frontstage>(): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.frontstage.<get-frontstage>|<get-frontstage>(){}[0]
+    final val lineOfInteraction // dev.kuml.blueprint.model/BlueprintLabels.lineOfInteraction|{}lineOfInteraction[0]
+        final fun <get-lineOfInteraction>(): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.lineOfInteraction.<get-lineOfInteraction>|<get-lineOfInteraction>(){}[0]
+    final val lineOfInternalInteraction // dev.kuml.blueprint.model/BlueprintLabels.lineOfInternalInteraction|{}lineOfInternalInteraction[0]
+        final fun <get-lineOfInternalInteraction>(): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.lineOfInternalInteraction.<get-lineOfInternalInteraction>|<get-lineOfInternalInteraction>(){}[0]
+    final val lineOfVisibility // dev.kuml.blueprint.model/BlueprintLabels.lineOfVisibility|{}lineOfVisibility[0]
+        final fun <get-lineOfVisibility>(): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.lineOfVisibility.<get-lineOfVisibility>|<get-lineOfVisibility>(){}[0]
+    final val opportunityPrefix // dev.kuml.blueprint.model/BlueprintLabels.opportunityPrefix|{}opportunityPrefix[0]
+        final fun <get-opportunityPrefix>(): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.opportunityPrefix.<get-opportunityPrefix>|<get-opportunityPrefix>(){}[0]
+    final val painPrefix // dev.kuml.blueprint.model/BlueprintLabels.painPrefix|{}painPrefix[0]
+        final fun <get-painPrefix>(): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.painPrefix.<get-painPrefix>|<get-painPrefix>(){}[0]
+    final val supportProcesses // dev.kuml.blueprint.model/BlueprintLabels.supportProcesses|{}supportProcesses[0]
+        final fun <get-supportProcesses>(): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.supportProcesses.<get-supportProcesses>|<get-supportProcesses>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.component2|component2(){}[0]
+    final fun component3(): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.component3|component3(){}[0]
+    final fun component4(): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.component4|component4(){}[0]
+    final fun component5(): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.component5|component5(){}[0]
+    final fun component6(): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.component6|component6(){}[0]
+    final fun component7(): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.component7|component7(){}[0]
+    final fun component8(): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.component8|component8(){}[0]
+    final fun component9(): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ...): dev.kuml.blueprint.model/BlueprintLabels // dev.kuml.blueprint.model/BlueprintLabels.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.blueprint.model/BlueprintLabels.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.blueprint.model/BlueprintLabels.hashCode|hashCode(){}[0]
+    final fun layer(dev.kuml.blueprint.model/BlueprintLayer): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.layer|layer(dev.kuml.blueprint.model.BlueprintLayer){}[0]
+    final fun line(dev.kuml.blueprint.model/BlueprintLine): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.line|line(dev.kuml.blueprint.model.BlueprintLine){}[0]
+    final fun toString(): kotlin/String // dev.kuml.blueprint.model/BlueprintLabels.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.blueprint.model/BlueprintLabels> { // dev.kuml.blueprint.model/BlueprintLabels.$serializer|null[0]
+        final val descriptor // dev.kuml.blueprint.model/BlueprintLabels.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.blueprint.model/BlueprintLabels.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.blueprint.model/BlueprintLabels.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.blueprint.model/BlueprintLabels // dev.kuml.blueprint.model/BlueprintLabels.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.blueprint.model/BlueprintLabels) // dev.kuml.blueprint.model/BlueprintLabels.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.blueprint.model.BlueprintLabels){}[0]
+    }
+
+    final object Companion { // dev.kuml.blueprint.model/BlueprintLabels.Companion|null[0]
+        final val ENGLISH // dev.kuml.blueprint.model/BlueprintLabels.Companion.ENGLISH|{}ENGLISH[0]
+            final fun <get-ENGLISH>(): dev.kuml.blueprint.model/BlueprintLabels // dev.kuml.blueprint.model/BlueprintLabels.Companion.ENGLISH.<get-ENGLISH>|<get-ENGLISH>(){}[0]
+        final val GERMAN // dev.kuml.blueprint.model/BlueprintLabels.Companion.GERMAN|{}GERMAN[0]
+            final fun <get-GERMAN>(): dev.kuml.blueprint.model/BlueprintLabels // dev.kuml.blueprint.model/BlueprintLabels.Companion.GERMAN.<get-GERMAN>|<get-GERMAN>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.blueprint.model/BlueprintLabels> // dev.kuml.blueprint.model/BlueprintLabels.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.blueprint.model/BlueprintModel { // dev.kuml.blueprint.model/BlueprintModel|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/List<dev.kuml.blueprint.model/Actor> = ..., kotlin.collections/List<dev.kuml.blueprint.model/Channel> = ..., kotlin.collections/List<dev.kuml.blueprint.model/Touchpoint> = ..., kotlin.collections/List<dev.kuml.blueprint.model/Phase> = ..., kotlin.collections/List<dev.kuml.blueprint.model/JourneyStep> = ..., kotlin.collections/List<dev.kuml.blueprint.model/StepConnection> = ..., kotlin.collections/List<dev.kuml.blueprint.model/BlueprintDiagram> = ..., kotlin.collections/List<dev.kuml.core.model.note/KumlNote> = ..., kotlin.collections/List<dev.kuml.core.model.note/KumlNoteLink> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.blueprint.model/BlueprintModel.<init>|<init>(kotlin.String;kotlin.collections.List<dev.kuml.blueprint.model.Actor>;kotlin.collections.List<dev.kuml.blueprint.model.Channel>;kotlin.collections.List<dev.kuml.blueprint.model.Touchpoint>;kotlin.collections.List<dev.kuml.blueprint.model.Phase>;kotlin.collections.List<dev.kuml.blueprint.model.JourneyStep>;kotlin.collections.List<dev.kuml.blueprint.model.StepConnection>;kotlin.collections.List<dev.kuml.blueprint.model.BlueprintDiagram>;kotlin.collections.List<dev.kuml.core.model.note.KumlNote>;kotlin.collections.List<dev.kuml.core.model.note.KumlNoteLink>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val actors // dev.kuml.blueprint.model/BlueprintModel.actors|{}actors[0]
+        final fun <get-actors>(): kotlin.collections/List<dev.kuml.blueprint.model/Actor> // dev.kuml.blueprint.model/BlueprintModel.actors.<get-actors>|<get-actors>(){}[0]
+    final val channels // dev.kuml.blueprint.model/BlueprintModel.channels|{}channels[0]
+        final fun <get-channels>(): kotlin.collections/List<dev.kuml.blueprint.model/Channel> // dev.kuml.blueprint.model/BlueprintModel.channels.<get-channels>|<get-channels>(){}[0]
+    final val connections // dev.kuml.blueprint.model/BlueprintModel.connections|{}connections[0]
+        final fun <get-connections>(): kotlin.collections/List<dev.kuml.blueprint.model/StepConnection> // dev.kuml.blueprint.model/BlueprintModel.connections.<get-connections>|<get-connections>(){}[0]
+    final val diagrams // dev.kuml.blueprint.model/BlueprintModel.diagrams|{}diagrams[0]
+        final fun <get-diagrams>(): kotlin.collections/List<dev.kuml.blueprint.model/BlueprintDiagram> // dev.kuml.blueprint.model/BlueprintModel.diagrams.<get-diagrams>|<get-diagrams>(){}[0]
+    final val metadata // dev.kuml.blueprint.model/BlueprintModel.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.blueprint.model/BlueprintModel.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.blueprint.model/BlueprintModel.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.blueprint.model/BlueprintModel.name.<get-name>|<get-name>(){}[0]
+    final val noteLinks // dev.kuml.blueprint.model/BlueprintModel.noteLinks|{}noteLinks[0]
+        final fun <get-noteLinks>(): kotlin.collections/List<dev.kuml.core.model.note/KumlNoteLink> // dev.kuml.blueprint.model/BlueprintModel.noteLinks.<get-noteLinks>|<get-noteLinks>(){}[0]
+    final val notes // dev.kuml.blueprint.model/BlueprintModel.notes|{}notes[0]
+        final fun <get-notes>(): kotlin.collections/List<dev.kuml.core.model.note/KumlNote> // dev.kuml.blueprint.model/BlueprintModel.notes.<get-notes>|<get-notes>(){}[0]
+    final val phases // dev.kuml.blueprint.model/BlueprintModel.phases|{}phases[0]
+        final fun <get-phases>(): kotlin.collections/List<dev.kuml.blueprint.model/Phase> // dev.kuml.blueprint.model/BlueprintModel.phases.<get-phases>|<get-phases>(){}[0]
+    final val steps // dev.kuml.blueprint.model/BlueprintModel.steps|{}steps[0]
+        final fun <get-steps>(): kotlin.collections/List<dev.kuml.blueprint.model/JourneyStep> // dev.kuml.blueprint.model/BlueprintModel.steps.<get-steps>|<get-steps>(){}[0]
+    final val touchpoints // dev.kuml.blueprint.model/BlueprintModel.touchpoints|{}touchpoints[0]
+        final fun <get-touchpoints>(): kotlin.collections/List<dev.kuml.blueprint.model/Touchpoint> // dev.kuml.blueprint.model/BlueprintModel.touchpoints.<get-touchpoints>|<get-touchpoints>(){}[0]
+
+    final fun activeLayers(): kotlin.collections/Set<dev.kuml.blueprint.model/BlueprintLayer> // dev.kuml.blueprint.model/BlueprintModel.activeLayers|activeLayers(){}[0]
+    final fun component1(): kotlin/String // dev.kuml.blueprint.model/BlueprintModel.component1|component1(){}[0]
+    final fun component10(): kotlin.collections/List<dev.kuml.core.model.note/KumlNoteLink> // dev.kuml.blueprint.model/BlueprintModel.component10|component10(){}[0]
+    final fun component11(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.blueprint.model/BlueprintModel.component11|component11(){}[0]
+    final fun component2(): kotlin.collections/List<dev.kuml.blueprint.model/Actor> // dev.kuml.blueprint.model/BlueprintModel.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<dev.kuml.blueprint.model/Channel> // dev.kuml.blueprint.model/BlueprintModel.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<dev.kuml.blueprint.model/Touchpoint> // dev.kuml.blueprint.model/BlueprintModel.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/List<dev.kuml.blueprint.model/Phase> // dev.kuml.blueprint.model/BlueprintModel.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<dev.kuml.blueprint.model/JourneyStep> // dev.kuml.blueprint.model/BlueprintModel.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/List<dev.kuml.blueprint.model/StepConnection> // dev.kuml.blueprint.model/BlueprintModel.component7|component7(){}[0]
+    final fun component8(): kotlin.collections/List<dev.kuml.blueprint.model/BlueprintDiagram> // dev.kuml.blueprint.model/BlueprintModel.component8|component8(){}[0]
+    final fun component9(): kotlin.collections/List<dev.kuml.core.model.note/KumlNote> // dev.kuml.blueprint.model/BlueprintModel.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin.collections/List<dev.kuml.blueprint.model/Actor> = ..., kotlin.collections/List<dev.kuml.blueprint.model/Channel> = ..., kotlin.collections/List<dev.kuml.blueprint.model/Touchpoint> = ..., kotlin.collections/List<dev.kuml.blueprint.model/Phase> = ..., kotlin.collections/List<dev.kuml.blueprint.model/JourneyStep> = ..., kotlin.collections/List<dev.kuml.blueprint.model/StepConnection> = ..., kotlin.collections/List<dev.kuml.blueprint.model/BlueprintDiagram> = ..., kotlin.collections/List<dev.kuml.core.model.note/KumlNote> = ..., kotlin.collections/List<dev.kuml.core.model.note/KumlNoteLink> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.blueprint.model/BlueprintModel // dev.kuml.blueprint.model/BlueprintModel.copy|copy(kotlin.String;kotlin.collections.List<dev.kuml.blueprint.model.Actor>;kotlin.collections.List<dev.kuml.blueprint.model.Channel>;kotlin.collections.List<dev.kuml.blueprint.model.Touchpoint>;kotlin.collections.List<dev.kuml.blueprint.model.Phase>;kotlin.collections.List<dev.kuml.blueprint.model.JourneyStep>;kotlin.collections.List<dev.kuml.blueprint.model.StepConnection>;kotlin.collections.List<dev.kuml.blueprint.model.BlueprintDiagram>;kotlin.collections.List<dev.kuml.core.model.note.KumlNote>;kotlin.collections.List<dev.kuml.core.model.note.KumlNoteLink>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun elementById(kotlin/String): dev.kuml.blueprint.model/BlueprintElement? // dev.kuml.blueprint.model/BlueprintModel.elementById|elementById(kotlin.String){}[0]
+    final fun emotionCurve(): kotlin.collections/List<kotlin/Pair<dev.kuml.blueprint.model/Phase, dev.kuml.blueprint.model/Sentiment?>> // dev.kuml.blueprint.model/BlueprintModel.emotionCurve|emotionCurve(){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.blueprint.model/BlueprintModel.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.blueprint.model/BlueprintModel.hashCode|hashCode(){}[0]
+    final fun orderedPhases(): kotlin.collections/List<dev.kuml.blueprint.model/Phase> // dev.kuml.blueprint.model/BlueprintModel.orderedPhases|orderedPhases(){}[0]
+    final fun stepsIn(kotlin/String, dev.kuml.blueprint.model/BlueprintLayer): kotlin.collections/List<dev.kuml.blueprint.model/JourneyStep> // dev.kuml.blueprint.model/BlueprintModel.stepsIn|stepsIn(kotlin.String;dev.kuml.blueprint.model.BlueprintLayer){}[0]
+    final fun toString(): kotlin/String // dev.kuml.blueprint.model/BlueprintModel.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.blueprint.model/BlueprintModel> { // dev.kuml.blueprint.model/BlueprintModel.$serializer|null[0]
+        final val descriptor // dev.kuml.blueprint.model/BlueprintModel.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.blueprint.model/BlueprintModel.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.blueprint.model/BlueprintModel.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.blueprint.model/BlueprintModel // dev.kuml.blueprint.model/BlueprintModel.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.blueprint.model/BlueprintModel) // dev.kuml.blueprint.model/BlueprintModel.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.blueprint.model.BlueprintModel){}[0]
+    }
+
+    final object Companion { // dev.kuml.blueprint.model/BlueprintModel.Companion|null[0]
+        final val $childSerializers // dev.kuml.blueprint.model/BlueprintModel.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.blueprint.model/BlueprintModel> // dev.kuml.blueprint.model/BlueprintModel.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.blueprint.model/Channel : dev.kuml.blueprint.model/BlueprintElement { // dev.kuml.blueprint.model/Channel|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, dev.kuml.blueprint.model/ChannelKind = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.blueprint.model/Channel.<init>|<init>(kotlin.String;kotlin.String?;dev.kuml.blueprint.model.ChannelKind;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val id // dev.kuml.blueprint.model/Channel.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.blueprint.model/Channel.id.<get-id>|<get-id>(){}[0]
+    final val kind // dev.kuml.blueprint.model/Channel.kind|{}kind[0]
+        final fun <get-kind>(): dev.kuml.blueprint.model/ChannelKind // dev.kuml.blueprint.model/Channel.kind.<get-kind>|<get-kind>(){}[0]
+    final val metadata // dev.kuml.blueprint.model/Channel.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.blueprint.model/Channel.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.blueprint.model/Channel.name|{}name[0]
+        final fun <get-name>(): kotlin/String? // dev.kuml.blueprint.model/Channel.name.<get-name>|<get-name>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.blueprint.model/Channel.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.kuml.blueprint.model/Channel.component2|component2(){}[0]
+    final fun component3(): dev.kuml.blueprint.model/ChannelKind // dev.kuml.blueprint.model/Channel.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.blueprint.model/Channel.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ..., dev.kuml.blueprint.model/ChannelKind = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.blueprint.model/Channel // dev.kuml.blueprint.model/Channel.copy|copy(kotlin.String;kotlin.String?;dev.kuml.blueprint.model.ChannelKind;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.blueprint.model/Channel.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.blueprint.model/Channel.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.blueprint.model/Channel.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.blueprint.model/Channel> { // dev.kuml.blueprint.model/Channel.$serializer|null[0]
+        final val descriptor // dev.kuml.blueprint.model/Channel.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.blueprint.model/Channel.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.blueprint.model/Channel.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.blueprint.model/Channel // dev.kuml.blueprint.model/Channel.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.blueprint.model/Channel) // dev.kuml.blueprint.model/Channel.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.blueprint.model.Channel){}[0]
+    }
+
+    final object Companion { // dev.kuml.blueprint.model/Channel.Companion|null[0]
+        final val $childSerializers // dev.kuml.blueprint.model/Channel.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.blueprint.model/Channel> // dev.kuml.blueprint.model/Channel.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.blueprint.model/JourneyDiagram : dev.kuml.blueprint.model/BlueprintDiagram { // dev.kuml.blueprint.model/JourneyDiagram|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/Set<dev.kuml.blueprint.model/BlueprintLayer> = ..., kotlin/Boolean = ..., kotlin.collections/List<kotlin/String> = ..., dev.kuml.core.model.layout/LayoutSpec? = ..., dev.kuml.blueprint.model/BlueprintLabels = ...) // dev.kuml.blueprint.model/JourneyDiagram.<init>|<init>(kotlin.String;kotlin.collections.Set<dev.kuml.blueprint.model.BlueprintLayer>;kotlin.Boolean;kotlin.collections.List<kotlin.String>;dev.kuml.core.model.layout.LayoutSpec?;dev.kuml.blueprint.model.BlueprintLabels){}[0]
+
+    final val elementIds // dev.kuml.blueprint.model/JourneyDiagram.elementIds|{}elementIds[0]
+        final fun <get-elementIds>(): kotlin.collections/List<kotlin/String> // dev.kuml.blueprint.model/JourneyDiagram.elementIds.<get-elementIds>|<get-elementIds>(){}[0]
+    final val labels // dev.kuml.blueprint.model/JourneyDiagram.labels|{}labels[0]
+        final fun <get-labels>(): dev.kuml.blueprint.model/BlueprintLabels // dev.kuml.blueprint.model/JourneyDiagram.labels.<get-labels>|<get-labels>(){}[0]
+    final val layout // dev.kuml.blueprint.model/JourneyDiagram.layout|{}layout[0]
+        final fun <get-layout>(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.blueprint.model/JourneyDiagram.layout.<get-layout>|<get-layout>(){}[0]
+    final val name // dev.kuml.blueprint.model/JourneyDiagram.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.blueprint.model/JourneyDiagram.name.<get-name>|<get-name>(){}[0]
+    final val showEmotionCurve // dev.kuml.blueprint.model/JourneyDiagram.showEmotionCurve|{}showEmotionCurve[0]
+        final fun <get-showEmotionCurve>(): kotlin/Boolean // dev.kuml.blueprint.model/JourneyDiagram.showEmotionCurve.<get-showEmotionCurve>|<get-showEmotionCurve>(){}[0]
+    final val visibleLayers // dev.kuml.blueprint.model/JourneyDiagram.visibleLayers|{}visibleLayers[0]
+        final fun <get-visibleLayers>(): kotlin.collections/Set<dev.kuml.blueprint.model/BlueprintLayer> // dev.kuml.blueprint.model/JourneyDiagram.visibleLayers.<get-visibleLayers>|<get-visibleLayers>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.blueprint.model/JourneyDiagram.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/Set<dev.kuml.blueprint.model/BlueprintLayer> // dev.kuml.blueprint.model/JourneyDiagram.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // dev.kuml.blueprint.model/JourneyDiagram.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<kotlin/String> // dev.kuml.blueprint.model/JourneyDiagram.component4|component4(){}[0]
+    final fun component5(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.blueprint.model/JourneyDiagram.component5|component5(){}[0]
+    final fun component6(): dev.kuml.blueprint.model/BlueprintLabels // dev.kuml.blueprint.model/JourneyDiagram.component6|component6(){}[0]
+    final fun copy(kotlin/String = ..., kotlin.collections/Set<dev.kuml.blueprint.model/BlueprintLayer> = ..., kotlin/Boolean = ..., kotlin.collections/List<kotlin/String> = ..., dev.kuml.core.model.layout/LayoutSpec? = ..., dev.kuml.blueprint.model/BlueprintLabels = ...): dev.kuml.blueprint.model/JourneyDiagram // dev.kuml.blueprint.model/JourneyDiagram.copy|copy(kotlin.String;kotlin.collections.Set<dev.kuml.blueprint.model.BlueprintLayer>;kotlin.Boolean;kotlin.collections.List<kotlin.String>;dev.kuml.core.model.layout.LayoutSpec?;dev.kuml.blueprint.model.BlueprintLabels){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.blueprint.model/JourneyDiagram.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.blueprint.model/JourneyDiagram.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.blueprint.model/JourneyDiagram.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.blueprint.model/JourneyDiagram> { // dev.kuml.blueprint.model/JourneyDiagram.$serializer|null[0]
+        final val descriptor // dev.kuml.blueprint.model/JourneyDiagram.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.blueprint.model/JourneyDiagram.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.blueprint.model/JourneyDiagram.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.blueprint.model/JourneyDiagram // dev.kuml.blueprint.model/JourneyDiagram.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.blueprint.model/JourneyDiagram) // dev.kuml.blueprint.model/JourneyDiagram.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.blueprint.model.JourneyDiagram){}[0]
+    }
+
+    final object Companion { // dev.kuml.blueprint.model/JourneyDiagram.Companion|null[0]
+        final val $childSerializers // dev.kuml.blueprint.model/JourneyDiagram.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.blueprint.model/JourneyDiagram> // dev.kuml.blueprint.model/JourneyDiagram.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.blueprint.model/JourneyStep : dev.kuml.blueprint.model/BlueprintElement { // dev.kuml.blueprint.model/JourneyStep|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, kotlin/String, dev.kuml.blueprint.model/BlueprintLayer = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/String? = ..., dev.kuml.blueprint.model/Sentiment? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.blueprint.model/JourneyStep.<init>|<init>(kotlin.String;kotlin.String?;kotlin.String;dev.kuml.blueprint.model.BlueprintLayer;kotlin.collections.List<kotlin.String>;kotlin.String?;dev.kuml.blueprint.model.Sentiment?;kotlin.String?;kotlin.String?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val actorRef // dev.kuml.blueprint.model/JourneyStep.actorRef|{}actorRef[0]
+        final fun <get-actorRef>(): kotlin/String? // dev.kuml.blueprint.model/JourneyStep.actorRef.<get-actorRef>|<get-actorRef>(){}[0]
+    final val id // dev.kuml.blueprint.model/JourneyStep.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.blueprint.model/JourneyStep.id.<get-id>|<get-id>(){}[0]
+    final val layer // dev.kuml.blueprint.model/JourneyStep.layer|{}layer[0]
+        final fun <get-layer>(): dev.kuml.blueprint.model/BlueprintLayer // dev.kuml.blueprint.model/JourneyStep.layer.<get-layer>|<get-layer>(){}[0]
+    final val metadata // dev.kuml.blueprint.model/JourneyStep.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.blueprint.model/JourneyStep.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.blueprint.model/JourneyStep.name|{}name[0]
+        final fun <get-name>(): kotlin/String? // dev.kuml.blueprint.model/JourneyStep.name.<get-name>|<get-name>(){}[0]
+    final val opportunity // dev.kuml.blueprint.model/JourneyStep.opportunity|{}opportunity[0]
+        final fun <get-opportunity>(): kotlin/String? // dev.kuml.blueprint.model/JourneyStep.opportunity.<get-opportunity>|<get-opportunity>(){}[0]
+    final val painPoint // dev.kuml.blueprint.model/JourneyStep.painPoint|{}painPoint[0]
+        final fun <get-painPoint>(): kotlin/String? // dev.kuml.blueprint.model/JourneyStep.painPoint.<get-painPoint>|<get-painPoint>(){}[0]
+    final val phaseRef // dev.kuml.blueprint.model/JourneyStep.phaseRef|{}phaseRef[0]
+        final fun <get-phaseRef>(): kotlin/String // dev.kuml.blueprint.model/JourneyStep.phaseRef.<get-phaseRef>|<get-phaseRef>(){}[0]
+    final val sentiment // dev.kuml.blueprint.model/JourneyStep.sentiment|{}sentiment[0]
+        final fun <get-sentiment>(): dev.kuml.blueprint.model/Sentiment? // dev.kuml.blueprint.model/JourneyStep.sentiment.<get-sentiment>|<get-sentiment>(){}[0]
+    final val touchpointRefs // dev.kuml.blueprint.model/JourneyStep.touchpointRefs|{}touchpointRefs[0]
+        final fun <get-touchpointRefs>(): kotlin.collections/List<kotlin/String> // dev.kuml.blueprint.model/JourneyStep.touchpointRefs.<get-touchpointRefs>|<get-touchpointRefs>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.blueprint.model/JourneyStep.component1|component1(){}[0]
+    final fun component10(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.blueprint.model/JourneyStep.component10|component10(){}[0]
+    final fun component2(): kotlin/String? // dev.kuml.blueprint.model/JourneyStep.component2|component2(){}[0]
+    final fun component3(): kotlin/String // dev.kuml.blueprint.model/JourneyStep.component3|component3(){}[0]
+    final fun component4(): dev.kuml.blueprint.model/BlueprintLayer // dev.kuml.blueprint.model/JourneyStep.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/List<kotlin/String> // dev.kuml.blueprint.model/JourneyStep.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // dev.kuml.blueprint.model/JourneyStep.component6|component6(){}[0]
+    final fun component7(): dev.kuml.blueprint.model/Sentiment? // dev.kuml.blueprint.model/JourneyStep.component7|component7(){}[0]
+    final fun component8(): kotlin/String? // dev.kuml.blueprint.model/JourneyStep.component8|component8(){}[0]
+    final fun component9(): kotlin/String? // dev.kuml.blueprint.model/JourneyStep.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ..., kotlin/String = ..., dev.kuml.blueprint.model/BlueprintLayer = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/String? = ..., dev.kuml.blueprint.model/Sentiment? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.blueprint.model/JourneyStep // dev.kuml.blueprint.model/JourneyStep.copy|copy(kotlin.String;kotlin.String?;kotlin.String;dev.kuml.blueprint.model.BlueprintLayer;kotlin.collections.List<kotlin.String>;kotlin.String?;dev.kuml.blueprint.model.Sentiment?;kotlin.String?;kotlin.String?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.blueprint.model/JourneyStep.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.blueprint.model/JourneyStep.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.blueprint.model/JourneyStep.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.blueprint.model/JourneyStep> { // dev.kuml.blueprint.model/JourneyStep.$serializer|null[0]
+        final val descriptor // dev.kuml.blueprint.model/JourneyStep.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.blueprint.model/JourneyStep.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.blueprint.model/JourneyStep.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.blueprint.model/JourneyStep // dev.kuml.blueprint.model/JourneyStep.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.blueprint.model/JourneyStep) // dev.kuml.blueprint.model/JourneyStep.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.blueprint.model.JourneyStep){}[0]
+    }
+
+    final object Companion { // dev.kuml.blueprint.model/JourneyStep.Companion|null[0]
+        final val $childSerializers // dev.kuml.blueprint.model/JourneyStep.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.blueprint.model/JourneyStep> // dev.kuml.blueprint.model/JourneyStep.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.blueprint.model/Phase : dev.kuml.blueprint.model/BlueprintElement { // dev.kuml.blueprint.model/Phase|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, kotlin/Int, kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.blueprint.model/Phase.<init>|<init>(kotlin.String;kotlin.String?;kotlin.Int;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val id // dev.kuml.blueprint.model/Phase.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.blueprint.model/Phase.id.<get-id>|<get-id>(){}[0]
+    final val metadata // dev.kuml.blueprint.model/Phase.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.blueprint.model/Phase.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.blueprint.model/Phase.name|{}name[0]
+        final fun <get-name>(): kotlin/String? // dev.kuml.blueprint.model/Phase.name.<get-name>|<get-name>(){}[0]
+    final val order // dev.kuml.blueprint.model/Phase.order|{}order[0]
+        final fun <get-order>(): kotlin/Int // dev.kuml.blueprint.model/Phase.order.<get-order>|<get-order>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.blueprint.model/Phase.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.kuml.blueprint.model/Phase.component2|component2(){}[0]
+    final fun component3(): kotlin/Int // dev.kuml.blueprint.model/Phase.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.blueprint.model/Phase.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ..., kotlin/Int = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.blueprint.model/Phase // dev.kuml.blueprint.model/Phase.copy|copy(kotlin.String;kotlin.String?;kotlin.Int;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.blueprint.model/Phase.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.blueprint.model/Phase.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.blueprint.model/Phase.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.blueprint.model/Phase> { // dev.kuml.blueprint.model/Phase.$serializer|null[0]
+        final val descriptor // dev.kuml.blueprint.model/Phase.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.blueprint.model/Phase.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.blueprint.model/Phase.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.blueprint.model/Phase // dev.kuml.blueprint.model/Phase.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.blueprint.model/Phase) // dev.kuml.blueprint.model/Phase.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.blueprint.model.Phase){}[0]
+    }
+
+    final object Companion { // dev.kuml.blueprint.model/Phase.Companion|null[0]
+        final val $childSerializers // dev.kuml.blueprint.model/Phase.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.blueprint.model/Phase> // dev.kuml.blueprint.model/Phase.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.blueprint.model/StepConnection : dev.kuml.blueprint.model/BlueprintElement { // dev.kuml.blueprint.model/StepConnection|null[0]
+    constructor <init>(kotlin/String, kotlin/String? = ..., kotlin/String, kotlin/String, dev.kuml.blueprint.model/ConnectionStyle = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.blueprint.model/StepConnection.<init>|<init>(kotlin.String;kotlin.String?;kotlin.String;kotlin.String;dev.kuml.blueprint.model.ConnectionStyle;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val id // dev.kuml.blueprint.model/StepConnection.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.blueprint.model/StepConnection.id.<get-id>|<get-id>(){}[0]
+    final val metadata // dev.kuml.blueprint.model/StepConnection.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.blueprint.model/StepConnection.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.blueprint.model/StepConnection.name|{}name[0]
+        final fun <get-name>(): kotlin/String? // dev.kuml.blueprint.model/StepConnection.name.<get-name>|<get-name>(){}[0]
+    final val sourceRef // dev.kuml.blueprint.model/StepConnection.sourceRef|{}sourceRef[0]
+        final fun <get-sourceRef>(): kotlin/String // dev.kuml.blueprint.model/StepConnection.sourceRef.<get-sourceRef>|<get-sourceRef>(){}[0]
+    final val style // dev.kuml.blueprint.model/StepConnection.style|{}style[0]
+        final fun <get-style>(): dev.kuml.blueprint.model/ConnectionStyle // dev.kuml.blueprint.model/StepConnection.style.<get-style>|<get-style>(){}[0]
+    final val targetRef // dev.kuml.blueprint.model/StepConnection.targetRef|{}targetRef[0]
+        final fun <get-targetRef>(): kotlin/String // dev.kuml.blueprint.model/StepConnection.targetRef.<get-targetRef>|<get-targetRef>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.blueprint.model/StepConnection.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.kuml.blueprint.model/StepConnection.component2|component2(){}[0]
+    final fun component3(): kotlin/String // dev.kuml.blueprint.model/StepConnection.component3|component3(){}[0]
+    final fun component4(): kotlin/String // dev.kuml.blueprint.model/StepConnection.component4|component4(){}[0]
+    final fun component5(): dev.kuml.blueprint.model/ConnectionStyle // dev.kuml.blueprint.model/StepConnection.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.blueprint.model/StepConnection.component6|component6(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ..., kotlin/String = ..., kotlin/String = ..., dev.kuml.blueprint.model/ConnectionStyle = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.blueprint.model/StepConnection // dev.kuml.blueprint.model/StepConnection.copy|copy(kotlin.String;kotlin.String?;kotlin.String;kotlin.String;dev.kuml.blueprint.model.ConnectionStyle;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.blueprint.model/StepConnection.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.blueprint.model/StepConnection.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.blueprint.model/StepConnection.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.blueprint.model/StepConnection> { // dev.kuml.blueprint.model/StepConnection.$serializer|null[0]
+        final val descriptor // dev.kuml.blueprint.model/StepConnection.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.blueprint.model/StepConnection.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.blueprint.model/StepConnection.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.blueprint.model/StepConnection // dev.kuml.blueprint.model/StepConnection.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.blueprint.model/StepConnection) // dev.kuml.blueprint.model/StepConnection.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.blueprint.model.StepConnection){}[0]
+    }
+
+    final object Companion { // dev.kuml.blueprint.model/StepConnection.Companion|null[0]
+        final val $childSerializers // dev.kuml.blueprint.model/StepConnection.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.blueprint.model/StepConnection> // dev.kuml.blueprint.model/StepConnection.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.blueprint.model/Touchpoint : dev.kuml.blueprint.model/BlueprintElement { // dev.kuml.blueprint.model/Touchpoint|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, kotlin/String? = ..., dev.kuml.blueprint.model/TouchpointSymbol = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.blueprint.model/Touchpoint.<init>|<init>(kotlin.String;kotlin.String?;kotlin.String?;dev.kuml.blueprint.model.TouchpointSymbol;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val channelRef // dev.kuml.blueprint.model/Touchpoint.channelRef|{}channelRef[0]
+        final fun <get-channelRef>(): kotlin/String? // dev.kuml.blueprint.model/Touchpoint.channelRef.<get-channelRef>|<get-channelRef>(){}[0]
+    final val id // dev.kuml.blueprint.model/Touchpoint.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.blueprint.model/Touchpoint.id.<get-id>|<get-id>(){}[0]
+    final val metadata // dev.kuml.blueprint.model/Touchpoint.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.blueprint.model/Touchpoint.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.blueprint.model/Touchpoint.name|{}name[0]
+        final fun <get-name>(): kotlin/String? // dev.kuml.blueprint.model/Touchpoint.name.<get-name>|<get-name>(){}[0]
+    final val symbol // dev.kuml.blueprint.model/Touchpoint.symbol|{}symbol[0]
+        final fun <get-symbol>(): dev.kuml.blueprint.model/TouchpointSymbol // dev.kuml.blueprint.model/Touchpoint.symbol.<get-symbol>|<get-symbol>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.blueprint.model/Touchpoint.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // dev.kuml.blueprint.model/Touchpoint.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.kuml.blueprint.model/Touchpoint.component3|component3(){}[0]
+    final fun component4(): dev.kuml.blueprint.model/TouchpointSymbol // dev.kuml.blueprint.model/Touchpoint.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.blueprint.model/Touchpoint.component5|component5(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., dev.kuml.blueprint.model/TouchpointSymbol = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.blueprint.model/Touchpoint // dev.kuml.blueprint.model/Touchpoint.copy|copy(kotlin.String;kotlin.String?;kotlin.String?;dev.kuml.blueprint.model.TouchpointSymbol;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.blueprint.model/Touchpoint.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.blueprint.model/Touchpoint.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.blueprint.model/Touchpoint.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.blueprint.model/Touchpoint> { // dev.kuml.blueprint.model/Touchpoint.$serializer|null[0]
+        final val descriptor // dev.kuml.blueprint.model/Touchpoint.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.blueprint.model/Touchpoint.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.blueprint.model/Touchpoint.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.blueprint.model/Touchpoint // dev.kuml.blueprint.model/Touchpoint.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.blueprint.model/Touchpoint) // dev.kuml.blueprint.model/Touchpoint.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.blueprint.model.Touchpoint){}[0]
+    }
+
+    final object Companion { // dev.kuml.blueprint.model/Touchpoint.Companion|null[0]
+        final val $childSerializers // dev.kuml.blueprint.model/Touchpoint.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.blueprint.model/Touchpoint> // dev.kuml.blueprint.model/Touchpoint.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final object dev.kuml.blueprint.constraint/BlueprintCodes { // dev.kuml.blueprint.constraint/BlueprintCodes|null[0]
+    final const val CROSS_KIND_ID // dev.kuml.blueprint.constraint/BlueprintCodes.CROSS_KIND_ID|{}CROSS_KIND_ID[0]
+        final fun <get-CROSS_KIND_ID>(): kotlin/String // dev.kuml.blueprint.constraint/BlueprintCodes.CROSS_KIND_ID.<get-CROSS_KIND_ID>|<get-CROSS_KIND_ID>(){}[0]
+    final const val DUPLICATE_STEP_ID // dev.kuml.blueprint.constraint/BlueprintCodes.DUPLICATE_STEP_ID|{}DUPLICATE_STEP_ID[0]
+        final fun <get-DUPLICATE_STEP_ID>(): kotlin/String // dev.kuml.blueprint.constraint/BlueprintCodes.DUPLICATE_STEP_ID.<get-DUPLICATE_STEP_ID>|<get-DUPLICATE_STEP_ID>(){}[0]
+}
+
+final object dev.kuml.blueprint.constraint/BlueprintDuplicateIds { // dev.kuml.blueprint.constraint/BlueprintDuplicateIds|null[0]
+    final fun crossKindIds(dev.kuml.blueprint.model/BlueprintModel): kotlin.collections/List<dev.kuml.blueprint.constraint/CrossKindId> // dev.kuml.blueprint.constraint/BlueprintDuplicateIds.crossKindIds|crossKindIds(dev.kuml.blueprint.model.BlueprintModel){}[0]
+    final fun duplicateStepIds(dev.kuml.blueprint.model/BlueprintModel): kotlin.collections/List<dev.kuml.blueprint.constraint/DuplicateStepId> // dev.kuml.blueprint.constraint/BlueprintDuplicateIds.duplicateStepIds|duplicateStepIds(dev.kuml.blueprint.model.BlueprintModel){}[0]
+}
+
+final object dev.kuml.blueprint.dsl.print/BlueprintDslPrinter { // dev.kuml.blueprint.dsl.print/BlueprintDslPrinter|null[0]
+    final fun print(dev.kuml.blueprint.model/BlueprintModel): kotlin/String // dev.kuml.blueprint.dsl.print/BlueprintDslPrinter.print|print(dev.kuml.blueprint.model.BlueprintModel){}[0]
+}
+
+final object dev.kuml.blueprint.model/BlueprintGridConstants { // dev.kuml.blueprint.model/BlueprintGridConstants|null[0]
+    final const val ACTOR_FONT_SIZE // dev.kuml.blueprint.model/BlueprintGridConstants.ACTOR_FONT_SIZE|{}ACTOR_FONT_SIZE[0]
+        final fun <get-ACTOR_FONT_SIZE>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.ACTOR_FONT_SIZE.<get-ACTOR_FONT_SIZE>|<get-ACTOR_FONT_SIZE>(){}[0]
+    final const val ACTOR_LINE_HEIGHT // dev.kuml.blueprint.model/BlueprintGridConstants.ACTOR_LINE_HEIGHT|{}ACTOR_LINE_HEIGHT[0]
+        final fun <get-ACTOR_LINE_HEIGHT>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.ACTOR_LINE_HEIGHT.<get-ACTOR_LINE_HEIGHT>|<get-ACTOR_LINE_HEIGHT>(){}[0]
+    final const val AVG_CHAR_WIDTH_PX // dev.kuml.blueprint.model/BlueprintGridConstants.AVG_CHAR_WIDTH_PX|{}AVG_CHAR_WIDTH_PX[0]
+        final fun <get-AVG_CHAR_WIDTH_PX>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.AVG_CHAR_WIDTH_PX.<get-AVG_CHAR_WIDTH_PX>|<get-AVG_CHAR_WIDTH_PX>(){}[0]
+    final const val BADGE_STEP // dev.kuml.blueprint.model/BlueprintGridConstants.BADGE_STEP|{}BADGE_STEP[0]
+        final fun <get-BADGE_STEP>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.BADGE_STEP.<get-BADGE_STEP>|<get-BADGE_STEP>(){}[0]
+    final const val BOTTOM_TEXT_CLEARANCE // dev.kuml.blueprint.model/BlueprintGridConstants.BOTTOM_TEXT_CLEARANCE|{}BOTTOM_TEXT_CLEARANCE[0]
+        final fun <get-BOTTOM_TEXT_CLEARANCE>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.BOTTOM_TEXT_CLEARANCE.<get-BOTTOM_TEXT_CLEARANCE>|<get-BOTTOM_TEXT_CLEARANCE>(){}[0]
+    final const val CAPTION_CHAR_WIDTH_PX // dev.kuml.blueprint.model/BlueprintGridConstants.CAPTION_CHAR_WIDTH_PX|{}CAPTION_CHAR_WIDTH_PX[0]
+        final fun <get-CAPTION_CHAR_WIDTH_PX>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.CAPTION_CHAR_WIDTH_PX.<get-CAPTION_CHAR_WIDTH_PX>|<get-CAPTION_CHAR_WIDTH_PX>(){}[0]
+    final const val CARD_FOOTER_BOTTOM_INSET // dev.kuml.blueprint.model/BlueprintGridConstants.CARD_FOOTER_BOTTOM_INSET|{}CARD_FOOTER_BOTTOM_INSET[0]
+        final fun <get-CARD_FOOTER_BOTTOM_INSET>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.CARD_FOOTER_BOTTOM_INSET.<get-CARD_FOOTER_BOTTOM_INSET>|<get-CARD_FOOTER_BOTTOM_INSET>(){}[0]
+    final const val CARD_FOOTER_GAP // dev.kuml.blueprint.model/BlueprintGridConstants.CARD_FOOTER_GAP|{}CARD_FOOTER_GAP[0]
+        final fun <get-CARD_FOOTER_GAP>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.CARD_FOOTER_GAP.<get-CARD_FOOTER_GAP>|<get-CARD_FOOTER_GAP>(){}[0]
+    final const val CARD_FOOTER_HEIGHT // dev.kuml.blueprint.model/BlueprintGridConstants.CARD_FOOTER_HEIGHT|{}CARD_FOOTER_HEIGHT[0]
+        final fun <get-CARD_FOOTER_HEIGHT>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.CARD_FOOTER_HEIGHT.<get-CARD_FOOTER_HEIGHT>|<get-CARD_FOOTER_HEIGHT>(){}[0]
+    final const val CARD_MARGIN_BOTTOM // dev.kuml.blueprint.model/BlueprintGridConstants.CARD_MARGIN_BOTTOM|{}CARD_MARGIN_BOTTOM[0]
+        final fun <get-CARD_MARGIN_BOTTOM>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.CARD_MARGIN_BOTTOM.<get-CARD_MARGIN_BOTTOM>|<get-CARD_MARGIN_BOTTOM>(){}[0]
+    final const val CARD_MARGIN_SIDE // dev.kuml.blueprint.model/BlueprintGridConstants.CARD_MARGIN_SIDE|{}CARD_MARGIN_SIDE[0]
+        final fun <get-CARD_MARGIN_SIDE>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.CARD_MARGIN_SIDE.<get-CARD_MARGIN_SIDE>|<get-CARD_MARGIN_SIDE>(){}[0]
+    final const val CARD_MARGIN_TOP // dev.kuml.blueprint.model/BlueprintGridConstants.CARD_MARGIN_TOP|{}CARD_MARGIN_TOP[0]
+        final fun <get-CARD_MARGIN_TOP>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.CARD_MARGIN_TOP.<get-CARD_MARGIN_TOP>|<get-CARD_MARGIN_TOP>(){}[0]
+    final const val CARD_MIN_HEIGHT // dev.kuml.blueprint.model/BlueprintGridConstants.CARD_MIN_HEIGHT|{}CARD_MIN_HEIGHT[0]
+        final fun <get-CARD_MIN_HEIGHT>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.CARD_MIN_HEIGHT.<get-CARD_MIN_HEIGHT>|<get-CARD_MIN_HEIGHT>(){}[0]
+    final const val CARD_STACK_GAP // dev.kuml.blueprint.model/BlueprintGridConstants.CARD_STACK_GAP|{}CARD_STACK_GAP[0]
+        final fun <get-CARD_STACK_GAP>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.CARD_STACK_GAP.<get-CARD_STACK_GAP>|<get-CARD_STACK_GAP>(){}[0]
+    final const val CARD_TEXT_INSET // dev.kuml.blueprint.model/BlueprintGridConstants.CARD_TEXT_INSET|{}CARD_TEXT_INSET[0]
+        final fun <get-CARD_TEXT_INSET>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.CARD_TEXT_INSET.<get-CARD_TEXT_INSET>|<get-CARD_TEXT_INSET>(){}[0]
+    final const val COLUMN_WIDTH // dev.kuml.blueprint.model/BlueprintGridConstants.COLUMN_WIDTH|{}COLUMN_WIDTH[0]
+        final fun <get-COLUMN_WIDTH>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.COLUMN_WIDTH.<get-COLUMN_WIDTH>|<get-COLUMN_WIDTH>(){}[0]
+    final const val EMOTION_BAND_HEIGHT // dev.kuml.blueprint.model/BlueprintGridConstants.EMOTION_BAND_HEIGHT|{}EMOTION_BAND_HEIGHT[0]
+        final fun <get-EMOTION_BAND_HEIGHT>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.EMOTION_BAND_HEIGHT.<get-EMOTION_BAND_HEIGHT>|<get-EMOTION_BAND_HEIGHT>(){}[0]
+    final const val FIRST_LINE_TOP_OFFSET // dev.kuml.blueprint.model/BlueprintGridConstants.FIRST_LINE_TOP_OFFSET|{}FIRST_LINE_TOP_OFFSET[0]
+        final fun <get-FIRST_LINE_TOP_OFFSET>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.FIRST_LINE_TOP_OFFSET.<get-FIRST_LINE_TOP_OFFSET>|<get-FIRST_LINE_TOP_OFFSET>(){}[0]
+    final const val FOOTER_ICON_GAP // dev.kuml.blueprint.model/BlueprintGridConstants.FOOTER_ICON_GAP|{}FOOTER_ICON_GAP[0]
+        final fun <get-FOOTER_ICON_GAP>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.FOOTER_ICON_GAP.<get-FOOTER_ICON_GAP>|<get-FOOTER_ICON_GAP>(){}[0]
+    final const val FOOTER_ICON_SIZE // dev.kuml.blueprint.model/BlueprintGridConstants.FOOTER_ICON_SIZE|{}FOOTER_ICON_SIZE[0]
+        final fun <get-FOOTER_ICON_SIZE>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.FOOTER_ICON_SIZE.<get-FOOTER_ICON_SIZE>|<get-FOOTER_ICON_SIZE>(){}[0]
+    final const val FOOTER_NAME_MIN_WIDTH // dev.kuml.blueprint.model/BlueprintGridConstants.FOOTER_NAME_MIN_WIDTH|{}FOOTER_NAME_MIN_WIDTH[0]
+        final fun <get-FOOTER_NAME_MIN_WIDTH>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.FOOTER_NAME_MIN_WIDTH.<get-FOOTER_NAME_MIN_WIDTH>|<get-FOOTER_NAME_MIN_WIDTH>(){}[0]
+    final const val HEADER_HEIGHT // dev.kuml.blueprint.model/BlueprintGridConstants.HEADER_HEIGHT|{}HEADER_HEIGHT[0]
+        final fun <get-HEADER_HEIGHT>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.HEADER_HEIGHT.<get-HEADER_HEIGHT>|<get-HEADER_HEIGHT>(){}[0]
+    final const val LABEL_CHAR_WIDTH_PX // dev.kuml.blueprint.model/BlueprintGridConstants.LABEL_CHAR_WIDTH_PX|{}LABEL_CHAR_WIDTH_PX[0]
+        final fun <get-LABEL_CHAR_WIDTH_PX>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.LABEL_CHAR_WIDTH_PX.<get-LABEL_CHAR_WIDTH_PX>|<get-LABEL_CHAR_WIDTH_PX>(){}[0]
+    final const val LABEL_COLUMN_TEXT_INSET // dev.kuml.blueprint.model/BlueprintGridConstants.LABEL_COLUMN_TEXT_INSET|{}LABEL_COLUMN_TEXT_INSET[0]
+        final fun <get-LABEL_COLUMN_TEXT_INSET>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.LABEL_COLUMN_TEXT_INSET.<get-LABEL_COLUMN_TEXT_INSET>|<get-LABEL_COLUMN_TEXT_INSET>(){}[0]
+    final const val LABEL_COLUMN_WIDTH // dev.kuml.blueprint.model/BlueprintGridConstants.LABEL_COLUMN_WIDTH|{}LABEL_COLUMN_WIDTH[0]
+        final fun <get-LABEL_COLUMN_WIDTH>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.LABEL_COLUMN_WIDTH.<get-LABEL_COLUMN_WIDTH>|<get-LABEL_COLUMN_WIDTH>(){}[0]
+    final const val LABEL_LINE_HEIGHT // dev.kuml.blueprint.model/BlueprintGridConstants.LABEL_LINE_HEIGHT|{}LABEL_LINE_HEIGHT[0]
+        final fun <get-LABEL_LINE_HEIGHT>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.LABEL_LINE_HEIGHT.<get-LABEL_LINE_HEIGHT>|<get-LABEL_LINE_HEIGHT>(){}[0]
+    final const val LEGEND_BADGE_DIAMETER // dev.kuml.blueprint.model/BlueprintGridConstants.LEGEND_BADGE_DIAMETER|{}LEGEND_BADGE_DIAMETER[0]
+        final fun <get-LEGEND_BADGE_DIAMETER>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.LEGEND_BADGE_DIAMETER.<get-LEGEND_BADGE_DIAMETER>|<get-LEGEND_BADGE_DIAMETER>(){}[0]
+    final const val LEGEND_BADGE_TEXT_GAP // dev.kuml.blueprint.model/BlueprintGridConstants.LEGEND_BADGE_TEXT_GAP|{}LEGEND_BADGE_TEXT_GAP[0]
+        final fun <get-LEGEND_BADGE_TEXT_GAP>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.LEGEND_BADGE_TEXT_GAP.<get-LEGEND_BADGE_TEXT_GAP>|<get-LEGEND_BADGE_TEXT_GAP>(){}[0]
+    final const val LEGEND_CHIP_GAP // dev.kuml.blueprint.model/BlueprintGridConstants.LEGEND_CHIP_GAP|{}LEGEND_CHIP_GAP[0]
+        final fun <get-LEGEND_CHIP_GAP>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.LEGEND_CHIP_GAP.<get-LEGEND_CHIP_GAP>|<get-LEGEND_CHIP_GAP>(){}[0]
+    final const val LEGEND_ICON_GAP // dev.kuml.blueprint.model/BlueprintGridConstants.LEGEND_ICON_GAP|{}LEGEND_ICON_GAP[0]
+        final fun <get-LEGEND_ICON_GAP>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.LEGEND_ICON_GAP.<get-LEGEND_ICON_GAP>|<get-LEGEND_ICON_GAP>(){}[0]
+    final const val LEGEND_ICON_SIZE // dev.kuml.blueprint.model/BlueprintGridConstants.LEGEND_ICON_SIZE|{}LEGEND_ICON_SIZE[0]
+        final fun <get-LEGEND_ICON_SIZE>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.LEGEND_ICON_SIZE.<get-LEGEND_ICON_SIZE>|<get-LEGEND_ICON_SIZE>(){}[0]
+    final const val LEGEND_ROW_HEIGHT // dev.kuml.blueprint.model/BlueprintGridConstants.LEGEND_ROW_HEIGHT|{}LEGEND_ROW_HEIGHT[0]
+        final fun <get-LEGEND_ROW_HEIGHT>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.LEGEND_ROW_HEIGHT.<get-LEGEND_ROW_HEIGHT>|<get-LEGEND_ROW_HEIGHT>(){}[0]
+    final const val LEGEND_TOP_PADDING // dev.kuml.blueprint.model/BlueprintGridConstants.LEGEND_TOP_PADDING|{}LEGEND_TOP_PADDING[0]
+        final fun <get-LEGEND_TOP_PADDING>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.LEGEND_TOP_PADDING.<get-LEGEND_TOP_PADDING>|<get-LEGEND_TOP_PADDING>(){}[0]
+    final const val MARKER_ROW_RESERVE // dev.kuml.blueprint.model/BlueprintGridConstants.MARKER_ROW_RESERVE|{}MARKER_ROW_RESERVE[0]
+        final fun <get-MARKER_ROW_RESERVE>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.MARKER_ROW_RESERVE.<get-MARKER_ROW_RESERVE>|<get-MARKER_ROW_RESERVE>(){}[0]
+    final const val MAX_ACTOR_NAME_CHARS // dev.kuml.blueprint.model/BlueprintGridConstants.MAX_ACTOR_NAME_CHARS|{}MAX_ACTOR_NAME_CHARS[0]
+        final fun <get-MAX_ACTOR_NAME_CHARS>(): kotlin/Int // dev.kuml.blueprint.model/BlueprintGridConstants.MAX_ACTOR_NAME_CHARS.<get-MAX_ACTOR_NAME_CHARS>|<get-MAX_ACTOR_NAME_CHARS>(){}[0]
+    final const val MAX_ACTOR_NAME_LINES // dev.kuml.blueprint.model/BlueprintGridConstants.MAX_ACTOR_NAME_LINES|{}MAX_ACTOR_NAME_LINES[0]
+        final fun <get-MAX_ACTOR_NAME_LINES>(): kotlin/Int // dev.kuml.blueprint.model/BlueprintGridConstants.MAX_ACTOR_NAME_LINES.<get-MAX_ACTOR_NAME_LINES>|<get-MAX_ACTOR_NAME_LINES>(){}[0]
+    final const val MAX_CARDS_PER_CELL // dev.kuml.blueprint.model/BlueprintGridConstants.MAX_CARDS_PER_CELL|{}MAX_CARDS_PER_CELL[0]
+        final fun <get-MAX_CARDS_PER_CELL>(): kotlin/Int // dev.kuml.blueprint.model/BlueprintGridConstants.MAX_CARDS_PER_CELL.<get-MAX_CARDS_PER_CELL>|<get-MAX_CARDS_PER_CELL>(){}[0]
+    final const val MAX_LABEL_CHARS // dev.kuml.blueprint.model/BlueprintGridConstants.MAX_LABEL_CHARS|{}MAX_LABEL_CHARS[0]
+        final fun <get-MAX_LABEL_CHARS>(): kotlin/Int // dev.kuml.blueprint.model/BlueprintGridConstants.MAX_LABEL_CHARS.<get-MAX_LABEL_CHARS>|<get-MAX_LABEL_CHARS>(){}[0]
+    final const val MAX_LABEL_LINES // dev.kuml.blueprint.model/BlueprintGridConstants.MAX_LABEL_LINES|{}MAX_LABEL_LINES[0]
+        final fun <get-MAX_LABEL_LINES>(): kotlin/Int // dev.kuml.blueprint.model/BlueprintGridConstants.MAX_LABEL_LINES.<get-MAX_LABEL_LINES>|<get-MAX_LABEL_LINES>(){}[0]
+    final const val MAX_TITLE_CHARS // dev.kuml.blueprint.model/BlueprintGridConstants.MAX_TITLE_CHARS|{}MAX_TITLE_CHARS[0]
+        final fun <get-MAX_TITLE_CHARS>(): kotlin/Int // dev.kuml.blueprint.model/BlueprintGridConstants.MAX_TITLE_CHARS.<get-MAX_TITLE_CHARS>|<get-MAX_TITLE_CHARS>(){}[0]
+    final const val MAX_TITLE_LINES // dev.kuml.blueprint.model/BlueprintGridConstants.MAX_TITLE_LINES|{}MAX_TITLE_LINES[0]
+        final fun <get-MAX_TITLE_LINES>(): kotlin/Int // dev.kuml.blueprint.model/BlueprintGridConstants.MAX_TITLE_LINES.<get-MAX_TITLE_LINES>|<get-MAX_TITLE_LINES>(){}[0]
+    final const val NOTE_COLUMN_WIDTH // dev.kuml.blueprint.model/BlueprintGridConstants.NOTE_COLUMN_WIDTH|{}NOTE_COLUMN_WIDTH[0]
+        final fun <get-NOTE_COLUMN_WIDTH>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.NOTE_COLUMN_WIDTH.<get-NOTE_COLUMN_WIDTH>|<get-NOTE_COLUMN_WIDTH>(){}[0]
+    final const val PADDING // dev.kuml.blueprint.model/BlueprintGridConstants.PADDING|{}PADDING[0]
+        final fun <get-PADDING>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.PADDING.<get-PADDING>|<get-PADDING>(){}[0]
+    final const val ROW_HEIGHT // dev.kuml.blueprint.model/BlueprintGridConstants.ROW_HEIGHT|{}ROW_HEIGHT[0]
+        final fun <get-ROW_HEIGHT>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.ROW_HEIGHT.<get-ROW_HEIGHT>|<get-ROW_HEIGHT>(){}[0]
+    final const val SEPARATOR_LABEL_OFFSET // dev.kuml.blueprint.model/BlueprintGridConstants.SEPARATOR_LABEL_OFFSET|{}SEPARATOR_LABEL_OFFSET[0]
+        final fun <get-SEPARATOR_LABEL_OFFSET>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.SEPARATOR_LABEL_OFFSET.<get-SEPARATOR_LABEL_OFFSET>|<get-SEPARATOR_LABEL_OFFSET>(){}[0]
+    final const val SMALL_CHAR_WIDTH_PX // dev.kuml.blueprint.model/BlueprintGridConstants.SMALL_CHAR_WIDTH_PX|{}SMALL_CHAR_WIDTH_PX[0]
+        final fun <get-SMALL_CHAR_WIDTH_PX>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.SMALL_CHAR_WIDTH_PX.<get-SMALL_CHAR_WIDTH_PX>|<get-SMALL_CHAR_WIDTH_PX>(){}[0]
+    final const val TITLE_LINE_HEIGHT // dev.kuml.blueprint.model/BlueprintGridConstants.TITLE_LINE_HEIGHT|{}TITLE_LINE_HEIGHT[0]
+        final fun <get-TITLE_LINE_HEIGHT>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.TITLE_LINE_HEIGHT.<get-TITLE_LINE_HEIGHT>|<get-TITLE_LINE_HEIGHT>(){}[0]
+
+    final fun actorNameLines(kotlin/String?, kotlin/Int): kotlin.collections/List<kotlin/String> // dev.kuml.blueprint.model/BlueprintGridConstants.actorNameLines|actorNameLines(kotlin.String?;kotlin.Int){}[0]
+    final fun captionWidth(dev.kuml.blueprint.model/BlueprintLabels, kotlin.collections/Collection<dev.kuml.blueprint.model/BlueprintLine>): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.captionWidth|captionWidth(dev.kuml.blueprint.model.BlueprintLabels;kotlin.collections.Collection<dev.kuml.blueprint.model.BlueprintLine>){}[0]
+    final fun cardHeight(dev.kuml.blueprint.model/JourneyStep, kotlin/String? = ..., kotlin/Int = ...): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.cardHeight|cardHeight(dev.kuml.blueprint.model.JourneyStep;kotlin.String?;kotlin.Int){}[0]
+    final fun cardTextWidth(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.cardTextWidth|cardTextWidth(){}[0]
+    final fun cardTitleLines(dev.kuml.blueprint.model/JourneyStep): kotlin.collections/List<kotlin/String> // dev.kuml.blueprint.model/BlueprintGridConstants.cardTitleLines|cardTitleLines(dev.kuml.blueprint.model.JourneyStep){}[0]
+    final fun clipText(kotlin/String, kotlin/Int): kotlin/String // dev.kuml.blueprint.model/BlueprintGridConstants.clipText|clipText(kotlin.String;kotlin.Int){}[0]
+    final fun footerBadgeLayout(kotlin/Int, kotlin/Double, kotlin/Double): dev.kuml.blueprint.model/BlueprintGridConstants.FooterBadges // dev.kuml.blueprint.model/BlueprintGridConstants.footerBadgeLayout|footerBadgeLayout(kotlin.Int;kotlin.Double;kotlin.Double){}[0]
+    final fun footerBadgeSlots(kotlin/Int, kotlin/Boolean): dev.kuml.blueprint.model/BlueprintGridConstants.FooterBadges // dev.kuml.blueprint.model/BlueprintGridConstants.footerBadgeSlots|footerBadgeSlots(kotlin.Int;kotlin.Boolean){}[0]
+    final fun footerHeight(kotlin/Int): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.footerHeight|footerHeight(kotlin.Int){}[0]
+    final fun hasFooter(dev.kuml.blueprint.model/JourneyStep): kotlin/Boolean // dev.kuml.blueprint.model/BlueprintGridConstants.hasFooter|hasFooter(dev.kuml.blueprint.model.JourneyStep){}[0]
+    final fun hasMarkerRow(dev.kuml.blueprint.model/JourneyStep): kotlin/Boolean // dev.kuml.blueprint.model/BlueprintGridConstants.hasMarkerRow|hasMarkerRow(dev.kuml.blueprint.model.JourneyStep){}[0]
+    final fun laneLabelLines(kotlin/String): kotlin.collections/List<kotlin/String> // dev.kuml.blueprint.model/BlueprintGridConstants.laneLabelLines|laneLabelLines(kotlin.String){}[0]
+    final fun layerHeights(dev.kuml.blueprint.model/BlueprintModel, kotlin.collections/List<dev.kuml.blueprint.model/BlueprintLayer>): kotlin.collections/Map<dev.kuml.blueprint.model/BlueprintLayer, kotlin/Double> // dev.kuml.blueprint.model/BlueprintGridConstants.layerHeights|layerHeights(dev.kuml.blueprint.model.BlueprintModel;kotlin.collections.List<dev.kuml.blueprint.model.BlueprintLayer>){}[0]
+    final fun legendEntries(dev.kuml.blueprint.model/BlueprintModel, kotlin.collections/Set<dev.kuml.blueprint.model/BlueprintLayer>): kotlin.collections/List<kotlin/Pair<kotlin/Int, dev.kuml.blueprint.model/Touchpoint>> // dev.kuml.blueprint.model/BlueprintGridConstants.legendEntries|legendEntries(dev.kuml.blueprint.model.BlueprintModel;kotlin.collections.Set<dev.kuml.blueprint.model.BlueprintLayer>){}[0]
+    final fun legendHeight(dev.kuml.blueprint.model/BlueprintModel, kotlin/Double, kotlin.collections/Set<dev.kuml.blueprint.model/BlueprintLayer>): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.legendHeight|legendHeight(dev.kuml.blueprint.model.BlueprintModel;kotlin.Double;kotlin.collections.Set<dev.kuml.blueprint.model.BlueprintLayer>){}[0]
+    final fun noteColumnWidth(dev.kuml.blueprint.model/BlueprintModel): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.noteColumnWidth|noteColumnWidth(dev.kuml.blueprint.model.BlueprintModel){}[0]
+    final fun stackedCards(dev.kuml.blueprint.model/BlueprintModel, kotlin/String, dev.kuml.blueprint.model/BlueprintLayer, kotlin/Double): kotlin.collections/List<dev.kuml.blueprint.model/BlueprintGridConstants.StackedCard> // dev.kuml.blueprint.model/BlueprintGridConstants.stackedCards|stackedCards(dev.kuml.blueprint.model.BlueprintModel;kotlin.String;dev.kuml.blueprint.model.BlueprintLayer;kotlin.Double){}[0]
+    final fun wrapLegendEntries(kotlin.collections/List<kotlin/Pair<kotlin/Int, dev.kuml.blueprint.model/Touchpoint>>, kotlin/Double): kotlin.collections/List<kotlin.collections/List<kotlin/Pair<kotlin/Int, dev.kuml.blueprint.model/Touchpoint>>> // dev.kuml.blueprint.model/BlueprintGridConstants.wrapLegendEntries|wrapLegendEntries(kotlin.collections.List<kotlin.Pair<kotlin.Int,dev.kuml.blueprint.model.Touchpoint>>;kotlin.Double){}[0]
+    final fun wrapWords(kotlin/String, kotlin/Int, kotlin/Boolean = ...): kotlin.collections/List<kotlin/String> // dev.kuml.blueprint.model/BlueprintGridConstants.wrapWords|wrapWords(kotlin.String;kotlin.Int;kotlin.Boolean){}[0]
+
+    final class FooterBadges { // dev.kuml.blueprint.model/BlueprintGridConstants.FooterBadges|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int) // dev.kuml.blueprint.model/BlueprintGridConstants.FooterBadges.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
+
+        final val overflow // dev.kuml.blueprint.model/BlueprintGridConstants.FooterBadges.overflow|{}overflow[0]
+            final fun <get-overflow>(): kotlin/Int // dev.kuml.blueprint.model/BlueprintGridConstants.FooterBadges.overflow.<get-overflow>|<get-overflow>(){}[0]
+        final val slots // dev.kuml.blueprint.model/BlueprintGridConstants.FooterBadges.slots|{}slots[0]
+            final fun <get-slots>(): kotlin/Int // dev.kuml.blueprint.model/BlueprintGridConstants.FooterBadges.slots.<get-slots>|<get-slots>(){}[0]
+        final val visible // dev.kuml.blueprint.model/BlueprintGridConstants.FooterBadges.visible|{}visible[0]
+            final fun <get-visible>(): kotlin/Int // dev.kuml.blueprint.model/BlueprintGridConstants.FooterBadges.visible.<get-visible>|<get-visible>(){}[0]
+
+        final fun component1(): kotlin/Int // dev.kuml.blueprint.model/BlueprintGridConstants.FooterBadges.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // dev.kuml.blueprint.model/BlueprintGridConstants.FooterBadges.component2|component2(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Int = ...): dev.kuml.blueprint.model/BlueprintGridConstants.FooterBadges // dev.kuml.blueprint.model/BlueprintGridConstants.FooterBadges.copy|copy(kotlin.Int;kotlin.Int){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.blueprint.model/BlueprintGridConstants.FooterBadges.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.blueprint.model/BlueprintGridConstants.FooterBadges.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.blueprint.model/BlueprintGridConstants.FooterBadges.toString|toString(){}[0]
+    }
+
+    final class StackedCard { // dev.kuml.blueprint.model/BlueprintGridConstants.StackedCard|null[0]
+        constructor <init>(dev.kuml.blueprint.model/JourneyStep, kotlin/Double, kotlin/Double) // dev.kuml.blueprint.model/BlueprintGridConstants.StackedCard.<init>|<init>(dev.kuml.blueprint.model.JourneyStep;kotlin.Double;kotlin.Double){}[0]
+
+        final val height // dev.kuml.blueprint.model/BlueprintGridConstants.StackedCard.height|{}height[0]
+            final fun <get-height>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.StackedCard.height.<get-height>|<get-height>(){}[0]
+        final val step // dev.kuml.blueprint.model/BlueprintGridConstants.StackedCard.step|{}step[0]
+            final fun <get-step>(): dev.kuml.blueprint.model/JourneyStep // dev.kuml.blueprint.model/BlueprintGridConstants.StackedCard.step.<get-step>|<get-step>(){}[0]
+        final val yOffset // dev.kuml.blueprint.model/BlueprintGridConstants.StackedCard.yOffset|{}yOffset[0]
+            final fun <get-yOffset>(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.StackedCard.yOffset.<get-yOffset>|<get-yOffset>(){}[0]
+
+        final fun component1(): dev.kuml.blueprint.model/JourneyStep // dev.kuml.blueprint.model/BlueprintGridConstants.StackedCard.component1|component1(){}[0]
+        final fun component2(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.StackedCard.component2|component2(){}[0]
+        final fun component3(): kotlin/Double // dev.kuml.blueprint.model/BlueprintGridConstants.StackedCard.component3|component3(){}[0]
+        final fun copy(dev.kuml.blueprint.model/JourneyStep = ..., kotlin/Double = ..., kotlin/Double = ...): dev.kuml.blueprint.model/BlueprintGridConstants.StackedCard // dev.kuml.blueprint.model/BlueprintGridConstants.StackedCard.copy|copy(dev.kuml.blueprint.model.JourneyStep;kotlin.Double;kotlin.Double){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.blueprint.model/BlueprintGridConstants.StackedCard.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.blueprint.model/BlueprintGridConstants.StackedCard.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.blueprint.model/BlueprintGridConstants.StackedCard.toString|toString(){}[0]
+    }
+}
+
+final fun dev.kuml.blueprint.dsl/blueprint(kotlin/String, kotlin/Function1<dev.kuml.blueprint.dsl/BlueprintModelBuilder, kotlin/Unit>): dev.kuml.blueprint.model/BlueprintModel // dev.kuml.blueprint.dsl/blueprint|blueprint(kotlin.String;kotlin.Function1<dev.kuml.blueprint.dsl.BlueprintModelBuilder,kotlin.Unit>){}[0]

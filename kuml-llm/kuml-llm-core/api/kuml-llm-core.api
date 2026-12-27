@@ -1,0 +1,56 @@
+public abstract interface class dev/kuml/llm/core/LlmBackend {
+	public abstract fun complete (Ljava/util/List;Ljava/lang/String;)Ldev/kuml/llm/core/LlmResponse;
+	public static synthetic fun complete$default (Ldev/kuml/llm/core/LlmBackend;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/llm/core/LlmResponse;
+	public abstract fun getId ()Ljava/lang/String;
+	public abstract fun getModel ()Ljava/lang/String;
+}
+
+public final class dev/kuml/llm/core/LlmBackend$DefaultImpls {
+	public static synthetic fun complete$default (Ldev/kuml/llm/core/LlmBackend;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/llm/core/LlmResponse;
+}
+
+public final class dev/kuml/llm/core/LlmException : java/lang/RuntimeException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/kuml/llm/core/LlmMessage {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/llm/core/LlmMessage;
+	public static synthetic fun copy$default (Ldev/kuml/llm/core/LlmMessage;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/llm/core/LlmMessage;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Ljava/lang/String;
+	public final fun getRole ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/llm/core/LlmMockBackend : dev/kuml/llm/core/LlmBackend {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun complete (Ljava/util/List;Ljava/lang/String;)Ldev/kuml/llm/core/LlmResponse;
+	public final fun getCallCount ()I
+	public fun getId ()Ljava/lang/String;
+	public fun getModel ()Ljava/lang/String;
+}
+
+public final class dev/kuml/llm/core/LlmResponse {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;II)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;II)Ldev/kuml/llm/core/LlmResponse;
+	public static synthetic fun copy$default (Ldev/kuml/llm/core/LlmResponse;Ljava/lang/String;Ljava/lang/String;IIILjava/lang/Object;)Ldev/kuml/llm/core/LlmResponse;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Ljava/lang/String;
+	public final fun getInputTokens ()I
+	public final fun getModel ()Ljava/lang/String;
+	public final fun getOutputTokens ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

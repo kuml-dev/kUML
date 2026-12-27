@@ -1,0 +1,38 @@
+public final class dev/kuml/profile/erm/ErmMappingProfileKt {
+	public static final fun getErmMappingProfile ()Ldev/kuml/profile/KumlProfile;
+}
+
+public final class dev/kuml/profile/erm/ErmProfileNames {
+	public static final field COLUMN Ljava/lang/String;
+	public static final field ENTITY Ljava/lang/String;
+	public static final field FK Ljava/lang/String;
+	public static final field ID Ljava/lang/String;
+	public static final field INDEX Ljava/lang/String;
+	public static final field INHERITANCE Ljava/lang/String;
+	public static final field INSTANCE Ldev/kuml/profile/erm/ErmProfileNames;
+	public static final field JUNCTION_TABLE Ljava/lang/String;
+	public static final field NAMESPACE Ljava/lang/String;
+	public static final field TAG_AUTO_INCREMENT Ljava/lang/String;
+	public static final field TAG_COLUMN_NAME Ljava/lang/String;
+	public static final field TAG_CONSTRAINT_NAME Ljava/lang/String;
+	public static final field TAG_DISCRIMINATOR_COLUMN Ljava/lang/String;
+	public static final field TAG_ENUM_TYPE Ljava/lang/String;
+	public static final field TAG_FK_ATTRIBUTE Ljava/lang/String;
+	public static final field TAG_FK_ENTITY Ljava/lang/String;
+	public static final field TAG_INDEX_COLUMNS Ljava/lang/String;
+	public static final field TAG_INDEX_NAME Ljava/lang/String;
+	public static final field TAG_INDEX_WHERE Ljava/lang/String;
+	public static final field TAG_KOTLIN_OBJECT_NAME Ljava/lang/String;
+	public static final field TAG_NULLABLE Ljava/lang/String;
+	public static final field TAG_ON_DELETE Ljava/lang/String;
+	public static final field TAG_ON_UPDATE Ljava/lang/String;
+	public static final field TAG_SCHEMA Ljava/lang/String;
+	public static final field TAG_SOURCE_COLUMN Ljava/lang/String;
+	public static final field TAG_SQL_TYPE Ljava/lang/String;
+	public static final field TAG_STRATEGY Ljava/lang/String;
+	public static final field TAG_TABLE_NAME Ljava/lang/String;
+	public static final field TAG_TARGET_COLUMN Ljava/lang/String;
+	public static final field TAG_UNIQUE Ljava/lang/String;
+	public static final field TRANSIENT Ljava/lang/String;
+}
+

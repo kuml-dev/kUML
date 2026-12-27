@@ -1,0 +1,205 @@
+public abstract interface class dev/kuml/profile/KumlProfile {
+	public abstract fun getDescription ()Ljava/lang/String;
+	public abstract fun getExtendsProfiles ()Ljava/util/List;
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun getNamespace ()Ljava/lang/String;
+	public abstract fun getStereotypes ()Ljava/util/List;
+	public abstract fun getVersion ()Ljava/lang/String;
+	public fun stereotype (Ljava/lang/String;)Ldev/kuml/profile/KumlStereotype;
+}
+
+public final class dev/kuml/profile/KumlProfile$DefaultImpls {
+	public static fun stereotype (Ldev/kuml/profile/KumlProfile;Ljava/lang/String;)Ldev/kuml/profile/KumlStereotype;
+}
+
+public abstract interface class dev/kuml/profile/KumlProfileProvider {
+	public abstract fun getProfile ()Ldev/kuml/profile/KumlProfile;
+}
+
+public final class dev/kuml/profile/KumlStereotype {
+	public fun <init> (Ljava/lang/String;Ldev/kuml/profile/UmlMetaclass;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/kuml/profile/UmlMetaclass;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/profile/UmlMetaclass;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/profile/UmlMetaclass;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/profile/KumlStereotype;
+	public static synthetic fun copy$default (Ldev/kuml/profile/KumlStereotype;Ljava/lang/String;Ldev/kuml/profile/UmlMetaclass;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/profile/KumlStereotype;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConstraints ()Ljava/util/List;
+	public final fun getIcon ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getProperties ()Ljava/util/List;
+	public final fun getSpecializes ()Ljava/lang/String;
+	public final fun getTargetMetaclass ()Ldev/kuml/profile/UmlMetaclass;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/profile/KumlStereotypeApplication : dev/kuml/uml/AppliedStereotype {
+	public static final field Companion Ldev/kuml/profile/KumlStereotypeApplication$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Ldev/kuml/profile/KumlStereotypeApplication;
+	public static synthetic fun copy$default (Ldev/kuml/profile/KumlStereotypeApplication;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/profile/KumlStereotypeApplication;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getProfileNamespace ()Ljava/lang/String;
+	public fun getStereotypeName ()Ljava/lang/String;
+	public fun getTags ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/profile/KumlStereotypeApplication$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/profile/KumlStereotypeApplication$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/profile/KumlStereotypeApplication;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/profile/KumlStereotypeApplication;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/profile/KumlStereotypeApplication$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/profile/OclConstraint {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/profile/OclConstraint;
+	public static synthetic fun copy$default (Ldev/kuml/profile/OclConstraint;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/profile/OclConstraint;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/profile/ProfileRegistry {
+	public static final field INSTANCE Ldev/kuml/profile/ProfileRegistry;
+	public final fun all ()Ljava/util/List;
+	public final fun clear ()V
+	public final fun get (Ljava/lang/String;)Ldev/kuml/profile/KumlProfile;
+	public final fun loadFromClasspath ()V
+	public final fun register (Ldev/kuml/profile/KumlProfile;)V
+	public final fun validateClosure ()V
+}
+
+public final class dev/kuml/profile/StereotypeProperty {
+	public static final field Companion Ldev/kuml/profile/StereotypeProperty$Companion;
+	public fun <init> (Ljava/lang/String;Lkotlin/reflect/KClass;Ljava/lang/Object;ZLjava/lang/Integer;)V
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/reflect/KClass;Ljava/lang/Object;ZLjava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lkotlin/reflect/KClass;
+	public final fun component3 ()Ljava/lang/Object;
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/lang/Integer;
+	public final fun copy (Ljava/lang/String;Lkotlin/reflect/KClass;Ljava/lang/Object;ZLjava/lang/Integer;)Ldev/kuml/profile/StereotypeProperty;
+	public static synthetic fun copy$default (Ldev/kuml/profile/StereotypeProperty;Ljava/lang/String;Lkotlin/reflect/KClass;Ljava/lang/Object;ZLjava/lang/Integer;ILjava/lang/Object;)Ldev/kuml/profile/StereotypeProperty;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDefault ()Ljava/lang/Object;
+	public final fun getMin ()Ljava/lang/Integer;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getRequired ()Z
+	public final fun getType ()Lkotlin/reflect/KClass;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/profile/StereotypeProperty$Companion {
+	public final fun getALLOWED_TYPES ()Ljava/util/Set;
+}
+
+public final class dev/kuml/profile/TagValueKt {
+	public static final fun toTagValue (Ljava/lang/Object;)Ldev/kuml/uml/TagValue;
+}
+
+public final class dev/kuml/profile/UmlMetaclass : java/lang/Enum {
+	public static final field Action Ldev/kuml/profile/UmlMetaclass;
+	public static final field Activity Ldev/kuml/profile/UmlMetaclass;
+	public static final field Actor Ldev/kuml/profile/UmlMetaclass;
+	public static final field Artifact Ldev/kuml/profile/UmlMetaclass;
+	public static final field Association Ldev/kuml/profile/UmlMetaclass;
+	public static final field Class Ldev/kuml/profile/UmlMetaclass;
+	public static final field Collaboration Ldev/kuml/profile/UmlMetaclass;
+	public static final field Component Ldev/kuml/profile/UmlMetaclass;
+	public static final field Connector Ldev/kuml/profile/UmlMetaclass;
+	public static final field DataType Ldev/kuml/profile/UmlMetaclass;
+	public static final field Dependency Ldev/kuml/profile/UmlMetaclass;
+	public static final field Enumeration Ldev/kuml/profile/UmlMetaclass;
+	public static final field Generalization Ldev/kuml/profile/UmlMetaclass;
+	public static final field InstanceSpecification Ldev/kuml/profile/UmlMetaclass;
+	public static final field Interface Ldev/kuml/profile/UmlMetaclass;
+	public static final field Node Ldev/kuml/profile/UmlMetaclass;
+	public static final field Operation Ldev/kuml/profile/UmlMetaclass;
+	public static final field Package Ldev/kuml/profile/UmlMetaclass;
+	public static final field Parameter Ldev/kuml/profile/UmlMetaclass;
+	public static final field Port Ldev/kuml/profile/UmlMetaclass;
+	public static final field Property Ldev/kuml/profile/UmlMetaclass;
+	public static final field Realization Ldev/kuml/profile/UmlMetaclass;
+	public static final field State Ldev/kuml/profile/UmlMetaclass;
+	public static final field StateMachine Ldev/kuml/profile/UmlMetaclass;
+	public static final field Transition Ldev/kuml/profile/UmlMetaclass;
+	public static final field UseCase Ldev/kuml/profile/UmlMetaclass;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/profile/UmlMetaclass;
+	public static fun values ()[Ldev/kuml/profile/UmlMetaclass;
+}
+
+public final class dev/kuml/profile/builder/ConstraintBuilder {
+	public final fun getName ()Ljava/lang/String;
+	public final fun ocl (Ljava/lang/String;)V
+}
+
+public abstract interface annotation class dev/kuml/profile/builder/KumlProfileDsl : java/lang/annotation/Annotation {
+}
+
+public final class dev/kuml/profile/builder/ProfileBuilder {
+	public final fun extends (Ldev/kuml/profile/KumlProfile;)V
+	public final fun extends (Ljava/lang/String;)V
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getNamespace ()Ljava/lang/String;
+	public final fun getVersion ()Ljava/lang/String;
+	public final fun setDescription (Ljava/lang/String;)V
+	public final fun setNamespace (Ljava/lang/String;)V
+	public final fun setVersion (Ljava/lang/String;)V
+	public final fun stereotype (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class dev/kuml/profile/builder/ProfileBuilderKt {
+	public static final fun profile (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/kuml/profile/KumlProfile;
+}
+
+public final class dev/kuml/profile/builder/PropertyBuilder {
+	public fun <init> (Ljava/lang/String;Lkotlin/reflect/KClass;)V
+	public final fun build ()Ldev/kuml/profile/StereotypeProperty;
+	public final fun getDefault ()Ljava/lang/Object;
+	public final fun getMin ()Ljava/lang/Integer;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getRequired ()Ljava/lang/Boolean;
+	public final fun getType ()Lkotlin/reflect/KClass;
+	public final fun setDefault (Ljava/lang/Object;)V
+	public final fun setMin (Ljava/lang/Integer;)V
+	public final fun setRequired (Ljava/lang/Boolean;)V
+}
+
+public final class dev/kuml/profile/builder/StereotypeBuilder {
+	public final fun addProperty (Ldev/kuml/profile/StereotypeProperty;)V
+	public final fun constraint (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public final fun extends (Ldev/kuml/profile/UmlMetaclass;)V
+	public final fun getIcon ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getSpecializes ()Ljava/lang/String;
+	public final fun setIcon (Ljava/lang/String;)V
+	public final fun setSpecializes (Ljava/lang/String;)V
+}
+

@@ -1,0 +1,283 @@
+// Klib ABI Dump
+// Targets: [js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.kuml:kuml-core-expr>
+final enum class dev.kuml.expr/BinaryOperator : kotlin/Enum<dev.kuml.expr/BinaryOperator> { // dev.kuml.expr/BinaryOperator|null[0]
+    enum entry ADD // dev.kuml.expr/BinaryOperator.ADD|null[0]
+    enum entry AND // dev.kuml.expr/BinaryOperator.AND|null[0]
+    enum entry DIV // dev.kuml.expr/BinaryOperator.DIV|null[0]
+    enum entry EQ // dev.kuml.expr/BinaryOperator.EQ|null[0]
+    enum entry GT // dev.kuml.expr/BinaryOperator.GT|null[0]
+    enum entry GTE // dev.kuml.expr/BinaryOperator.GTE|null[0]
+    enum entry LT // dev.kuml.expr/BinaryOperator.LT|null[0]
+    enum entry LTE // dev.kuml.expr/BinaryOperator.LTE|null[0]
+    enum entry MUL // dev.kuml.expr/BinaryOperator.MUL|null[0]
+    enum entry NEQ // dev.kuml.expr/BinaryOperator.NEQ|null[0]
+    enum entry OR // dev.kuml.expr/BinaryOperator.OR|null[0]
+    enum entry SUB // dev.kuml.expr/BinaryOperator.SUB|null[0]
+
+    final val entries // dev.kuml.expr/BinaryOperator.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.expr/BinaryOperator> // dev.kuml.expr/BinaryOperator.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.expr/BinaryOperator // dev.kuml.expr/BinaryOperator.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.expr/BinaryOperator> // dev.kuml.expr/BinaryOperator.values|values#static(){}[0]
+}
+
+final enum class dev.kuml.expr/UnaryOperator : kotlin/Enum<dev.kuml.expr/UnaryOperator> { // dev.kuml.expr/UnaryOperator|null[0]
+    enum entry NEG // dev.kuml.expr/UnaryOperator.NEG|null[0]
+    enum entry NOT // dev.kuml.expr/UnaryOperator.NOT|null[0]
+
+    final val entries // dev.kuml.expr/UnaryOperator.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.expr/UnaryOperator> // dev.kuml.expr/UnaryOperator.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.expr/UnaryOperator // dev.kuml.expr/UnaryOperator.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.expr/UnaryOperator> // dev.kuml.expr/UnaryOperator.values|values#static(){}[0]
+}
+
+final class dev.kuml.expr/AssignEffect : dev.kuml.expr/KumlEffect { // dev.kuml.expr/AssignEffect|null[0]
+    constructor <init>(kotlin.collections/List<kotlin/String>, dev.kuml.expr/KumlExpression) // dev.kuml.expr/AssignEffect.<init>|<init>(kotlin.collections.List<kotlin.String>;dev.kuml.expr.KumlExpression){}[0]
+
+    final val target // dev.kuml.expr/AssignEffect.target|{}target[0]
+        final fun <get-target>(): kotlin.collections/List<kotlin/String> // dev.kuml.expr/AssignEffect.target.<get-target>|<get-target>(){}[0]
+    final val value // dev.kuml.expr/AssignEffect.value|{}value[0]
+        final fun <get-value>(): dev.kuml.expr/KumlExpression // dev.kuml.expr/AssignEffect.value.<get-value>|<get-value>(){}[0]
+
+    final fun component1(): kotlin.collections/List<kotlin/String> // dev.kuml.expr/AssignEffect.component1|component1(){}[0]
+    final fun component2(): dev.kuml.expr/KumlExpression // dev.kuml.expr/AssignEffect.component2|component2(){}[0]
+    final fun copy(kotlin.collections/List<kotlin/String> = ..., dev.kuml.expr/KumlExpression = ...): dev.kuml.expr/AssignEffect // dev.kuml.expr/AssignEffect.copy|copy(kotlin.collections.List<kotlin.String>;dev.kuml.expr.KumlExpression){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.expr/AssignEffect.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.expr/AssignEffect.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.expr/AssignEffect.toString|toString(){}[0]
+}
+
+final class dev.kuml.expr/AttributeRef : dev.kuml.expr/KumlExpression { // dev.kuml.expr/AttributeRef|null[0]
+    constructor <init>(kotlin.collections/List<kotlin/String>) // dev.kuml.expr/AttributeRef.<init>|<init>(kotlin.collections.List<kotlin.String>){}[0]
+
+    final val path // dev.kuml.expr/AttributeRef.path|{}path[0]
+        final fun <get-path>(): kotlin.collections/List<kotlin/String> // dev.kuml.expr/AttributeRef.path.<get-path>|<get-path>(){}[0]
+
+    final fun component1(): kotlin.collections/List<kotlin/String> // dev.kuml.expr/AttributeRef.component1|component1(){}[0]
+    final fun copy(kotlin.collections/List<kotlin/String> = ...): dev.kuml.expr/AttributeRef // dev.kuml.expr/AttributeRef.copy|copy(kotlin.collections.List<kotlin.String>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.expr/AttributeRef.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.expr/AttributeRef.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.expr/AttributeRef.toString|toString(){}[0]
+}
+
+final class dev.kuml.expr/BinaryOp : dev.kuml.expr/KumlExpression { // dev.kuml.expr/BinaryOp|null[0]
+    constructor <init>(dev.kuml.expr/BinaryOperator, dev.kuml.expr/KumlExpression, dev.kuml.expr/KumlExpression) // dev.kuml.expr/BinaryOp.<init>|<init>(dev.kuml.expr.BinaryOperator;dev.kuml.expr.KumlExpression;dev.kuml.expr.KumlExpression){}[0]
+
+    final val left // dev.kuml.expr/BinaryOp.left|{}left[0]
+        final fun <get-left>(): dev.kuml.expr/KumlExpression // dev.kuml.expr/BinaryOp.left.<get-left>|<get-left>(){}[0]
+    final val op // dev.kuml.expr/BinaryOp.op|{}op[0]
+        final fun <get-op>(): dev.kuml.expr/BinaryOperator // dev.kuml.expr/BinaryOp.op.<get-op>|<get-op>(){}[0]
+    final val right // dev.kuml.expr/BinaryOp.right|{}right[0]
+        final fun <get-right>(): dev.kuml.expr/KumlExpression // dev.kuml.expr/BinaryOp.right.<get-right>|<get-right>(){}[0]
+
+    final fun component1(): dev.kuml.expr/BinaryOperator // dev.kuml.expr/BinaryOp.component1|component1(){}[0]
+    final fun component2(): dev.kuml.expr/KumlExpression // dev.kuml.expr/BinaryOp.component2|component2(){}[0]
+    final fun component3(): dev.kuml.expr/KumlExpression // dev.kuml.expr/BinaryOp.component3|component3(){}[0]
+    final fun copy(dev.kuml.expr/BinaryOperator = ..., dev.kuml.expr/KumlExpression = ..., dev.kuml.expr/KumlExpression = ...): dev.kuml.expr/BinaryOp // dev.kuml.expr/BinaryOp.copy|copy(dev.kuml.expr.BinaryOperator;dev.kuml.expr.KumlExpression;dev.kuml.expr.KumlExpression){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.expr/BinaryOp.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.expr/BinaryOp.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.expr/BinaryOp.toString|toString(){}[0]
+}
+
+final class dev.kuml.expr/CallEffect : dev.kuml.expr/KumlEffect { // dev.kuml.expr/CallEffect|null[0]
+    constructor <init>(kotlin.collections/List<kotlin/String>, kotlin.collections/List<dev.kuml.expr/KumlExpression>) // dev.kuml.expr/CallEffect.<init>|<init>(kotlin.collections.List<kotlin.String>;kotlin.collections.List<dev.kuml.expr.KumlExpression>){}[0]
+
+    final val args // dev.kuml.expr/CallEffect.args|{}args[0]
+        final fun <get-args>(): kotlin.collections/List<dev.kuml.expr/KumlExpression> // dev.kuml.expr/CallEffect.args.<get-args>|<get-args>(){}[0]
+    final val receiver // dev.kuml.expr/CallEffect.receiver|{}receiver[0]
+        final fun <get-receiver>(): kotlin.collections/List<kotlin/String> // dev.kuml.expr/CallEffect.receiver.<get-receiver>|<get-receiver>(){}[0]
+
+    final fun component1(): kotlin.collections/List<kotlin/String> // dev.kuml.expr/CallEffect.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<dev.kuml.expr/KumlExpression> // dev.kuml.expr/CallEffect.component2|component2(){}[0]
+    final fun copy(kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<dev.kuml.expr/KumlExpression> = ...): dev.kuml.expr/CallEffect // dev.kuml.expr/CallEffect.copy|copy(kotlin.collections.List<kotlin.String>;kotlin.collections.List<dev.kuml.expr.KumlExpression>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.expr/CallEffect.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.expr/CallEffect.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.expr/CallEffect.toString|toString(){}[0]
+}
+
+final class dev.kuml.expr/EvaluationException : kotlin/RuntimeException { // dev.kuml.expr/EvaluationException|null[0]
+    constructor <init>(kotlin/String) // dev.kuml.expr/EvaluationException.<init>|<init>(kotlin.String){}[0]
+}
+
+final class dev.kuml.expr/ExpressionEffect : dev.kuml.expr/KumlEffect { // dev.kuml.expr/ExpressionEffect|null[0]
+    constructor <init>(dev.kuml.expr/KumlExpression) // dev.kuml.expr/ExpressionEffect.<init>|<init>(dev.kuml.expr.KumlExpression){}[0]
+
+    final val expr // dev.kuml.expr/ExpressionEffect.expr|{}expr[0]
+        final fun <get-expr>(): dev.kuml.expr/KumlExpression // dev.kuml.expr/ExpressionEffect.expr.<get-expr>|<get-expr>(){}[0]
+
+    final fun component1(): dev.kuml.expr/KumlExpression // dev.kuml.expr/ExpressionEffect.component1|component1(){}[0]
+    final fun copy(dev.kuml.expr/KumlExpression = ...): dev.kuml.expr/ExpressionEffect // dev.kuml.expr/ExpressionEffect.copy|copy(dev.kuml.expr.KumlExpression){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.expr/ExpressionEffect.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.expr/ExpressionEffect.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.expr/ExpressionEffect.toString|toString(){}[0]
+}
+
+final class dev.kuml.expr/FunctionCall : dev.kuml.expr/KumlExpression { // dev.kuml.expr/FunctionCall|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/List<dev.kuml.expr/KumlExpression>) // dev.kuml.expr/FunctionCall.<init>|<init>(kotlin.String;kotlin.collections.List<dev.kuml.expr.KumlExpression>){}[0]
+
+    final val args // dev.kuml.expr/FunctionCall.args|{}args[0]
+        final fun <get-args>(): kotlin.collections/List<dev.kuml.expr/KumlExpression> // dev.kuml.expr/FunctionCall.args.<get-args>|<get-args>(){}[0]
+    final val name // dev.kuml.expr/FunctionCall.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.expr/FunctionCall.name.<get-name>|<get-name>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.expr/FunctionCall.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<dev.kuml.expr/KumlExpression> // dev.kuml.expr/FunctionCall.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin.collections/List<dev.kuml.expr/KumlExpression> = ...): dev.kuml.expr/FunctionCall // dev.kuml.expr/FunctionCall.copy|copy(kotlin.String;kotlin.collections.List<dev.kuml.expr.KumlExpression>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.expr/FunctionCall.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.expr/FunctionCall.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.expr/FunctionCall.toString|toString(){}[0]
+}
+
+final class dev.kuml.expr/LiteralBool : dev.kuml.expr/KumlExpression { // dev.kuml.expr/LiteralBool|null[0]
+    constructor <init>(kotlin/Boolean) // dev.kuml.expr/LiteralBool.<init>|<init>(kotlin.Boolean){}[0]
+
+    final val value // dev.kuml.expr/LiteralBool.value|{}value[0]
+        final fun <get-value>(): kotlin/Boolean // dev.kuml.expr/LiteralBool.value.<get-value>|<get-value>(){}[0]
+
+    final fun component1(): kotlin/Boolean // dev.kuml.expr/LiteralBool.component1|component1(){}[0]
+    final fun copy(kotlin/Boolean = ...): dev.kuml.expr/LiteralBool // dev.kuml.expr/LiteralBool.copy|copy(kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.expr/LiteralBool.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.expr/LiteralBool.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.expr/LiteralBool.toString|toString(){}[0]
+}
+
+final class dev.kuml.expr/LiteralInt : dev.kuml.expr/KumlExpression { // dev.kuml.expr/LiteralInt|null[0]
+    constructor <init>(kotlin/Long) // dev.kuml.expr/LiteralInt.<init>|<init>(kotlin.Long){}[0]
+
+    final val value // dev.kuml.expr/LiteralInt.value|{}value[0]
+        final fun <get-value>(): kotlin/Long // dev.kuml.expr/LiteralInt.value.<get-value>|<get-value>(){}[0]
+
+    final fun component1(): kotlin/Long // dev.kuml.expr/LiteralInt.component1|component1(){}[0]
+    final fun copy(kotlin/Long = ...): dev.kuml.expr/LiteralInt // dev.kuml.expr/LiteralInt.copy|copy(kotlin.Long){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.expr/LiteralInt.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.expr/LiteralInt.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.expr/LiteralInt.toString|toString(){}[0]
+}
+
+final class dev.kuml.expr/LiteralReal : dev.kuml.expr/KumlExpression { // dev.kuml.expr/LiteralReal|null[0]
+    constructor <init>(kotlin/Double) // dev.kuml.expr/LiteralReal.<init>|<init>(kotlin.Double){}[0]
+
+    final val value // dev.kuml.expr/LiteralReal.value|{}value[0]
+        final fun <get-value>(): kotlin/Double // dev.kuml.expr/LiteralReal.value.<get-value>|<get-value>(){}[0]
+
+    final fun component1(): kotlin/Double // dev.kuml.expr/LiteralReal.component1|component1(){}[0]
+    final fun copy(kotlin/Double = ...): dev.kuml.expr/LiteralReal // dev.kuml.expr/LiteralReal.copy|copy(kotlin.Double){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.expr/LiteralReal.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.expr/LiteralReal.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.expr/LiteralReal.toString|toString(){}[0]
+}
+
+final class dev.kuml.expr/LiteralString : dev.kuml.expr/KumlExpression { // dev.kuml.expr/LiteralString|null[0]
+    constructor <init>(kotlin/String) // dev.kuml.expr/LiteralString.<init>|<init>(kotlin.String){}[0]
+
+    final val value // dev.kuml.expr/LiteralString.value|{}value[0]
+        final fun <get-value>(): kotlin/String // dev.kuml.expr/LiteralString.value.<get-value>|<get-value>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.expr/LiteralString.component1|component1(){}[0]
+    final fun copy(kotlin/String = ...): dev.kuml.expr/LiteralString // dev.kuml.expr/LiteralString.copy|copy(kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.expr/LiteralString.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.expr/LiteralString.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.expr/LiteralString.toString|toString(){}[0]
+}
+
+final class dev.kuml.expr/ParseError { // dev.kuml.expr/ParseError|null[0]
+    constructor <init>(kotlin/String, kotlin/Int) // dev.kuml.expr/ParseError.<init>|<init>(kotlin.String;kotlin.Int){}[0]
+
+    final val column // dev.kuml.expr/ParseError.column|{}column[0]
+        final fun <get-column>(): kotlin/Int // dev.kuml.expr/ParseError.column.<get-column>|<get-column>(){}[0]
+    final val message // dev.kuml.expr/ParseError.message|{}message[0]
+        final fun <get-message>(): kotlin/String // dev.kuml.expr/ParseError.message.<get-message>|<get-message>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.expr/ParseError.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // dev.kuml.expr/ParseError.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Int = ...): dev.kuml.expr/ParseError // dev.kuml.expr/ParseError.copy|copy(kotlin.String;kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.expr/ParseError.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.expr/ParseError.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.expr/ParseError.toString|toString(){}[0]
+}
+
+final class dev.kuml.expr/ParseException : kotlin/RuntimeException { // dev.kuml.expr/ParseException|null[0]
+    constructor <init>(dev.kuml.expr/ParseError) // dev.kuml.expr/ParseException.<init>|<init>(dev.kuml.expr.ParseError){}[0]
+
+    final val error // dev.kuml.expr/ParseException.error|{}error[0]
+        final fun <get-error>(): dev.kuml.expr/ParseError // dev.kuml.expr/ParseException.error.<get-error>|<get-error>(){}[0]
+}
+
+final class dev.kuml.expr/UnaryOp : dev.kuml.expr/KumlExpression { // dev.kuml.expr/UnaryOp|null[0]
+    constructor <init>(dev.kuml.expr/UnaryOperator, dev.kuml.expr/KumlExpression) // dev.kuml.expr/UnaryOp.<init>|<init>(dev.kuml.expr.UnaryOperator;dev.kuml.expr.KumlExpression){}[0]
+
+    final val op // dev.kuml.expr/UnaryOp.op|{}op[0]
+        final fun <get-op>(): dev.kuml.expr/UnaryOperator // dev.kuml.expr/UnaryOp.op.<get-op>|<get-op>(){}[0]
+    final val operand // dev.kuml.expr/UnaryOp.operand|{}operand[0]
+        final fun <get-operand>(): dev.kuml.expr/KumlExpression // dev.kuml.expr/UnaryOp.operand.<get-operand>|<get-operand>(){}[0]
+
+    final fun component1(): dev.kuml.expr/UnaryOperator // dev.kuml.expr/UnaryOp.component1|component1(){}[0]
+    final fun component2(): dev.kuml.expr/KumlExpression // dev.kuml.expr/UnaryOp.component2|component2(){}[0]
+    final fun copy(dev.kuml.expr/UnaryOperator = ..., dev.kuml.expr/KumlExpression = ...): dev.kuml.expr/UnaryOp // dev.kuml.expr/UnaryOp.copy|copy(dev.kuml.expr.UnaryOperator;dev.kuml.expr.KumlExpression){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.expr/UnaryOp.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.expr/UnaryOp.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.expr/UnaryOp.toString|toString(){}[0]
+}
+
+sealed class dev.kuml.expr/KumlEffect // dev.kuml.expr/KumlEffect|null[0]
+
+sealed class dev.kuml.expr/KumlExpression // dev.kuml.expr/KumlExpression|null[0]
+
+sealed class dev.kuml.expr/KumlType { // dev.kuml.expr/KumlType|null[0]
+    final class TypeError : dev.kuml.expr/KumlType { // dev.kuml.expr/KumlType.TypeError|null[0]
+        constructor <init>(kotlin/String, kotlin/Int = ...) // dev.kuml.expr/KumlType.TypeError.<init>|<init>(kotlin.String;kotlin.Int){}[0]
+
+        final val column // dev.kuml.expr/KumlType.TypeError.column|{}column[0]
+            final fun <get-column>(): kotlin/Int // dev.kuml.expr/KumlType.TypeError.column.<get-column>|<get-column>(){}[0]
+        final val message // dev.kuml.expr/KumlType.TypeError.message|{}message[0]
+            final fun <get-message>(): kotlin/String // dev.kuml.expr/KumlType.TypeError.message.<get-message>|<get-message>(){}[0]
+
+        final fun component1(): kotlin/String // dev.kuml.expr/KumlType.TypeError.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // dev.kuml.expr/KumlType.TypeError.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/Int = ...): dev.kuml.expr/KumlType.TypeError // dev.kuml.expr/KumlType.TypeError.copy|copy(kotlin.String;kotlin.Int){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.expr/KumlType.TypeError.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.expr/KumlType.TypeError.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.expr/KumlType.TypeError.toString|toString(){}[0]
+    }
+
+    final object Bool : dev.kuml.expr/KumlType // dev.kuml.expr/KumlType.Bool|null[0]
+
+    final object Int : dev.kuml.expr/KumlType // dev.kuml.expr/KumlType.Int|null[0]
+
+    final object Null : dev.kuml.expr/KumlType // dev.kuml.expr/KumlType.Null|null[0]
+
+    final object Real : dev.kuml.expr/KumlType // dev.kuml.expr/KumlType.Real|null[0]
+
+    final object Str : dev.kuml.expr/KumlType // dev.kuml.expr/KumlType.Str|null[0]
+
+    final object Unknown : dev.kuml.expr/KumlType // dev.kuml.expr/KumlType.Unknown|null[0]
+}
+
+final object dev.kuml.expr/ExpressionEvaluator { // dev.kuml.expr/ExpressionEvaluator|null[0]
+    final fun evaluate(dev.kuml.expr/KumlExpression, kotlin.collections/Map<kotlin/String, kotlin/Any?> = ...): kotlin/Any? // dev.kuml.expr/ExpressionEvaluator.evaluate|evaluate(dev.kuml.expr.KumlExpression;kotlin.collections.Map<kotlin.String,kotlin.Any?>){}[0]
+}
+
+final object dev.kuml.expr/ExpressionTypeChecker { // dev.kuml.expr/ExpressionTypeChecker|null[0]
+    final fun infer(dev.kuml.expr/KumlExpression, kotlin.collections/Map<kotlin/String, dev.kuml.expr/KumlType> = ...): dev.kuml.expr/KumlType // dev.kuml.expr/ExpressionTypeChecker.infer|infer(dev.kuml.expr.KumlExpression;kotlin.collections.Map<kotlin.String,dev.kuml.expr.KumlType>){}[0]
+}
+
+final object dev.kuml.expr/LiteralNull : dev.kuml.expr/KumlExpression // dev.kuml.expr/LiteralNull|null[0]
+
+final object dev.kuml.expr/OclLikeExpressionParser { // dev.kuml.expr/OclLikeExpressionParser|null[0]
+    final const val MAX_NESTING_DEPTH // dev.kuml.expr/OclLikeExpressionParser.MAX_NESTING_DEPTH|{}MAX_NESTING_DEPTH[0]
+        final fun <get-MAX_NESTING_DEPTH>(): kotlin/Int // dev.kuml.expr/OclLikeExpressionParser.MAX_NESTING_DEPTH.<get-MAX_NESTING_DEPTH>|<get-MAX_NESTING_DEPTH>(){}[0]
+    final const val MAX_QUOTED_IDENT_LEN // dev.kuml.expr/OclLikeExpressionParser.MAX_QUOTED_IDENT_LEN|{}MAX_QUOTED_IDENT_LEN[0]
+        final fun <get-MAX_QUOTED_IDENT_LEN>(): kotlin/Int // dev.kuml.expr/OclLikeExpressionParser.MAX_QUOTED_IDENT_LEN.<get-MAX_QUOTED_IDENT_LEN>|<get-MAX_QUOTED_IDENT_LEN>(){}[0]
+
+    final fun parse(kotlin/String): dev.kuml.expr/KumlExpression // dev.kuml.expr/OclLikeExpressionParser.parse|parse(kotlin.String){}[0]
+    final fun parseEffects(kotlin/String): kotlin.collections/List<dev.kuml.expr/KumlEffect> // dev.kuml.expr/OclLikeExpressionParser.parseEffects|parseEffects(kotlin.String){}[0]
+    final fun tryParse(kotlin/String, kotlin.collections/MutableList<dev.kuml.expr/ParseError> = ...): dev.kuml.expr/KumlExpression? // dev.kuml.expr/OclLikeExpressionParser.tryParse|tryParse(kotlin.String;kotlin.collections.MutableList<dev.kuml.expr.ParseError>){}[0]
+    final fun tryParseEffects(kotlin/String, kotlin.collections/MutableList<dev.kuml.expr/ParseError> = ...): kotlin.collections/List<dev.kuml.expr/KumlEffect>? // dev.kuml.expr/OclLikeExpressionParser.tryParseEffects|tryParseEffects(kotlin.String;kotlin.collections.MutableList<dev.kuml.expr.ParseError>){}[0]
+}

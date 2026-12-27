@@ -1,0 +1,785 @@
+public abstract interface class dev/kuml/workspace/pdf/AiNotesProvider {
+	public abstract fun explain (Ldev/kuml/workspace/OkfDocument;Ldev/kuml/workspace/pdf/DiagramFacts;)Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/workspace/pdf/DiagramArtifact {
+}
+
+public final class dev/kuml/workspace/pdf/DiagramArtifact$Failed : dev/kuml/workspace/pdf/DiagramArtifact {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/workspace/pdf/DiagramArtifact$Failed;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/DiagramArtifact$Failed;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/DiagramArtifact$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/DiagramArtifact$Rendered : dev/kuml/workspace/pdf/DiagramArtifact {
+	public fun <init> (Ljava/lang/String;Ldev/kuml/workspace/pdf/DiagramFacts;I)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/kuml/workspace/pdf/DiagramFacts;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/workspace/pdf/DiagramFacts;
+	public final fun component3 ()I
+	public final fun copy (Ljava/lang/String;Ldev/kuml/workspace/pdf/DiagramFacts;I)Ldev/kuml/workspace/pdf/DiagramArtifact$Rendered;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/DiagramArtifact$Rendered;Ljava/lang/String;Ldev/kuml/workspace/pdf/DiagramFacts;IILjava/lang/Object;)Ldev/kuml/workspace/pdf/DiagramArtifact$Rendered;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDiagramCount ()I
+	public final fun getFacts ()Ldev/kuml/workspace/pdf/DiagramFacts;
+	public final fun getSvg ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/DiagramFacts {
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ldev/kuml/workspace/pdf/DiagramFacts;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/DiagramFacts;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/DiagramFacts;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getElements ()Ljava/util/List;
+	public final fun getNotes ()Ljava/util/List;
+	public final fun getTraces ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/workspace/pdf/DiagramSource {
+	public abstract fun render (Ldev/kuml/workspace/OkfDocument;ILdev/kuml/markdown/KumlCodeBlock;)Ldev/kuml/workspace/pdf/DiagramArtifact;
+}
+
+public final class dev/kuml/workspace/pdf/ElementRow {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/workspace/pdf/ElementRow;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/ElementRow;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/ElementRow;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDetail ()Ljava/lang/String;
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/ExportLimits {
+	public static final field Companion Ldev/kuml/workspace/pdf/ExportLimits$Companion;
+	public fun <init> ()V
+	public fun <init> (IIIJIILjava/time/Duration;Ljava/time/Duration;)V
+	public synthetic fun <init> (IIIJIILjava/time/Duration;Ljava/time/Duration;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()J
+	public final fun component5 ()I
+	public final fun component6 ()I
+	public final fun component7 ()Ljava/time/Duration;
+	public final fun component8 ()Ljava/time/Duration;
+	public final fun copy (IIIJIILjava/time/Duration;Ljava/time/Duration;)Ldev/kuml/workspace/pdf/ExportLimits;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/ExportLimits;IIIJIILjava/time/Duration;Ljava/time/Duration;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/ExportLimits;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMaxDiagrams ()I
+	public final fun getMaxDocuments ()I
+	public final fun getMaxMarkdownBytesPerDocument ()I
+	public final fun getMaxOutputBytes ()J
+	public final fun getMaxPages ()I
+	public final fun getMaxSvgBytes ()I
+	public final fun getPerDiagramTimeout ()Ljava/time/Duration;
+	public final fun getTotalTimeout ()Ljava/time/Duration;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/ExportLimits$Companion {
+	public final fun getDEFAULT ()Ldev/kuml/workspace/pdf/ExportLimits;
+}
+
+public final class dev/kuml/workspace/pdf/ExportMetadata {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/time/LocalDate;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/time/LocalDate;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/time/LocalDate;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/time/LocalDate;Ljava/lang/String;)Ldev/kuml/workspace/pdf/ExportMetadata;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/ExportMetadata;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/time/LocalDate;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/ExportMetadata;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAuthor ()Ljava/lang/String;
+	public final fun getDate ()Ljava/time/LocalDate;
+	public final fun getStatus ()Ljava/lang/String;
+	public final fun getSubtitle ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/ExportPhase : java/lang/Enum {
+	public static final field LAYOUT Ldev/kuml/workspace/pdf/ExportPhase;
+	public static final field RENDERING Ldev/kuml/workspace/pdf/ExportPhase;
+	public static final field WRITING Ldev/kuml/workspace/pdf/ExportPhase;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/workspace/pdf/ExportPhase;
+	public static fun values ()[Ldev/kuml/workspace/pdf/ExportPhase;
+}
+
+public abstract interface class dev/kuml/workspace/pdf/ExportProgressListener {
+	public abstract fun onProgress (IILdev/kuml/workspace/pdf/ExportPhase;)V
+}
+
+public abstract interface class dev/kuml/workspace/pdf/ExportScope {
+}
+
+public final class dev/kuml/workspace/pdf/ExportScope$All : dev/kuml/workspace/pdf/ExportScope {
+	public static final field INSTANCE Ldev/kuml/workspace/pdf/ExportScope$All;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/ExportScope$Documents : dev/kuml/workspace/pdf/ExportScope {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/kuml/workspace/pdf/ExportScope$Documents;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/ExportScope$Documents;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/ExportScope$Documents;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRelativePaths ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/ExportScope$Folder : dev/kuml/workspace/pdf/ExportScope {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/workspace/pdf/ExportScope$Folder;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/ExportScope$Folder;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/ExportScope$Folder;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRelativePath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/ModelNote {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Z)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Z)Ldev/kuml/workspace/pdf/ModelNote;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/ModelNote;Ljava/lang/String;Ljava/util/List;ZILjava/lang/Object;)Ldev/kuml/workspace/pdf/ModelNote;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnchors ()Ljava/util/List;
+	public final fun getOpen ()Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/PageFormat : java/lang/Enum {
+	public static final field A3 Ldev/kuml/workspace/pdf/PageFormat;
+	public static final field A4 Ldev/kuml/workspace/pdf/PageFormat;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getHeightPt ()F
+	public final fun getWidthPt ()F
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/workspace/pdf/PageFormat;
+	public static fun values ()[Ldev/kuml/workspace/pdf/PageFormat;
+}
+
+public final class dev/kuml/workspace/pdf/PageOrientation : java/lang/Enum {
+	public static final field AUTO Ldev/kuml/workspace/pdf/PageOrientation;
+	public static final field LANDSCAPE Ldev/kuml/workspace/pdf/PageOrientation;
+	public static final field PORTRAIT Ldev/kuml/workspace/pdf/PageOrientation;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/workspace/pdf/PageOrientation;
+	public static fun values ()[Ldev/kuml/workspace/pdf/PageOrientation;
+}
+
+public final class dev/kuml/workspace/pdf/PageStrategy : java/lang/Enum {
+	public static final field AUTO Ldev/kuml/workspace/pdf/PageStrategy;
+	public static final field FIXED Ldev/kuml/workspace/pdf/PageStrategy;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/workspace/pdf/PageStrategy;
+	public static fun values ()[Ldev/kuml/workspace/pdf/PageStrategy;
+}
+
+public final class dev/kuml/workspace/pdf/PdfExportException : java/lang/Exception {
+	public fun <init> (Ldev/kuml/workspace/pdf/PdfExportException$Code;Ljava/lang/String;)V
+	public final fun getCode ()Ldev/kuml/workspace/pdf/PdfExportException$Code;
+}
+
+public final class dev/kuml/workspace/pdf/PdfExportException$Code : java/lang/Enum {
+	public static final field CANCELLED Ldev/kuml/workspace/pdf/PdfExportException$Code;
+	public static final field EMPTY_SCOPE Ldev/kuml/workspace/pdf/PdfExportException$Code;
+	public static final field IO Ldev/kuml/workspace/pdf/PdfExportException$Code;
+	public static final field LIMIT_DIAGRAMS Ldev/kuml/workspace/pdf/PdfExportException$Code;
+	public static final field LIMIT_DOCUMENTS Ldev/kuml/workspace/pdf/PdfExportException$Code;
+	public static final field LIMIT_OUTPUT_SIZE Ldev/kuml/workspace/pdf/PdfExportException$Code;
+	public static final field LIMIT_PAGES Ldev/kuml/workspace/pdf/PdfExportException$Code;
+	public static final field OUTPUT_EXISTS Ldev/kuml/workspace/pdf/PdfExportException$Code;
+	public static final field OUTPUT_INVALID Ldev/kuml/workspace/pdf/PdfExportException$Code;
+	public static final field PATH_OUTSIDE_ROOT Ldev/kuml/workspace/pdf/PdfExportException$Code;
+	public static final field TIMEOUT Ldev/kuml/workspace/pdf/PdfExportException$Code;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/workspace/pdf/PdfExportException$Code;
+	public static fun values ()[Ldev/kuml/workspace/pdf/PdfExportException$Code;
+}
+
+public final class dev/kuml/workspace/pdf/PdfExportKind : java/lang/Enum {
+	public static final field DIAGRAMS Ldev/kuml/workspace/pdf/PdfExportKind;
+	public static final field HANDBOOK Ldev/kuml/workspace/pdf/PdfExportKind;
+	public static final field PER_DOCUMENT Ldev/kuml/workspace/pdf/PdfExportKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/workspace/pdf/PdfExportKind;
+	public static fun values ()[Ldev/kuml/workspace/pdf/PdfExportKind;
+}
+
+public final class dev/kuml/workspace/pdf/PdfExportOptions {
+	public static final field Companion Ldev/kuml/workspace/pdf/PdfExportOptions$Companion;
+	public static final field DEFAULT_MIN_SCALE F
+	public fun <init> (Ldev/kuml/workspace/pdf/PdfExportKind;Ldev/kuml/workspace/pdf/ExportScope;Ldev/kuml/workspace/pdf/PageFormat;Ldev/kuml/workspace/pdf/PageOrientation;ZZZZZZLdev/kuml/workspace/pdf/PdfLanguage;Ldev/kuml/workspace/pdf/ExportMetadata;Ljava/lang/String;Ldev/kuml/workspace/pdf/ExportLimits;Ldev/kuml/workspace/pdf/PageStrategy;ZF)V
+	public synthetic fun <init> (Ldev/kuml/workspace/pdf/PdfExportKind;Ldev/kuml/workspace/pdf/ExportScope;Ldev/kuml/workspace/pdf/PageFormat;Ldev/kuml/workspace/pdf/PageOrientation;ZZZZZZLdev/kuml/workspace/pdf/PdfLanguage;Ldev/kuml/workspace/pdf/ExportMetadata;Ljava/lang/String;Ldev/kuml/workspace/pdf/ExportLimits;Ldev/kuml/workspace/pdf/PageStrategy;ZFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/workspace/pdf/PdfExportKind;
+	public final fun component10 ()Z
+	public final fun component11 ()Ldev/kuml/workspace/pdf/PdfLanguage;
+	public final fun component12 ()Ldev/kuml/workspace/pdf/ExportMetadata;
+	public final fun component13 ()Ljava/lang/String;
+	public final fun component14 ()Ldev/kuml/workspace/pdf/ExportLimits;
+	public final fun component15 ()Ldev/kuml/workspace/pdf/PageStrategy;
+	public final fun component16 ()Z
+	public final fun component17 ()F
+	public final fun component2 ()Ldev/kuml/workspace/pdf/ExportScope;
+	public final fun component3 ()Ldev/kuml/workspace/pdf/PageFormat;
+	public final fun component4 ()Ldev/kuml/workspace/pdf/PageOrientation;
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Z
+	public final fun component8 ()Z
+	public final fun component9 ()Z
+	public final fun copy (Ldev/kuml/workspace/pdf/PdfExportKind;Ldev/kuml/workspace/pdf/ExportScope;Ldev/kuml/workspace/pdf/PageFormat;Ldev/kuml/workspace/pdf/PageOrientation;ZZZZZZLdev/kuml/workspace/pdf/PdfLanguage;Ldev/kuml/workspace/pdf/ExportMetadata;Ljava/lang/String;Ldev/kuml/workspace/pdf/ExportLimits;Ldev/kuml/workspace/pdf/PageStrategy;ZF)Ldev/kuml/workspace/pdf/PdfExportOptions;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/PdfExportOptions;Ldev/kuml/workspace/pdf/PdfExportKind;Ldev/kuml/workspace/pdf/ExportScope;Ldev/kuml/workspace/pdf/PageFormat;Ldev/kuml/workspace/pdf/PageOrientation;ZZZZZZLdev/kuml/workspace/pdf/PdfLanguage;Ldev/kuml/workspace/pdf/ExportMetadata;Ljava/lang/String;Ldev/kuml/workspace/pdf/ExportLimits;Ldev/kuml/workspace/pdf/PageStrategy;ZFILjava/lang/Object;)Ldev/kuml/workspace/pdf/PdfExportOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAiNotes ()Z
+	public final fun getCover ()Z
+	public final fun getDraft ()Z
+	public final fun getEffectivePageStrategy ()Ldev/kuml/workspace/pdf/PageStrategy;
+	public final fun getHeaderFooter ()Z
+	public final fun getKind ()Ldev/kuml/workspace/pdf/PdfExportKind;
+	public final fun getLanguage ()Ldev/kuml/workspace/pdf/PdfLanguage;
+	public final fun getLimits ()Ldev/kuml/workspace/pdf/ExportLimits;
+	public final fun getMetadata ()Ldev/kuml/workspace/pdf/ExportMetadata;
+	public final fun getMinScale ()F
+	public final fun getOrientation ()Ldev/kuml/workspace/pdf/PageOrientation;
+	public final fun getPage ()Ldev/kuml/workspace/pdf/PageFormat;
+	public final fun getPageStrategy ()Ldev/kuml/workspace/pdf/PageStrategy;
+	public final fun getProducerVersion ()Ljava/lang/String;
+	public final fun getScope ()Ldev/kuml/workspace/pdf/ExportScope;
+	public final fun getSplit ()Z
+	public final fun getTiling ()Z
+	public final fun getToc ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/PdfExportOptions$Companion {
+}
+
+public final class dev/kuml/workspace/pdf/PdfExportResult {
+	public fun <init> (Ljava/util/List;IIILjava/util/List;Ljava/util/List;Ldev/kuml/workspace/pdf/PdfLayoutSummary;)V
+	public synthetic fun <init> (Ljava/util/List;IIILjava/util/List;Ljava/util/List;Ldev/kuml/workspace/pdf/PdfLayoutSummary;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ldev/kuml/workspace/pdf/PdfLayoutSummary;
+	public final fun copy (Ljava/util/List;IIILjava/util/List;Ljava/util/List;Ldev/kuml/workspace/pdf/PdfLayoutSummary;)Ldev/kuml/workspace/pdf/PdfExportResult;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/PdfExportResult;Ljava/util/List;IIILjava/util/List;Ljava/util/List;Ldev/kuml/workspace/pdf/PdfLayoutSummary;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/PdfExportResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDiagramCount ()I
+	public final fun getDocumentCount ()I
+	public final fun getFailures ()Ljava/util/List;
+	public final fun getFiles ()Ljava/util/List;
+	public final fun getLayoutSummary ()Ldev/kuml/workspace/pdf/PdfLayoutSummary;
+	public final fun getPageCount ()I
+	public final fun getWarnings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/PdfLanguage : java/lang/Enum {
+	public static final field DE Ldev/kuml/workspace/pdf/PdfLanguage;
+	public static final field EN Ldev/kuml/workspace/pdf/PdfLanguage;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/workspace/pdf/PdfLanguage;
+	public static fun values ()[Ldev/kuml/workspace/pdf/PdfLanguage;
+}
+
+public final class dev/kuml/workspace/pdf/PdfLayoutSummary {
+	public static final field Companion Ldev/kuml/workspace/pdf/PdfLayoutSummary$Companion;
+	public fun <init> (IIII)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun copy (IIII)Ldev/kuml/workspace/pdf/PdfLayoutSummary;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/PdfLayoutSummary;IIIIILjava/lang/Object;)Ldev/kuml/workspace/pdf/PdfLayoutSummary;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getA3Diagrams ()I
+	public final fun getIllegibleDiagrams ()I
+	public final fun getTilePages ()I
+	public final fun getTiledDiagrams ()I
+	public fun hashCode ()I
+	public final fun plus (Ldev/kuml/workspace/pdf/PdfLayoutSummary;)Ldev/kuml/workspace/pdf/PdfLayoutSummary;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/PdfLayoutSummary$Companion {
+	public final fun getEMPTY ()Ldev/kuml/workspace/pdf/PdfLayoutSummary;
+}
+
+public final class dev/kuml/workspace/pdf/PreparedExport : java/lang/AutoCloseable {
+	public fun close ()V
+	public final fun getDiagramCount ()I
+	public final fun getDocumentCount ()I
+	public final fun getFailures ()Ljava/util/List;
+	public final fun getLayoutSummary ()Ldev/kuml/workspace/pdf/PdfLayoutSummary;
+	public final fun getNotes ()Ljava/util/List;
+	public final fun getOutputCount ()I
+	public final fun getOutputFileNames ()Ljava/util/List;
+	public final fun getPageCount ()I
+	public final fun getWarnings ()Ljava/util/List;
+}
+
+public final class dev/kuml/workspace/pdf/ScaleWarning {
+	public fun <init> (Ljava/lang/String;ILjava/lang/String;DLjava/lang/String;Ldev/kuml/workspace/pdf/ScaleWarningCode;DLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;DLjava/lang/String;Ldev/kuml/workspace/pdf/ScaleWarningCode;DLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()D
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ldev/kuml/workspace/pdf/ScaleWarningCode;
+	public final fun component7 ()D
+	public final fun component8 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;ILjava/lang/String;DLjava/lang/String;Ldev/kuml/workspace/pdf/ScaleWarningCode;DLjava/lang/String;)Ldev/kuml/workspace/pdf/ScaleWarning;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/ScaleWarning;Ljava/lang/String;ILjava/lang/String;DLjava/lang/String;Ldev/kuml/workspace/pdf/ScaleWarningCode;DLjava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/ScaleWarning;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlockIndex ()I
+	public final fun getCode ()Ldev/kuml/workspace/pdf/ScaleWarningCode;
+	public final fun getDocumentPath ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getMinScale ()D
+	public final fun getScale ()D
+	public final fun getSuggestion ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/ScaleWarningCode : java/lang/Enum {
+	public static final field ILLEGIBLE Ldev/kuml/workspace/pdf/ScaleWarningCode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/workspace/pdf/ScaleWarningCode;
+	public static fun values ()[Ldev/kuml/workspace/pdf/ScaleWarningCode;
+}
+
+public final class dev/kuml/workspace/pdf/TraceKind : java/lang/Enum {
+	public static final field DERIVE Ldev/kuml/workspace/pdf/TraceKind;
+	public static final field SATISFY Ldev/kuml/workspace/pdf/TraceKind;
+	public static final field VERIFY Ldev/kuml/workspace/pdf/TraceKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/workspace/pdf/TraceKind;
+	public static fun values ()[Ldev/kuml/workspace/pdf/TraceKind;
+}
+
+public final class dev/kuml/workspace/pdf/TraceLink {
+	public fun <init> (Ldev/kuml/workspace/pdf/TraceKind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ldev/kuml/workspace/pdf/TraceKind;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ldev/kuml/workspace/pdf/TraceKind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/workspace/pdf/TraceLink;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/TraceLink;Ldev/kuml/workspace/pdf/TraceKind;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/TraceLink;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDiagramName ()Ljava/lang/String;
+	public final fun getKind ()Ldev/kuml/workspace/pdf/TraceKind;
+	public final fun getSourceName ()Ljava/lang/String;
+	public final fun getTargetName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/WorkspacePdfExporter {
+	public static final field AUTO_LANDSCAPE_GAIN D
+	public static final field INSTANCE Ldev/kuml/workspace/pdf/WorkspacePdfExporter;
+	public final fun prepare (Ldev/kuml/workspace/OkfWorkspace;Ldev/kuml/workspace/pdf/PdfExportOptions;Ldev/kuml/workspace/pdf/DiagramSource;Ldev/kuml/workspace/pdf/AiNotesProvider;Ldev/kuml/workspace/pdf/ExportProgressListener;Lkotlin/jvm/functions/Function0;Ljava/time/Clock;)Ldev/kuml/workspace/pdf/PreparedExport;
+	public static synthetic fun prepare$default (Ldev/kuml/workspace/pdf/WorkspacePdfExporter;Ldev/kuml/workspace/OkfWorkspace;Ldev/kuml/workspace/pdf/PdfExportOptions;Ldev/kuml/workspace/pdf/DiagramSource;Ldev/kuml/workspace/pdf/AiNotesProvider;Ldev/kuml/workspace/pdf/ExportProgressListener;Lkotlin/jvm/functions/Function0;Ljava/time/Clock;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/PreparedExport;
+	public final fun write (Ldev/kuml/workspace/pdf/PreparedExport;Ljava/io/File;ZLjava/io/File;)Ldev/kuml/workspace/pdf/PdfExportResult;
+	public static synthetic fun write$default (Ldev/kuml/workspace/pdf/WorkspacePdfExporter;Ldev/kuml/workspace/pdf/PreparedExport;Ljava/io/File;ZLjava/io/File;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/PdfExportResult;
+}
+
+public final class dev/kuml/workspace/pdf/source/ImageFormat : java/lang/Enum {
+	public static final field JPEG Ldev/kuml/workspace/pdf/source/ImageFormat;
+	public static final field PNG Ldev/kuml/workspace/pdf/source/ImageFormat;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getExtension ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/workspace/pdf/source/ImageFormat;
+	public static fun values ()[Ldev/kuml/workspace/pdf/source/ImageFormat;
+}
+
+public abstract interface class dev/kuml/workspace/pdf/source/SourceBlock {
+}
+
+public final class dev/kuml/workspace/pdf/source/SourceBlock$CodeBlock : dev/kuml/workspace/pdf/source/SourceBlock {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/workspace/pdf/source/SourceBlock$CodeBlock;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/source/SourceBlock$CodeBlock;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/SourceBlock$CodeBlock;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInfo ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/source/SourceBlock$DiagramRef : dev/kuml/workspace/pdf/source/SourceBlock {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/kuml/workspace/pdf/source/SourceBlock$DiagramRef;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/source/SourceBlock$DiagramRef;IILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/SourceBlock$DiagramRef;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlockIndex ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/source/SourceBlock$Heading : dev/kuml/workspace/pdf/source/SourceBlock {
+	public fun <init> (ILjava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;Ljava/lang/String;)Ldev/kuml/workspace/pdf/source/SourceBlock$Heading;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/source/SourceBlock$Heading;ILjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/SourceBlock$Heading;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnchorId ()Ljava/lang/String;
+	public final fun getLevel ()I
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/source/SourceBlock$ImageRef : dev/kuml/workspace/pdf/source/SourceBlock {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;I)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;I)Ldev/kuml/workspace/pdf/source/SourceBlock$ImageRef;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/source/SourceBlock$ImageRef;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/SourceBlock$ImageRef;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlt ()Ljava/lang/String;
+	public final fun getDestination ()Ljava/lang/String;
+	public final fun getLine ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/source/SourceBlock$ListBlock : dev/kuml/workspace/pdf/source/SourceBlock {
+	public fun <init> (ZLjava/util/List;I)V
+	public synthetic fun <init> (ZLjava/util/List;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()I
+	public final fun copy (ZLjava/util/List;I)Ldev/kuml/workspace/pdf/source/SourceBlock$ListBlock;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/source/SourceBlock$ListBlock;ZLjava/util/List;IILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/SourceBlock$ListBlock;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDepth ()I
+	public final fun getItems ()Ljava/util/List;
+	public final fun getOrdered ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/source/SourceBlock$Paragraph : dev/kuml/workspace/pdf/source/SourceBlock {
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Ldev/kuml/workspace/pdf/source/SourceBlock$Paragraph;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/source/SourceBlock$Paragraph;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/SourceBlock$Paragraph;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFootnotes ()Ljava/util/List;
+	public final fun getInlines ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/source/SourceBlock$Quote : dev/kuml/workspace/pdf/source/SourceBlock {
+	public fun <init> (Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Ljava/lang/String;)Ldev/kuml/workspace/pdf/source/SourceBlock$Quote;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/source/SourceBlock$Quote;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/SourceBlock$Quote;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlocks ()Ljava/util/List;
+	public final fun getLabel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/source/SourceBlock$RawHtml : dev/kuml/workspace/pdf/source/SourceBlock {
+	public fun <init> (Ljava/lang/String;I)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun copy (Ljava/lang/String;I)Ldev/kuml/workspace/pdf/source/SourceBlock$RawHtml;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/source/SourceBlock$RawHtml;Ljava/lang/String;IILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/SourceBlock$RawHtml;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLine ()I
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/source/SourceBlock$Table : dev/kuml/workspace/pdf/source/SourceBlock {
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Ldev/kuml/workspace/pdf/source/SourceBlock$Table;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/source/SourceBlock$Table;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/SourceBlock$Table;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeader ()Ljava/util/List;
+	public final fun getRows ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/source/SourceChapter {
+	public fun <init> (Ldev/kuml/workspace/OkfDocument;I)V
+	public final fun component1 ()Ldev/kuml/workspace/OkfDocument;
+	public final fun component2 ()I
+	public final fun copy (Ldev/kuml/workspace/OkfDocument;I)Ldev/kuml/workspace/pdf/source/SourceChapter;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/source/SourceChapter;Ldev/kuml/workspace/OkfDocument;IILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/SourceChapter;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDepth ()I
+	public final fun getDocument ()Ldev/kuml/workspace/OkfDocument;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/source/SourceConstruct : java/lang/Enum {
+	public static final field CODE_TRUNCATED Ldev/kuml/workspace/pdf/source/SourceConstruct;
+	public static final field FOOTNOTE_SYNTAX Ldev/kuml/workspace/pdf/source/SourceConstruct;
+	public static final field INLINE_IMAGE Ldev/kuml/workspace/pdf/source/SourceConstruct;
+	public static final field LIST_TOO_DEEP Ldev/kuml/workspace/pdf/source/SourceConstruct;
+	public static final field MATH Ldev/kuml/workspace/pdf/source/SourceConstruct;
+	public static final field RAW_HTML Ldev/kuml/workspace/pdf/source/SourceConstruct;
+	public static final field REFERENCE_LINK Ldev/kuml/workspace/pdf/source/SourceConstruct;
+	public static final field STRIKETHROUGH Ldev/kuml/workspace/pdf/source/SourceConstruct;
+	public static final field TABLE_TRUNCATED Ldev/kuml/workspace/pdf/source/SourceConstruct;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/workspace/pdf/source/SourceConstruct;
+	public static fun values ()[Ldev/kuml/workspace/pdf/source/SourceConstruct;
+}
+
+public final class dev/kuml/workspace/pdf/source/SourceDiagnostic {
+	public fun <init> (Ljava/lang/String;ILdev/kuml/workspace/pdf/source/SourceConstruct;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()Ldev/kuml/workspace/pdf/source/SourceConstruct;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;ILdev/kuml/workspace/pdf/source/SourceConstruct;Ljava/lang/String;)Ldev/kuml/workspace/pdf/source/SourceDiagnostic;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/source/SourceDiagnostic;Ljava/lang/String;ILdev/kuml/workspace/pdf/source/SourceConstruct;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/SourceDiagnostic;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConstruct ()Ldev/kuml/workspace/pdf/source/SourceConstruct;
+	public final fun getDetail ()Ljava/lang/String;
+	public final fun getDocumentPath ()Ljava/lang/String;
+	public final fun getLine ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/source/SourceDocument {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Ljava/util/List;)Ldev/kuml/workspace/pdf/source/SourceDocument;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/source/SourceDocument;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/SourceDocument;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnchorId ()Ljava/lang/String;
+	public final fun getBlocks ()Ljava/util/List;
+	public final fun getDiagnostics ()Ljava/util/List;
+	public final fun getLevel ()I
+	public final fun getRelativePath ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/source/SourceFootnote {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Ldev/kuml/workspace/pdf/source/SourceFootnote;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/source/SourceFootnote;ILjava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/SourceFootnote;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNumber ()I
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/workspace/pdf/source/SourceInline {
+}
+
+public final class dev/kuml/workspace/pdf/source/SourceInline$FootnoteRef : dev/kuml/workspace/pdf/source/SourceInline {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/kuml/workspace/pdf/source/SourceInline$FootnoteRef;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/source/SourceInline$FootnoteRef;IILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/SourceInline$FootnoteRef;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNumber ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/source/SourceInline$Text : dev/kuml/workspace/pdf/source/SourceInline {
+	public fun <init> (Ljava/lang/String;ZZZZLdev/kuml/workspace/pdf/source/SourceLink;)V
+	public synthetic fun <init> (Ljava/lang/String;ZZZZLdev/kuml/workspace/pdf/source/SourceLink;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun component6 ()Ldev/kuml/workspace/pdf/source/SourceLink;
+	public final fun copy (Ljava/lang/String;ZZZZLdev/kuml/workspace/pdf/source/SourceLink;)Ldev/kuml/workspace/pdf/source/SourceInline$Text;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/source/SourceInline$Text;Ljava/lang/String;ZZZZLdev/kuml/workspace/pdf/source/SourceLink;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/SourceInline$Text;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBold ()Z
+	public final fun getCode ()Z
+	public final fun getItalic ()Z
+	public final fun getLink ()Ldev/kuml/workspace/pdf/source/SourceLink;
+	public final fun getStrike ()Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/workspace/pdf/source/SourceLink {
+}
+
+public final class dev/kuml/workspace/pdf/source/SourceLink$External : dev/kuml/workspace/pdf/source/SourceLink {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/workspace/pdf/source/SourceLink$External;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/source/SourceLink$External;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/SourceLink$External;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUri ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/source/SourceLink$Internal : dev/kuml/workspace/pdf/source/SourceLink {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/workspace/pdf/source/SourceLink$Internal;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/source/SourceLink$Internal;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/SourceLink$Internal;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnchorId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/source/SourceMetadata {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/time/LocalDate;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/time/LocalDate;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/time/LocalDate;Ljava/lang/String;)Ldev/kuml/workspace/pdf/source/SourceMetadata;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/source/SourceMetadata;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/time/LocalDate;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/SourceMetadata;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAuthor ()Ljava/lang/String;
+	public final fun getDate ()Ljava/time/LocalDate;
+	public final fun getOrganization ()Ljava/lang/String;
+	public final fun getStatus ()Ljava/lang/String;
+	public final fun getSubtitle ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/source/SourcePlan {
+	public fun <init> (Ldev/kuml/workspace/OkfDocument;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ldev/kuml/workspace/OkfDocument;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (Ldev/kuml/workspace/OkfDocument;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ldev/kuml/workspace/pdf/source/SourcePlan;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/source/SourcePlan;Ldev/kuml/workspace/OkfDocument;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/SourcePlan;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAll ()Ljava/util/List;
+	public final fun getAppendix ()Ljava/util/List;
+	public final fun getChapters ()Ljava/util/List;
+	public final fun getGlossary ()Ljava/util/List;
+	public final fun getIndexDocument ()Ldev/kuml/workspace/OkfDocument;
+	public final fun getWarnings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/source/SourceReader {
+	public final fun document (Ldev/kuml/workspace/OkfDocument;I)Ldev/kuml/workspace/pdf/source/SourceDocument;
+}
+
+public final class dev/kuml/workspace/pdf/source/WorkspaceImage {
+	public fun <init> (Ljava/io/File;Ldev/kuml/workspace/pdf/source/ImageFormat;II)V
+	public final fun component1 ()Ljava/io/File;
+	public final fun component2 ()Ldev/kuml/workspace/pdf/source/ImageFormat;
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun copy (Ljava/io/File;Ldev/kuml/workspace/pdf/source/ImageFormat;II)Ldev/kuml/workspace/pdf/source/WorkspaceImage;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/pdf/source/WorkspaceImage;Ljava/io/File;Ldev/kuml/workspace/pdf/source/ImageFormat;IIILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/WorkspaceImage;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFile ()Ljava/io/File;
+	public final fun getFormat ()Ldev/kuml/workspace/pdf/source/ImageFormat;
+	public final fun getHeightPx ()I
+	public final fun getWidthPx ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/pdf/source/WorkspaceImageFiles {
+	public static final field INSTANCE Ldev/kuml/workspace/pdf/source/WorkspaceImageFiles;
+	public final fun probe (Ljava/io/File;JI)Ldev/kuml/workspace/pdf/source/WorkspaceImage;
+	public final fun resolve (Ljava/io/File;Ldev/kuml/workspace/OkfDocument;Ljava/lang/String;)Ljava/io/File;
+}
+
+public final class dev/kuml/workspace/pdf/source/WorkspaceSource {
+	public static final field INSTANCE Ldev/kuml/workspace/pdf/source/WorkspaceSource;
+	public final fun blockTitle (Ldev/kuml/workspace/OkfDocument;I)Ljava/lang/String;
+	public final fun documentTitle (Ldev/kuml/workspace/OkfDocument;)Ljava/lang/String;
+	public final fun language (Ldev/kuml/workspace/pdf/source/SourcePlan;Ldev/kuml/workspace/pdf/PdfLanguage;)Ldev/kuml/workspace/pdf/PdfLanguage;
+	public final fun metadata (Ldev/kuml/workspace/OkfWorkspace;Ldev/kuml/workspace/pdf/source/SourcePlan;Ldev/kuml/workspace/pdf/ExportMetadata;)Ldev/kuml/workspace/pdf/source/SourceMetadata;
+	public final fun plan (Ldev/kuml/workspace/OkfWorkspace;Ldev/kuml/workspace/pdf/ExportScope;)Ldev/kuml/workspace/pdf/source/SourcePlan;
+	public final fun reader (Ldev/kuml/workspace/OkfWorkspace;Ldev/kuml/workspace/pdf/source/SourcePlan;Ldev/kuml/workspace/pdf/PdfLanguage;Ldev/kuml/workspace/pdf/ExportLimits;)Ldev/kuml/workspace/pdf/source/SourceReader;
+	public static synthetic fun reader$default (Ldev/kuml/workspace/pdf/source/WorkspaceSource;Ldev/kuml/workspace/OkfWorkspace;Ldev/kuml/workspace/pdf/source/SourcePlan;Ldev/kuml/workspace/pdf/PdfLanguage;Ldev/kuml/workspace/pdf/ExportLimits;ILjava/lang/Object;)Ldev/kuml/workspace/pdf/source/SourceReader;
+}
+

@@ -1,0 +1,6 @@
+public final class dev/kuml/plugin/examples/elk/ElkLayoutPlugin : dev/kuml/plugin/api/layout/KumlLayoutPlugin {
+	public fun <init> ()V
+	public fun engines ()Ljava/util/List;
+	public fun getDescriptor ()Ldev/kuml/plugin/api/core/PluginDescriptor;
+}
+

@@ -1,0 +1,851 @@
+// Klib ABI Dump
+// Targets: [js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.kuml:kuml-metamodel-c4>
+sealed interface dev.kuml.c4.model/C4Diagram : dev.kuml.core.model/KumlElement { // dev.kuml.c4.model/C4Diagram|null[0]
+    abstract val description // dev.kuml.c4.model/C4Diagram.description|{}description[0]
+        abstract fun <get-description>(): kotlin/String? // dev.kuml.c4.model/C4Diagram.description.<get-description>|<get-description>(){}[0]
+    abstract val elements // dev.kuml.c4.model/C4Diagram.elements|{}elements[0]
+        abstract fun <get-elements>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/C4Diagram.elements.<get-elements>|<get-elements>(){}[0]
+    abstract val layout // dev.kuml.c4.model/C4Diagram.layout|{}layout[0]
+        abstract fun <get-layout>(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.c4.model/C4Diagram.layout.<get-layout>|<get-layout>(){}[0]
+    abstract val name // dev.kuml.c4.model/C4Diagram.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String // dev.kuml.c4.model/C4Diagram.name.<get-name>|<get-name>(){}[0]
+    abstract val noteIds // dev.kuml.c4.model/C4Diagram.noteIds|{}noteIds[0]
+        abstract fun <get-noteIds>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/C4Diagram.noteIds.<get-noteIds>|<get-noteIds>(){}[0]
+    abstract val relationships // dev.kuml.c4.model/C4Diagram.relationships|{}relationships[0]
+        abstract fun <get-relationships>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/C4Diagram.relationships.<get-relationships>|<get-relationships>(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.c4.model/C4Diagram.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.c4.model/C4Diagram> // dev.kuml.c4.model/C4Diagram.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.c4.model/C4Diagram.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+sealed interface dev.kuml.c4.model/C4Element : dev.kuml.core.model/KumlElement { // dev.kuml.c4.model/C4Element|null[0]
+    abstract val description // dev.kuml.c4.model/C4Element.description|{}description[0]
+        abstract fun <get-description>(): kotlin/String? // dev.kuml.c4.model/C4Element.description.<get-description>|<get-description>(){}[0]
+    abstract val name // dev.kuml.c4.model/C4Element.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String // dev.kuml.c4.model/C4Element.name.<get-name>|<get-name>(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.c4.model/C4Element.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.c4.model/C4Element> // dev.kuml.c4.model/C4Element.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.c4.model/C4Element.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final class dev.kuml.c4.constraint/DuplicateRelationship { // dev.kuml.c4.constraint/DuplicateRelationship|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String?, kotlin/Int, kotlin.collections/List<kotlin/String>) // dev.kuml.c4.constraint/DuplicateRelationship.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.Int;kotlin.collections.List<kotlin.String>){}[0]
+
+    final val count // dev.kuml.c4.constraint/DuplicateRelationship.count|{}count[0]
+        final fun <get-count>(): kotlin/Int // dev.kuml.c4.constraint/DuplicateRelationship.count.<get-count>|<get-count>(){}[0]
+    final val label // dev.kuml.c4.constraint/DuplicateRelationship.label|{}label[0]
+        final fun <get-label>(): kotlin/String // dev.kuml.c4.constraint/DuplicateRelationship.label.<get-label>|<get-label>(){}[0]
+    final val relationshipIds // dev.kuml.c4.constraint/DuplicateRelationship.relationshipIds|{}relationshipIds[0]
+        final fun <get-relationshipIds>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.constraint/DuplicateRelationship.relationshipIds.<get-relationshipIds>|<get-relationshipIds>(){}[0]
+    final val source // dev.kuml.c4.constraint/DuplicateRelationship.source|{}source[0]
+        final fun <get-source>(): kotlin/String // dev.kuml.c4.constraint/DuplicateRelationship.source.<get-source>|<get-source>(){}[0]
+    final val target // dev.kuml.c4.constraint/DuplicateRelationship.target|{}target[0]
+        final fun <get-target>(): kotlin/String // dev.kuml.c4.constraint/DuplicateRelationship.target.<get-target>|<get-target>(){}[0]
+    final val technology // dev.kuml.c4.constraint/DuplicateRelationship.technology|{}technology[0]
+        final fun <get-technology>(): kotlin/String? // dev.kuml.c4.constraint/DuplicateRelationship.technology.<get-technology>|<get-technology>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.c4.constraint/DuplicateRelationship.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.c4.constraint/DuplicateRelationship.component2|component2(){}[0]
+    final fun component3(): kotlin/String // dev.kuml.c4.constraint/DuplicateRelationship.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // dev.kuml.c4.constraint/DuplicateRelationship.component4|component4(){}[0]
+    final fun component5(): kotlin/Int // dev.kuml.c4.constraint/DuplicateRelationship.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.constraint/DuplicateRelationship.component6|component6(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/Int = ..., kotlin.collections/List<kotlin/String> = ...): dev.kuml.c4.constraint/DuplicateRelationship // dev.kuml.c4.constraint/DuplicateRelationship.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.Int;kotlin.collections.List<kotlin.String>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.c4.constraint/DuplicateRelationship.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.c4.constraint/DuplicateRelationship.hashCode|hashCode(){}[0]
+    final fun message(): kotlin/String // dev.kuml.c4.constraint/DuplicateRelationship.message|message(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.c4.constraint/DuplicateRelationship.toString|toString(){}[0]
+}
+
+final class dev.kuml.c4.constraint/NearDuplicateRelationship { // dev.kuml.c4.constraint/NearDuplicateRelationship|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String?, kotlin/Int, kotlin.collections/List<kotlin/String>) // dev.kuml.c4.constraint/NearDuplicateRelationship.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.Int;kotlin.collections.List<kotlin.String>){}[0]
+
+    final val count // dev.kuml.c4.constraint/NearDuplicateRelationship.count|{}count[0]
+        final fun <get-count>(): kotlin/Int // dev.kuml.c4.constraint/NearDuplicateRelationship.count.<get-count>|<get-count>(){}[0]
+    final val label // dev.kuml.c4.constraint/NearDuplicateRelationship.label|{}label[0]
+        final fun <get-label>(): kotlin/String // dev.kuml.c4.constraint/NearDuplicateRelationship.label.<get-label>|<get-label>(){}[0]
+    final val relationshipIds // dev.kuml.c4.constraint/NearDuplicateRelationship.relationshipIds|{}relationshipIds[0]
+        final fun <get-relationshipIds>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.constraint/NearDuplicateRelationship.relationshipIds.<get-relationshipIds>|<get-relationshipIds>(){}[0]
+    final val source // dev.kuml.c4.constraint/NearDuplicateRelationship.source|{}source[0]
+        final fun <get-source>(): kotlin/String // dev.kuml.c4.constraint/NearDuplicateRelationship.source.<get-source>|<get-source>(){}[0]
+    final val target // dev.kuml.c4.constraint/NearDuplicateRelationship.target|{}target[0]
+        final fun <get-target>(): kotlin/String // dev.kuml.c4.constraint/NearDuplicateRelationship.target.<get-target>|<get-target>(){}[0]
+    final val technology // dev.kuml.c4.constraint/NearDuplicateRelationship.technology|{}technology[0]
+        final fun <get-technology>(): kotlin/String? // dev.kuml.c4.constraint/NearDuplicateRelationship.technology.<get-technology>|<get-technology>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.c4.constraint/NearDuplicateRelationship.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.c4.constraint/NearDuplicateRelationship.component2|component2(){}[0]
+    final fun component3(): kotlin/String // dev.kuml.c4.constraint/NearDuplicateRelationship.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // dev.kuml.c4.constraint/NearDuplicateRelationship.component4|component4(){}[0]
+    final fun component5(): kotlin/Int // dev.kuml.c4.constraint/NearDuplicateRelationship.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.constraint/NearDuplicateRelationship.component6|component6(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/Int = ..., kotlin.collections/List<kotlin/String> = ...): dev.kuml.c4.constraint/NearDuplicateRelationship // dev.kuml.c4.constraint/NearDuplicateRelationship.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.Int;kotlin.collections.List<kotlin.String>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.c4.constraint/NearDuplicateRelationship.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.c4.constraint/NearDuplicateRelationship.hashCode|hashCode(){}[0]
+    final fun message(): kotlin/String // dev.kuml.c4.constraint/NearDuplicateRelationship.message|message(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.c4.constraint/NearDuplicateRelationship.toString|toString(){}[0]
+}
+
+final class dev.kuml.c4.model/C4CodeElement : dev.kuml.c4.model/C4Element { // dev.kuml.c4.model/C4CodeElement|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.c4.model/C4CodeElement.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val component // dev.kuml.c4.model/C4CodeElement.component|{}component[0]
+        final fun <get-component>(): kotlin/String? // dev.kuml.c4.model/C4CodeElement.component.<get-component>|<get-component>(){}[0]
+    final val description // dev.kuml.c4.model/C4CodeElement.description|{}description[0]
+        final fun <get-description>(): kotlin/String? // dev.kuml.c4.model/C4CodeElement.description.<get-description>|<get-description>(){}[0]
+    final val id // dev.kuml.c4.model/C4CodeElement.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.c4.model/C4CodeElement.id.<get-id>|<get-id>(){}[0]
+    final val metadata // dev.kuml.c4.model/C4CodeElement.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/C4CodeElement.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.c4.model/C4CodeElement.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.c4.model/C4CodeElement.name.<get-name>|<get-name>(){}[0]
+    final val technology // dev.kuml.c4.model/C4CodeElement.technology|{}technology[0]
+        final fun <get-technology>(): kotlin/String? // dev.kuml.c4.model/C4CodeElement.technology.<get-technology>|<get-technology>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.c4.model/C4CodeElement.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.c4.model/C4CodeElement.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.kuml.c4.model/C4CodeElement.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // dev.kuml.c4.model/C4CodeElement.component4|component4(){}[0]
+    final fun component5(): kotlin/String? // dev.kuml.c4.model/C4CodeElement.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/C4CodeElement.component6|component6(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.c4.model/C4CodeElement // dev.kuml.c4.model/C4CodeElement.copy|copy(kotlin.String;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.c4.model/C4CodeElement.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.c4.model/C4CodeElement.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.c4.model/C4CodeElement.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.c4.model/C4CodeElement> { // dev.kuml.c4.model/C4CodeElement.$serializer|null[0]
+        final val descriptor // dev.kuml.c4.model/C4CodeElement.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.c4.model/C4CodeElement.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.c4.model/C4CodeElement.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.c4.model/C4CodeElement // dev.kuml.c4.model/C4CodeElement.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.c4.model/C4CodeElement) // dev.kuml.c4.model/C4CodeElement.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.c4.model.C4CodeElement){}[0]
+    }
+
+    final object Companion { // dev.kuml.c4.model/C4CodeElement.Companion|null[0]
+        final val $childSerializers // dev.kuml.c4.model/C4CodeElement.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.c4.model/C4CodeElement> // dev.kuml.c4.model/C4CodeElement.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.c4.model/C4Component : dev.kuml.c4.model/C4Element { // dev.kuml.c4.model/C4Component|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.c4.model/C4Component.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.collections.List<kotlin.String>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val codeElements // dev.kuml.c4.model/C4Component.codeElements|{}codeElements[0]
+        final fun <get-codeElements>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/C4Component.codeElements.<get-codeElements>|<get-codeElements>(){}[0]
+    final val container // dev.kuml.c4.model/C4Component.container|{}container[0]
+        final fun <get-container>(): kotlin/String? // dev.kuml.c4.model/C4Component.container.<get-container>|<get-container>(){}[0]
+    final val description // dev.kuml.c4.model/C4Component.description|{}description[0]
+        final fun <get-description>(): kotlin/String? // dev.kuml.c4.model/C4Component.description.<get-description>|<get-description>(){}[0]
+    final val id // dev.kuml.c4.model/C4Component.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.c4.model/C4Component.id.<get-id>|<get-id>(){}[0]
+    final val metadata // dev.kuml.c4.model/C4Component.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/C4Component.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.c4.model/C4Component.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.c4.model/C4Component.name.<get-name>|<get-name>(){}[0]
+    final val technology // dev.kuml.c4.model/C4Component.technology|{}technology[0]
+        final fun <get-technology>(): kotlin/String? // dev.kuml.c4.model/C4Component.technology.<get-technology>|<get-technology>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.c4.model/C4Component.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.c4.model/C4Component.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.kuml.c4.model/C4Component.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // dev.kuml.c4.model/C4Component.component4|component4(){}[0]
+    final fun component5(): kotlin/String? // dev.kuml.c4.model/C4Component.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/C4Component.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/C4Component.component7|component7(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.c4.model/C4Component // dev.kuml.c4.model/C4Component.copy|copy(kotlin.String;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.collections.List<kotlin.String>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.c4.model/C4Component.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.c4.model/C4Component.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.c4.model/C4Component.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.c4.model/C4Component> { // dev.kuml.c4.model/C4Component.$serializer|null[0]
+        final val descriptor // dev.kuml.c4.model/C4Component.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.c4.model/C4Component.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.c4.model/C4Component.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.c4.model/C4Component // dev.kuml.c4.model/C4Component.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.c4.model/C4Component) // dev.kuml.c4.model/C4Component.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.c4.model.C4Component){}[0]
+    }
+
+    final object Companion { // dev.kuml.c4.model/C4Component.Companion|null[0]
+        final val $childSerializers // dev.kuml.c4.model/C4Component.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.c4.model/C4Component> // dev.kuml.c4.model/C4Component.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.c4.model/C4Container : dev.kuml.c4.model/C4Element { // dev.kuml.c4.model/C4Container|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.c4.model/C4Container.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.collections.List<kotlin.String>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val components // dev.kuml.c4.model/C4Container.components|{}components[0]
+        final fun <get-components>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/C4Container.components.<get-components>|<get-components>(){}[0]
+    final val description // dev.kuml.c4.model/C4Container.description|{}description[0]
+        final fun <get-description>(): kotlin/String? // dev.kuml.c4.model/C4Container.description.<get-description>|<get-description>(){}[0]
+    final val id // dev.kuml.c4.model/C4Container.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.c4.model/C4Container.id.<get-id>|<get-id>(){}[0]
+    final val instanceOf // dev.kuml.c4.model/C4Container.instanceOf|{}instanceOf[0]
+        final fun <get-instanceOf>(): kotlin/String? // dev.kuml.c4.model/C4Container.instanceOf.<get-instanceOf>|<get-instanceOf>(){}[0]
+    final val metadata // dev.kuml.c4.model/C4Container.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/C4Container.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.c4.model/C4Container.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.c4.model/C4Container.name.<get-name>|<get-name>(){}[0]
+    final val system // dev.kuml.c4.model/C4Container.system|{}system[0]
+        final fun <get-system>(): kotlin/String? // dev.kuml.c4.model/C4Container.system.<get-system>|<get-system>(){}[0]
+    final val technology // dev.kuml.c4.model/C4Container.technology|{}technology[0]
+        final fun <get-technology>(): kotlin/String? // dev.kuml.c4.model/C4Container.technology.<get-technology>|<get-technology>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.c4.model/C4Container.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.c4.model/C4Container.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.kuml.c4.model/C4Container.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // dev.kuml.c4.model/C4Container.component4|component4(){}[0]
+    final fun component5(): kotlin/String? // dev.kuml.c4.model/C4Container.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // dev.kuml.c4.model/C4Container.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/C4Container.component7|component7(){}[0]
+    final fun component8(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/C4Container.component8|component8(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.c4.model/C4Container // dev.kuml.c4.model/C4Container.copy|copy(kotlin.String;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.collections.List<kotlin.String>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.c4.model/C4Container.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.c4.model/C4Container.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.c4.model/C4Container.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.c4.model/C4Container> { // dev.kuml.c4.model/C4Container.$serializer|null[0]
+        final val descriptor // dev.kuml.c4.model/C4Container.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.c4.model/C4Container.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.c4.model/C4Container.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.c4.model/C4Container // dev.kuml.c4.model/C4Container.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.c4.model/C4Container) // dev.kuml.c4.model/C4Container.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.c4.model.C4Container){}[0]
+    }
+
+    final object Companion { // dev.kuml.c4.model/C4Container.Companion|null[0]
+        final val $childSerializers // dev.kuml.c4.model/C4Container.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.c4.model/C4Container> // dev.kuml.c4.model/C4Container.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.c4.model/C4DeploymentNode : dev.kuml.c4.model/C4Element { // dev.kuml.c4.model/C4DeploymentNode|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ..., kotlin/String? = ..., kotlin/Int = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.c4.model/C4DeploymentNode.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.String?;kotlin.Int;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val children // dev.kuml.c4.model/C4DeploymentNode.children|{}children[0]
+        final fun <get-children>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/C4DeploymentNode.children.<get-children>|<get-children>(){}[0]
+    final val containerInstances // dev.kuml.c4.model/C4DeploymentNode.containerInstances|{}containerInstances[0]
+        final fun <get-containerInstances>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/C4DeploymentNode.containerInstances.<get-containerInstances>|<get-containerInstances>(){}[0]
+    final val description // dev.kuml.c4.model/C4DeploymentNode.description|{}description[0]
+        final fun <get-description>(): kotlin/String? // dev.kuml.c4.model/C4DeploymentNode.description.<get-description>|<get-description>(){}[0]
+    final val id // dev.kuml.c4.model/C4DeploymentNode.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.c4.model/C4DeploymentNode.id.<get-id>|<get-id>(){}[0]
+    final val instances // dev.kuml.c4.model/C4DeploymentNode.instances|{}instances[0]
+        final fun <get-instances>(): kotlin/Int // dev.kuml.c4.model/C4DeploymentNode.instances.<get-instances>|<get-instances>(){}[0]
+    final val metadata // dev.kuml.c4.model/C4DeploymentNode.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/C4DeploymentNode.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.c4.model/C4DeploymentNode.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.c4.model/C4DeploymentNode.name.<get-name>|<get-name>(){}[0]
+    final val technology // dev.kuml.c4.model/C4DeploymentNode.technology|{}technology[0]
+        final fun <get-technology>(): kotlin/String? // dev.kuml.c4.model/C4DeploymentNode.technology.<get-technology>|<get-technology>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.c4.model/C4DeploymentNode.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.c4.model/C4DeploymentNode.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.kuml.c4.model/C4DeploymentNode.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // dev.kuml.c4.model/C4DeploymentNode.component4|component4(){}[0]
+    final fun component5(): kotlin/Int // dev.kuml.c4.model/C4DeploymentNode.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/C4DeploymentNode.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/C4DeploymentNode.component7|component7(){}[0]
+    final fun component8(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/C4DeploymentNode.component8|component8(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Int = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.c4.model/C4DeploymentNode // dev.kuml.c4.model/C4DeploymentNode.copy|copy(kotlin.String;kotlin.String;kotlin.String?;kotlin.String?;kotlin.Int;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.c4.model/C4DeploymentNode.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.c4.model/C4DeploymentNode.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.c4.model/C4DeploymentNode.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.c4.model/C4DeploymentNode> { // dev.kuml.c4.model/C4DeploymentNode.$serializer|null[0]
+        final val descriptor // dev.kuml.c4.model/C4DeploymentNode.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.c4.model/C4DeploymentNode.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.c4.model/C4DeploymentNode.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.c4.model/C4DeploymentNode // dev.kuml.c4.model/C4DeploymentNode.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.c4.model/C4DeploymentNode) // dev.kuml.c4.model/C4DeploymentNode.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.c4.model.C4DeploymentNode){}[0]
+    }
+
+    final object Companion { // dev.kuml.c4.model/C4DeploymentNode.Companion|null[0]
+        final val $childSerializers // dev.kuml.c4.model/C4DeploymentNode.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.c4.model/C4DeploymentNode> // dev.kuml.c4.model/C4DeploymentNode.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.c4.model/C4Interaction { // dev.kuml.c4.model/C4Interaction|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlin/Int, kotlin/String? = ..., kotlin/Boolean = ...) // dev.kuml.c4.model/C4Interaction.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.Int;kotlin.String?;kotlin.Boolean){}[0]
+
+    final val description // dev.kuml.c4.model/C4Interaction.description|{}description[0]
+        final fun <get-description>(): kotlin/String // dev.kuml.c4.model/C4Interaction.description.<get-description>|<get-description>(){}[0]
+    final val id // dev.kuml.c4.model/C4Interaction.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.c4.model/C4Interaction.id.<get-id>|<get-id>(){}[0]
+    final val response // dev.kuml.c4.model/C4Interaction.response|{}response[0]
+        final fun <get-response>(): kotlin/Boolean // dev.kuml.c4.model/C4Interaction.response.<get-response>|<get-response>(){}[0]
+    final val sequence // dev.kuml.c4.model/C4Interaction.sequence|{}sequence[0]
+        final fun <get-sequence>(): kotlin/Int // dev.kuml.c4.model/C4Interaction.sequence.<get-sequence>|<get-sequence>(){}[0]
+    final val source // dev.kuml.c4.model/C4Interaction.source|{}source[0]
+        final fun <get-source>(): kotlin/String // dev.kuml.c4.model/C4Interaction.source.<get-source>|<get-source>(){}[0]
+    final val target // dev.kuml.c4.model/C4Interaction.target|{}target[0]
+        final fun <get-target>(): kotlin/String // dev.kuml.c4.model/C4Interaction.target.<get-target>|<get-target>(){}[0]
+    final val technology // dev.kuml.c4.model/C4Interaction.technology|{}technology[0]
+        final fun <get-technology>(): kotlin/String? // dev.kuml.c4.model/C4Interaction.technology.<get-technology>|<get-technology>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.c4.model/C4Interaction.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.c4.model/C4Interaction.component2|component2(){}[0]
+    final fun component3(): kotlin/String // dev.kuml.c4.model/C4Interaction.component3|component3(){}[0]
+    final fun component4(): kotlin/String // dev.kuml.c4.model/C4Interaction.component4|component4(){}[0]
+    final fun component5(): kotlin/Int // dev.kuml.c4.model/C4Interaction.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // dev.kuml.c4.model/C4Interaction.component6|component6(){}[0]
+    final fun component7(): kotlin/Boolean // dev.kuml.c4.model/C4Interaction.component7|component7(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Int = ..., kotlin/String? = ..., kotlin/Boolean = ...): dev.kuml.c4.model/C4Interaction // dev.kuml.c4.model/C4Interaction.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.Int;kotlin.String?;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.c4.model/C4Interaction.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.c4.model/C4Interaction.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.c4.model/C4Interaction.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.c4.model/C4Interaction> { // dev.kuml.c4.model/C4Interaction.$serializer|null[0]
+        final val descriptor // dev.kuml.c4.model/C4Interaction.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.c4.model/C4Interaction.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.c4.model/C4Interaction.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.c4.model/C4Interaction // dev.kuml.c4.model/C4Interaction.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.c4.model/C4Interaction) // dev.kuml.c4.model/C4Interaction.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.c4.model.C4Interaction){}[0]
+    }
+
+    final object Companion { // dev.kuml.c4.model/C4Interaction.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.c4.model/C4Interaction> // dev.kuml.c4.model/C4Interaction.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.c4.model/C4Model : dev.kuml.c4.model/C4Element { // dev.kuml.c4.model/C4Model|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ..., kotlin.collections/List<dev.kuml.c4.model/C4Element> = ..., kotlin.collections/List<dev.kuml.c4.model/C4Relationship> = ..., kotlin.collections/List<dev.kuml.c4.model/C4Diagram> = ..., kotlin.collections/List<dev.kuml.core.model.note/KumlNote> = ..., kotlin.collections/List<dev.kuml.core.model.note/KumlNoteLink> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.c4.model/C4Model.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.List<dev.kuml.c4.model.C4Element>;kotlin.collections.List<dev.kuml.c4.model.C4Relationship>;kotlin.collections.List<dev.kuml.c4.model.C4Diagram>;kotlin.collections.List<dev.kuml.core.model.note.KumlNote>;kotlin.collections.List<dev.kuml.core.model.note.KumlNoteLink>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val description // dev.kuml.c4.model/C4Model.description|{}description[0]
+        final fun <get-description>(): kotlin/String? // dev.kuml.c4.model/C4Model.description.<get-description>|<get-description>(){}[0]
+    final val diagrams // dev.kuml.c4.model/C4Model.diagrams|{}diagrams[0]
+        final fun <get-diagrams>(): kotlin.collections/List<dev.kuml.c4.model/C4Diagram> // dev.kuml.c4.model/C4Model.diagrams.<get-diagrams>|<get-diagrams>(){}[0]
+    final val elements // dev.kuml.c4.model/C4Model.elements|{}elements[0]
+        final fun <get-elements>(): kotlin.collections/List<dev.kuml.c4.model/C4Element> // dev.kuml.c4.model/C4Model.elements.<get-elements>|<get-elements>(){}[0]
+    final val id // dev.kuml.c4.model/C4Model.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.c4.model/C4Model.id.<get-id>|<get-id>(){}[0]
+    final val metadata // dev.kuml.c4.model/C4Model.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/C4Model.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.c4.model/C4Model.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.c4.model/C4Model.name.<get-name>|<get-name>(){}[0]
+    final val noteLinks // dev.kuml.c4.model/C4Model.noteLinks|{}noteLinks[0]
+        final fun <get-noteLinks>(): kotlin.collections/List<dev.kuml.core.model.note/KumlNoteLink> // dev.kuml.c4.model/C4Model.noteLinks.<get-noteLinks>|<get-noteLinks>(){}[0]
+    final val notes // dev.kuml.c4.model/C4Model.notes|{}notes[0]
+        final fun <get-notes>(): kotlin.collections/List<dev.kuml.core.model.note/KumlNote> // dev.kuml.c4.model/C4Model.notes.<get-notes>|<get-notes>(){}[0]
+    final val relationships // dev.kuml.c4.model/C4Model.relationships|{}relationships[0]
+        final fun <get-relationships>(): kotlin.collections/List<dev.kuml.c4.model/C4Relationship> // dev.kuml.c4.model/C4Model.relationships.<get-relationships>|<get-relationships>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.c4.model/C4Model.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.c4.model/C4Model.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.kuml.c4.model/C4Model.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<dev.kuml.c4.model/C4Element> // dev.kuml.c4.model/C4Model.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/List<dev.kuml.c4.model/C4Relationship> // dev.kuml.c4.model/C4Model.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<dev.kuml.c4.model/C4Diagram> // dev.kuml.c4.model/C4Model.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/List<dev.kuml.core.model.note/KumlNote> // dev.kuml.c4.model/C4Model.component7|component7(){}[0]
+    final fun component8(): kotlin.collections/List<dev.kuml.core.model.note/KumlNoteLink> // dev.kuml.c4.model/C4Model.component8|component8(){}[0]
+    final fun component9(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/C4Model.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin.collections/List<dev.kuml.c4.model/C4Element> = ..., kotlin.collections/List<dev.kuml.c4.model/C4Relationship> = ..., kotlin.collections/List<dev.kuml.c4.model/C4Diagram> = ..., kotlin.collections/List<dev.kuml.core.model.note/KumlNote> = ..., kotlin.collections/List<dev.kuml.core.model.note/KumlNoteLink> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.c4.model/C4Model // dev.kuml.c4.model/C4Model.copy|copy(kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.List<dev.kuml.c4.model.C4Element>;kotlin.collections.List<dev.kuml.c4.model.C4Relationship>;kotlin.collections.List<dev.kuml.c4.model.C4Diagram>;kotlin.collections.List<dev.kuml.core.model.note.KumlNote>;kotlin.collections.List<dev.kuml.core.model.note.KumlNoteLink>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.c4.model/C4Model.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.c4.model/C4Model.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.c4.model/C4Model.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.c4.model/C4Model> { // dev.kuml.c4.model/C4Model.$serializer|null[0]
+        final val descriptor // dev.kuml.c4.model/C4Model.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.c4.model/C4Model.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.c4.model/C4Model.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.c4.model/C4Model // dev.kuml.c4.model/C4Model.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.c4.model/C4Model) // dev.kuml.c4.model/C4Model.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.c4.model.C4Model){}[0]
+    }
+
+    final object Companion { // dev.kuml.c4.model/C4Model.Companion|null[0]
+        final val $childSerializers // dev.kuml.c4.model/C4Model.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.c4.model/C4Model> // dev.kuml.c4.model/C4Model.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.c4.model/C4Person : dev.kuml.c4.model/C4Element { // dev.kuml.c4.model/C4Person|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.c4.model/C4Person.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.Boolean;kotlin.String?;kotlin.String?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val description // dev.kuml.c4.model/C4Person.description|{}description[0]
+        final fun <get-description>(): kotlin/String? // dev.kuml.c4.model/C4Person.description.<get-description>|<get-description>(){}[0]
+    final val external // dev.kuml.c4.model/C4Person.external|{}external[0]
+        final fun <get-external>(): kotlin/Boolean // dev.kuml.c4.model/C4Person.external.<get-external>|<get-external>(){}[0]
+    final val id // dev.kuml.c4.model/C4Person.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.c4.model/C4Person.id.<get-id>|<get-id>(){}[0]
+    final val location // dev.kuml.c4.model/C4Person.location|{}location[0]
+        final fun <get-location>(): kotlin/String? // dev.kuml.c4.model/C4Person.location.<get-location>|<get-location>(){}[0]
+    final val metadata // dev.kuml.c4.model/C4Person.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/C4Person.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.c4.model/C4Person.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.c4.model/C4Person.name.<get-name>|<get-name>(){}[0]
+    final val typeLabel // dev.kuml.c4.model/C4Person.typeLabel|{}typeLabel[0]
+        final fun <get-typeLabel>(): kotlin/String? // dev.kuml.c4.model/C4Person.typeLabel.<get-typeLabel>|<get-typeLabel>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.c4.model/C4Person.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.c4.model/C4Person.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.kuml.c4.model/C4Person.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // dev.kuml.c4.model/C4Person.component4|component4(){}[0]
+    final fun component5(): kotlin/String? // dev.kuml.c4.model/C4Person.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // dev.kuml.c4.model/C4Person.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/C4Person.component7|component7(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.c4.model/C4Person // dev.kuml.c4.model/C4Person.copy|copy(kotlin.String;kotlin.String;kotlin.String?;kotlin.Boolean;kotlin.String?;kotlin.String?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.c4.model/C4Person.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.c4.model/C4Person.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.c4.model/C4Person.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.c4.model/C4Person> { // dev.kuml.c4.model/C4Person.$serializer|null[0]
+        final val descriptor // dev.kuml.c4.model/C4Person.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.c4.model/C4Person.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.c4.model/C4Person.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.c4.model/C4Person // dev.kuml.c4.model/C4Person.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.c4.model/C4Person) // dev.kuml.c4.model/C4Person.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.c4.model.C4Person){}[0]
+    }
+
+    final object Companion { // dev.kuml.c4.model/C4Person.Companion|null[0]
+        final val $childSerializers // dev.kuml.c4.model/C4Person.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.c4.model/C4Person> // dev.kuml.c4.model/C4Person.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.c4.model/C4Relationship : dev.kuml.c4.model/C4Element { // dev.kuml.c4.model/C4Relationship|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlin/String? = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.c4.model/C4Relationship.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.Boolean;kotlin.String?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val bidirectional // dev.kuml.c4.model/C4Relationship.bidirectional|{}bidirectional[0]
+        final fun <get-bidirectional>(): kotlin/Boolean // dev.kuml.c4.model/C4Relationship.bidirectional.<get-bidirectional>|<get-bidirectional>(){}[0]
+    final val description // dev.kuml.c4.model/C4Relationship.description|{}description[0]
+        final fun <get-description>(): kotlin/String? // dev.kuml.c4.model/C4Relationship.description.<get-description>|<get-description>(){}[0]
+    final val id // dev.kuml.c4.model/C4Relationship.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.c4.model/C4Relationship.id.<get-id>|<get-id>(){}[0]
+    final val label // dev.kuml.c4.model/C4Relationship.label|{}label[0]
+        final fun <get-label>(): kotlin/String // dev.kuml.c4.model/C4Relationship.label.<get-label>|<get-label>(){}[0]
+    final val metadata // dev.kuml.c4.model/C4Relationship.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/C4Relationship.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.c4.model/C4Relationship.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.c4.model/C4Relationship.name.<get-name>|<get-name>(){}[0]
+    final val source // dev.kuml.c4.model/C4Relationship.source|{}source[0]
+        final fun <get-source>(): kotlin/String // dev.kuml.c4.model/C4Relationship.source.<get-source>|<get-source>(){}[0]
+    final val target // dev.kuml.c4.model/C4Relationship.target|{}target[0]
+        final fun <get-target>(): kotlin/String // dev.kuml.c4.model/C4Relationship.target.<get-target>|<get-target>(){}[0]
+    final val technology // dev.kuml.c4.model/C4Relationship.technology|{}technology[0]
+        final fun <get-technology>(): kotlin/String? // dev.kuml.c4.model/C4Relationship.technology.<get-technology>|<get-technology>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.c4.model/C4Relationship.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.c4.model/C4Relationship.component2|component2(){}[0]
+    final fun component3(): kotlin/String // dev.kuml.c4.model/C4Relationship.component3|component3(){}[0]
+    final fun component4(): kotlin/String // dev.kuml.c4.model/C4Relationship.component4|component4(){}[0]
+    final fun component5(): kotlin/String? // dev.kuml.c4.model/C4Relationship.component5|component5(){}[0]
+    final fun component6(): kotlin/Boolean // dev.kuml.c4.model/C4Relationship.component6|component6(){}[0]
+    final fun component7(): kotlin/String? // dev.kuml.c4.model/C4Relationship.component7|component7(){}[0]
+    final fun component8(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/C4Relationship.component8|component8(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.c4.model/C4Relationship // dev.kuml.c4.model/C4Relationship.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.Boolean;kotlin.String?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.c4.model/C4Relationship.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.c4.model/C4Relationship.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.c4.model/C4Relationship.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.c4.model/C4Relationship> { // dev.kuml.c4.model/C4Relationship.$serializer|null[0]
+        final val descriptor // dev.kuml.c4.model/C4Relationship.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.c4.model/C4Relationship.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.c4.model/C4Relationship.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.c4.model/C4Relationship // dev.kuml.c4.model/C4Relationship.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.c4.model/C4Relationship) // dev.kuml.c4.model/C4Relationship.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.c4.model.C4Relationship){}[0]
+    }
+
+    final object Companion { // dev.kuml.c4.model/C4Relationship.Companion|null[0]
+        final val $childSerializers // dev.kuml.c4.model/C4Relationship.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.c4.model/C4Relationship> // dev.kuml.c4.model/C4Relationship.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.c4.model/C4SoftwareSystem : dev.kuml.c4.model/C4Element { // dev.kuml.c4.model/C4SoftwareSystem|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.c4.model/C4SoftwareSystem.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.Boolean;kotlin.String?;kotlin.String?;kotlin.collections.List<kotlin.String>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val containers // dev.kuml.c4.model/C4SoftwareSystem.containers|{}containers[0]
+        final fun <get-containers>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/C4SoftwareSystem.containers.<get-containers>|<get-containers>(){}[0]
+    final val description // dev.kuml.c4.model/C4SoftwareSystem.description|{}description[0]
+        final fun <get-description>(): kotlin/String? // dev.kuml.c4.model/C4SoftwareSystem.description.<get-description>|<get-description>(){}[0]
+    final val external // dev.kuml.c4.model/C4SoftwareSystem.external|{}external[0]
+        final fun <get-external>(): kotlin/Boolean // dev.kuml.c4.model/C4SoftwareSystem.external.<get-external>|<get-external>(){}[0]
+    final val id // dev.kuml.c4.model/C4SoftwareSystem.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.c4.model/C4SoftwareSystem.id.<get-id>|<get-id>(){}[0]
+    final val location // dev.kuml.c4.model/C4SoftwareSystem.location|{}location[0]
+        final fun <get-location>(): kotlin/String? // dev.kuml.c4.model/C4SoftwareSystem.location.<get-location>|<get-location>(){}[0]
+    final val metadata // dev.kuml.c4.model/C4SoftwareSystem.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/C4SoftwareSystem.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.c4.model/C4SoftwareSystem.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.c4.model/C4SoftwareSystem.name.<get-name>|<get-name>(){}[0]
+    final val typeLabel // dev.kuml.c4.model/C4SoftwareSystem.typeLabel|{}typeLabel[0]
+        final fun <get-typeLabel>(): kotlin/String? // dev.kuml.c4.model/C4SoftwareSystem.typeLabel.<get-typeLabel>|<get-typeLabel>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.c4.model/C4SoftwareSystem.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.c4.model/C4SoftwareSystem.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.kuml.c4.model/C4SoftwareSystem.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // dev.kuml.c4.model/C4SoftwareSystem.component4|component4(){}[0]
+    final fun component5(): kotlin/String? // dev.kuml.c4.model/C4SoftwareSystem.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // dev.kuml.c4.model/C4SoftwareSystem.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/C4SoftwareSystem.component7|component7(){}[0]
+    final fun component8(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/C4SoftwareSystem.component8|component8(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.c4.model/C4SoftwareSystem // dev.kuml.c4.model/C4SoftwareSystem.copy|copy(kotlin.String;kotlin.String;kotlin.String?;kotlin.Boolean;kotlin.String?;kotlin.String?;kotlin.collections.List<kotlin.String>;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.c4.model/C4SoftwareSystem.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.c4.model/C4SoftwareSystem.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.c4.model/C4SoftwareSystem.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.c4.model/C4SoftwareSystem> { // dev.kuml.c4.model/C4SoftwareSystem.$serializer|null[0]
+        final val descriptor // dev.kuml.c4.model/C4SoftwareSystem.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.c4.model/C4SoftwareSystem.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.c4.model/C4SoftwareSystem.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.c4.model/C4SoftwareSystem // dev.kuml.c4.model/C4SoftwareSystem.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.c4.model/C4SoftwareSystem) // dev.kuml.c4.model/C4SoftwareSystem.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.c4.model.C4SoftwareSystem){}[0]
+    }
+
+    final object Companion { // dev.kuml.c4.model/C4SoftwareSystem.Companion|null[0]
+        final val $childSerializers // dev.kuml.c4.model/C4SoftwareSystem.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.c4.model/C4SoftwareSystem> // dev.kuml.c4.model/C4SoftwareSystem.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.c4.model/ComponentDiagram : dev.kuml.c4.model/C4Diagram { // dev.kuml.c4.model/ComponentDiagram|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ..., kotlin/String, kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., dev.kuml.core.model.layout/LayoutSpec? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.c4.model/ComponentDiagram.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;dev.kuml.core.model.layout.LayoutSpec?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val container // dev.kuml.c4.model/ComponentDiagram.container|{}container[0]
+        final fun <get-container>(): kotlin/String // dev.kuml.c4.model/ComponentDiagram.container.<get-container>|<get-container>(){}[0]
+    final val description // dev.kuml.c4.model/ComponentDiagram.description|{}description[0]
+        final fun <get-description>(): kotlin/String? // dev.kuml.c4.model/ComponentDiagram.description.<get-description>|<get-description>(){}[0]
+    final val elements // dev.kuml.c4.model/ComponentDiagram.elements|{}elements[0]
+        final fun <get-elements>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/ComponentDiagram.elements.<get-elements>|<get-elements>(){}[0]
+    final val id // dev.kuml.c4.model/ComponentDiagram.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.c4.model/ComponentDiagram.id.<get-id>|<get-id>(){}[0]
+    final val layout // dev.kuml.c4.model/ComponentDiagram.layout|{}layout[0]
+        final fun <get-layout>(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.c4.model/ComponentDiagram.layout.<get-layout>|<get-layout>(){}[0]
+    final val metadata // dev.kuml.c4.model/ComponentDiagram.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/ComponentDiagram.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.c4.model/ComponentDiagram.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.c4.model/ComponentDiagram.name.<get-name>|<get-name>(){}[0]
+    final val noteIds // dev.kuml.c4.model/ComponentDiagram.noteIds|{}noteIds[0]
+        final fun <get-noteIds>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/ComponentDiagram.noteIds.<get-noteIds>|<get-noteIds>(){}[0]
+    final val relationships // dev.kuml.c4.model/ComponentDiagram.relationships|{}relationships[0]
+        final fun <get-relationships>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/ComponentDiagram.relationships.<get-relationships>|<get-relationships>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.c4.model/ComponentDiagram.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.c4.model/ComponentDiagram.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.kuml.c4.model/ComponentDiagram.component3|component3(){}[0]
+    final fun component4(): kotlin/String // dev.kuml.c4.model/ComponentDiagram.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/ComponentDiagram.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/ComponentDiagram.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/ComponentDiagram.component7|component7(){}[0]
+    final fun component8(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.c4.model/ComponentDiagram.component8|component8(){}[0]
+    final fun component9(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/ComponentDiagram.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., dev.kuml.core.model.layout/LayoutSpec? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.c4.model/ComponentDiagram // dev.kuml.c4.model/ComponentDiagram.copy|copy(kotlin.String;kotlin.String;kotlin.String?;kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;dev.kuml.core.model.layout.LayoutSpec?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.c4.model/ComponentDiagram.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.c4.model/ComponentDiagram.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.c4.model/ComponentDiagram.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.c4.model/ComponentDiagram> { // dev.kuml.c4.model/ComponentDiagram.$serializer|null[0]
+        final val descriptor // dev.kuml.c4.model/ComponentDiagram.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.c4.model/ComponentDiagram.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.c4.model/ComponentDiagram.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.c4.model/ComponentDiagram // dev.kuml.c4.model/ComponentDiagram.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.c4.model/ComponentDiagram) // dev.kuml.c4.model/ComponentDiagram.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.c4.model.ComponentDiagram){}[0]
+    }
+
+    final object Companion { // dev.kuml.c4.model/ComponentDiagram.Companion|null[0]
+        final val $childSerializers // dev.kuml.c4.model/ComponentDiagram.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.c4.model/ComponentDiagram> // dev.kuml.c4.model/ComponentDiagram.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.c4.model/ContainerDiagram : dev.kuml.c4.model/C4Diagram { // dev.kuml.c4.model/ContainerDiagram|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ..., kotlin/String, kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., dev.kuml.core.model.layout/LayoutSpec? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.c4.model/ContainerDiagram.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;dev.kuml.core.model.layout.LayoutSpec?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val description // dev.kuml.c4.model/ContainerDiagram.description|{}description[0]
+        final fun <get-description>(): kotlin/String? // dev.kuml.c4.model/ContainerDiagram.description.<get-description>|<get-description>(){}[0]
+    final val elements // dev.kuml.c4.model/ContainerDiagram.elements|{}elements[0]
+        final fun <get-elements>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/ContainerDiagram.elements.<get-elements>|<get-elements>(){}[0]
+    final val id // dev.kuml.c4.model/ContainerDiagram.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.c4.model/ContainerDiagram.id.<get-id>|<get-id>(){}[0]
+    final val layout // dev.kuml.c4.model/ContainerDiagram.layout|{}layout[0]
+        final fun <get-layout>(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.c4.model/ContainerDiagram.layout.<get-layout>|<get-layout>(){}[0]
+    final val metadata // dev.kuml.c4.model/ContainerDiagram.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/ContainerDiagram.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.c4.model/ContainerDiagram.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.c4.model/ContainerDiagram.name.<get-name>|<get-name>(){}[0]
+    final val noteIds // dev.kuml.c4.model/ContainerDiagram.noteIds|{}noteIds[0]
+        final fun <get-noteIds>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/ContainerDiagram.noteIds.<get-noteIds>|<get-noteIds>(){}[0]
+    final val relationships // dev.kuml.c4.model/ContainerDiagram.relationships|{}relationships[0]
+        final fun <get-relationships>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/ContainerDiagram.relationships.<get-relationships>|<get-relationships>(){}[0]
+    final val system // dev.kuml.c4.model/ContainerDiagram.system|{}system[0]
+        final fun <get-system>(): kotlin/String // dev.kuml.c4.model/ContainerDiagram.system.<get-system>|<get-system>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.c4.model/ContainerDiagram.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.c4.model/ContainerDiagram.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.kuml.c4.model/ContainerDiagram.component3|component3(){}[0]
+    final fun component4(): kotlin/String // dev.kuml.c4.model/ContainerDiagram.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/ContainerDiagram.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/ContainerDiagram.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/ContainerDiagram.component7|component7(){}[0]
+    final fun component8(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.c4.model/ContainerDiagram.component8|component8(){}[0]
+    final fun component9(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/ContainerDiagram.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., dev.kuml.core.model.layout/LayoutSpec? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.c4.model/ContainerDiagram // dev.kuml.c4.model/ContainerDiagram.copy|copy(kotlin.String;kotlin.String;kotlin.String?;kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;dev.kuml.core.model.layout.LayoutSpec?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.c4.model/ContainerDiagram.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.c4.model/ContainerDiagram.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.c4.model/ContainerDiagram.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.c4.model/ContainerDiagram> { // dev.kuml.c4.model/ContainerDiagram.$serializer|null[0]
+        final val descriptor // dev.kuml.c4.model/ContainerDiagram.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.c4.model/ContainerDiagram.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.c4.model/ContainerDiagram.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.c4.model/ContainerDiagram // dev.kuml.c4.model/ContainerDiagram.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.c4.model/ContainerDiagram) // dev.kuml.c4.model/ContainerDiagram.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.c4.model.ContainerDiagram){}[0]
+    }
+
+    final object Companion { // dev.kuml.c4.model/ContainerDiagram.Companion|null[0]
+        final val $childSerializers // dev.kuml.c4.model/ContainerDiagram.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.c4.model/ContainerDiagram> // dev.kuml.c4.model/ContainerDiagram.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.c4.model/DeploymentDiagram : dev.kuml.c4.model/C4Diagram { // dev.kuml.c4.model/DeploymentDiagram|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., dev.kuml.core.model.layout/LayoutSpec? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.c4.model/DeploymentDiagram.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;dev.kuml.core.model.layout.LayoutSpec?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val description // dev.kuml.c4.model/DeploymentDiagram.description|{}description[0]
+        final fun <get-description>(): kotlin/String? // dev.kuml.c4.model/DeploymentDiagram.description.<get-description>|<get-description>(){}[0]
+    final val elements // dev.kuml.c4.model/DeploymentDiagram.elements|{}elements[0]
+        final fun <get-elements>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/DeploymentDiagram.elements.<get-elements>|<get-elements>(){}[0]
+    final val id // dev.kuml.c4.model/DeploymentDiagram.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.c4.model/DeploymentDiagram.id.<get-id>|<get-id>(){}[0]
+    final val layout // dev.kuml.c4.model/DeploymentDiagram.layout|{}layout[0]
+        final fun <get-layout>(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.c4.model/DeploymentDiagram.layout.<get-layout>|<get-layout>(){}[0]
+    final val metadata // dev.kuml.c4.model/DeploymentDiagram.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/DeploymentDiagram.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.c4.model/DeploymentDiagram.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.c4.model/DeploymentDiagram.name.<get-name>|<get-name>(){}[0]
+    final val noteIds // dev.kuml.c4.model/DeploymentDiagram.noteIds|{}noteIds[0]
+        final fun <get-noteIds>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/DeploymentDiagram.noteIds.<get-noteIds>|<get-noteIds>(){}[0]
+    final val relationships // dev.kuml.c4.model/DeploymentDiagram.relationships|{}relationships[0]
+        final fun <get-relationships>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/DeploymentDiagram.relationships.<get-relationships>|<get-relationships>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.c4.model/DeploymentDiagram.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.c4.model/DeploymentDiagram.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.kuml.c4.model/DeploymentDiagram.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/DeploymentDiagram.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/DeploymentDiagram.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/DeploymentDiagram.component6|component6(){}[0]
+    final fun component7(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.c4.model/DeploymentDiagram.component7|component7(){}[0]
+    final fun component8(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/DeploymentDiagram.component8|component8(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., dev.kuml.core.model.layout/LayoutSpec? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.c4.model/DeploymentDiagram // dev.kuml.c4.model/DeploymentDiagram.copy|copy(kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;dev.kuml.core.model.layout.LayoutSpec?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.c4.model/DeploymentDiagram.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.c4.model/DeploymentDiagram.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.c4.model/DeploymentDiagram.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.c4.model/DeploymentDiagram> { // dev.kuml.c4.model/DeploymentDiagram.$serializer|null[0]
+        final val descriptor // dev.kuml.c4.model/DeploymentDiagram.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.c4.model/DeploymentDiagram.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.c4.model/DeploymentDiagram.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.c4.model/DeploymentDiagram // dev.kuml.c4.model/DeploymentDiagram.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.c4.model/DeploymentDiagram) // dev.kuml.c4.model/DeploymentDiagram.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.c4.model.DeploymentDiagram){}[0]
+    }
+
+    final object Companion { // dev.kuml.c4.model/DeploymentDiagram.Companion|null[0]
+        final val $childSerializers // dev.kuml.c4.model/DeploymentDiagram.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.c4.model/DeploymentDiagram> // dev.kuml.c4.model/DeploymentDiagram.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.c4.model/DynamicDiagram : dev.kuml.c4.model/C4Diagram { // dev.kuml.c4.model/DynamicDiagram|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ..., kotlin.collections/List<dev.kuml.c4.model/C4Interaction> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., dev.kuml.core.model.layout/LayoutSpec? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.c4.model/DynamicDiagram.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.List<dev.kuml.c4.model.C4Interaction>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;dev.kuml.core.model.layout.LayoutSpec?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val description // dev.kuml.c4.model/DynamicDiagram.description|{}description[0]
+        final fun <get-description>(): kotlin/String? // dev.kuml.c4.model/DynamicDiagram.description.<get-description>|<get-description>(){}[0]
+    final val elements // dev.kuml.c4.model/DynamicDiagram.elements|{}elements[0]
+        final fun <get-elements>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/DynamicDiagram.elements.<get-elements>|<get-elements>(){}[0]
+    final val id // dev.kuml.c4.model/DynamicDiagram.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.c4.model/DynamicDiagram.id.<get-id>|<get-id>(){}[0]
+    final val interactions // dev.kuml.c4.model/DynamicDiagram.interactions|{}interactions[0]
+        final fun <get-interactions>(): kotlin.collections/List<dev.kuml.c4.model/C4Interaction> // dev.kuml.c4.model/DynamicDiagram.interactions.<get-interactions>|<get-interactions>(){}[0]
+    final val layout // dev.kuml.c4.model/DynamicDiagram.layout|{}layout[0]
+        final fun <get-layout>(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.c4.model/DynamicDiagram.layout.<get-layout>|<get-layout>(){}[0]
+    final val metadata // dev.kuml.c4.model/DynamicDiagram.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/DynamicDiagram.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.c4.model/DynamicDiagram.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.c4.model/DynamicDiagram.name.<get-name>|<get-name>(){}[0]
+    final val noteIds // dev.kuml.c4.model/DynamicDiagram.noteIds|{}noteIds[0]
+        final fun <get-noteIds>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/DynamicDiagram.noteIds.<get-noteIds>|<get-noteIds>(){}[0]
+    final val relationships // dev.kuml.c4.model/DynamicDiagram.relationships|{}relationships[0]
+        final fun <get-relationships>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/DynamicDiagram.relationships.<get-relationships>|<get-relationships>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.c4.model/DynamicDiagram.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.c4.model/DynamicDiagram.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.kuml.c4.model/DynamicDiagram.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<dev.kuml.c4.model/C4Interaction> // dev.kuml.c4.model/DynamicDiagram.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/DynamicDiagram.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/DynamicDiagram.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/DynamicDiagram.component7|component7(){}[0]
+    final fun component8(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.c4.model/DynamicDiagram.component8|component8(){}[0]
+    final fun component9(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/DynamicDiagram.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin.collections/List<dev.kuml.c4.model/C4Interaction> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., dev.kuml.core.model.layout/LayoutSpec? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.c4.model/DynamicDiagram // dev.kuml.c4.model/DynamicDiagram.copy|copy(kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.List<dev.kuml.c4.model.C4Interaction>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;dev.kuml.core.model.layout.LayoutSpec?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.c4.model/DynamicDiagram.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.c4.model/DynamicDiagram.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.c4.model/DynamicDiagram.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.c4.model/DynamicDiagram> { // dev.kuml.c4.model/DynamicDiagram.$serializer|null[0]
+        final val descriptor // dev.kuml.c4.model/DynamicDiagram.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.c4.model/DynamicDiagram.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.c4.model/DynamicDiagram.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.c4.model/DynamicDiagram // dev.kuml.c4.model/DynamicDiagram.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.c4.model/DynamicDiagram) // dev.kuml.c4.model/DynamicDiagram.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.c4.model.DynamicDiagram){}[0]
+    }
+
+    final object Companion { // dev.kuml.c4.model/DynamicDiagram.Companion|null[0]
+        final val $childSerializers // dev.kuml.c4.model/DynamicDiagram.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.c4.model/DynamicDiagram> // dev.kuml.c4.model/DynamicDiagram.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.c4.model/SystemContextDiagram : dev.kuml.c4.model/C4Diagram { // dev.kuml.c4.model/SystemContextDiagram|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., dev.kuml.core.model.layout/LayoutSpec? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.c4.model/SystemContextDiagram.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;dev.kuml.core.model.layout.LayoutSpec?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val description // dev.kuml.c4.model/SystemContextDiagram.description|{}description[0]
+        final fun <get-description>(): kotlin/String? // dev.kuml.c4.model/SystemContextDiagram.description.<get-description>|<get-description>(){}[0]
+    final val elements // dev.kuml.c4.model/SystemContextDiagram.elements|{}elements[0]
+        final fun <get-elements>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/SystemContextDiagram.elements.<get-elements>|<get-elements>(){}[0]
+    final val id // dev.kuml.c4.model/SystemContextDiagram.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.c4.model/SystemContextDiagram.id.<get-id>|<get-id>(){}[0]
+    final val layout // dev.kuml.c4.model/SystemContextDiagram.layout|{}layout[0]
+        final fun <get-layout>(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.c4.model/SystemContextDiagram.layout.<get-layout>|<get-layout>(){}[0]
+    final val metadata // dev.kuml.c4.model/SystemContextDiagram.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/SystemContextDiagram.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.c4.model/SystemContextDiagram.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.c4.model/SystemContextDiagram.name.<get-name>|<get-name>(){}[0]
+    final val noteIds // dev.kuml.c4.model/SystemContextDiagram.noteIds|{}noteIds[0]
+        final fun <get-noteIds>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/SystemContextDiagram.noteIds.<get-noteIds>|<get-noteIds>(){}[0]
+    final val relationships // dev.kuml.c4.model/SystemContextDiagram.relationships|{}relationships[0]
+        final fun <get-relationships>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/SystemContextDiagram.relationships.<get-relationships>|<get-relationships>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.c4.model/SystemContextDiagram.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.c4.model/SystemContextDiagram.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.kuml.c4.model/SystemContextDiagram.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/SystemContextDiagram.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/SystemContextDiagram.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/SystemContextDiagram.component6|component6(){}[0]
+    final fun component7(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.c4.model/SystemContextDiagram.component7|component7(){}[0]
+    final fun component8(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/SystemContextDiagram.component8|component8(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., dev.kuml.core.model.layout/LayoutSpec? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.c4.model/SystemContextDiagram // dev.kuml.c4.model/SystemContextDiagram.copy|copy(kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;dev.kuml.core.model.layout.LayoutSpec?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.c4.model/SystemContextDiagram.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.c4.model/SystemContextDiagram.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.c4.model/SystemContextDiagram.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.c4.model/SystemContextDiagram> { // dev.kuml.c4.model/SystemContextDiagram.$serializer|null[0]
+        final val descriptor // dev.kuml.c4.model/SystemContextDiagram.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.c4.model/SystemContextDiagram.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.c4.model/SystemContextDiagram.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.c4.model/SystemContextDiagram // dev.kuml.c4.model/SystemContextDiagram.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.c4.model/SystemContextDiagram) // dev.kuml.c4.model/SystemContextDiagram.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.c4.model.SystemContextDiagram){}[0]
+    }
+
+    final object Companion { // dev.kuml.c4.model/SystemContextDiagram.Companion|null[0]
+        final val $childSerializers // dev.kuml.c4.model/SystemContextDiagram.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.c4.model/SystemContextDiagram> // dev.kuml.c4.model/SystemContextDiagram.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.c4.model/SystemLandscapeDiagram : dev.kuml.c4.model/C4Diagram { // dev.kuml.c4.model/SystemLandscapeDiagram|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., dev.kuml.core.model.layout/LayoutSpec? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.c4.model/SystemLandscapeDiagram.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;dev.kuml.core.model.layout.LayoutSpec?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val description // dev.kuml.c4.model/SystemLandscapeDiagram.description|{}description[0]
+        final fun <get-description>(): kotlin/String? // dev.kuml.c4.model/SystemLandscapeDiagram.description.<get-description>|<get-description>(){}[0]
+    final val elements // dev.kuml.c4.model/SystemLandscapeDiagram.elements|{}elements[0]
+        final fun <get-elements>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/SystemLandscapeDiagram.elements.<get-elements>|<get-elements>(){}[0]
+    final val id // dev.kuml.c4.model/SystemLandscapeDiagram.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.c4.model/SystemLandscapeDiagram.id.<get-id>|<get-id>(){}[0]
+    final val layout // dev.kuml.c4.model/SystemLandscapeDiagram.layout|{}layout[0]
+        final fun <get-layout>(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.c4.model/SystemLandscapeDiagram.layout.<get-layout>|<get-layout>(){}[0]
+    final val metadata // dev.kuml.c4.model/SystemLandscapeDiagram.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/SystemLandscapeDiagram.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.c4.model/SystemLandscapeDiagram.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.c4.model/SystemLandscapeDiagram.name.<get-name>|<get-name>(){}[0]
+    final val noteIds // dev.kuml.c4.model/SystemLandscapeDiagram.noteIds|{}noteIds[0]
+        final fun <get-noteIds>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/SystemLandscapeDiagram.noteIds.<get-noteIds>|<get-noteIds>(){}[0]
+    final val relationships // dev.kuml.c4.model/SystemLandscapeDiagram.relationships|{}relationships[0]
+        final fun <get-relationships>(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/SystemLandscapeDiagram.relationships.<get-relationships>|<get-relationships>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.c4.model/SystemLandscapeDiagram.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.c4.model/SystemLandscapeDiagram.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // dev.kuml.c4.model/SystemLandscapeDiagram.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/SystemLandscapeDiagram.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/SystemLandscapeDiagram.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<kotlin/String> // dev.kuml.c4.model/SystemLandscapeDiagram.component6|component6(){}[0]
+    final fun component7(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.c4.model/SystemLandscapeDiagram.component7|component7(){}[0]
+    final fun component8(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.c4.model/SystemLandscapeDiagram.component8|component8(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., dev.kuml.core.model.layout/LayoutSpec? = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.c4.model/SystemLandscapeDiagram // dev.kuml.c4.model/SystemLandscapeDiagram.copy|copy(kotlin.String;kotlin.String;kotlin.String?;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;dev.kuml.core.model.layout.LayoutSpec?;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.c4.model/SystemLandscapeDiagram.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.c4.model/SystemLandscapeDiagram.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.c4.model/SystemLandscapeDiagram.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.c4.model/SystemLandscapeDiagram> { // dev.kuml.c4.model/SystemLandscapeDiagram.$serializer|null[0]
+        final val descriptor // dev.kuml.c4.model/SystemLandscapeDiagram.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.c4.model/SystemLandscapeDiagram.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.c4.model/SystemLandscapeDiagram.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.c4.model/SystemLandscapeDiagram // dev.kuml.c4.model/SystemLandscapeDiagram.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.c4.model/SystemLandscapeDiagram) // dev.kuml.c4.model/SystemLandscapeDiagram.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.c4.model.SystemLandscapeDiagram){}[0]
+    }
+
+    final object Companion { // dev.kuml.c4.model/SystemLandscapeDiagram.Companion|null[0]
+        final val $childSerializers // dev.kuml.c4.model/SystemLandscapeDiagram.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.c4.model/SystemLandscapeDiagram> // dev.kuml.c4.model/SystemLandscapeDiagram.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final object dev.kuml.c4.constraint/C4Codes { // dev.kuml.c4.constraint/C4Codes|null[0]
+    final const val DUPLICATE_RELATIONSHIP // dev.kuml.c4.constraint/C4Codes.DUPLICATE_RELATIONSHIP|{}DUPLICATE_RELATIONSHIP[0]
+        final fun <get-DUPLICATE_RELATIONSHIP>(): kotlin/String // dev.kuml.c4.constraint/C4Codes.DUPLICATE_RELATIONSHIP.<get-DUPLICATE_RELATIONSHIP>|<get-DUPLICATE_RELATIONSHIP>(){}[0]
+    final const val NEAR_DUPLICATE_RELATIONSHIP // dev.kuml.c4.constraint/C4Codes.NEAR_DUPLICATE_RELATIONSHIP|{}NEAR_DUPLICATE_RELATIONSHIP[0]
+        final fun <get-NEAR_DUPLICATE_RELATIONSHIP>(): kotlin/String // dev.kuml.c4.constraint/C4Codes.NEAR_DUPLICATE_RELATIONSHIP.<get-NEAR_DUPLICATE_RELATIONSHIP>|<get-NEAR_DUPLICATE_RELATIONSHIP>(){}[0]
+}
+
+final object dev.kuml.c4.constraint/C4DuplicateRelationships { // dev.kuml.c4.constraint/C4DuplicateRelationships|null[0]
+    final fun find(dev.kuml.c4.model/C4Model): kotlin.collections/List<dev.kuml.c4.constraint/DuplicateRelationship> // dev.kuml.c4.constraint/C4DuplicateRelationships.find|find(dev.kuml.c4.model.C4Model){}[0]
+}
+
+final object dev.kuml.c4.constraint/C4NearDuplicateRelationships { // dev.kuml.c4.constraint/C4NearDuplicateRelationships|null[0]
+    final fun findNear(dev.kuml.c4.model/C4Model): kotlin.collections/List<dev.kuml.c4.constraint/NearDuplicateRelationship> // dev.kuml.c4.constraint/C4NearDuplicateRelationships.findNear|findNear(dev.kuml.c4.model.C4Model){}[0]
+}
+
+final const val dev.kuml.c4.model/C4_TYPE_LABEL_MAX_LENGTH // dev.kuml.c4.model/C4_TYPE_LABEL_MAX_LENGTH|{}C4_TYPE_LABEL_MAX_LENGTH[0]
+    final fun <get-C4_TYPE_LABEL_MAX_LENGTH>(): kotlin/Int // dev.kuml.c4.model/C4_TYPE_LABEL_MAX_LENGTH.<get-C4_TYPE_LABEL_MAX_LENGTH>|<get-C4_TYPE_LABEL_MAX_LENGTH>(){}[0]
+
+final fun dev.kuml.c4.model/c4HasCustomTypeLabel(dev.kuml.c4.model/C4Element): kotlin/Boolean // dev.kuml.c4.model/c4HasCustomTypeLabel|c4HasCustomTypeLabel(dev.kuml.c4.model.C4Element){}[0]
+final fun dev.kuml.c4.model/c4IsExternal(dev.kuml.c4.model/C4Element): kotlin/Boolean // dev.kuml.c4.model/c4IsExternal|c4IsExternal(dev.kuml.c4.model.C4Element){}[0]
+final fun dev.kuml.c4.model/c4TypeTag(dev.kuml.c4.model/C4Element): kotlin/String // dev.kuml.c4.model/c4TypeTag|c4TypeTag(dev.kuml.c4.model.C4Element){}[0]

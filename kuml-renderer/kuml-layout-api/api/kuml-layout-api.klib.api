@@ -1,0 +1,1510 @@
+// Klib ABI Dump
+// Targets: [js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.kuml:kuml-layout-api>
+final enum class dev.kuml.layout/DiagramKind : kotlin/Enum<dev.kuml.layout/DiagramKind> { // dev.kuml.layout/DiagramKind|null[0]
+    enum entry C4Component // dev.kuml.layout/DiagramKind.C4Component|null[0]
+    enum entry C4Container // dev.kuml.layout/DiagramKind.C4Container|null[0]
+    enum entry C4Context // dev.kuml.layout/DiagramKind.C4Context|null[0]
+    enum entry C4Deployment // dev.kuml.layout/DiagramKind.C4Deployment|null[0]
+    enum entry C4Dynamic // dev.kuml.layout/DiagramKind.C4Dynamic|null[0]
+    enum entry C4Landscape // dev.kuml.layout/DiagramKind.C4Landscape|null[0]
+    enum entry Generic // dev.kuml.layout/DiagramKind.Generic|null[0]
+    enum entry UmlClass // dev.kuml.layout/DiagramKind.UmlClass|null[0]
+    enum entry UmlComponent // dev.kuml.layout/DiagramKind.UmlComponent|null[0]
+    enum entry UmlSequence // dev.kuml.layout/DiagramKind.UmlSequence|null[0]
+    enum entry UmlState // dev.kuml.layout/DiagramKind.UmlState|null[0]
+    enum entry UmlUseCase // dev.kuml.layout/DiagramKind.UmlUseCase|null[0]
+
+    final val entries // dev.kuml.layout/DiagramKind.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.layout/DiagramKind> // dev.kuml.layout/DiagramKind.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.layout/DiagramKind // dev.kuml.layout/DiagramKind.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.layout/DiagramKind> // dev.kuml.layout/DiagramKind.values|values#static(){}[0]
+}
+
+final enum class dev.kuml.layout/EdgeRouteStyle : kotlin/Enum<dev.kuml.layout/EdgeRouteStyle> { // dev.kuml.layout/EdgeRouteStyle|null[0]
+    enum entry Bezier // dev.kuml.layout/EdgeRouteStyle.Bezier|null[0]
+    enum entry Direct // dev.kuml.layout/EdgeRouteStyle.Direct|null[0]
+    enum entry OrthogonalRounded // dev.kuml.layout/EdgeRouteStyle.OrthogonalRounded|null[0]
+    enum entry TreeRounded // dev.kuml.layout/EdgeRouteStyle.TreeRounded|null[0]
+
+    final val entries // dev.kuml.layout/EdgeRouteStyle.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.layout/EdgeRouteStyle> // dev.kuml.layout/EdgeRouteStyle.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.layout/EdgeRouteStyle // dev.kuml.layout/EdgeRouteStyle.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.layout/EdgeRouteStyle> // dev.kuml.layout/EdgeRouteStyle.values|values#static(){}[0]
+}
+
+final enum class dev.kuml.layout/LayerPin : kotlin/Enum<dev.kuml.layout/LayerPin> { // dev.kuml.layout/LayerPin|null[0]
+    enum entry First // dev.kuml.layout/LayerPin.First|null[0]
+    enum entry Last // dev.kuml.layout/LayerPin.Last|null[0]
+
+    final val entries // dev.kuml.layout/LayerPin.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.layout/LayerPin> // dev.kuml.layout/LayerPin.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.layout/LayerPin // dev.kuml.layout/LayerPin.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.layout/LayerPin> // dev.kuml.layout/LayerPin.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.layout/LayerPin.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/LayerPin> // dev.kuml.layout/LayerPin.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.layout/LayerPin.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class dev.kuml.layout/LayoutDirection : kotlin/Enum<dev.kuml.layout/LayoutDirection> { // dev.kuml.layout/LayoutDirection|null[0]
+    enum entry BottomToTop // dev.kuml.layout/LayoutDirection.BottomToTop|null[0]
+    enum entry LeftToRight // dev.kuml.layout/LayoutDirection.LeftToRight|null[0]
+    enum entry RightToLeft // dev.kuml.layout/LayoutDirection.RightToLeft|null[0]
+    enum entry TopToBottom // dev.kuml.layout/LayoutDirection.TopToBottom|null[0]
+
+    final val entries // dev.kuml.layout/LayoutDirection.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.layout/LayoutDirection> // dev.kuml.layout/LayoutDirection.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.layout/LayoutDirection // dev.kuml.layout/LayoutDirection.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.layout/LayoutDirection> // dev.kuml.layout/LayoutDirection.values|values#static(){}[0]
+}
+
+final enum class dev.kuml.layout/ModelOrder : kotlin/Enum<dev.kuml.layout/ModelOrder> { // dev.kuml.layout/ModelOrder|null[0]
+    enum entry NodesAndEdges // dev.kuml.layout/ModelOrder.NodesAndEdges|null[0]
+    enum entry None // dev.kuml.layout/ModelOrder.None|null[0]
+
+    final val entries // dev.kuml.layout/ModelOrder.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.layout/ModelOrder> // dev.kuml.layout/ModelOrder.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.layout/ModelOrder // dev.kuml.layout/ModelOrder.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.layout/ModelOrder> // dev.kuml.layout/ModelOrder.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.layout/ModelOrder.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/ModelOrder> // dev.kuml.layout/ModelOrder.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.layout/ModelOrder.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class dev.kuml.layout/PortSide : kotlin/Enum<dev.kuml.layout/PortSide> { // dev.kuml.layout/PortSide|null[0]
+    enum entry East // dev.kuml.layout/PortSide.East|null[0]
+    enum entry North // dev.kuml.layout/PortSide.North|null[0]
+    enum entry South // dev.kuml.layout/PortSide.South|null[0]
+    enum entry West // dev.kuml.layout/PortSide.West|null[0]
+
+    final val entries // dev.kuml.layout/PortSide.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.layout/PortSide> // dev.kuml.layout/PortSide.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.layout/PortSide // dev.kuml.layout/PortSide.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.layout/PortSide> // dev.kuml.layout/PortSide.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.layout/PortSide.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/PortSide> // dev.kuml.layout/PortSide.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.layout/PortSide.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+abstract interface dev.kuml.layout/KumlEdgeRouter { // dev.kuml.layout/KumlEdgeRouter|null[0]
+    abstract fun route(kotlin.collections/List<dev.kuml.layout/Point>, dev.kuml.layout/EdgeRouteStyle, dev.kuml.layout/EdgeHints): dev.kuml.layout/EdgeRoute // dev.kuml.layout/KumlEdgeRouter.route|route(kotlin.collections.List<dev.kuml.layout.Point>;dev.kuml.layout.EdgeRouteStyle;dev.kuml.layout.EdgeHints){}[0]
+}
+
+abstract interface dev.kuml.layout/KumlLayoutEngine { // dev.kuml.layout/KumlLayoutEngine|null[0]
+    abstract val capabilities // dev.kuml.layout/KumlLayoutEngine.capabilities|{}capabilities[0]
+        abstract fun <get-capabilities>(): dev.kuml.layout/LayoutCapabilities // dev.kuml.layout/KumlLayoutEngine.capabilities.<get-capabilities>|<get-capabilities>(){}[0]
+    abstract val id // dev.kuml.layout/KumlLayoutEngine.id|{}id[0]
+        abstract fun <get-id>(): dev.kuml.layout/LayoutEngineId // dev.kuml.layout/KumlLayoutEngine.id.<get-id>|<get-id>(){}[0]
+
+    abstract fun layout(dev.kuml.layout/LayoutGraph, dev.kuml.layout/LayoutHints = ...): dev.kuml.layout/LayoutResult // dev.kuml.layout/KumlLayoutEngine.layout|layout(dev.kuml.layout.LayoutGraph;dev.kuml.layout.LayoutHints){}[0]
+}
+
+abstract interface dev.kuml.layout/KumlLayoutEngineProvider { // dev.kuml.layout/KumlLayoutEngineProvider|null[0]
+    abstract val id // dev.kuml.layout/KumlLayoutEngineProvider.id|{}id[0]
+        abstract fun <get-id>(): dev.kuml.layout/LayoutEngineId // dev.kuml.layout/KumlLayoutEngineProvider.id.<get-id>|<get-id>(){}[0]
+
+    abstract fun engine(): dev.kuml.layout/KumlLayoutEngine // dev.kuml.layout/KumlLayoutEngineProvider.engine|engine(){}[0]
+}
+
+sealed interface dev.kuml.layout/EdgeRoute { // dev.kuml.layout/EdgeRoute|null[0]
+    abstract val source // dev.kuml.layout/EdgeRoute.source|{}source[0]
+        abstract fun <get-source>(): dev.kuml.layout/Point // dev.kuml.layout/EdgeRoute.source.<get-source>|<get-source>(){}[0]
+    abstract val target // dev.kuml.layout/EdgeRoute.target|{}target[0]
+        abstract fun <get-target>(): dev.kuml.layout/Point // dev.kuml.layout/EdgeRoute.target.<get-target>|<get-target>(){}[0]
+
+    final class Bezier : dev.kuml.layout/EdgeRoute { // dev.kuml.layout/EdgeRoute.Bezier|null[0]
+        constructor <init>(dev.kuml.layout/Point, dev.kuml.layout/Point, kotlin.collections/List<dev.kuml.layout/Point>) // dev.kuml.layout/EdgeRoute.Bezier.<init>|<init>(dev.kuml.layout.Point;dev.kuml.layout.Point;kotlin.collections.List<dev.kuml.layout.Point>){}[0]
+
+        final val controlPoints // dev.kuml.layout/EdgeRoute.Bezier.controlPoints|{}controlPoints[0]
+            final fun <get-controlPoints>(): kotlin.collections/List<dev.kuml.layout/Point> // dev.kuml.layout/EdgeRoute.Bezier.controlPoints.<get-controlPoints>|<get-controlPoints>(){}[0]
+        final val source // dev.kuml.layout/EdgeRoute.Bezier.source|{}source[0]
+            final fun <get-source>(): dev.kuml.layout/Point // dev.kuml.layout/EdgeRoute.Bezier.source.<get-source>|<get-source>(){}[0]
+        final val target // dev.kuml.layout/EdgeRoute.Bezier.target|{}target[0]
+            final fun <get-target>(): dev.kuml.layout/Point // dev.kuml.layout/EdgeRoute.Bezier.target.<get-target>|<get-target>(){}[0]
+
+        final fun component1(): dev.kuml.layout/Point // dev.kuml.layout/EdgeRoute.Bezier.component1|component1(){}[0]
+        final fun component2(): dev.kuml.layout/Point // dev.kuml.layout/EdgeRoute.Bezier.component2|component2(){}[0]
+        final fun component3(): kotlin.collections/List<dev.kuml.layout/Point> // dev.kuml.layout/EdgeRoute.Bezier.component3|component3(){}[0]
+        final fun copy(dev.kuml.layout/Point = ..., dev.kuml.layout/Point = ..., kotlin.collections/List<dev.kuml.layout/Point> = ...): dev.kuml.layout/EdgeRoute.Bezier // dev.kuml.layout/EdgeRoute.Bezier.copy|copy(dev.kuml.layout.Point;dev.kuml.layout.Point;kotlin.collections.List<dev.kuml.layout.Point>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/EdgeRoute.Bezier.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.layout/EdgeRoute.Bezier.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.layout/EdgeRoute.Bezier.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/EdgeRoute.Bezier> { // dev.kuml.layout/EdgeRoute.Bezier.$serializer|null[0]
+            final val descriptor // dev.kuml.layout/EdgeRoute.Bezier.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/EdgeRoute.Bezier.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/EdgeRoute.Bezier.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/EdgeRoute.Bezier // dev.kuml.layout/EdgeRoute.Bezier.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/EdgeRoute.Bezier) // dev.kuml.layout/EdgeRoute.Bezier.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.EdgeRoute.Bezier){}[0]
+        }
+
+        final object Companion { // dev.kuml.layout/EdgeRoute.Bezier.Companion|null[0]
+            final val $childSerializers // dev.kuml.layout/EdgeRoute.Bezier.Companion.$childSerializers|{}$childSerializers[0]
+
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/EdgeRoute.Bezier> // dev.kuml.layout/EdgeRoute.Bezier.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Direct : dev.kuml.layout/EdgeRoute { // dev.kuml.layout/EdgeRoute.Direct|null[0]
+        constructor <init>(dev.kuml.layout/Point, dev.kuml.layout/Point) // dev.kuml.layout/EdgeRoute.Direct.<init>|<init>(dev.kuml.layout.Point;dev.kuml.layout.Point){}[0]
+
+        final val source // dev.kuml.layout/EdgeRoute.Direct.source|{}source[0]
+            final fun <get-source>(): dev.kuml.layout/Point // dev.kuml.layout/EdgeRoute.Direct.source.<get-source>|<get-source>(){}[0]
+        final val target // dev.kuml.layout/EdgeRoute.Direct.target|{}target[0]
+            final fun <get-target>(): dev.kuml.layout/Point // dev.kuml.layout/EdgeRoute.Direct.target.<get-target>|<get-target>(){}[0]
+
+        final fun component1(): dev.kuml.layout/Point // dev.kuml.layout/EdgeRoute.Direct.component1|component1(){}[0]
+        final fun component2(): dev.kuml.layout/Point // dev.kuml.layout/EdgeRoute.Direct.component2|component2(){}[0]
+        final fun copy(dev.kuml.layout/Point = ..., dev.kuml.layout/Point = ...): dev.kuml.layout/EdgeRoute.Direct // dev.kuml.layout/EdgeRoute.Direct.copy|copy(dev.kuml.layout.Point;dev.kuml.layout.Point){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/EdgeRoute.Direct.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.layout/EdgeRoute.Direct.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.layout/EdgeRoute.Direct.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/EdgeRoute.Direct> { // dev.kuml.layout/EdgeRoute.Direct.$serializer|null[0]
+            final val descriptor // dev.kuml.layout/EdgeRoute.Direct.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/EdgeRoute.Direct.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/EdgeRoute.Direct.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/EdgeRoute.Direct // dev.kuml.layout/EdgeRoute.Direct.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/EdgeRoute.Direct) // dev.kuml.layout/EdgeRoute.Direct.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.EdgeRoute.Direct){}[0]
+        }
+
+        final object Companion { // dev.kuml.layout/EdgeRoute.Direct.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/EdgeRoute.Direct> // dev.kuml.layout/EdgeRoute.Direct.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class OrthogonalRounded : dev.kuml.layout/EdgeRoute { // dev.kuml.layout/EdgeRoute.OrthogonalRounded|null[0]
+        constructor <init>(dev.kuml.layout/Point, dev.kuml.layout/Point, kotlin.collections/List<dev.kuml.layout/Point>, kotlin/Float) // dev.kuml.layout/EdgeRoute.OrthogonalRounded.<init>|<init>(dev.kuml.layout.Point;dev.kuml.layout.Point;kotlin.collections.List<dev.kuml.layout.Point>;kotlin.Float){}[0]
+
+        final val cornerRadiusPx // dev.kuml.layout/EdgeRoute.OrthogonalRounded.cornerRadiusPx|{}cornerRadiusPx[0]
+            final fun <get-cornerRadiusPx>(): kotlin/Float // dev.kuml.layout/EdgeRoute.OrthogonalRounded.cornerRadiusPx.<get-cornerRadiusPx>|<get-cornerRadiusPx>(){}[0]
+        final val source // dev.kuml.layout/EdgeRoute.OrthogonalRounded.source|{}source[0]
+            final fun <get-source>(): dev.kuml.layout/Point // dev.kuml.layout/EdgeRoute.OrthogonalRounded.source.<get-source>|<get-source>(){}[0]
+        final val target // dev.kuml.layout/EdgeRoute.OrthogonalRounded.target|{}target[0]
+            final fun <get-target>(): dev.kuml.layout/Point // dev.kuml.layout/EdgeRoute.OrthogonalRounded.target.<get-target>|<get-target>(){}[0]
+        final val waypoints // dev.kuml.layout/EdgeRoute.OrthogonalRounded.waypoints|{}waypoints[0]
+            final fun <get-waypoints>(): kotlin.collections/List<dev.kuml.layout/Point> // dev.kuml.layout/EdgeRoute.OrthogonalRounded.waypoints.<get-waypoints>|<get-waypoints>(){}[0]
+
+        final fun component1(): dev.kuml.layout/Point // dev.kuml.layout/EdgeRoute.OrthogonalRounded.component1|component1(){}[0]
+        final fun component2(): dev.kuml.layout/Point // dev.kuml.layout/EdgeRoute.OrthogonalRounded.component2|component2(){}[0]
+        final fun component3(): kotlin.collections/List<dev.kuml.layout/Point> // dev.kuml.layout/EdgeRoute.OrthogonalRounded.component3|component3(){}[0]
+        final fun component4(): kotlin/Float // dev.kuml.layout/EdgeRoute.OrthogonalRounded.component4|component4(){}[0]
+        final fun copy(dev.kuml.layout/Point = ..., dev.kuml.layout/Point = ..., kotlin.collections/List<dev.kuml.layout/Point> = ..., kotlin/Float = ...): dev.kuml.layout/EdgeRoute.OrthogonalRounded // dev.kuml.layout/EdgeRoute.OrthogonalRounded.copy|copy(dev.kuml.layout.Point;dev.kuml.layout.Point;kotlin.collections.List<dev.kuml.layout.Point>;kotlin.Float){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/EdgeRoute.OrthogonalRounded.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.layout/EdgeRoute.OrthogonalRounded.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.layout/EdgeRoute.OrthogonalRounded.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/EdgeRoute.OrthogonalRounded> { // dev.kuml.layout/EdgeRoute.OrthogonalRounded.$serializer|null[0]
+            final val descriptor // dev.kuml.layout/EdgeRoute.OrthogonalRounded.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/EdgeRoute.OrthogonalRounded.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/EdgeRoute.OrthogonalRounded.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/EdgeRoute.OrthogonalRounded // dev.kuml.layout/EdgeRoute.OrthogonalRounded.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/EdgeRoute.OrthogonalRounded) // dev.kuml.layout/EdgeRoute.OrthogonalRounded.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.EdgeRoute.OrthogonalRounded){}[0]
+        }
+
+        final object Companion { // dev.kuml.layout/EdgeRoute.OrthogonalRounded.Companion|null[0]
+            final val $childSerializers // dev.kuml.layout/EdgeRoute.OrthogonalRounded.Companion.$childSerializers|{}$childSerializers[0]
+
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/EdgeRoute.OrthogonalRounded> // dev.kuml.layout/EdgeRoute.OrthogonalRounded.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class TreeRounded : dev.kuml.layout/EdgeRoute { // dev.kuml.layout/EdgeRoute.TreeRounded|null[0]
+        constructor <init>(dev.kuml.layout/Point, dev.kuml.layout/Point, kotlin.collections/List<dev.kuml.layout/Point>, kotlin/Float) // dev.kuml.layout/EdgeRoute.TreeRounded.<init>|<init>(dev.kuml.layout.Point;dev.kuml.layout.Point;kotlin.collections.List<dev.kuml.layout.Point>;kotlin.Float){}[0]
+
+        final val cornerRadiusPx // dev.kuml.layout/EdgeRoute.TreeRounded.cornerRadiusPx|{}cornerRadiusPx[0]
+            final fun <get-cornerRadiusPx>(): kotlin/Float // dev.kuml.layout/EdgeRoute.TreeRounded.cornerRadiusPx.<get-cornerRadiusPx>|<get-cornerRadiusPx>(){}[0]
+        final val source // dev.kuml.layout/EdgeRoute.TreeRounded.source|{}source[0]
+            final fun <get-source>(): dev.kuml.layout/Point // dev.kuml.layout/EdgeRoute.TreeRounded.source.<get-source>|<get-source>(){}[0]
+        final val target // dev.kuml.layout/EdgeRoute.TreeRounded.target|{}target[0]
+            final fun <get-target>(): dev.kuml.layout/Point // dev.kuml.layout/EdgeRoute.TreeRounded.target.<get-target>|<get-target>(){}[0]
+        final val waypoints // dev.kuml.layout/EdgeRoute.TreeRounded.waypoints|{}waypoints[0]
+            final fun <get-waypoints>(): kotlin.collections/List<dev.kuml.layout/Point> // dev.kuml.layout/EdgeRoute.TreeRounded.waypoints.<get-waypoints>|<get-waypoints>(){}[0]
+
+        final fun component1(): dev.kuml.layout/Point // dev.kuml.layout/EdgeRoute.TreeRounded.component1|component1(){}[0]
+        final fun component2(): dev.kuml.layout/Point // dev.kuml.layout/EdgeRoute.TreeRounded.component2|component2(){}[0]
+        final fun component3(): kotlin.collections/List<dev.kuml.layout/Point> // dev.kuml.layout/EdgeRoute.TreeRounded.component3|component3(){}[0]
+        final fun component4(): kotlin/Float // dev.kuml.layout/EdgeRoute.TreeRounded.component4|component4(){}[0]
+        final fun copy(dev.kuml.layout/Point = ..., dev.kuml.layout/Point = ..., kotlin.collections/List<dev.kuml.layout/Point> = ..., kotlin/Float = ...): dev.kuml.layout/EdgeRoute.TreeRounded // dev.kuml.layout/EdgeRoute.TreeRounded.copy|copy(dev.kuml.layout.Point;dev.kuml.layout.Point;kotlin.collections.List<dev.kuml.layout.Point>;kotlin.Float){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/EdgeRoute.TreeRounded.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.layout/EdgeRoute.TreeRounded.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.layout/EdgeRoute.TreeRounded.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/EdgeRoute.TreeRounded> { // dev.kuml.layout/EdgeRoute.TreeRounded.$serializer|null[0]
+            final val descriptor // dev.kuml.layout/EdgeRoute.TreeRounded.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/EdgeRoute.TreeRounded.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/EdgeRoute.TreeRounded.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/EdgeRoute.TreeRounded // dev.kuml.layout/EdgeRoute.TreeRounded.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/EdgeRoute.TreeRounded) // dev.kuml.layout/EdgeRoute.TreeRounded.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.EdgeRoute.TreeRounded){}[0]
+        }
+
+        final object Companion { // dev.kuml.layout/EdgeRoute.TreeRounded.Companion|null[0]
+            final val $childSerializers // dev.kuml.layout/EdgeRoute.TreeRounded.Companion.$childSerializers|{}$childSerializers[0]
+
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/EdgeRoute.TreeRounded> // dev.kuml.layout/EdgeRoute.TreeRounded.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.layout/EdgeRoute.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/EdgeRoute> // dev.kuml.layout/EdgeRoute.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.layout/EdgeRoute.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+sealed interface dev.kuml.layout/RelativeConstraint { // dev.kuml.layout/RelativeConstraint|null[0]
+    final class Above : dev.kuml.layout/RelativeConstraint { // dev.kuml.layout/RelativeConstraint.Above|null[0]
+        constructor <init>(dev.kuml.layout/NodeId) // dev.kuml.layout/RelativeConstraint.Above.<init>|<init>(dev.kuml.layout.NodeId){}[0]
+
+        final val other // dev.kuml.layout/RelativeConstraint.Above.other|{}other[0]
+            final fun <get-other>(): dev.kuml.layout/NodeId // dev.kuml.layout/RelativeConstraint.Above.other.<get-other>|<get-other>(){}[0]
+
+        final fun component1(): dev.kuml.layout/NodeId // dev.kuml.layout/RelativeConstraint.Above.component1|component1(){}[0]
+        final fun copy(dev.kuml.layout/NodeId = ...): dev.kuml.layout/RelativeConstraint.Above // dev.kuml.layout/RelativeConstraint.Above.copy|copy(dev.kuml.layout.NodeId){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/RelativeConstraint.Above.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.layout/RelativeConstraint.Above.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.layout/RelativeConstraint.Above.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/RelativeConstraint.Above> { // dev.kuml.layout/RelativeConstraint.Above.$serializer|null[0]
+            final val descriptor // dev.kuml.layout/RelativeConstraint.Above.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/RelativeConstraint.Above.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/RelativeConstraint.Above.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/RelativeConstraint.Above // dev.kuml.layout/RelativeConstraint.Above.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/RelativeConstraint.Above) // dev.kuml.layout/RelativeConstraint.Above.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.RelativeConstraint.Above){}[0]
+        }
+
+        final object Companion { // dev.kuml.layout/RelativeConstraint.Above.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/RelativeConstraint.Above> // dev.kuml.layout/RelativeConstraint.Above.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Below : dev.kuml.layout/RelativeConstraint { // dev.kuml.layout/RelativeConstraint.Below|null[0]
+        constructor <init>(dev.kuml.layout/NodeId) // dev.kuml.layout/RelativeConstraint.Below.<init>|<init>(dev.kuml.layout.NodeId){}[0]
+
+        final val other // dev.kuml.layout/RelativeConstraint.Below.other|{}other[0]
+            final fun <get-other>(): dev.kuml.layout/NodeId // dev.kuml.layout/RelativeConstraint.Below.other.<get-other>|<get-other>(){}[0]
+
+        final fun component1(): dev.kuml.layout/NodeId // dev.kuml.layout/RelativeConstraint.Below.component1|component1(){}[0]
+        final fun copy(dev.kuml.layout/NodeId = ...): dev.kuml.layout/RelativeConstraint.Below // dev.kuml.layout/RelativeConstraint.Below.copy|copy(dev.kuml.layout.NodeId){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/RelativeConstraint.Below.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.layout/RelativeConstraint.Below.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.layout/RelativeConstraint.Below.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/RelativeConstraint.Below> { // dev.kuml.layout/RelativeConstraint.Below.$serializer|null[0]
+            final val descriptor // dev.kuml.layout/RelativeConstraint.Below.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/RelativeConstraint.Below.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/RelativeConstraint.Below.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/RelativeConstraint.Below // dev.kuml.layout/RelativeConstraint.Below.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/RelativeConstraint.Below) // dev.kuml.layout/RelativeConstraint.Below.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.RelativeConstraint.Below){}[0]
+        }
+
+        final object Companion { // dev.kuml.layout/RelativeConstraint.Below.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/RelativeConstraint.Below> // dev.kuml.layout/RelativeConstraint.Below.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class LeftOf : dev.kuml.layout/RelativeConstraint { // dev.kuml.layout/RelativeConstraint.LeftOf|null[0]
+        constructor <init>(dev.kuml.layout/NodeId) // dev.kuml.layout/RelativeConstraint.LeftOf.<init>|<init>(dev.kuml.layout.NodeId){}[0]
+
+        final val other // dev.kuml.layout/RelativeConstraint.LeftOf.other|{}other[0]
+            final fun <get-other>(): dev.kuml.layout/NodeId // dev.kuml.layout/RelativeConstraint.LeftOf.other.<get-other>|<get-other>(){}[0]
+
+        final fun component1(): dev.kuml.layout/NodeId // dev.kuml.layout/RelativeConstraint.LeftOf.component1|component1(){}[0]
+        final fun copy(dev.kuml.layout/NodeId = ...): dev.kuml.layout/RelativeConstraint.LeftOf // dev.kuml.layout/RelativeConstraint.LeftOf.copy|copy(dev.kuml.layout.NodeId){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/RelativeConstraint.LeftOf.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.layout/RelativeConstraint.LeftOf.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.layout/RelativeConstraint.LeftOf.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/RelativeConstraint.LeftOf> { // dev.kuml.layout/RelativeConstraint.LeftOf.$serializer|null[0]
+            final val descriptor // dev.kuml.layout/RelativeConstraint.LeftOf.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/RelativeConstraint.LeftOf.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/RelativeConstraint.LeftOf.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/RelativeConstraint.LeftOf // dev.kuml.layout/RelativeConstraint.LeftOf.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/RelativeConstraint.LeftOf) // dev.kuml.layout/RelativeConstraint.LeftOf.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.RelativeConstraint.LeftOf){}[0]
+        }
+
+        final object Companion { // dev.kuml.layout/RelativeConstraint.LeftOf.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/RelativeConstraint.LeftOf> // dev.kuml.layout/RelativeConstraint.LeftOf.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class RightOf : dev.kuml.layout/RelativeConstraint { // dev.kuml.layout/RelativeConstraint.RightOf|null[0]
+        constructor <init>(dev.kuml.layout/NodeId) // dev.kuml.layout/RelativeConstraint.RightOf.<init>|<init>(dev.kuml.layout.NodeId){}[0]
+
+        final val other // dev.kuml.layout/RelativeConstraint.RightOf.other|{}other[0]
+            final fun <get-other>(): dev.kuml.layout/NodeId // dev.kuml.layout/RelativeConstraint.RightOf.other.<get-other>|<get-other>(){}[0]
+
+        final fun component1(): dev.kuml.layout/NodeId // dev.kuml.layout/RelativeConstraint.RightOf.component1|component1(){}[0]
+        final fun copy(dev.kuml.layout/NodeId = ...): dev.kuml.layout/RelativeConstraint.RightOf // dev.kuml.layout/RelativeConstraint.RightOf.copy|copy(dev.kuml.layout.NodeId){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/RelativeConstraint.RightOf.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.layout/RelativeConstraint.RightOf.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.layout/RelativeConstraint.RightOf.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/RelativeConstraint.RightOf> { // dev.kuml.layout/RelativeConstraint.RightOf.$serializer|null[0]
+            final val descriptor // dev.kuml.layout/RelativeConstraint.RightOf.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/RelativeConstraint.RightOf.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/RelativeConstraint.RightOf.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/RelativeConstraint.RightOf // dev.kuml.layout/RelativeConstraint.RightOf.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/RelativeConstraint.RightOf) // dev.kuml.layout/RelativeConstraint.RightOf.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.RelativeConstraint.RightOf){}[0]
+        }
+
+        final object Companion { // dev.kuml.layout/RelativeConstraint.RightOf.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/RelativeConstraint.RightOf> // dev.kuml.layout/RelativeConstraint.RightOf.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class SameColAs : dev.kuml.layout/RelativeConstraint { // dev.kuml.layout/RelativeConstraint.SameColAs|null[0]
+        constructor <init>(dev.kuml.layout/NodeId) // dev.kuml.layout/RelativeConstraint.SameColAs.<init>|<init>(dev.kuml.layout.NodeId){}[0]
+
+        final val other // dev.kuml.layout/RelativeConstraint.SameColAs.other|{}other[0]
+            final fun <get-other>(): dev.kuml.layout/NodeId // dev.kuml.layout/RelativeConstraint.SameColAs.other.<get-other>|<get-other>(){}[0]
+
+        final fun component1(): dev.kuml.layout/NodeId // dev.kuml.layout/RelativeConstraint.SameColAs.component1|component1(){}[0]
+        final fun copy(dev.kuml.layout/NodeId = ...): dev.kuml.layout/RelativeConstraint.SameColAs // dev.kuml.layout/RelativeConstraint.SameColAs.copy|copy(dev.kuml.layout.NodeId){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/RelativeConstraint.SameColAs.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.layout/RelativeConstraint.SameColAs.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.layout/RelativeConstraint.SameColAs.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/RelativeConstraint.SameColAs> { // dev.kuml.layout/RelativeConstraint.SameColAs.$serializer|null[0]
+            final val descriptor // dev.kuml.layout/RelativeConstraint.SameColAs.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/RelativeConstraint.SameColAs.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/RelativeConstraint.SameColAs.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/RelativeConstraint.SameColAs // dev.kuml.layout/RelativeConstraint.SameColAs.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/RelativeConstraint.SameColAs) // dev.kuml.layout/RelativeConstraint.SameColAs.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.RelativeConstraint.SameColAs){}[0]
+        }
+
+        final object Companion { // dev.kuml.layout/RelativeConstraint.SameColAs.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/RelativeConstraint.SameColAs> // dev.kuml.layout/RelativeConstraint.SameColAs.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class SameRowAs : dev.kuml.layout/RelativeConstraint { // dev.kuml.layout/RelativeConstraint.SameRowAs|null[0]
+        constructor <init>(dev.kuml.layout/NodeId) // dev.kuml.layout/RelativeConstraint.SameRowAs.<init>|<init>(dev.kuml.layout.NodeId){}[0]
+
+        final val other // dev.kuml.layout/RelativeConstraint.SameRowAs.other|{}other[0]
+            final fun <get-other>(): dev.kuml.layout/NodeId // dev.kuml.layout/RelativeConstraint.SameRowAs.other.<get-other>|<get-other>(){}[0]
+
+        final fun component1(): dev.kuml.layout/NodeId // dev.kuml.layout/RelativeConstraint.SameRowAs.component1|component1(){}[0]
+        final fun copy(dev.kuml.layout/NodeId = ...): dev.kuml.layout/RelativeConstraint.SameRowAs // dev.kuml.layout/RelativeConstraint.SameRowAs.copy|copy(dev.kuml.layout.NodeId){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/RelativeConstraint.SameRowAs.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.layout/RelativeConstraint.SameRowAs.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.layout/RelativeConstraint.SameRowAs.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/RelativeConstraint.SameRowAs> { // dev.kuml.layout/RelativeConstraint.SameRowAs.$serializer|null[0]
+            final val descriptor // dev.kuml.layout/RelativeConstraint.SameRowAs.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/RelativeConstraint.SameRowAs.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/RelativeConstraint.SameRowAs.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/RelativeConstraint.SameRowAs // dev.kuml.layout/RelativeConstraint.SameRowAs.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/RelativeConstraint.SameRowAs) // dev.kuml.layout/RelativeConstraint.SameRowAs.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.RelativeConstraint.SameRowAs){}[0]
+        }
+
+        final object Companion { // dev.kuml.layout/RelativeConstraint.SameRowAs.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/RelativeConstraint.SameRowAs> // dev.kuml.layout/RelativeConstraint.SameRowAs.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.layout/RelativeConstraint.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/RelativeConstraint> // dev.kuml.layout/RelativeConstraint.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.layout/RelativeConstraint.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final class dev.kuml.layout/BlockingEdge { // dev.kuml.layout/BlockingEdge|null[0]
+    constructor <init>(dev.kuml.layout/EdgeId, dev.kuml.layout/GroupId) // dev.kuml.layout/BlockingEdge.<init>|<init>(dev.kuml.layout.EdgeId;dev.kuml.layout.GroupId){}[0]
+
+    final val edge // dev.kuml.layout/BlockingEdge.edge|{}edge[0]
+        final fun <get-edge>(): dev.kuml.layout/EdgeId // dev.kuml.layout/BlockingEdge.edge.<get-edge>|<get-edge>(){}[0]
+    final val group // dev.kuml.layout/BlockingEdge.group|{}group[0]
+        final fun <get-group>(): dev.kuml.layout/GroupId // dev.kuml.layout/BlockingEdge.group.<get-group>|<get-group>(){}[0]
+}
+
+final class dev.kuml.layout/EdgeHints { // dev.kuml.layout/EdgeHints|null[0]
+    constructor <init>(dev.kuml.layout/EdgeRouteStyle? = ..., kotlin/Float? = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/Boolean = ..., kotlin/Boolean = ...) // dev.kuml.layout/EdgeHints.<init>|<init>(dev.kuml.layout.EdgeRouteStyle?;kotlin.Float?;kotlin.Boolean;kotlin.String?;kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val bundleAlways // dev.kuml.layout/EdgeHints.bundleAlways|{}bundleAlways[0]
+        final fun <get-bundleAlways>(): kotlin/Boolean // dev.kuml.layout/EdgeHints.bundleAlways.<get-bundleAlways>|<get-bundleAlways>(){}[0]
+    final val bundleAtSource // dev.kuml.layout/EdgeHints.bundleAtSource|{}bundleAtSource[0]
+        final fun <get-bundleAtSource>(): kotlin/Boolean // dev.kuml.layout/EdgeHints.bundleAtSource.<get-bundleAtSource>|<get-bundleAtSource>(){}[0]
+    final val bundleKey // dev.kuml.layout/EdgeHints.bundleKey|{}bundleKey[0]
+        final fun <get-bundleKey>(): kotlin/String? // dev.kuml.layout/EdgeHints.bundleKey.<get-bundleKey>|<get-bundleKey>(){}[0]
+    final val keepDirection // dev.kuml.layout/EdgeHints.keepDirection|{}keepDirection[0]
+        final fun <get-keepDirection>(): kotlin/Boolean // dev.kuml.layout/EdgeHints.keepDirection.<get-keepDirection>|<get-keepDirection>(){}[0]
+    final val routeStyle // dev.kuml.layout/EdgeHints.routeStyle|{}routeStyle[0]
+        final fun <get-routeStyle>(): dev.kuml.layout/EdgeRouteStyle? // dev.kuml.layout/EdgeHints.routeStyle.<get-routeStyle>|<get-routeStyle>(){}[0]
+    final val targetAnchorOffset // dev.kuml.layout/EdgeHints.targetAnchorOffset|{}targetAnchorOffset[0]
+        final fun <get-targetAnchorOffset>(): kotlin/Float? // dev.kuml.layout/EdgeHints.targetAnchorOffset.<get-targetAnchorOffset>|<get-targetAnchorOffset>(){}[0]
+
+    final fun component1(): dev.kuml.layout/EdgeRouteStyle? // dev.kuml.layout/EdgeHints.component1|component1(){}[0]
+    final fun component2(): kotlin/Float? // dev.kuml.layout/EdgeHints.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // dev.kuml.layout/EdgeHints.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // dev.kuml.layout/EdgeHints.component4|component4(){}[0]
+    final fun component5(): kotlin/Boolean // dev.kuml.layout/EdgeHints.component5|component5(){}[0]
+    final fun component6(): kotlin/Boolean // dev.kuml.layout/EdgeHints.component6|component6(){}[0]
+    final fun copy(dev.kuml.layout/EdgeRouteStyle? = ..., kotlin/Float? = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): dev.kuml.layout/EdgeHints // dev.kuml.layout/EdgeHints.copy|copy(dev.kuml.layout.EdgeRouteStyle?;kotlin.Float?;kotlin.Boolean;kotlin.String?;kotlin.Boolean;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/EdgeHints.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/EdgeHints.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/EdgeHints.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/EdgeHints> { // dev.kuml.layout/EdgeHints.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/EdgeHints.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/EdgeHints.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/EdgeHints.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/EdgeHints // dev.kuml.layout/EdgeHints.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/EdgeHints) // dev.kuml.layout/EdgeHints.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.EdgeHints){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/EdgeHints.Companion|null[0]
+        final const val BUNDLE_GENERALIZATION // dev.kuml.layout/EdgeHints.Companion.BUNDLE_GENERALIZATION|{}BUNDLE_GENERALIZATION[0]
+            final fun <get-BUNDLE_GENERALIZATION>(): kotlin/String // dev.kuml.layout/EdgeHints.Companion.BUNDLE_GENERALIZATION.<get-BUNDLE_GENERALIZATION>|<get-BUNDLE_GENERALIZATION>(){}[0]
+        final const val BUNDLE_NONE // dev.kuml.layout/EdgeHints.Companion.BUNDLE_NONE|{}BUNDLE_NONE[0]
+            final fun <get-BUNDLE_NONE>(): kotlin/String // dev.kuml.layout/EdgeHints.Companion.BUNDLE_NONE.<get-BUNDLE_NONE>|<get-BUNDLE_NONE>(){}[0]
+        final const val BUNDLE_REALIZATION // dev.kuml.layout/EdgeHints.Companion.BUNDLE_REALIZATION|{}BUNDLE_REALIZATION[0]
+            final fun <get-BUNDLE_REALIZATION>(): kotlin/String // dev.kuml.layout/EdgeHints.Companion.BUNDLE_REALIZATION.<get-BUNDLE_REALIZATION>|<get-BUNDLE_REALIZATION>(){}[0]
+
+        final val $childSerializers // dev.kuml.layout/EdgeHints.Companion.$childSerializers|{}$childSerializers[0]
+        final val NONE // dev.kuml.layout/EdgeHints.Companion.NONE|{}NONE[0]
+            final fun <get-NONE>(): dev.kuml.layout/EdgeHints // dev.kuml.layout/EdgeHints.Companion.NONE.<get-NONE>|<get-NONE>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/EdgeHints> // dev.kuml.layout/EdgeHints.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/EndpointRef { // dev.kuml.layout/EndpointRef|null[0]
+    constructor <init>(dev.kuml.layout/NodeId, dev.kuml.layout/PortId? = ...) // dev.kuml.layout/EndpointRef.<init>|<init>(dev.kuml.layout.NodeId;dev.kuml.layout.PortId?){}[0]
+
+    final val nodeId // dev.kuml.layout/EndpointRef.nodeId|{}nodeId[0]
+        final fun <get-nodeId>(): dev.kuml.layout/NodeId // dev.kuml.layout/EndpointRef.nodeId.<get-nodeId>|<get-nodeId>(){}[0]
+    final val portId // dev.kuml.layout/EndpointRef.portId|{}portId[0]
+        final fun <get-portId>(): dev.kuml.layout/PortId? // dev.kuml.layout/EndpointRef.portId.<get-portId>|<get-portId>(){}[0]
+
+    final fun component1(): dev.kuml.layout/NodeId // dev.kuml.layout/EndpointRef.component1|component1(){}[0]
+    final fun component2(): dev.kuml.layout/PortId? // dev.kuml.layout/EndpointRef.component2|component2(){}[0]
+    final fun copy(dev.kuml.layout/NodeId = ..., dev.kuml.layout/PortId? = ...): dev.kuml.layout/EndpointRef // dev.kuml.layout/EndpointRef.copy|copy(dev.kuml.layout.NodeId;dev.kuml.layout.PortId?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/EndpointRef.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/EndpointRef.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/EndpointRef.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/EndpointRef> { // dev.kuml.layout/EndpointRef.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/EndpointRef.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/EndpointRef.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/EndpointRef.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/EndpointRef // dev.kuml.layout/EndpointRef.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/EndpointRef) // dev.kuml.layout/EndpointRef.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.EndpointRef){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/EndpointRef.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/EndpointRef> // dev.kuml.layout/EndpointRef.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/GroupLayout { // dev.kuml.layout/GroupLayout|null[0]
+    constructor <init>(dev.kuml.layout/Rect) // dev.kuml.layout/GroupLayout.<init>|<init>(dev.kuml.layout.Rect){}[0]
+
+    final val bounds // dev.kuml.layout/GroupLayout.bounds|{}bounds[0]
+        final fun <get-bounds>(): dev.kuml.layout/Rect // dev.kuml.layout/GroupLayout.bounds.<get-bounds>|<get-bounds>(){}[0]
+
+    final fun component1(): dev.kuml.layout/Rect // dev.kuml.layout/GroupLayout.component1|component1(){}[0]
+    final fun copy(dev.kuml.layout/Rect = ...): dev.kuml.layout/GroupLayout // dev.kuml.layout/GroupLayout.copy|copy(dev.kuml.layout.Rect){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/GroupLayout.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/GroupLayout.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/GroupLayout.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/GroupLayout> { // dev.kuml.layout/GroupLayout.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/GroupLayout.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/GroupLayout.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/GroupLayout.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/GroupLayout // dev.kuml.layout/GroupLayout.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/GroupLayout) // dev.kuml.layout/GroupLayout.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.GroupLayout){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/GroupLayout.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/GroupLayout> // dev.kuml.layout/GroupLayout.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/HeaderTextWidths { // dev.kuml.layout/HeaderTextWidths|null[0]
+    constructor <init>(kotlin/Float, kotlin/Float, kotlin/Float = ...) // dev.kuml.layout/HeaderTextWidths.<init>|<init>(kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+
+    final val actions // dev.kuml.layout/HeaderTextWidths.actions|{}actions[0]
+        final fun <get-actions>(): kotlin/Float // dev.kuml.layout/HeaderTextWidths.actions.<get-actions>|<get-actions>(){}[0]
+    final val sideEntryGap // dev.kuml.layout/HeaderTextWidths.sideEntryGap|{}sideEntryGap[0]
+        final fun <get-sideEntryGap>(): kotlin/Float // dev.kuml.layout/HeaderTextWidths.sideEntryGap.<get-sideEntryGap>|<get-sideEntryGap>(){}[0]
+    final val title // dev.kuml.layout/HeaderTextWidths.title|{}title[0]
+        final fun <get-title>(): kotlin/Float // dev.kuml.layout/HeaderTextWidths.title.<get-title>|<get-title>(){}[0]
+
+    final fun component1(): kotlin/Float // dev.kuml.layout/HeaderTextWidths.component1|component1(){}[0]
+    final fun component2(): kotlin/Float // dev.kuml.layout/HeaderTextWidths.component2|component2(){}[0]
+    final fun component3(): kotlin/Float // dev.kuml.layout/HeaderTextWidths.component3|component3(){}[0]
+    final fun copy(kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ...): dev.kuml.layout/HeaderTextWidths // dev.kuml.layout/HeaderTextWidths.copy|copy(kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/HeaderTextWidths.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/HeaderTextWidths.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/HeaderTextWidths.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/HeaderTextWidths> { // dev.kuml.layout/HeaderTextWidths.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/HeaderTextWidths.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/HeaderTextWidths.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/HeaderTextWidths.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/HeaderTextWidths // dev.kuml.layout/HeaderTextWidths.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/HeaderTextWidths) // dev.kuml.layout/HeaderTextWidths.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.HeaderTextWidths){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/HeaderTextWidths.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/HeaderTextWidths> // dev.kuml.layout/HeaderTextWidths.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/IbdNestedFrame { // dev.kuml.layout/IbdNestedFrame|null[0]
+    constructor <init>(kotlin/String, kotlin/Int, dev.kuml.layout/Rect, kotlin/Float, kotlin/String?, kotlin/String = ..., kotlin/String = ..., kotlin.collections/List<kotlin/String> = ...) // dev.kuml.layout/IbdNestedFrame.<init>|<init>(kotlin.String;kotlin.Int;dev.kuml.layout.Rect;kotlin.Float;kotlin.String?;kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
+
+    final val attributeLines // dev.kuml.layout/IbdNestedFrame.attributeLines|{}attributeLines[0]
+        final fun <get-attributeLines>(): kotlin.collections/List<kotlin/String> // dev.kuml.layout/IbdNestedFrame.attributeLines.<get-attributeLines>|<get-attributeLines>(){}[0]
+    final val bounds // dev.kuml.layout/IbdNestedFrame.bounds|{}bounds[0]
+        final fun <get-bounds>(): dev.kuml.layout/Rect // dev.kuml.layout/IbdNestedFrame.bounds.<get-bounds>|<get-bounds>(){}[0]
+    final val headerHeight // dev.kuml.layout/IbdNestedFrame.headerHeight|{}headerHeight[0]
+        final fun <get-headerHeight>(): kotlin/Float // dev.kuml.layout/IbdNestedFrame.headerHeight.<get-headerHeight>|<get-headerHeight>(){}[0]
+    final val level // dev.kuml.layout/IbdNestedFrame.level|{}level[0]
+        final fun <get-level>(): kotlin/Int // dev.kuml.layout/IbdNestedFrame.level.<get-level>|<get-level>(){}[0]
+    final val nodeId // dev.kuml.layout/IbdNestedFrame.nodeId|{}nodeId[0]
+        final fun <get-nodeId>(): kotlin/String // dev.kuml.layout/IbdNestedFrame.nodeId.<get-nodeId>|<get-nodeId>(){}[0]
+    final val parentPath // dev.kuml.layout/IbdNestedFrame.parentPath|{}parentPath[0]
+        final fun <get-parentPath>(): kotlin/String? // dev.kuml.layout/IbdNestedFrame.parentPath.<get-parentPath>|<get-parentPath>(){}[0]
+    final val path // dev.kuml.layout/IbdNestedFrame.path|{}path[0]
+        final fun <get-path>(): kotlin/String // dev.kuml.layout/IbdNestedFrame.path.<get-path>|<get-path>(){}[0]
+    final val title // dev.kuml.layout/IbdNestedFrame.title|{}title[0]
+        final fun <get-title>(): kotlin/String // dev.kuml.layout/IbdNestedFrame.title.<get-title>|<get-title>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.layout/IbdNestedFrame.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // dev.kuml.layout/IbdNestedFrame.component2|component2(){}[0]
+    final fun component3(): dev.kuml.layout/Rect // dev.kuml.layout/IbdNestedFrame.component3|component3(){}[0]
+    final fun component4(): kotlin/Float // dev.kuml.layout/IbdNestedFrame.component4|component4(){}[0]
+    final fun component5(): kotlin/String? // dev.kuml.layout/IbdNestedFrame.component5|component5(){}[0]
+    final fun component6(): kotlin/String // dev.kuml.layout/IbdNestedFrame.component6|component6(){}[0]
+    final fun component7(): kotlin/String // dev.kuml.layout/IbdNestedFrame.component7|component7(){}[0]
+    final fun component8(): kotlin.collections/List<kotlin/String> // dev.kuml.layout/IbdNestedFrame.component8|component8(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Int = ..., dev.kuml.layout/Rect = ..., kotlin/Float = ..., kotlin/String? = ..., kotlin/String = ..., kotlin/String = ..., kotlin.collections/List<kotlin/String> = ...): dev.kuml.layout/IbdNestedFrame // dev.kuml.layout/IbdNestedFrame.copy|copy(kotlin.String;kotlin.Int;dev.kuml.layout.Rect;kotlin.Float;kotlin.String?;kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/IbdNestedFrame.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/IbdNestedFrame.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/IbdNestedFrame.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/IbdNestedFrame> { // dev.kuml.layout/IbdNestedFrame.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/IbdNestedFrame.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/IbdNestedFrame.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/IbdNestedFrame.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/IbdNestedFrame // dev.kuml.layout/IbdNestedFrame.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/IbdNestedFrame) // dev.kuml.layout/IbdNestedFrame.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.IbdNestedFrame){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/IbdNestedFrame.Companion|null[0]
+        final val $childSerializers // dev.kuml.layout/IbdNestedFrame.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/IbdNestedFrame> // dev.kuml.layout/IbdNestedFrame.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/IgnoredMembership { // dev.kuml.layout/IgnoredMembership|null[0]
+    constructor <init>(dev.kuml.layout/NodeId, dev.kuml.layout/GroupId, dev.kuml.layout/GroupId) // dev.kuml.layout/IgnoredMembership.<init>|<init>(dev.kuml.layout.NodeId;dev.kuml.layout.GroupId;dev.kuml.layout.GroupId){}[0]
+
+    final val ignoredGroup // dev.kuml.layout/IgnoredMembership.ignoredGroup|{}ignoredGroup[0]
+        final fun <get-ignoredGroup>(): dev.kuml.layout/GroupId // dev.kuml.layout/IgnoredMembership.ignoredGroup.<get-ignoredGroup>|<get-ignoredGroup>(){}[0]
+    final val keptGroup // dev.kuml.layout/IgnoredMembership.keptGroup|{}keptGroup[0]
+        final fun <get-keptGroup>(): dev.kuml.layout/GroupId // dev.kuml.layout/IgnoredMembership.keptGroup.<get-keptGroup>|<get-keptGroup>(){}[0]
+    final val nodeId // dev.kuml.layout/IgnoredMembership.nodeId|{}nodeId[0]
+        final fun <get-nodeId>(): dev.kuml.layout/NodeId // dev.kuml.layout/IgnoredMembership.nodeId.<get-nodeId>|<get-nodeId>(){}[0]
+
+    final fun component1(): dev.kuml.layout/NodeId // dev.kuml.layout/IgnoredMembership.component1|component1(){}[0]
+    final fun component2(): dev.kuml.layout/GroupId // dev.kuml.layout/IgnoredMembership.component2|component2(){}[0]
+    final fun component3(): dev.kuml.layout/GroupId // dev.kuml.layout/IgnoredMembership.component3|component3(){}[0]
+    final fun copy(dev.kuml.layout/NodeId = ..., dev.kuml.layout/GroupId = ..., dev.kuml.layout/GroupId = ...): dev.kuml.layout/IgnoredMembership // dev.kuml.layout/IgnoredMembership.copy|copy(dev.kuml.layout.NodeId;dev.kuml.layout.GroupId;dev.kuml.layout.GroupId){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/IgnoredMembership.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/IgnoredMembership.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/IgnoredMembership.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/IgnoredMembership> { // dev.kuml.layout/IgnoredMembership.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/IgnoredMembership.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/IgnoredMembership.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/IgnoredMembership.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/IgnoredMembership // dev.kuml.layout/IgnoredMembership.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/IgnoredMembership) // dev.kuml.layout/IgnoredMembership.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.IgnoredMembership){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/IgnoredMembership.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/IgnoredMembership> // dev.kuml.layout/IgnoredMembership.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/Insets { // dev.kuml.layout/Insets|null[0]
+    constructor <init>(kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float) // dev.kuml.layout/Insets.<init>|<init>(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+
+    final val bottom // dev.kuml.layout/Insets.bottom|{}bottom[0]
+        final fun <get-bottom>(): kotlin/Float // dev.kuml.layout/Insets.bottom.<get-bottom>|<get-bottom>(){}[0]
+    final val left // dev.kuml.layout/Insets.left|{}left[0]
+        final fun <get-left>(): kotlin/Float // dev.kuml.layout/Insets.left.<get-left>|<get-left>(){}[0]
+    final val right // dev.kuml.layout/Insets.right|{}right[0]
+        final fun <get-right>(): kotlin/Float // dev.kuml.layout/Insets.right.<get-right>|<get-right>(){}[0]
+    final val top // dev.kuml.layout/Insets.top|{}top[0]
+        final fun <get-top>(): kotlin/Float // dev.kuml.layout/Insets.top.<get-top>|<get-top>(){}[0]
+
+    final fun component1(): kotlin/Float // dev.kuml.layout/Insets.component1|component1(){}[0]
+    final fun component2(): kotlin/Float // dev.kuml.layout/Insets.component2|component2(){}[0]
+    final fun component3(): kotlin/Float // dev.kuml.layout/Insets.component3|component3(){}[0]
+    final fun component4(): kotlin/Float // dev.kuml.layout/Insets.component4|component4(){}[0]
+    final fun copy(kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ...): dev.kuml.layout/Insets // dev.kuml.layout/Insets.copy|copy(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/Insets.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/Insets.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/Insets.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/Insets> { // dev.kuml.layout/Insets.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/Insets.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/Insets.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/Insets.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/Insets // dev.kuml.layout/Insets.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/Insets) // dev.kuml.layout/Insets.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.Insets){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/Insets.Companion|null[0]
+        final val ZERO // dev.kuml.layout/Insets.Companion.ZERO|{}ZERO[0]
+            final fun <get-ZERO>(): dev.kuml.layout/Insets // dev.kuml.layout/Insets.Companion.ZERO.<get-ZERO>|<get-ZERO>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/Insets> // dev.kuml.layout/Insets.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/LayoutCapabilities { // dev.kuml.layout/LayoutCapabilities|null[0]
+    constructor <init>(kotlin/Boolean, kotlin.collections/Set<dev.kuml.layout/DiagramKind>, kotlin.collections/Set<dev.kuml.layout/EdgeRouteStyle>, kotlin/Boolean, kotlin/Boolean, kotlin/Int, kotlin/Boolean = ..., kotlin/Boolean = ...) // dev.kuml.layout/LayoutCapabilities.<init>|<init>(kotlin.Boolean;kotlin.collections.Set<dev.kuml.layout.DiagramKind>;kotlin.collections.Set<dev.kuml.layout.EdgeRouteStyle>;kotlin.Boolean;kotlin.Boolean;kotlin.Int;kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val deterministic // dev.kuml.layout/LayoutCapabilities.deterministic|{}deterministic[0]
+        final fun <get-deterministic>(): kotlin/Boolean // dev.kuml.layout/LayoutCapabilities.deterministic.<get-deterministic>|<get-deterministic>(){}[0]
+    final val maxRecommendedNodes // dev.kuml.layout/LayoutCapabilities.maxRecommendedNodes|{}maxRecommendedNodes[0]
+        final fun <get-maxRecommendedNodes>(): kotlin/Int // dev.kuml.layout/LayoutCapabilities.maxRecommendedNodes.<get-maxRecommendedNodes>|<get-maxRecommendedNodes>(){}[0]
+    final val respectsGridHints // dev.kuml.layout/LayoutCapabilities.respectsGridHints|{}respectsGridHints[0]
+        final fun <get-respectsGridHints>(): kotlin/Boolean // dev.kuml.layout/LayoutCapabilities.respectsGridHints.<get-respectsGridHints>|<get-respectsGridHints>(){}[0]
+    final val respectsRelativeConstraints // dev.kuml.layout/LayoutCapabilities.respectsRelativeConstraints|{}respectsRelativeConstraints[0]
+        final fun <get-respectsRelativeConstraints>(): kotlin/Boolean // dev.kuml.layout/LayoutCapabilities.respectsRelativeConstraints.<get-respectsRelativeConstraints>|<get-respectsRelativeConstraints>(){}[0]
+    final val supportedDiagramKinds // dev.kuml.layout/LayoutCapabilities.supportedDiagramKinds|{}supportedDiagramKinds[0]
+        final fun <get-supportedDiagramKinds>(): kotlin.collections/Set<dev.kuml.layout/DiagramKind> // dev.kuml.layout/LayoutCapabilities.supportedDiagramKinds.<get-supportedDiagramKinds>|<get-supportedDiagramKinds>(){}[0]
+    final val supportedEdgeStyles // dev.kuml.layout/LayoutCapabilities.supportedEdgeStyles|{}supportedEdgeStyles[0]
+        final fun <get-supportedEdgeStyles>(): kotlin.collections/Set<dev.kuml.layout/EdgeRouteStyle> // dev.kuml.layout/LayoutCapabilities.supportedEdgeStyles.<get-supportedEdgeStyles>|<get-supportedEdgeStyles>(){}[0]
+    final val supportsLayerHints // dev.kuml.layout/LayoutCapabilities.supportsLayerHints|{}supportsLayerHints[0]
+        final fun <get-supportsLayerHints>(): kotlin/Boolean // dev.kuml.layout/LayoutCapabilities.supportsLayerHints.<get-supportsLayerHints>|<get-supportsLayerHints>(){}[0]
+    final val supportsPorts // dev.kuml.layout/LayoutCapabilities.supportsPorts|{}supportsPorts[0]
+        final fun <get-supportsPorts>(): kotlin/Boolean // dev.kuml.layout/LayoutCapabilities.supportsPorts.<get-supportsPorts>|<get-supportsPorts>(){}[0]
+
+    final fun component1(): kotlin/Boolean // dev.kuml.layout/LayoutCapabilities.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/Set<dev.kuml.layout/DiagramKind> // dev.kuml.layout/LayoutCapabilities.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/Set<dev.kuml.layout/EdgeRouteStyle> // dev.kuml.layout/LayoutCapabilities.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // dev.kuml.layout/LayoutCapabilities.component4|component4(){}[0]
+    final fun component5(): kotlin/Boolean // dev.kuml.layout/LayoutCapabilities.component5|component5(){}[0]
+    final fun component6(): kotlin/Int // dev.kuml.layout/LayoutCapabilities.component6|component6(){}[0]
+    final fun component7(): kotlin/Boolean // dev.kuml.layout/LayoutCapabilities.component7|component7(){}[0]
+    final fun component8(): kotlin/Boolean // dev.kuml.layout/LayoutCapabilities.component8|component8(){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin.collections/Set<dev.kuml.layout/DiagramKind> = ..., kotlin.collections/Set<dev.kuml.layout/EdgeRouteStyle> = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): dev.kuml.layout/LayoutCapabilities // dev.kuml.layout/LayoutCapabilities.copy|copy(kotlin.Boolean;kotlin.collections.Set<dev.kuml.layout.DiagramKind>;kotlin.collections.Set<dev.kuml.layout.EdgeRouteStyle>;kotlin.Boolean;kotlin.Boolean;kotlin.Int;kotlin.Boolean;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/LayoutCapabilities.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/LayoutCapabilities.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/LayoutCapabilities.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/LayoutCapabilities> { // dev.kuml.layout/LayoutCapabilities.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/LayoutCapabilities.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/LayoutCapabilities.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/LayoutCapabilities.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/LayoutCapabilities // dev.kuml.layout/LayoutCapabilities.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/LayoutCapabilities) // dev.kuml.layout/LayoutCapabilities.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.LayoutCapabilities){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/LayoutCapabilities.Companion|null[0]
+        final val $childSerializers // dev.kuml.layout/LayoutCapabilities.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/LayoutCapabilities> // dev.kuml.layout/LayoutCapabilities.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/LayoutEdge { // dev.kuml.layout/LayoutEdge|null[0]
+    constructor <init>(dev.kuml.layout/EdgeId, dev.kuml.layout/EndpointRef, dev.kuml.layout/EndpointRef, dev.kuml.layout/EdgeHints = ..., dev.kuml.layout/Size? = ...) // dev.kuml.layout/LayoutEdge.<init>|<init>(dev.kuml.layout.EdgeId;dev.kuml.layout.EndpointRef;dev.kuml.layout.EndpointRef;dev.kuml.layout.EdgeHints;dev.kuml.layout.Size?){}[0]
+
+    final val centerLabel // dev.kuml.layout/LayoutEdge.centerLabel|{}centerLabel[0]
+        final fun <get-centerLabel>(): dev.kuml.layout/Size? // dev.kuml.layout/LayoutEdge.centerLabel.<get-centerLabel>|<get-centerLabel>(){}[0]
+    final val hints // dev.kuml.layout/LayoutEdge.hints|{}hints[0]
+        final fun <get-hints>(): dev.kuml.layout/EdgeHints // dev.kuml.layout/LayoutEdge.hints.<get-hints>|<get-hints>(){}[0]
+    final val id // dev.kuml.layout/LayoutEdge.id|{}id[0]
+        final fun <get-id>(): dev.kuml.layout/EdgeId // dev.kuml.layout/LayoutEdge.id.<get-id>|<get-id>(){}[0]
+    final val source // dev.kuml.layout/LayoutEdge.source|{}source[0]
+        final fun <get-source>(): dev.kuml.layout/EndpointRef // dev.kuml.layout/LayoutEdge.source.<get-source>|<get-source>(){}[0]
+    final val target // dev.kuml.layout/LayoutEdge.target|{}target[0]
+        final fun <get-target>(): dev.kuml.layout/EndpointRef // dev.kuml.layout/LayoutEdge.target.<get-target>|<get-target>(){}[0]
+
+    final fun component1(): dev.kuml.layout/EdgeId // dev.kuml.layout/LayoutEdge.component1|component1(){}[0]
+    final fun component2(): dev.kuml.layout/EndpointRef // dev.kuml.layout/LayoutEdge.component2|component2(){}[0]
+    final fun component3(): dev.kuml.layout/EndpointRef // dev.kuml.layout/LayoutEdge.component3|component3(){}[0]
+    final fun component4(): dev.kuml.layout/EdgeHints // dev.kuml.layout/LayoutEdge.component4|component4(){}[0]
+    final fun component5(): dev.kuml.layout/Size? // dev.kuml.layout/LayoutEdge.component5|component5(){}[0]
+    final fun copy(dev.kuml.layout/EdgeId = ..., dev.kuml.layout/EndpointRef = ..., dev.kuml.layout/EndpointRef = ..., dev.kuml.layout/EdgeHints = ..., dev.kuml.layout/Size? = ...): dev.kuml.layout/LayoutEdge // dev.kuml.layout/LayoutEdge.copy|copy(dev.kuml.layout.EdgeId;dev.kuml.layout.EndpointRef;dev.kuml.layout.EndpointRef;dev.kuml.layout.EdgeHints;dev.kuml.layout.Size?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/LayoutEdge.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/LayoutEdge.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/LayoutEdge.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/LayoutEdge> { // dev.kuml.layout/LayoutEdge.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/LayoutEdge.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/LayoutEdge.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/LayoutEdge.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/LayoutEdge // dev.kuml.layout/LayoutEdge.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/LayoutEdge) // dev.kuml.layout/LayoutEdge.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.LayoutEdge){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/LayoutEdge.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/LayoutEdge> // dev.kuml.layout/LayoutEdge.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/LayoutGraph { // dev.kuml.layout/LayoutGraph|null[0]
+    constructor <init>(kotlin.collections/List<dev.kuml.layout/LayoutNode>, kotlin.collections/List<dev.kuml.layout/LayoutEdge>, kotlin.collections/List<dev.kuml.layout/LayoutGroup> = ..., kotlin.collections/List<dev.kuml.layout/IgnoredMembership> = ...) // dev.kuml.layout/LayoutGraph.<init>|<init>(kotlin.collections.List<dev.kuml.layout.LayoutNode>;kotlin.collections.List<dev.kuml.layout.LayoutEdge>;kotlin.collections.List<dev.kuml.layout.LayoutGroup>;kotlin.collections.List<dev.kuml.layout.IgnoredMembership>){}[0]
+
+    final val edges // dev.kuml.layout/LayoutGraph.edges|{}edges[0]
+        final fun <get-edges>(): kotlin.collections/List<dev.kuml.layout/LayoutEdge> // dev.kuml.layout/LayoutGraph.edges.<get-edges>|<get-edges>(){}[0]
+    final val groups // dev.kuml.layout/LayoutGraph.groups|{}groups[0]
+        final fun <get-groups>(): kotlin.collections/List<dev.kuml.layout/LayoutGroup> // dev.kuml.layout/LayoutGraph.groups.<get-groups>|<get-groups>(){}[0]
+    final val ignoredMemberships // dev.kuml.layout/LayoutGraph.ignoredMemberships|{}ignoredMemberships[0]
+        final fun <get-ignoredMemberships>(): kotlin.collections/List<dev.kuml.layout/IgnoredMembership> // dev.kuml.layout/LayoutGraph.ignoredMemberships.<get-ignoredMemberships>|<get-ignoredMemberships>(){}[0]
+    final val nodes // dev.kuml.layout/LayoutGraph.nodes|{}nodes[0]
+        final fun <get-nodes>(): kotlin.collections/List<dev.kuml.layout/LayoutNode> // dev.kuml.layout/LayoutGraph.nodes.<get-nodes>|<get-nodes>(){}[0]
+
+    final fun component1(): kotlin.collections/List<dev.kuml.layout/LayoutNode> // dev.kuml.layout/LayoutGraph.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<dev.kuml.layout/LayoutEdge> // dev.kuml.layout/LayoutGraph.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<dev.kuml.layout/LayoutGroup> // dev.kuml.layout/LayoutGraph.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<dev.kuml.layout/IgnoredMembership> // dev.kuml.layout/LayoutGraph.component4|component4(){}[0]
+    final fun copy(kotlin.collections/List<dev.kuml.layout/LayoutNode> = ..., kotlin.collections/List<dev.kuml.layout/LayoutEdge> = ..., kotlin.collections/List<dev.kuml.layout/LayoutGroup> = ..., kotlin.collections/List<dev.kuml.layout/IgnoredMembership> = ...): dev.kuml.layout/LayoutGraph // dev.kuml.layout/LayoutGraph.copy|copy(kotlin.collections.List<dev.kuml.layout.LayoutNode>;kotlin.collections.List<dev.kuml.layout.LayoutEdge>;kotlin.collections.List<dev.kuml.layout.LayoutGroup>;kotlin.collections.List<dev.kuml.layout.IgnoredMembership>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/LayoutGraph.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/LayoutGraph.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/LayoutGraph.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/LayoutGraph> { // dev.kuml.layout/LayoutGraph.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/LayoutGraph.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/LayoutGraph.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/LayoutGraph.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/LayoutGraph // dev.kuml.layout/LayoutGraph.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/LayoutGraph) // dev.kuml.layout/LayoutGraph.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.LayoutGraph){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/LayoutGraph.Companion|null[0]
+        final val $childSerializers // dev.kuml.layout/LayoutGraph.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/LayoutGraph> // dev.kuml.layout/LayoutGraph.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/LayoutGroup { // dev.kuml.layout/LayoutGroup|null[0]
+    constructor <init>(dev.kuml.layout/GroupId, dev.kuml.layout/GroupId? = ..., dev.kuml.layout/Insets = ..., kotlin/Boolean = ..., dev.kuml.layout/Size? = ..., kotlin/Int? = ..., dev.kuml.layout/Size? = ..., dev.kuml.layout/HeaderTextWidths? = ..., dev.kuml.layout/LayoutDirection? = ..., kotlin/Boolean = ...) // dev.kuml.layout/LayoutGroup.<init>|<init>(dev.kuml.layout.GroupId;dev.kuml.layout.GroupId?;dev.kuml.layout.Insets;kotlin.Boolean;dev.kuml.layout.Size?;kotlin.Int?;dev.kuml.layout.Size?;dev.kuml.layout.HeaderTextWidths?;dev.kuml.layout.LayoutDirection?;kotlin.Boolean){}[0]
+
+    final val direction // dev.kuml.layout/LayoutGroup.direction|{}direction[0]
+        final fun <get-direction>(): dev.kuml.layout/LayoutDirection? // dev.kuml.layout/LayoutGroup.direction.<get-direction>|<get-direction>(){}[0]
+    final val headerTextWidths // dev.kuml.layout/LayoutGroup.headerTextWidths|{}headerTextWidths[0]
+        final fun <get-headerTextWidths>(): dev.kuml.layout/HeaderTextWidths? // dev.kuml.layout/LayoutGroup.headerTextWidths.<get-headerTextWidths>|<get-headerTextWidths>(){}[0]
+    final val id // dev.kuml.layout/LayoutGroup.id|{}id[0]
+        final fun <get-id>(): dev.kuml.layout/GroupId // dev.kuml.layout/LayoutGroup.id.<get-id>|<get-id>(){}[0]
+    final val layoutAsCompound // dev.kuml.layout/LayoutGroup.layoutAsCompound|{}layoutAsCompound[0]
+        final fun <get-layoutAsCompound>(): kotlin/Boolean // dev.kuml.layout/LayoutGroup.layoutAsCompound.<get-layoutAsCompound>|<get-layoutAsCompound>(){}[0]
+    final val memberLayerHints // dev.kuml.layout/LayoutGroup.memberLayerHints|{}memberLayerHints[0]
+        final fun <get-memberLayerHints>(): kotlin/Boolean // dev.kuml.layout/LayoutGroup.memberLayerHints.<get-memberLayerHints>|<get-memberLayerHints>(){}[0]
+    final val minSize // dev.kuml.layout/LayoutGroup.minSize|{}minSize[0]
+        final fun <get-minSize>(): dev.kuml.layout/Size? // dev.kuml.layout/LayoutGroup.minSize.<get-minSize>|<get-minSize>(){}[0]
+    final val noteStrip // dev.kuml.layout/LayoutGroup.noteStrip|{}noteStrip[0]
+        final fun <get-noteStrip>(): dev.kuml.layout/Size? // dev.kuml.layout/LayoutGroup.noteStrip.<get-noteStrip>|<get-noteStrip>(){}[0]
+    final val padding // dev.kuml.layout/LayoutGroup.padding|{}padding[0]
+        final fun <get-padding>(): dev.kuml.layout/Insets // dev.kuml.layout/LayoutGroup.padding.<get-padding>|<get-padding>(){}[0]
+    final val parent // dev.kuml.layout/LayoutGroup.parent|{}parent[0]
+        final fun <get-parent>(): dev.kuml.layout/GroupId? // dev.kuml.layout/LayoutGroup.parent.<get-parent>|<get-parent>(){}[0]
+    final val wrapColumns // dev.kuml.layout/LayoutGroup.wrapColumns|{}wrapColumns[0]
+        final fun <get-wrapColumns>(): kotlin/Int? // dev.kuml.layout/LayoutGroup.wrapColumns.<get-wrapColumns>|<get-wrapColumns>(){}[0]
+
+    final fun component1(): dev.kuml.layout/GroupId // dev.kuml.layout/LayoutGroup.component1|component1(){}[0]
+    final fun component10(): kotlin/Boolean // dev.kuml.layout/LayoutGroup.component10|component10(){}[0]
+    final fun component2(): dev.kuml.layout/GroupId? // dev.kuml.layout/LayoutGroup.component2|component2(){}[0]
+    final fun component3(): dev.kuml.layout/Insets // dev.kuml.layout/LayoutGroup.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // dev.kuml.layout/LayoutGroup.component4|component4(){}[0]
+    final fun component5(): dev.kuml.layout/Size? // dev.kuml.layout/LayoutGroup.component5|component5(){}[0]
+    final fun component6(): kotlin/Int? // dev.kuml.layout/LayoutGroup.component6|component6(){}[0]
+    final fun component7(): dev.kuml.layout/Size? // dev.kuml.layout/LayoutGroup.component7|component7(){}[0]
+    final fun component8(): dev.kuml.layout/HeaderTextWidths? // dev.kuml.layout/LayoutGroup.component8|component8(){}[0]
+    final fun component9(): dev.kuml.layout/LayoutDirection? // dev.kuml.layout/LayoutGroup.component9|component9(){}[0]
+    final fun copy(dev.kuml.layout/GroupId = ..., dev.kuml.layout/GroupId? = ..., dev.kuml.layout/Insets = ..., kotlin/Boolean = ..., dev.kuml.layout/Size? = ..., kotlin/Int? = ..., dev.kuml.layout/Size? = ..., dev.kuml.layout/HeaderTextWidths? = ..., dev.kuml.layout/LayoutDirection? = ..., kotlin/Boolean = ...): dev.kuml.layout/LayoutGroup // dev.kuml.layout/LayoutGroup.copy|copy(dev.kuml.layout.GroupId;dev.kuml.layout.GroupId?;dev.kuml.layout.Insets;kotlin.Boolean;dev.kuml.layout.Size?;kotlin.Int?;dev.kuml.layout.Size?;dev.kuml.layout.HeaderTextWidths?;dev.kuml.layout.LayoutDirection?;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/LayoutGroup.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/LayoutGroup.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/LayoutGroup.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/LayoutGroup> { // dev.kuml.layout/LayoutGroup.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/LayoutGroup.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/LayoutGroup.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/LayoutGroup.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/LayoutGroup // dev.kuml.layout/LayoutGroup.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/LayoutGroup) // dev.kuml.layout/LayoutGroup.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.LayoutGroup){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/LayoutGroup.Companion|null[0]
+        final val $childSerializers // dev.kuml.layout/LayoutGroup.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/LayoutGroup> // dev.kuml.layout/LayoutGroup.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/LayoutHints { // dev.kuml.layout/LayoutHints|null[0]
+    constructor <init>(kotlin/Long? = ..., kotlin/Long = ..., dev.kuml.layout/EdgeRouteStyle = ..., dev.kuml.layout/LayoutDirection = ..., dev.kuml.layout/Spacing = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., dev.kuml.layout/ModelOrder = ..., kotlin/Boolean = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...) // dev.kuml.layout/LayoutHints.<init>|<init>(kotlin.Long?;kotlin.Long;dev.kuml.layout.EdgeRouteStyle;dev.kuml.layout.LayoutDirection;dev.kuml.layout.Spacing;kotlin.Boolean;kotlin.Boolean;dev.kuml.layout.ModelOrder;kotlin.Boolean;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+
+    final val autoAspect // dev.kuml.layout/LayoutHints.autoAspect|{}autoAspect[0]
+        final fun <get-autoAspect>(): kotlin/Boolean // dev.kuml.layout/LayoutHints.autoAspect.<get-autoAspect>|<get-autoAspect>(){}[0]
+    final val defaultEdgeStyle // dev.kuml.layout/LayoutHints.defaultEdgeStyle|{}defaultEdgeStyle[0]
+        final fun <get-defaultEdgeStyle>(): dev.kuml.layout/EdgeRouteStyle // dev.kuml.layout/LayoutHints.defaultEdgeStyle.<get-defaultEdgeStyle>|<get-defaultEdgeStyle>(){}[0]
+    final val deterministicSeed // dev.kuml.layout/LayoutHints.deterministicSeed|{}deterministicSeed[0]
+        final fun <get-deterministicSeed>(): kotlin/Long? // dev.kuml.layout/LayoutHints.deterministicSeed.<get-deterministicSeed>|<get-deterministicSeed>(){}[0]
+    final val direction // dev.kuml.layout/LayoutHints.direction|{}direction[0]
+        final fun <get-direction>(): dev.kuml.layout/LayoutDirection // dev.kuml.layout/LayoutHints.direction.<get-direction>|<get-direction>(){}[0]
+    final val engineOptions // dev.kuml.layout/LayoutHints.engineOptions|{}engineOptions[0]
+        final fun <get-engineOptions>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kuml.layout/LayoutHints.engineOptions.<get-engineOptions>|<get-engineOptions>(){}[0]
+    final val mergeEdges // dev.kuml.layout/LayoutHints.mergeEdges|{}mergeEdges[0]
+        final fun <get-mergeEdges>(): kotlin/Boolean // dev.kuml.layout/LayoutHints.mergeEdges.<get-mergeEdges>|<get-mergeEdges>(){}[0]
+    final val modelOrder // dev.kuml.layout/LayoutHints.modelOrder|{}modelOrder[0]
+        final fun <get-modelOrder>(): dev.kuml.layout/ModelOrder // dev.kuml.layout/LayoutHints.modelOrder.<get-modelOrder>|<get-modelOrder>(){}[0]
+    final val preserveNodeOrder // dev.kuml.layout/LayoutHints.preserveNodeOrder|{}preserveNodeOrder[0]
+        final fun <get-preserveNodeOrder>(): kotlin/Boolean // dev.kuml.layout/LayoutHints.preserveNodeOrder.<get-preserveNodeOrder>|<get-preserveNodeOrder>(){}[0]
+    final val spacing // dev.kuml.layout/LayoutHints.spacing|{}spacing[0]
+        final fun <get-spacing>(): dev.kuml.layout/Spacing // dev.kuml.layout/LayoutHints.spacing.<get-spacing>|<get-spacing>(){}[0]
+    final val timeBudgetMillis // dev.kuml.layout/LayoutHints.timeBudgetMillis|{}timeBudgetMillis[0]
+        final fun <get-timeBudgetMillis>(): kotlin/Long // dev.kuml.layout/LayoutHints.timeBudgetMillis.<get-timeBudgetMillis>|<get-timeBudgetMillis>(){}[0]
+
+    final fun component1(): kotlin/Long? // dev.kuml.layout/LayoutHints.component1|component1(){}[0]
+    final fun component10(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kuml.layout/LayoutHints.component10|component10(){}[0]
+    final fun component2(): kotlin/Long // dev.kuml.layout/LayoutHints.component2|component2(){}[0]
+    final fun component3(): dev.kuml.layout/EdgeRouteStyle // dev.kuml.layout/LayoutHints.component3|component3(){}[0]
+    final fun component4(): dev.kuml.layout/LayoutDirection // dev.kuml.layout/LayoutHints.component4|component4(){}[0]
+    final fun component5(): dev.kuml.layout/Spacing // dev.kuml.layout/LayoutHints.component5|component5(){}[0]
+    final fun component6(): kotlin/Boolean // dev.kuml.layout/LayoutHints.component6|component6(){}[0]
+    final fun component7(): kotlin/Boolean // dev.kuml.layout/LayoutHints.component7|component7(){}[0]
+    final fun component8(): dev.kuml.layout/ModelOrder // dev.kuml.layout/LayoutHints.component8|component8(){}[0]
+    final fun component9(): kotlin/Boolean // dev.kuml.layout/LayoutHints.component9|component9(){}[0]
+    final fun copy(kotlin/Long? = ..., kotlin/Long = ..., dev.kuml.layout/EdgeRouteStyle = ..., dev.kuml.layout/LayoutDirection = ..., dev.kuml.layout/Spacing = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., dev.kuml.layout/ModelOrder = ..., kotlin/Boolean = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...): dev.kuml.layout/LayoutHints // dev.kuml.layout/LayoutHints.copy|copy(kotlin.Long?;kotlin.Long;dev.kuml.layout.EdgeRouteStyle;dev.kuml.layout.LayoutDirection;dev.kuml.layout.Spacing;kotlin.Boolean;kotlin.Boolean;dev.kuml.layout.ModelOrder;kotlin.Boolean;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/LayoutHints.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/LayoutHints.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/LayoutHints.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/LayoutHints> { // dev.kuml.layout/LayoutHints.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/LayoutHints.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/LayoutHints.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/LayoutHints.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/LayoutHints // dev.kuml.layout/LayoutHints.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/LayoutHints) // dev.kuml.layout/LayoutHints.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.LayoutHints){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/LayoutHints.Companion|null[0]
+        final val $childSerializers // dev.kuml.layout/LayoutHints.Companion.$childSerializers|{}$childSerializers[0]
+        final val DEFAULT // dev.kuml.layout/LayoutHints.Companion.DEFAULT|{}DEFAULT[0]
+            final fun <get-DEFAULT>(): dev.kuml.layout/LayoutHints // dev.kuml.layout/LayoutHints.Companion.DEFAULT.<get-DEFAULT>|<get-DEFAULT>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/LayoutHints> // dev.kuml.layout/LayoutHints.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/LayoutNode { // dev.kuml.layout/LayoutNode|null[0]
+    constructor <init>(dev.kuml.layout/NodeId, dev.kuml.layout/Size, dev.kuml.layout/NodeHints = ..., dev.kuml.layout/GroupId? = ..., kotlin.collections/List<dev.kuml.layout/LayoutPort> = ..., dev.kuml.layout/Size? = ..., dev.kuml.layout/NoteRoom? = ...) // dev.kuml.layout/LayoutNode.<init>|<init>(dev.kuml.layout.NodeId;dev.kuml.layout.Size;dev.kuml.layout.NodeHints;dev.kuml.layout.GroupId?;kotlin.collections.List<dev.kuml.layout.LayoutPort>;dev.kuml.layout.Size?;dev.kuml.layout.NoteRoom?){}[0]
+
+    final val externalLabelSize // dev.kuml.layout/LayoutNode.externalLabelSize|{}externalLabelSize[0]
+        final fun <get-externalLabelSize>(): dev.kuml.layout/Size? // dev.kuml.layout/LayoutNode.externalLabelSize.<get-externalLabelSize>|<get-externalLabelSize>(){}[0]
+    final val groupId // dev.kuml.layout/LayoutNode.groupId|{}groupId[0]
+        final fun <get-groupId>(): dev.kuml.layout/GroupId? // dev.kuml.layout/LayoutNode.groupId.<get-groupId>|<get-groupId>(){}[0]
+    final val hints // dev.kuml.layout/LayoutNode.hints|{}hints[0]
+        final fun <get-hints>(): dev.kuml.layout/NodeHints // dev.kuml.layout/LayoutNode.hints.<get-hints>|<get-hints>(){}[0]
+    final val id // dev.kuml.layout/LayoutNode.id|{}id[0]
+        final fun <get-id>(): dev.kuml.layout/NodeId // dev.kuml.layout/LayoutNode.id.<get-id>|<get-id>(){}[0]
+    final val intrinsicSize // dev.kuml.layout/LayoutNode.intrinsicSize|{}intrinsicSize[0]
+        final fun <get-intrinsicSize>(): dev.kuml.layout/Size // dev.kuml.layout/LayoutNode.intrinsicSize.<get-intrinsicSize>|<get-intrinsicSize>(){}[0]
+    final val noteRoom // dev.kuml.layout/LayoutNode.noteRoom|{}noteRoom[0]
+        final fun <get-noteRoom>(): dev.kuml.layout/NoteRoom? // dev.kuml.layout/LayoutNode.noteRoom.<get-noteRoom>|<get-noteRoom>(){}[0]
+    final val ports // dev.kuml.layout/LayoutNode.ports|{}ports[0]
+        final fun <get-ports>(): kotlin.collections/List<dev.kuml.layout/LayoutPort> // dev.kuml.layout/LayoutNode.ports.<get-ports>|<get-ports>(){}[0]
+
+    final fun component1(): dev.kuml.layout/NodeId // dev.kuml.layout/LayoutNode.component1|component1(){}[0]
+    final fun component2(): dev.kuml.layout/Size // dev.kuml.layout/LayoutNode.component2|component2(){}[0]
+    final fun component3(): dev.kuml.layout/NodeHints // dev.kuml.layout/LayoutNode.component3|component3(){}[0]
+    final fun component4(): dev.kuml.layout/GroupId? // dev.kuml.layout/LayoutNode.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/List<dev.kuml.layout/LayoutPort> // dev.kuml.layout/LayoutNode.component5|component5(){}[0]
+    final fun component6(): dev.kuml.layout/Size? // dev.kuml.layout/LayoutNode.component6|component6(){}[0]
+    final fun component7(): dev.kuml.layout/NoteRoom? // dev.kuml.layout/LayoutNode.component7|component7(){}[0]
+    final fun copy(dev.kuml.layout/NodeId = ..., dev.kuml.layout/Size = ..., dev.kuml.layout/NodeHints = ..., dev.kuml.layout/GroupId? = ..., kotlin.collections/List<dev.kuml.layout/LayoutPort> = ..., dev.kuml.layout/Size? = ..., dev.kuml.layout/NoteRoom? = ...): dev.kuml.layout/LayoutNode // dev.kuml.layout/LayoutNode.copy|copy(dev.kuml.layout.NodeId;dev.kuml.layout.Size;dev.kuml.layout.NodeHints;dev.kuml.layout.GroupId?;kotlin.collections.List<dev.kuml.layout.LayoutPort>;dev.kuml.layout.Size?;dev.kuml.layout.NoteRoom?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/LayoutNode.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/LayoutNode.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/LayoutNode.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/LayoutNode> { // dev.kuml.layout/LayoutNode.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/LayoutNode.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/LayoutNode.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/LayoutNode.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/LayoutNode // dev.kuml.layout/LayoutNode.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/LayoutNode) // dev.kuml.layout/LayoutNode.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.LayoutNode){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/LayoutNode.Companion|null[0]
+        final val $childSerializers // dev.kuml.layout/LayoutNode.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/LayoutNode> // dev.kuml.layout/LayoutNode.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/LayoutPort { // dev.kuml.layout/LayoutPort|null[0]
+    constructor <init>(dev.kuml.layout/PortId, dev.kuml.layout/PortSide, kotlin/Int, dev.kuml.layout/Size = ..., dev.kuml.layout/Size? = ..., kotlin/Float? = ...) // dev.kuml.layout/LayoutPort.<init>|<init>(dev.kuml.layout.PortId;dev.kuml.layout.PortSide;kotlin.Int;dev.kuml.layout.Size;dev.kuml.layout.Size?;kotlin.Float?){}[0]
+
+    final val id // dev.kuml.layout/LayoutPort.id|{}id[0]
+        final fun <get-id>(): dev.kuml.layout/PortId // dev.kuml.layout/LayoutPort.id.<get-id>|<get-id>(){}[0]
+    final val labelSize // dev.kuml.layout/LayoutPort.labelSize|{}labelSize[0]
+        final fun <get-labelSize>(): dev.kuml.layout/Size? // dev.kuml.layout/LayoutPort.labelSize.<get-labelSize>|<get-labelSize>(){}[0]
+    final val offset // dev.kuml.layout/LayoutPort.offset|{}offset[0]
+        final fun <get-offset>(): kotlin/Float? // dev.kuml.layout/LayoutPort.offset.<get-offset>|<get-offset>(){}[0]
+    final val order // dev.kuml.layout/LayoutPort.order|{}order[0]
+        final fun <get-order>(): kotlin/Int // dev.kuml.layout/LayoutPort.order.<get-order>|<get-order>(){}[0]
+    final val side // dev.kuml.layout/LayoutPort.side|{}side[0]
+        final fun <get-side>(): dev.kuml.layout/PortSide // dev.kuml.layout/LayoutPort.side.<get-side>|<get-side>(){}[0]
+    final val size // dev.kuml.layout/LayoutPort.size|{}size[0]
+        final fun <get-size>(): dev.kuml.layout/Size // dev.kuml.layout/LayoutPort.size.<get-size>|<get-size>(){}[0]
+
+    final fun component1(): dev.kuml.layout/PortId // dev.kuml.layout/LayoutPort.component1|component1(){}[0]
+    final fun component2(): dev.kuml.layout/PortSide // dev.kuml.layout/LayoutPort.component2|component2(){}[0]
+    final fun component3(): kotlin/Int // dev.kuml.layout/LayoutPort.component3|component3(){}[0]
+    final fun component4(): dev.kuml.layout/Size // dev.kuml.layout/LayoutPort.component4|component4(){}[0]
+    final fun component5(): dev.kuml.layout/Size? // dev.kuml.layout/LayoutPort.component5|component5(){}[0]
+    final fun component6(): kotlin/Float? // dev.kuml.layout/LayoutPort.component6|component6(){}[0]
+    final fun copy(dev.kuml.layout/PortId = ..., dev.kuml.layout/PortSide = ..., kotlin/Int = ..., dev.kuml.layout/Size = ..., dev.kuml.layout/Size? = ..., kotlin/Float? = ...): dev.kuml.layout/LayoutPort // dev.kuml.layout/LayoutPort.copy|copy(dev.kuml.layout.PortId;dev.kuml.layout.PortSide;kotlin.Int;dev.kuml.layout.Size;dev.kuml.layout.Size?;kotlin.Float?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/LayoutPort.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/LayoutPort.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/LayoutPort.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/LayoutPort> { // dev.kuml.layout/LayoutPort.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/LayoutPort.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/LayoutPort.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/LayoutPort.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/LayoutPort // dev.kuml.layout/LayoutPort.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/LayoutPort) // dev.kuml.layout/LayoutPort.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.LayoutPort){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/LayoutPort.Companion|null[0]
+        final val $childSerializers // dev.kuml.layout/LayoutPort.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/LayoutPort> // dev.kuml.layout/LayoutPort.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/LayoutResult { // dev.kuml.layout/LayoutResult|null[0]
+    constructor <init>(dev.kuml.layout/LayoutEngineId, kotlin/Long?, dev.kuml.layout/Size, kotlin.collections/Map<dev.kuml.layout/NodeId, dev.kuml.layout/NodeLayout>, kotlin.collections/Map<dev.kuml.layout/EdgeId, dev.kuml.layout/EdgeRoute>, kotlin.collections/Map<dev.kuml.layout/GroupId, dev.kuml.layout/GroupLayout>, kotlin.collections/List<dev.kuml.layout/LayoutWarning> = ..., kotlin.collections/List<dev.kuml.layout/IbdNestedFrame> = ...) // dev.kuml.layout/LayoutResult.<init>|<init>(dev.kuml.layout.LayoutEngineId;kotlin.Long?;dev.kuml.layout.Size;kotlin.collections.Map<dev.kuml.layout.NodeId,dev.kuml.layout.NodeLayout>;kotlin.collections.Map<dev.kuml.layout.EdgeId,dev.kuml.layout.EdgeRoute>;kotlin.collections.Map<dev.kuml.layout.GroupId,dev.kuml.layout.GroupLayout>;kotlin.collections.List<dev.kuml.layout.LayoutWarning>;kotlin.collections.List<dev.kuml.layout.IbdNestedFrame>){}[0]
+
+    final val canvas // dev.kuml.layout/LayoutResult.canvas|{}canvas[0]
+        final fun <get-canvas>(): dev.kuml.layout/Size // dev.kuml.layout/LayoutResult.canvas.<get-canvas>|<get-canvas>(){}[0]
+    final val edges // dev.kuml.layout/LayoutResult.edges|{}edges[0]
+        final fun <get-edges>(): kotlin.collections/Map<dev.kuml.layout/EdgeId, dev.kuml.layout/EdgeRoute> // dev.kuml.layout/LayoutResult.edges.<get-edges>|<get-edges>(){}[0]
+    final val engineId // dev.kuml.layout/LayoutResult.engineId|{}engineId[0]
+        final fun <get-engineId>(): dev.kuml.layout/LayoutEngineId // dev.kuml.layout/LayoutResult.engineId.<get-engineId>|<get-engineId>(){}[0]
+    final val groups // dev.kuml.layout/LayoutResult.groups|{}groups[0]
+        final fun <get-groups>(): kotlin.collections/Map<dev.kuml.layout/GroupId, dev.kuml.layout/GroupLayout> // dev.kuml.layout/LayoutResult.groups.<get-groups>|<get-groups>(){}[0]
+    final val ibdNestedFrames // dev.kuml.layout/LayoutResult.ibdNestedFrames|{}ibdNestedFrames[0]
+        final fun <get-ibdNestedFrames>(): kotlin.collections/List<dev.kuml.layout/IbdNestedFrame> // dev.kuml.layout/LayoutResult.ibdNestedFrames.<get-ibdNestedFrames>|<get-ibdNestedFrames>(){}[0]
+    final val nodes // dev.kuml.layout/LayoutResult.nodes|{}nodes[0]
+        final fun <get-nodes>(): kotlin.collections/Map<dev.kuml.layout/NodeId, dev.kuml.layout/NodeLayout> // dev.kuml.layout/LayoutResult.nodes.<get-nodes>|<get-nodes>(){}[0]
+    final val seed // dev.kuml.layout/LayoutResult.seed|{}seed[0]
+        final fun <get-seed>(): kotlin/Long? // dev.kuml.layout/LayoutResult.seed.<get-seed>|<get-seed>(){}[0]
+    final val warnings // dev.kuml.layout/LayoutResult.warnings|{}warnings[0]
+        final fun <get-warnings>(): kotlin.collections/List<dev.kuml.layout/LayoutWarning> // dev.kuml.layout/LayoutResult.warnings.<get-warnings>|<get-warnings>(){}[0]
+
+    final fun component1(): dev.kuml.layout/LayoutEngineId // dev.kuml.layout/LayoutResult.component1|component1(){}[0]
+    final fun component2(): kotlin/Long? // dev.kuml.layout/LayoutResult.component2|component2(){}[0]
+    final fun component3(): dev.kuml.layout/Size // dev.kuml.layout/LayoutResult.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/Map<dev.kuml.layout/NodeId, dev.kuml.layout/NodeLayout> // dev.kuml.layout/LayoutResult.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/Map<dev.kuml.layout/EdgeId, dev.kuml.layout/EdgeRoute> // dev.kuml.layout/LayoutResult.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/Map<dev.kuml.layout/GroupId, dev.kuml.layout/GroupLayout> // dev.kuml.layout/LayoutResult.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/List<dev.kuml.layout/LayoutWarning> // dev.kuml.layout/LayoutResult.component7|component7(){}[0]
+    final fun component8(): kotlin.collections/List<dev.kuml.layout/IbdNestedFrame> // dev.kuml.layout/LayoutResult.component8|component8(){}[0]
+    final fun copy(dev.kuml.layout/LayoutEngineId = ..., kotlin/Long? = ..., dev.kuml.layout/Size = ..., kotlin.collections/Map<dev.kuml.layout/NodeId, dev.kuml.layout/NodeLayout> = ..., kotlin.collections/Map<dev.kuml.layout/EdgeId, dev.kuml.layout/EdgeRoute> = ..., kotlin.collections/Map<dev.kuml.layout/GroupId, dev.kuml.layout/GroupLayout> = ..., kotlin.collections/List<dev.kuml.layout/LayoutWarning> = ..., kotlin.collections/List<dev.kuml.layout/IbdNestedFrame> = ...): dev.kuml.layout/LayoutResult // dev.kuml.layout/LayoutResult.copy|copy(dev.kuml.layout.LayoutEngineId;kotlin.Long?;dev.kuml.layout.Size;kotlin.collections.Map<dev.kuml.layout.NodeId,dev.kuml.layout.NodeLayout>;kotlin.collections.Map<dev.kuml.layout.EdgeId,dev.kuml.layout.EdgeRoute>;kotlin.collections.Map<dev.kuml.layout.GroupId,dev.kuml.layout.GroupLayout>;kotlin.collections.List<dev.kuml.layout.LayoutWarning>;kotlin.collections.List<dev.kuml.layout.IbdNestedFrame>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/LayoutResult.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/LayoutResult.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/LayoutResult.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/LayoutResult> { // dev.kuml.layout/LayoutResult.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/LayoutResult.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/LayoutResult.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/LayoutResult.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/LayoutResult // dev.kuml.layout/LayoutResult.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/LayoutResult) // dev.kuml.layout/LayoutResult.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.LayoutResult){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/LayoutResult.Companion|null[0]
+        final val $childSerializers // dev.kuml.layout/LayoutResult.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/LayoutResult> // dev.kuml.layout/LayoutResult.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/LayoutWarning { // dev.kuml.layout/LayoutWarning|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin.collections/List<dev.kuml.layout/EdgeId> = ..., kotlin.collections/List<dev.kuml.layout/NodeId> = ...) // dev.kuml.layout/LayoutWarning.<init>|<init>(kotlin.String;kotlin.String;kotlin.collections.List<dev.kuml.layout.EdgeId>;kotlin.collections.List<dev.kuml.layout.NodeId>){}[0]
+
+    final val affectedEdges // dev.kuml.layout/LayoutWarning.affectedEdges|{}affectedEdges[0]
+        final fun <get-affectedEdges>(): kotlin.collections/List<dev.kuml.layout/EdgeId> // dev.kuml.layout/LayoutWarning.affectedEdges.<get-affectedEdges>|<get-affectedEdges>(){}[0]
+    final val affectedNodes // dev.kuml.layout/LayoutWarning.affectedNodes|{}affectedNodes[0]
+        final fun <get-affectedNodes>(): kotlin.collections/List<dev.kuml.layout/NodeId> // dev.kuml.layout/LayoutWarning.affectedNodes.<get-affectedNodes>|<get-affectedNodes>(){}[0]
+    final val code // dev.kuml.layout/LayoutWarning.code|{}code[0]
+        final fun <get-code>(): kotlin/String // dev.kuml.layout/LayoutWarning.code.<get-code>|<get-code>(){}[0]
+    final val message // dev.kuml.layout/LayoutWarning.message|{}message[0]
+        final fun <get-message>(): kotlin/String // dev.kuml.layout/LayoutWarning.message.<get-message>|<get-message>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.layout/LayoutWarning.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.layout/LayoutWarning.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<dev.kuml.layout/EdgeId> // dev.kuml.layout/LayoutWarning.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<dev.kuml.layout/NodeId> // dev.kuml.layout/LayoutWarning.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin.collections/List<dev.kuml.layout/EdgeId> = ..., kotlin.collections/List<dev.kuml.layout/NodeId> = ...): dev.kuml.layout/LayoutWarning // dev.kuml.layout/LayoutWarning.copy|copy(kotlin.String;kotlin.String;kotlin.collections.List<dev.kuml.layout.EdgeId>;kotlin.collections.List<dev.kuml.layout.NodeId>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/LayoutWarning.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/LayoutWarning.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/LayoutWarning.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/LayoutWarning> { // dev.kuml.layout/LayoutWarning.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/LayoutWarning.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/LayoutWarning.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/LayoutWarning.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/LayoutWarning // dev.kuml.layout/LayoutWarning.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/LayoutWarning) // dev.kuml.layout/LayoutWarning.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.LayoutWarning){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/LayoutWarning.Companion|null[0]
+        final val $childSerializers // dev.kuml.layout/LayoutWarning.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/LayoutWarning> // dev.kuml.layout/LayoutWarning.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/NodeHints { // dev.kuml.layout/NodeHints|null[0]
+    constructor <init>(kotlin/Int? = ..., kotlin/Int? = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin.collections/List<dev.kuml.layout/RelativeConstraint> = ..., kotlin/Int? = ..., dev.kuml.layout/LayerPin? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ...) // dev.kuml.layout/NodeHints.<init>|<init>(kotlin.Int?;kotlin.Int?;kotlin.Int;kotlin.Int;kotlin.Boolean;kotlin.collections.List<dev.kuml.layout.RelativeConstraint>;kotlin.Int?;dev.kuml.layout.LayerPin?;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val bandable // dev.kuml.layout/NodeHints.bandable|{}bandable[0]
+        final fun <get-bandable>(): kotlin/Boolean // dev.kuml.layout/NodeHints.bandable.<get-bandable>|<get-bandable>(){}[0]
+    final val gridCol // dev.kuml.layout/NodeHints.gridCol|{}gridCol[0]
+        final fun <get-gridCol>(): kotlin/Int? // dev.kuml.layout/NodeHints.gridCol.<get-gridCol>|<get-gridCol>(){}[0]
+    final val gridColSpan // dev.kuml.layout/NodeHints.gridColSpan|{}gridColSpan[0]
+        final fun <get-gridColSpan>(): kotlin/Int // dev.kuml.layout/NodeHints.gridColSpan.<get-gridColSpan>|<get-gridColSpan>(){}[0]
+    final val gridRow // dev.kuml.layout/NodeHints.gridRow|{}gridRow[0]
+        final fun <get-gridRow>(): kotlin/Int? // dev.kuml.layout/NodeHints.gridRow.<get-gridRow>|<get-gridRow>(){}[0]
+    final val gridRowSpan // dev.kuml.layout/NodeHints.gridRowSpan|{}gridRowSpan[0]
+        final fun <get-gridRowSpan>(): kotlin/Int // dev.kuml.layout/NodeHints.gridRowSpan.<get-gridRowSpan>|<get-gridRowSpan>(){}[0]
+    final val initialState // dev.kuml.layout/NodeHints.initialState|{}initialState[0]
+        final fun <get-initialState>(): kotlin/Boolean // dev.kuml.layout/NodeHints.initialState.<get-initialState>|<get-initialState>(){}[0]
+    final val layerIndex // dev.kuml.layout/NodeHints.layerIndex|{}layerIndex[0]
+        final fun <get-layerIndex>(): kotlin/Int? // dev.kuml.layout/NodeHints.layerIndex.<get-layerIndex>|<get-layerIndex>(){}[0]
+    final val layerPin // dev.kuml.layout/NodeHints.layerPin|{}layerPin[0]
+        final fun <get-layerPin>(): dev.kuml.layout/LayerPin? // dev.kuml.layout/NodeHints.layerPin.<get-layerPin>|<get-layerPin>(){}[0]
+    final val pinned // dev.kuml.layout/NodeHints.pinned|{}pinned[0]
+        final fun <get-pinned>(): kotlin/Boolean // dev.kuml.layout/NodeHints.pinned.<get-pinned>|<get-pinned>(){}[0]
+    final val rail // dev.kuml.layout/NodeHints.rail|{}rail[0]
+        final fun <get-rail>(): kotlin/Boolean // dev.kuml.layout/NodeHints.rail.<get-rail>|<get-rail>(){}[0]
+    final val relative // dev.kuml.layout/NodeHints.relative|{}relative[0]
+        final fun <get-relative>(): kotlin.collections/List<dev.kuml.layout/RelativeConstraint> // dev.kuml.layout/NodeHints.relative.<get-relative>|<get-relative>(){}[0]
+
+    final fun component1(): kotlin/Int? // dev.kuml.layout/NodeHints.component1|component1(){}[0]
+    final fun component10(): kotlin/Boolean // dev.kuml.layout/NodeHints.component10|component10(){}[0]
+    final fun component11(): kotlin/Boolean // dev.kuml.layout/NodeHints.component11|component11(){}[0]
+    final fun component2(): kotlin/Int? // dev.kuml.layout/NodeHints.component2|component2(){}[0]
+    final fun component3(): kotlin/Int // dev.kuml.layout/NodeHints.component3|component3(){}[0]
+    final fun component4(): kotlin/Int // dev.kuml.layout/NodeHints.component4|component4(){}[0]
+    final fun component5(): kotlin/Boolean // dev.kuml.layout/NodeHints.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<dev.kuml.layout/RelativeConstraint> // dev.kuml.layout/NodeHints.component6|component6(){}[0]
+    final fun component7(): kotlin/Int? // dev.kuml.layout/NodeHints.component7|component7(){}[0]
+    final fun component8(): dev.kuml.layout/LayerPin? // dev.kuml.layout/NodeHints.component8|component8(){}[0]
+    final fun component9(): kotlin/Boolean // dev.kuml.layout/NodeHints.component9|component9(){}[0]
+    final fun copy(kotlin/Int? = ..., kotlin/Int? = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin.collections/List<dev.kuml.layout/RelativeConstraint> = ..., kotlin/Int? = ..., dev.kuml.layout/LayerPin? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): dev.kuml.layout/NodeHints // dev.kuml.layout/NodeHints.copy|copy(kotlin.Int?;kotlin.Int?;kotlin.Int;kotlin.Int;kotlin.Boolean;kotlin.collections.List<dev.kuml.layout.RelativeConstraint>;kotlin.Int?;dev.kuml.layout.LayerPin?;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/NodeHints.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/NodeHints.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/NodeHints.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/NodeHints> { // dev.kuml.layout/NodeHints.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/NodeHints.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/NodeHints.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/NodeHints.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/NodeHints // dev.kuml.layout/NodeHints.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/NodeHints) // dev.kuml.layout/NodeHints.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.NodeHints){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/NodeHints.Companion|null[0]
+        final val $childSerializers // dev.kuml.layout/NodeHints.Companion.$childSerializers|{}$childSerializers[0]
+        final val NONE // dev.kuml.layout/NodeHints.Companion.NONE|{}NONE[0]
+            final fun <get-NONE>(): dev.kuml.layout/NodeHints // dev.kuml.layout/NodeHints.Companion.NONE.<get-NONE>|<get-NONE>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/NodeHints> // dev.kuml.layout/NodeHints.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/NodeLayout { // dev.kuml.layout/NodeLayout|null[0]
+    constructor <init>(dev.kuml.layout/Rect, kotlin.collections/Map<dev.kuml.layout/PortId, dev.kuml.layout/Point> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.layout/Rect> = ...) // dev.kuml.layout/NodeLayout.<init>|<init>(dev.kuml.layout.Rect;kotlin.collections.Map<dev.kuml.layout.PortId,dev.kuml.layout.Point>;kotlin.collections.Map<kotlin.String,dev.kuml.layout.Rect>){}[0]
+
+    final val bounds // dev.kuml.layout/NodeLayout.bounds|{}bounds[0]
+        final fun <get-bounds>(): dev.kuml.layout/Rect // dev.kuml.layout/NodeLayout.bounds.<get-bounds>|<get-bounds>(){}[0]
+    final val labels // dev.kuml.layout/NodeLayout.labels|{}labels[0]
+        final fun <get-labels>(): kotlin.collections/Map<kotlin/String, dev.kuml.layout/Rect> // dev.kuml.layout/NodeLayout.labels.<get-labels>|<get-labels>(){}[0]
+    final val ports // dev.kuml.layout/NodeLayout.ports|{}ports[0]
+        final fun <get-ports>(): kotlin.collections/Map<dev.kuml.layout/PortId, dev.kuml.layout/Point> // dev.kuml.layout/NodeLayout.ports.<get-ports>|<get-ports>(){}[0]
+
+    final fun component1(): dev.kuml.layout/Rect // dev.kuml.layout/NodeLayout.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/Map<dev.kuml.layout/PortId, dev.kuml.layout/Point> // dev.kuml.layout/NodeLayout.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/Map<kotlin/String, dev.kuml.layout/Rect> // dev.kuml.layout/NodeLayout.component3|component3(){}[0]
+    final fun copy(dev.kuml.layout/Rect = ..., kotlin.collections/Map<dev.kuml.layout/PortId, dev.kuml.layout/Point> = ..., kotlin.collections/Map<kotlin/String, dev.kuml.layout/Rect> = ...): dev.kuml.layout/NodeLayout // dev.kuml.layout/NodeLayout.copy|copy(dev.kuml.layout.Rect;kotlin.collections.Map<dev.kuml.layout.PortId,dev.kuml.layout.Point>;kotlin.collections.Map<kotlin.String,dev.kuml.layout.Rect>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/NodeLayout.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/NodeLayout.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/NodeLayout.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/NodeLayout> { // dev.kuml.layout/NodeLayout.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/NodeLayout.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/NodeLayout.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/NodeLayout.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/NodeLayout // dev.kuml.layout/NodeLayout.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/NodeLayout) // dev.kuml.layout/NodeLayout.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.NodeLayout){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/NodeLayout.Companion|null[0]
+        final val $childSerializers // dev.kuml.layout/NodeLayout.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/NodeLayout> // dev.kuml.layout/NodeLayout.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/NoteRoom { // dev.kuml.layout/NoteRoom|null[0]
+    constructor <init>(kotlin/Float = ..., kotlin/Float = ...) // dev.kuml.layout/NoteRoom.<init>|<init>(kotlin.Float;kotlin.Float){}[0]
+
+    final val bottom // dev.kuml.layout/NoteRoom.bottom|{}bottom[0]
+        final fun <get-bottom>(): kotlin/Float // dev.kuml.layout/NoteRoom.bottom.<get-bottom>|<get-bottom>(){}[0]
+    final val top // dev.kuml.layout/NoteRoom.top|{}top[0]
+        final fun <get-top>(): kotlin/Float // dev.kuml.layout/NoteRoom.top.<get-top>|<get-top>(){}[0]
+
+    final fun component1(): kotlin/Float // dev.kuml.layout/NoteRoom.component1|component1(){}[0]
+    final fun component2(): kotlin/Float // dev.kuml.layout/NoteRoom.component2|component2(){}[0]
+    final fun copy(kotlin/Float = ..., kotlin/Float = ...): dev.kuml.layout/NoteRoom // dev.kuml.layout/NoteRoom.copy|copy(kotlin.Float;kotlin.Float){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/NoteRoom.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/NoteRoom.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/NoteRoom.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/NoteRoom> { // dev.kuml.layout/NoteRoom.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/NoteRoom.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/NoteRoom.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/NoteRoom.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/NoteRoom // dev.kuml.layout/NoteRoom.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/NoteRoom) // dev.kuml.layout/NoteRoom.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.NoteRoom){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/NoteRoom.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/NoteRoom> // dev.kuml.layout/NoteRoom.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/Point { // dev.kuml.layout/Point|null[0]
+    constructor <init>(kotlin/Float, kotlin/Float) // dev.kuml.layout/Point.<init>|<init>(kotlin.Float;kotlin.Float){}[0]
+
+    final val x // dev.kuml.layout/Point.x|{}x[0]
+        final fun <get-x>(): kotlin/Float // dev.kuml.layout/Point.x.<get-x>|<get-x>(){}[0]
+    final val y // dev.kuml.layout/Point.y|{}y[0]
+        final fun <get-y>(): kotlin/Float // dev.kuml.layout/Point.y.<get-y>|<get-y>(){}[0]
+
+    final fun component1(): kotlin/Float // dev.kuml.layout/Point.component1|component1(){}[0]
+    final fun component2(): kotlin/Float // dev.kuml.layout/Point.component2|component2(){}[0]
+    final fun copy(kotlin/Float = ..., kotlin/Float = ...): dev.kuml.layout/Point // dev.kuml.layout/Point.copy|copy(kotlin.Float;kotlin.Float){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/Point.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/Point.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/Point.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/Point> { // dev.kuml.layout/Point.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/Point.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/Point.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/Point.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/Point // dev.kuml.layout/Point.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/Point) // dev.kuml.layout/Point.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.Point){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/Point.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/Point> // dev.kuml.layout/Point.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/Rect { // dev.kuml.layout/Rect|null[0]
+    constructor <init>(dev.kuml.layout/Point, dev.kuml.layout/Size) // dev.kuml.layout/Rect.<init>|<init>(dev.kuml.layout.Point;dev.kuml.layout.Size){}[0]
+
+    final val origin // dev.kuml.layout/Rect.origin|{}origin[0]
+        final fun <get-origin>(): dev.kuml.layout/Point // dev.kuml.layout/Rect.origin.<get-origin>|<get-origin>(){}[0]
+    final val size // dev.kuml.layout/Rect.size|{}size[0]
+        final fun <get-size>(): dev.kuml.layout/Size // dev.kuml.layout/Rect.size.<get-size>|<get-size>(){}[0]
+
+    final fun component1(): dev.kuml.layout/Point // dev.kuml.layout/Rect.component1|component1(){}[0]
+    final fun component2(): dev.kuml.layout/Size // dev.kuml.layout/Rect.component2|component2(){}[0]
+    final fun copy(dev.kuml.layout/Point = ..., dev.kuml.layout/Size = ...): dev.kuml.layout/Rect // dev.kuml.layout/Rect.copy|copy(dev.kuml.layout.Point;dev.kuml.layout.Size){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/Rect.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/Rect.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/Rect.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/Rect> { // dev.kuml.layout/Rect.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/Rect.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/Rect.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/Rect.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/Rect // dev.kuml.layout/Rect.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/Rect) // dev.kuml.layout/Rect.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.Rect){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/Rect.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/Rect> // dev.kuml.layout/Rect.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/Size { // dev.kuml.layout/Size|null[0]
+    constructor <init>(kotlin/Float, kotlin/Float) // dev.kuml.layout/Size.<init>|<init>(kotlin.Float;kotlin.Float){}[0]
+
+    final val height // dev.kuml.layout/Size.height|{}height[0]
+        final fun <get-height>(): kotlin/Float // dev.kuml.layout/Size.height.<get-height>|<get-height>(){}[0]
+    final val width // dev.kuml.layout/Size.width|{}width[0]
+        final fun <get-width>(): kotlin/Float // dev.kuml.layout/Size.width.<get-width>|<get-width>(){}[0]
+
+    final fun component1(): kotlin/Float // dev.kuml.layout/Size.component1|component1(){}[0]
+    final fun component2(): kotlin/Float // dev.kuml.layout/Size.component2|component2(){}[0]
+    final fun copy(kotlin/Float = ..., kotlin/Float = ...): dev.kuml.layout/Size // dev.kuml.layout/Size.copy|copy(kotlin.Float;kotlin.Float){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/Size.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/Size.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/Size.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/Size> { // dev.kuml.layout/Size.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/Size.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/Size.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/Size.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/Size // dev.kuml.layout/Size.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/Size) // dev.kuml.layout/Size.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.Size){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/Size.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/Size> // dev.kuml.layout/Size.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.layout/Spacing { // dev.kuml.layout/Spacing|null[0]
+    constructor <init>(kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float = ..., kotlin/Float = ...) // dev.kuml.layout/Spacing.<init>|<init>(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+
+    final val edgeToEdge // dev.kuml.layout/Spacing.edgeToEdge|{}edgeToEdge[0]
+        final fun <get-edgeToEdge>(): kotlin/Float // dev.kuml.layout/Spacing.edgeToEdge.<get-edgeToEdge>|<get-edgeToEdge>(){}[0]
+    final val edgeToEdgeBetweenLayers // dev.kuml.layout/Spacing.edgeToEdgeBetweenLayers|{}edgeToEdgeBetweenLayers[0]
+        final fun <get-edgeToEdgeBetweenLayers>(): kotlin/Float // dev.kuml.layout/Spacing.edgeToEdgeBetweenLayers.<get-edgeToEdgeBetweenLayers>|<get-edgeToEdgeBetweenLayers>(){}[0]
+    final val groupPadding // dev.kuml.layout/Spacing.groupPadding|{}groupPadding[0]
+        final fun <get-groupPadding>(): kotlin/Float // dev.kuml.layout/Spacing.groupPadding.<get-groupPadding>|<get-groupPadding>(){}[0]
+    final val layerToLayer // dev.kuml.layout/Spacing.layerToLayer|{}layerToLayer[0]
+        final fun <get-layerToLayer>(): kotlin/Float // dev.kuml.layout/Spacing.layerToLayer.<get-layerToLayer>|<get-layerToLayer>(){}[0]
+    final val nodeToNode // dev.kuml.layout/Spacing.nodeToNode|{}nodeToNode[0]
+        final fun <get-nodeToNode>(): kotlin/Float // dev.kuml.layout/Spacing.nodeToNode.<get-nodeToNode>|<get-nodeToNode>(){}[0]
+
+    final fun component1(): kotlin/Float // dev.kuml.layout/Spacing.component1|component1(){}[0]
+    final fun component2(): kotlin/Float // dev.kuml.layout/Spacing.component2|component2(){}[0]
+    final fun component3(): kotlin/Float // dev.kuml.layout/Spacing.component3|component3(){}[0]
+    final fun component4(): kotlin/Float // dev.kuml.layout/Spacing.component4|component4(){}[0]
+    final fun component5(): kotlin/Float // dev.kuml.layout/Spacing.component5|component5(){}[0]
+    final fun copy(kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ...): dev.kuml.layout/Spacing // dev.kuml.layout/Spacing.copy|copy(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/Spacing.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/Spacing.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/Spacing.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/Spacing> { // dev.kuml.layout/Spacing.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/Spacing.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/Spacing.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/Spacing.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/Spacing // dev.kuml.layout/Spacing.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/Spacing) // dev.kuml.layout/Spacing.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.Spacing){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/Spacing.Companion|null[0]
+        final val DEFAULT // dev.kuml.layout/Spacing.Companion.DEFAULT|{}DEFAULT[0]
+            final fun <get-DEFAULT>(): dev.kuml.layout/Spacing // dev.kuml.layout/Spacing.Companion.DEFAULT.<get-DEFAULT>|<get-DEFAULT>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/Spacing> // dev.kuml.layout/Spacing.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final value class dev.kuml.layout/EdgeId { // dev.kuml.layout/EdgeId|null[0]
+    constructor <init>(kotlin/String) // dev.kuml.layout/EdgeId.<init>|<init>(kotlin.String){}[0]
+
+    final val value // dev.kuml.layout/EdgeId.value|{}value[0]
+        final fun <get-value>(): kotlin/String // dev.kuml.layout/EdgeId.value.<get-value>|<get-value>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/EdgeId.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/EdgeId.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/EdgeId.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/EdgeId> { // dev.kuml.layout/EdgeId.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/EdgeId.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/EdgeId.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/EdgeId.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/EdgeId // dev.kuml.layout/EdgeId.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/EdgeId) // dev.kuml.layout/EdgeId.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.EdgeId){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/EdgeId.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/EdgeId> // dev.kuml.layout/EdgeId.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final value class dev.kuml.layout/GroupId { // dev.kuml.layout/GroupId|null[0]
+    constructor <init>(kotlin/String) // dev.kuml.layout/GroupId.<init>|<init>(kotlin.String){}[0]
+
+    final val value // dev.kuml.layout/GroupId.value|{}value[0]
+        final fun <get-value>(): kotlin/String // dev.kuml.layout/GroupId.value.<get-value>|<get-value>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/GroupId.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/GroupId.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/GroupId.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/GroupId> { // dev.kuml.layout/GroupId.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/GroupId.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/GroupId.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/GroupId.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/GroupId // dev.kuml.layout/GroupId.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/GroupId) // dev.kuml.layout/GroupId.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.GroupId){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/GroupId.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/GroupId> // dev.kuml.layout/GroupId.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final value class dev.kuml.layout/LayoutEngineId { // dev.kuml.layout/LayoutEngineId|null[0]
+    constructor <init>(kotlin/String) // dev.kuml.layout/LayoutEngineId.<init>|<init>(kotlin.String){}[0]
+
+    final val value // dev.kuml.layout/LayoutEngineId.value|{}value[0]
+        final fun <get-value>(): kotlin/String // dev.kuml.layout/LayoutEngineId.value.<get-value>|<get-value>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/LayoutEngineId.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/LayoutEngineId.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/LayoutEngineId.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/LayoutEngineId> { // dev.kuml.layout/LayoutEngineId.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/LayoutEngineId.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/LayoutEngineId.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/LayoutEngineId.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/LayoutEngineId // dev.kuml.layout/LayoutEngineId.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/LayoutEngineId) // dev.kuml.layout/LayoutEngineId.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.LayoutEngineId){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/LayoutEngineId.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/LayoutEngineId> // dev.kuml.layout/LayoutEngineId.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final value class dev.kuml.layout/NodeId { // dev.kuml.layout/NodeId|null[0]
+    constructor <init>(kotlin/String) // dev.kuml.layout/NodeId.<init>|<init>(kotlin.String){}[0]
+
+    final val value // dev.kuml.layout/NodeId.value|{}value[0]
+        final fun <get-value>(): kotlin/String // dev.kuml.layout/NodeId.value.<get-value>|<get-value>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/NodeId.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/NodeId.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/NodeId.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/NodeId> { // dev.kuml.layout/NodeId.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/NodeId.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/NodeId.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/NodeId.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/NodeId // dev.kuml.layout/NodeId.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/NodeId) // dev.kuml.layout/NodeId.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.NodeId){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/NodeId.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/NodeId> // dev.kuml.layout/NodeId.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final value class dev.kuml.layout/PortId { // dev.kuml.layout/PortId|null[0]
+    constructor <init>(kotlin/String) // dev.kuml.layout/PortId.<init>|<init>(kotlin.String){}[0]
+
+    final val value // dev.kuml.layout/PortId.value|{}value[0]
+        final fun <get-value>(): kotlin/String // dev.kuml.layout/PortId.value.<get-value>|<get-value>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.layout/PortId.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.layout/PortId.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.layout/PortId.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.layout/PortId> { // dev.kuml.layout/PortId.$serializer|null[0]
+        final val descriptor // dev.kuml.layout/PortId.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.layout/PortId.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.layout/PortId.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.layout/PortId // dev.kuml.layout/PortId.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.layout/PortId) // dev.kuml.layout/PortId.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.layout.PortId){}[0]
+    }
+
+    final object Companion { // dev.kuml.layout/PortId.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.layout/PortId> // dev.kuml.layout/PortId.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final object dev.kuml.layout/LayoutEngineRegistry { // dev.kuml.layout/LayoutEngineRegistry|null[0]
+    final fun clear() // dev.kuml.layout/LayoutEngineRegistry.clear|clear(){}[0]
+    final fun get(dev.kuml.layout/LayoutEngineId): dev.kuml.layout/KumlLayoutEngine? // dev.kuml.layout/LayoutEngineRegistry.get|get(dev.kuml.layout.LayoutEngineId){}[0]
+    final fun get(kotlin/String): dev.kuml.layout/KumlLayoutEngine? // dev.kuml.layout/LayoutEngineRegistry.get|get(kotlin.String){}[0]
+    final fun ids(): kotlin.collections/List<dev.kuml.layout/LayoutEngineId> // dev.kuml.layout/LayoutEngineRegistry.ids|ids(){}[0]
+    final fun loadFromClasspath() // dev.kuml.layout/LayoutEngineRegistry.loadFromClasspath|loadFromClasspath(){}[0]
+    final fun pickFor(dev.kuml.layout/DiagramKind, dev.kuml.layout/LayoutEngineId? = ...): dev.kuml.layout/KumlLayoutEngine? // dev.kuml.layout/LayoutEngineRegistry.pickFor|pickFor(dev.kuml.layout.DiagramKind;dev.kuml.layout.LayoutEngineId?){}[0]
+    final fun register(dev.kuml.layout/KumlLayoutEngineProvider) // dev.kuml.layout/LayoutEngineRegistry.register|register(dev.kuml.layout.KumlLayoutEngineProvider){}[0]
+}
+
+final object dev.kuml.layout/TextWrap { // dev.kuml.layout/TextWrap|null[0]
+    final fun wrapToWidth(kotlin/String, kotlin/Float, kotlin/Float): kotlin.collections/List<kotlin/String> // dev.kuml.layout/TextWrap.wrapToWidth|wrapToWidth(kotlin.String;kotlin.Float;kotlin.Float){}[0]
+}
+
+final const val dev.kuml.layout/LAYOUT_SPACING_SCALE // dev.kuml.layout/LAYOUT_SPACING_SCALE|{}LAYOUT_SPACING_SCALE[0]
+    final fun <get-LAYOUT_SPACING_SCALE>(): kotlin/Float // dev.kuml.layout/LAYOUT_SPACING_SCALE.<get-LAYOUT_SPACING_SCALE>|<get-LAYOUT_SPACING_SCALE>(){}[0]
+
+final fun (dev.kuml.layout/EdgeRoute).dev.kuml.layout/arcLengthMidpoint(): dev.kuml.layout/Point // dev.kuml.layout/arcLengthMidpoint|arcLengthMidpoint@dev.kuml.layout.EdgeRoute(){}[0]
+final fun (dev.kuml.layout/EdgeRoute).dev.kuml.layout/polylinePoints(): kotlin.collections/List<dev.kuml.layout/Point> // dev.kuml.layout/polylinePoints|polylinePoints@dev.kuml.layout.EdgeRoute(){}[0]
+final fun (dev.kuml.layout/LayoutGraph).dev.kuml.layout/blockingEdgeInSubtree(dev.kuml.layout/LayoutGroup): dev.kuml.layout/EdgeId? // dev.kuml.layout/blockingEdgeInSubtree|blockingEdgeInSubtree@dev.kuml.layout.LayoutGraph(dev.kuml.layout.LayoutGroup){}[0]
+final fun (dev.kuml.layout/LayoutGraph).dev.kuml.layout/blockingEdgeInSubtreeDetailed(dev.kuml.layout/LayoutGroup): dev.kuml.layout/BlockingEdge? // dev.kuml.layout/blockingEdgeInSubtreeDetailed|blockingEdgeInSubtreeDetailed@dev.kuml.layout.LayoutGraph(dev.kuml.layout.LayoutGroup){}[0]
+final fun (dev.kuml.layout/LayoutGraph).dev.kuml.layout/crossingEdgeOf(dev.kuml.layout/LayoutGroup): dev.kuml.layout/EdgeId? // dev.kuml.layout/crossingEdgeOf|crossingEdgeOf@dev.kuml.layout.LayoutGraph(dev.kuml.layout.LayoutGroup){}[0]
+final fun (dev.kuml.layout/LayoutGraph).dev.kuml.layout/descendantGroups(dev.kuml.layout/LayoutGroup): kotlin.collections/List<dev.kuml.layout/LayoutGroup> // dev.kuml.layout/descendantGroups|descendantGroups@dev.kuml.layout.LayoutGraph(dev.kuml.layout.LayoutGroup){}[0]
+final fun (dev.kuml.layout/Rect).dev.kuml.layout/borderIntersectionTowards(dev.kuml.layout/Point): dev.kuml.layout/Point // dev.kuml.layout/borderIntersectionTowards|borderIntersectionTowards@dev.kuml.layout.Rect(dev.kuml.layout.Point){}[0]

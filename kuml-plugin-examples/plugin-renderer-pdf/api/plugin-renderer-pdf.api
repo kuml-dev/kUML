@@ -1,0 +1,7 @@
+public final class dev/kuml/plugin/examples/pdf/PdfRendererPlugin : dev/kuml/plugin/api/renderer/KumlRendererPlugin {
+	public fun <init> ()V
+	public fun getDescriptor ()Ldev/kuml/plugin/api/core/PluginDescriptor;
+	public fun getRenderCapabilities ()Ldev/kuml/plugin/api/renderer/RendererCapabilities;
+	public fun render (Ldev/kuml/core/model/KumlModel;Ljava/lang/String;Ljava/util/Map;)[B
+}
+

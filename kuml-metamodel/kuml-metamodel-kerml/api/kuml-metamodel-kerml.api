@@ -1,0 +1,206 @@
+public final class dev/kuml/kerml/KermlClassifier : dev/kuml/kerml/KermlType {
+	public static final field Companion Ldev/kuml/kerml/KermlClassifier$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/util/List;Ljava/util/Map;)Ldev/kuml/kerml/KermlClassifier;
+	public static synthetic fun copy$default (Ldev/kuml/kerml/KermlClassifier;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/kerml/KermlClassifier;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getFeatures ()Ljava/util/List;
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public fun getQualifiedName ()Ljava/lang/String;
+	public fun getSpecializations ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun isAbstract ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/kerml/KermlClassifier$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/kerml/KermlClassifier$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/kerml/KermlClassifier;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/kerml/KermlClassifier;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/kerml/KermlClassifier$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/kerml/KermlDataType : dev/kuml/kerml/KermlType {
+	public static final field Companion Ldev/kuml/kerml/KermlDataType$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/util/List;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun component7 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/util/List;Ljava/util/Map;)Ldev/kuml/kerml/KermlDataType;
+	public static synthetic fun copy$default (Ldev/kuml/kerml/KermlDataType;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/util/List;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/kerml/KermlDataType;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getFeatures ()Ljava/util/List;
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public fun getName ()Ljava/lang/String;
+	public fun getQualifiedName ()Ljava/lang/String;
+	public fun getSpecializations ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun isAbstract ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/kerml/KermlDataType$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/kerml/KermlDataType$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/kerml/KermlDataType;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/kerml/KermlDataType;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/kerml/KermlDataType$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/kerml/KermlElement : dev/kuml/core/model/KumlElement {
+	public abstract fun getMetadata ()Ljava/util/Map;
+}
+
+public final class dev/kuml/kerml/KermlFeature : dev/kuml/kerml/KermlNamespaceMember {
+	public static final field Companion Ldev/kuml/kerml/KermlFeature$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/kerml/KermlMultiplicity;ZZLjava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/kerml/KermlMultiplicity;ZZLjava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ldev/kuml/kerml/KermlMultiplicity;
+	public final fun component7 ()Z
+	public final fun component8 ()Z
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/kerml/KermlMultiplicity;ZZLjava/lang/String;Ljava/util/Map;)Ldev/kuml/kerml/KermlFeature;
+	public static synthetic fun copy$default (Ldev/kuml/kerml/KermlFeature;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/kerml/KermlMultiplicity;ZZLjava/lang/String;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/kerml/KermlFeature;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDefaultExpression ()Ljava/lang/String;
+	public final fun getDefinitionId ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun getMetadata ()Ljava/util/Map;
+	public final fun getMultiplicity ()Ldev/kuml/kerml/KermlMultiplicity;
+	public fun getName ()Ljava/lang/String;
+	public fun getQualifiedName ()Ljava/lang/String;
+	public final fun getTypeId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isAbstract ()Z
+	public final fun isReadOnly ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/kerml/KermlFeature$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/kerml/KermlFeature$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/kerml/KermlFeature;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/kerml/KermlFeature;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/kerml/KermlFeature$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/kerml/KermlMultiplicity {
+	public static final field Companion Ldev/kuml/kerml/KermlMultiplicity$Companion;
+	public fun <init> ()V
+	public fun <init> (ILjava/lang/Integer;)V
+	public synthetic fun <init> (ILjava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun copy (ILjava/lang/Integer;)Ldev/kuml/kerml/KermlMultiplicity;
+	public static synthetic fun copy$default (Ldev/kuml/kerml/KermlMultiplicity;ILjava/lang/Integer;ILjava/lang/Object;)Ldev/kuml/kerml/KermlMultiplicity;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLower ()I
+	public final fun getUpper ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public final fun toSpecForm ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/kerml/KermlMultiplicity$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/kerml/KermlMultiplicity$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/kerml/KermlMultiplicity;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/kerml/KermlMultiplicity;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/kerml/KermlMultiplicity$Companion {
+	public final fun getEXACTLY_ONE ()Ldev/kuml/kerml/KermlMultiplicity;
+	public final fun getONE_OR_MORE ()Ldev/kuml/kerml/KermlMultiplicity;
+	public final fun getOPTIONAL ()Ldev/kuml/kerml/KermlMultiplicity;
+	public final fun getZERO_OR_MORE ()Ldev/kuml/kerml/KermlMultiplicity;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/kerml/KermlNamespaceMember : dev/kuml/core/model/KumlNamespaceMember, dev/kuml/kerml/KermlElement {
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun getQualifiedName ()Ljava/lang/String;
+}
+
+public final class dev/kuml/kerml/KermlSpecialization {
+	public static final field Companion Ldev/kuml/kerml/KermlSpecialization$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/kerml/KermlSpecialization;
+	public static synthetic fun copy$default (Ldev/kuml/kerml/KermlSpecialization;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/kerml/KermlSpecialization;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGeneralId ()Ljava/lang/String;
+	public final fun getSpecificId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/kerml/KermlSpecialization$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/kerml/KermlSpecialization$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/kerml/KermlSpecialization;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/kerml/KermlSpecialization;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/kerml/KermlSpecialization$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/kerml/KermlType : dev/kuml/kerml/KermlNamespaceMember {
+	public abstract fun getFeatures ()Ljava/util/List;
+	public abstract fun getSpecializations ()Ljava/util/List;
+	public abstract fun isAbstract ()Z
+}
+

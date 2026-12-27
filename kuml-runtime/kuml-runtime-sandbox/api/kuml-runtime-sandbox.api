@@ -1,0 +1,173 @@
+public final class dev/kuml/runtime/sandbox/BuiltInFunctions {
+	public static final field INSTANCE Ldev/kuml/runtime/sandbox/BuiltInFunctions;
+	public final fun allNames ()Ljava/util/Set;
+	public final fun lookup (Ljava/lang/String;)Ldev/kuml/runtime/sandbox/BuiltInFunctions$Impl;
+}
+
+public abstract interface class dev/kuml/runtime/sandbox/BuiltInFunctions$Impl {
+	public abstract fun call (Ljava/util/List;)Ljava/lang/Object;
+}
+
+public final class dev/kuml/runtime/sandbox/EffectExecutor {
+	public fun <init> (Ldev/kuml/runtime/sandbox/SandboxPolicy;)V
+	public final fun execute (Ljava/lang/String;Ldev/kuml/runtime/StateMachineInstance;Ldev/kuml/runtime/Event;)V
+}
+
+public final class dev/kuml/runtime/sandbox/SandboxEffectInvoker : dev/kuml/runtime/EffectInvoker {
+	public fun <init> (Ldev/kuml/runtime/sandbox/EffectExecutor;)V
+	public fun invoke (Ljava/lang/String;Ldev/kuml/runtime/ActionPhase;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/runtime/StateMachineInstance;Ldev/kuml/runtime/Event;)Ldev/kuml/runtime/InvocationOutcome;
+}
+
+public abstract class dev/kuml/runtime/sandbox/SandboxException : java/lang/RuntimeException {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/kuml/runtime/sandbox/SandboxException$DisallowedFunction : dev/kuml/runtime/sandbox/SandboxException {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getName ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/sandbox/SandboxException$ExpressionTooDeep : dev/kuml/runtime/sandbox/SandboxException {
+	public fun <init> (I)V
+	public final fun getLimit ()I
+}
+
+public final class dev/kuml/runtime/sandbox/SandboxException$ParseFailure : dev/kuml/runtime/sandbox/SandboxException {
+	public fun <init> (Ljava/lang/Throwable;)V
+}
+
+public final class dev/kuml/runtime/sandbox/SandboxException$ReservedVariableName : dev/kuml/runtime/sandbox/SandboxException {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getName ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/sandbox/SandboxException$StringLengthExceeded : dev/kuml/runtime/sandbox/SandboxException {
+	public fun <init> (Ljava/lang/String;I)V
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getLimit ()I
+}
+
+public final class dev/kuml/runtime/sandbox/SandboxException$TooManyEffects : dev/kuml/runtime/sandbox/SandboxException {
+	public fun <init> (I)V
+	public final fun getLimit ()I
+}
+
+public final class dev/kuml/runtime/sandbox/SandboxException$VariableLimitExceeded : dev/kuml/runtime/sandbox/SandboxException {
+	public fun <init> (I)V
+	public final fun getLimit ()I
+}
+
+public final class dev/kuml/runtime/sandbox/SandboxPolicy {
+	public static final field Companion Ldev/kuml/runtime/sandbox/SandboxPolicy$Companion;
+	public static final field DEFAULT_GUARD_TIMEOUT_MS J
+	public static final field DEFAULT_MAX_EFFECTS_PER_ACTION I
+	public static final field DEFAULT_MAX_EXPRESSION_DEPTH I
+	public static final field DEFAULT_MAX_STRING_LENGTH I
+	public static final field DEFAULT_MAX_VARIABLE_COUNT I
+	public fun <init> ()V
+	public fun <init> (JIILjava/util/Set;IIZ)V
+	public synthetic fun <init> (JIILjava/util/Set;IIZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/util/Set;
+	public final fun component5 ()I
+	public final fun component6 ()I
+	public final fun component7 ()Z
+	public final fun copy (JIILjava/util/Set;IIZ)Ldev/kuml/runtime/sandbox/SandboxPolicy;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/sandbox/SandboxPolicy;JIILjava/util/Set;IIZILjava/lang/Object;)Ldev/kuml/runtime/sandbox/SandboxPolicy;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAllowedFunctions ()Ljava/util/Set;
+	public final fun getGuardTimeoutMs ()J
+	public final fun getMaxEffectsPerAction ()I
+	public final fun getMaxExpressionDepth ()I
+	public final fun getMaxStringLength ()I
+	public final fun getMaxVariableCount ()I
+	public final fun getSkipAbstractActions ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/sandbox/SandboxPolicy$Companion {
+	public final fun getDEFAULT_ALLOWED_FUNCTIONS ()Ljava/util/Set;
+	public final fun getPermissive ()Ldev/kuml/runtime/sandbox/SandboxPolicy;
+	public final fun getStrict ()Ldev/kuml/runtime/sandbox/SandboxPolicy;
+}
+
+public final class dev/kuml/runtime/sandbox/SandboxValidationReport {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Ldev/kuml/runtime/sandbox/SandboxValidationReport;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/sandbox/SandboxValidationReport;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/runtime/sandbox/SandboxValidationReport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getViolations ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun isClean ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/sandbox/SandboxValidator {
+	public fun <init> (Ldev/kuml/runtime/sandbox/SandboxPolicy;)V
+	public final fun getPolicy ()Ldev/kuml/runtime/sandbox/SandboxPolicy;
+	public final fun validate (Ldev/kuml/uml/UmlStateMachine;)Ldev/kuml/runtime/sandbox/SandboxValidationReport;
+}
+
+public final class dev/kuml/runtime/sandbox/SandboxViolation {
+	public fun <init> (Ldev/kuml/runtime/sandbox/ViolationKind;Ldev/kuml/runtime/sandbox/ViolationLocation;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ldev/kuml/runtime/sandbox/ViolationKind;
+	public final fun component2 ()Ldev/kuml/runtime/sandbox/ViolationLocation;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ldev/kuml/runtime/sandbox/ViolationKind;Ldev/kuml/runtime/sandbox/ViolationLocation;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/sandbox/SandboxViolation;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/sandbox/SandboxViolation;Ldev/kuml/runtime/sandbox/ViolationKind;Ldev/kuml/runtime/sandbox/ViolationLocation;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/sandbox/SandboxViolation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Ldev/kuml/runtime/sandbox/ViolationKind;
+	public final fun getLocation ()Ldev/kuml/runtime/sandbox/ViolationLocation;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getRawText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/sandbox/TimeLimitedGuardEvaluator : dev/kuml/runtime/GuardEvaluator, java/lang/AutoCloseable {
+	public static final field Companion Ldev/kuml/runtime/sandbox/TimeLimitedGuardEvaluator$Companion;
+	public static final field TIMEOUT_MESSAGE_PREFIX Ljava/lang/String;
+	public fun <init> (Ldev/kuml/runtime/GuardEvaluator;Ldev/kuml/runtime/sandbox/SandboxPolicy;Ljava/util/concurrent/ExecutorService;)V
+	public synthetic fun <init> (Ldev/kuml/runtime/GuardEvaluator;Ldev/kuml/runtime/sandbox/SandboxPolicy;Ljava/util/concurrent/ExecutorService;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun close ()V
+	public fun evaluate (Ljava/lang/String;Ldev/kuml/runtime/ModelInstance;Ldev/kuml/runtime/Event;)Ldev/kuml/runtime/GuardResult;
+}
+
+public final class dev/kuml/runtime/sandbox/TimeLimitedGuardEvaluator$Companion {
+	public final fun defaultExecutor ()Ljava/util/concurrent/ExecutorService;
+}
+
+public final class dev/kuml/runtime/sandbox/ViolationKind : java/lang/Enum {
+	public static final field DISALLOWED_FUNCTION Ldev/kuml/runtime/sandbox/ViolationKind;
+	public static final field EXPRESSION_TOO_DEEP Ldev/kuml/runtime/sandbox/ViolationKind;
+	public static final field EXPRESSION_TOO_LONG Ldev/kuml/runtime/sandbox/ViolationKind;
+	public static final field PARSE_ERROR Ldev/kuml/runtime/sandbox/ViolationKind;
+	public static final field RESERVED_VARIABLE_NAME Ldev/kuml/runtime/sandbox/ViolationKind;
+	public static final field TOO_MANY_EFFECTS Ldev/kuml/runtime/sandbox/ViolationKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/runtime/sandbox/ViolationKind;
+	public static fun values ()[Ldev/kuml/runtime/sandbox/ViolationKind;
+}
+
+public final class dev/kuml/runtime/sandbox/ViolationLocation {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/sandbox/ViolationLocation;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/sandbox/ViolationLocation;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/sandbox/ViolationLocation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPhase ()Ljava/lang/String;
+	public final fun getTransitionId ()Ljava/lang/String;
+	public final fun getVertexId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

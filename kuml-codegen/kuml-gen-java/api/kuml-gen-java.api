@@ -1,0 +1,7 @@
+public final class dev/kuml/codegen/java/JavaCodeGenerator : dev/kuml/codegen/api/KumlCodeGenerator {
+	public fun <init> ()V
+	public fun generate (Ldev/kuml/core/model/KumlDiagram;Ljava/io/File;Ljava/util/Map;)Ljava/util/List;
+	public fun getDisplayName ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+}
+

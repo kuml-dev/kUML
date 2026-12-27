@@ -1,0 +1,340 @@
+public final class dev/kuml/runtime/tokenflow/GatewayFamily : java/lang/Enum {
+	public static final field EXCLUSIVE Ldev/kuml/runtime/tokenflow/GatewayFamily;
+	public static final field INCLUSIVE Ldev/kuml/runtime/tokenflow/GatewayFamily;
+	public static final field PARALLEL Ldev/kuml/runtime/tokenflow/GatewayFamily;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/runtime/tokenflow/GatewayFamily;
+	public static fun values ()[Ldev/kuml/runtime/tokenflow/GatewayFamily;
+}
+
+public final class dev/kuml/runtime/tokenflow/GatewaySpec {
+	public fun <init> (Ldev/kuml/runtime/tokenflow/GatewayFamily;ZZLjava/lang/String;)V
+	public synthetic fun <init> (Ldev/kuml/runtime/tokenflow/GatewayFamily;ZZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/runtime/tokenflow/GatewayFamily;
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ldev/kuml/runtime/tokenflow/GatewayFamily;ZZLjava/lang/String;)Ldev/kuml/runtime/tokenflow/GatewaySpec;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/tokenflow/GatewaySpec;Ldev/kuml/runtime/tokenflow/GatewayFamily;ZZLjava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/tokenflow/GatewaySpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConverging ()Z
+	public final fun getDefaultEdgeId ()Ljava/lang/String;
+	public final fun getDiverging ()Z
+	public final fun getFamily ()Ldev/kuml/runtime/tokenflow/GatewayFamily;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/tokenflow/SandboxedTokenFlowEngine : java/lang/AutoCloseable {
+	public fun close ()V
+	public final fun getEngine ()Ldev/kuml/runtime/tokenflow/TokenFlowEngine;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowContext {
+	public static final field Companion Ldev/kuml/runtime/tokenflow/TokenFlowContext$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/Map;
+	public final fun copy (Ljava/util/Map;)Ldev/kuml/runtime/tokenflow/TokenFlowContext;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/tokenflow/TokenFlowContext;Ljava/util/Map;ILjava/lang/Object;)Ldev/kuml/runtime/tokenflow/TokenFlowContext;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getVariables ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowContext$Companion {
+	public final fun getEMPTY ()Ldev/kuml/runtime/tokenflow/TokenFlowContext;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowEdge {
+	public static final field Companion Ldev/kuml/runtime/tokenflow/TokenFlowEdge$Companion;
+	public static final field MAX_WEIGHT I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLjava/lang/String;IZ)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLjava/lang/String;IZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Z
+	public final fun component6 ()Z
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()I
+	public final fun component9 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLjava/lang/String;IZ)Ldev/kuml/runtime/tokenflow/TokenFlowEdge;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/tokenflow/TokenFlowEdge;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZLjava/lang/String;IZILjava/lang/Object;)Ldev/kuml/runtime/tokenflow/TokenFlowEdge;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGuard ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getObjectType ()Ljava/lang/String;
+	public final fun getSourceNodeId ()Ljava/lang/String;
+	public final fun getTargetNodeId ()Ljava/lang/String;
+	public final fun getWeight ()I
+	public final fun getWeightAll ()Z
+	public fun hashCode ()I
+	public final fun isDefault ()Z
+	public final fun isObjectFlow ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowEdge$Companion {
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowEngine {
+	public static final field Companion Ldev/kuml/runtime/tokenflow/TokenFlowEngine$Companion;
+	public final fun enabledNodes (Ldev/kuml/runtime/activity/ActivityInstance;)Ljava/util/List;
+	public final fun fireNode (Ldev/kuml/runtime/activity/ActivityInstance;Ljava/lang/String;Ldev/kuml/runtime/tokenflow/TokenFlowContext;)Ldev/kuml/runtime/tokenflow/TokenFlowStep;
+	public static synthetic fun fireNode$default (Ldev/kuml/runtime/tokenflow/TokenFlowEngine;Ldev/kuml/runtime/activity/ActivityInstance;Ljava/lang/String;Ldev/kuml/runtime/tokenflow/TokenFlowContext;ILjava/lang/Object;)Ldev/kuml/runtime/tokenflow/TokenFlowStep;
+	public final fun getSpec ()Ldev/kuml/runtime/tokenflow/TokenFlowSpec;
+	public final fun run (Ldev/kuml/runtime/activity/ActivityInstance;Ldev/kuml/runtime/tokenflow/TokenFlowContext;)Ldev/kuml/runtime/tokenflow/TokenFlowStep;
+	public static synthetic fun run$default (Ldev/kuml/runtime/tokenflow/TokenFlowEngine;Ldev/kuml/runtime/activity/ActivityInstance;Ldev/kuml/runtime/tokenflow/TokenFlowContext;ILjava/lang/Object;)Ldev/kuml/runtime/tokenflow/TokenFlowStep;
+	public final fun start (Ldev/kuml/runtime/tokenflow/TokenFlowContext;)Ldev/kuml/runtime/tokenflow/TokenFlowStep;
+	public static synthetic fun start$default (Ldev/kuml/runtime/tokenflow/TokenFlowEngine;Ldev/kuml/runtime/tokenflow/TokenFlowContext;ILjava/lang/Object;)Ldev/kuml/runtime/tokenflow/TokenFlowStep;
+	public final fun step (Ldev/kuml/runtime/activity/ActivityInstance;Ldev/kuml/runtime/tokenflow/TokenFlowContext;)Ldev/kuml/runtime/tokenflow/TokenFlowStep;
+	public static synthetic fun step$default (Ldev/kuml/runtime/tokenflow/TokenFlowEngine;Ldev/kuml/runtime/activity/ActivityInstance;Ldev/kuml/runtime/tokenflow/TokenFlowContext;ILjava/lang/Object;)Ldev/kuml/runtime/tokenflow/TokenFlowStep;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowEngine$Companion {
+	public final fun sandboxed (Ldev/kuml/runtime/tokenflow/TokenFlowSpec;Ldev/kuml/runtime/sandbox/SandboxPolicy;Ldev/kuml/runtime/tokenflow/TokenFlowLimits;Ldev/kuml/runtime/tokenflow/TokenFlowOptions;Lkotlin/jvm/functions/Function2;)Ldev/kuml/runtime/tokenflow/SandboxedTokenFlowEngine;
+	public static synthetic fun sandboxed$default (Ldev/kuml/runtime/tokenflow/TokenFlowEngine$Companion;Ldev/kuml/runtime/tokenflow/TokenFlowSpec;Ldev/kuml/runtime/sandbox/SandboxPolicy;Ldev/kuml/runtime/tokenflow/TokenFlowLimits;Ldev/kuml/runtime/tokenflow/TokenFlowOptions;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ldev/kuml/runtime/tokenflow/SandboxedTokenFlowEngine;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowGuardEvaluator : dev/kuml/runtime/GuardEvaluator {
+	public fun <init> ()V
+	public fun <init> (Ldev/kuml/runtime/GuardEvaluator;)V
+	public synthetic fun <init> (Ldev/kuml/runtime/GuardEvaluator;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun evaluate (Ljava/lang/String;Ldev/kuml/runtime/ModelInstance;Ldev/kuml/runtime/Event;)Ldev/kuml/runtime/GuardResult;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowIssue {
+	public fun <init> (Ldev/kuml/runtime/tokenflow/TokenFlowSeverity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ldev/kuml/runtime/tokenflow/TokenFlowSeverity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/runtime/tokenflow/TokenFlowSeverity;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ldev/kuml/runtime/tokenflow/TokenFlowSeverity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/tokenflow/TokenFlowIssue;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/tokenflow/TokenFlowIssue;Ldev/kuml/runtime/tokenflow/TokenFlowSeverity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/tokenflow/TokenFlowIssue;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getElementId ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getSeverity ()Ldev/kuml/runtime/tokenflow/TokenFlowSeverity;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowLimits {
+	public static final field Companion Ldev/kuml/runtime/tokenflow/TokenFlowLimits$Companion;
+	public static final field DEFAULT_MAX_STEPS I
+	public static final field DEFAULT_MAX_TOKENS I
+	public static final field DEFAULT_MAX_TRACE_ENTRIES I
+	public static final field DEFAULT_WALL_CLOCK_MS J
+	public fun <init> ()V
+	public fun <init> (IIIJ)V
+	public synthetic fun <init> (IIIJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()J
+	public final fun copy (IIIJ)Ldev/kuml/runtime/tokenflow/TokenFlowLimits;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/tokenflow/TokenFlowLimits;IIIJILjava/lang/Object;)Ldev/kuml/runtime/tokenflow/TokenFlowLimits;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMaxSteps ()I
+	public final fun getMaxTokens ()I
+	public final fun getMaxTraceEntries ()I
+	public final fun getWallClockBudgetMs ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowLimits$Companion {
+	public final fun getStrict ()Ldev/kuml/runtime/tokenflow/TokenFlowLimits;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowNode {
+	public fun <init> (Ljava/lang/String;Ldev/kuml/runtime/tokenflow/TokenNodeKind;Ldev/kuml/runtime/tokenflow/GatewaySpec;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ldev/kuml/runtime/tokenflow/TokenNodeKind;Ldev/kuml/runtime/tokenflow/GatewaySpec;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/runtime/tokenflow/TokenNodeKind;
+	public final fun component3 ()Ldev/kuml/runtime/tokenflow/GatewaySpec;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/runtime/tokenflow/TokenNodeKind;Ldev/kuml/runtime/tokenflow/GatewaySpec;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/tokenflow/TokenFlowNode;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/tokenflow/TokenFlowNode;Ljava/lang/String;Ldev/kuml/runtime/tokenflow/TokenNodeKind;Ldev/kuml/runtime/tokenflow/GatewaySpec;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/tokenflow/TokenFlowNode;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActionBody ()Ljava/lang/String;
+	public final fun getGateway ()Ldev/kuml/runtime/tokenflow/GatewaySpec;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKind ()Ldev/kuml/runtime/tokenflow/TokenNodeKind;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowOptions {
+	public fun <init> ()V
+	public fun <init> (ZZ)V
+	public synthetic fun <init> (ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun copy (ZZ)Ldev/kuml/runtime/tokenflow/TokenFlowOptions;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/tokenflow/TokenFlowOptions;ZZILjava/lang/Object;)Ldev/kuml/runtime/tokenflow/TokenFlowOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFailOnDeadlock ()Z
+	public final fun getStrictGuardCoverage ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/runtime/tokenflow/TokenFlowOutcome {
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowOutcome$Advanced : dev/kuml/runtime/tokenflow/TokenFlowOutcome {
+	public static final field INSTANCE Ldev/kuml/runtime/tokenflow/TokenFlowOutcome$Advanced;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowOutcome$Blocked : dev/kuml/runtime/tokenflow/TokenFlowOutcome {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/runtime/tokenflow/TokenFlowOutcome$Blocked;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/tokenflow/TokenFlowOutcome$Blocked;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/tokenflow/TokenFlowOutcome$Blocked;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowOutcome$Failed : dev/kuml/runtime/tokenflow/TokenFlowOutcome {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/runtime/tokenflow/TokenFlowOutcome$Failed;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/tokenflow/TokenFlowOutcome$Failed;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/tokenflow/TokenFlowOutcome$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowOutcome$Idle : dev/kuml/runtime/tokenflow/TokenFlowOutcome {
+	public static final field INSTANCE Ldev/kuml/runtime/tokenflow/TokenFlowOutcome$Idle;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowOutcome$LimitExceeded : dev/kuml/runtime/tokenflow/TokenFlowOutcome {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/tokenflow/TokenFlowOutcome$LimitExceeded;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/tokenflow/TokenFlowOutcome$LimitExceeded;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/tokenflow/TokenFlowOutcome$LimitExceeded;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDetail ()Ljava/lang/String;
+	public final fun getLimit ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowOutcome$Terminated : dev/kuml/runtime/tokenflow/TokenFlowOutcome {
+	public static final field INSTANCE Ldev/kuml/runtime/tokenflow/TokenFlowOutcome$Terminated;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowRegion {
+	public static final field Companion Ldev/kuml/runtime/tokenflow/TokenFlowRegion$Companion;
+	public static final field MAX_REGIONS_TOTAL I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/Set;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;Ljava/util/List;)Ldev/kuml/runtime/tokenflow/TokenFlowRegion;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/tokenflow/TokenFlowRegion;Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/runtime/tokenflow/TokenFlowRegion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getInterruptingEdgeIds ()Ljava/util/List;
+	public final fun getMemberNodeIds ()Ljava/util/Set;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowRegion$Companion {
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowSeverity : java/lang/Enum {
+	public static final field ERROR Ldev/kuml/runtime/tokenflow/TokenFlowSeverity;
+	public static final field WARNING Ldev/kuml/runtime/tokenflow/TokenFlowSeverity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/runtime/tokenflow/TokenFlowSeverity;
+	public static fun values ()[Ldev/kuml/runtime/tokenflow/TokenFlowSeverity;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowSpec {
+	public static final field Companion Ldev/kuml/runtime/tokenflow/TokenFlowSpec$Companion;
+	public final fun getEdges ()Ljava/util/List;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getIncoming ()Ljava/util/Map;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getNodes ()Ljava/util/Map;
+	public final fun getOutgoing ()Ljava/util/Map;
+	public final fun getRegions ()Ljava/util/List;
+	public final fun validate ()Ljava/util/List;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowSpec$Companion {
+	public final fun of (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Ldev/kuml/runtime/tokenflow/TokenFlowSpec;
+	public static synthetic fun of$default (Ldev/kuml/runtime/tokenflow/TokenFlowSpec$Companion;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/runtime/tokenflow/TokenFlowSpec;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenFlowStep {
+	public fun <init> (Ldev/kuml/runtime/activity/ActivityInstance;Ljava/util/List;Ldev/kuml/runtime/tokenflow/TokenFlowOutcome;)V
+	public final fun component1 ()Ldev/kuml/runtime/activity/ActivityInstance;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ldev/kuml/runtime/tokenflow/TokenFlowOutcome;
+	public final fun copy (Ldev/kuml/runtime/activity/ActivityInstance;Ljava/util/List;Ldev/kuml/runtime/tokenflow/TokenFlowOutcome;)Ldev/kuml/runtime/tokenflow/TokenFlowStep;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/tokenflow/TokenFlowStep;Ldev/kuml/runtime/activity/ActivityInstance;Ljava/util/List;Ldev/kuml/runtime/tokenflow/TokenFlowOutcome;ILjava/lang/Object;)Ldev/kuml/runtime/tokenflow/TokenFlowStep;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInstance ()Ldev/kuml/runtime/activity/ActivityInstance;
+	public final fun getOutcome ()Ldev/kuml/runtime/tokenflow/TokenFlowOutcome;
+	public final fun getTrace ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/tokenflow/TokenNodeKind : java/lang/Enum {
+	public static final field ACTION Ldev/kuml/runtime/tokenflow/TokenNodeKind;
+	public static final field END_EVENT Ldev/kuml/runtime/tokenflow/TokenNodeKind;
+	public static final field FLOW_FINAL Ldev/kuml/runtime/tokenflow/TokenNodeKind;
+	public static final field GATEWAY Ldev/kuml/runtime/tokenflow/TokenNodeKind;
+	public static final field INITIAL Ldev/kuml/runtime/tokenflow/TokenNodeKind;
+	public static final field OBJECT_NODE Ldev/kuml/runtime/tokenflow/TokenNodeKind;
+	public static final field TERMINATE_FINAL Ldev/kuml/runtime/tokenflow/TokenNodeKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/runtime/tokenflow/TokenNodeKind;
+	public static fun values ()[Ldev/kuml/runtime/tokenflow/TokenNodeKind;
+}
+
+public final class dev/kuml/runtime/tokenflow/adapter/ActivityRuntimeSpecBridgeKt {
+	public static final fun toTokenFlowSpec (Ldev/kuml/runtime/activity/ActivityRuntimeSpec;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/tokenflow/TokenFlowSpec;
+}
+
+public final class dev/kuml/runtime/tokenflow/adapter/BpmnTokenFlowAdapter {
+	public static final field INSTANCE Ldev/kuml/runtime/tokenflow/adapter/BpmnTokenFlowAdapter;
+	public final fun toSpec (Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/ProcessDiagram;)Ldev/kuml/runtime/tokenflow/TokenFlowSpec;
+	public final fun toSpec (Ldev/kuml/bpmn/model/BpmnProcess;)Ldev/kuml/runtime/tokenflow/TokenFlowSpec;
+}
+
+public final class dev/kuml/runtime/tokenflow/adapter/UmlActivityTokenFlowAdapter {
+	public static final field INSTANCE Ldev/kuml/runtime/tokenflow/adapter/UmlActivityTokenFlowAdapter;
+	public final fun toSpec (Ldev/kuml/core/model/KumlDiagram;)Ldev/kuml/runtime/tokenflow/TokenFlowSpec;
+}
+

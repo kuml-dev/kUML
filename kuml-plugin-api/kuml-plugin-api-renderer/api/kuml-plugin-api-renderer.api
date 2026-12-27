@@ -1,0 +1,24 @@
+public abstract interface class dev/kuml/plugin/api/renderer/KumlRendererPlugin : dev/kuml/plugin/api/core/KumlPlugin {
+	public abstract fun getRenderCapabilities ()Ldev/kuml/plugin/api/renderer/RendererCapabilities;
+	public abstract fun render (Ldev/kuml/core/model/KumlModel;Ljava/lang/String;Ljava/util/Map;)[B
+	public static synthetic fun render$default (Ldev/kuml/plugin/api/renderer/KumlRendererPlugin;Ldev/kuml/core/model/KumlModel;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)[B
+}
+
+public final class dev/kuml/plugin/api/renderer/KumlRendererPlugin$DefaultImpls {
+	public static synthetic fun render$default (Ldev/kuml/plugin/api/renderer/KumlRendererPlugin;Ldev/kuml/core/model/KumlModel;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)[B
+}
+
+public final class dev/kuml/plugin/api/renderer/RendererCapabilities {
+	public fun <init> (Ljava/util/Set;Ljava/util/Set;)V
+	public final fun canRender (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun component1 ()Ljava/util/Set;
+	public final fun component2 ()Ljava/util/Set;
+	public final fun copy (Ljava/util/Set;Ljava/util/Set;)Ldev/kuml/plugin/api/renderer/RendererCapabilities;
+	public static synthetic fun copy$default (Ldev/kuml/plugin/api/renderer/RendererCapabilities;Ljava/util/Set;Ljava/util/Set;ILjava/lang/Object;)Ldev/kuml/plugin/api/renderer/RendererCapabilities;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSupportedDiagramTypes ()Ljava/util/Set;
+	public final fun getSupportedFormats ()Ljava/util/Set;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

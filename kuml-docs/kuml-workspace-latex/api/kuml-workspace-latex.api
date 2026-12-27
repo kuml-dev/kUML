@@ -1,0 +1,195 @@
+public abstract interface class dev/kuml/workspace/latex/LatexDiagramOutcome {
+}
+
+public final class dev/kuml/workspace/latex/LatexDiagramOutcome$Failed : dev/kuml/workspace/latex/LatexDiagramOutcome {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/workspace/latex/LatexDiagramOutcome$Failed;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/latex/LatexDiagramOutcome$Failed;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/latex/LatexDiagramOutcome$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/latex/LatexDiagramOutcome$Rendered : dev/kuml/workspace/latex/LatexDiagramOutcome {
+	public fun <init> (Ljava/lang/String;Ldev/kuml/io/latex/LatexFamily;ILjava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ldev/kuml/io/latex/LatexFamily;
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ldev/kuml/io/latex/LatexFamily;ILjava/lang/String;)Ldev/kuml/workspace/latex/LatexDiagramOutcome$Rendered;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/latex/LatexDiagramOutcome$Rendered;Ljava/lang/String;Ldev/kuml/io/latex/LatexFamily;ILjava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/latex/LatexDiagramOutcome$Rendered;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDiagramCount ()I
+	public final fun getDiagramName ()Ljava/lang/String;
+	public final fun getFamily ()Ldev/kuml/io/latex/LatexFamily;
+	public final fun getTex ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/latex/LatexDiagramOutcome$Skipped : dev/kuml/workspace/latex/LatexDiagramOutcome {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/workspace/latex/LatexDiagramOutcome$Skipped;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/latex/LatexDiagramOutcome$Skipped;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/latex/LatexDiagramOutcome$Skipped;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/workspace/latex/LatexDiagramSource {
+	public abstract fun render (Ldev/kuml/workspace/OkfDocument;ILdev/kuml/markdown/KumlCodeBlock;)Ldev/kuml/workspace/latex/LatexDiagramOutcome;
+}
+
+public final class dev/kuml/workspace/latex/LatexIssueLevel : java/lang/Enum {
+	public static final field ERROR Ldev/kuml/workspace/latex/LatexIssueLevel;
+	public static final field NOTE Ldev/kuml/workspace/latex/LatexIssueLevel;
+	public static final field SKIP Ldev/kuml/workspace/latex/LatexIssueLevel;
+	public static final field WARN Ldev/kuml/workspace/latex/LatexIssueLevel;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/workspace/latex/LatexIssueLevel;
+	public static fun values ()[Ldev/kuml/workspace/latex/LatexIssueLevel;
+}
+
+public final class dev/kuml/workspace/latex/LatexKnowledgeExportException : java/lang/Exception {
+	public fun <init> (Ldev/kuml/workspace/latex/LatexKnowledgeExportException$Code;Ljava/lang/String;)V
+	public final fun getCode ()Ldev/kuml/workspace/latex/LatexKnowledgeExportException$Code;
+}
+
+public final class dev/kuml/workspace/latex/LatexKnowledgeExportException$Code : java/lang/Enum {
+	public static final field EMPTY_SCOPE Ldev/kuml/workspace/latex/LatexKnowledgeExportException$Code;
+	public static final field IO Ldev/kuml/workspace/latex/LatexKnowledgeExportException$Code;
+	public static final field LIMIT_DIAGRAMS Ldev/kuml/workspace/latex/LatexKnowledgeExportException$Code;
+	public static final field LIMIT_DOCUMENTS Ldev/kuml/workspace/latex/LatexKnowledgeExportException$Code;
+	public static final field LIMIT_IMAGES Ldev/kuml/workspace/latex/LatexKnowledgeExportException$Code;
+	public static final field PATH_OUTSIDE_ROOT Ldev/kuml/workspace/latex/LatexKnowledgeExportException$Code;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/workspace/latex/LatexKnowledgeExportException$Code;
+	public static fun values ()[Ldev/kuml/workspace/latex/LatexKnowledgeExportException$Code;
+}
+
+public final class dev/kuml/workspace/latex/LatexKnowledgeExporter {
+	public static final field INSTANCE Ldev/kuml/workspace/latex/LatexKnowledgeExporter;
+	public final fun prepare (Ldev/kuml/workspace/OkfWorkspace;Ldev/kuml/workspace/latex/LatexKnowledgeOptions;Ldev/kuml/workspace/latex/LatexDiagramSource;Ljava/time/Clock;)Ldev/kuml/workspace/latex/PreparedLatexKnowledge;
+	public static synthetic fun prepare$default (Ldev/kuml/workspace/latex/LatexKnowledgeExporter;Ldev/kuml/workspace/OkfWorkspace;Ldev/kuml/workspace/latex/LatexKnowledgeOptions;Ldev/kuml/workspace/latex/LatexDiagramSource;Ljava/time/Clock;ILjava/lang/Object;)Ldev/kuml/workspace/latex/PreparedLatexKnowledge;
+}
+
+public final class dev/kuml/workspace/latex/LatexKnowledgeIssue {
+	public fun <init> (Ldev/kuml/workspace/latex/LatexIssueLevel;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ldev/kuml/workspace/latex/LatexIssueLevel;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ldev/kuml/workspace/latex/LatexIssueLevel;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/workspace/latex/LatexKnowledgeIssue;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/latex/LatexKnowledgeIssue;Ldev/kuml/workspace/latex/LatexIssueLevel;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/latex/LatexKnowledgeIssue;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLevel ()Ldev/kuml/workspace/latex/LatexIssueLevel;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getSource ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/latex/LatexKnowledgeLimits {
+	public static final field Companion Ldev/kuml/workspace/latex/LatexKnowledgeLimits$Companion;
+	public fun <init> ()V
+	public fun <init> (IIIJJII)V
+	public synthetic fun <init> (IIIJJIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()J
+	public final fun component5 ()J
+	public final fun component6 ()I
+	public final fun component7 ()I
+	public final fun copy (IIIJJII)Ldev/kuml/workspace/latex/LatexKnowledgeLimits;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/latex/LatexKnowledgeLimits;IIIJJIIILjava/lang/Object;)Ldev/kuml/workspace/latex/LatexKnowledgeLimits;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMaxDiagrams ()I
+	public final fun getMaxDocuments ()I
+	public final fun getMaxImageBytes ()J
+	public final fun getMaxImagePixels ()I
+	public final fun getMaxImages ()I
+	public final fun getMaxMarkdownBytesPerDocument ()I
+	public final fun getMaxTotalImageBytes ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/latex/LatexKnowledgeLimits$Companion {
+	public final fun getDEFAULT ()Ldev/kuml/workspace/latex/LatexKnowledgeLimits;
+}
+
+public final class dev/kuml/workspace/latex/LatexKnowledgeOptions {
+	public fun <init> (Ldev/kuml/workspace/pdf/ExportScope;Ldev/kuml/workspace/pdf/ExportMetadata;Ldev/kuml/workspace/pdf/PdfLanguage;ZLjava/lang/String;Ldev/kuml/workspace/latex/LatexKnowledgeLimits;)V
+	public synthetic fun <init> (Ldev/kuml/workspace/pdf/ExportScope;Ldev/kuml/workspace/pdf/ExportMetadata;Ldev/kuml/workspace/pdf/PdfLanguage;ZLjava/lang/String;Ldev/kuml/workspace/latex/LatexKnowledgeLimits;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/kuml/workspace/pdf/ExportScope;
+	public final fun component2 ()Ldev/kuml/workspace/pdf/ExportMetadata;
+	public final fun component3 ()Ldev/kuml/workspace/pdf/PdfLanguage;
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ldev/kuml/workspace/latex/LatexKnowledgeLimits;
+	public final fun copy (Ldev/kuml/workspace/pdf/ExportScope;Ldev/kuml/workspace/pdf/ExportMetadata;Ldev/kuml/workspace/pdf/PdfLanguage;ZLjava/lang/String;Ldev/kuml/workspace/latex/LatexKnowledgeLimits;)Ldev/kuml/workspace/latex/LatexKnowledgeOptions;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/latex/LatexKnowledgeOptions;Ldev/kuml/workspace/pdf/ExportScope;Ldev/kuml/workspace/pdf/ExportMetadata;Ldev/kuml/workspace/pdf/PdfLanguage;ZLjava/lang/String;Ldev/kuml/workspace/latex/LatexKnowledgeLimits;ILjava/lang/Object;)Ldev/kuml/workspace/latex/LatexKnowledgeOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGenerator ()Ljava/lang/String;
+	public final fun getLanguage ()Ldev/kuml/workspace/pdf/PdfLanguage;
+	public final fun getLimits ()Ldev/kuml/workspace/latex/LatexKnowledgeLimits;
+	public final fun getMetadata ()Ldev/kuml/workspace/pdf/ExportMetadata;
+	public final fun getScope ()Ldev/kuml/workspace/pdf/ExportScope;
+	public final fun getToc ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/workspace/latex/LatexOutputFile {
+	public abstract fun getPath ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/latex/LatexOutputFile$Binary : dev/kuml/workspace/latex/LatexOutputFile {
+	public fun <init> (Ljava/lang/String;[B)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBytes ()[B
+	public fun getPath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/latex/LatexOutputFile$Text : dev/kuml/workspace/latex/LatexOutputFile {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/workspace/latex/LatexOutputFile$Text;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/latex/LatexOutputFile$Text;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/workspace/latex/LatexOutputFile$Text;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Ljava/lang/String;
+	public fun getPath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/workspace/latex/PreparedLatexKnowledge {
+	public fun <init> (Ljava/util/List;Ljava/util/List;IIIILjava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun component6 ()I
+	public final fun component7 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;IIIILjava/util/List;)Ldev/kuml/workspace/latex/PreparedLatexKnowledge;
+	public static synthetic fun copy$default (Ldev/kuml/workspace/latex/PreparedLatexKnowledge;Ljava/util/List;Ljava/util/List;IIIILjava/util/List;ILjava/lang/Object;)Ldev/kuml/workspace/latex/PreparedLatexKnowledge;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDocumentCount ()I
+	public final fun getExcludedFigureCount ()I
+	public final fun getFigureCount ()I
+	public final fun getFiles ()Ljava/util/List;
+	public final fun getImageCount ()I
+	public final fun getIssues ()Ljava/util/List;
+	public final fun getWarnings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

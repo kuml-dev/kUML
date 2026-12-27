@@ -1,0 +1,253 @@
+public final class dev/kuml/widget/compose/BehaviourWidgetKt {
+	public static final fun BehaviourWidget (Ldev/kuml/widget/compose/BehaviourWidgetState;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/kuml/widget/compose/BehaviourWidgetState {
+	public static final field $stable I
+	public fun <init> (Ldev/kuml/uml/UmlStateMachine;Ldev/kuml/runtime/StateMachineRuntime;Ldev/kuml/widget/compose/EditPolicy;)V
+	public synthetic fun <init> (Ldev/kuml/uml/UmlStateMachine;Ldev/kuml/runtime/StateMachineRuntime;Ldev/kuml/widget/compose/EditPolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun activeLeafIds ()Ljava/util/List;
+	public final fun advanceTime (Ldev/kuml/runtime/TimeStep;)Ldev/kuml/runtime/AdvanceResult;
+	public final fun armedTimers ()Ljava/util/List;
+	public final fun currentHighlightIds ()Ljava/util/Set;
+	public final fun forkAtScrubPosition (Ljava/util/Map;)V
+	public static synthetic fun forkAtScrubPosition$default (Ldev/kuml/widget/compose/BehaviourWidgetState;Ljava/util/Map;ILjava/lang/Object;)V
+	public final fun getEditPolicy ()Ldev/kuml/widget/compose/EditPolicy;
+	public final fun getEditedGuardIds ()Ljava/util/Set;
+	public final fun getInitialModel ()Ldev/kuml/uml/UmlStateMachine;
+	public final fun getInitialVariables ()Ljava/util/Map;
+	public final fun getLiveVariables ()Ljava/util/Map;
+	public final fun getModel ()Ldev/kuml/uml/UmlStateMachine;
+	public final fun getTrace ()Ljava/util/List;
+	public final fun getTracePosition ()I
+	public final fun historyMemory ()Ljava/util/Map;
+	public final fun isScrubbing ()Z
+	public final fun originalGuard (Ljava/lang/String;)Ljava/lang/String;
+	public final fun removeVariable (Ljava/lang/String;)Ldev/kuml/widget/compose/VariableEditOutcome;
+	public final fun reset ()V
+	public final fun resetAll ()V
+	public final fun runningIsTerminated ()Z
+	public final fun scrubTo (I)V
+	public final fun sendEvent (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/StepResult;
+	public static synthetic fun sendEvent$default (Ldev/kuml/widget/compose/BehaviourWidgetState;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/StepResult;
+	public final fun setVariable (Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;)Ldev/kuml/widget/compose/VariableEditOutcome;
+}
+
+public abstract class dev/kuml/widget/compose/EditPolicy {
+	public static final field $stable I
+	public final fun getAllowsGuardEdit ()Z
+	public final fun getAllowsStructuralEdit ()Z
+}
+
+public final class dev/kuml/widget/compose/EditPolicy$FullStructural : dev/kuml/widget/compose/EditPolicy {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/kuml/widget/compose/EditPolicy$FullStructural;
+}
+
+public final class dev/kuml/widget/compose/EditPolicy$GuardsOnly : dev/kuml/widget/compose/EditPolicy {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/kuml/widget/compose/EditPolicy$GuardsOnly;
+}
+
+public final class dev/kuml/widget/compose/EditPolicy$None : dev/kuml/widget/compose/EditPolicy {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/kuml/widget/compose/EditPolicy$None;
+}
+
+public final class dev/kuml/widget/compose/EventPayloads {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/kuml/widget/compose/EventPayloads;
+	public static final field MAX_BYTES I
+	public static final field MAX_DEPTH I
+	public final fun getRESERVED_KEYS ()Ljava/util/Set;
+	public final fun parse (Ljava/lang/String;)Ldev/kuml/widget/compose/PayloadParseResult;
+}
+
+public final class dev/kuml/widget/compose/GuardEditAction : java/lang/Enum {
+	public static final field Apply Ldev/kuml/widget/compose/GuardEditAction;
+	public static final field Confirm Ldev/kuml/widget/compose/GuardEditAction;
+	public static final field Denied Ldev/kuml/widget/compose/GuardEditAction;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/widget/compose/GuardEditAction;
+	public static fun values ()[Ldev/kuml/widget/compose/GuardEditAction;
+}
+
+public final class dev/kuml/widget/compose/GuardEditGate : java/lang/Enum {
+	public static final field Allowed Ldev/kuml/widget/compose/GuardEditGate;
+	public static final field Denied Ldev/kuml/widget/compose/GuardEditGate;
+	public static final field RequiresConfirmation Ldev/kuml/widget/compose/GuardEditGate;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/widget/compose/GuardEditGate;
+	public static fun values ()[Ldev/kuml/widget/compose/GuardEditGate;
+}
+
+public final class dev/kuml/widget/compose/GuardEditGateKt {
+	public static final fun guardEditGate (Ldev/kuml/widget/compose/EditPolicy;Ldev/kuml/uml/UmlTransition;)Ldev/kuml/widget/compose/GuardEditGate;
+}
+
+public final class dev/kuml/widget/compose/GuardEditKt {
+	public static final field MAX_GUARD_LENGTH I
+	public static final fun changeGuard (Ldev/kuml/widget/compose/BehaviourWidgetState;Ljava/lang/String;Ljava/lang/String;Z)Ldev/kuml/widget/compose/PatchOutcome;
+	public static synthetic fun changeGuard$default (Ldev/kuml/widget/compose/BehaviourWidgetState;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ldev/kuml/widget/compose/PatchOutcome;
+	public static final fun resolveGuardEditAction (Ldev/kuml/widget/compose/EditPolicy;Ldev/kuml/uml/UmlTransition;)Ldev/kuml/widget/compose/GuardEditAction;
+	public static final fun revertGuard (Ldev/kuml/widget/compose/BehaviourWidgetState;Ljava/lang/String;)Ldev/kuml/widget/compose/PatchOutcome;
+}
+
+public final class dev/kuml/widget/compose/GuardEditorFieldKt {
+	public static final fun GuardEditorField (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Ldev/kuml/widget/compose/GuardEditorLabels;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/kuml/widget/compose/GuardEditorLabels {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/widget/compose/GuardEditorLabels;
+	public static synthetic fun copy$default (Ldev/kuml/widget/compose/GuardEditorLabels;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/widget/compose/GuardEditorLabels;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCancel ()Ljava/lang/String;
+	public final fun getField ()Ljava/lang/String;
+	public final fun getSave ()Ljava/lang/String;
+	public final fun getTooLong ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/widget/compose/InvalidEventPayloadException : java/lang/IllegalArgumentException {
+	public static final field $stable I
+	public fun <init> (Ldev/kuml/widget/compose/PayloadParseResult$Invalid;)V
+	public final fun getResult ()Ldev/kuml/widget/compose/PayloadParseResult$Invalid;
+}
+
+public abstract interface class dev/kuml/widget/compose/PatchOutcome {
+}
+
+public final class dev/kuml/widget/compose/PatchOutcome$Applied : dev/kuml/widget/compose/PatchOutcome {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/kuml/widget/compose/PatchOutcome$Applied;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/widget/compose/PatchOutcome$NeedsConfirmation : dev/kuml/widget/compose/PatchOutcome {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/kuml/widget/compose/PatchOutcome$NeedsConfirmation;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/widget/compose/PatchOutcome$Rejected : dev/kuml/widget/compose/PatchOutcome {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/kuml/widget/compose/PatchOutcome$Rejected;
+	public static synthetic fun copy$default (Ldev/kuml/widget/compose/PatchOutcome$Rejected;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/widget/compose/PatchOutcome$Rejected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/widget/compose/PayloadError : java/lang/Enum {
+	public static final field NOT_AN_OBJECT Ldev/kuml/widget/compose/PayloadError;
+	public static final field RESERVED_KEY Ldev/kuml/widget/compose/PayloadError;
+	public static final field SYNTAX Ldev/kuml/widget/compose/PayloadError;
+	public static final field TOO_DEEP Ldev/kuml/widget/compose/PayloadError;
+	public static final field TOO_LARGE Ldev/kuml/widget/compose/PayloadError;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/widget/compose/PayloadError;
+	public static fun values ()[Ldev/kuml/widget/compose/PayloadError;
+}
+
+public abstract interface class dev/kuml/widget/compose/PayloadParseResult {
+}
+
+public final class dev/kuml/widget/compose/PayloadParseResult$Invalid : dev/kuml/widget/compose/PayloadParseResult {
+	public static final field $stable I
+	public fun <init> (Ldev/kuml/widget/compose/PayloadError;Ljava/lang/Integer;Ljava/lang/String;)V
+	public final fun component1 ()Ldev/kuml/widget/compose/PayloadError;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ldev/kuml/widget/compose/PayloadError;Ljava/lang/Integer;Ljava/lang/String;)Ldev/kuml/widget/compose/PayloadParseResult$Invalid;
+	public static synthetic fun copy$default (Ldev/kuml/widget/compose/PayloadParseResult$Invalid;Ldev/kuml/widget/compose/PayloadError;Ljava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/widget/compose/PayloadParseResult$Invalid;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDetail ()Ljava/lang/String;
+	public final fun getError ()Ldev/kuml/widget/compose/PayloadError;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getPosition ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/widget/compose/PayloadParseResult$Valid : dev/kuml/widget/compose/PayloadParseResult {
+	public static final field $stable I
+	public fun <init> (Lkotlinx/serialization/json/JsonObject;)V
+	public final fun component1 ()Lkotlinx/serialization/json/JsonObject;
+	public final fun copy (Lkotlinx/serialization/json/JsonObject;)Ldev/kuml/widget/compose/PayloadParseResult$Valid;
+	public static synthetic fun copy$default (Ldev/kuml/widget/compose/PayloadParseResult$Valid;Lkotlinx/serialization/json/JsonObject;ILjava/lang/Object;)Ldev/kuml/widget/compose/PayloadParseResult$Valid;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPayload ()Lkotlinx/serialization/json/JsonObject;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/widget/compose/PendingGuardEdit {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/widget/compose/PendingGuardEdit;
+	public static synthetic fun copy$default (Ldev/kuml/widget/compose/PendingGuardEdit;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/widget/compose/PendingGuardEdit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNewOcl ()Ljava/lang/String;
+	public final fun getTransitionId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/widget/compose/VariableEditOutcome {
+}
+
+public final class dev/kuml/widget/compose/VariableEditOutcome$Applied : dev/kuml/widget/compose/VariableEditOutcome {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/kuml/widget/compose/VariableEditOutcome$Applied;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/widget/compose/VariableEditOutcome$InvalidName : dev/kuml/widget/compose/VariableEditOutcome {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/kuml/widget/compose/VariableEditOutcome$InvalidName;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/widget/compose/VariableEditOutcome$RejectedScrubbing : dev/kuml/widget/compose/VariableEditOutcome {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/kuml/widget/compose/VariableEditOutcome$RejectedScrubbing;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/widget/compose/VariableEditOutcome$TooMany : dev/kuml/widget/compose/VariableEditOutcome {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/kuml/widget/compose/VariableEditOutcome$TooMany;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/widget/compose/demo/BehaviourWidgetDemoKt {
+	public static final fun main ()V
+	public static synthetic fun main ([Ljava/lang/String;)V
+}
+

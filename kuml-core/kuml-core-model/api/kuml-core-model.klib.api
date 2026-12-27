@@ -1,0 +1,1518 @@
+// Klib ABI Dump
+// Targets: [js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.kuml:kuml-core-model>
+final enum class dev.kuml.core.model.layout/ActorSide : kotlin/Enum<dev.kuml.core.model.layout/ActorSide> { // dev.kuml.core.model.layout/ActorSide|null[0]
+    enum entry Auto // dev.kuml.core.model.layout/ActorSide.Auto|null[0]
+    enum entry Both // dev.kuml.core.model.layout/ActorSide.Both|null[0]
+    enum entry Left // dev.kuml.core.model.layout/ActorSide.Left|null[0]
+    enum entry Right // dev.kuml.core.model.layout/ActorSide.Right|null[0]
+
+    final val entries // dev.kuml.core.model.layout/ActorSide.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.core.model.layout/ActorSide> // dev.kuml.core.model.layout/ActorSide.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.core.model.layout/ActorSide // dev.kuml.core.model.layout/ActorSide.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.core.model.layout/ActorSide> // dev.kuml.core.model.layout/ActorSide.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.core.model.layout/ActorSide.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model.layout/ActorSide> // dev.kuml.core.model.layout/ActorSide.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.core.model.layout/ActorSide.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class dev.kuml.core.model.layout/LayoutFlow : kotlin/Enum<dev.kuml.core.model.layout/LayoutFlow> { // dev.kuml.core.model.layout/LayoutFlow|null[0]
+    enum entry Down // dev.kuml.core.model.layout/LayoutFlow.Down|null[0]
+    enum entry Left // dev.kuml.core.model.layout/LayoutFlow.Left|null[0]
+    enum entry Right // dev.kuml.core.model.layout/LayoutFlow.Right|null[0]
+    enum entry Up // dev.kuml.core.model.layout/LayoutFlow.Up|null[0]
+
+    final val entries // dev.kuml.core.model.layout/LayoutFlow.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.core.model.layout/LayoutFlow> // dev.kuml.core.model.layout/LayoutFlow.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.core.model.layout/LayoutFlow // dev.kuml.core.model.layout/LayoutFlow.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.core.model.layout/LayoutFlow> // dev.kuml.core.model.layout/LayoutFlow.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.core.model.layout/LayoutFlow.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model.layout/LayoutFlow> // dev.kuml.core.model.layout/LayoutFlow.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.core.model.layout/LayoutFlow.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class dev.kuml.core.model.layout/LayoutOption : kotlin/Enum<dev.kuml.core.model.layout/LayoutOption> { // dev.kuml.core.model.layout/LayoutOption|null[0]
+    enum entry ACTOR_SIDE // dev.kuml.core.model.layout/LayoutOption.ACTOR_SIDE|null[0]
+    enum entry ASPECT_RATIO // dev.kuml.core.model.layout/LayoutOption.ASPECT_RATIO|null[0]
+    enum entry BOUNDARY_DIRECTION // dev.kuml.core.model.layout/LayoutOption.BOUNDARY_DIRECTION|null[0]
+    enum entry DIRECTION // dev.kuml.core.model.layout/LayoutOption.DIRECTION|null[0]
+    enum entry FIRST // dev.kuml.core.model.layout/LayoutOption.FIRST|null[0]
+    enum entry LABEL_MAX_WIDTH // dev.kuml.core.model.layout/LayoutOption.LABEL_MAX_WIDTH|null[0]
+    enum entry LAST // dev.kuml.core.model.layout/LayoutOption.LAST|null[0]
+    enum entry MAX_WIDTH // dev.kuml.core.model.layout/LayoutOption.MAX_WIDTH|null[0]
+    enum entry SAME_LAYER // dev.kuml.core.model.layout/LayoutOption.SAME_LAYER|null[0]
+    enum entry SHOW_SUBJECT_EDGES // dev.kuml.core.model.layout/LayoutOption.SHOW_SUBJECT_EDGES|null[0]
+    enum entry WRAP_COLUMNS // dev.kuml.core.model.layout/LayoutOption.WRAP_COLUMNS|null[0]
+
+    final val entries // dev.kuml.core.model.layout/LayoutOption.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.core.model.layout/LayoutOption> // dev.kuml.core.model.layout/LayoutOption.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.core.model.layout/LayoutOption // dev.kuml.core.model.layout/LayoutOption.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.core.model.layout/LayoutOption> // dev.kuml.core.model.layout/LayoutOption.values|values#static(){}[0]
+}
+
+final enum class dev.kuml.core.model.note/NoteKind : kotlin/Enum<dev.kuml.core.model.note/NoteKind> { // dev.kuml.core.model.note/NoteKind|null[0]
+    enum entry ASSUMPTION // dev.kuml.core.model.note/NoteKind.ASSUMPTION|null[0]
+    enum entry DECISION // dev.kuml.core.model.note/NoteKind.DECISION|null[0]
+    enum entry DEPRECATED // dev.kuml.core.model.note/NoteKind.DEPRECATED|null[0]
+    enum entry ERROR // dev.kuml.core.model.note/NoteKind.ERROR|null[0]
+    enum entry EXAMPLE // dev.kuml.core.model.note/NoteKind.EXAMPLE|null[0]
+    enum entry HINT // dev.kuml.core.model.note/NoteKind.HINT|null[0]
+    enum entry IMPORTANT // dev.kuml.core.model.note/NoteKind.IMPORTANT|null[0]
+    enum entry INFO // dev.kuml.core.model.note/NoteKind.INFO|null[0]
+    enum entry NOTE // dev.kuml.core.model.note/NoteKind.NOTE|null[0]
+    enum entry QUESTION // dev.kuml.core.model.note/NoteKind.QUESTION|null[0]
+    enum entry REFERENCE // dev.kuml.core.model.note/NoteKind.REFERENCE|null[0]
+    enum entry RISK // dev.kuml.core.model.note/NoteKind.RISK|null[0]
+    enum entry SUCCESS // dev.kuml.core.model.note/NoteKind.SUCCESS|null[0]
+    enum entry TODO // dev.kuml.core.model.note/NoteKind.TODO|null[0]
+    enum entry WARNING // dev.kuml.core.model.note/NoteKind.WARNING|null[0]
+
+    final val entries // dev.kuml.core.model.note/NoteKind.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.core.model.note/NoteKind> // dev.kuml.core.model.note/NoteKind.entries.<get-entries>|<get-entries>#static(){}[0]
+    final val hasIcon // dev.kuml.core.model.note/NoteKind.hasIcon|{}hasIcon[0]
+        final fun <get-hasIcon>(): kotlin/Boolean // dev.kuml.core.model.note/NoteKind.hasIcon.<get-hasIcon>|<get-hasIcon>(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.core.model.note/NoteKind // dev.kuml.core.model.note/NoteKind.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.core.model.note/NoteKind> // dev.kuml.core.model.note/NoteKind.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.core.model.note/NoteKind.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model.note/NoteKind> // dev.kuml.core.model.note/NoteKind.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.core.model.note/NoteKind.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class dev.kuml.core.model.note/NotePlacement : kotlin/Enum<dev.kuml.core.model.note/NotePlacement> { // dev.kuml.core.model.note/NotePlacement|null[0]
+    enum entry ABOVE // dev.kuml.core.model.note/NotePlacement.ABOVE|null[0]
+    enum entry BELOW // dev.kuml.core.model.note/NotePlacement.BELOW|null[0]
+    enum entry LEFT // dev.kuml.core.model.note/NotePlacement.LEFT|null[0]
+    enum entry NEAR // dev.kuml.core.model.note/NotePlacement.NEAR|null[0]
+    enum entry RIGHT // dev.kuml.core.model.note/NotePlacement.RIGHT|null[0]
+
+    final val entries // dev.kuml.core.model.note/NotePlacement.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.core.model.note/NotePlacement> // dev.kuml.core.model.note/NotePlacement.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.core.model.note/NotePlacement // dev.kuml.core.model.note/NotePlacement.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.core.model.note/NotePlacement> // dev.kuml.core.model.note/NotePlacement.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.core.model.note/NotePlacement.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model.note/NotePlacement> // dev.kuml.core.model.note/NotePlacement.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.core.model.note/NotePlacement.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class dev.kuml.core.model/ActivityOrientation : kotlin/Enum<dev.kuml.core.model/ActivityOrientation> { // dev.kuml.core.model/ActivityOrientation|null[0]
+    enum entry LEFT_RIGHT // dev.kuml.core.model/ActivityOrientation.LEFT_RIGHT|null[0]
+    enum entry TOP_DOWN // dev.kuml.core.model/ActivityOrientation.TOP_DOWN|null[0]
+
+    final val entries // dev.kuml.core.model/ActivityOrientation.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.core.model/ActivityOrientation> // dev.kuml.core.model/ActivityOrientation.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.core.model/ActivityOrientation // dev.kuml.core.model/ActivityOrientation.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.core.model/ActivityOrientation> // dev.kuml.core.model/ActivityOrientation.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.core.model/ActivityOrientation.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/ActivityOrientation> // dev.kuml.core.model/ActivityOrientation.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.core.model/ActivityOrientation.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class dev.kuml.core.model/ActorStyle : kotlin/Enum<dev.kuml.core.model/ActorStyle> { // dev.kuml.core.model/ActorStyle|null[0]
+    enum entry RECTANGLE // dev.kuml.core.model/ActorStyle.RECTANGLE|null[0]
+    enum entry STICK_FIGURE // dev.kuml.core.model/ActorStyle.STICK_FIGURE|null[0]
+
+    final val entries // dev.kuml.core.model/ActorStyle.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.core.model/ActorStyle> // dev.kuml.core.model/ActorStyle.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.core.model/ActorStyle // dev.kuml.core.model/ActorStyle.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.core.model/ActorStyle> // dev.kuml.core.model/ActorStyle.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.core.model/ActorStyle.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/ActorStyle> // dev.kuml.core.model/ActorStyle.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.core.model/ActorStyle.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class dev.kuml.core.model/DiagramType : kotlin/Enum<dev.kuml.core.model/DiagramType> { // dev.kuml.core.model/DiagramType|null[0]
+    enum entry ACTIVITY // dev.kuml.core.model/DiagramType.ACTIVITY|null[0]
+    enum entry BLUEPRINT // dev.kuml.core.model/DiagramType.BLUEPRINT|null[0]
+    enum entry BPMN_CHOREOGRAPHY // dev.kuml.core.model/DiagramType.BPMN_CHOREOGRAPHY|null[0]
+    enum entry BPMN_COLLABORATION // dev.kuml.core.model/DiagramType.BPMN_COLLABORATION|null[0]
+    enum entry BPMN_CONVERSATION // dev.kuml.core.model/DiagramType.BPMN_CONVERSATION|null[0]
+    enum entry BPMN_PROCESS // dev.kuml.core.model/DiagramType.BPMN_PROCESS|null[0]
+    enum entry CLASS // dev.kuml.core.model/DiagramType.CLASS|null[0]
+    enum entry COMMUNICATION // dev.kuml.core.model/DiagramType.COMMUNICATION|null[0]
+    enum entry COMPONENT // dev.kuml.core.model/DiagramType.COMPONENT|null[0]
+    enum entry COMPOSITE_STRUCTURE // dev.kuml.core.model/DiagramType.COMPOSITE_STRUCTURE|null[0]
+    enum entry DEPLOYMENT // dev.kuml.core.model/DiagramType.DEPLOYMENT|null[0]
+    enum entry INTERACTION_OVERVIEW // dev.kuml.core.model/DiagramType.INTERACTION_OVERVIEW|null[0]
+    enum entry JOURNEY // dev.kuml.core.model/DiagramType.JOURNEY|null[0]
+    enum entry OBJECT // dev.kuml.core.model/DiagramType.OBJECT|null[0]
+    enum entry PACKAGE // dev.kuml.core.model/DiagramType.PACKAGE|null[0]
+    enum entry PROFILE // dev.kuml.core.model/DiagramType.PROFILE|null[0]
+    enum entry SEQUENCE // dev.kuml.core.model/DiagramType.SEQUENCE|null[0]
+    enum entry STATE // dev.kuml.core.model/DiagramType.STATE|null[0]
+    enum entry TIMING // dev.kuml.core.model/DiagramType.TIMING|null[0]
+    enum entry USE_CASE // dev.kuml.core.model/DiagramType.USE_CASE|null[0]
+
+    final val entries // dev.kuml.core.model/DiagramType.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.core.model/DiagramType> // dev.kuml.core.model/DiagramType.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.core.model/DiagramType // dev.kuml.core.model/DiagramType.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.core.model/DiagramType> // dev.kuml.core.model/DiagramType.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.core.model/DiagramType.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/DiagramType> // dev.kuml.core.model/DiagramType.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.core.model/DiagramType.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class dev.kuml.core.model/ModelLevel : kotlin/Enum<dev.kuml.core.model/ModelLevel> { // dev.kuml.core.model/ModelLevel|null[0]
+    enum entry CIM // dev.kuml.core.model/ModelLevel.CIM|null[0]
+    enum entry DEPLOYMENT // dev.kuml.core.model/ModelLevel.DEPLOYMENT|null[0]
+    enum entry PIM // dev.kuml.core.model/ModelLevel.PIM|null[0]
+    enum entry PSM // dev.kuml.core.model/ModelLevel.PSM|null[0]
+
+    final val entries // dev.kuml.core.model/ModelLevel.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.core.model/ModelLevel> // dev.kuml.core.model/ModelLevel.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.core.model/ModelLevel // dev.kuml.core.model/ModelLevel.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.core.model/ModelLevel> // dev.kuml.core.model/ModelLevel.values|values#static(){}[0]
+}
+
+final enum class dev.kuml.core.model/ModelingLanguage : kotlin/Enum<dev.kuml.core.model/ModelingLanguage> { // dev.kuml.core.model/ModelingLanguage|null[0]
+    enum entry C4 // dev.kuml.core.model/ModelingLanguage.C4|null[0]
+    enum entry MIXED // dev.kuml.core.model/ModelingLanguage.MIXED|null[0]
+    enum entry SYSML2 // dev.kuml.core.model/ModelingLanguage.SYSML2|null[0]
+    enum entry UML // dev.kuml.core.model/ModelingLanguage.UML|null[0]
+
+    final val entries // dev.kuml.core.model/ModelingLanguage.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.core.model/ModelingLanguage> // dev.kuml.core.model/ModelingLanguage.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.core.model/ModelingLanguage // dev.kuml.core.model/ModelingLanguage.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.core.model/ModelingLanguage> // dev.kuml.core.model/ModelingLanguage.values|values#static(){}[0]
+}
+
+final enum class dev.kuml.core.model/StateDiagramOrientation : kotlin/Enum<dev.kuml.core.model/StateDiagramOrientation> { // dev.kuml.core.model/StateDiagramOrientation|null[0]
+    enum entry LEFT_RIGHT // dev.kuml.core.model/StateDiagramOrientation.LEFT_RIGHT|null[0]
+    enum entry TOP_DOWN // dev.kuml.core.model/StateDiagramOrientation.TOP_DOWN|null[0]
+
+    final val entries // dev.kuml.core.model/StateDiagramOrientation.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.core.model/StateDiagramOrientation> // dev.kuml.core.model/StateDiagramOrientation.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.core.model/StateDiagramOrientation // dev.kuml.core.model/StateDiagramOrientation.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.core.model/StateDiagramOrientation> // dev.kuml.core.model/StateDiagramOrientation.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.core.model/StateDiagramOrientation.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/StateDiagramOrientation> // dev.kuml.core.model/StateDiagramOrientation.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.core.model/StateDiagramOrientation.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class dev.kuml.core.model/VisibilityFilter : kotlin/Enum<dev.kuml.core.model/VisibilityFilter> { // dev.kuml.core.model/VisibilityFilter|null[0]
+    enum entry ALL // dev.kuml.core.model/VisibilityFilter.ALL|null[0]
+    enum entry PUBLIC_AND_PROTECTED // dev.kuml.core.model/VisibilityFilter.PUBLIC_AND_PROTECTED|null[0]
+    enum entry PUBLIC_ONLY // dev.kuml.core.model/VisibilityFilter.PUBLIC_ONLY|null[0]
+
+    final val entries // dev.kuml.core.model/VisibilityFilter.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.core.model/VisibilityFilter> // dev.kuml.core.model/VisibilityFilter.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.core.model/VisibilityFilter // dev.kuml.core.model/VisibilityFilter.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.core.model/VisibilityFilter> // dev.kuml.core.model/VisibilityFilter.values|values#static(){}[0]
+}
+
+abstract interface dev.kuml.core.model/KumlElement { // dev.kuml.core.model/KumlElement|null[0]
+    abstract val id // dev.kuml.core.model/KumlElement.id|{}id[0]
+        abstract fun <get-id>(): kotlin/String // dev.kuml.core.model/KumlElement.id.<get-id>|<get-id>(){}[0]
+    abstract val metadata // dev.kuml.core.model/KumlElement.metadata|{}metadata[0]
+        abstract fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.core.model/KumlElement.metadata.<get-metadata>|<get-metadata>(){}[0]
+}
+
+abstract interface dev.kuml.core.model/KumlEvalContext { // dev.kuml.core.model/KumlEvalContext|null[0]
+    abstract val currentVertexIds // dev.kuml.core.model/KumlEvalContext.currentVertexIds|{}currentVertexIds[0]
+        abstract fun <get-currentVertexIds>(): kotlin.collections/List<kotlin/String> // dev.kuml.core.model/KumlEvalContext.currentVertexIds.<get-currentVertexIds>|<get-currentVertexIds>(){}[0]
+    abstract val isTerminated // dev.kuml.core.model/KumlEvalContext.isTerminated|{}isTerminated[0]
+        abstract fun <get-isTerminated>(): kotlin/Boolean // dev.kuml.core.model/KumlEvalContext.isTerminated.<get-isTerminated>|<get-isTerminated>(){}[0]
+    abstract val variables // dev.kuml.core.model/KumlEvalContext.variables|{}variables[0]
+        abstract fun <get-variables>(): kotlin.collections/Map<kotlin/String, kotlin/Any?> // dev.kuml.core.model/KumlEvalContext.variables.<get-variables>|<get-variables>(){}[0]
+}
+
+abstract interface dev.kuml.core.model/KumlNamespaceMember : dev.kuml.core.model/KumlElement { // dev.kuml.core.model/KumlNamespaceMember|null[0]
+    abstract val name // dev.kuml.core.model/KumlNamespaceMember.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String // dev.kuml.core.model/KumlNamespaceMember.name.<get-name>|<get-name>(){}[0]
+}
+
+sealed interface dev.kuml.core.model.note/NoteBlock { // dev.kuml.core.model.note/NoteBlock|null[0]
+    abstract val spans // dev.kuml.core.model.note/NoteBlock.spans|{}spans[0]
+        abstract fun <get-spans>(): kotlin.collections/List<dev.kuml.core.model.note/NoteSpan> // dev.kuml.core.model.note/NoteBlock.spans.<get-spans>|<get-spans>(){}[0]
+}
+
+sealed interface dev.kuml.core.model/DiagramConfig { // dev.kuml.core.model/DiagramConfig|null[0]
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.core.model/DiagramConfig.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/DiagramConfig> // dev.kuml.core.model/DiagramConfig.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.core.model/DiagramConfig.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+sealed interface dev.kuml.core.model/KumlMetaValue { // dev.kuml.core.model/KumlMetaValue|null[0]
+    final class Decimal : dev.kuml.core.model/KumlMetaValue { // dev.kuml.core.model/KumlMetaValue.Decimal|null[0]
+        constructor <init>(kotlin/Double) // dev.kuml.core.model/KumlMetaValue.Decimal.<init>|<init>(kotlin.Double){}[0]
+
+        final val value // dev.kuml.core.model/KumlMetaValue.Decimal.value|{}value[0]
+            final fun <get-value>(): kotlin/Double // dev.kuml.core.model/KumlMetaValue.Decimal.value.<get-value>|<get-value>(){}[0]
+
+        final fun component1(): kotlin/Double // dev.kuml.core.model/KumlMetaValue.Decimal.component1|component1(){}[0]
+        final fun copy(kotlin/Double = ...): dev.kuml.core.model/KumlMetaValue.Decimal // dev.kuml.core.model/KumlMetaValue.Decimal.copy|copy(kotlin.Double){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/KumlMetaValue.Decimal.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.core.model/KumlMetaValue.Decimal.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.core.model/KumlMetaValue.Decimal.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/KumlMetaValue.Decimal> { // dev.kuml.core.model/KumlMetaValue.Decimal.$serializer|null[0]
+            final val descriptor // dev.kuml.core.model/KumlMetaValue.Decimal.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/KumlMetaValue.Decimal.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/KumlMetaValue.Decimal.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/KumlMetaValue.Decimal // dev.kuml.core.model/KumlMetaValue.Decimal.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/KumlMetaValue.Decimal) // dev.kuml.core.model/KumlMetaValue.Decimal.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.KumlMetaValue.Decimal){}[0]
+        }
+
+        final object Companion { // dev.kuml.core.model/KumlMetaValue.Decimal.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/KumlMetaValue.Decimal> // dev.kuml.core.model/KumlMetaValue.Decimal.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Entries : dev.kuml.core.model/KumlMetaValue { // dev.kuml.core.model/KumlMetaValue.Entries|null[0]
+        constructor <init>(kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue>) // dev.kuml.core.model/KumlMetaValue.Entries.<init>|<init>(kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+        final val value // dev.kuml.core.model/KumlMetaValue.Entries.value|{}value[0]
+            final fun <get-value>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.core.model/KumlMetaValue.Entries.value.<get-value>|<get-value>(){}[0]
+
+        final fun component1(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.core.model/KumlMetaValue.Entries.component1|component1(){}[0]
+        final fun copy(kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.core.model/KumlMetaValue.Entries // dev.kuml.core.model/KumlMetaValue.Entries.copy|copy(kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/KumlMetaValue.Entries.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.core.model/KumlMetaValue.Entries.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.core.model/KumlMetaValue.Entries.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/KumlMetaValue.Entries> { // dev.kuml.core.model/KumlMetaValue.Entries.$serializer|null[0]
+            final val descriptor // dev.kuml.core.model/KumlMetaValue.Entries.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/KumlMetaValue.Entries.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/KumlMetaValue.Entries.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/KumlMetaValue.Entries // dev.kuml.core.model/KumlMetaValue.Entries.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/KumlMetaValue.Entries) // dev.kuml.core.model/KumlMetaValue.Entries.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.KumlMetaValue.Entries){}[0]
+        }
+
+        final object Companion { // dev.kuml.core.model/KumlMetaValue.Entries.Companion|null[0]
+            final val $childSerializers // dev.kuml.core.model/KumlMetaValue.Entries.Companion.$childSerializers|{}$childSerializers[0]
+
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/KumlMetaValue.Entries> // dev.kuml.core.model/KumlMetaValue.Entries.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Flag : dev.kuml.core.model/KumlMetaValue { // dev.kuml.core.model/KumlMetaValue.Flag|null[0]
+        constructor <init>(kotlin/Boolean) // dev.kuml.core.model/KumlMetaValue.Flag.<init>|<init>(kotlin.Boolean){}[0]
+
+        final val value // dev.kuml.core.model/KumlMetaValue.Flag.value|{}value[0]
+            final fun <get-value>(): kotlin/Boolean // dev.kuml.core.model/KumlMetaValue.Flag.value.<get-value>|<get-value>(){}[0]
+
+        final fun component1(): kotlin/Boolean // dev.kuml.core.model/KumlMetaValue.Flag.component1|component1(){}[0]
+        final fun copy(kotlin/Boolean = ...): dev.kuml.core.model/KumlMetaValue.Flag // dev.kuml.core.model/KumlMetaValue.Flag.copy|copy(kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/KumlMetaValue.Flag.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.core.model/KumlMetaValue.Flag.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.core.model/KumlMetaValue.Flag.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/KumlMetaValue.Flag> { // dev.kuml.core.model/KumlMetaValue.Flag.$serializer|null[0]
+            final val descriptor // dev.kuml.core.model/KumlMetaValue.Flag.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/KumlMetaValue.Flag.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/KumlMetaValue.Flag.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/KumlMetaValue.Flag // dev.kuml.core.model/KumlMetaValue.Flag.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/KumlMetaValue.Flag) // dev.kuml.core.model/KumlMetaValue.Flag.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.KumlMetaValue.Flag){}[0]
+        }
+
+        final object Companion { // dev.kuml.core.model/KumlMetaValue.Flag.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/KumlMetaValue.Flag> // dev.kuml.core.model/KumlMetaValue.Flag.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Integer : dev.kuml.core.model/KumlMetaValue { // dev.kuml.core.model/KumlMetaValue.Integer|null[0]
+        constructor <init>(kotlin/Long) // dev.kuml.core.model/KumlMetaValue.Integer.<init>|<init>(kotlin.Long){}[0]
+
+        final val value // dev.kuml.core.model/KumlMetaValue.Integer.value|{}value[0]
+            final fun <get-value>(): kotlin/Long // dev.kuml.core.model/KumlMetaValue.Integer.value.<get-value>|<get-value>(){}[0]
+
+        final fun component1(): kotlin/Long // dev.kuml.core.model/KumlMetaValue.Integer.component1|component1(){}[0]
+        final fun copy(kotlin/Long = ...): dev.kuml.core.model/KumlMetaValue.Integer // dev.kuml.core.model/KumlMetaValue.Integer.copy|copy(kotlin.Long){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/KumlMetaValue.Integer.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.core.model/KumlMetaValue.Integer.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.core.model/KumlMetaValue.Integer.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/KumlMetaValue.Integer> { // dev.kuml.core.model/KumlMetaValue.Integer.$serializer|null[0]
+            final val descriptor // dev.kuml.core.model/KumlMetaValue.Integer.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/KumlMetaValue.Integer.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/KumlMetaValue.Integer.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/KumlMetaValue.Integer // dev.kuml.core.model/KumlMetaValue.Integer.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/KumlMetaValue.Integer) // dev.kuml.core.model/KumlMetaValue.Integer.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.KumlMetaValue.Integer){}[0]
+        }
+
+        final object Companion { // dev.kuml.core.model/KumlMetaValue.Integer.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/KumlMetaValue.Integer> // dev.kuml.core.model/KumlMetaValue.Integer.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Items : dev.kuml.core.model/KumlMetaValue { // dev.kuml.core.model/KumlMetaValue.Items|null[0]
+        constructor <init>(kotlin.collections/List<dev.kuml.core.model/KumlMetaValue>) // dev.kuml.core.model/KumlMetaValue.Items.<init>|<init>(kotlin.collections.List<dev.kuml.core.model.KumlMetaValue>){}[0]
+
+        final val value // dev.kuml.core.model/KumlMetaValue.Items.value|{}value[0]
+            final fun <get-value>(): kotlin.collections/List<dev.kuml.core.model/KumlMetaValue> // dev.kuml.core.model/KumlMetaValue.Items.value.<get-value>|<get-value>(){}[0]
+
+        final fun component1(): kotlin.collections/List<dev.kuml.core.model/KumlMetaValue> // dev.kuml.core.model/KumlMetaValue.Items.component1|component1(){}[0]
+        final fun copy(kotlin.collections/List<dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.core.model/KumlMetaValue.Items // dev.kuml.core.model/KumlMetaValue.Items.copy|copy(kotlin.collections.List<dev.kuml.core.model.KumlMetaValue>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/KumlMetaValue.Items.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.core.model/KumlMetaValue.Items.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.core.model/KumlMetaValue.Items.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/KumlMetaValue.Items> { // dev.kuml.core.model/KumlMetaValue.Items.$serializer|null[0]
+            final val descriptor // dev.kuml.core.model/KumlMetaValue.Items.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/KumlMetaValue.Items.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/KumlMetaValue.Items.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/KumlMetaValue.Items // dev.kuml.core.model/KumlMetaValue.Items.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/KumlMetaValue.Items) // dev.kuml.core.model/KumlMetaValue.Items.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.KumlMetaValue.Items){}[0]
+        }
+
+        final object Companion { // dev.kuml.core.model/KumlMetaValue.Items.Companion|null[0]
+            final val $childSerializers // dev.kuml.core.model/KumlMetaValue.Items.Companion.$childSerializers|{}$childSerializers[0]
+
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/KumlMetaValue.Items> // dev.kuml.core.model/KumlMetaValue.Items.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Text : dev.kuml.core.model/KumlMetaValue { // dev.kuml.core.model/KumlMetaValue.Text|null[0]
+        constructor <init>(kotlin/String) // dev.kuml.core.model/KumlMetaValue.Text.<init>|<init>(kotlin.String){}[0]
+
+        final val value // dev.kuml.core.model/KumlMetaValue.Text.value|{}value[0]
+            final fun <get-value>(): kotlin/String // dev.kuml.core.model/KumlMetaValue.Text.value.<get-value>|<get-value>(){}[0]
+
+        final fun component1(): kotlin/String // dev.kuml.core.model/KumlMetaValue.Text.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): dev.kuml.core.model/KumlMetaValue.Text // dev.kuml.core.model/KumlMetaValue.Text.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/KumlMetaValue.Text.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.kuml.core.model/KumlMetaValue.Text.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.kuml.core.model/KumlMetaValue.Text.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/KumlMetaValue.Text> { // dev.kuml.core.model/KumlMetaValue.Text.$serializer|null[0]
+            final val descriptor // dev.kuml.core.model/KumlMetaValue.Text.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/KumlMetaValue.Text.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/KumlMetaValue.Text.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/KumlMetaValue.Text // dev.kuml.core.model/KumlMetaValue.Text.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/KumlMetaValue.Text) // dev.kuml.core.model/KumlMetaValue.Text.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.KumlMetaValue.Text){}[0]
+        }
+
+        final object Companion { // dev.kuml.core.model/KumlMetaValue.Text.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/KumlMetaValue.Text> // dev.kuml.core.model/KumlMetaValue.Text.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.kuml.core.model/KumlMetaValue.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/KumlMetaValue> // dev.kuml.core.model/KumlMetaValue.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.kuml.core.model/KumlMetaValue.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final class dev.kuml.core.model.layout/IdLayoutBuilder : dev.kuml.core.model.layout/LayoutSpecBuilder { // dev.kuml.core.model.layout/IdLayoutBuilder|null[0]
+    constructor <init>() // dev.kuml.core.model.layout/IdLayoutBuilder.<init>|<init>(){}[0]
+}
+
+final class dev.kuml.core.model.layout/LayoutBlockScope { // dev.kuml.core.model.layout/LayoutBlockScope|null[0]
+    constructor <init>() // dev.kuml.core.model.layout/LayoutBlockScope.<init>|<init>(){}[0]
+
+    final fun layout(kotlin/Function1<dev.kuml.core.model.layout/IdLayoutBuilder, kotlin/Unit>) // dev.kuml.core.model.layout/LayoutBlockScope.layout|layout(kotlin.Function1<dev.kuml.core.model.layout.IdLayoutBuilder,kotlin.Unit>){}[0]
+    final fun result(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.core.model.layout/LayoutBlockScope.result|result(){}[0]
+
+    final object Companion { // dev.kuml.core.model.layout/LayoutBlockScope.Companion|null[0]
+        final fun specOf(kotlin/Function1<dev.kuml.core.model.layout/LayoutBlockScope, kotlin/Unit>?): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.core.model.layout/LayoutBlockScope.Companion.specOf|specOf(kotlin.Function1<dev.kuml.core.model.layout.LayoutBlockScope,kotlin.Unit>?){}[0]
+    }
+}
+
+final class dev.kuml.core.model.layout/LayoutSpec { // dev.kuml.core.model.layout/LayoutSpec|null[0]
+    constructor <init>(dev.kuml.core.model.layout/LayoutFlow? = ..., kotlin/Int? = ..., kotlin.collections/List<kotlin.collections/List<kotlin/String>> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/Int? = ..., kotlin/Double? = ..., kotlin/Int? = ..., kotlin/Boolean? = ..., dev.kuml.core.model.layout/ActorSide? = ..., dev.kuml.core.model.layout/LayoutFlow? = ...) // dev.kuml.core.model.layout/LayoutSpec.<init>|<init>(dev.kuml.core.model.layout.LayoutFlow?;kotlin.Int?;kotlin.collections.List<kotlin.collections.List<kotlin.String>>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.Int?;kotlin.Double?;kotlin.Int?;kotlin.Boolean?;dev.kuml.core.model.layout.ActorSide?;dev.kuml.core.model.layout.LayoutFlow?){}[0]
+
+    final val actorSide // dev.kuml.core.model.layout/LayoutSpec.actorSide|{}actorSide[0]
+        final fun <get-actorSide>(): dev.kuml.core.model.layout/ActorSide? // dev.kuml.core.model.layout/LayoutSpec.actorSide.<get-actorSide>|<get-actorSide>(){}[0]
+    final val aspectRatio // dev.kuml.core.model.layout/LayoutSpec.aspectRatio|{}aspectRatio[0]
+        final fun <get-aspectRatio>(): kotlin/Double? // dev.kuml.core.model.layout/LayoutSpec.aspectRatio.<get-aspectRatio>|<get-aspectRatio>(){}[0]
+    final val boundaryDirection // dev.kuml.core.model.layout/LayoutSpec.boundaryDirection|{}boundaryDirection[0]
+        final fun <get-boundaryDirection>(): dev.kuml.core.model.layout/LayoutFlow? // dev.kuml.core.model.layout/LayoutSpec.boundaryDirection.<get-boundaryDirection>|<get-boundaryDirection>(){}[0]
+    final val direction // dev.kuml.core.model.layout/LayoutSpec.direction|{}direction[0]
+        final fun <get-direction>(): dev.kuml.core.model.layout/LayoutFlow? // dev.kuml.core.model.layout/LayoutSpec.direction.<get-direction>|<get-direction>(){}[0]
+    final val first // dev.kuml.core.model.layout/LayoutSpec.first|{}first[0]
+        final fun <get-first>(): kotlin.collections/List<kotlin/String> // dev.kuml.core.model.layout/LayoutSpec.first.<get-first>|<get-first>(){}[0]
+    final val isEmpty // dev.kuml.core.model.layout/LayoutSpec.isEmpty|{}isEmpty[0]
+        final fun <get-isEmpty>(): kotlin/Boolean // dev.kuml.core.model.layout/LayoutSpec.isEmpty.<get-isEmpty>|<get-isEmpty>(){}[0]
+    final val labelMaxWidth // dev.kuml.core.model.layout/LayoutSpec.labelMaxWidth|{}labelMaxWidth[0]
+        final fun <get-labelMaxWidth>(): kotlin/Int? // dev.kuml.core.model.layout/LayoutSpec.labelMaxWidth.<get-labelMaxWidth>|<get-labelMaxWidth>(){}[0]
+    final val last // dev.kuml.core.model.layout/LayoutSpec.last|{}last[0]
+        final fun <get-last>(): kotlin.collections/List<kotlin/String> // dev.kuml.core.model.layout/LayoutSpec.last.<get-last>|<get-last>(){}[0]
+    final val maxWidth // dev.kuml.core.model.layout/LayoutSpec.maxWidth|{}maxWidth[0]
+        final fun <get-maxWidth>(): kotlin/Int? // dev.kuml.core.model.layout/LayoutSpec.maxWidth.<get-maxWidth>|<get-maxWidth>(){}[0]
+    final val sameLayer // dev.kuml.core.model.layout/LayoutSpec.sameLayer|{}sameLayer[0]
+        final fun <get-sameLayer>(): kotlin.collections/List<kotlin.collections/List<kotlin/String>> // dev.kuml.core.model.layout/LayoutSpec.sameLayer.<get-sameLayer>|<get-sameLayer>(){}[0]
+    final val showSubjectEdges // dev.kuml.core.model.layout/LayoutSpec.showSubjectEdges|{}showSubjectEdges[0]
+        final fun <get-showSubjectEdges>(): kotlin/Boolean? // dev.kuml.core.model.layout/LayoutSpec.showSubjectEdges.<get-showSubjectEdges>|<get-showSubjectEdges>(){}[0]
+    final val wrapColumns // dev.kuml.core.model.layout/LayoutSpec.wrapColumns|{}wrapColumns[0]
+        final fun <get-wrapColumns>(): kotlin/Int? // dev.kuml.core.model.layout/LayoutSpec.wrapColumns.<get-wrapColumns>|<get-wrapColumns>(){}[0]
+
+    final fun component1(): dev.kuml.core.model.layout/LayoutFlow? // dev.kuml.core.model.layout/LayoutSpec.component1|component1(){}[0]
+    final fun component10(): dev.kuml.core.model.layout/ActorSide? // dev.kuml.core.model.layout/LayoutSpec.component10|component10(){}[0]
+    final fun component11(): dev.kuml.core.model.layout/LayoutFlow? // dev.kuml.core.model.layout/LayoutSpec.component11|component11(){}[0]
+    final fun component2(): kotlin/Int? // dev.kuml.core.model.layout/LayoutSpec.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<kotlin.collections/List<kotlin/String>> // dev.kuml.core.model.layout/LayoutSpec.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<kotlin/String> // dev.kuml.core.model.layout/LayoutSpec.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/List<kotlin/String> // dev.kuml.core.model.layout/LayoutSpec.component5|component5(){}[0]
+    final fun component6(): kotlin/Int? // dev.kuml.core.model.layout/LayoutSpec.component6|component6(){}[0]
+    final fun component7(): kotlin/Double? // dev.kuml.core.model.layout/LayoutSpec.component7|component7(){}[0]
+    final fun component8(): kotlin/Int? // dev.kuml.core.model.layout/LayoutSpec.component8|component8(){}[0]
+    final fun component9(): kotlin/Boolean? // dev.kuml.core.model.layout/LayoutSpec.component9|component9(){}[0]
+    final fun copy(dev.kuml.core.model.layout/LayoutFlow? = ..., kotlin/Int? = ..., kotlin.collections/List<kotlin.collections/List<kotlin/String>> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/Int? = ..., kotlin/Double? = ..., kotlin/Int? = ..., kotlin/Boolean? = ..., dev.kuml.core.model.layout/ActorSide? = ..., dev.kuml.core.model.layout/LayoutFlow? = ...): dev.kuml.core.model.layout/LayoutSpec // dev.kuml.core.model.layout/LayoutSpec.copy|copy(dev.kuml.core.model.layout.LayoutFlow?;kotlin.Int?;kotlin.collections.List<kotlin.collections.List<kotlin.String>>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.Int?;kotlin.Double?;kotlin.Int?;kotlin.Boolean?;dev.kuml.core.model.layout.ActorSide?;dev.kuml.core.model.layout.LayoutFlow?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model.layout/LayoutSpec.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model.layout/LayoutSpec.hashCode|hashCode(){}[0]
+    final fun mergedWith(dev.kuml.core.model.layout/LayoutSpec): dev.kuml.core.model.layout/LayoutSpec // dev.kuml.core.model.layout/LayoutSpec.mergedWith|mergedWith(dev.kuml.core.model.layout.LayoutSpec){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model.layout/LayoutSpec.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model.layout/LayoutSpec> { // dev.kuml.core.model.layout/LayoutSpec.$serializer|null[0]
+        final val descriptor // dev.kuml.core.model.layout/LayoutSpec.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model.layout/LayoutSpec.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model.layout/LayoutSpec.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model.layout/LayoutSpec // dev.kuml.core.model.layout/LayoutSpec.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model.layout/LayoutSpec) // dev.kuml.core.model.layout/LayoutSpec.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.layout.LayoutSpec){}[0]
+    }
+
+    final object Companion { // dev.kuml.core.model.layout/LayoutSpec.Companion|null[0]
+        final val $childSerializers // dev.kuml.core.model.layout/LayoutSpec.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model.layout/LayoutSpec> // dev.kuml.core.model.layout/LayoutSpec.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.core.model.layout/LayoutSpecCollector { // dev.kuml.core.model.layout/LayoutSpecCollector|null[0]
+    constructor <init>() // dev.kuml.core.model.layout/LayoutSpecCollector.<init>|<init>(){}[0]
+
+    final fun add(dev.kuml.core.model.layout/LayoutSpec) // dev.kuml.core.model.layout/LayoutSpecCollector.add|add(dev.kuml.core.model.layout.LayoutSpec){}[0]
+    final fun result(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.core.model.layout/LayoutSpecCollector.result|result(){}[0]
+}
+
+final class dev.kuml.core.model.note/KumlNote { // dev.kuml.core.model.note/KumlNote|null[0]
+    constructor <init>(kotlin/String, kotlin/String, dev.kuml.core.model.note/NoteKind = ..., kotlin/Int? = ..., dev.kuml.core.model.note/NotePlacement? = ..., dev.kuml.core.model.note/NotePin? = ...) // dev.kuml.core.model.note/KumlNote.<init>|<init>(kotlin.String;kotlin.String;dev.kuml.core.model.note.NoteKind;kotlin.Int?;dev.kuml.core.model.note.NotePlacement?;dev.kuml.core.model.note.NotePin?){}[0]
+
+    final val body // dev.kuml.core.model.note/KumlNote.body|{}body[0]
+        final fun <get-body>(): kotlin/String // dev.kuml.core.model.note/KumlNote.body.<get-body>|<get-body>(){}[0]
+    final val id // dev.kuml.core.model.note/KumlNote.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.core.model.note/KumlNote.id.<get-id>|<get-id>(){}[0]
+    final val kind // dev.kuml.core.model.note/KumlNote.kind|{}kind[0]
+        final fun <get-kind>(): dev.kuml.core.model.note/NoteKind // dev.kuml.core.model.note/KumlNote.kind.<get-kind>|<get-kind>(){}[0]
+    final val pin // dev.kuml.core.model.note/KumlNote.pin|{}pin[0]
+        final fun <get-pin>(): dev.kuml.core.model.note/NotePin? // dev.kuml.core.model.note/KumlNote.pin.<get-pin>|<get-pin>(){}[0]
+    final val placement // dev.kuml.core.model.note/KumlNote.placement|{}placement[0]
+        final fun <get-placement>(): dev.kuml.core.model.note/NotePlacement? // dev.kuml.core.model.note/KumlNote.placement.<get-placement>|<get-placement>(){}[0]
+    final val sourceLine // dev.kuml.core.model.note/KumlNote.sourceLine|{}sourceLine[0]
+        final fun <get-sourceLine>(): kotlin/Int? // dev.kuml.core.model.note/KumlNote.sourceLine.<get-sourceLine>|<get-sourceLine>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.core.model.note/KumlNote.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.core.model.note/KumlNote.component2|component2(){}[0]
+    final fun component3(): dev.kuml.core.model.note/NoteKind // dev.kuml.core.model.note/KumlNote.component3|component3(){}[0]
+    final fun component4(): kotlin/Int? // dev.kuml.core.model.note/KumlNote.component4|component4(){}[0]
+    final fun component5(): dev.kuml.core.model.note/NotePlacement? // dev.kuml.core.model.note/KumlNote.component5|component5(){}[0]
+    final fun component6(): dev.kuml.core.model.note/NotePin? // dev.kuml.core.model.note/KumlNote.component6|component6(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., dev.kuml.core.model.note/NoteKind = ..., kotlin/Int? = ..., dev.kuml.core.model.note/NotePlacement? = ..., dev.kuml.core.model.note/NotePin? = ...): dev.kuml.core.model.note/KumlNote // dev.kuml.core.model.note/KumlNote.copy|copy(kotlin.String;kotlin.String;dev.kuml.core.model.note.NoteKind;kotlin.Int?;dev.kuml.core.model.note.NotePlacement?;dev.kuml.core.model.note.NotePin?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model.note/KumlNote.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model.note/KumlNote.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model.note/KumlNote.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model.note/KumlNote> { // dev.kuml.core.model.note/KumlNote.$serializer|null[0]
+        final val descriptor // dev.kuml.core.model.note/KumlNote.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model.note/KumlNote.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model.note/KumlNote.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model.note/KumlNote // dev.kuml.core.model.note/KumlNote.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model.note/KumlNote) // dev.kuml.core.model.note/KumlNote.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.note.KumlNote){}[0]
+    }
+
+    final object Companion { // dev.kuml.core.model.note/KumlNote.Companion|null[0]
+        final val $childSerializers // dev.kuml.core.model.note/KumlNote.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model.note/KumlNote> // dev.kuml.core.model.note/KumlNote.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.core.model.note/KumlNoteIssue { // dev.kuml.core.model.note/KumlNoteIssue|null[0]
+    constructor <init>(kotlin/String, dev.kuml.core.model.note/KumlNoteIssue.Severity, kotlin/String, kotlin/String, kotlin/Int? = ...) // dev.kuml.core.model.note/KumlNoteIssue.<init>|<init>(kotlin.String;dev.kuml.core.model.note.KumlNoteIssue.Severity;kotlin.String;kotlin.String;kotlin.Int?){}[0]
+
+    final val code // dev.kuml.core.model.note/KumlNoteIssue.code|{}code[0]
+        final fun <get-code>(): kotlin/String // dev.kuml.core.model.note/KumlNoteIssue.code.<get-code>|<get-code>(){}[0]
+    final val message // dev.kuml.core.model.note/KumlNoteIssue.message|{}message[0]
+        final fun <get-message>(): kotlin/String // dev.kuml.core.model.note/KumlNoteIssue.message.<get-message>|<get-message>(){}[0]
+    final val severity // dev.kuml.core.model.note/KumlNoteIssue.severity|{}severity[0]
+        final fun <get-severity>(): dev.kuml.core.model.note/KumlNoteIssue.Severity // dev.kuml.core.model.note/KumlNoteIssue.severity.<get-severity>|<get-severity>(){}[0]
+    final val sourceLine // dev.kuml.core.model.note/KumlNoteIssue.sourceLine|{}sourceLine[0]
+        final fun <get-sourceLine>(): kotlin/Int? // dev.kuml.core.model.note/KumlNoteIssue.sourceLine.<get-sourceLine>|<get-sourceLine>(){}[0]
+    final val subjectId // dev.kuml.core.model.note/KumlNoteIssue.subjectId|{}subjectId[0]
+        final fun <get-subjectId>(): kotlin/String // dev.kuml.core.model.note/KumlNoteIssue.subjectId.<get-subjectId>|<get-subjectId>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.core.model.note/KumlNoteIssue.component1|component1(){}[0]
+    final fun component2(): dev.kuml.core.model.note/KumlNoteIssue.Severity // dev.kuml.core.model.note/KumlNoteIssue.component2|component2(){}[0]
+    final fun component3(): kotlin/String // dev.kuml.core.model.note/KumlNoteIssue.component3|component3(){}[0]
+    final fun component4(): kotlin/String // dev.kuml.core.model.note/KumlNoteIssue.component4|component4(){}[0]
+    final fun component5(): kotlin/Int? // dev.kuml.core.model.note/KumlNoteIssue.component5|component5(){}[0]
+    final fun copy(kotlin/String = ..., dev.kuml.core.model.note/KumlNoteIssue.Severity = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Int? = ...): dev.kuml.core.model.note/KumlNoteIssue // dev.kuml.core.model.note/KumlNoteIssue.copy|copy(kotlin.String;dev.kuml.core.model.note.KumlNoteIssue.Severity;kotlin.String;kotlin.String;kotlin.Int?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model.note/KumlNoteIssue.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model.note/KumlNoteIssue.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model.note/KumlNoteIssue.toString|toString(){}[0]
+
+    final enum class Severity : kotlin/Enum<dev.kuml.core.model.note/KumlNoteIssue.Severity> { // dev.kuml.core.model.note/KumlNoteIssue.Severity|null[0]
+        enum entry ERROR // dev.kuml.core.model.note/KumlNoteIssue.Severity.ERROR|null[0]
+        enum entry WARNING // dev.kuml.core.model.note/KumlNoteIssue.Severity.WARNING|null[0]
+
+        final val entries // dev.kuml.core.model.note/KumlNoteIssue.Severity.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.core.model.note/KumlNoteIssue.Severity> // dev.kuml.core.model.note/KumlNoteIssue.Severity.entries.<get-entries>|<get-entries>#static(){}[0]
+
+        final fun valueOf(kotlin/String): dev.kuml.core.model.note/KumlNoteIssue.Severity // dev.kuml.core.model.note/KumlNoteIssue.Severity.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<dev.kuml.core.model.note/KumlNoteIssue.Severity> // dev.kuml.core.model.note/KumlNoteIssue.Severity.values|values#static(){}[0]
+    }
+}
+
+final class dev.kuml.core.model.note/KumlNoteLink { // dev.kuml.core.model.note/KumlNoteLink|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String) // dev.kuml.core.model.note/KumlNoteLink.<init>|<init>(kotlin.String;kotlin.String;kotlin.String){}[0]
+
+    final val id // dev.kuml.core.model.note/KumlNoteLink.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.core.model.note/KumlNoteLink.id.<get-id>|<get-id>(){}[0]
+    final val noteId // dev.kuml.core.model.note/KumlNoteLink.noteId|{}noteId[0]
+        final fun <get-noteId>(): kotlin/String // dev.kuml.core.model.note/KumlNoteLink.noteId.<get-noteId>|<get-noteId>(){}[0]
+    final val targetId // dev.kuml.core.model.note/KumlNoteLink.targetId|{}targetId[0]
+        final fun <get-targetId>(): kotlin/String // dev.kuml.core.model.note/KumlNoteLink.targetId.<get-targetId>|<get-targetId>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.core.model.note/KumlNoteLink.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.core.model.note/KumlNoteLink.component2|component2(){}[0]
+    final fun component3(): kotlin/String // dev.kuml.core.model.note/KumlNoteLink.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ...): dev.kuml.core.model.note/KumlNoteLink // dev.kuml.core.model.note/KumlNoteLink.copy|copy(kotlin.String;kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model.note/KumlNoteLink.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model.note/KumlNoteLink.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model.note/KumlNoteLink.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model.note/KumlNoteLink> { // dev.kuml.core.model.note/KumlNoteLink.$serializer|null[0]
+        final val descriptor // dev.kuml.core.model.note/KumlNoteLink.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model.note/KumlNoteLink.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model.note/KumlNoteLink.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model.note/KumlNoteLink // dev.kuml.core.model.note/KumlNoteLink.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model.note/KumlNoteLink) // dev.kuml.core.model.note/KumlNoteLink.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.note.KumlNoteLink){}[0]
+    }
+
+    final object Companion { // dev.kuml.core.model.note/KumlNoteLink.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model.note/KumlNoteLink> // dev.kuml.core.model.note/KumlNoteLink.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.core.model.note/NoteDoc { // dev.kuml.core.model.note/NoteDoc|null[0]
+    constructor <init>(kotlin.collections/List<dev.kuml.core.model.note/NoteBlock>, kotlin/Boolean) // dev.kuml.core.model.note/NoteDoc.<init>|<init>(kotlin.collections.List<dev.kuml.core.model.note.NoteBlock>;kotlin.Boolean){}[0]
+
+    final val blocks // dev.kuml.core.model.note/NoteDoc.blocks|{}blocks[0]
+        final fun <get-blocks>(): kotlin.collections/List<dev.kuml.core.model.note/NoteBlock> // dev.kuml.core.model.note/NoteDoc.blocks.<get-blocks>|<get-blocks>(){}[0]
+    final val isPlain // dev.kuml.core.model.note/NoteDoc.isPlain|{}isPlain[0]
+        final fun <get-isPlain>(): kotlin/Boolean // dev.kuml.core.model.note/NoteDoc.isPlain.<get-isPlain>|<get-isPlain>(){}[0]
+
+    final fun component1(): kotlin.collections/List<dev.kuml.core.model.note/NoteBlock> // dev.kuml.core.model.note/NoteDoc.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // dev.kuml.core.model.note/NoteDoc.component2|component2(){}[0]
+    final fun copy(kotlin.collections/List<dev.kuml.core.model.note/NoteBlock> = ..., kotlin/Boolean = ...): dev.kuml.core.model.note/NoteDoc // dev.kuml.core.model.note/NoteDoc.copy|copy(kotlin.collections.List<dev.kuml.core.model.note.NoteBlock>;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model.note/NoteDoc.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model.note/NoteDoc.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model.note/NoteDoc.toString|toString(){}[0]
+}
+
+final class dev.kuml.core.model.note/NoteListItem : dev.kuml.core.model.note/NoteBlock { // dev.kuml.core.model.note/NoteListItem|null[0]
+    constructor <init>(kotlin/Boolean, kotlin/Int, kotlin.collections/List<dev.kuml.core.model.note/NoteSpan>) // dev.kuml.core.model.note/NoteListItem.<init>|<init>(kotlin.Boolean;kotlin.Int;kotlin.collections.List<dev.kuml.core.model.note.NoteSpan>){}[0]
+
+    final val number // dev.kuml.core.model.note/NoteListItem.number|{}number[0]
+        final fun <get-number>(): kotlin/Int // dev.kuml.core.model.note/NoteListItem.number.<get-number>|<get-number>(){}[0]
+    final val ordered // dev.kuml.core.model.note/NoteListItem.ordered|{}ordered[0]
+        final fun <get-ordered>(): kotlin/Boolean // dev.kuml.core.model.note/NoteListItem.ordered.<get-ordered>|<get-ordered>(){}[0]
+    final val spans // dev.kuml.core.model.note/NoteListItem.spans|{}spans[0]
+        final fun <get-spans>(): kotlin.collections/List<dev.kuml.core.model.note/NoteSpan> // dev.kuml.core.model.note/NoteListItem.spans.<get-spans>|<get-spans>(){}[0]
+
+    final fun component1(): kotlin/Boolean // dev.kuml.core.model.note/NoteListItem.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // dev.kuml.core.model.note/NoteListItem.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<dev.kuml.core.model.note/NoteSpan> // dev.kuml.core.model.note/NoteListItem.component3|component3(){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin/Int = ..., kotlin.collections/List<dev.kuml.core.model.note/NoteSpan> = ...): dev.kuml.core.model.note/NoteListItem // dev.kuml.core.model.note/NoteListItem.copy|copy(kotlin.Boolean;kotlin.Int;kotlin.collections.List<dev.kuml.core.model.note.NoteSpan>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model.note/NoteListItem.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model.note/NoteListItem.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model.note/NoteListItem.toString|toString(){}[0]
+}
+
+final class dev.kuml.core.model.note/NoteParagraph : dev.kuml.core.model.note/NoteBlock { // dev.kuml.core.model.note/NoteParagraph|null[0]
+    constructor <init>(kotlin.collections/List<dev.kuml.core.model.note/NoteSpan>) // dev.kuml.core.model.note/NoteParagraph.<init>|<init>(kotlin.collections.List<dev.kuml.core.model.note.NoteSpan>){}[0]
+
+    final val spans // dev.kuml.core.model.note/NoteParagraph.spans|{}spans[0]
+        final fun <get-spans>(): kotlin.collections/List<dev.kuml.core.model.note/NoteSpan> // dev.kuml.core.model.note/NoteParagraph.spans.<get-spans>|<get-spans>(){}[0]
+
+    final fun component1(): kotlin.collections/List<dev.kuml.core.model.note/NoteSpan> // dev.kuml.core.model.note/NoteParagraph.component1|component1(){}[0]
+    final fun copy(kotlin.collections/List<dev.kuml.core.model.note/NoteSpan> = ...): dev.kuml.core.model.note/NoteParagraph // dev.kuml.core.model.note/NoteParagraph.copy|copy(kotlin.collections.List<dev.kuml.core.model.note.NoteSpan>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model.note/NoteParagraph.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model.note/NoteParagraph.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model.note/NoteParagraph.toString|toString(){}[0]
+}
+
+final class dev.kuml.core.model.note/NotePin { // dev.kuml.core.model.note/NotePin|null[0]
+    constructor <init>(dev.kuml.core.model.note/NotePlacement, kotlin/Double = ..., kotlin/Double = ...) // dev.kuml.core.model.note/NotePin.<init>|<init>(dev.kuml.core.model.note.NotePlacement;kotlin.Double;kotlin.Double){}[0]
+
+    final val gap // dev.kuml.core.model.note/NotePin.gap|{}gap[0]
+        final fun <get-gap>(): kotlin/Double // dev.kuml.core.model.note/NotePin.gap.<get-gap>|<get-gap>(){}[0]
+    final val shift // dev.kuml.core.model.note/NotePin.shift|{}shift[0]
+        final fun <get-shift>(): kotlin/Double // dev.kuml.core.model.note/NotePin.shift.<get-shift>|<get-shift>(){}[0]
+    final val side // dev.kuml.core.model.note/NotePin.side|{}side[0]
+        final fun <get-side>(): dev.kuml.core.model.note/NotePlacement // dev.kuml.core.model.note/NotePin.side.<get-side>|<get-side>(){}[0]
+
+    final fun component1(): dev.kuml.core.model.note/NotePlacement // dev.kuml.core.model.note/NotePin.component1|component1(){}[0]
+    final fun component2(): kotlin/Double // dev.kuml.core.model.note/NotePin.component2|component2(){}[0]
+    final fun component3(): kotlin/Double // dev.kuml.core.model.note/NotePin.component3|component3(){}[0]
+    final fun copy(dev.kuml.core.model.note/NotePlacement = ..., kotlin/Double = ..., kotlin/Double = ...): dev.kuml.core.model.note/NotePin // dev.kuml.core.model.note/NotePin.copy|copy(dev.kuml.core.model.note.NotePlacement;kotlin.Double;kotlin.Double){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model.note/NotePin.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model.note/NotePin.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model.note/NotePin.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model.note/NotePin> { // dev.kuml.core.model.note/NotePin.$serializer|null[0]
+        final val descriptor // dev.kuml.core.model.note/NotePin.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model.note/NotePin.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model.note/NotePin.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model.note/NotePin // dev.kuml.core.model.note/NotePin.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model.note/NotePin) // dev.kuml.core.model.note/NotePin.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.note.NotePin){}[0]
+    }
+
+    final object Companion { // dev.kuml.core.model.note/NotePin.Companion|null[0]
+        final const val DEFAULT_GAP // dev.kuml.core.model.note/NotePin.Companion.DEFAULT_GAP|{}DEFAULT_GAP[0]
+            final fun <get-DEFAULT_GAP>(): kotlin/Double // dev.kuml.core.model.note/NotePin.Companion.DEFAULT_GAP.<get-DEFAULT_GAP>|<get-DEFAULT_GAP>(){}[0]
+
+        final val $childSerializers // dev.kuml.core.model.note/NotePin.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model.note/NotePin> // dev.kuml.core.model.note/NotePin.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.core.model.note/NotePrefixKinds { // dev.kuml.core.model.note/NotePrefixKinds|null[0]
+    constructor <init>(kotlin.collections/Map<kotlin/String, dev.kuml.core.model.note/NoteKind>) // dev.kuml.core.model.note/NotePrefixKinds.<init>|<init>(kotlin.collections.Map<kotlin.String,dev.kuml.core.model.note.NoteKind>){}[0]
+
+    final val isEmpty // dev.kuml.core.model.note/NotePrefixKinds.isEmpty|{}isEmpty[0]
+        final fun <get-isEmpty>(): kotlin/Boolean // dev.kuml.core.model.note/NotePrefixKinds.isEmpty.<get-isEmpty>|<get-isEmpty>(){}[0]
+
+    final fun expectedKindFor(kotlin/String): kotlin/Pair<kotlin/String, dev.kuml.core.model.note/NoteKind>? // dev.kuml.core.model.note/NotePrefixKinds.expectedKindFor|expectedKindFor(kotlin.String){}[0]
+    final fun prefixToken(kotlin/String): kotlin/String? // dev.kuml.core.model.note/NotePrefixKinds.prefixToken|prefixToken(kotlin.String){}[0]
+
+    final object Companion { // dev.kuml.core.model.note/NotePrefixKinds.Companion|null[0]
+        final const val MAX_ENTRIES // dev.kuml.core.model.note/NotePrefixKinds.Companion.MAX_ENTRIES|{}MAX_ENTRIES[0]
+            final fun <get-MAX_ENTRIES>(): kotlin/Int // dev.kuml.core.model.note/NotePrefixKinds.Companion.MAX_ENTRIES.<get-MAX_ENTRIES>|<get-MAX_ENTRIES>(){}[0]
+        final const val MAX_PREFIX_LENGTH // dev.kuml.core.model.note/NotePrefixKinds.Companion.MAX_PREFIX_LENGTH|{}MAX_PREFIX_LENGTH[0]
+            final fun <get-MAX_PREFIX_LENGTH>(): kotlin/Int // dev.kuml.core.model.note/NotePrefixKinds.Companion.MAX_PREFIX_LENGTH.<get-MAX_PREFIX_LENGTH>|<get-MAX_PREFIX_LENGTH>(){}[0]
+        final const val MAX_SCAN_CHARS // dev.kuml.core.model.note/NotePrefixKinds.Companion.MAX_SCAN_CHARS|{}MAX_SCAN_CHARS[0]
+            final fun <get-MAX_SCAN_CHARS>(): kotlin/Int // dev.kuml.core.model.note/NotePrefixKinds.Companion.MAX_SCAN_CHARS.<get-MAX_SCAN_CHARS>|<get-MAX_SCAN_CHARS>(){}[0]
+
+        final val EMPTY // dev.kuml.core.model.note/NotePrefixKinds.Companion.EMPTY|{}EMPTY[0]
+            final fun <get-EMPTY>(): dev.kuml.core.model.note/NotePrefixKinds // dev.kuml.core.model.note/NotePrefixKinds.Companion.EMPTY.<get-EMPTY>|<get-EMPTY>(){}[0]
+    }
+}
+
+final class dev.kuml.core.model.note/NoteSpan { // dev.kuml.core.model.note/NoteSpan|null[0]
+    constructor <init>(kotlin/String, kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String? = ...) // dev.kuml.core.model.note/NoteSpan.<init>|<init>(kotlin.String;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.String?){}[0]
+
+    final val bold // dev.kuml.core.model.note/NoteSpan.bold|{}bold[0]
+        final fun <get-bold>(): kotlin/Boolean // dev.kuml.core.model.note/NoteSpan.bold.<get-bold>|<get-bold>(){}[0]
+    final val code // dev.kuml.core.model.note/NoteSpan.code|{}code[0]
+        final fun <get-code>(): kotlin/Boolean // dev.kuml.core.model.note/NoteSpan.code.<get-code>|<get-code>(){}[0]
+    final val href // dev.kuml.core.model.note/NoteSpan.href|{}href[0]
+        final fun <get-href>(): kotlin/String? // dev.kuml.core.model.note/NoteSpan.href.<get-href>|<get-href>(){}[0]
+    final val isPlain // dev.kuml.core.model.note/NoteSpan.isPlain|{}isPlain[0]
+        final fun <get-isPlain>(): kotlin/Boolean // dev.kuml.core.model.note/NoteSpan.isPlain.<get-isPlain>|<get-isPlain>(){}[0]
+    final val italic // dev.kuml.core.model.note/NoteSpan.italic|{}italic[0]
+        final fun <get-italic>(): kotlin/Boolean // dev.kuml.core.model.note/NoteSpan.italic.<get-italic>|<get-italic>(){}[0]
+    final val text // dev.kuml.core.model.note/NoteSpan.text|{}text[0]
+        final fun <get-text>(): kotlin/String // dev.kuml.core.model.note/NoteSpan.text.<get-text>|<get-text>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.core.model.note/NoteSpan.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // dev.kuml.core.model.note/NoteSpan.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // dev.kuml.core.model.note/NoteSpan.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // dev.kuml.core.model.note/NoteSpan.component4|component4(){}[0]
+    final fun component5(): kotlin/String? // dev.kuml.core.model.note/NoteSpan.component5|component5(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String? = ...): dev.kuml.core.model.note/NoteSpan // dev.kuml.core.model.note/NoteSpan.copy|copy(kotlin.String;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model.note/NoteSpan.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model.note/NoteSpan.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model.note/NoteSpan.toString|toString(){}[0]
+}
+
+final class dev.kuml.core.model/ActivityDiagramConfig : dev.kuml.core.model/DiagramConfig { // dev.kuml.core.model/ActivityDiagramConfig|null[0]
+    constructor <init>(kotlin/Boolean = ..., dev.kuml.core.model/ActivityOrientation = ...) // dev.kuml.core.model/ActivityDiagramConfig.<init>|<init>(kotlin.Boolean;dev.kuml.core.model.ActivityOrientation){}[0]
+
+    final val orientation // dev.kuml.core.model/ActivityDiagramConfig.orientation|{}orientation[0]
+        final fun <get-orientation>(): dev.kuml.core.model/ActivityOrientation // dev.kuml.core.model/ActivityDiagramConfig.orientation.<get-orientation>|<get-orientation>(){}[0]
+    final val showGuardLabels // dev.kuml.core.model/ActivityDiagramConfig.showGuardLabels|{}showGuardLabels[0]
+        final fun <get-showGuardLabels>(): kotlin/Boolean // dev.kuml.core.model/ActivityDiagramConfig.showGuardLabels.<get-showGuardLabels>|<get-showGuardLabels>(){}[0]
+
+    final fun component1(): kotlin/Boolean // dev.kuml.core.model/ActivityDiagramConfig.component1|component1(){}[0]
+    final fun component2(): dev.kuml.core.model/ActivityOrientation // dev.kuml.core.model/ActivityDiagramConfig.component2|component2(){}[0]
+    final fun copy(kotlin/Boolean = ..., dev.kuml.core.model/ActivityOrientation = ...): dev.kuml.core.model/ActivityDiagramConfig // dev.kuml.core.model/ActivityDiagramConfig.copy|copy(kotlin.Boolean;dev.kuml.core.model.ActivityOrientation){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/ActivityDiagramConfig.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model/ActivityDiagramConfig.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model/ActivityDiagramConfig.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/ActivityDiagramConfig> { // dev.kuml.core.model/ActivityDiagramConfig.$serializer|null[0]
+        final val descriptor // dev.kuml.core.model/ActivityDiagramConfig.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/ActivityDiagramConfig.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/ActivityDiagramConfig.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/ActivityDiagramConfig // dev.kuml.core.model/ActivityDiagramConfig.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/ActivityDiagramConfig) // dev.kuml.core.model/ActivityDiagramConfig.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.ActivityDiagramConfig){}[0]
+    }
+
+    final object Companion { // dev.kuml.core.model/ActivityDiagramConfig.Companion|null[0]
+        final val $childSerializers // dev.kuml.core.model/ActivityDiagramConfig.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/ActivityDiagramConfig> // dev.kuml.core.model/ActivityDiagramConfig.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.core.model/ClassDiagramConfig : dev.kuml.core.model/DiagramConfig { // dev.kuml.core.model/ClassDiagramConfig|null[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., dev.kuml.core.model/VisibilityFilter = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ...) // dev.kuml.core.model/ClassDiagramConfig.<init>|<init>(kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;dev.kuml.core.model.VisibilityFilter;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val showAttributes // dev.kuml.core.model/ClassDiagramConfig.showAttributes|{}showAttributes[0]
+        final fun <get-showAttributes>(): kotlin/Boolean // dev.kuml.core.model/ClassDiagramConfig.showAttributes.<get-showAttributes>|<get-showAttributes>(){}[0]
+    final val showInheritedMembers // dev.kuml.core.model/ClassDiagramConfig.showInheritedMembers|{}showInheritedMembers[0]
+        final fun <get-showInheritedMembers>(): kotlin/Boolean // dev.kuml.core.model/ClassDiagramConfig.showInheritedMembers.<get-showInheritedMembers>|<get-showInheritedMembers>(){}[0]
+    final val showOperationDetails // dev.kuml.core.model/ClassDiagramConfig.showOperationDetails|{}showOperationDetails[0]
+        final fun <get-showOperationDetails>(): kotlin/Boolean // dev.kuml.core.model/ClassDiagramConfig.showOperationDetails.<get-showOperationDetails>|<get-showOperationDetails>(){}[0]
+    final val showOperations // dev.kuml.core.model/ClassDiagramConfig.showOperations|{}showOperations[0]
+        final fun <get-showOperations>(): kotlin/Boolean // dev.kuml.core.model/ClassDiagramConfig.showOperations.<get-showOperations>|<get-showOperations>(){}[0]
+    final val showPackageNames // dev.kuml.core.model/ClassDiagramConfig.showPackageNames|{}showPackageNames[0]
+        final fun <get-showPackageNames>(): kotlin/Boolean // dev.kuml.core.model/ClassDiagramConfig.showPackageNames.<get-showPackageNames>|<get-showPackageNames>(){}[0]
+    final val showVisibility // dev.kuml.core.model/ClassDiagramConfig.showVisibility|{}showVisibility[0]
+        final fun <get-showVisibility>(): kotlin/Boolean // dev.kuml.core.model/ClassDiagramConfig.showVisibility.<get-showVisibility>|<get-showVisibility>(){}[0]
+    final val visibilityFilter // dev.kuml.core.model/ClassDiagramConfig.visibilityFilter|{}visibilityFilter[0]
+        final fun <get-visibilityFilter>(): dev.kuml.core.model/VisibilityFilter // dev.kuml.core.model/ClassDiagramConfig.visibilityFilter.<get-visibilityFilter>|<get-visibilityFilter>(){}[0]
+
+    final fun component1(): kotlin/Boolean // dev.kuml.core.model/ClassDiagramConfig.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // dev.kuml.core.model/ClassDiagramConfig.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // dev.kuml.core.model/ClassDiagramConfig.component3|component3(){}[0]
+    final fun component4(): dev.kuml.core.model/VisibilityFilter // dev.kuml.core.model/ClassDiagramConfig.component4|component4(){}[0]
+    final fun component5(): kotlin/Boolean // dev.kuml.core.model/ClassDiagramConfig.component5|component5(){}[0]
+    final fun component6(): kotlin/Boolean // dev.kuml.core.model/ClassDiagramConfig.component6|component6(){}[0]
+    final fun component7(): kotlin/Boolean // dev.kuml.core.model/ClassDiagramConfig.component7|component7(){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., dev.kuml.core.model/VisibilityFilter = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): dev.kuml.core.model/ClassDiagramConfig // dev.kuml.core.model/ClassDiagramConfig.copy|copy(kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;dev.kuml.core.model.VisibilityFilter;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/ClassDiagramConfig.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model/ClassDiagramConfig.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model/ClassDiagramConfig.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/ClassDiagramConfig> { // dev.kuml.core.model/ClassDiagramConfig.$serializer|null[0]
+        final val descriptor // dev.kuml.core.model/ClassDiagramConfig.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/ClassDiagramConfig.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/ClassDiagramConfig.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/ClassDiagramConfig // dev.kuml.core.model/ClassDiagramConfig.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/ClassDiagramConfig) // dev.kuml.core.model/ClassDiagramConfig.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.ClassDiagramConfig){}[0]
+    }
+
+    final object Companion { // dev.kuml.core.model/ClassDiagramConfig.Companion|null[0]
+        final val $childSerializers // dev.kuml.core.model/ClassDiagramConfig.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/ClassDiagramConfig> // dev.kuml.core.model/ClassDiagramConfig.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.core.model/CommunicationDiagramConfig : dev.kuml.core.model/DiagramConfig { // dev.kuml.core.model/CommunicationDiagramConfig|null[0]
+    constructor <init>(kotlin/Boolean = ...) // dev.kuml.core.model/CommunicationDiagramConfig.<init>|<init>(kotlin.Boolean){}[0]
+
+    final val showSequenceNumbers // dev.kuml.core.model/CommunicationDiagramConfig.showSequenceNumbers|{}showSequenceNumbers[0]
+        final fun <get-showSequenceNumbers>(): kotlin/Boolean // dev.kuml.core.model/CommunicationDiagramConfig.showSequenceNumbers.<get-showSequenceNumbers>|<get-showSequenceNumbers>(){}[0]
+
+    final fun component1(): kotlin/Boolean // dev.kuml.core.model/CommunicationDiagramConfig.component1|component1(){}[0]
+    final fun copy(kotlin/Boolean = ...): dev.kuml.core.model/CommunicationDiagramConfig // dev.kuml.core.model/CommunicationDiagramConfig.copy|copy(kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/CommunicationDiagramConfig.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model/CommunicationDiagramConfig.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model/CommunicationDiagramConfig.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/CommunicationDiagramConfig> { // dev.kuml.core.model/CommunicationDiagramConfig.$serializer|null[0]
+        final val descriptor // dev.kuml.core.model/CommunicationDiagramConfig.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/CommunicationDiagramConfig.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/CommunicationDiagramConfig.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/CommunicationDiagramConfig // dev.kuml.core.model/CommunicationDiagramConfig.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/CommunicationDiagramConfig) // dev.kuml.core.model/CommunicationDiagramConfig.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.CommunicationDiagramConfig){}[0]
+    }
+
+    final object Companion { // dev.kuml.core.model/CommunicationDiagramConfig.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/CommunicationDiagramConfig> // dev.kuml.core.model/CommunicationDiagramConfig.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.core.model/ComponentDiagramConfig : dev.kuml.core.model/DiagramConfig { // dev.kuml.core.model/ComponentDiagramConfig|null[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ...) // dev.kuml.core.model/ComponentDiagramConfig.<init>|<init>(kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val showInterfaceContracts // dev.kuml.core.model/ComponentDiagramConfig.showInterfaceContracts|{}showInterfaceContracts[0]
+        final fun <get-showInterfaceContracts>(): kotlin/Boolean // dev.kuml.core.model/ComponentDiagramConfig.showInterfaceContracts.<get-showInterfaceContracts>|<get-showInterfaceContracts>(){}[0]
+    final val showNestedComponents // dev.kuml.core.model/ComponentDiagramConfig.showNestedComponents|{}showNestedComponents[0]
+        final fun <get-showNestedComponents>(): kotlin/Boolean // dev.kuml.core.model/ComponentDiagramConfig.showNestedComponents.<get-showNestedComponents>|<get-showNestedComponents>(){}[0]
+    final val showPortLabels // dev.kuml.core.model/ComponentDiagramConfig.showPortLabels|{}showPortLabels[0]
+        final fun <get-showPortLabels>(): kotlin/Boolean // dev.kuml.core.model/ComponentDiagramConfig.showPortLabels.<get-showPortLabels>|<get-showPortLabels>(){}[0]
+    final val showStereotype // dev.kuml.core.model/ComponentDiagramConfig.showStereotype|{}showStereotype[0]
+        final fun <get-showStereotype>(): kotlin/Boolean // dev.kuml.core.model/ComponentDiagramConfig.showStereotype.<get-showStereotype>|<get-showStereotype>(){}[0]
+
+    final fun component1(): kotlin/Boolean // dev.kuml.core.model/ComponentDiagramConfig.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // dev.kuml.core.model/ComponentDiagramConfig.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // dev.kuml.core.model/ComponentDiagramConfig.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // dev.kuml.core.model/ComponentDiagramConfig.component4|component4(){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): dev.kuml.core.model/ComponentDiagramConfig // dev.kuml.core.model/ComponentDiagramConfig.copy|copy(kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/ComponentDiagramConfig.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model/ComponentDiagramConfig.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model/ComponentDiagramConfig.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/ComponentDiagramConfig> { // dev.kuml.core.model/ComponentDiagramConfig.$serializer|null[0]
+        final val descriptor // dev.kuml.core.model/ComponentDiagramConfig.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/ComponentDiagramConfig.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/ComponentDiagramConfig.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/ComponentDiagramConfig // dev.kuml.core.model/ComponentDiagramConfig.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/ComponentDiagramConfig) // dev.kuml.core.model/ComponentDiagramConfig.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.ComponentDiagramConfig){}[0]
+    }
+
+    final object Companion { // dev.kuml.core.model/ComponentDiagramConfig.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/ComponentDiagramConfig> // dev.kuml.core.model/ComponentDiagramConfig.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.core.model/CompositeStructureDiagramConfig : dev.kuml.core.model/DiagramConfig { // dev.kuml.core.model/CompositeStructureDiagramConfig|null[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/Boolean = ...) // dev.kuml.core.model/CompositeStructureDiagramConfig.<init>|<init>(kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val showPortLabels // dev.kuml.core.model/CompositeStructureDiagramConfig.showPortLabels|{}showPortLabels[0]
+        final fun <get-showPortLabels>(): kotlin/Boolean // dev.kuml.core.model/CompositeStructureDiagramConfig.showPortLabels.<get-showPortLabels>|<get-showPortLabels>(){}[0]
+    final val showRoleNames // dev.kuml.core.model/CompositeStructureDiagramConfig.showRoleNames|{}showRoleNames[0]
+        final fun <get-showRoleNames>(): kotlin/Boolean // dev.kuml.core.model/CompositeStructureDiagramConfig.showRoleNames.<get-showRoleNames>|<get-showRoleNames>(){}[0]
+
+    final fun component1(): kotlin/Boolean // dev.kuml.core.model/CompositeStructureDiagramConfig.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // dev.kuml.core.model/CompositeStructureDiagramConfig.component2|component2(){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin/Boolean = ...): dev.kuml.core.model/CompositeStructureDiagramConfig // dev.kuml.core.model/CompositeStructureDiagramConfig.copy|copy(kotlin.Boolean;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/CompositeStructureDiagramConfig.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model/CompositeStructureDiagramConfig.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model/CompositeStructureDiagramConfig.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/CompositeStructureDiagramConfig> { // dev.kuml.core.model/CompositeStructureDiagramConfig.$serializer|null[0]
+        final val descriptor // dev.kuml.core.model/CompositeStructureDiagramConfig.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/CompositeStructureDiagramConfig.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/CompositeStructureDiagramConfig.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/CompositeStructureDiagramConfig // dev.kuml.core.model/CompositeStructureDiagramConfig.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/CompositeStructureDiagramConfig) // dev.kuml.core.model/CompositeStructureDiagramConfig.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.CompositeStructureDiagramConfig){}[0]
+    }
+
+    final object Companion { // dev.kuml.core.model/CompositeStructureDiagramConfig.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/CompositeStructureDiagramConfig> // dev.kuml.core.model/CompositeStructureDiagramConfig.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.core.model/DeploymentDiagramConfig : dev.kuml.core.model/DiagramConfig { // dev.kuml.core.model/DeploymentDiagramConfig|null[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/Boolean = ...) // dev.kuml.core.model/DeploymentDiagramConfig.<init>|<init>(kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val showArtifactStereotype // dev.kuml.core.model/DeploymentDiagramConfig.showArtifactStereotype|{}showArtifactStereotype[0]
+        final fun <get-showArtifactStereotype>(): kotlin/Boolean // dev.kuml.core.model/DeploymentDiagramConfig.showArtifactStereotype.<get-showArtifactStereotype>|<get-showArtifactStereotype>(){}[0]
+    final val showHardwareStereotype // dev.kuml.core.model/DeploymentDiagramConfig.showHardwareStereotype|{}showHardwareStereotype[0]
+        final fun <get-showHardwareStereotype>(): kotlin/Boolean // dev.kuml.core.model/DeploymentDiagramConfig.showHardwareStereotype.<get-showHardwareStereotype>|<get-showHardwareStereotype>(){}[0]
+
+    final fun component1(): kotlin/Boolean // dev.kuml.core.model/DeploymentDiagramConfig.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // dev.kuml.core.model/DeploymentDiagramConfig.component2|component2(){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin/Boolean = ...): dev.kuml.core.model/DeploymentDiagramConfig // dev.kuml.core.model/DeploymentDiagramConfig.copy|copy(kotlin.Boolean;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/DeploymentDiagramConfig.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model/DeploymentDiagramConfig.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model/DeploymentDiagramConfig.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/DeploymentDiagramConfig> { // dev.kuml.core.model/DeploymentDiagramConfig.$serializer|null[0]
+        final val descriptor // dev.kuml.core.model/DeploymentDiagramConfig.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/DeploymentDiagramConfig.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/DeploymentDiagramConfig.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/DeploymentDiagramConfig // dev.kuml.core.model/DeploymentDiagramConfig.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/DeploymentDiagramConfig) // dev.kuml.core.model/DeploymentDiagramConfig.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.DeploymentDiagramConfig){}[0]
+    }
+
+    final object Companion { // dev.kuml.core.model/DeploymentDiagramConfig.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/DeploymentDiagramConfig> // dev.kuml.core.model/DeploymentDiagramConfig.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.core.model/InteractionOverviewDiagramConfig : dev.kuml.core.model/DiagramConfig { // dev.kuml.core.model/InteractionOverviewDiagramConfig|null[0]
+    constructor <init>(kotlin/Boolean = ...) // dev.kuml.core.model/InteractionOverviewDiagramConfig.<init>|<init>(kotlin.Boolean){}[0]
+
+    final val showFrameLabels // dev.kuml.core.model/InteractionOverviewDiagramConfig.showFrameLabels|{}showFrameLabels[0]
+        final fun <get-showFrameLabels>(): kotlin/Boolean // dev.kuml.core.model/InteractionOverviewDiagramConfig.showFrameLabels.<get-showFrameLabels>|<get-showFrameLabels>(){}[0]
+
+    final fun component1(): kotlin/Boolean // dev.kuml.core.model/InteractionOverviewDiagramConfig.component1|component1(){}[0]
+    final fun copy(kotlin/Boolean = ...): dev.kuml.core.model/InteractionOverviewDiagramConfig // dev.kuml.core.model/InteractionOverviewDiagramConfig.copy|copy(kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/InteractionOverviewDiagramConfig.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model/InteractionOverviewDiagramConfig.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model/InteractionOverviewDiagramConfig.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/InteractionOverviewDiagramConfig> { // dev.kuml.core.model/InteractionOverviewDiagramConfig.$serializer|null[0]
+        final val descriptor // dev.kuml.core.model/InteractionOverviewDiagramConfig.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/InteractionOverviewDiagramConfig.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/InteractionOverviewDiagramConfig.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/InteractionOverviewDiagramConfig // dev.kuml.core.model/InteractionOverviewDiagramConfig.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/InteractionOverviewDiagramConfig) // dev.kuml.core.model/InteractionOverviewDiagramConfig.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.InteractionOverviewDiagramConfig){}[0]
+    }
+
+    final object Companion { // dev.kuml.core.model/InteractionOverviewDiagramConfig.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/InteractionOverviewDiagramConfig> // dev.kuml.core.model/InteractionOverviewDiagramConfig.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.core.model/KumlDiagram : dev.kuml.core.model/KumlNamespaceMember { // dev.kuml.core.model/KumlDiagram|null[0]
+    constructor <init>(kotlin/String, dev.kuml.core.model/DiagramType = ..., kotlin.collections/List<dev.kuml.core.model/KumlElement> = ..., kotlin/String = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ..., dev.kuml.core.model/DiagramConfig? = ..., dev.kuml.core.model.layout/LayoutSpec? = ...) // dev.kuml.core.model/KumlDiagram.<init>|<init>(kotlin.String;dev.kuml.core.model.DiagramType;kotlin.collections.List<dev.kuml.core.model.KumlElement>;kotlin.String;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>;dev.kuml.core.model.DiagramConfig?;dev.kuml.core.model.layout.LayoutSpec?){}[0]
+
+    final val config // dev.kuml.core.model/KumlDiagram.config|{}config[0]
+        final fun <get-config>(): dev.kuml.core.model/DiagramConfig? // dev.kuml.core.model/KumlDiagram.config.<get-config>|<get-config>(){}[0]
+    final val elements // dev.kuml.core.model/KumlDiagram.elements|{}elements[0]
+        final fun <get-elements>(): kotlin.collections/List<dev.kuml.core.model/KumlElement> // dev.kuml.core.model/KumlDiagram.elements.<get-elements>|<get-elements>(){}[0]
+    final val id // dev.kuml.core.model/KumlDiagram.id|{}id[0]
+        final fun <get-id>(): kotlin/String // dev.kuml.core.model/KumlDiagram.id.<get-id>|<get-id>(){}[0]
+    final val layout // dev.kuml.core.model/KumlDiagram.layout|{}layout[0]
+        final fun <get-layout>(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.core.model/KumlDiagram.layout.<get-layout>|<get-layout>(){}[0]
+    final val metadata // dev.kuml.core.model/KumlDiagram.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.core.model/KumlDiagram.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.core.model/KumlDiagram.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.core.model/KumlDiagram.name.<get-name>|<get-name>(){}[0]
+    final val type // dev.kuml.core.model/KumlDiagram.type|{}type[0]
+        final fun <get-type>(): dev.kuml.core.model/DiagramType // dev.kuml.core.model/KumlDiagram.type.<get-type>|<get-type>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.core.model/KumlDiagram.component1|component1(){}[0]
+    final fun component2(): dev.kuml.core.model/DiagramType // dev.kuml.core.model/KumlDiagram.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<dev.kuml.core.model/KumlElement> // dev.kuml.core.model/KumlDiagram.component3|component3(){}[0]
+    final fun component4(): kotlin/String // dev.kuml.core.model/KumlDiagram.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.core.model/KumlDiagram.component5|component5(){}[0]
+    final fun component6(): dev.kuml.core.model/DiagramConfig? // dev.kuml.core.model/KumlDiagram.component6|component6(){}[0]
+    final fun component7(): dev.kuml.core.model.layout/LayoutSpec? // dev.kuml.core.model/KumlDiagram.component7|component7(){}[0]
+    final fun copy(kotlin/String = ..., dev.kuml.core.model/DiagramType = ..., kotlin.collections/List<dev.kuml.core.model/KumlElement> = ..., kotlin/String = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ..., dev.kuml.core.model/DiagramConfig? = ..., dev.kuml.core.model.layout/LayoutSpec? = ...): dev.kuml.core.model/KumlDiagram // dev.kuml.core.model/KumlDiagram.copy|copy(kotlin.String;dev.kuml.core.model.DiagramType;kotlin.collections.List<dev.kuml.core.model.KumlElement>;kotlin.String;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>;dev.kuml.core.model.DiagramConfig?;dev.kuml.core.model.layout.LayoutSpec?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/KumlDiagram.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model/KumlDiagram.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model/KumlDiagram.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/KumlDiagram> { // dev.kuml.core.model/KumlDiagram.$serializer|null[0]
+        final val descriptor // dev.kuml.core.model/KumlDiagram.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/KumlDiagram.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/KumlDiagram.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/KumlDiagram // dev.kuml.core.model/KumlDiagram.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/KumlDiagram) // dev.kuml.core.model/KumlDiagram.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.KumlDiagram){}[0]
+    }
+
+    final object Companion { // dev.kuml.core.model/KumlDiagram.Companion|null[0]
+        final val $childSerializers // dev.kuml.core.model/KumlDiagram.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/KumlDiagram> // dev.kuml.core.model/KumlDiagram.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.core.model/KumlModel { // dev.kuml.core.model/KumlModel|null[0]
+    constructor <init>(dev.kuml.core.model/KumlElement, dev.kuml.core.model/ModelingLanguage, dev.kuml.core.model/ModelLevel, kotlin/String, kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...) // dev.kuml.core.model/KumlModel.<init>|<init>(dev.kuml.core.model.KumlElement;dev.kuml.core.model.ModelingLanguage;dev.kuml.core.model.ModelLevel;kotlin.String;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+
+    final val language // dev.kuml.core.model/KumlModel.language|{}language[0]
+        final fun <get-language>(): dev.kuml.core.model/ModelingLanguage // dev.kuml.core.model/KumlModel.language.<get-language>|<get-language>(){}[0]
+    final val level // dev.kuml.core.model/KumlModel.level|{}level[0]
+        final fun <get-level>(): dev.kuml.core.model/ModelLevel // dev.kuml.core.model/KumlModel.level.<get-level>|<get-level>(){}[0]
+    final val metadata // dev.kuml.core.model/KumlModel.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.core.model/KumlModel.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val name // dev.kuml.core.model/KumlModel.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.core.model/KumlModel.name.<get-name>|<get-name>(){}[0]
+    final val root // dev.kuml.core.model/KumlModel.root|{}root[0]
+        final fun <get-root>(): dev.kuml.core.model/KumlElement // dev.kuml.core.model/KumlModel.root.<get-root>|<get-root>(){}[0]
+
+    final fun component1(): dev.kuml.core.model/KumlElement // dev.kuml.core.model/KumlModel.component1|component1(){}[0]
+    final fun component2(): dev.kuml.core.model/ModelingLanguage // dev.kuml.core.model/KumlModel.component2|component2(){}[0]
+    final fun component3(): dev.kuml.core.model/ModelLevel // dev.kuml.core.model/KumlModel.component3|component3(){}[0]
+    final fun component4(): kotlin/String // dev.kuml.core.model/KumlModel.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> // dev.kuml.core.model/KumlModel.component5|component5(){}[0]
+    final fun copy(dev.kuml.core.model/KumlElement = ..., dev.kuml.core.model/ModelingLanguage = ..., dev.kuml.core.model/ModelLevel = ..., kotlin/String = ..., kotlin.collections/Map<kotlin/String, dev.kuml.core.model/KumlMetaValue> = ...): dev.kuml.core.model/KumlModel // dev.kuml.core.model/KumlModel.copy|copy(dev.kuml.core.model.KumlElement;dev.kuml.core.model.ModelingLanguage;dev.kuml.core.model.ModelLevel;kotlin.String;kotlin.collections.Map<kotlin.String,dev.kuml.core.model.KumlMetaValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/KumlModel.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model/KumlModel.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model/KumlModel.toString|toString(){}[0]
+}
+
+final class dev.kuml.core.model/ObjectDiagramConfig : dev.kuml.core.model/DiagramConfig { // dev.kuml.core.model/ObjectDiagramConfig|null[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ...) // dev.kuml.core.model/ObjectDiagramConfig.<init>|<init>(kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val showClassifierType // dev.kuml.core.model/ObjectDiagramConfig.showClassifierType|{}showClassifierType[0]
+        final fun <get-showClassifierType>(): kotlin/Boolean // dev.kuml.core.model/ObjectDiagramConfig.showClassifierType.<get-showClassifierType>|<get-showClassifierType>(){}[0]
+    final val showNullSlots // dev.kuml.core.model/ObjectDiagramConfig.showNullSlots|{}showNullSlots[0]
+        final fun <get-showNullSlots>(): kotlin/Boolean // dev.kuml.core.model/ObjectDiagramConfig.showNullSlots.<get-showNullSlots>|<get-showNullSlots>(){}[0]
+    final val showSlotCompartment // dev.kuml.core.model/ObjectDiagramConfig.showSlotCompartment|{}showSlotCompartment[0]
+        final fun <get-showSlotCompartment>(): kotlin/Boolean // dev.kuml.core.model/ObjectDiagramConfig.showSlotCompartment.<get-showSlotCompartment>|<get-showSlotCompartment>(){}[0]
+    final val showSlotTypes // dev.kuml.core.model/ObjectDiagramConfig.showSlotTypes|{}showSlotTypes[0]
+        final fun <get-showSlotTypes>(): kotlin/Boolean // dev.kuml.core.model/ObjectDiagramConfig.showSlotTypes.<get-showSlotTypes>|<get-showSlotTypes>(){}[0]
+
+    final fun component1(): kotlin/Boolean // dev.kuml.core.model/ObjectDiagramConfig.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // dev.kuml.core.model/ObjectDiagramConfig.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // dev.kuml.core.model/ObjectDiagramConfig.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // dev.kuml.core.model/ObjectDiagramConfig.component4|component4(){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): dev.kuml.core.model/ObjectDiagramConfig // dev.kuml.core.model/ObjectDiagramConfig.copy|copy(kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/ObjectDiagramConfig.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model/ObjectDiagramConfig.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model/ObjectDiagramConfig.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/ObjectDiagramConfig> { // dev.kuml.core.model/ObjectDiagramConfig.$serializer|null[0]
+        final val descriptor // dev.kuml.core.model/ObjectDiagramConfig.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/ObjectDiagramConfig.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/ObjectDiagramConfig.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/ObjectDiagramConfig // dev.kuml.core.model/ObjectDiagramConfig.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/ObjectDiagramConfig) // dev.kuml.core.model/ObjectDiagramConfig.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.ObjectDiagramConfig){}[0]
+    }
+
+    final object Companion { // dev.kuml.core.model/ObjectDiagramConfig.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/ObjectDiagramConfig> // dev.kuml.core.model/ObjectDiagramConfig.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.core.model/PackageDiagramConfig : dev.kuml.core.model/DiagramConfig { // dev.kuml.core.model/PackageDiagramConfig|null[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/Boolean = ...) // dev.kuml.core.model/PackageDiagramConfig.<init>|<init>(kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val showFolderTabs // dev.kuml.core.model/PackageDiagramConfig.showFolderTabs|{}showFolderTabs[0]
+        final fun <get-showFolderTabs>(): kotlin/Boolean // dev.kuml.core.model/PackageDiagramConfig.showFolderTabs.<get-showFolderTabs>|<get-showFolderTabs>(){}[0]
+    final val showStereotypes // dev.kuml.core.model/PackageDiagramConfig.showStereotypes|{}showStereotypes[0]
+        final fun <get-showStereotypes>(): kotlin/Boolean // dev.kuml.core.model/PackageDiagramConfig.showStereotypes.<get-showStereotypes>|<get-showStereotypes>(){}[0]
+
+    final fun component1(): kotlin/Boolean // dev.kuml.core.model/PackageDiagramConfig.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // dev.kuml.core.model/PackageDiagramConfig.component2|component2(){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin/Boolean = ...): dev.kuml.core.model/PackageDiagramConfig // dev.kuml.core.model/PackageDiagramConfig.copy|copy(kotlin.Boolean;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/PackageDiagramConfig.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model/PackageDiagramConfig.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model/PackageDiagramConfig.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/PackageDiagramConfig> { // dev.kuml.core.model/PackageDiagramConfig.$serializer|null[0]
+        final val descriptor // dev.kuml.core.model/PackageDiagramConfig.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/PackageDiagramConfig.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/PackageDiagramConfig.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/PackageDiagramConfig // dev.kuml.core.model/PackageDiagramConfig.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/PackageDiagramConfig) // dev.kuml.core.model/PackageDiagramConfig.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.PackageDiagramConfig){}[0]
+    }
+
+    final object Companion { // dev.kuml.core.model/PackageDiagramConfig.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/PackageDiagramConfig> // dev.kuml.core.model/PackageDiagramConfig.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.core.model/ProfileDiagramConfig : dev.kuml.core.model/DiagramConfig { // dev.kuml.core.model/ProfileDiagramConfig|null[0]
+    constructor <init>(kotlin/Boolean = ...) // dev.kuml.core.model/ProfileDiagramConfig.<init>|<init>(kotlin.Boolean){}[0]
+
+    final val showMetaclassStereotype // dev.kuml.core.model/ProfileDiagramConfig.showMetaclassStereotype|{}showMetaclassStereotype[0]
+        final fun <get-showMetaclassStereotype>(): kotlin/Boolean // dev.kuml.core.model/ProfileDiagramConfig.showMetaclassStereotype.<get-showMetaclassStereotype>|<get-showMetaclassStereotype>(){}[0]
+
+    final fun component1(): kotlin/Boolean // dev.kuml.core.model/ProfileDiagramConfig.component1|component1(){}[0]
+    final fun copy(kotlin/Boolean = ...): dev.kuml.core.model/ProfileDiagramConfig // dev.kuml.core.model/ProfileDiagramConfig.copy|copy(kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/ProfileDiagramConfig.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model/ProfileDiagramConfig.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model/ProfileDiagramConfig.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/ProfileDiagramConfig> { // dev.kuml.core.model/ProfileDiagramConfig.$serializer|null[0]
+        final val descriptor // dev.kuml.core.model/ProfileDiagramConfig.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/ProfileDiagramConfig.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/ProfileDiagramConfig.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/ProfileDiagramConfig // dev.kuml.core.model/ProfileDiagramConfig.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/ProfileDiagramConfig) // dev.kuml.core.model/ProfileDiagramConfig.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.ProfileDiagramConfig){}[0]
+    }
+
+    final object Companion { // dev.kuml.core.model/ProfileDiagramConfig.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/ProfileDiagramConfig> // dev.kuml.core.model/ProfileDiagramConfig.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.core.model/SequenceDiagramConfig : dev.kuml.core.model/DiagramConfig { // dev.kuml.core.model/SequenceDiagramConfig|null[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ...) // dev.kuml.core.model/SequenceDiagramConfig.<init>|<init>(kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val numberFragmentBranches // dev.kuml.core.model/SequenceDiagramConfig.numberFragmentBranches|{}numberFragmentBranches[0]
+        final fun <get-numberFragmentBranches>(): kotlin/Boolean // dev.kuml.core.model/SequenceDiagramConfig.numberFragmentBranches.<get-numberFragmentBranches>|<get-numberFragmentBranches>(){}[0]
+    final val showActivationBars // dev.kuml.core.model/SequenceDiagramConfig.showActivationBars|{}showActivationBars[0]
+        final fun <get-showActivationBars>(): kotlin/Boolean // dev.kuml.core.model/SequenceDiagramConfig.showActivationBars.<get-showActivationBars>|<get-showActivationBars>(){}[0]
+    final val showReturnArrows // dev.kuml.core.model/SequenceDiagramConfig.showReturnArrows|{}showReturnArrows[0]
+        final fun <get-showReturnArrows>(): kotlin/Boolean // dev.kuml.core.model/SequenceDiagramConfig.showReturnArrows.<get-showReturnArrows>|<get-showReturnArrows>(){}[0]
+    final val showSequenceNumbers // dev.kuml.core.model/SequenceDiagramConfig.showSequenceNumbers|{}showSequenceNumbers[0]
+        final fun <get-showSequenceNumbers>(): kotlin/Boolean // dev.kuml.core.model/SequenceDiagramConfig.showSequenceNumbers.<get-showSequenceNumbers>|<get-showSequenceNumbers>(){}[0]
+
+    final fun component1(): kotlin/Boolean // dev.kuml.core.model/SequenceDiagramConfig.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // dev.kuml.core.model/SequenceDiagramConfig.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // dev.kuml.core.model/SequenceDiagramConfig.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // dev.kuml.core.model/SequenceDiagramConfig.component4|component4(){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): dev.kuml.core.model/SequenceDiagramConfig // dev.kuml.core.model/SequenceDiagramConfig.copy|copy(kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/SequenceDiagramConfig.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model/SequenceDiagramConfig.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model/SequenceDiagramConfig.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/SequenceDiagramConfig> { // dev.kuml.core.model/SequenceDiagramConfig.$serializer|null[0]
+        final val descriptor // dev.kuml.core.model/SequenceDiagramConfig.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/SequenceDiagramConfig.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/SequenceDiagramConfig.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/SequenceDiagramConfig // dev.kuml.core.model/SequenceDiagramConfig.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/SequenceDiagramConfig) // dev.kuml.core.model/SequenceDiagramConfig.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.SequenceDiagramConfig){}[0]
+    }
+
+    final object Companion { // dev.kuml.core.model/SequenceDiagramConfig.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/SequenceDiagramConfig> // dev.kuml.core.model/SequenceDiagramConfig.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.core.model/StateDiagramConfig : dev.kuml.core.model/DiagramConfig { // dev.kuml.core.model/StateDiagramConfig|null[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., dev.kuml.core.model/StateDiagramOrientation = ...) // dev.kuml.core.model/StateDiagramConfig.<init>|<init>(kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;dev.kuml.core.model.StateDiagramOrientation){}[0]
+
+    final val orientation // dev.kuml.core.model/StateDiagramConfig.orientation|{}orientation[0]
+        final fun <get-orientation>(): dev.kuml.core.model/StateDiagramOrientation // dev.kuml.core.model/StateDiagramConfig.orientation.<get-orientation>|<get-orientation>(){}[0]
+    final val showEffects // dev.kuml.core.model/StateDiagramConfig.showEffects|{}showEffects[0]
+        final fun <get-showEffects>(): kotlin/Boolean // dev.kuml.core.model/StateDiagramConfig.showEffects.<get-showEffects>|<get-showEffects>(){}[0]
+    final val showEntryExitActions // dev.kuml.core.model/StateDiagramConfig.showEntryExitActions|{}showEntryExitActions[0]
+        final fun <get-showEntryExitActions>(): kotlin/Boolean // dev.kuml.core.model/StateDiagramConfig.showEntryExitActions.<get-showEntryExitActions>|<get-showEntryExitActions>(){}[0]
+    final val showGuards // dev.kuml.core.model/StateDiagramConfig.showGuards|{}showGuards[0]
+        final fun <get-showGuards>(): kotlin/Boolean // dev.kuml.core.model/StateDiagramConfig.showGuards.<get-showGuards>|<get-showGuards>(){}[0]
+
+    final fun component1(): kotlin/Boolean // dev.kuml.core.model/StateDiagramConfig.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // dev.kuml.core.model/StateDiagramConfig.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // dev.kuml.core.model/StateDiagramConfig.component3|component3(){}[0]
+    final fun component4(): dev.kuml.core.model/StateDiagramOrientation // dev.kuml.core.model/StateDiagramConfig.component4|component4(){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., dev.kuml.core.model/StateDiagramOrientation = ...): dev.kuml.core.model/StateDiagramConfig // dev.kuml.core.model/StateDiagramConfig.copy|copy(kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;dev.kuml.core.model.StateDiagramOrientation){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/StateDiagramConfig.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model/StateDiagramConfig.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model/StateDiagramConfig.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/StateDiagramConfig> { // dev.kuml.core.model/StateDiagramConfig.$serializer|null[0]
+        final val descriptor // dev.kuml.core.model/StateDiagramConfig.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/StateDiagramConfig.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/StateDiagramConfig.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/StateDiagramConfig // dev.kuml.core.model/StateDiagramConfig.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/StateDiagramConfig) // dev.kuml.core.model/StateDiagramConfig.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.StateDiagramConfig){}[0]
+    }
+
+    final object Companion { // dev.kuml.core.model/StateDiagramConfig.Companion|null[0]
+        final val $childSerializers // dev.kuml.core.model/StateDiagramConfig.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/StateDiagramConfig> // dev.kuml.core.model/StateDiagramConfig.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.core.model/TimingDiagramConfig : dev.kuml.core.model/DiagramConfig { // dev.kuml.core.model/TimingDiagramConfig|null[0]
+    constructor <init>(kotlin/Boolean = ...) // dev.kuml.core.model/TimingDiagramConfig.<init>|<init>(kotlin.Boolean){}[0]
+
+    final val showTickLabels // dev.kuml.core.model/TimingDiagramConfig.showTickLabels|{}showTickLabels[0]
+        final fun <get-showTickLabels>(): kotlin/Boolean // dev.kuml.core.model/TimingDiagramConfig.showTickLabels.<get-showTickLabels>|<get-showTickLabels>(){}[0]
+
+    final fun component1(): kotlin/Boolean // dev.kuml.core.model/TimingDiagramConfig.component1|component1(){}[0]
+    final fun copy(kotlin/Boolean = ...): dev.kuml.core.model/TimingDiagramConfig // dev.kuml.core.model/TimingDiagramConfig.copy|copy(kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/TimingDiagramConfig.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model/TimingDiagramConfig.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model/TimingDiagramConfig.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/TimingDiagramConfig> { // dev.kuml.core.model/TimingDiagramConfig.$serializer|null[0]
+        final val descriptor // dev.kuml.core.model/TimingDiagramConfig.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/TimingDiagramConfig.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/TimingDiagramConfig.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/TimingDiagramConfig // dev.kuml.core.model/TimingDiagramConfig.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/TimingDiagramConfig) // dev.kuml.core.model/TimingDiagramConfig.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.TimingDiagramConfig){}[0]
+    }
+
+    final object Companion { // dev.kuml.core.model/TimingDiagramConfig.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/TimingDiagramConfig> // dev.kuml.core.model/TimingDiagramConfig.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.core.model/UseCaseDiagramConfig : dev.kuml.core.model/DiagramConfig { // dev.kuml.core.model/UseCaseDiagramConfig|null[0]
+    constructor <init>(kotlin/Boolean = ..., dev.kuml.core.model/ActorStyle = ...) // dev.kuml.core.model/UseCaseDiagramConfig.<init>|<init>(kotlin.Boolean;dev.kuml.core.model.ActorStyle){}[0]
+
+    final val actorStyle // dev.kuml.core.model/UseCaseDiagramConfig.actorStyle|{}actorStyle[0]
+        final fun <get-actorStyle>(): dev.kuml.core.model/ActorStyle // dev.kuml.core.model/UseCaseDiagramConfig.actorStyle.<get-actorStyle>|<get-actorStyle>(){}[0]
+    final val showSubjectBox // dev.kuml.core.model/UseCaseDiagramConfig.showSubjectBox|{}showSubjectBox[0]
+        final fun <get-showSubjectBox>(): kotlin/Boolean // dev.kuml.core.model/UseCaseDiagramConfig.showSubjectBox.<get-showSubjectBox>|<get-showSubjectBox>(){}[0]
+
+    final fun component1(): kotlin/Boolean // dev.kuml.core.model/UseCaseDiagramConfig.component1|component1(){}[0]
+    final fun component2(): dev.kuml.core.model/ActorStyle // dev.kuml.core.model/UseCaseDiagramConfig.component2|component2(){}[0]
+    final fun copy(kotlin/Boolean = ..., dev.kuml.core.model/ActorStyle = ...): dev.kuml.core.model/UseCaseDiagramConfig // dev.kuml.core.model/UseCaseDiagramConfig.copy|copy(kotlin.Boolean;dev.kuml.core.model.ActorStyle){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.core.model/UseCaseDiagramConfig.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.core.model/UseCaseDiagramConfig.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.core.model/UseCaseDiagramConfig.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.core.model/UseCaseDiagramConfig> { // dev.kuml.core.model/UseCaseDiagramConfig.$serializer|null[0]
+        final val descriptor // dev.kuml.core.model/UseCaseDiagramConfig.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.core.model/UseCaseDiagramConfig.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.core.model/UseCaseDiagramConfig.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.core.model/UseCaseDiagramConfig // dev.kuml.core.model/UseCaseDiagramConfig.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.core.model/UseCaseDiagramConfig) // dev.kuml.core.model/UseCaseDiagramConfig.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.core.model.UseCaseDiagramConfig){}[0]
+    }
+
+    final object Companion { // dev.kuml.core.model/UseCaseDiagramConfig.Companion|null[0]
+        final val $childSerializers // dev.kuml.core.model/UseCaseDiagramConfig.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.core.model/UseCaseDiagramConfig> // dev.kuml.core.model/UseCaseDiagramConfig.Companion.serializer|serializer(){}[0]
+    }
+}
+
+open class dev.kuml.core.model.layout/LayoutSpecBuilder { // dev.kuml.core.model.layout/LayoutSpecBuilder|null[0]
+    constructor <init>() // dev.kuml.core.model.layout/LayoutSpecBuilder.<init>|<init>(){}[0]
+
+    final val Down // dev.kuml.core.model.layout/LayoutSpecBuilder.Down|{}Down[0]
+        final fun <get-Down>(): dev.kuml.core.model.layout/LayoutFlow // dev.kuml.core.model.layout/LayoutSpecBuilder.Down.<get-Down>|<get-Down>(){}[0]
+    final val Left // dev.kuml.core.model.layout/LayoutSpecBuilder.Left|{}Left[0]
+        final fun <get-Left>(): dev.kuml.core.model.layout/LayoutFlow // dev.kuml.core.model.layout/LayoutSpecBuilder.Left.<get-Left>|<get-Left>(){}[0]
+    final val Right // dev.kuml.core.model.layout/LayoutSpecBuilder.Right|{}Right[0]
+        final fun <get-Right>(): dev.kuml.core.model.layout/LayoutFlow // dev.kuml.core.model.layout/LayoutSpecBuilder.Right.<get-Right>|<get-Right>(){}[0]
+    final val Up // dev.kuml.core.model.layout/LayoutSpecBuilder.Up|{}Up[0]
+        final fun <get-Up>(): dev.kuml.core.model.layout/LayoutFlow // dev.kuml.core.model.layout/LayoutSpecBuilder.Up.<get-Up>|<get-Up>(){}[0]
+
+    final var actorSideValue // dev.kuml.core.model.layout/LayoutSpecBuilder.actorSideValue|{}actorSideValue[0]
+        final fun <get-actorSideValue>(): dev.kuml.core.model.layout/ActorSide? // dev.kuml.core.model.layout/LayoutSpecBuilder.actorSideValue.<get-actorSideValue>|<get-actorSideValue>(){}[0]
+        final fun <set-actorSideValue>(dev.kuml.core.model.layout/ActorSide?) // dev.kuml.core.model.layout/LayoutSpecBuilder.actorSideValue.<set-actorSideValue>|<set-actorSideValue>(dev.kuml.core.model.layout.ActorSide?){}[0]
+    final var aspectRatio // dev.kuml.core.model.layout/LayoutSpecBuilder.aspectRatio|{}aspectRatio[0]
+        final fun <get-aspectRatio>(): kotlin/Double? // dev.kuml.core.model.layout/LayoutSpecBuilder.aspectRatio.<get-aspectRatio>|<get-aspectRatio>(){}[0]
+        final fun <set-aspectRatio>(kotlin/Double?) // dev.kuml.core.model.layout/LayoutSpecBuilder.aspectRatio.<set-aspectRatio>|<set-aspectRatio>(kotlin.Double?){}[0]
+    final var boundaryDirection // dev.kuml.core.model.layout/LayoutSpecBuilder.boundaryDirection|{}boundaryDirection[0]
+        final fun <get-boundaryDirection>(): dev.kuml.core.model.layout/LayoutFlow? // dev.kuml.core.model.layout/LayoutSpecBuilder.boundaryDirection.<get-boundaryDirection>|<get-boundaryDirection>(){}[0]
+        final fun <set-boundaryDirection>(dev.kuml.core.model.layout/LayoutFlow?) // dev.kuml.core.model.layout/LayoutSpecBuilder.boundaryDirection.<set-boundaryDirection>|<set-boundaryDirection>(dev.kuml.core.model.layout.LayoutFlow?){}[0]
+    final var direction // dev.kuml.core.model.layout/LayoutSpecBuilder.direction|{}direction[0]
+        final fun <get-direction>(): dev.kuml.core.model.layout/LayoutFlow? // dev.kuml.core.model.layout/LayoutSpecBuilder.direction.<get-direction>|<get-direction>(){}[0]
+        final fun <set-direction>(dev.kuml.core.model.layout/LayoutFlow?) // dev.kuml.core.model.layout/LayoutSpecBuilder.direction.<set-direction>|<set-direction>(dev.kuml.core.model.layout.LayoutFlow?){}[0]
+    final var labelMaxWidth // dev.kuml.core.model.layout/LayoutSpecBuilder.labelMaxWidth|{}labelMaxWidth[0]
+        final fun <get-labelMaxWidth>(): kotlin/Int? // dev.kuml.core.model.layout/LayoutSpecBuilder.labelMaxWidth.<get-labelMaxWidth>|<get-labelMaxWidth>(){}[0]
+        final fun <set-labelMaxWidth>(kotlin/Int?) // dev.kuml.core.model.layout/LayoutSpecBuilder.labelMaxWidth.<set-labelMaxWidth>|<set-labelMaxWidth>(kotlin.Int?){}[0]
+    final var maxWidth // dev.kuml.core.model.layout/LayoutSpecBuilder.maxWidth|{}maxWidth[0]
+        final fun <get-maxWidth>(): kotlin/Int? // dev.kuml.core.model.layout/LayoutSpecBuilder.maxWidth.<get-maxWidth>|<get-maxWidth>(){}[0]
+        final fun <set-maxWidth>(kotlin/Int?) // dev.kuml.core.model.layout/LayoutSpecBuilder.maxWidth.<set-maxWidth>|<set-maxWidth>(kotlin.Int?){}[0]
+    final var showSubjectEdgesValue // dev.kuml.core.model.layout/LayoutSpecBuilder.showSubjectEdgesValue|{}showSubjectEdgesValue[0]
+        final fun <get-showSubjectEdgesValue>(): kotlin/Boolean? // dev.kuml.core.model.layout/LayoutSpecBuilder.showSubjectEdgesValue.<get-showSubjectEdgesValue>|<get-showSubjectEdgesValue>(){}[0]
+        final fun <set-showSubjectEdgesValue>(kotlin/Boolean?) // dev.kuml.core.model.layout/LayoutSpecBuilder.showSubjectEdgesValue.<set-showSubjectEdgesValue>|<set-showSubjectEdgesValue>(kotlin.Boolean?){}[0]
+    final var wrapColumns // dev.kuml.core.model.layout/LayoutSpecBuilder.wrapColumns|{}wrapColumns[0]
+        final fun <get-wrapColumns>(): kotlin/Int? // dev.kuml.core.model.layout/LayoutSpecBuilder.wrapColumns.<get-wrapColumns>|<get-wrapColumns>(){}[0]
+        final fun <set-wrapColumns>(kotlin/Int?) // dev.kuml.core.model.layout/LayoutSpecBuilder.wrapColumns.<set-wrapColumns>|<set-wrapColumns>(kotlin.Int?){}[0]
+
+    final fun addFirst(kotlin.collections/List<kotlin/String>) // dev.kuml.core.model.layout/LayoutSpecBuilder.addFirst|addFirst(kotlin.collections.List<kotlin.String>){}[0]
+    final fun addLast(kotlin.collections/List<kotlin/String>) // dev.kuml.core.model.layout/LayoutSpecBuilder.addLast|addLast(kotlin.collections.List<kotlin.String>){}[0]
+    final fun addSameLayer(kotlin.collections/List<kotlin/String>) // dev.kuml.core.model.layout/LayoutSpecBuilder.addSameLayer|addSameLayer(kotlin.collections.List<kotlin.String>){}[0]
+    final fun build(): dev.kuml.core.model.layout/LayoutSpec // dev.kuml.core.model.layout/LayoutSpecBuilder.build|build(){}[0]
+    final fun first(kotlin/Array<out kotlin/String>...) // dev.kuml.core.model.layout/LayoutSpecBuilder.first|first(kotlin.Array<out|kotlin.String>...){}[0]
+    final fun last(kotlin/Array<out kotlin/String>...) // dev.kuml.core.model.layout/LayoutSpecBuilder.last|last(kotlin.Array<out|kotlin.String>...){}[0]
+    final fun sameLayer(kotlin/Array<out kotlin/String>...) // dev.kuml.core.model.layout/LayoutSpecBuilder.sameLayer|sameLayer(kotlin.Array<out|kotlin.String>...){}[0]
+}
+
+final object dev.kuml.core.model.layout/LayoutCodes { // dev.kuml.core.model.layout/LayoutCodes|null[0]
+    final const val ACTIVITY_EXPANSION_EDGE_NOT_SNAPPED // dev.kuml.core.model.layout/LayoutCodes.ACTIVITY_EXPANSION_EDGE_NOT_SNAPPED|{}ACTIVITY_EXPANSION_EDGE_NOT_SNAPPED[0]
+        final fun <get-ACTIVITY_EXPANSION_EDGE_NOT_SNAPPED>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.ACTIVITY_EXPANSION_EDGE_NOT_SNAPPED.<get-ACTIVITY_EXPANSION_EDGE_NOT_SNAPPED>|<get-ACTIVITY_EXPANSION_EDGE_NOT_SNAPPED>(){}[0]
+    final const val ACTIVITY_HINT_UNSUPPORTED // dev.kuml.core.model.layout/LayoutCodes.ACTIVITY_HINT_UNSUPPORTED|{}ACTIVITY_HINT_UNSUPPORTED[0]
+        final fun <get-ACTIVITY_HINT_UNSUPPORTED>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.ACTIVITY_HINT_UNSUPPORTED.<get-ACTIVITY_HINT_UNSUPPORTED>|<get-ACTIVITY_HINT_UNSUPPORTED>(){}[0]
+    final const val ACTIVITY_PARTITIONS_NOT_DRAWN // dev.kuml.core.model.layout/LayoutCodes.ACTIVITY_PARTITIONS_NOT_DRAWN|{}ACTIVITY_PARTITIONS_NOT_DRAWN[0]
+        final fun <get-ACTIVITY_PARTITIONS_NOT_DRAWN>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.ACTIVITY_PARTITIONS_NOT_DRAWN.<get-ACTIVITY_PARTITIONS_NOT_DRAWN>|<get-ACTIVITY_PARTITIONS_NOT_DRAWN>(){}[0]
+    final const val ACTIVITY_REGION_NOT_ENCLOSED // dev.kuml.core.model.layout/LayoutCodes.ACTIVITY_REGION_NOT_ENCLOSED|{}ACTIVITY_REGION_NOT_ENCLOSED[0]
+        final fun <get-ACTIVITY_REGION_NOT_ENCLOSED>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.ACTIVITY_REGION_NOT_ENCLOSED.<get-ACTIVITY_REGION_NOT_ENCLOSED>|<get-ACTIVITY_REGION_NOT_ENCLOSED>(){}[0]
+    final const val ACTIVITY_STRUCTURED_NOT_NESTED // dev.kuml.core.model.layout/LayoutCodes.ACTIVITY_STRUCTURED_NOT_NESTED|{}ACTIVITY_STRUCTURED_NOT_NESTED[0]
+        final fun <get-ACTIVITY_STRUCTURED_NOT_NESTED>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.ACTIVITY_STRUCTURED_NOT_NESTED.<get-ACTIVITY_STRUCTURED_NOT_NESTED>|<get-ACTIVITY_STRUCTURED_NOT_NESTED>(){}[0]
+    final const val ASPECT_UNREACHED // dev.kuml.core.model.layout/LayoutCodes.ASPECT_UNREACHED|{}ASPECT_UNREACHED[0]
+        final fun <get-ASPECT_UNREACHED>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.ASPECT_UNREACHED.<get-ASPECT_UNREACHED>|<get-ASPECT_UNREACHED>(){}[0]
+    final const val BOUNDARY_DIRECTION_IGNORED // dev.kuml.core.model.layout/LayoutCodes.BOUNDARY_DIRECTION_IGNORED|{}BOUNDARY_DIRECTION_IGNORED[0]
+        final fun <get-BOUNDARY_DIRECTION_IGNORED>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.BOUNDARY_DIRECTION_IGNORED.<get-BOUNDARY_DIRECTION_IGNORED>|<get-BOUNDARY_DIRECTION_IGNORED>(){}[0]
+    final const val DUPLICATE_GROUP_MEMBERSHIP // dev.kuml.core.model.layout/LayoutCodes.DUPLICATE_GROUP_MEMBERSHIP|{}DUPLICATE_GROUP_MEMBERSHIP[0]
+        final fun <get-DUPLICATE_GROUP_MEMBERSHIP>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.DUPLICATE_GROUP_MEMBERSHIP.<get-DUPLICATE_GROUP_MEMBERSHIP>|<get-DUPLICATE_GROUP_MEMBERSHIP>(){}[0]
+    final const val ELEMENT_HINT_IGNORED // dev.kuml.core.model.layout/LayoutCodes.ELEMENT_HINT_IGNORED|{}ELEMENT_HINT_IGNORED[0]
+        final fun <get-ELEMENT_HINT_IGNORED>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.ELEMENT_HINT_IGNORED.<get-ELEMENT_HINT_IGNORED>|<get-ELEMENT_HINT_IGNORED>(){}[0]
+    final const val FIRST_LAST_NESTED_GROUP_IGNORED // dev.kuml.core.model.layout/LayoutCodes.FIRST_LAST_NESTED_GROUP_IGNORED|{}FIRST_LAST_NESTED_GROUP_IGNORED[0]
+        final fun <get-FIRST_LAST_NESTED_GROUP_IGNORED>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.FIRST_LAST_NESTED_GROUP_IGNORED.<get-FIRST_LAST_NESTED_GROUP_IGNORED>|<get-FIRST_LAST_NESTED_GROUP_IGNORED>(){}[0]
+    final const val LABEL_NO_FREE_SPOT // dev.kuml.core.model.layout/LayoutCodes.LABEL_NO_FREE_SPOT|{}LABEL_NO_FREE_SPOT[0]
+        final fun <get-LABEL_NO_FREE_SPOT>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.LABEL_NO_FREE_SPOT.<get-LABEL_NO_FREE_SPOT>|<get-LABEL_NO_FREE_SPOT>(){}[0]
+    final const val LAYER_PIN_CONFLICT // dev.kuml.core.model.layout/LayoutCodes.LAYER_PIN_CONFLICT|{}LAYER_PIN_CONFLICT[0]
+        final fun <get-LAYER_PIN_CONFLICT>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.LAYER_PIN_CONFLICT.<get-LAYER_PIN_CONFLICT>|<get-LAYER_PIN_CONFLICT>(){}[0]
+    final const val MAX_WIDTH_UNREACHED // dev.kuml.core.model.layout/LayoutCodes.MAX_WIDTH_UNREACHED|{}MAX_WIDTH_UNREACHED[0]
+        final fun <get-MAX_WIDTH_UNREACHED>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.MAX_WIDTH_UNREACHED.<get-MAX_WIDTH_UNREACHED>|<get-MAX_WIDTH_UNREACHED>(){}[0]
+    final const val NO_EFFECT // dev.kuml.core.model.layout/LayoutCodes.NO_EFFECT|{}NO_EFFECT[0]
+        final fun <get-NO_EFFECT>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.NO_EFFECT.<get-NO_EFFECT>|<get-NO_EFFECT>(){}[0]
+    final const val OUT_OF_RANGE // dev.kuml.core.model.layout/LayoutCodes.OUT_OF_RANGE|{}OUT_OF_RANGE[0]
+        final fun <get-OUT_OF_RANGE>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.OUT_OF_RANGE.<get-OUT_OF_RANGE>|<get-OUT_OF_RANGE>(){}[0]
+    final const val REGION_OVERLAP // dev.kuml.core.model.layout/LayoutCodes.REGION_OVERLAP|{}REGION_OVERLAP[0]
+        final fun <get-REGION_OVERLAP>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.REGION_OVERLAP.<get-REGION_OVERLAP>|<get-REGION_OVERLAP>(){}[0]
+    final const val SAME_LAYER_ACROSS_GROUPS_IGNORED // dev.kuml.core.model.layout/LayoutCodes.SAME_LAYER_ACROSS_GROUPS_IGNORED|{}SAME_LAYER_ACROSS_GROUPS_IGNORED[0]
+        final fun <get-SAME_LAYER_ACROSS_GROUPS_IGNORED>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.SAME_LAYER_ACROSS_GROUPS_IGNORED.<get-SAME_LAYER_ACROSS_GROUPS_IGNORED>|<get-SAME_LAYER_ACROSS_GROUPS_IGNORED>(){}[0]
+    final const val SAME_LAYER_NOT_HONOURED // dev.kuml.core.model.layout/LayoutCodes.SAME_LAYER_NOT_HONOURED|{}SAME_LAYER_NOT_HONOURED[0]
+        final fun <get-SAME_LAYER_NOT_HONOURED>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.SAME_LAYER_NOT_HONOURED.<get-SAME_LAYER_NOT_HONOURED>|<get-SAME_LAYER_NOT_HONOURED>(){}[0]
+    final const val SAME_LAYER_WIDENS_ROW // dev.kuml.core.model.layout/LayoutCodes.SAME_LAYER_WIDENS_ROW|{}SAME_LAYER_WIDENS_ROW[0]
+        final fun <get-SAME_LAYER_WIDENS_ROW>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.SAME_LAYER_WIDENS_ROW.<get-SAME_LAYER_WIDENS_ROW>|<get-SAME_LAYER_WIDENS_ROW>(){}[0]
+    final const val STM_LABEL_NO_FREE_SPOT // dev.kuml.core.model.layout/LayoutCodes.STM_LABEL_NO_FREE_SPOT|{}STM_LABEL_NO_FREE_SPOT[0]
+        final fun <get-STM_LABEL_NO_FREE_SPOT>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.STM_LABEL_NO_FREE_SPOT.<get-STM_LABEL_NO_FREE_SPOT>|<get-STM_LABEL_NO_FREE_SPOT>(){}[0]
+    final const val UNKNOWN_ID // dev.kuml.core.model.layout/LayoutCodes.UNKNOWN_ID|{}UNKNOWN_ID[0]
+        final fun <get-UNKNOWN_ID>(): kotlin/String // dev.kuml.core.model.layout/LayoutCodes.UNKNOWN_ID.<get-UNKNOWN_ID>|<get-UNKNOWN_ID>(){}[0]
+}
+
+final object dev.kuml.core.model.layout/LayoutLimits { // dev.kuml.core.model.layout/LayoutLimits|null[0]
+    final const val ASPECT_MAX // dev.kuml.core.model.layout/LayoutLimits.ASPECT_MAX|{}ASPECT_MAX[0]
+        final fun <get-ASPECT_MAX>(): kotlin/Double // dev.kuml.core.model.layout/LayoutLimits.ASPECT_MAX.<get-ASPECT_MAX>|<get-ASPECT_MAX>(){}[0]
+    final const val ASPECT_MIN // dev.kuml.core.model.layout/LayoutLimits.ASPECT_MIN|{}ASPECT_MIN[0]
+        final fun <get-ASPECT_MIN>(): kotlin/Double // dev.kuml.core.model.layout/LayoutLimits.ASPECT_MIN.<get-ASPECT_MIN>|<get-ASPECT_MIN>(){}[0]
+    final const val ASPECT_TOLERANCE // dev.kuml.core.model.layout/LayoutLimits.ASPECT_TOLERANCE|{}ASPECT_TOLERANCE[0]
+        final fun <get-ASPECT_TOLERANCE>(): kotlin/Double // dev.kuml.core.model.layout/LayoutLimits.ASPECT_TOLERANCE.<get-ASPECT_TOLERANCE>|<get-ASPECT_TOLERANCE>(){}[0]
+    final const val GRID_DEFAULT_ASPECT // dev.kuml.core.model.layout/LayoutLimits.GRID_DEFAULT_ASPECT|{}GRID_DEFAULT_ASPECT[0]
+        final fun <get-GRID_DEFAULT_ASPECT>(): kotlin/Double // dev.kuml.core.model.layout/LayoutLimits.GRID_DEFAULT_ASPECT.<get-GRID_DEFAULT_ASPECT>|<get-GRID_DEFAULT_ASPECT>(){}[0]
+    final const val GRID_GUTTER_PX // dev.kuml.core.model.layout/LayoutLimits.GRID_GUTTER_PX|{}GRID_GUTTER_PX[0]
+        final fun <get-GRID_GUTTER_PX>(): kotlin/Float // dev.kuml.core.model.layout/LayoutLimits.GRID_GUTTER_PX.<get-GRID_GUTTER_PX>|<get-GRID_GUTTER_PX>(){}[0]
+    final const val GRID_MAX_GROUPS // dev.kuml.core.model.layout/LayoutLimits.GRID_MAX_GROUPS|{}GRID_MAX_GROUPS[0]
+        final fun <get-GRID_MAX_GROUPS>(): kotlin/Int // dev.kuml.core.model.layout/LayoutLimits.GRID_MAX_GROUPS.<get-GRID_MAX_GROUPS>|<get-GRID_MAX_GROUPS>(){}[0]
+    final const val GROUPS // dev.kuml.core.model.layout/LayoutLimits.GROUPS|{}GROUPS[0]
+        final fun <get-GROUPS>(): kotlin/Int // dev.kuml.core.model.layout/LayoutLimits.GROUPS.<get-GROUPS>|<get-GROUPS>(){}[0]
+    final const val IDS_PER_GROUP // dev.kuml.core.model.layout/LayoutLimits.IDS_PER_GROUP|{}IDS_PER_GROUP[0]
+        final fun <get-IDS_PER_GROUP>(): kotlin/Int // dev.kuml.core.model.layout/LayoutLimits.IDS_PER_GROUP.<get-IDS_PER_GROUP>|<get-IDS_PER_GROUP>(){}[0]
+    final const val IMPLICIT_FRAME // dev.kuml.core.model.layout/LayoutLimits.IMPLICIT_FRAME|{}IMPLICIT_FRAME[0]
+        final fun <get-IMPLICIT_FRAME>(): kotlin/Double // dev.kuml.core.model.layout/LayoutLimits.IMPLICIT_FRAME.<get-IMPLICIT_FRAME>|<get-IMPLICIT_FRAME>(){}[0]
+    final const val LABEL_MAX_WIDTH_MAX // dev.kuml.core.model.layout/LayoutLimits.LABEL_MAX_WIDTH_MAX|{}LABEL_MAX_WIDTH_MAX[0]
+        final fun <get-LABEL_MAX_WIDTH_MAX>(): kotlin/Int // dev.kuml.core.model.layout/LayoutLimits.LABEL_MAX_WIDTH_MAX.<get-LABEL_MAX_WIDTH_MAX>|<get-LABEL_MAX_WIDTH_MAX>(){}[0]
+    final const val LABEL_MAX_WIDTH_MIN // dev.kuml.core.model.layout/LayoutLimits.LABEL_MAX_WIDTH_MIN|{}LABEL_MAX_WIDTH_MIN[0]
+        final fun <get-LABEL_MAX_WIDTH_MIN>(): kotlin/Int // dev.kuml.core.model.layout/LayoutLimits.LABEL_MAX_WIDTH_MIN.<get-LABEL_MAX_WIDTH_MIN>|<get-LABEL_MAX_WIDTH_MIN>(){}[0]
+    final const val MAX_ITERATIONS // dev.kuml.core.model.layout/LayoutLimits.MAX_ITERATIONS|{}MAX_ITERATIONS[0]
+        final fun <get-MAX_ITERATIONS>(): kotlin/Int // dev.kuml.core.model.layout/LayoutLimits.MAX_ITERATIONS.<get-MAX_ITERATIONS>|<get-MAX_ITERATIONS>(){}[0]
+    final const val MAX_WIDTH_MAX // dev.kuml.core.model.layout/LayoutLimits.MAX_WIDTH_MAX|{}MAX_WIDTH_MAX[0]
+        final fun <get-MAX_WIDTH_MAX>(): kotlin/Int // dev.kuml.core.model.layout/LayoutLimits.MAX_WIDTH_MAX.<get-MAX_WIDTH_MAX>|<get-MAX_WIDTH_MAX>(){}[0]
+    final const val MAX_WIDTH_MIN // dev.kuml.core.model.layout/LayoutLimits.MAX_WIDTH_MIN|{}MAX_WIDTH_MIN[0]
+        final fun <get-MAX_WIDTH_MIN>(): kotlin/Int // dev.kuml.core.model.layout/LayoutLimits.MAX_WIDTH_MIN.<get-MAX_WIDTH_MIN>|<get-MAX_WIDTH_MIN>(){}[0]
+    final const val RAIL_BLOCK_GAP_PX // dev.kuml.core.model.layout/LayoutLimits.RAIL_BLOCK_GAP_PX|{}RAIL_BLOCK_GAP_PX[0]
+        final fun <get-RAIL_BLOCK_GAP_PX>(): kotlin/Float // dev.kuml.core.model.layout/LayoutLimits.RAIL_BLOCK_GAP_PX.<get-RAIL_BLOCK_GAP_PX>|<get-RAIL_BLOCK_GAP_PX>(){}[0]
+    final const val RAIL_GAP_PX // dev.kuml.core.model.layout/LayoutLimits.RAIL_GAP_PX|{}RAIL_GAP_PX[0]
+        final fun <get-RAIL_GAP_PX>(): kotlin/Float // dev.kuml.core.model.layout/LayoutLimits.RAIL_GAP_PX.<get-RAIL_GAP_PX>|<get-RAIL_GAP_PX>(){}[0]
+    final const val WRAP_COLUMNS_MAX // dev.kuml.core.model.layout/LayoutLimits.WRAP_COLUMNS_MAX|{}WRAP_COLUMNS_MAX[0]
+        final fun <get-WRAP_COLUMNS_MAX>(): kotlin/Int // dev.kuml.core.model.layout/LayoutLimits.WRAP_COLUMNS_MAX.<get-WRAP_COLUMNS_MAX>|<get-WRAP_COLUMNS_MAX>(){}[0]
+}
+
+final object dev.kuml.core.model.layout/LayoutMetaKeys { // dev.kuml.core.model.layout/LayoutMetaKeys|null[0]
+    final const val ENGINE // dev.kuml.core.model.layout/LayoutMetaKeys.ENGINE|{}ENGINE[0]
+        final fun <get-ENGINE>(): kotlin/String // dev.kuml.core.model.layout/LayoutMetaKeys.ENGINE.<get-ENGINE>|<get-ENGINE>(){}[0]
+    final const val GENERALIZATION_LABEL // dev.kuml.core.model.layout/LayoutMetaKeys.GENERALIZATION_LABEL|{}GENERALIZATION_LABEL[0]
+        final fun <get-GENERALIZATION_LABEL>(): kotlin/String // dev.kuml.core.model.layout/LayoutMetaKeys.GENERALIZATION_LABEL.<get-GENERALIZATION_LABEL>|<get-GENERALIZATION_LABEL>(){}[0]
+    final const val GENERALIZATION_SET_CONSTRAINTS // dev.kuml.core.model.layout/LayoutMetaKeys.GENERALIZATION_SET_CONSTRAINTS|{}GENERALIZATION_SET_CONSTRAINTS[0]
+        final fun <get-GENERALIZATION_SET_CONSTRAINTS>(): kotlin/String // dev.kuml.core.model.layout/LayoutMetaKeys.GENERALIZATION_SET_CONSTRAINTS.<get-GENERALIZATION_SET_CONSTRAINTS>|<get-GENERALIZATION_SET_CONSTRAINTS>(){}[0]
+    final const val GENERALIZATION_SET_POWERTYPE_TEXT // dev.kuml.core.model.layout/LayoutMetaKeys.GENERALIZATION_SET_POWERTYPE_TEXT|{}GENERALIZATION_SET_POWERTYPE_TEXT[0]
+        final fun <get-GENERALIZATION_SET_POWERTYPE_TEXT>(): kotlin/String // dev.kuml.core.model.layout/LayoutMetaKeys.GENERALIZATION_SET_POWERTYPE_TEXT.<get-GENERALIZATION_SET_POWERTYPE_TEXT>|<get-GENERALIZATION_SET_POWERTYPE_TEXT>(){}[0]
+    final const val GENERALIZATION_SET_STYLE // dev.kuml.core.model.layout/LayoutMetaKeys.GENERALIZATION_SET_STYLE|{}GENERALIZATION_SET_STYLE[0]
+        final fun <get-GENERALIZATION_SET_STYLE>(): kotlin/String // dev.kuml.core.model.layout/LayoutMetaKeys.GENERALIZATION_SET_STYLE.<get-GENERALIZATION_SET_STYLE>|<get-GENERALIZATION_SET_STYLE>(){}[0]
+    final const val GRID_COL // dev.kuml.core.model.layout/LayoutMetaKeys.GRID_COL|{}GRID_COL[0]
+        final fun <get-GRID_COL>(): kotlin/String // dev.kuml.core.model.layout/LayoutMetaKeys.GRID_COL.<get-GRID_COL>|<get-GRID_COL>(){}[0]
+    final const val GRID_COL_SPAN // dev.kuml.core.model.layout/LayoutMetaKeys.GRID_COL_SPAN|{}GRID_COL_SPAN[0]
+        final fun <get-GRID_COL_SPAN>(): kotlin/String // dev.kuml.core.model.layout/LayoutMetaKeys.GRID_COL_SPAN.<get-GRID_COL_SPAN>|<get-GRID_COL_SPAN>(){}[0]
+    final const val GRID_ROW // dev.kuml.core.model.layout/LayoutMetaKeys.GRID_ROW|{}GRID_ROW[0]
+        final fun <get-GRID_ROW>(): kotlin/String // dev.kuml.core.model.layout/LayoutMetaKeys.GRID_ROW.<get-GRID_ROW>|<get-GRID_ROW>(){}[0]
+    final const val GRID_ROW_SPAN // dev.kuml.core.model.layout/LayoutMetaKeys.GRID_ROW_SPAN|{}GRID_ROW_SPAN[0]
+        final fun <get-GRID_ROW_SPAN>(): kotlin/String // dev.kuml.core.model.layout/LayoutMetaKeys.GRID_ROW_SPAN.<get-GRID_ROW_SPAN>|<get-GRID_ROW_SPAN>(){}[0]
+    final const val MERGE_EDGES // dev.kuml.core.model.layout/LayoutMetaKeys.MERGE_EDGES|{}MERGE_EDGES[0]
+        final fun <get-MERGE_EDGES>(): kotlin/String // dev.kuml.core.model.layout/LayoutMetaKeys.MERGE_EDGES.<get-MERGE_EDGES>|<get-MERGE_EDGES>(){}[0]
+    final const val NAMESPACE // dev.kuml.core.model.layout/LayoutMetaKeys.NAMESPACE|{}NAMESPACE[0]
+        final fun <get-NAMESPACE>(): kotlin/String // dev.kuml.core.model.layout/LayoutMetaKeys.NAMESPACE.<get-NAMESPACE>|<get-NAMESPACE>(){}[0]
+    final const val PARTS_LAYOUT // dev.kuml.core.model.layout/LayoutMetaKeys.PARTS_LAYOUT|{}PARTS_LAYOUT[0]
+        final fun <get-PARTS_LAYOUT>(): kotlin/String // dev.kuml.core.model.layout/LayoutMetaKeys.PARTS_LAYOUT.<get-PARTS_LAYOUT>|<get-PARTS_LAYOUT>(){}[0]
+    final const val PINNED // dev.kuml.core.model.layout/LayoutMetaKeys.PINNED|{}PINNED[0]
+        final fun <get-PINNED>(): kotlin/String // dev.kuml.core.model.layout/LayoutMetaKeys.PINNED.<get-PINNED>|<get-PINNED>(){}[0]
+    final const val RELATIVE // dev.kuml.core.model.layout/LayoutMetaKeys.RELATIVE|{}RELATIVE[0]
+        final fun <get-RELATIVE>(): kotlin/String // dev.kuml.core.model.layout/LayoutMetaKeys.RELATIVE.<get-RELATIVE>|<get-RELATIVE>(){}[0]
+    final const val REL_KIND // dev.kuml.core.model.layout/LayoutMetaKeys.REL_KIND|{}REL_KIND[0]
+        final fun <get-REL_KIND>(): kotlin/String // dev.kuml.core.model.layout/LayoutMetaKeys.REL_KIND.<get-REL_KIND>|<get-REL_KIND>(){}[0]
+    final const val REL_OTHER // dev.kuml.core.model.layout/LayoutMetaKeys.REL_OTHER|{}REL_OTHER[0]
+        final fun <get-REL_OTHER>(): kotlin/String // dev.kuml.core.model.layout/LayoutMetaKeys.REL_OTHER.<get-REL_OTHER>|<get-REL_OTHER>(){}[0]
+    final const val SHARED_TARGET // dev.kuml.core.model.layout/LayoutMetaKeys.SHARED_TARGET|{}SHARED_TARGET[0]
+        final fun <get-SHARED_TARGET>(): kotlin/String // dev.kuml.core.model.layout/LayoutMetaKeys.SHARED_TARGET.<get-SHARED_TARGET>|<get-SHARED_TARGET>(){}[0]
+    final const val TEMPLATE_BINDING_STYLE // dev.kuml.core.model.layout/LayoutMetaKeys.TEMPLATE_BINDING_STYLE|{}TEMPLATE_BINDING_STYLE[0]
+        final fun <get-TEMPLATE_BINDING_STYLE>(): kotlin/String // dev.kuml.core.model.layout/LayoutMetaKeys.TEMPLATE_BINDING_STYLE.<get-TEMPLATE_BINDING_STYLE>|<get-TEMPLATE_BINDING_STYLE>(){}[0]
+}
+
+final object dev.kuml.core.model.note/KumlNoteCodes { // dev.kuml.core.model.note/KumlNoteCodes|null[0]
+    final const val ANCHOR_NOT_DRAWABLE // dev.kuml.core.model.note/KumlNoteCodes.ANCHOR_NOT_DRAWABLE|{}ANCHOR_NOT_DRAWABLE[0]
+        final fun <get-ANCHOR_NOT_DRAWABLE>(): kotlin/String // dev.kuml.core.model.note/KumlNoteCodes.ANCHOR_NOT_DRAWABLE.<get-ANCHOR_NOT_DRAWABLE>|<get-ANCHOR_NOT_DRAWABLE>(){}[0]
+    final const val ANCHOR_UNKNOWN // dev.kuml.core.model.note/KumlNoteCodes.ANCHOR_UNKNOWN|{}ANCHOR_UNKNOWN[0]
+        final fun <get-ANCHOR_UNKNOWN>(): kotlin/String // dev.kuml.core.model.note/KumlNoteCodes.ANCHOR_UNKNOWN.<get-ANCHOR_UNKNOWN>|<get-ANCHOR_UNKNOWN>(){}[0]
+    final const val LIMIT_APPLIED // dev.kuml.core.model.note/KumlNoteCodes.LIMIT_APPLIED|{}LIMIT_APPLIED[0]
+        final fun <get-LIMIT_APPLIED>(): kotlin/String // dev.kuml.core.model.note/KumlNoteCodes.LIMIT_APPLIED.<get-LIMIT_APPLIED>|<get-LIMIT_APPLIED>(){}[0]
+    final const val MAX_ANCHORS_PER_NOTE // dev.kuml.core.model.note/KumlNoteCodes.MAX_ANCHORS_PER_NOTE|{}MAX_ANCHORS_PER_NOTE[0]
+        final fun <get-MAX_ANCHORS_PER_NOTE>(): kotlin/Int // dev.kuml.core.model.note/KumlNoteCodes.MAX_ANCHORS_PER_NOTE.<get-MAX_ANCHORS_PER_NOTE>|<get-MAX_ANCHORS_PER_NOTE>(){}[0]
+    final const val MAX_NOTES_PER_DIAGRAM // dev.kuml.core.model.note/KumlNoteCodes.MAX_NOTES_PER_DIAGRAM|{}MAX_NOTES_PER_DIAGRAM[0]
+        final fun <get-MAX_NOTES_PER_DIAGRAM>(): kotlin/Int // dev.kuml.core.model.note/KumlNoteCodes.MAX_NOTES_PER_DIAGRAM.<get-MAX_NOTES_PER_DIAGRAM>|<get-MAX_NOTES_PER_DIAGRAM>(){}[0]
+    final const val MAX_PIN_OVERLAP_IDS // dev.kuml.core.model.note/KumlNoteCodes.MAX_PIN_OVERLAP_IDS|{}MAX_PIN_OVERLAP_IDS[0]
+        final fun <get-MAX_PIN_OVERLAP_IDS>(): kotlin/Int // dev.kuml.core.model.note/KumlNoteCodes.MAX_PIN_OVERLAP_IDS.<get-MAX_PIN_OVERLAP_IDS>|<get-MAX_PIN_OVERLAP_IDS>(){}[0]
+    final const val PIN_ANCHOR_LINE // dev.kuml.core.model.note/KumlNoteCodes.PIN_ANCHOR_LINE|{}PIN_ANCHOR_LINE[0]
+        final fun <get-PIN_ANCHOR_LINE>(): kotlin/String // dev.kuml.core.model.note/KumlNoteCodes.PIN_ANCHOR_LINE.<get-PIN_ANCHOR_LINE>|<get-PIN_ANCHOR_LINE>(){}[0]
+    final const val PIN_ANCHOR_LINE_MAX_PX // dev.kuml.core.model.note/KumlNoteCodes.PIN_ANCHOR_LINE_MAX_PX|{}PIN_ANCHOR_LINE_MAX_PX[0]
+        final fun <get-PIN_ANCHOR_LINE_MAX_PX>(): kotlin/Float // dev.kuml.core.model.note/KumlNoteCodes.PIN_ANCHOR_LINE_MAX_PX.<get-PIN_ANCHOR_LINE_MAX_PX>|<get-PIN_ANCHOR_LINE_MAX_PX>(){}[0]
+    final const val PIN_IN_FOREIGN_FRAME // dev.kuml.core.model.note/KumlNoteCodes.PIN_IN_FOREIGN_FRAME|{}PIN_IN_FOREIGN_FRAME[0]
+        final fun <get-PIN_IN_FOREIGN_FRAME>(): kotlin/String // dev.kuml.core.model.note/KumlNoteCodes.PIN_IN_FOREIGN_FRAME.<get-PIN_IN_FOREIGN_FRAME>|<get-PIN_IN_FOREIGN_FRAME>(){}[0]
+    final const val PIN_OUTSIDE_HOME_FRAME // dev.kuml.core.model.note/KumlNoteCodes.PIN_OUTSIDE_HOME_FRAME|{}PIN_OUTSIDE_HOME_FRAME[0]
+        final fun <get-PIN_OUTSIDE_HOME_FRAME>(): kotlin/String // dev.kuml.core.model.note/KumlNoteCodes.PIN_OUTSIDE_HOME_FRAME.<get-PIN_OUTSIDE_HOME_FRAME>|<get-PIN_OUTSIDE_HOME_FRAME>(){}[0]
+    final const val PIN_OVERLAPS // dev.kuml.core.model.note/KumlNoteCodes.PIN_OVERLAPS|{}PIN_OVERLAPS[0]
+        final fun <get-PIN_OVERLAPS>(): kotlin/String // dev.kuml.core.model.note/KumlNoteCodes.PIN_OVERLAPS.<get-PIN_OVERLAPS>|<get-PIN_OVERLAPS>(){}[0]
+    final const val PIN_UNSUPPORTED // dev.kuml.core.model.note/KumlNoteCodes.PIN_UNSUPPORTED|{}PIN_UNSUPPORTED[0]
+        final fun <get-PIN_UNSUPPORTED>(): kotlin/String // dev.kuml.core.model.note/KumlNoteCodes.PIN_UNSUPPORTED.<get-PIN_UNSUPPORTED>|<get-PIN_UNSUPPORTED>(){}[0]
+    final const val PLACEMENT_IGNORED // dev.kuml.core.model.note/KumlNoteCodes.PLACEMENT_IGNORED|{}PLACEMENT_IGNORED[0]
+        final fun <get-PLACEMENT_IGNORED>(): kotlin/String // dev.kuml.core.model.note/KumlNoteCodes.PLACEMENT_IGNORED.<get-PLACEMENT_IGNORED>|<get-PLACEMENT_IGNORED>(){}[0]
+    final const val PLACEMENT_NOT_HONOURED // dev.kuml.core.model.note/KumlNoteCodes.PLACEMENT_NOT_HONOURED|{}PLACEMENT_NOT_HONOURED[0]
+        final fun <get-PLACEMENT_NOT_HONOURED>(): kotlin/String // dev.kuml.core.model.note/KumlNoteCodes.PLACEMENT_NOT_HONOURED.<get-PLACEMENT_NOT_HONOURED>|<get-PLACEMENT_NOT_HONOURED>(){}[0]
+    final const val PREFIX_KIND_MISMATCH // dev.kuml.core.model.note/KumlNoteCodes.PREFIX_KIND_MISMATCH|{}PREFIX_KIND_MISMATCH[0]
+        final fun <get-PREFIX_KIND_MISMATCH>(): kotlin/String // dev.kuml.core.model.note/KumlNoteCodes.PREFIX_KIND_MISMATCH.<get-PREFIX_KIND_MISMATCH>|<get-PREFIX_KIND_MISMATCH>(){}[0]
+
+    final object NoteNotDrawnReason { // dev.kuml.core.model.note/KumlNoteCodes.NoteNotDrawnReason|null[0]
+        final const val KIND_UNSUPPORTED // dev.kuml.core.model.note/KumlNoteCodes.NoteNotDrawnReason.KIND_UNSUPPORTED|{}KIND_UNSUPPORTED[0]
+            final fun <get-KIND_UNSUPPORTED>(): kotlin/String // dev.kuml.core.model.note/KumlNoteCodes.NoteNotDrawnReason.KIND_UNSUPPORTED.<get-KIND_UNSUPPORTED>|<get-KIND_UNSUPPORTED>(){}[0]
+        final const val NESTED // dev.kuml.core.model.note/KumlNoteCodes.NoteNotDrawnReason.NESTED|{}NESTED[0]
+            final fun <get-NESTED>(): kotlin/String // dev.kuml.core.model.note/KumlNoteCodes.NoteNotDrawnReason.NESTED.<get-NESTED>|<get-NESTED>(){}[0]
+        final const val OTHER_LEVEL // dev.kuml.core.model.note/KumlNoteCodes.NoteNotDrawnReason.OTHER_LEVEL|{}OTHER_LEVEL[0]
+            final fun <get-OTHER_LEVEL>(): kotlin/String // dev.kuml.core.model.note/KumlNoteCodes.NoteNotDrawnReason.OTHER_LEVEL.<get-OTHER_LEVEL>|<get-OTHER_LEVEL>(){}[0]
+        final const val ROW_ONLY // dev.kuml.core.model.note/KumlNoteCodes.NoteNotDrawnReason.ROW_ONLY|{}ROW_ONLY[0]
+            final fun <get-ROW_ONLY>(): kotlin/String // dev.kuml.core.model.note/KumlNoteCodes.NoteNotDrawnReason.ROW_ONLY.<get-ROW_ONLY>|<get-ROW_ONLY>(){}[0]
+    }
+}
+
+final object dev.kuml.core.model.note/KumlNoteLimits { // dev.kuml.core.model.note/KumlNoteLimits|null[0]
+    final const val ELLIPSIS // dev.kuml.core.model.note/KumlNoteLimits.ELLIPSIS|{}ELLIPSIS[0]
+        final fun <get-ELLIPSIS>(): kotlin/String // dev.kuml.core.model.note/KumlNoteLimits.ELLIPSIS.<get-ELLIPSIS>|<get-ELLIPSIS>(){}[0]
+    final const val MAX_BODY_CHARS // dev.kuml.core.model.note/KumlNoteLimits.MAX_BODY_CHARS|{}MAX_BODY_CHARS[0]
+        final fun <get-MAX_BODY_CHARS>(): kotlin/Int // dev.kuml.core.model.note/KumlNoteLimits.MAX_BODY_CHARS.<get-MAX_BODY_CHARS>|<get-MAX_BODY_CHARS>(){}[0]
+    final const val MAX_DISPLAY_CHARS // dev.kuml.core.model.note/KumlNoteLimits.MAX_DISPLAY_CHARS|{}MAX_DISPLAY_CHARS[0]
+        final fun <get-MAX_DISPLAY_CHARS>(): kotlin/Int // dev.kuml.core.model.note/KumlNoteLimits.MAX_DISPLAY_CHARS.<get-MAX_DISPLAY_CHARS>|<get-MAX_DISPLAY_CHARS>(){}[0]
+    final const val MAX_DISPLAY_LINES // dev.kuml.core.model.note/KumlNoteLimits.MAX_DISPLAY_LINES|{}MAX_DISPLAY_LINES[0]
+        final fun <get-MAX_DISPLAY_LINES>(): kotlin/Int // dev.kuml.core.model.note/KumlNoteLimits.MAX_DISPLAY_LINES.<get-MAX_DISPLAY_LINES>|<get-MAX_DISPLAY_LINES>(){}[0]
+    final const val MAX_NESTING // dev.kuml.core.model.note/KumlNoteLimits.MAX_NESTING|{}MAX_NESTING[0]
+        final fun <get-MAX_NESTING>(): kotlin/Int // dev.kuml.core.model.note/KumlNoteLimits.MAX_NESTING.<get-MAX_NESTING>|<get-MAX_NESTING>(){}[0]
+    final const val MAX_PARSE_CHARS // dev.kuml.core.model.note/KumlNoteLimits.MAX_PARSE_CHARS|{}MAX_PARSE_CHARS[0]
+        final fun <get-MAX_PARSE_CHARS>(): kotlin/Int // dev.kuml.core.model.note/KumlNoteLimits.MAX_PARSE_CHARS.<get-MAX_PARSE_CHARS>|<get-MAX_PARSE_CHARS>(){}[0]
+    final const val MAX_SPANS // dev.kuml.core.model.note/KumlNoteLimits.MAX_SPANS|{}MAX_SPANS[0]
+        final fun <get-MAX_SPANS>(): kotlin/Int // dev.kuml.core.model.note/KumlNoteLimits.MAX_SPANS.<get-MAX_SPANS>|<get-MAX_SPANS>(){}[0]
+    final const val MAX_URL_LEN // dev.kuml.core.model.note/KumlNoteLimits.MAX_URL_LEN|{}MAX_URL_LEN[0]
+        final fun <get-MAX_URL_LEN>(): kotlin/Int // dev.kuml.core.model.note/KumlNoteLimits.MAX_URL_LEN.<get-MAX_URL_LEN>|<get-MAX_URL_LEN>(){}[0]
+    final const val PIN_MAX_GAP // dev.kuml.core.model.note/KumlNoteLimits.PIN_MAX_GAP|{}PIN_MAX_GAP[0]
+        final fun <get-PIN_MAX_GAP>(): kotlin/Double // dev.kuml.core.model.note/KumlNoteLimits.PIN_MAX_GAP.<get-PIN_MAX_GAP>|<get-PIN_MAX_GAP>(){}[0]
+    final const val PIN_MAX_SHIFT // dev.kuml.core.model.note/KumlNoteLimits.PIN_MAX_SHIFT|{}PIN_MAX_SHIFT[0]
+        final fun <get-PIN_MAX_SHIFT>(): kotlin/Double // dev.kuml.core.model.note/KumlNoteLimits.PIN_MAX_SHIFT.<get-PIN_MAX_SHIFT>|<get-PIN_MAX_SHIFT>(){}[0]
+}
+
+final object dev.kuml.core.model.note/NoteMarkup { // dev.kuml.core.model.note/NoteMarkup|null[0]
+    final fun isAllowedHref(kotlin/String): kotlin/Boolean // dev.kuml.core.model.note/NoteMarkup.isAllowedHref|isAllowedHref(kotlin.String){}[0]
+    final fun parse(kotlin/String): dev.kuml.core.model.note/NoteDoc // dev.kuml.core.model.note/NoteMarkup.parse|parse(kotlin.String){}[0]
+}
+
+final fun (dev.kuml.core.model.note/NotePin).dev.kuml.core.model.note/toDsl(): kotlin/String // dev.kuml.core.model.note/toDsl|toDsl@dev.kuml.core.model.note.NotePin(){}[0]
+final fun (dev.kuml.core.model.note/NotePlacement?).dev.kuml.core.model.note/isHint(): kotlin/Boolean // dev.kuml.core.model.note/isHint|isHint@dev.kuml.core.model.note.NotePlacement?(){}[0]
+final fun dev.kuml.core.model.note/callerScriptLine(): kotlin/Int? // dev.kuml.core.model.note/callerScriptLine|callerScriptLine(){}[0]
+final fun dev.kuml.core.model.note/effectiveHint(dev.kuml.core.model.note/NotePlacement?, dev.kuml.core.model.note/NotePin?): dev.kuml.core.model.note/NotePlacement? // dev.kuml.core.model.note/effectiveHint|effectiveHint(dev.kuml.core.model.note.NotePlacement?;dev.kuml.core.model.note.NotePin?){}[0]
+final fun dev.kuml.core.model.note/pin(dev.kuml.core.model.note/NotePlacement, kotlin/Number = ..., kotlin/Number = ...): dev.kuml.core.model.note/NotePin // dev.kuml.core.model.note/pin|pin(dev.kuml.core.model.note.NotePlacement;kotlin.Number;kotlin.Number){}[0]

@@ -1,0 +1,28 @@
+public final class dev/kuml/profile/openapi/HttpMethod : java/lang/Enum {
+	public static final field DELETE Ldev/kuml/profile/openapi/HttpMethod;
+	public static final field GET Ldev/kuml/profile/openapi/HttpMethod;
+	public static final field HEAD Ldev/kuml/profile/openapi/HttpMethod;
+	public static final field OPTIONS Ldev/kuml/profile/openapi/HttpMethod;
+	public static final field PATCH Ldev/kuml/profile/openapi/HttpMethod;
+	public static final field POST Ldev/kuml/profile/openapi/HttpMethod;
+	public static final field PUT Ldev/kuml/profile/openapi/HttpMethod;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/profile/openapi/HttpMethod;
+	public static fun values ()[Ldev/kuml/profile/openapi/HttpMethod;
+}
+
+public final class dev/kuml/profile/openapi/OpenApiProfileKt {
+	public static final fun getOpenApiProfile ()Ldev/kuml/profile/KumlProfile;
+}
+
+public final class dev/kuml/profile/openapi/ParameterIn : java/lang/Enum {
+	public static final field Body Ldev/kuml/profile/openapi/ParameterIn;
+	public static final field Cookie Ldev/kuml/profile/openapi/ParameterIn;
+	public static final field Header Ldev/kuml/profile/openapi/ParameterIn;
+	public static final field Path Ldev/kuml/profile/openapi/ParameterIn;
+	public static final field Query Ldev/kuml/profile/openapi/ParameterIn;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/profile/openapi/ParameterIn;
+	public static fun values ()[Ldev/kuml/profile/openapi/ParameterIn;
+}
+

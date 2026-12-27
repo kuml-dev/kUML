@@ -1,0 +1,278 @@
+public abstract interface class dev/kuml/runtime/chain/BlockClock {
+	public abstract fun currentBlock ()J
+	public abstract fun currentTime ()Ljava/time/Instant;
+}
+
+public final class dev/kuml/runtime/chain/ChainEvent {
+	public fun <init> (Ljava/lang/String;[BJLjava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlockNumber ()J
+	public final fun getEventType ()Ljava/lang/String;
+	public final fun getPayloadAbi ()[B
+	public final fun getTxHash ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/chain/ChainSignature {
+	public fun <init> (Ljava/lang/String;[BLjava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getScheme ()Ljava/lang/String;
+	public final fun getSignature ()[B
+	public final fun getSigner ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/chain/ContractIdentity {
+	public fun <init> (Ljava/lang/String;[BLjava/lang/String;I)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAddress ()Ljava/lang/String;
+	public final fun getModelHash ()[B
+	public final fun getModelUri ()Ljava/lang/String;
+	public final fun getSchemaVersion ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/kuml/runtime/chain/KumlChainAdapter {
+	public abstract fun blockClock ()Ldev/kuml/runtime/chain/BlockClock;
+	public abstract fun connect (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun replay (J)Lkotlinx/coroutines/flow/Flow;
+	public abstract fun subscribe ()Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class dev/kuml/runtime/chain/ModelHasher {
+	public static final field INSTANCE Ldev/kuml/runtime/chain/ModelHasher;
+	public final fun canonicalize (Ljava/lang/String;)Ljava/lang/String;
+	public final fun hashCanonical (Ljava/lang/String;)[B
+	public final fun hashTransitive (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)[B
+}
+
+public final class dev/kuml/runtime/chain/ModelSignature {
+	public static final field Companion Ldev/kuml/runtime/chain/ModelSignature$Companion;
+	public fun <init> (Ljava/lang/String;[B[BJ)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getModelHash ()[B
+	public final fun getSignature ()[B
+	public final fun getSigner ()Ljava/lang/String;
+	public final fun getTimestamp ()J
+	public fun hashCode ()I
+	public final fun toJson ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/chain/ModelSignature$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/chain/ModelSignature$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/chain/ModelSignature;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/chain/ModelSignature;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/chain/ModelSignature$Companion {
+	public final fun fromJson (Ljava/lang/String;)Ldev/kuml/runtime/chain/ModelSignature;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class dev/kuml/runtime/chain/multi/ConflictResolver {
+	public static final field Companion Ldev/kuml/runtime/chain/multi/ConflictResolver$Companion;
+	public abstract fun resolve (Ldev/kuml/runtime/chain/multi/MergedChainEvent;Ldev/kuml/runtime/chain/multi/MergedChainEvent;)Ldev/kuml/runtime/chain/multi/MergedChainEvent;
+}
+
+public final class dev/kuml/runtime/chain/multi/ConflictResolver$Companion {
+	public final fun getEarliestBlock ()Ldev/kuml/runtime/chain/multi/ConflictResolver;
+	public final fun getFirstObserved ()Ldev/kuml/runtime/chain/multi/ConflictResolver;
+}
+
+public final class dev/kuml/runtime/chain/multi/ConflictResolver$PriorityChain : dev/kuml/runtime/chain/multi/ConflictResolver {
+	public fun <init> (Ljava/util/List;)V
+	public fun resolve (Ldev/kuml/runtime/chain/multi/MergedChainEvent;Ldev/kuml/runtime/chain/multi/MergedChainEvent;)Ldev/kuml/runtime/chain/multi/MergedChainEvent;
+}
+
+public final class dev/kuml/runtime/chain/multi/ConflictRole : java/lang/Enum {
+	public static final field LOSER Ldev/kuml/runtime/chain/multi/ConflictRole;
+	public static final field NONE Ldev/kuml/runtime/chain/multi/ConflictRole;
+	public static final field WINNER Ldev/kuml/runtime/chain/multi/ConflictRole;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/runtime/chain/multi/ConflictRole;
+	public static fun values ()[Ldev/kuml/runtime/chain/multi/ConflictRole;
+}
+
+public final class dev/kuml/runtime/chain/multi/MergedChainEvent {
+	public fun <init> (Ljava/lang/String;JLdev/kuml/runtime/chain/ChainEvent;Ldev/kuml/runtime/chain/multi/ConflictRole;)V
+	public synthetic fun <init> (Ljava/lang/String;JLdev/kuml/runtime/chain/ChainEvent;Ldev/kuml/runtime/chain/multi/ConflictRole;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlockNumber ()J
+	public final fun getChainId ()Ljava/lang/String;
+	public final fun getConflictRole ()Ldev/kuml/runtime/chain/multi/ConflictRole;
+	public final fun getEventType ()Ljava/lang/String;
+	public final fun getGlobalSequence ()J
+	public final fun getOriginalEvent ()Ldev/kuml/runtime/chain/ChainEvent;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/chain/multi/MultiChainAdapter {
+	public static final field CONFLICT_WINDOW_BLOCKS J
+	public static final field Companion Ldev/kuml/runtime/chain/multi/MultiChainAdapter$Companion;
+	public static final field DEFAULT_MAX_REPLAY_EVENTS J
+	public fun <init> (Ljava/util/Map;Ldev/kuml/runtime/chain/multi/ConflictResolver;)V
+	public synthetic fun <init> (Ljava/util/Map;Ldev/kuml/runtime/chain/multi/ConflictResolver;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun connectAll (Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun primaryBlockClock ()Ldev/kuml/runtime/chain/BlockClock;
+	public final fun replayAll (JJ)Lkotlinx/coroutines/flow/Flow;
+	public static synthetic fun replayAll$default (Ldev/kuml/runtime/chain/multi/MultiChainAdapter;JJILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+	public final fun subscribeAll ()Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class dev/kuml/runtime/chain/multi/MultiChainAdapter$Companion {
+}
+
+public final class dev/kuml/runtime/chain/multi/MultiChainContractIdentity {
+	public static final field Companion Ldev/kuml/runtime/chain/multi/MultiChainContractIdentity$Companion;
+	public final fun getConsistent ()Z
+	public final fun getIdentities ()Ljava/util/Map;
+	public final fun getPrimaryModelHash ()[B
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/runtime/chain/multi/MultiChainContractIdentity$Companion {
+	public final fun from (Ljava/util/Map;)Ldev/kuml/runtime/chain/multi/MultiChainContractIdentity;
+}
+
+public final class dev/kuml/runtime/chain/spec/ContractEventSpec {
+	public static final field Companion Ldev/kuml/runtime/chain/spec/ContractEventSpec$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/chain/spec/ContractEventSpec;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/chain/spec/ContractEventSpec;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/chain/spec/ContractEventSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getSignature ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/chain/spec/ContractEventSpec$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/chain/spec/ContractEventSpec$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/chain/spec/ContractEventSpec;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/chain/spec/ContractEventSpec;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/chain/spec/ContractEventSpec$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/chain/spec/ContractFunctionSpec {
+	public static final field Companion Ldev/kuml/runtime/chain/spec/ContractFunctionSpec$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/runtime/chain/spec/ContractFunctionSpec;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/chain/spec/ContractFunctionSpec;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/runtime/chain/spec/ContractFunctionSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getSignature ()Ljava/lang/String;
+	public final fun getStateMutability ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/chain/spec/ContractFunctionSpec$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/chain/spec/ContractFunctionSpec$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/chain/spec/ContractFunctionSpec;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/chain/spec/ContractFunctionSpec;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/chain/spec/ContractFunctionSpec$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/chain/spec/ContractTestVector {
+	public static final field Companion Ldev/kuml/runtime/chain/spec/ContractTestVector$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getExpectedCanonical ()Ljava/lang/String;
+	public final fun getExpectedHash ()[B
+	public final fun getModelSource ()Ljava/lang/String;
+	public fun hashCode ()I
+}
+
+public final synthetic class dev/kuml/runtime/chain/spec/ContractTestVector$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/chain/spec/ContractTestVector$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/chain/spec/ContractTestVector;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/chain/spec/ContractTestVector;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/chain/spec/ContractTestVector$Companion {
+	public final fun getSTANDARD_VECTORS ()Ljava/util/List;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/chain/spec/HexByteArraySerializer : kotlinx/serialization/KSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/chain/spec/HexByteArraySerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)[B
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;[B)V
+}
+
+public final class dev/kuml/runtime/chain/spec/KumlBackedContractSpec {
+	public static final field Companion Ldev/kuml/runtime/chain/spec/KumlBackedContractSpec$Companion;
+	public fun <init> (ILjava/util/List;Ljava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (ILjava/util/List;Ljava/util/List;)Ldev/kuml/runtime/chain/spec/KumlBackedContractSpec;
+	public static synthetic fun copy$default (Ldev/kuml/runtime/chain/spec/KumlBackedContractSpec;ILjava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/runtime/chain/spec/KumlBackedContractSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEvents ()Ljava/util/List;
+	public final fun getFunctions ()Ljava/util/List;
+	public final fun getSchemaVersion ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/runtime/chain/spec/KumlBackedContractSpec$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/runtime/chain/spec/KumlBackedContractSpec$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/runtime/chain/spec/KumlBackedContractSpec;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/runtime/chain/spec/KumlBackedContractSpec;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/runtime/chain/spec/KumlBackedContractSpec$Companion {
+	public final fun getV1 ()Ldev/kuml/runtime/chain/spec/KumlBackedContractSpec;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+

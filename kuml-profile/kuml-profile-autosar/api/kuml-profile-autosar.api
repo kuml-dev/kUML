@@ -1,0 +1,47 @@
+public final class dev/kuml/profile/autosar/AutosarAdaptiveKind : java/lang/Enum {
+	public static final field AdaptiveApplication Ldev/kuml/profile/autosar/AutosarAdaptiveKind;
+	public static final field Machine Ldev/kuml/profile/autosar/AutosarAdaptiveKind;
+	public static final field Manifest Ldev/kuml/profile/autosar/AutosarAdaptiveKind;
+	public static final field ServiceInstance Ldev/kuml/profile/autosar/AutosarAdaptiveKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/profile/autosar/AutosarAdaptiveKind;
+	public static fun values ()[Ldev/kuml/profile/autosar/AutosarAdaptiveKind;
+}
+
+public final class dev/kuml/profile/autosar/AutosarAdaptiveProfileKt {
+	public static final fun getAutosarAdaptiveProfile ()Ldev/kuml/profile/KumlProfile;
+}
+
+public final class dev/kuml/profile/autosar/AutosarBehaviorKind : java/lang/Enum {
+	public static final field EventTriggered Ldev/kuml/profile/autosar/AutosarBehaviorKind;
+	public static final field OnInit Ldev/kuml/profile/autosar/AutosarBehaviorKind;
+	public static final field OnShutdown Ldev/kuml/profile/autosar/AutosarBehaviorKind;
+	public static final field Periodic Ldev/kuml/profile/autosar/AutosarBehaviorKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/profile/autosar/AutosarBehaviorKind;
+	public static fun values ()[Ldev/kuml/profile/autosar/AutosarBehaviorKind;
+}
+
+public final class dev/kuml/profile/autosar/AutosarPortDirection : java/lang/Enum {
+	public static final field Both Ldev/kuml/profile/autosar/AutosarPortDirection;
+	public static final field Provided Ldev/kuml/profile/autosar/AutosarPortDirection;
+	public static final field Required Ldev/kuml/profile/autosar/AutosarPortDirection;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/profile/autosar/AutosarPortDirection;
+	public static fun values ()[Ldev/kuml/profile/autosar/AutosarPortDirection;
+}
+
+public final class dev/kuml/profile/autosar/AutosarProfileKt {
+	public static final fun getAutosarProfile ()Ldev/kuml/profile/KumlProfile;
+}
+
+public final class dev/kuml/profile/autosar/AutosarSwcKind : java/lang/Enum {
+	public static final field Actuator Ldev/kuml/profile/autosar/AutosarSwcKind;
+	public static final field Application Ldev/kuml/profile/autosar/AutosarSwcKind;
+	public static final field Sensor Ldev/kuml/profile/autosar/AutosarSwcKind;
+	public static final field Service Ldev/kuml/profile/autosar/AutosarSwcKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/profile/autosar/AutosarSwcKind;
+	public static fun values ()[Ldev/kuml/profile/autosar/AutosarSwcKind;
+}
+

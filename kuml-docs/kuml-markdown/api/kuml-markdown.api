@@ -1,0 +1,80 @@
+public final class dev/kuml/markdown/CodeBlockExtractor {
+	public static final field INSTANCE Ldev/kuml/markdown/CodeBlockExtractor;
+	public final fun extract (Ljava/lang/String;)Ljava/util/List;
+}
+
+public final class dev/kuml/markdown/KumlCodeBlock {
+	public fun <init> (Ljava/lang/String;IILjava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;IILjava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/util/Map;
+	public final fun copy (Ljava/lang/String;IILjava/util/Map;)Ldev/kuml/markdown/KumlCodeBlock;
+	public static synthetic fun copy$default (Ldev/kuml/markdown/KumlCodeBlock;Ljava/lang/String;IILjava/util/Map;ILjava/lang/Object;)Ldev/kuml/markdown/KumlCodeBlock;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAttributes ()Ljava/util/Map;
+	public final fun getEndLine ()I
+	public final fun getName ()Ljava/lang/String;
+	public final fun getSource ()Ljava/lang/String;
+	public final fun getStartLine ()I
+	public final fun getWidth ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract class dev/kuml/markdown/MarkdownOutputMode {
+}
+
+public final class dev/kuml/markdown/MarkdownOutputMode$InlineSvg : dev/kuml/markdown/MarkdownOutputMode {
+	public static final field INSTANCE Ldev/kuml/markdown/MarkdownOutputMode$InlineSvg;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/markdown/MarkdownOutputMode$LinkedPng : dev/kuml/markdown/MarkdownOutputMode {
+	public fun <init> (Ljava/io/File;I)V
+	public synthetic fun <init> (Ljava/io/File;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/io/File;
+	public final fun component2 ()I
+	public final fun copy (Ljava/io/File;I)Ldev/kuml/markdown/MarkdownOutputMode$LinkedPng;
+	public static synthetic fun copy$default (Ldev/kuml/markdown/MarkdownOutputMode$LinkedPng;Ljava/io/File;IILjava/lang/Object;)Ldev/kuml/markdown/MarkdownOutputMode$LinkedPng;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAssetsDir ()Ljava/io/File;
+	public final fun getWidthPx ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/markdown/MarkdownOutputMode$LinkedSvg : dev/kuml/markdown/MarkdownOutputMode {
+	public fun <init> (Ljava/io/File;)V
+	public final fun component1 ()Ljava/io/File;
+	public final fun copy (Ljava/io/File;)Ldev/kuml/markdown/MarkdownOutputMode$LinkedSvg;
+	public static synthetic fun copy$default (Ldev/kuml/markdown/MarkdownOutputMode$LinkedSvg;Ljava/io/File;ILjava/lang/Object;)Ldev/kuml/markdown/MarkdownOutputMode$LinkedSvg;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAssetsDir ()Ljava/io/File;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/markdown/MarkdownProcessResult {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Ldev/kuml/markdown/MarkdownProcessResult;
+	public static synthetic fun copy$default (Ldev/kuml/markdown/MarkdownProcessResult;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/markdown/MarkdownProcessResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAssets ()Ljava/util/List;
+	public final fun getOutput ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/markdown/MarkdownProcessor {
+	public fun <init> ()V
+	public final fun process (Ljava/lang/String;Ldev/kuml/markdown/MarkdownOutputMode;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/markdown/MarkdownProcessResult;
+	public static synthetic fun process$default (Ldev/kuml/markdown/MarkdownProcessor;Ljava/lang/String;Ldev/kuml/markdown/MarkdownOutputMode;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/markdown/MarkdownProcessResult;
+}
+

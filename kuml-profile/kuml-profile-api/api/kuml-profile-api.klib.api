@@ -1,0 +1,252 @@
+// Klib ABI Dump
+// Targets: [js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.kuml:kuml-profile-api>
+open annotation class dev.kuml.profile.builder/KumlProfileDsl : kotlin/Annotation { // dev.kuml.profile.builder/KumlProfileDsl|null[0]
+    constructor <init>() // dev.kuml.profile.builder/KumlProfileDsl.<init>|<init>(){}[0]
+}
+
+final enum class dev.kuml.profile/UmlMetaclass : kotlin/Enum<dev.kuml.profile/UmlMetaclass> { // dev.kuml.profile/UmlMetaclass|null[0]
+    enum entry Action // dev.kuml.profile/UmlMetaclass.Action|null[0]
+    enum entry Activity // dev.kuml.profile/UmlMetaclass.Activity|null[0]
+    enum entry Actor // dev.kuml.profile/UmlMetaclass.Actor|null[0]
+    enum entry Artifact // dev.kuml.profile/UmlMetaclass.Artifact|null[0]
+    enum entry Association // dev.kuml.profile/UmlMetaclass.Association|null[0]
+    enum entry Class // dev.kuml.profile/UmlMetaclass.Class|null[0]
+    enum entry Collaboration // dev.kuml.profile/UmlMetaclass.Collaboration|null[0]
+    enum entry Component // dev.kuml.profile/UmlMetaclass.Component|null[0]
+    enum entry Connector // dev.kuml.profile/UmlMetaclass.Connector|null[0]
+    enum entry DataType // dev.kuml.profile/UmlMetaclass.DataType|null[0]
+    enum entry Dependency // dev.kuml.profile/UmlMetaclass.Dependency|null[0]
+    enum entry Enumeration // dev.kuml.profile/UmlMetaclass.Enumeration|null[0]
+    enum entry Generalization // dev.kuml.profile/UmlMetaclass.Generalization|null[0]
+    enum entry InstanceSpecification // dev.kuml.profile/UmlMetaclass.InstanceSpecification|null[0]
+    enum entry Interface // dev.kuml.profile/UmlMetaclass.Interface|null[0]
+    enum entry Node // dev.kuml.profile/UmlMetaclass.Node|null[0]
+    enum entry Operation // dev.kuml.profile/UmlMetaclass.Operation|null[0]
+    enum entry Package // dev.kuml.profile/UmlMetaclass.Package|null[0]
+    enum entry Parameter // dev.kuml.profile/UmlMetaclass.Parameter|null[0]
+    enum entry Port // dev.kuml.profile/UmlMetaclass.Port|null[0]
+    enum entry Property // dev.kuml.profile/UmlMetaclass.Property|null[0]
+    enum entry Realization // dev.kuml.profile/UmlMetaclass.Realization|null[0]
+    enum entry State // dev.kuml.profile/UmlMetaclass.State|null[0]
+    enum entry StateMachine // dev.kuml.profile/UmlMetaclass.StateMachine|null[0]
+    enum entry Transition // dev.kuml.profile/UmlMetaclass.Transition|null[0]
+    enum entry UseCase // dev.kuml.profile/UmlMetaclass.UseCase|null[0]
+
+    final val entries // dev.kuml.profile/UmlMetaclass.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.kuml.profile/UmlMetaclass> // dev.kuml.profile/UmlMetaclass.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.kuml.profile/UmlMetaclass // dev.kuml.profile/UmlMetaclass.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.kuml.profile/UmlMetaclass> // dev.kuml.profile/UmlMetaclass.values|values#static(){}[0]
+}
+
+abstract interface dev.kuml.profile/KumlProfile { // dev.kuml.profile/KumlProfile|null[0]
+    abstract val description // dev.kuml.profile/KumlProfile.description|{}description[0]
+        abstract fun <get-description>(): kotlin/String // dev.kuml.profile/KumlProfile.description.<get-description>|<get-description>(){}[0]
+    abstract val extendsProfiles // dev.kuml.profile/KumlProfile.extendsProfiles|{}extendsProfiles[0]
+        abstract fun <get-extendsProfiles>(): kotlin.collections/List<kotlin/String> // dev.kuml.profile/KumlProfile.extendsProfiles.<get-extendsProfiles>|<get-extendsProfiles>(){}[0]
+    abstract val name // dev.kuml.profile/KumlProfile.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String // dev.kuml.profile/KumlProfile.name.<get-name>|<get-name>(){}[0]
+    abstract val namespace // dev.kuml.profile/KumlProfile.namespace|{}namespace[0]
+        abstract fun <get-namespace>(): kotlin/String // dev.kuml.profile/KumlProfile.namespace.<get-namespace>|<get-namespace>(){}[0]
+    abstract val stereotypes // dev.kuml.profile/KumlProfile.stereotypes|{}stereotypes[0]
+        abstract fun <get-stereotypes>(): kotlin.collections/List<dev.kuml.profile/KumlStereotype> // dev.kuml.profile/KumlProfile.stereotypes.<get-stereotypes>|<get-stereotypes>(){}[0]
+    abstract val version // dev.kuml.profile/KumlProfile.version|{}version[0]
+        abstract fun <get-version>(): kotlin/String // dev.kuml.profile/KumlProfile.version.<get-version>|<get-version>(){}[0]
+
+    open fun stereotype(kotlin/String): dev.kuml.profile/KumlStereotype? // dev.kuml.profile/KumlProfile.stereotype|stereotype(kotlin.String){}[0]
+}
+
+abstract interface dev.kuml.profile/KumlProfileProvider { // dev.kuml.profile/KumlProfileProvider|null[0]
+    abstract val profile // dev.kuml.profile/KumlProfileProvider.profile|{}profile[0]
+        abstract fun <get-profile>(): dev.kuml.profile/KumlProfile // dev.kuml.profile/KumlProfileProvider.profile.<get-profile>|<get-profile>(){}[0]
+}
+
+final class <#A: kotlin/Any> dev.kuml.profile.builder/PropertyBuilder { // dev.kuml.profile.builder/PropertyBuilder|null[0]
+    constructor <init>(kotlin/String, kotlin.reflect/KClass<#A>) // dev.kuml.profile.builder/PropertyBuilder.<init>|<init>(kotlin.String;kotlin.reflect.KClass<1:0>){}[0]
+
+    final val name // dev.kuml.profile.builder/PropertyBuilder.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.profile.builder/PropertyBuilder.name.<get-name>|<get-name>(){}[0]
+    final val type // dev.kuml.profile.builder/PropertyBuilder.type|{}type[0]
+        final fun <get-type>(): kotlin.reflect/KClass<#A> // dev.kuml.profile.builder/PropertyBuilder.type.<get-type>|<get-type>(){}[0]
+
+    final var default // dev.kuml.profile.builder/PropertyBuilder.default|{}default[0]
+        final fun <get-default>(): #A? // dev.kuml.profile.builder/PropertyBuilder.default.<get-default>|<get-default>(){}[0]
+        final fun <set-default>(#A?) // dev.kuml.profile.builder/PropertyBuilder.default.<set-default>|<set-default>(1:0?){}[0]
+    final var min // dev.kuml.profile.builder/PropertyBuilder.min|{}min[0]
+        final fun <get-min>(): kotlin/Int? // dev.kuml.profile.builder/PropertyBuilder.min.<get-min>|<get-min>(){}[0]
+        final fun <set-min>(kotlin/Int?) // dev.kuml.profile.builder/PropertyBuilder.min.<set-min>|<set-min>(kotlin.Int?){}[0]
+    final var required // dev.kuml.profile.builder/PropertyBuilder.required|{}required[0]
+        final fun <get-required>(): kotlin/Boolean? // dev.kuml.profile.builder/PropertyBuilder.required.<get-required>|<get-required>(){}[0]
+        final fun <set-required>(kotlin/Boolean?) // dev.kuml.profile.builder/PropertyBuilder.required.<set-required>|<set-required>(kotlin.Boolean?){}[0]
+
+    final fun build(): dev.kuml.profile/StereotypeProperty<#A> // dev.kuml.profile.builder/PropertyBuilder.build|build(){}[0]
+}
+
+final class <#A: kotlin/Any> dev.kuml.profile/StereotypeProperty { // dev.kuml.profile/StereotypeProperty|null[0]
+    constructor <init>(kotlin/String, kotlin.reflect/KClass<#A>, #A? = ..., kotlin/Boolean = ..., kotlin/Int? = ...) // dev.kuml.profile/StereotypeProperty.<init>|<init>(kotlin.String;kotlin.reflect.KClass<1:0>;1:0?;kotlin.Boolean;kotlin.Int?){}[0]
+
+    final val default // dev.kuml.profile/StereotypeProperty.default|{}default[0]
+        final fun <get-default>(): #A? // dev.kuml.profile/StereotypeProperty.default.<get-default>|<get-default>(){}[0]
+    final val min // dev.kuml.profile/StereotypeProperty.min|{}min[0]
+        final fun <get-min>(): kotlin/Int? // dev.kuml.profile/StereotypeProperty.min.<get-min>|<get-min>(){}[0]
+    final val name // dev.kuml.profile/StereotypeProperty.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.profile/StereotypeProperty.name.<get-name>|<get-name>(){}[0]
+    final val required // dev.kuml.profile/StereotypeProperty.required|{}required[0]
+        final fun <get-required>(): kotlin/Boolean // dev.kuml.profile/StereotypeProperty.required.<get-required>|<get-required>(){}[0]
+    final val type // dev.kuml.profile/StereotypeProperty.type|{}type[0]
+        final fun <get-type>(): kotlin.reflect/KClass<#A> // dev.kuml.profile/StereotypeProperty.type.<get-type>|<get-type>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.profile/StereotypeProperty.component1|component1(){}[0]
+    final fun component2(): kotlin.reflect/KClass<#A> // dev.kuml.profile/StereotypeProperty.component2|component2(){}[0]
+    final fun component3(): #A? // dev.kuml.profile/StereotypeProperty.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // dev.kuml.profile/StereotypeProperty.component4|component4(){}[0]
+    final fun component5(): kotlin/Int? // dev.kuml.profile/StereotypeProperty.component5|component5(){}[0]
+    final fun copy(kotlin/String = ..., kotlin.reflect/KClass<#A> = ..., #A? = ..., kotlin/Boolean = ..., kotlin/Int? = ...): dev.kuml.profile/StereotypeProperty<#A> // dev.kuml.profile/StereotypeProperty.copy|copy(kotlin.String;kotlin.reflect.KClass<1:0>;1:0?;kotlin.Boolean;kotlin.Int?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.profile/StereotypeProperty.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.profile/StereotypeProperty.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.profile/StereotypeProperty.toString|toString(){}[0]
+
+    final object Companion { // dev.kuml.profile/StereotypeProperty.Companion|null[0]
+        final val ALLOWED_TYPES // dev.kuml.profile/StereotypeProperty.Companion.ALLOWED_TYPES|{}ALLOWED_TYPES[0]
+            final fun <get-ALLOWED_TYPES>(): kotlin.collections/Set<kotlin.reflect/KClass<*>> // dev.kuml.profile/StereotypeProperty.Companion.ALLOWED_TYPES.<get-ALLOWED_TYPES>|<get-ALLOWED_TYPES>(){}[0]
+    }
+}
+
+final class dev.kuml.profile.builder/ConstraintBuilder { // dev.kuml.profile.builder/ConstraintBuilder|null[0]
+    final val name // dev.kuml.profile.builder/ConstraintBuilder.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.profile.builder/ConstraintBuilder.name.<get-name>|<get-name>(){}[0]
+
+    final fun ocl(kotlin/String) // dev.kuml.profile.builder/ConstraintBuilder.ocl|ocl(kotlin.String){}[0]
+}
+
+final class dev.kuml.profile.builder/ProfileBuilder { // dev.kuml.profile.builder/ProfileBuilder|null[0]
+    final val name // dev.kuml.profile.builder/ProfileBuilder.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.profile.builder/ProfileBuilder.name.<get-name>|<get-name>(){}[0]
+
+    final var description // dev.kuml.profile.builder/ProfileBuilder.description|{}description[0]
+        final fun <get-description>(): kotlin/String // dev.kuml.profile.builder/ProfileBuilder.description.<get-description>|<get-description>(){}[0]
+        final fun <set-description>(kotlin/String) // dev.kuml.profile.builder/ProfileBuilder.description.<set-description>|<set-description>(kotlin.String){}[0]
+    final var namespace // dev.kuml.profile.builder/ProfileBuilder.namespace|{}namespace[0]
+        final fun <get-namespace>(): kotlin/String // dev.kuml.profile.builder/ProfileBuilder.namespace.<get-namespace>|<get-namespace>(){}[0]
+        final fun <set-namespace>(kotlin/String) // dev.kuml.profile.builder/ProfileBuilder.namespace.<set-namespace>|<set-namespace>(kotlin.String){}[0]
+    final var version // dev.kuml.profile.builder/ProfileBuilder.version|{}version[0]
+        final fun <get-version>(): kotlin/String // dev.kuml.profile.builder/ProfileBuilder.version.<get-version>|<get-version>(){}[0]
+        final fun <set-version>(kotlin/String) // dev.kuml.profile.builder/ProfileBuilder.version.<set-version>|<set-version>(kotlin.String){}[0]
+
+    final fun extends(dev.kuml.profile/KumlProfile) // dev.kuml.profile.builder/ProfileBuilder.extends|extends(dev.kuml.profile.KumlProfile){}[0]
+    final fun extends(kotlin/String) // dev.kuml.profile.builder/ProfileBuilder.extends|extends(kotlin.String){}[0]
+    final fun stereotype(kotlin/String, kotlin/Function1<dev.kuml.profile.builder/StereotypeBuilder, kotlin/Unit>) // dev.kuml.profile.builder/ProfileBuilder.stereotype|stereotype(kotlin.String;kotlin.Function1<dev.kuml.profile.builder.StereotypeBuilder,kotlin.Unit>){}[0]
+}
+
+final class dev.kuml.profile.builder/StereotypeBuilder { // dev.kuml.profile.builder/StereotypeBuilder|null[0]
+    final val name // dev.kuml.profile.builder/StereotypeBuilder.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.profile.builder/StereotypeBuilder.name.<get-name>|<get-name>(){}[0]
+
+    final var icon // dev.kuml.profile.builder/StereotypeBuilder.icon|{}icon[0]
+        final fun <get-icon>(): kotlin/String? // dev.kuml.profile.builder/StereotypeBuilder.icon.<get-icon>|<get-icon>(){}[0]
+        final fun <set-icon>(kotlin/String?) // dev.kuml.profile.builder/StereotypeBuilder.icon.<set-icon>|<set-icon>(kotlin.String?){}[0]
+    final var specializes // dev.kuml.profile.builder/StereotypeBuilder.specializes|{}specializes[0]
+        final fun <get-specializes>(): kotlin/String? // dev.kuml.profile.builder/StereotypeBuilder.specializes.<get-specializes>|<get-specializes>(){}[0]
+        final fun <set-specializes>(kotlin/String?) // dev.kuml.profile.builder/StereotypeBuilder.specializes.<set-specializes>|<set-specializes>(kotlin.String?){}[0]
+
+    final fun <#A1: kotlin/Any> addProperty(dev.kuml.profile/StereotypeProperty<#A1>) // dev.kuml.profile.builder/StereotypeBuilder.addProperty|addProperty(dev.kuml.profile.StereotypeProperty<0:0>){0§<kotlin.Any>}[0]
+    final fun constraint(kotlin/String, kotlin/Function1<dev.kuml.profile.builder/ConstraintBuilder, kotlin/Unit>) // dev.kuml.profile.builder/StereotypeBuilder.constraint|constraint(kotlin.String;kotlin.Function1<dev.kuml.profile.builder.ConstraintBuilder,kotlin.Unit>){}[0]
+    final fun extends(dev.kuml.profile/UmlMetaclass) // dev.kuml.profile.builder/StereotypeBuilder.extends|extends(dev.kuml.profile.UmlMetaclass){}[0]
+    final inline fun <#A1: reified kotlin/Any> property(kotlin/String, kotlin/Function1<dev.kuml.profile.builder/PropertyBuilder<#A1>, kotlin/Unit> = ...) // dev.kuml.profile.builder/StereotypeBuilder.property|property(kotlin.String;kotlin.Function1<dev.kuml.profile.builder.PropertyBuilder<0:0>,kotlin.Unit>){0§<kotlin.Any>}[0]
+}
+
+final class dev.kuml.profile/KumlStereotype { // dev.kuml.profile/KumlStereotype|null[0]
+    constructor <init>(kotlin/String, dev.kuml.profile/UmlMetaclass, kotlin.collections/List<dev.kuml.profile/StereotypeProperty<*>> = ..., kotlin.collections/List<dev.kuml.profile/OclConstraint> = ..., kotlin/String? = ..., kotlin/String? = ...) // dev.kuml.profile/KumlStereotype.<init>|<init>(kotlin.String;dev.kuml.profile.UmlMetaclass;kotlin.collections.List<dev.kuml.profile.StereotypeProperty<*>>;kotlin.collections.List<dev.kuml.profile.OclConstraint>;kotlin.String?;kotlin.String?){}[0]
+
+    final val constraints // dev.kuml.profile/KumlStereotype.constraints|{}constraints[0]
+        final fun <get-constraints>(): kotlin.collections/List<dev.kuml.profile/OclConstraint> // dev.kuml.profile/KumlStereotype.constraints.<get-constraints>|<get-constraints>(){}[0]
+    final val icon // dev.kuml.profile/KumlStereotype.icon|{}icon[0]
+        final fun <get-icon>(): kotlin/String? // dev.kuml.profile/KumlStereotype.icon.<get-icon>|<get-icon>(){}[0]
+    final val name // dev.kuml.profile/KumlStereotype.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.profile/KumlStereotype.name.<get-name>|<get-name>(){}[0]
+    final val properties // dev.kuml.profile/KumlStereotype.properties|{}properties[0]
+        final fun <get-properties>(): kotlin.collections/List<dev.kuml.profile/StereotypeProperty<*>> // dev.kuml.profile/KumlStereotype.properties.<get-properties>|<get-properties>(){}[0]
+    final val specializes // dev.kuml.profile/KumlStereotype.specializes|{}specializes[0]
+        final fun <get-specializes>(): kotlin/String? // dev.kuml.profile/KumlStereotype.specializes.<get-specializes>|<get-specializes>(){}[0]
+    final val targetMetaclass // dev.kuml.profile/KumlStereotype.targetMetaclass|{}targetMetaclass[0]
+        final fun <get-targetMetaclass>(): dev.kuml.profile/UmlMetaclass // dev.kuml.profile/KumlStereotype.targetMetaclass.<get-targetMetaclass>|<get-targetMetaclass>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.profile/KumlStereotype.component1|component1(){}[0]
+    final fun component2(): dev.kuml.profile/UmlMetaclass // dev.kuml.profile/KumlStereotype.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<dev.kuml.profile/StereotypeProperty<*>> // dev.kuml.profile/KumlStereotype.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<dev.kuml.profile/OclConstraint> // dev.kuml.profile/KumlStereotype.component4|component4(){}[0]
+    final fun component5(): kotlin/String? // dev.kuml.profile/KumlStereotype.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // dev.kuml.profile/KumlStereotype.component6|component6(){}[0]
+    final fun copy(kotlin/String = ..., dev.kuml.profile/UmlMetaclass = ..., kotlin.collections/List<dev.kuml.profile/StereotypeProperty<*>> = ..., kotlin.collections/List<dev.kuml.profile/OclConstraint> = ..., kotlin/String? = ..., kotlin/String? = ...): dev.kuml.profile/KumlStereotype // dev.kuml.profile/KumlStereotype.copy|copy(kotlin.String;dev.kuml.profile.UmlMetaclass;kotlin.collections.List<dev.kuml.profile.StereotypeProperty<*>>;kotlin.collections.List<dev.kuml.profile.OclConstraint>;kotlin.String?;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.profile/KumlStereotype.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.profile/KumlStereotype.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.profile/KumlStereotype.toString|toString(){}[0]
+}
+
+final class dev.kuml.profile/KumlStereotypeApplication : dev.kuml.uml/AppliedStereotype { // dev.kuml.profile/KumlStereotypeApplication|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin.collections/Map<kotlin/String, dev.kuml.uml/TagValue> = ...) // dev.kuml.profile/KumlStereotypeApplication.<init>|<init>(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,dev.kuml.uml.TagValue>){}[0]
+
+    final val profileNamespace // dev.kuml.profile/KumlStereotypeApplication.profileNamespace|{}profileNamespace[0]
+        final fun <get-profileNamespace>(): kotlin/String // dev.kuml.profile/KumlStereotypeApplication.profileNamespace.<get-profileNamespace>|<get-profileNamespace>(){}[0]
+    final val stereotypeName // dev.kuml.profile/KumlStereotypeApplication.stereotypeName|{}stereotypeName[0]
+        final fun <get-stereotypeName>(): kotlin/String // dev.kuml.profile/KumlStereotypeApplication.stereotypeName.<get-stereotypeName>|<get-stereotypeName>(){}[0]
+    final val tags // dev.kuml.profile/KumlStereotypeApplication.tags|{}tags[0]
+        final fun <get-tags>(): kotlin.collections/Map<kotlin/String, dev.kuml.uml/TagValue> // dev.kuml.profile/KumlStereotypeApplication.tags.<get-tags>|<get-tags>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.profile/KumlStereotypeApplication.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.profile/KumlStereotypeApplication.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/Map<kotlin/String, dev.kuml.uml/TagValue> // dev.kuml.profile/KumlStereotypeApplication.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin.collections/Map<kotlin/String, dev.kuml.uml/TagValue> = ...): dev.kuml.profile/KumlStereotypeApplication // dev.kuml.profile/KumlStereotypeApplication.copy|copy(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,dev.kuml.uml.TagValue>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.profile/KumlStereotypeApplication.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.profile/KumlStereotypeApplication.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.profile/KumlStereotypeApplication.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.kuml.profile/KumlStereotypeApplication> { // dev.kuml.profile/KumlStereotypeApplication.$serializer|null[0]
+        final val descriptor // dev.kuml.profile/KumlStereotypeApplication.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.kuml.profile/KumlStereotypeApplication.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.kuml.profile/KumlStereotypeApplication.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.kuml.profile/KumlStereotypeApplication // dev.kuml.profile/KumlStereotypeApplication.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.kuml.profile/KumlStereotypeApplication) // dev.kuml.profile/KumlStereotypeApplication.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.kuml.profile.KumlStereotypeApplication){}[0]
+    }
+
+    final object Companion { // dev.kuml.profile/KumlStereotypeApplication.Companion|null[0]
+        final val $childSerializers // dev.kuml.profile/KumlStereotypeApplication.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.kuml.profile/KumlStereotypeApplication> // dev.kuml.profile/KumlStereotypeApplication.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.kuml.profile/OclConstraint { // dev.kuml.profile/OclConstraint|null[0]
+    constructor <init>(kotlin/String, kotlin/String) // dev.kuml.profile/OclConstraint.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+    final val body // dev.kuml.profile/OclConstraint.body|{}body[0]
+        final fun <get-body>(): kotlin/String // dev.kuml.profile/OclConstraint.body.<get-body>|<get-body>(){}[0]
+    final val name // dev.kuml.profile/OclConstraint.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.kuml.profile/OclConstraint.name.<get-name>|<get-name>(){}[0]
+
+    final fun component1(): kotlin/String // dev.kuml.profile/OclConstraint.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.kuml.profile/OclConstraint.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ...): dev.kuml.profile/OclConstraint // dev.kuml.profile/OclConstraint.copy|copy(kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kuml.profile/OclConstraint.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kuml.profile/OclConstraint.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kuml.profile/OclConstraint.toString|toString(){}[0]
+}
+
+final object dev.kuml.profile/ProfileRegistry { // dev.kuml.profile/ProfileRegistry|null[0]
+    final fun all(): kotlin.collections/List<dev.kuml.profile/KumlProfile> // dev.kuml.profile/ProfileRegistry.all|all(){}[0]
+    final fun clear() // dev.kuml.profile/ProfileRegistry.clear|clear(){}[0]
+    final fun get(kotlin/String): dev.kuml.profile/KumlProfile? // dev.kuml.profile/ProfileRegistry.get|get(kotlin.String){}[0]
+    final fun loadFromClasspath() // dev.kuml.profile/ProfileRegistry.loadFromClasspath|loadFromClasspath(){}[0]
+    final fun register(dev.kuml.profile/KumlProfile) // dev.kuml.profile/ProfileRegistry.register|register(dev.kuml.profile.KumlProfile){}[0]
+    final fun validateClosure() // dev.kuml.profile/ProfileRegistry.validateClosure|validateClosure(){}[0]
+}
+
+final fun (kotlin/Any?).dev.kuml.profile/toTagValue(): dev.kuml.uml/TagValue // dev.kuml.profile/toTagValue|toTagValue@kotlin.Any?(){}[0]
+final fun dev.kuml.profile.builder/profile(kotlin/String, kotlin/Function1<dev.kuml.profile.builder/ProfileBuilder, kotlin/Unit>): dev.kuml.profile/KumlProfile // dev.kuml.profile.builder/profile|profile(kotlin.String;kotlin.Function1<dev.kuml.profile.builder.ProfileBuilder,kotlin.Unit>){}[0]

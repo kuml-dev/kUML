@@ -1,0 +1,7 @@
+public final class dev/kuml/codegen/reverse/kotlin/KotlinSourceReverseEngine : dev/kuml/codegen/reverse/KumlReverseEngine {
+	public fun <init> ()V
+	public fun analyze (Ldev/kuml/codegen/reverse/ReverseRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getDescription ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+}
+

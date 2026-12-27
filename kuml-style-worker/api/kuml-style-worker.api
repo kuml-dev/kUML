@@ -1,0 +1,5 @@
+public final class dev/kuml/style/worker/StyleWorkerMain {
+	public static final field INSTANCE Ldev/kuml/style/worker/StyleWorkerMain;
+	public static final fun main ([Ljava/lang/String;)V
+}
+

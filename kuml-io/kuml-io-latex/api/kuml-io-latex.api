@@ -1,0 +1,130 @@
+public final class dev/kuml/io/latex/KumlLatexRenderer {
+	public static final field INSTANCE Ldev/kuml/io/latex/KumlLatexRenderer;
+	public static final field PACKAGE_DIAGRAM_UNSUPPORTED Ljava/lang/String;
+	public static final field SHARED_PREAMBLE_FILE Ljava/lang/String;
+	public final fun ermLatexSupports (Ldev/kuml/erm/model/ErmNotation;)Z
+	public final fun ermUnsupportedNotationMessage (Ldev/kuml/erm/model/ErmNotation;)Ljava/lang/String;
+	public final fun getErmLatexNotations ()Ljava/util/Set;
+	public final fun sharedPreamble (Ljava/util/Set;)Ljava/lang/String;
+	public final fun toLatex (Ldev/kuml/blueprint/model/BlueprintModel;Ldev/kuml/blueprint/model/BlueprintDiagram;Ldev/kuml/io/latex/LatexRenderOptions;)Ljava/lang/String;
+	public final fun toLatex (Ldev/kuml/blueprint/model/BlueprintModel;Ldev/kuml/io/latex/LatexRenderOptions;)Ljava/lang/String;
+	public final fun toLatex (Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/CollaborationDiagram;Ldev/kuml/io/latex/LatexRenderOptions;)Ljava/lang/String;
+	public final fun toLatex (Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/ProcessDiagram;Ldev/kuml/io/latex/LatexRenderOptions;)Ljava/lang/String;
+	public final fun toLatex (Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/io/latex/LatexRenderOptions;)Ljava/lang/String;
+	public final fun toLatex (Ldev/kuml/c4/model/C4Diagram;Ldev/kuml/c4/model/C4Model;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;)Ljava/lang/String;
+	public final fun toLatex (Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;)Ljava/lang/String;
+	public final fun toLatex (Ldev/kuml/erm/model/ErmModel;Ldev/kuml/erm/model/ErmDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/erm/model/ErmNotation;Ldev/kuml/io/latex/LatexRenderOptions;)Ljava/lang/String;
+	public final fun toLatex (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ActDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;)Ljava/lang/String;
+	public final fun toLatex (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/BdDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;)Ljava/lang/String;
+	public final fun toLatex (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/IbdDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;)Ljava/lang/String;
+	public final fun toLatex (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ParDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;)Ljava/lang/String;
+	public final fun toLatex (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ReqDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;)Ljava/lang/String;
+	public final fun toLatex (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/SeqDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;)Ljava/lang/String;
+	public final fun toLatex (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/StmDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;)Ljava/lang/String;
+	public final fun toLatex (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/Sysml2PackageDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;)Ljava/lang/String;
+	public final fun toLatex (Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/UcDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;)Ljava/lang/String;
+	public static synthetic fun toLatex$default (Ldev/kuml/io/latex/KumlLatexRenderer;Ldev/kuml/blueprint/model/BlueprintModel;Ldev/kuml/blueprint/model/BlueprintDiagram;Ldev/kuml/io/latex/LatexRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toLatex$default (Ldev/kuml/io/latex/KumlLatexRenderer;Ldev/kuml/blueprint/model/BlueprintModel;Ldev/kuml/io/latex/LatexRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toLatex$default (Ldev/kuml/io/latex/KumlLatexRenderer;Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/CollaborationDiagram;Ldev/kuml/io/latex/LatexRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toLatex$default (Ldev/kuml/io/latex/KumlLatexRenderer;Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/bpmn/model/ProcessDiagram;Ldev/kuml/io/latex/LatexRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toLatex$default (Ldev/kuml/io/latex/KumlLatexRenderer;Ldev/kuml/bpmn/model/BpmnModel;Ldev/kuml/io/latex/LatexRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toLatex$default (Ldev/kuml/io/latex/KumlLatexRenderer;Ldev/kuml/c4/model/C4Diagram;Ldev/kuml/c4/model/C4Model;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toLatex$default (Ldev/kuml/io/latex/KumlLatexRenderer;Ldev/kuml/core/model/KumlDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toLatex$default (Ldev/kuml/io/latex/KumlLatexRenderer;Ldev/kuml/erm/model/ErmModel;Ldev/kuml/erm/model/ErmDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/erm/model/ErmNotation;Ldev/kuml/io/latex/LatexRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toLatex$default (Ldev/kuml/io/latex/KumlLatexRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ActDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toLatex$default (Ldev/kuml/io/latex/KumlLatexRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/BdDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toLatex$default (Ldev/kuml/io/latex/KumlLatexRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/IbdDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toLatex$default (Ldev/kuml/io/latex/KumlLatexRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ParDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toLatex$default (Ldev/kuml/io/latex/KumlLatexRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/ReqDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toLatex$default (Ldev/kuml/io/latex/KumlLatexRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/SeqDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toLatex$default (Ldev/kuml/io/latex/KumlLatexRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/StmDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toLatex$default (Ldev/kuml/io/latex/KumlLatexRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/Sysml2PackageDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static synthetic fun toLatex$default (Ldev/kuml/io/latex/KumlLatexRenderer;Ldev/kuml/sysml2/Sysml2Model;Ldev/kuml/sysml2/UcDiagram;Ldev/kuml/layout/LayoutResult;Ldev/kuml/io/latex/LatexRenderOptions;ILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class dev/kuml/io/latex/LatexDocumentAssembler {
+	public static final field INSTANCE Ldev/kuml/io/latex/LatexDocumentAssembler;
+	public final fun figureMacro (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun figureMacro$default (Ldev/kuml/io/latex/LatexDocumentAssembler;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public final fun isSafeInput (Ljava/lang/String;)Z
+	public final fun mainDocument (Ljava/util/List;Ljava/util/List;Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class dev/kuml/io/latex/LatexExcludedFigure {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/io/latex/LatexExcludedFigure;
+	public static synthetic fun copy$default (Ldev/kuml/io/latex/LatexExcludedFigure;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/io/latex/LatexExcludedFigure;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInput ()Ljava/lang/String;
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/latex/LatexExportSupport {
+	public static final field BPMN_CHOREOGRAPHY_UNSUPPORTED Ljava/lang/String;
+	public static final field BPMN_CONVERSATION_UNSUPPORTED Ljava/lang/String;
+	public static final field INSTANCE Ldev/kuml/io/latex/LatexExportSupport;
+	public final fun bpmnReason (Ldev/kuml/bpmn/model/BpmnDiagram;)Ljava/lang/String;
+	public final fun ermReason (Ldev/kuml/erm/model/ErmNotation;)Ljava/lang/String;
+	public final fun sysml2Reason (Ldev/kuml/sysml2/Sysml2Diagram;)Ljava/lang/String;
+}
+
+public final class dev/kuml/io/latex/LatexFamily : java/lang/Enum {
+	public static final field BLUEPRINT Ldev/kuml/io/latex/LatexFamily;
+	public static final field BPMN Ldev/kuml/io/latex/LatexFamily;
+	public static final field C4 Ldev/kuml/io/latex/LatexFamily;
+	public static final field ERM Ldev/kuml/io/latex/LatexFamily;
+	public static final field SYSML2 Ldev/kuml/io/latex/LatexFamily;
+	public static final field UML Ldev/kuml/io/latex/LatexFamily;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/io/latex/LatexFamily;
+	public static fun values ()[Ldev/kuml/io/latex/LatexFamily;
+}
+
+public final class dev/kuml/io/latex/LatexFigure {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/io/latex/LatexFigure;
+	public static synthetic fun copy$default (Ldev/kuml/io/latex/LatexFigure;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/io/latex/LatexFigure;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCaption ()Ljava/lang/String;
+	public final fun getInput ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/latex/LatexRenderOptions {
+	public static final field Companion Ldev/kuml/io/latex/LatexRenderOptions$Companion;
+	public fun <init> ()V
+	public fun <init> (ZDLjava/lang/String;ZZ)V
+	public synthetic fun <init> (ZDLjava/lang/String;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()D
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun component5 ()Z
+	public final fun copy (ZDLjava/lang/String;ZZ)Ldev/kuml/io/latex/LatexRenderOptions;
+	public static synthetic fun copy$default (Ldev/kuml/io/latex/LatexRenderOptions;ZDLjava/lang/String;ZZILjava/lang/Object;)Ldev/kuml/io/latex/LatexRenderOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFrame ()Z
+	public final fun getIndent ()Ljava/lang/String;
+	public final fun getScale ()D
+	public final fun getSharedPreamble ()Z
+	public final fun getStandalone ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kuml/io/latex/LatexRenderOptions$Companion {
+	public final fun getDEFAULT ()Ldev/kuml/io/latex/LatexRenderOptions;
+}
+
+public final class dev/kuml/io/latex/LatexSourceCheck {
+	public static final field INSTANCE Ldev/kuml/io/latex/LatexSourceCheck;
+	public final fun undefinedNodeReferences (Ljava/lang/String;)Ljava/util/Set;
+}
+
