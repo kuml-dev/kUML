@@ -9,8 +9,8 @@ import kotlinx.serialization.Serializable
  * V3.1.21
  */
 @Serializable
-enum class Sentiment(
-    val value: Int,
+public enum class Sentiment(
+    public val value: Int,
 ) {
     VERY_NEGATIVE(-2),
     NEGATIVE(-1),
@@ -19,9 +19,9 @@ enum class Sentiment(
     VERY_POSITIVE(2),
     ;
 
-    companion object {
+    public companion object {
         /** Maps an arbitrary int to the nearest sentiment, clamped to [-2..+2]. */
-        fun of(v: Int): Sentiment {
+        public fun of(v: Int): Sentiment {
             val clamped = v.coerceIn(-2, 2)
             return entries.firstOrNull { it.value == clamped } ?: NEUTRAL
         }

@@ -13,7 +13,7 @@ import kotlinx.serialization.Serializable
  * cleanly via kotlinx.serialization and survives the `null` upper bound.
  */
 @Serializable
-data class KermlMultiplicity(
+public data class KermlMultiplicity(
     val lower: Int = 1,
     /** `null` means unbounded (`*`). */
     val upper: Int? = 1,
@@ -26,7 +26,7 @@ data class KermlMultiplicity(
     }
 
     /** SysML 2 concrete-syntax form, e.g. `1..*`, `0..1`, `3`. */
-    fun toSpecForm(): String =
+    public fun toSpecForm(): String =
         when {
             upper == null -> "$lower..*"
             lower == upper -> "$lower"
@@ -35,17 +35,17 @@ data class KermlMultiplicity(
 
     override fun toString(): String = toSpecForm()
 
-    companion object {
+    public companion object {
         /** `1..1` — the KerML/SysML 2 default. */
-        val EXACTLY_ONE: KermlMultiplicity = KermlMultiplicity(lower = 1, upper = 1)
+        public val EXACTLY_ONE: KermlMultiplicity = KermlMultiplicity(lower = 1, upper = 1)
 
         /** `0..1` — typical for optional ports / attributes. */
-        val OPTIONAL: KermlMultiplicity = KermlMultiplicity(lower = 0, upper = 1)
+        public val OPTIONAL: KermlMultiplicity = KermlMultiplicity(lower = 0, upper = 1)
 
         /** `0..*` — unbounded, including zero. */
-        val ZERO_OR_MORE: KermlMultiplicity = KermlMultiplicity(lower = 0, upper = null)
+        public val ZERO_OR_MORE: KermlMultiplicity = KermlMultiplicity(lower = 0, upper = null)
 
         /** `1..*` — unbounded, at least one. */
-        val ONE_OR_MORE: KermlMultiplicity = KermlMultiplicity(lower = 1, upper = null)
+        public val ONE_OR_MORE: KermlMultiplicity = KermlMultiplicity(lower = 1, upper = null)
     }
 }

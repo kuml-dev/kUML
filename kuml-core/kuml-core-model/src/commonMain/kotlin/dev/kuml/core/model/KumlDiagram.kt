@@ -24,7 +24,7 @@ import kotlinx.serialization.Serializable
  * otherwise encoding/decoding collides with this field.
  */
 @Serializable
-data class KumlDiagram(
+public data class KumlDiagram(
     override val name: String,
     val type: DiagramType = DiagramType.CLASS,
     val elements: List<KumlElement> = emptyList(),

@@ -17,7 +17,7 @@ import kotlinx.serialization.Serializable
  * V3.4.1
  */
 @Serializable
-enum class ErmNotation { MARTIN, BACHMAN, CHEN, IDEF1X }
+public enum class ErmNotation { MARTIN, BACHMAN, CHEN, IDEF1X }
 
 /**
  * A named diagram view (projection) over an [ErmModel].
@@ -29,7 +29,7 @@ enum class ErmNotation { MARTIN, BACHMAN, CHEN, IDEF1X }
  * V3.4.1
  */
 @Serializable
-data class ErmDiagram(
+public data class ErmDiagram(
     val name: String,
     val notation: ErmNotation = ErmNotation.MARTIN,
     val elementIds: List<String> = emptyList(),

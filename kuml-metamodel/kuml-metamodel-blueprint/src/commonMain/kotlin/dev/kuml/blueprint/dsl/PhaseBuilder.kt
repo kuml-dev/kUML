@@ -12,12 +12,12 @@ import dev.kuml.blueprint.model.Sentiment
  * are added in V3.1.24).
  */
 @BlueprintDsl
-class PhaseBuilder(
+public class PhaseBuilder(
     private val phaseId: String,
     private val model: BlueprintModelBuilder,
 ) {
     /** Generic step in an arbitrary layer (defaults to Customer Actions). */
-    fun step(
+    public fun step(
         name: String,
         layer: BlueprintLayer = BlueprintLayer.CUSTOMER_ACTIONS,
         touchpoints: List<String> = emptyList(),
@@ -44,7 +44,7 @@ class PhaseBuilder(
     }
 
     /** Convenience: a Customer-Actions step that carries an emotion. */
-    fun customer(
+    public fun customer(
         name: String,
         sentiment: Sentiment,
         touchpoints: List<String> = emptyList(),
@@ -66,7 +66,7 @@ class PhaseBuilder(
      * Convenience: a Frontstage step — visible staff interaction, above the
      * Line of Visibility. V3.1.24.
      */
-    fun frontstage(
+    public fun frontstage(
         name: String,
         touchpoints: List<String> = emptyList(),
         actor: String? = null,
@@ -84,7 +84,7 @@ class PhaseBuilder(
      * Convenience: a Backstage step — invisible internal staff action, below
      * the Line of Visibility. V3.1.24.
      */
-    fun backstage(
+    public fun backstage(
         name: String,
         actor: String? = null,
         opportunity: String? = null,
@@ -100,7 +100,7 @@ class PhaseBuilder(
      * Convenience: a Support-Processes step — IT systems and partners, below
      * the Line of Internal Interaction. V3.1.24.
      */
-    fun support(
+    public fun support(
         name: String,
         actor: String? = null,
         opportunity: String? = null,

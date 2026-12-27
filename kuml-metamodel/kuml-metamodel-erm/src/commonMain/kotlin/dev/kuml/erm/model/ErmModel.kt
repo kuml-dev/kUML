@@ -13,7 +13,7 @@ import kotlinx.serialization.Serializable
  * V3.4.1
  */
 @Serializable
-data class ErmModel(
+public data class ErmModel(
     val name: String,
     val entities: List<ErmEntity> = emptyList(),
     val relationships: List<ErmRelationship> = emptyList(),
@@ -32,36 +32,38 @@ data class ErmModel(
     val noteLinks: List<ErmNoteLink> = emptyList(),
 ) {
     /** Looks up an entity by id. */
-    fun entityById(id: String): ErmEntity? = entities.firstOrNull { it.id == id }
+    public fun entityById(id: String): ErmEntity? = entities.firstOrNull { it.id == id }
 
     /** Looks up a category by id. */
-    fun categoryById(id: String): ErmCategory? = categories.firstOrNull { it.id == id }
+    public fun categoryById(id: String): ErmCategory? = categories.firstOrNull { it.id == id }
 
     /** All categories where [entityId] is either the supertype or one of the subtypes. */
-    fun categoriesOf(entityId: String): List<ErmCategory> =
+    public fun categoriesOf(entityId: String): List<ErmCategory> =
         categories.filter { it.supertypeEntityId == entityId || entityId in it.subtypeEntityIds }
 
     /** Looks up an attribute by id across all entities. */
-    fun attributeById(id: String): ErmAttribute? = entities.firstNotNullOfOrNull { entity -> entity.attributes.firstOrNull { it.id == id } }
+    public fun attributeById(id: String): ErmAttribute? =
+        entities.firstNotNullOfOrNull { entity -> entity.attributes.firstOrNull { it.id == id } }
 
     /** Looks up an index by id across all entities. */
-    fun indexById(id: String): ErmIndex? = entities.firstNotNullOfOrNull { entity -> entity.indexes.firstOrNull { it.id == id } }
+    public fun indexById(id: String): ErmIndex? = entities.firstNotNullOfOrNull { entity -> entity.indexes.firstOrNull { it.id == id } }
 
     /** Looks up a check constraint by id across all entities. */
-    fun checkById(id: String): ErmCheckConstraint? = entities.firstNotNullOfOrNull { entity -> entity.checks.firstOrNull { it.id == id } }
+    public fun checkById(id: String): ErmCheckConstraint? =
+        entities.firstNotNullOfOrNull { entity -> entity.checks.firstOrNull { it.id == id } }
 
     /** Looks up a view by id. */
-    fun viewById(id: String): ErmView? = views.firstOrNull { it.id == id }
+    public fun viewById(id: String): ErmView? = views.firstOrNull { it.id == id }
 
     /** Looks up a relationship by id. */
-    fun relationshipById(id: String): ErmRelationship? = relationships.firstOrNull { it.id == id }
+    public fun relationshipById(id: String): ErmRelationship? = relationships.firstOrNull { it.id == id }
 
     /**
      * Looks up any ERM element by id — entities, their nested attributes,
      * indexes, and check constraints, plus model-level relationships,
      * views, and IDEF1X categories.
      */
-    fun elementById(id: String): ErmElement? =
+    public fun elementById(id: String): ErmElement? =
         entities.firstOrNull { it.id == id }
             ?: attributeById(id)
             ?: indexById(id)
@@ -73,13 +75,13 @@ data class ErmModel(
             ?: noteLinks.firstOrNull { it.id == id }
 
     /** All relationships with an end (source or target) on the given entity. */
-    fun relationshipsOf(entityId: String): List<ErmRelationship> =
+    public fun relationshipsOf(entityId: String): List<ErmRelationship> =
         relationships.filter { it.sourceEntityId == entityId || it.targetEntityId == entityId }
 
     /** Ids a note may be anchored to: entities and views. */
-    fun anchorableIds(): Set<String> = (entities.map { it.id } + views.map { it.id }).toSet()
+    public fun anchorableIds(): Set<String> = (entities.map { it.id } + views.map { it.id }).toSet()
 
     /** The first declared diagram, or `null` if none was declared. */
 
-    fun firstDiagramOrNull(): ErmDiagram? = diagrams.firstOrNull()
+    public fun firstDiagramOrNull(): ErmDiagram? = diagrams.firstOrNull()
 }

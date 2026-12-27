@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
  * V3.1.21
  */
 @Serializable
-enum class BlueprintLayer {
+public enum class BlueprintLayer {
     /** What the customer does. */
     CUSTOMER_ACTIONS,
 
@@ -34,4 +34,4 @@ enum class BlueprintLayer {
  * V3.1.21
  */
 @Serializable
-enum class BlueprintLine { INTERACTION, VISIBILITY, INTERNAL_INTERACTION }
+public enum class BlueprintLine { INTERACTION, VISIBILITY, INTERNAL_INTERACTION }

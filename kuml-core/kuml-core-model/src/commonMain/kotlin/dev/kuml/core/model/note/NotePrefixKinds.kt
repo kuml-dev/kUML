@@ -8,7 +8,7 @@ package dev.kuml.core.model.note
  * regular expression touches user text, and at most [MAX_SCAN_CHARS] characters are inspected. Keys longer than
  * [MAX_PREFIX_LENGTH] or empty are dropped and the table is capped at [MAX_ENTRIES] entries.
  */
-class NotePrefixKinds(
+public class NotePrefixKinds(
     entries: Map<String, NoteKind>,
 ) {
     private val table: Map<String, NoteKind>
@@ -24,10 +24,10 @@ class NotePrefixKinds(
         table = built
     }
 
-    val isEmpty: Boolean get() = table.isEmpty()
+    public val isEmpty: Boolean get() = table.isEmpty()
 
     /** The first word of [body] when it is terminated within the scan window, otherwise `null`. */
-    fun prefixToken(body: String): String? {
+    public fun prefixToken(body: String): String? {
         val window = body.take(MAX_SCAN_CHARS)
         var start = 0
         while (start < window.length && window[start].isWhitespace()) start++
@@ -38,23 +38,23 @@ class NotePrefixKinds(
     }
 
     /** The configured key (lowercase) and expected kind when [body] starts with a configured prefix, else `null`. */
-    fun expectedKindFor(body: String): Pair<String, NoteKind>? {
+    public fun expectedKindFor(body: String): Pair<String, NoteKind>? {
         if (table.isEmpty()) return null
         val token = prefixToken(body)?.lowercase() ?: return null
         val kind = table[token] ?: return null
         return token to kind
     }
 
-    companion object {
-        val EMPTY: NotePrefixKinds = NotePrefixKinds(emptyMap())
+    public companion object {
+        public val EMPTY: NotePrefixKinds = NotePrefixKinds(emptyMap())
 
         /** Upper bound of the inspected start of a note text. */
-        const val MAX_SCAN_CHARS: Int = 64
+        public const val MAX_SCAN_CHARS: Int = 64
 
         /** Upper bound of table entries. */
-        const val MAX_ENTRIES: Int = 64
+        public const val MAX_ENTRIES: Int = 64
 
         /** Longer keys are dropped. */
-        const val MAX_PREFIX_LENGTH: Int = 40
+        public const val MAX_PREFIX_LENGTH: Int = 40
     }
 }

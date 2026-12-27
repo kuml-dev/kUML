@@ -34,7 +34,7 @@ import dev.kuml.core.model.note.callerScriptLine
  * V3.1.22
  */
 @BlueprintDsl
-class BlueprintModelBuilder(
+public class BlueprintModelBuilder(
     private val name: String,
 ) {
     private val actors = mutableListOf<Actor>()
@@ -48,7 +48,7 @@ class BlueprintModelBuilder(
     private val noteLinks = mutableListOf<KumlNoteLink>()
     private var phaseCounter = 0
 
-    fun actor(
+    public fun actor(
         name: String,
         role: ActorRole = ActorRole.CUSTOMER,
         description: String? = null,
@@ -58,7 +58,7 @@ class BlueprintModelBuilder(
         return id
     }
 
-    fun channel(
+    public fun channel(
         name: String,
         kind: ChannelKind = ChannelKind.OTHER,
     ): String {
@@ -67,7 +67,7 @@ class BlueprintModelBuilder(
         return id
     }
 
-    fun touchpoint(
+    public fun touchpoint(
         name: String,
         channel: String? = null,
         symbol: TouchpointSymbol = TouchpointSymbol.CIRCLE,
@@ -78,7 +78,7 @@ class BlueprintModelBuilder(
     }
 
     /** A phase block — every step declared inside lands in this phase. */
-    fun phase(
+    public fun phase(
         name: String,
         block: PhaseBuilder.() -> Unit,
     ): String {
@@ -89,7 +89,7 @@ class BlueprintModelBuilder(
         return id
     }
 
-    fun connection(
+    public fun connection(
         from: String,
         to: String,
         style: ConnectionStyle = ConnectionStyle.SOLID,
@@ -99,12 +99,12 @@ class BlueprintModelBuilder(
     }
 
     /** Infix flow operator: `stepA flowsTo stepB`. Returns the target id for chaining. */
-    infix fun String.flowsTo(target: String): String {
+    public infix fun String.flowsTo(target: String): String {
         connection(from = this, to = target)
         return target
     }
 
-    fun journeyDiagram(
+    public fun journeyDiagram(
         name: String,
         layers: Set<BlueprintLayer> = setOf(BlueprintLayer.CUSTOMER_ACTIONS),
         emotionCurve: Boolean = true,
@@ -128,7 +128,7 @@ class BlueprintModelBuilder(
      * separator lines are shown; pass [layers] / [lines] subsets to restrict
      * the projection, and [emotionCurve] = true to overlay the emotion curve.
      */
-    fun blueprintDiagram(
+    public fun blueprintDiagram(
         name: String,
         layers: Set<BlueprintLayer> = BlueprintLayer.entries.toSet(),
         lines: Set<BlueprintLine> = BlueprintLine.entries.toSet(),
@@ -155,7 +155,7 @@ class BlueprintModelBuilder(
     }
 
     /** Adds a note anchored to the steps with the given ids (the values `customer(...)`, `backstage(...)` return); none = free-standing. */
-    fun note(
+    public fun note(
         text: String,
         vararg stepIds: String,
         id: String? = null,
@@ -177,7 +177,7 @@ class BlueprintModelBuilder(
         n: Int,
     ) = "${prefix}_$n"
 
-    fun build(): BlueprintModel =
+    public fun build(): BlueprintModel =
         BlueprintModel(
             name = name,
             actors = actors.toList(),
@@ -200,7 +200,7 @@ class BlueprintModelBuilder(
  *
  * V3.1.22
  */
-fun blueprint(
+public fun blueprint(
     name: String,
     block: BlueprintModelBuilder.() -> Unit,
 ): BlueprintModel = BlueprintModelBuilder(name).apply(block).build()

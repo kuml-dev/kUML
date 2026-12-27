@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 /** Geometric symbol drawn for a [Touchpoint]. */
 @Serializable
-enum class TouchpointSymbol { CIRCLE, DIAMOND, SQUARE, HEXAGON }
+public enum class TouchpointSymbol { CIRCLE, DIAMOND, SQUARE, HEXAGON }
 
 /**
  * A point of contact between customer and service in a concrete step.
@@ -14,7 +14,7 @@ enum class TouchpointSymbol { CIRCLE, DIAMOND, SQUARE, HEXAGON }
  * V3.1.21
  */
 @Serializable
-data class Touchpoint(
+public data class Touchpoint(
     override val id: String,
     override val name: String?,
     val channelRef: String? = null,

@@ -20,8 +20,8 @@ import kotlinx.serialization.Serializable
  * V3.4.1 — ERM Core-Metamodell
  */
 @Serializable
-sealed interface ErmElement : KumlElement {
+public sealed interface ErmElement : KumlElement {
     override val id: String
-    val name: String?
+    public val name: String?
     override val metadata: Map<String, KumlMetaValue>
 }

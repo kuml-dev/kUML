@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
  * V3.4.1
  */
 @Serializable
-data class ErmIndex(
+public data class ErmIndex(
     override val id: String,
     override val name: String?,
     val attributeIds: List<String>,

@@ -21,7 +21,7 @@ import kotlinx.serialization.Serializable
  * V3.4.5
  */
 @Serializable
-data class ErmCategory(
+public data class ErmCategory(
     override val id: String,
     override val name: String?,
     val supertypeEntityId: String,

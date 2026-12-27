@@ -13,7 +13,7 @@ import kotlinx.serialization.Serializable
  * V3.4.1
  */
 @Serializable
-data class Cardinality(
+public data class Cardinality(
     val min: Int,
     val max: Int,
 ) {
@@ -23,11 +23,11 @@ data class Cardinality(
     /** `true` if this end allows more than one related row. */
     val many: Boolean get() = max == -1 || max > 1
 
-    companion object {
-        val ZERO_ONE = Cardinality(min = 0, max = 1)
-        val ONE = Cardinality(min = 1, max = 1)
-        val ZERO_MANY = Cardinality(min = 0, max = -1)
-        val ONE_MANY = Cardinality(min = 1, max = -1)
+    public companion object {
+        public val ZERO_ONE: Cardinality = Cardinality(min = 0, max = 1)
+        public val ONE: Cardinality = Cardinality(min = 1, max = 1)
+        public val ZERO_MANY: Cardinality = Cardinality(min = 0, max = -1)
+        public val ONE_MANY: Cardinality = Cardinality(min = 1, max = -1)
     }
 }
 
@@ -39,7 +39,7 @@ data class Cardinality(
  * V3.4.1
  */
 @Serializable
-enum class RelationshipKind { IDENTIFYING, NON_IDENTIFYING }
+public enum class RelationshipKind { IDENTIFYING, NON_IDENTIFYING }
 
 /**
  * A relationship (association) between two [ErmEntity] instances.
@@ -52,7 +52,7 @@ enum class RelationshipKind { IDENTIFYING, NON_IDENTIFYING }
  * V3.4.1
  */
 @Serializable
-data class ErmRelationship(
+public data class ErmRelationship(
     override val id: String,
     override val name: String?,
     val sourceEntityId: String,

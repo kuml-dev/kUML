@@ -15,7 +15,7 @@ import kotlinx.serialization.Serializable
  * @property metadata Arbitrary additional metadata
  */
 @Serializable
-data class C4Person(
+public data class C4Person(
     override val id: ElementId,
     override val name: String,
     override val description: String? = null,

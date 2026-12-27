@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
  * V3.4.1
  */
 @Serializable
-data class ErmView(
+public data class ErmView(
     override val id: String,
     override val name: String?,
     val query: String,

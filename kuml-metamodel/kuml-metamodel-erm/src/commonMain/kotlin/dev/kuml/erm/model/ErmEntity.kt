@@ -20,7 +20,7 @@ import kotlinx.serialization.Serializable
  * V3.4.1
  */
 @Serializable
-data class ErmEntity(
+public data class ErmEntity(
     override val id: String,
     override val name: String?,
     val attributes: List<ErmAttribute> = emptyList(),
@@ -33,5 +33,5 @@ data class ErmEntity(
     val primaryKey: List<ErmAttribute> get() = attributes.filter { it.primaryKey }
 
     /** Looks up an attribute of this entity by its declared name. */
-    fun attributeByName(name: String): ErmAttribute? = attributes.firstOrNull { it.name == name }
+    public fun attributeByName(name: String): ErmAttribute? = attributes.firstOrNull { it.name == name }
 }

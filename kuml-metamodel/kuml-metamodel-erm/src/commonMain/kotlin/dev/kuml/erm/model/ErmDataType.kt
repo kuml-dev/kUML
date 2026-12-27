@@ -18,14 +18,14 @@ import kotlinx.serialization.Serializable
  * V3.4.1
  */
 @Serializable
-sealed interface ErmDataType {
+public sealed interface ErmDataType {
     /** Human-readable short form for labels/renderer, e.g. `"VARCHAR(255)"`. */
-    fun render(): String
+    public fun render(): String
 
     /** Whole-number type. [bits] is one of 16 (SMALLINT), 32 (INT), 64 (BIGINT). */
     @Serializable
     @SerialName("integer")
-    data class Integer(
+    public data class Integer(
         val bits: Int = 32,
     ) : ErmDataType {
         override fun render(): String =
@@ -39,7 +39,7 @@ sealed interface ErmDataType {
     /** Fixed-point decimal with [precision] total digits and [scale] fraction digits. */
     @Serializable
     @SerialName("decimal")
-    data class Decimal(
+    public data class Decimal(
         val precision: Int,
         val scale: Int,
     ) : ErmDataType {
@@ -49,7 +49,7 @@ sealed interface ErmDataType {
     /** Floating-point type. [double] selects DOUBLE vs. FLOAT precision. */
     @Serializable
     @SerialName("real")
-    data class Real(
+    public data class Real(
         val double: kotlin.Boolean = true,
     ) : ErmDataType {
         override fun render(): String = if (double) "DOUBLE" else "FLOAT"
@@ -58,7 +58,7 @@ sealed interface ErmDataType {
     /** Variable-length character type with a maximum [length]. */
     @Serializable
     @SerialName("varchar")
-    data class Varchar(
+    public data class Varchar(
         val length: Int = 255,
     ) : ErmDataType {
         override fun render(): String = "VARCHAR($length)"
@@ -81,7 +81,7 @@ sealed interface ErmDataType {
      */
     @Serializable
     @SerialName("enum")
-    data class Enum(
+    public data class Enum(
         val name: String,
         val values: List<String>,
         val externalFqName: String? = null,
@@ -95,35 +95,35 @@ sealed interface ErmDataType {
     /** Unbounded text type. */
     @Serializable
     @SerialName("text")
-    data object Text : ErmDataType {
+    public data object Text : ErmDataType {
         override fun render(): String = "TEXT"
     }
 
     /** Boolean type. */
     @Serializable
     @SerialName("boolean")
-    data object Boolean : ErmDataType {
+    public data object Boolean : ErmDataType {
         override fun render(): String = "BOOLEAN"
     }
 
     /** Calendar date (no time-of-day component). */
     @Serializable
     @SerialName("date")
-    data object Date : ErmDataType {
+    public data object Date : ErmDataType {
         override fun render(): String = "DATE"
     }
 
     /** Time-of-day (no date component). */
     @Serializable
     @SerialName("time")
-    data object Time : ErmDataType {
+    public data object Time : ErmDataType {
         override fun render(): String = "TIME"
     }
 
     /** Date + time, optionally [withTimeZone]. */
     @Serializable
     @SerialName("timestamp")
-    data class Timestamp(
+    public data class Timestamp(
         val withTimeZone: kotlin.Boolean = false,
     ) : ErmDataType {
         override fun render(): String = if (withTimeZone) "TIMESTAMPTZ" else "TIMESTAMP"
@@ -132,28 +132,28 @@ sealed interface ErmDataType {
     /** Universally unique identifier. */
     @Serializable
     @SerialName("uuid")
-    data object Uuid : ErmDataType {
+    public data object Uuid : ErmDataType {
         override fun render(): String = "UUID"
     }
 
     /** Binary large object. */
     @Serializable
     @SerialName("blob")
-    data object Blob : ErmDataType {
+    public data object Blob : ErmDataType {
         override fun render(): String = "BLOB"
     }
 
     /** Structured JSON document. */
     @Serializable
     @SerialName("json")
-    data object Json : ErmDataType {
+    public data object Json : ErmDataType {
         override fun render(): String = "JSON"
     }
 
     /** Dialect-specific escape hatch — [raw] is rendered verbatim. */
     @Serializable
     @SerialName("custom")
-    data class Custom(
+    public data class Custom(
         val raw: String,
     ) : ErmDataType {
         override fun render(): String = raw

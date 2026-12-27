@@ -9,11 +9,11 @@ import dev.kuml.erm.model.ErmModel
  *  - `ERM_NOTE_ANCHOR_UNKNOWN` (error): a link refers to an unknown note or element.
  *  - `ERM_NOTE_ANCHOR_UNSUPPORTED` (error): the anchor exists but is neither an entity nor a view.
  */
-object ErmNoteChecker {
-    const val ANCHOR_UNKNOWN: String = "ERM_NOTE_ANCHOR_UNKNOWN"
-    const val ANCHOR_UNSUPPORTED: String = "ERM_NOTE_ANCHOR_UNSUPPORTED"
+public object ErmNoteChecker {
+    public const val ANCHOR_UNKNOWN: String = "ERM_NOTE_ANCHOR_UNKNOWN"
+    public const val ANCHOR_UNSUPPORTED: String = "ERM_NOTE_ANCHOR_UNSUPPORTED"
 
-    fun check(model: ErmModel): List<KumlNoteIssue> {
+    public fun check(model: ErmModel): List<KumlNoteIssue> {
         if (model.noteLinks.isEmpty()) return emptyList()
         val noteIds = model.notes.map { it.id }.toSet()
         val anchorable = model.anchorableIds()

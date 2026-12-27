@@ -13,7 +13,7 @@ package dev.kuml.core.model
  * @property name Human-readable name of the model.
  * @property metadata Arbitrary additional metadata.
  */
-data class KumlModel(
+public data class KumlModel(
     val root: KumlElement,
     val language: ModelingLanguage,
     val level: ModelLevel,

@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 
 /** Free-text note in an ERM diagram, drawn as a note symbol with a folded corner. */
 @Serializable
-data class ErmNote(
+public data class ErmNote(
     val note: KumlNote,
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
 ) : ErmElement {
@@ -17,7 +17,7 @@ data class ErmNote(
 
 /** Anchor link from an [ErmNote] to an [ErmEntity] or [ErmView]; dashed line, no arrowhead. */
 @Serializable
-data class ErmNoteLink(
+public data class ErmNoteLink(
     val link: KumlNoteLink,
     override val metadata: Map<String, KumlMetaValue> = emptyMap(),
 ) : ErmElement {

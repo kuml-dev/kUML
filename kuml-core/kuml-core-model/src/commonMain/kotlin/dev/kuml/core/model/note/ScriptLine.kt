@@ -8,7 +8,7 @@ package dev.kuml.core.model.note
  * author wrote it on. The result is bounded by the 200-note cap per diagram. Only the line number is read from the
  * stack trace, never a path or any other text, so nothing of the host leaks into a model or a message.
  */
-fun callerScriptLine(): Int? =
+public fun callerScriptLine(): Int? =
     try {
         SCRIPT_FRAME
             .find(Throwable().stackTraceToString())

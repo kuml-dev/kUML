@@ -9,6 +9,6 @@ import kotlinx.serialization.Polymorphic
  * KDoc for the rationale and the `SerializersModule` registration mechanism.
  */
 @Polymorphic
-interface KumlNamespaceMember : KumlElement {
-    val name: String
+public interface KumlNamespaceMember : KumlElement {
+    public val name: String
 }

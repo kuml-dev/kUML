@@ -15,7 +15,7 @@ import kotlin.math.roundToInt
  * V3.1.21
  */
 @Serializable
-data class BlueprintModel(
+public data class BlueprintModel(
     val name: String,
     val actors: List<Actor> = emptyList(),
     val channels: List<Channel> = emptyList(),
@@ -31,7 +31,7 @@ data class BlueprintModel(
     val metadata: Map<String, KumlMetaValue> = emptyMap(),
 ) {
     /** Looks up any blueprint element by id across all element lists. */
-    fun elementById(id: String): BlueprintElement? =
+    public fun elementById(id: String): BlueprintElement? =
         actors.firstOrNull { it.id == id }
             ?: channels.firstOrNull { it.id == id }
             ?: touchpoints.firstOrNull { it.id == id }
@@ -40,23 +40,23 @@ data class BlueprintModel(
             ?: connections.firstOrNull { it.id == id }
 
     /** Steps of a phase in a given layer — used for renderer cell occupancy. */
-    fun stepsIn(
+    public fun stepsIn(
         phaseId: String,
         layer: BlueprintLayer,
     ): List<JourneyStep> = steps.filter { it.phaseRef == phaseId && it.layer == layer }
 
     /** Which layers are actually occupied (empty ones can be hidden by the renderer). */
-    fun activeLayers(): Set<BlueprintLayer> = steps.map { it.layer }.toSet()
+    public fun activeLayers(): Set<BlueprintLayer> = steps.map { it.layer }.toSet()
 
     /** Phases sorted by their declared column [Phase.order]. */
-    fun orderedPhases(): List<Phase> = phases.sortedBy { it.order }
+    public fun orderedPhases(): List<Phase> = phases.sortedBy { it.order }
 
     /**
      * Emotion curve: one (phase, sentiment?) pair per phase, with the sentiment
      * averaged over the phase's Customer-Actions steps. A phase with no
      * sentiment-bearing customer step yields `null` (rendered as a gap).
      */
-    fun emotionCurve(): List<Pair<Phase, Sentiment?>> =
+    public fun emotionCurve(): List<Pair<Phase, Sentiment?>> =
         orderedPhases().map { phase ->
             val sentiments =
                 stepsIn(phaseId = phase.id, layer = BlueprintLayer.CUSTOMER_ACTIONS).mapNotNull { it.sentiment }

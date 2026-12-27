@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
  * PAL wave 2G-c.
  */
 @Serializable
-data class BlueprintLabels(
+public data class BlueprintLabels(
     val customerActions: String = "Customer Actions",
     val frontstage: String = "Frontstage",
     val backstage: String = "Backstage",
@@ -28,7 +28,7 @@ data class BlueprintLabels(
     val opportunityPrefix: String = "Chance: ",
 ) {
     /** Swimlane header of [l]. */
-    fun layer(l: BlueprintLayer): String =
+    public fun layer(l: BlueprintLayer): String =
         when (l) {
             BlueprintLayer.CUSTOMER_ACTIONS -> customerActions
             BlueprintLayer.FRONTSTAGE -> frontstage
@@ -37,19 +37,19 @@ data class BlueprintLabels(
         }
 
     /** Caption of the separator line [l]. */
-    fun line(l: BlueprintLine): String =
+    public fun line(l: BlueprintLine): String =
         when (l) {
             BlueprintLine.INTERACTION -> lineOfInteraction
             BlueprintLine.VISIBILITY -> lineOfVisibility
             BlueprintLine.INTERNAL_INTERACTION -> lineOfInternalInteraction
         }
 
-    companion object {
+    public companion object {
         /** The default: English texts. */
-        val ENGLISH: BlueprintLabels = BlueprintLabels()
+        public val ENGLISH: BlueprintLabels = BlueprintLabels()
 
         /** German texts. */
-        val GERMAN: BlueprintLabels =
+        public val GERMAN: BlueprintLabels =
             BlueprintLabels(
                 customerActions = "Kundenaktionen",
                 frontstage = "Frontstage",

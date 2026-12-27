@@ -34,7 +34,7 @@ import dev.kuml.erm.model.RelationshipKind
  * V3.4.1
  */
 @ErmDsl
-class ErmModelBuilder(
+public class ErmModelBuilder(
     private val name: String,
 ) {
     private val entities = mutableListOf<ErmEntity>()
@@ -46,7 +46,7 @@ class ErmModelBuilder(
     private val noteLinks = mutableListOf<ErmNoteLink>()
 
     /** Declares an entity (table). [weak] marks it as a weak entity (see [ErmEntity.weak]). */
-    fun entity(
+    public fun entity(
         name: String,
         weak: Boolean = false,
         block: EntityBuilder.() -> Unit,
@@ -60,7 +60,7 @@ class ErmModelBuilder(
     }
 
     /** Declares a relationship between two entities (by id). */
-    fun relationship(
+    public fun relationship(
         from: String,
         to: String,
         name: String? = null,
@@ -87,7 +87,7 @@ class ErmModelBuilder(
     }
 
     /** Declares a first-class database view. */
-    fun view(
+    public fun view(
         name: String,
         query: String,
         references: List<String> = emptyList(),
@@ -104,7 +104,7 @@ class ErmModelBuilder(
      * belongs to exactly one subtype); [discriminator] optionally names the
      * supertype attribute (by id) that selects the subtype.
      */
-    fun category(
+    public fun category(
         supertype: String,
         subtypes: List<String>,
         name: String? = null,
@@ -129,7 +129,7 @@ class ErmModelBuilder(
      * free-standing). Returns the note id (`note_<n>`). Anchors are checked in
      * [build]: unknown ids and anchors that are neither entity nor view throw.
      */
-    fun note(
+    public fun note(
         text: String,
         vararg anchors: String,
         id: String? = null,
@@ -149,7 +149,7 @@ class ErmModelBuilder(
     }
 
     /** Declares a diagram projection over this model. */
-    fun diagram(
+    public fun diagram(
         name: String,
         notation: ErmNotation = ErmNotation.MARTIN,
         showViews: Boolean = true,
@@ -169,19 +169,19 @@ class ErmModelBuilder(
     }
 
     /** Infix convenience: `customers oneToMany orders`. Returns the target id for chaining. */
-    infix fun String.oneToMany(target: String): String {
+    public infix fun String.oneToMany(target: String): String {
         relationship(from = this, to = target, sourceCardinality = Cardinality.ONE, targetCardinality = Cardinality.ZERO_MANY)
         return target
     }
 
     /** Infix convenience: `students manyToMany courses`. Returns the target id for chaining. */
-    infix fun String.manyToMany(target: String): String {
+    public infix fun String.manyToMany(target: String): String {
         relationship(from = this, to = target, sourceCardinality = Cardinality.ZERO_MANY, targetCardinality = Cardinality.ZERO_MANY)
         return target
     }
 
     /** Infix convenience: `user oneToOne profile`. Returns the target id for chaining. */
-    infix fun String.oneToOne(target: String): String {
+    public infix fun String.oneToOne(target: String): String {
         relationship(from = this, to = target, sourceCardinality = Cardinality.ONE, targetCardinality = Cardinality.ZERO_ONE)
         return target
     }
@@ -206,7 +206,7 @@ class ErmModelBuilder(
         n: Int,
     ) = "${prefix}_$n"
 
-    fun build(): ErmModel {
+    public fun build(): ErmModel {
         val finalDiagrams =
             diagrams.ifEmpty {
                 listOf(ErmDiagram(name = name, notation = ErmNotation.MARTIN))
@@ -241,7 +241,7 @@ class ErmModelBuilder(
 /**
  * DSL entry point — analogous to `blueprint(name) { }`, `bpmnModel(name) { }`.
  */
-fun ermModel(
+public fun ermModel(
     name: String,
     block: ErmModelBuilder.() -> Unit,
 ): ErmModel = ErmModelBuilder(name).apply(block).build()

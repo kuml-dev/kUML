@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
  * V3.4.1
  */
 @Serializable
-data class ErmCheckConstraint(
+public data class ErmCheckConstraint(
     override val id: String,
     override val name: String?,
     val expression: String,

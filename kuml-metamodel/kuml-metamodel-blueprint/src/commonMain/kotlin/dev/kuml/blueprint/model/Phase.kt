@@ -13,7 +13,7 @@ import kotlinx.serialization.Serializable
  * V3.1.21
  */
 @Serializable
-data class Phase(
+public data class Phase(
     override val id: String,
     override val name: String?,
     val order: Int,

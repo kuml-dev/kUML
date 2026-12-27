@@ -8,4 +8,4 @@ package dev.kuml.erm.dsl
  * V3.4.1
  */
 @DslMarker
-annotation class ErmDsl
+public annotation class ErmDsl

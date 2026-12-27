@@ -4,7 +4,7 @@ package dev.kuml.core.model.note
  * One run of note text with a uniform style. [href] is set only for a link that passed
  * [NoteMarkup.isAllowedHref].
  */
-data class NoteSpan(
+public data class NoteSpan(
     val text: String,
     val bold: Boolean = false,
     val italic: Boolean = false,
@@ -16,17 +16,17 @@ data class NoteSpan(
 }
 
 /** One line of a note: a paragraph or a list item. */
-sealed interface NoteBlock {
-    val spans: List<NoteSpan>
+public sealed interface NoteBlock {
+    public val spans: List<NoteSpan>
 }
 
 /** A normal line (an empty line has no spans). */
-data class NoteParagraph(
+public data class NoteParagraph(
     override val spans: List<NoteSpan>,
 ) : NoteBlock
 
 /** A bullet (`- x`) or numbered (`1. x`) list item. [number] is the displayed number of an ordered item. */
-data class NoteListItem(
+public data class NoteListItem(
     val ordered: Boolean,
     val number: Int,
     override val spans: List<NoteSpan>,
@@ -36,7 +36,7 @@ data class NoteListItem(
  * Parsed note text. [isPlain] is true if the text contains no markup at all (no list item,
  * no styled span, no consumed escape); renderers then keep their unchanged plain-text path.
  */
-data class NoteDoc(
+public data class NoteDoc(
     val blocks: List<NoteBlock>,
     val isPlain: Boolean,
 )
@@ -49,18 +49,18 @@ data class NoteDoc(
  * Everything that is not recognised stays plain text, so ordinary prose such as `2*3*4`
  * or `snake_case` is unchanged. Worst-case runtime is O(depth * L^2) for L <= 2000.
  */
-object NoteMarkup {
+public object NoteMarkup {
     private const val ESCAPABLE = "*`[]\\"
 
     /** Parses [text] into blocks of styled spans. */
-    fun parse(text: String): NoteDoc = Parser().run(text)
+    public fun parse(text: String): NoteDoc = Parser().run(text)
 
     /**
      * True if [url] may become a link target: 1..[KumlNoteLimits.MAX_URL_LEN] printable ASCII
      * characters (no space, control or bidi character), no `)`, scheme `http://` or `https://`
      * (case-insensitive) followed by at least one character. Also called by the SVG renderer.
      */
-    fun isAllowedHref(url: String): Boolean {
+    public fun isAllowedHref(url: String): Boolean {
         if (url.isEmpty() || url.length > KumlNoteLimits.MAX_URL_LEN) return false
         for (c in url) {
             if (c.code !in 0x21..0x7E || c == ')') return false

@@ -32,7 +32,7 @@ import dev.kuml.core.model.KumlNamespaceMember
  * the SysML 2 module. Same trick as [KumlElement] uses at the kUML core
  * level.
  */
-interface KermlElement : KumlElement {
+public interface KermlElement : KumlElement {
     override val metadata: Map<String, KumlMetaValue>
 }
 
@@ -44,7 +44,7 @@ interface KermlElement : KumlElement {
  * tooling traditionally renders this as `Vehicle::engine::cylinders`. We use
  * `::` for parity with the spec — the serialised form is stable.
  */
-interface KermlNamespaceMember :
+public interface KermlNamespaceMember :
     KermlElement,
     KumlNamespaceMember {
     override val name: String
@@ -53,5 +53,5 @@ interface KermlNamespaceMember :
      * Fully qualified name, e.g. `Vehicle::engine::cylinders`. May equal
      * [name] for top-level elements.
      */
-    val qualifiedName: String
+    public val qualifiedName: String
 }

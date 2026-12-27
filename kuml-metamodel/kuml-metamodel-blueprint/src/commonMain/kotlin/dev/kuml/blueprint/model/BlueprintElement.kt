@@ -16,8 +16,8 @@ import kotlinx.serialization.Serializable
  * V3.1.21 — Journey/Blueprint Core-Metamodell
  */
 @Serializable
-sealed interface BlueprintElement : KumlElement {
+public sealed interface BlueprintElement : KumlElement {
     override val id: String
-    val name: String?
+    public val name: String?
     override val metadata: Map<String, dev.kuml.core.model.KumlMetaValue>
 }

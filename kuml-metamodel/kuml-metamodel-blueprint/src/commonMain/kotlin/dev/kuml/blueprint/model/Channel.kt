@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
  * V3.1.21
  */
 @Serializable
-enum class ChannelKind { WEB, APP, PHONE, EMAIL, IN_PERSON, MAIL, SOCIAL, CHAT, OTHER }
+public enum class ChannelKind { WEB, APP, PHONE, EMAIL, IN_PERSON, MAIL, SOCIAL, CHAT, OTHER }
 
 /**
  * A communication channel through which a touchpoint happens (website, app, phone, …).
@@ -17,7 +17,7 @@ enum class ChannelKind { WEB, APP, PHONE, EMAIL, IN_PERSON, MAIL, SOCIAL, CHAT, 
  * V3.1.21
  */
 @Serializable
-data class Channel(
+public data class Channel(
     override val id: String,
     override val name: String?,
     val kind: ChannelKind = ChannelKind.OTHER,

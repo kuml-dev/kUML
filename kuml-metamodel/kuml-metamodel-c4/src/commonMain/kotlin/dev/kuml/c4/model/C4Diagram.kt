@@ -11,17 +11,17 @@ import kotlinx.serialization.Serializable
  * Each diagram type filters the model to show a particular level of abstraction.
  */
 @Serializable
-sealed interface C4Diagram : KumlElement {
-    val name: String
-    val description: String?
-    val elements: List<ElementId>
-    val relationships: List<ElementId>
+public sealed interface C4Diagram : KumlElement {
+    public val name: String
+    public val description: String?
+    public val elements: List<ElementId>
+    public val relationships: List<ElementId>
 
     /** Ids of the model notes this diagram shows explicitly (besides the notes anchored to a visible element). */
-    val noteIds: List<String>
+    public val noteIds: List<String>
 
     /** Diagram-level `layout { }` hints (PAL wave 2B); `null` if none. */
-    val layout: dev.kuml.core.model.layout.LayoutSpec?
+    public val layout: dev.kuml.core.model.layout.LayoutSpec?
 }
 
 /**
@@ -38,7 +38,7 @@ sealed interface C4Diagram : KumlElement {
  * @property metadata Arbitrary additional metadata
  */
 @Serializable
-data class SystemContextDiagram(
+public data class SystemContextDiagram(
     override val id: ElementId,
     override val name: String,
     override val description: String? = null,
@@ -64,7 +64,7 @@ data class SystemContextDiagram(
  * @property metadata Arbitrary additional metadata
  */
 @Serializable
-data class ContainerDiagram(
+public data class ContainerDiagram(
     override val id: ElementId,
     override val name: String,
     override val description: String? = null,
@@ -91,7 +91,7 @@ data class ContainerDiagram(
  * @property metadata Arbitrary additional metadata
  */
 @Serializable
-data class SystemLandscapeDiagram(
+public data class SystemLandscapeDiagram(
     override val id: ElementId,
     override val name: String,
     override val description: String? = null,
@@ -117,7 +117,7 @@ data class SystemLandscapeDiagram(
  * @property metadata Arbitrary additional metadata
  */
 @Serializable
-data class ComponentDiagram(
+public data class ComponentDiagram(
     override val id: ElementId,
     override val name: String,
     override val description: String? = null,
@@ -144,7 +144,7 @@ data class ComponentDiagram(
  * @property metadata Arbitrary additional metadata
  */
 @Serializable
-data class DeploymentDiagram(
+public data class DeploymentDiagram(
     override val id: ElementId,
     override val name: String,
     override val description: String? = null,
@@ -170,7 +170,7 @@ data class DeploymentDiagram(
  * @property response True if this is a response message, false if it is a request
  */
 @Serializable
-data class C4Interaction(
+public data class C4Interaction(
     val id: ElementId,
     val source: ElementId,
     val target: ElementId,
@@ -195,7 +195,7 @@ data class C4Interaction(
  * @property metadata Arbitrary additional metadata
  */
 @Serializable
-data class DynamicDiagram(
+public data class DynamicDiagram(
     override val id: ElementId,
     override val name: String,
     override val description: String? = null,

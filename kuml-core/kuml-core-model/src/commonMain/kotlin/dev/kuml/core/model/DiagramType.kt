@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
  * V1.1 adds the remaining UML 2.x types.
  */
 @Serializable
-enum class DiagramType {
+public enum class DiagramType {
     // ── UML 2.x — V1 (5 types) ──────────────────────────────────────────────
     CLASS,
     SEQUENCE,

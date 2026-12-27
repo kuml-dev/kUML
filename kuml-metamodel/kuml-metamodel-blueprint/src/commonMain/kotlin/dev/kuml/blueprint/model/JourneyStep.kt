@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
  * V3.1.21
  */
 @Serializable
-data class JourneyStep(
+public data class JourneyStep(
     override val id: String,
     override val name: String?,
     val phaseRef: String,

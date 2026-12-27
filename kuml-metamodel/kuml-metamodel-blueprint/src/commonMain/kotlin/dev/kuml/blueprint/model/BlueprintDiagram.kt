@@ -13,15 +13,15 @@ import kotlinx.serialization.Serializable
  * V3.1.21
  */
 @Serializable
-sealed interface BlueprintDiagram {
-    val name: String
-    val elementIds: List<String>
+public sealed interface BlueprintDiagram {
+    public val name: String
+    public val elementIds: List<String>
 
     /** Diagram-level `layout { }` hints (PAL wave 2B); `null` if none. The Service Blueprint grid ignores them (W001). */
-    val layout: dev.kuml.core.model.layout.LayoutSpec?
+    public val layout: dev.kuml.core.model.layout.LayoutSpec?
 
     /** Display texts (swimlane headers, line captions, tooltips); English by default (PAL wave 2G-c). */
-    val labels: BlueprintLabels
+    public val labels: BlueprintLabels
 }
 
 /**
@@ -32,7 +32,7 @@ sealed interface BlueprintDiagram {
  */
 @Serializable
 @SerialName("JourneyDiagram")
-data class JourneyDiagram(
+public data class JourneyDiagram(
     override val name: String,
     val visibleLayers: Set<BlueprintLayer> = setOf(BlueprintLayer.CUSTOMER_ACTIONS),
     val showEmotionCurve: Boolean = true,
@@ -49,7 +49,7 @@ data class JourneyDiagram(
  */
 @Serializable
 @SerialName("BlueprintDiagramFull")
-data class BlueprintDiagramFull(
+public data class BlueprintDiagramFull(
     override val name: String,
     val visibleLayers: Set<BlueprintLayer> = BlueprintLayer.entries.toSet(),
     val showLines: Set<BlueprintLine> = BlueprintLine.entries.toSet(),

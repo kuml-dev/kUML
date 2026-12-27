@@ -19,15 +19,15 @@ import kotlinx.serialization.Serializable
  * `AttributeDefinition` / `PortDefinition` / `ConnectionDefinition` implement
  * this from a separate module.
  */
-interface KermlType : KermlNamespaceMember {
+public interface KermlType : KermlNamespaceMember {
     /** Features (attributes, ports, parameters, …) owned by this type. */
-    val features: List<KermlFeature>
+    public val features: List<KermlFeature>
 
     /** `:>`-specialisations of this type. */
-    val specializations: List<KermlSpecialization>
+    public val specializations: List<KermlSpecialization>
 
     /** `abstract` modifier — the type cannot be directly instantiated. */
-    val isAbstract: Boolean
+    public val isAbstract: Boolean
 }
 
 /**
@@ -39,7 +39,7 @@ interface KermlType : KermlNamespaceMember {
  * represents a system part").
  */
 @Serializable
-data class KermlClassifier(
+public data class KermlClassifier(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -55,7 +55,7 @@ data class KermlClassifier(
  * `Boolean`, `Mass`, …" vs "is this a `Part`".
  */
 @Serializable
-data class KermlDataType(
+public data class KermlDataType(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -84,7 +84,7 @@ data class KermlDataType(
  *   metadata.
  */
 @Serializable
-data class KermlFeature(
+public data class KermlFeature(
     override val id: String,
     override val name: String,
     override val qualifiedName: String = name,
@@ -106,7 +106,7 @@ data class KermlFeature(
  * tree-shapedness for serialisation and diff.
  */
 @Serializable
-data class KermlSpecialization(
+public data class KermlSpecialization(
     val specificId: String,
     val generalId: String,
 )

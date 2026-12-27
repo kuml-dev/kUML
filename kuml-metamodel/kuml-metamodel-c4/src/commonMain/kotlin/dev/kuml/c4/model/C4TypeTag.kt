@@ -11,13 +11,13 @@ package dev.kuml.c4.model
  * - a non-blank `typeLabel` on a [C4Person] or [C4SoftwareSystem] replaces the derived tag completely
  *   (`typeLabel = "Dokument"` -> `[Dokument]`), trimmed and capped at [C4_TYPE_LABEL_MAX_LENGTH] characters
  */
-fun c4TypeTag(element: C4Element): String {
+public fun c4TypeTag(element: C4Element): String {
     customTypeLabel(element)?.let { return "[$it]" }
     return derivedTypeTag(element)
 }
 
 /** Maximum length of a custom `typeLabel`; longer labels are cut (DoS/layout guard). */
-const val C4_TYPE_LABEL_MAX_LENGTH: Int = 80
+public const val C4_TYPE_LABEL_MAX_LENGTH: Int = 80
 
 private fun customTypeLabel(element: C4Element): String? =
     when (element) {
@@ -37,10 +37,10 @@ private fun derivedTypeTag(element: C4Element): String =
     }
 
 /** `true` when [element] carries a non-blank custom `typeLabel` (see [c4TypeTag]). */
-fun c4HasCustomTypeLabel(element: C4Element): Boolean = customTypeLabel(element) != null
+public fun c4HasCustomTypeLabel(element: C4Element): Boolean = customTypeLabel(element) != null
 
 /** `true` when [element] is an external person or system. */
-fun c4IsExternal(element: C4Element): Boolean =
+public fun c4IsExternal(element: C4Element): Boolean =
     when (element) {
         is C4Person -> element.external
         is C4SoftwareSystem -> element.external

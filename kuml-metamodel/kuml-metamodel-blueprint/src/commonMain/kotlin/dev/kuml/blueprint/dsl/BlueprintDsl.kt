@@ -8,4 +8,4 @@ package dev.kuml.blueprint.dsl
  * V3.1.22
  */
 @DslMarker
-annotation class BlueprintDsl
+public annotation class BlueprintDsl

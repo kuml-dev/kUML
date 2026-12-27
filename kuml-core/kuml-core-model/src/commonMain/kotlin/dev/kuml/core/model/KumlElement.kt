@@ -28,10 +28,10 @@ import kotlinx.serialization.Polymorphic
  * a silent failure.
  */
 @Polymorphic
-interface KumlElement {
+public interface KumlElement {
     /** Stable identifier for traceability and diff. Derived deterministically from the element's qualified path. */
-    val id: String
+    public val id: String
 
     /** Arbitrary metadata. Use [KumlMetaValue] sub-types for type-safe, serializable values. */
-    val metadata: Map<String, KumlMetaValue>
+    public val metadata: Map<String, KumlMetaValue>
 }

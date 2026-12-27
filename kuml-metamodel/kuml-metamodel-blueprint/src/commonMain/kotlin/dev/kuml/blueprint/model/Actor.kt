@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 /** Role an [Actor] plays in the journey. */
 @Serializable
-enum class ActorRole { CUSTOMER, STAFF, SYSTEM, PARTNER }
+public enum class ActorRole { CUSTOMER, STAFF, SYSTEM, PARTNER }
 
 /**
  * An actor that participates in the journey — the customer who walks through it,
@@ -14,7 +14,7 @@ enum class ActorRole { CUSTOMER, STAFF, SYSTEM, PARTNER }
  * V3.1.21
  */
 @Serializable
-data class Actor(
+public data class Actor(
     override val id: String,
     override val name: String?,
     val role: ActorRole = ActorRole.CUSTOMER,

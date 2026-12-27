@@ -6,7 +6,7 @@ import kotlin.math.abs
  * The DSL call that creates this pin: `pin(side = NotePlacement.BELOW, gap = 48, shift = -120)`. Default values are left out.
  * Numbers are written without exponent and independent of locale and platform.
  */
-fun NotePin.toDsl(): String =
+public fun NotePin.toDsl(): String =
     buildString {
         append("pin(side = NotePlacement.").append(side.name)
         if (gap != NotePin.DEFAULT_GAP) append(", gap = ").append(formatPinNumber(gap))

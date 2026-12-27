@@ -10,11 +10,11 @@ import kotlinx.serialization.Serializable
  * Extends the open [KumlElement] core interface from kuml-core-model.
  */
 @Serializable
-sealed interface C4Element : KumlElement {
-    val name: String
-    val description: String?
+public sealed interface C4Element : KumlElement {
+    public val name: String
+    public val description: String?
 }
 
 // ── Type alias for element IDs ────────────────────────────────────────────
 
-typealias ElementId = String
+public typealias ElementId = String

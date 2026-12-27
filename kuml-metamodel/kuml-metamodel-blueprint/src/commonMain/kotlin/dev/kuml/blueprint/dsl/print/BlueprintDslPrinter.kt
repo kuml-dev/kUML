@@ -34,8 +34,8 @@ import dev.kuml.core.model.note.toDsl
  * `metadata` on any element, diagram `elementIds`, diagram `layout`, a `null` step name (printed as
  * the empty string) and a phase `order` that differs from its position.
  */
-object BlueprintDslPrinter {
-    fun print(model: BlueprintModel): String {
+public object BlueprintDslPrinter {
+    public fun print(model: BlueprintModel): String {
         val sb = StringBuilder()
         val todos = mutableListOf<String>()
         sb.appendLine("blueprint(name = ${quote(model.name)}) {")

@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 
 /** Type-safe display configuration attached to a [KumlDiagram]. */
 @Serializable
-sealed interface DiagramConfig
+public sealed interface DiagramConfig
 
 /**
  * Display options for a UML class diagram.
@@ -25,7 +25,7 @@ sealed interface DiagramConfig
  *   keep the boxes compact.
  */
 @Serializable
-data class ClassDiagramConfig(
+public data class ClassDiagramConfig(
     val showAttributes: Boolean = true,
     val showOperations: Boolean = true,
     val showVisibility: Boolean = true,
@@ -40,7 +40,7 @@ data class ClassDiagramConfig(
 ) : DiagramConfig
 
 /** Which classifiers are included in the rendered output based on their visibility. */
-enum class VisibilityFilter { ALL, PUBLIC_AND_PROTECTED, PUBLIC_ONLY }
+public enum class VisibilityFilter { ALL, PUBLIC_AND_PROTECTED, PUBLIC_ONLY }
 
 /**
  * Display options for a UML use-case diagram.
@@ -49,13 +49,13 @@ enum class VisibilityFilter { ALL, PUBLIC_AND_PROTECTED, PUBLIC_ONLY }
  * @property actorStyle Stick-figure vs. rectangle-with-stereotype.
  */
 @Serializable
-data class UseCaseDiagramConfig(
+public data class UseCaseDiagramConfig(
     val showSubjectBox: Boolean = true,
     val actorStyle: ActorStyle = ActorStyle.STICK_FIGURE,
 ) : DiagramConfig
 
 @Serializable
-enum class ActorStyle { STICK_FIGURE, RECTANGLE }
+public enum class ActorStyle { STICK_FIGURE, RECTANGLE }
 
 /**
  * Display options for a UML component diagram.
@@ -66,7 +66,7 @@ enum class ActorStyle { STICK_FIGURE, RECTANGLE }
  * @property showStereotype Always render the «component» keyword.
  */
 @Serializable
-data class ComponentDiagramConfig(
+public data class ComponentDiagramConfig(
     val showPortLabels: Boolean = true,
     val showInterfaceContracts: Boolean = true,
     val showNestedComponents: Boolean = true,
@@ -82,7 +82,7 @@ data class ComponentDiagramConfig(
  * @property orientation Top-down vs. left-right layout hint.
  */
 @Serializable
-data class StateDiagramConfig(
+public data class StateDiagramConfig(
     val showGuards: Boolean = true,
     val showEffects: Boolean = true,
     val showEntryExitActions: Boolean = true,
@@ -90,7 +90,7 @@ data class StateDiagramConfig(
 ) : DiagramConfig
 
 @Serializable
-enum class StateDiagramOrientation { TOP_DOWN, LEFT_RIGHT }
+public enum class StateDiagramOrientation { TOP_DOWN, LEFT_RIGHT }
 
 /**
  * Display options for a UML sequence diagram.
@@ -101,7 +101,7 @@ enum class StateDiagramOrientation { TOP_DOWN, LEFT_RIGHT }
  * @property numberFragmentBranches Number ALT/PAR operands with `1:`, `2:` …
  */
 @Serializable
-data class SequenceDiagramConfig(
+public data class SequenceDiagramConfig(
     val showActivationBars: Boolean = true,
     val showSequenceNumbers: Boolean = false,
     val showReturnArrows: Boolean = true,
@@ -119,7 +119,7 @@ data class SequenceDiagramConfig(
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class ObjectDiagramConfig(
+public data class ObjectDiagramConfig(
     val showClassifierType: Boolean = true,
     val showSlotCompartment: Boolean = true,
     val showNullSlots: Boolean = true,
@@ -128,55 +128,55 @@ data class ObjectDiagramConfig(
 
 /** Display options for a UML package diagram (V1.1). */
 @Serializable
-data class PackageDiagramConfig(
+public data class PackageDiagramConfig(
     val showStereotypes: Boolean = true,
     val showFolderTabs: Boolean = true,
 ) : DiagramConfig
 
 /** Display options for a UML composite-structure diagram (V1.1). */
 @Serializable
-data class CompositeStructureDiagramConfig(
+public data class CompositeStructureDiagramConfig(
     val showPortLabels: Boolean = true,
     val showRoleNames: Boolean = true,
 ) : DiagramConfig
 
 /** Display options for a UML deployment diagram (V1.1). */
 @Serializable
-data class DeploymentDiagramConfig(
+public data class DeploymentDiagramConfig(
     val showHardwareStereotype: Boolean = true,
     val showArtifactStereotype: Boolean = true,
 ) : DiagramConfig
 
 /** Display options for a UML profile diagram (V1.1). */
 @Serializable
-data class ProfileDiagramConfig(
+public data class ProfileDiagramConfig(
     val showMetaclassStereotype: Boolean = true,
 ) : DiagramConfig
 
 /** Display options for a UML activity diagram (V1.1). */
 @Serializable
-data class ActivityDiagramConfig(
+public data class ActivityDiagramConfig(
     val showGuardLabels: Boolean = true,
     val orientation: ActivityOrientation = ActivityOrientation.TOP_DOWN,
 ) : DiagramConfig
 
 @Serializable
-enum class ActivityOrientation { TOP_DOWN, LEFT_RIGHT }
+public enum class ActivityOrientation { TOP_DOWN, LEFT_RIGHT }
 
 /** Display options for a UML communication diagram (V1.1). */
 @Serializable
-data class CommunicationDiagramConfig(
+public data class CommunicationDiagramConfig(
     val showSequenceNumbers: Boolean = true,
 ) : DiagramConfig
 
 /** Display options for a UML timing diagram (V1.1). */
 @Serializable
-data class TimingDiagramConfig(
+public data class TimingDiagramConfig(
     val showTickLabels: Boolean = true,
 ) : DiagramConfig
 
 /** Display options for a UML interaction-overview diagram (V1.1). */
 @Serializable
-data class InteractionOverviewDiagramConfig(
+public data class InteractionOverviewDiagramConfig(
     val showFrameLabels: Boolean = true,
 ) : DiagramConfig

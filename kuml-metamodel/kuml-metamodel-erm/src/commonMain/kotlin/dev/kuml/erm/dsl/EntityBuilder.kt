@@ -20,7 +20,7 @@ import dev.kuml.erm.model.ReferentialAction
  * V3.4.1
  */
 @ErmDsl
-class EntityBuilder internal constructor(
+public class EntityBuilder internal constructor(
     private val entityId: String,
     private val entityIx: Int,
     private val model: ErmModelBuilder,
@@ -31,7 +31,7 @@ class EntityBuilder internal constructor(
     private var metadata: Map<String, KumlMetaValue> = emptyMap()
 
     /** Declares a column on this entity. */
-    fun attribute(
+    public fun attribute(
         name: String,
         type: ErmDataType,
         primaryKey: Boolean = false,
@@ -58,7 +58,7 @@ class EntityBuilder internal constructor(
     }
 
     /** Convenience: a not-null primary-key column, `UUID` by default. */
-    fun id(
+    public fun id(
         name: String = "id",
         type: ErmDataType = ErmDataType.Uuid,
     ): String =
@@ -76,7 +76,7 @@ class EntityBuilder internal constructor(
      * single-column primary key (e.g. it hasn't been declared yet, or has a
      * composite key).
      */
-    fun foreignKey(
+    public fun foreignKey(
         name: String,
         references: String,
         onDelete: ReferentialAction = ReferentialAction.NO_ACTION,
@@ -93,7 +93,7 @@ class EntityBuilder internal constructor(
     }
 
     /** Declares an index over one or more of this entity's columns (by declared name). */
-    fun index(
+    public fun index(
         vararg attributeNames: String,
         unique: Boolean = false,
         name: String? = null,
@@ -111,7 +111,7 @@ class EntityBuilder internal constructor(
     }
 
     /** Declares a `CHECK` constraint with a raw, dialect-neutral SQL boolean [expression]. */
-    fun check(
+    public fun check(
         expression: String,
         name: String? = null,
     ) {
@@ -131,7 +131,7 @@ class EntityBuilder internal constructor(
      * validated at emission time, not here, since attribute declaration order
      * relative to [hypertable] within the builder block is not constrained.
      */
-    fun hypertable(
+    public fun hypertable(
         timeColumn: String,
         chunkInterval: String? = null,
     ) {
@@ -152,7 +152,7 @@ class EntityBuilder internal constructor(
      * identifier at emission time, not here (mirrors [hypertable]'s
      * time-column validation deferral).
      */
-    fun kotlinObjectName(name: String) {
+    public fun kotlinObjectName(name: String) {
         metadata = metadata + (ErmMetadataKeys.KOTLIN_OBJECT_NAME to KumlMetaValue.Text(name))
     }
 

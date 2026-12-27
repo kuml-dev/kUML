@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
  * V3.4.1
  */
 @Serializable
-enum class ReferentialAction { NO_ACTION, RESTRICT, CASCADE, SET_NULL, SET_DEFAULT }
+public enum class ReferentialAction { NO_ACTION, RESTRICT, CASCADE, SET_NULL, SET_DEFAULT }
 
 /**
  * Marks an [ErmAttribute] as a foreign key.
@@ -23,7 +23,7 @@ enum class ReferentialAction { NO_ACTION, RESTRICT, CASCADE, SET_NULL, SET_DEFAU
  * V3.4.1
  */
 @Serializable
-data class ErmForeignKey(
+public data class ErmForeignKey(
     val targetEntityId: String,
     val targetAttributeId: String? = null,
     val onDelete: ReferentialAction = ReferentialAction.NO_ACTION,

@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 /** Line style for a [StepConnection]. DASHED = cross-layer support connection. */
 @Serializable
-enum class ConnectionStyle { SOLID, DASHED }
+public enum class ConnectionStyle { SOLID, DASHED }
 
 /**
  * A directed flow between two steps (or touchpoints) — Pattern A, lives on the
@@ -14,7 +14,7 @@ enum class ConnectionStyle { SOLID, DASHED }
  * V3.1.21
  */
 @Serializable
-data class StepConnection(
+public data class StepConnection(
     override val id: String,
     override val name: String? = null,
     val sourceRef: String,

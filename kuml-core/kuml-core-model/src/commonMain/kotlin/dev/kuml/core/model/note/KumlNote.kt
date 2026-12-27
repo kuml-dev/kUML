@@ -12,36 +12,36 @@ import kotlinx.serialization.Serializable
  * limits are soft: layout and SVG rendering truncate the visible text and the
  * CLI reports a `NOTE_TRUNCATED` diagnostic.
  */
-object KumlNoteLimits {
+public object KumlNoteLimits {
     /** Hard limit for the body length (DSL, JSON decode, XML import). */
-    const val MAX_BODY_CHARS: Int = 65_536
+    public const val MAX_BODY_CHARS: Int = 65_536
 
     /** Display limit in characters (applied before any line splitting). */
-    const val MAX_DISPLAY_CHARS: Int = 2_000
+    public const val MAX_DISPLAY_CHARS: Int = 2_000
 
     /** Display limit in lines (applied after wrapping). */
-    const val MAX_DISPLAY_LINES: Int = 30
+    public const val MAX_DISPLAY_LINES: Int = 30
 
     /** Marker appended to the last visible line of a truncated note. */
-    const val ELLIPSIS: String = "…"
+    public const val ELLIPSIS: String = "…"
 
     /** Characters from this position on are never interpreted as markup (see [NoteMarkup]). */
-    const val MAX_PARSE_CHARS: Int = 2_000
+    public const val MAX_PARSE_CHARS: Int = 2_000
 
     /** Maximum number of formatted (non-plain) spans per note; the rest of the note stays plain text. */
-    const val MAX_SPANS: Int = 256
+    public const val MAX_SPANS: Int = 256
 
     /** Maximum nesting depth of link, bold and italic (bold-italic counts as two levels). */
-    const val MAX_NESTING: Int = 3
+    public const val MAX_NESTING: Int = 3
 
     /** Maximum length of a link target. */
-    const val MAX_URL_LEN: Int = 2_048
+    public const val MAX_URL_LEN: Int = 2_048
 
     /** Largest gap of a [NotePin] in px. */
-    const val PIN_MAX_GAP: Double = 1000.0
+    public const val PIN_MAX_GAP: Double = 1000.0
 
     /** Largest absolute shift of a [NotePin] in px. */
-    const val PIN_MAX_SHIFT: Double = 2000.0
+    public const val PIN_MAX_SHIFT: Double = 2000.0
 }
 
 /**
@@ -50,7 +50,7 @@ object KumlNoteLimits {
  * when it differs from [NOTE], so existing JSON stays byte-identical.
  */
 @Serializable
-enum class NoteKind {
+public enum class NoteKind {
     NOTE,
     INFO,
     HINT,
@@ -69,7 +69,7 @@ enum class NoteKind {
     ;
 
     /** True for every kind except [NOTE]. */
-    val hasIcon: Boolean get() = this != NOTE
+    public val hasIcon: Boolean get() = this != NOTE
 }
 
 /**
@@ -79,7 +79,7 @@ enum class NoteKind {
  * Hard layout rules (no overlap, edge clearance, frame bands) always win over the hint.
  */
 @Serializable
-enum class NotePlacement {
+public enum class NotePlacement {
     ABOVE,
     BELOW,
     LEFT,
@@ -88,7 +88,7 @@ enum class NotePlacement {
 }
 
 /** True when this is an actual side wish (ABOVE/BELOW/LEFT/RIGHT), false for `null` and [NotePlacement.NEAR]. */
-fun NotePlacement?.isHint(): Boolean = this != null && this != NotePlacement.NEAR
+public fun NotePlacement?.isHint(): Boolean = this != null && this != NotePlacement.NEAR
 
 /**
  * Free-text note shared by the notations that have no UML comment: SysML 2,
@@ -100,7 +100,7 @@ fun NotePlacement?.isHint(): Boolean = this != null && this != NotePlacement.NEA
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class KumlNote(
+public data class KumlNote(
     val id: String,
     val body: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val kind: NoteKind = NoteKind.NOTE,
@@ -141,7 +141,7 @@ data class KumlNote(
 
 /** Anchor link from a note ([noteId]) to the annotated element ([targetId]). */
 @Serializable
-data class KumlNoteLink(
+public data class KumlNoteLink(
     val id: String,
     val noteId: String,
     val targetId: String,
@@ -158,7 +158,7 @@ data class KumlNoteLink(
  * unsupported anchor type, note shown nowhere). Produced by the per-notation
  * note checkers; the CLI prints it next to the other diagnostics.
  */
-data class KumlNoteIssue(
+public data class KumlNoteIssue(
     val code: String,
     val severity: Severity,
     val subjectId: String,
@@ -166,5 +166,5 @@ data class KumlNoteIssue(
     /** Script line of the note the finding is about (1-based), `null` when unknown. */
     val sourceLine: Int? = null,
 ) {
-    enum class Severity { ERROR, WARNING }
+    public enum class Severity { ERROR, WARNING }
 }

@@ -18,7 +18,7 @@ import kotlinx.serialization.Serializable
  * ```
  */
 @Serializable
-sealed interface KumlMetaValue {
+public sealed interface KumlMetaValue {
     /**
      * A UTF-8 string value.
      *
@@ -27,37 +27,37 @@ sealed interface KumlMetaValue {
      * sealed-interface polymorphism.
      */
     @Serializable
-    data class Text(
+    public data class Text(
         val value: String,
     ) : KumlMetaValue
 
     /** A 64-bit integer value. */
     @Serializable
-    data class Integer(
+    public data class Integer(
         val value: Long,
     ) : KumlMetaValue
 
     /** A 64-bit floating-point value. */
     @Serializable
-    data class Decimal(
+    public data class Decimal(
         val value: Double,
     ) : KumlMetaValue
 
     /** A boolean value. */
     @Serializable
-    data class Flag(
+    public data class Flag(
         val value: Boolean,
     ) : KumlMetaValue
 
     /** An ordered list of metadata values. */
     @Serializable
-    data class Items(
+    public data class Items(
         val value: List<KumlMetaValue>,
     ) : KumlMetaValue
 
     /** A string-keyed map of metadata values. */
     @Serializable
-    data class Entries(
+    public data class Entries(
         val value: Map<String, KumlMetaValue>,
     ) : KumlMetaValue
 }

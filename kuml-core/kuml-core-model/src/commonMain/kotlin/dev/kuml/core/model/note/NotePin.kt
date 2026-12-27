@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)
-data class NotePin(
+public data class NotePin(
     val side: NotePlacement,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val gap: Double = DEFAULT_GAP,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val shift: Double = 0.0,
@@ -29,21 +29,21 @@ data class NotePin(
         }
     }
 
-    companion object {
+    public companion object {
         /** Gap when none is given. */
-        const val DEFAULT_GAP: Double = 24.0
+        public const val DEFAULT_GAP: Double = 24.0
     }
 }
 
 /** DSL factory shared by every notation: `pin(side = NotePlacement.BELOW, gap = 48, shift = -120)`. */
-fun pin(
+public fun pin(
     side: NotePlacement,
     gap: Number = NotePin.DEFAULT_GAP,
     shift: Number = 0,
 ): NotePin = NotePin(side = side, gap = gap.toDouble(), shift = shift.toDouble())
 
 /** Side used where a pin cannot be honoured (`KUML-NOTE-W008`): the hint if set, else the pin side. */
-fun effectiveHint(
+public fun effectiveHint(
     placement: NotePlacement?,
     pin: NotePin?,
 ): NotePlacement? = placement ?: pin?.side
