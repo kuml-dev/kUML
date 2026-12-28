@@ -6,6 +6,18 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### `kuml init` creates a starter script (wave I1)
+
+*Added*
+
+- `kuml init [target]` writes a starter `*.kuml.kts` script (default `diagram.kuml.kts`, a UML class diagram) and prints the `kuml render` command to run next.
+- `--type` picks one template per language and diagram type from the curated examples (for example `sequence` or `c4/component`), `--list-types` lists them, `--force` overwrites an existing file.
+- An existing file is never overwritten without `--force`, and symbolic links are never written through.
+
+*Fixed*
+
+- The exit code table and the `validate` / `fmt` exit codes in `kuml-cli/README.adoc` match the CLI.
+
 ### `kuml dump-json` computes C4, SysML 2 and ERM like `kuml render`
 
 *Changed*

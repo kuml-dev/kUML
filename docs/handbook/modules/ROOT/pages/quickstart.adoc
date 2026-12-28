@@ -5,6 +5,18 @@ This walkthrough takes you from an empty directory to a rendered diagram, a gene
 Kotlin domain, and a validated OCL constraint — using only the CLI. Pick any toolchain
 afterwards; the script files stay the same.
 
+== Shortcut: a generated starter script
+
+To get something on screen right away, let the CLI write a script and render it:
+
+[source,bash]
+----
+kuml init
+kuml render diagram.kuml.kts
+----
+
+`kuml init --list-types` shows the templates for the other diagram types. The steps below write a script by hand.
+
 == Step 1 — Your first class diagram
 
 Create `order.kuml.kts`:

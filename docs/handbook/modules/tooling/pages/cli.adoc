@@ -21,6 +21,43 @@ Most commands take a single `*.kuml.kts` script as input. `kuml transform` and `
 UML class scripts (see the multi-script section below); for every other command, call it once per file (for example
 from a shell loop or from the Gradle plugin).
 
+== `kuml init`
+
+Create a starter `*.kuml.kts` script.
+
+[source,bash]
+----
+kuml init [options] [target]
+----
+
+[source,bash]
+----
+kuml init                             # ./diagram.kuml.kts, UML class diagram
+kuml init docs/ --type sequence       # docs/diagram.kuml.kts
+kuml init c4.kuml.kts --type c4/context
+kuml init --list-types
+----
+
+The `target` is optional:
+
+* no target: `diagram.kuml.kts` in the current directory;
+* an existing directory: `diagram.kuml.kts` in that directory;
+* a file name ending in `.kuml.kts`: that file. Its parent directory must exist; it is not created.
+
+Anything else is a usage error.
+
+`--type <type>`:: The template. Either a full id (`uml/component`) or a diagram type that only one language has
+(`sequence`, `bdd`). `component` and `deployment` exist in UML and C4 and need the full id. Default: `uml/class`.
+`--list-types`:: List all templates and exit. Cannot be combined with a target, `--type` or `--force`.
+`--force`:: Overwrite an existing file. Without it an existing file is left unchanged.
+
+The templates are the curated examples that the MCP server serves too; some contain German text.
+Symbolic links are never written through, with or without `--force`.
+
+Exit codes: `0` file created; `2` usage error (unknown or ambiguous type, unsuitable target); `4` the file
+cannot be written (it exists and `--force` is missing, the parent directory does not exist, or the target is a
+symbolic link or not a regular file).
+
 == `kuml render`
 
 Render a script to SVG, PNG, LaTeX/TikZ or an animation.

@@ -11,6 +11,20 @@ Distributed as a Fat-JAR via Gradle `application` plugin (`installDist`).
 
 == Subcommands
 
+=== `kuml init`
+
+[source,bash]
+----
+kuml init                                          # ./diagram.kuml.kts, UML class diagram
+kuml init docs/ --type sequence                    # docs/diagram.kuml.kts
+kuml init order.kuml.kts --force                   # overwrite an existing file
+kuml init --list-types                             # all available templates
+----
+
+Writes a starter script from the curated examples. The target is an existing directory or a file name ending
+in `.kuml.kts`; missing directories are not created. An existing file is only replaced with `--force`, and
+symbolic links are never written through.
+
 === `kuml render`
 
 [source,bash]
@@ -50,13 +64,14 @@ kuml watch order.kuml.kts --format png -o out.png
 ----
 
 Renders immediately on start, then re-renders on every file change (polls `lastModified` every 500 ms).
-Script and I/O errors are printed with a timestamp but the watch loop continues — it never exits on error.
+Script and I/O errors are printed with a timestamp but the watch loop continues.
+Only an input file that is missing at startup ends the command (exit code 4).
 
 === `kuml validate`
 
 [source,bash]
 ----
-kuml validate order.kuml.kts                       # text output, exit 4 on violations
+kuml validate order.kuml.kts                       # text output, exit 5 on violations
 kuml validate order.kuml.kts --output json         # machine-readable JSON
 kuml validate order.kuml.kts -o text
 ----
@@ -64,19 +79,19 @@ kuml validate order.kuml.kts -o text
 Evaluates all `constraint(name, body)` declarations attached to `UmlClass` / `UmlInterface` against the model.
 Backed by `kuml-core-ocl` (recursive-descent parser, supports navigation, `->size()`, `->forAll`, `->exists`, `->isEmpty`, `->includes`, `implies`, comparison + logic operators).
 
-Exits `4` if any constraint is violated.
+Exits `5` if any constraint is violated.
 
 === `kuml fmt`
 
 [source,bash]
 ----
 kuml fmt order.kuml.kts                            # rewrite in place (idempotent)
-kuml fmt order.kuml.kts --check                    # exit 5 if formatting would change
+kuml fmt order.kuml.kts --check                    # exit 6 if formatting would change
 kuml fmt *.kuml.kts
 ----
 
 Canonical text formatter. The formatter is idempotent — running it twice yields the same output.
-`--check` makes it CI-friendly: exits `5` when reformatting is required, without touching the file.
+`--check` makes it CI-friendly: exits `6` when reformatting is required, without touching the file.
 
 === `kuml generate`
 
@@ -215,25 +230,28 @@ https://docs.kuml.dev[Handbook]:
 | Code | Meaning
 
 | `0`
-| Success (render) or clean Ctrl+C exit (watch)
-
-| `1`
-| Usage error (Clikt default)
+| Success, or clean Ctrl+C exit (`watch`)
 
 | `2`
-| Script compilation or model evaluation failed (`render` only)
+| Usage error: unknown option, missing or invalid argument, unknown command
 
 | `3`
-| I/O error (`render` only)
+| Script compilation or model evaluation failed
 
 | `4`
-| OCL constraint violation (`validate` only)
+| I/O error while reading input or writing output
 
 | `5`
-| Formatting would change file (`fmt --check` only)
+| OCL constraint violations found (`validate`)
+
+| `6`
+| Formatting would change a file (`fmt --check`)
 |===
 
-NOTE: `kuml watch` never exits with code 2 or 3 — errors are logged and the loop continues.
+The full list is in the handbook (`docs/handbook/modules/tooling/pages/cli.adoc`).
+
+NOTE: Once `kuml watch` is running, script and I/O errors do not end it — they are logged and the loop continues.
+An input file that is missing at startup ends it with exit code `4`.
 
 == Installation
 

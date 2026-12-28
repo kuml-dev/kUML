@@ -50,6 +50,9 @@ dependencies {
         // kuml-ai-spi comes transitively via kuml-ai-core's api() dependency
         implementation(project(path = ":kuml-ai:kuml-ai-tools")) // V3.1.16 — kuml ai tools commands
     }
+    // `kuml init` takes its starter scripts from the curated examples bundled in kuml-mcp
+    // (StarterExamples). Unconditional: without it, -Pkuml.noAi=true would drop the module.
+    implementation(project(path = ":kuml-mcp"))
     implementation(libs.clikt)
     implementation(libs.kotlin.logging) // Main.configureLogging(): silence the startup banner on stdout
     implementation(project(path = ":kuml-plugin-loader")) // V3.0.29 — kuml plugin subcommand group
