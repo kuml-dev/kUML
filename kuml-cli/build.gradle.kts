@@ -114,6 +114,7 @@ dependencies {
     api(project(path = ":kuml-docs:kuml-workspace-latex")) // Nacharbeit 32 — Knowledge LaTeX export (types on WorkspaceLatexExport)
     implementation(project(path = ":kuml-docs:kuml-workspace")) // V3.6.1 — OKF workspace core module + vocabulary (FT-2)
     implementation(project(path = ":kuml-scaffold")) // generic template-scaffold engine, extracted from this module
+    implementation(project(path = ":kuml-traceability")) // wave I4 — `kuml matrix`
 
     // V3.0.9 — `kuml reverse` subcommand. API is needed at compile time,
     // engines are loaded via ServiceLoader at runtime.

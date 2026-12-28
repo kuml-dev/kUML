@@ -51,8 +51,6 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.InvalidPathException
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import kotlin.script.experimental.api.ResultValue
@@ -178,25 +176,7 @@ internal class ValidateCommand(
     private fun reportTarget(): InitTarget? {
         val raw = reportFile ?: return null
         if (!isReportFormat) throw UsageError("--report-file needs --output sarif or --output junit.")
-        if (raw.isBlank()) throw UsageError("--report-file must not be empty.")
-        val shown = InitTargetWriter.printable(raw)
-        val path =
-            try {
-                workingDir.toPath().resolve(raw).toAbsolutePath()
-            } catch (e: InvalidPathException) {
-                throw UsageError("Invalid report file '$shown': ${InitTargetWriter.printable(e.reason)}")
-            }
-        // The report must never overwrite a model.
-        val isInput = runCatching { Files.exists(path) && Files.isSameFile(path, input.toPath()) }.getOrDefault(false)
-        val isScript =
-            path.fileName
-                ?.toString()
-                .orEmpty()
-                .endsWith(".kuml.kts", ignoreCase = true)
-        if (isInput || isScript) {
-            throw UsageError("--report-file must not be the input file or another *.kuml.kts script: '$shown'.")
-        }
-        return InitTarget(path = path, display = shown)
+        return ReportFile.resolve(raw = raw, input = input, workingDir = workingDir)
     }
 
     private fun emitReport(
@@ -213,15 +193,7 @@ internal class ValidateCommand(
             return
         }
         try {
-            val raw = reportFile.orEmpty()
-            // Path normalisation would silently drop a trailing separator and write a file instead of failing.
-            val namesDirectory =
-                raw.endsWith('/') ||
-                    raw.endsWith(File.separatorChar) ||
-                    File(raw).name == "." ||
-                    File(raw).name == ".."
-            if (namesDirectory) throw IOException("'${target.display}' names a directory.")
-            InitTargetWriter.write(target = target, content = "$document\n".toByteArray(Charsets.UTF_8), force = true)
+            ReportFile.write(target = target, raw = reportFile.orEmpty(), document = document)
         } catch (e: IOException) {
             echo("Error: ${e.message}", err = true)
             throw ProgramResult(ExitCodes.IO_ERROR)

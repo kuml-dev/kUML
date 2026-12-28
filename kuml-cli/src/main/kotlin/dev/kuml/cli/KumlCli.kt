@@ -42,6 +42,7 @@ internal class KumlCli : CliktCommand(name = "kuml") {
                 add(ServeCommand())
                 add(WatchCommand())
                 add(ValidateCommand())
+                add(MatrixCommand())
                 add(ValidateExpressionsCommand())
                 add(DiagnosticsCommand())
                 add(FmtCommand())

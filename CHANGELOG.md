@@ -6,6 +6,14 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Traceability matrix (wave I4)
+
+*Added*
+
+- `kuml matrix <script>` writes a requirement traceability matrix of a SysML 2 model as Markdown (default) or JSON (`--output json`): satisfy and verify links, derivation, refinement, containment, copy, trace and specialisation, plus problems (dangling references, conflicting requirement texts, duplicate element ids, unexpected endpoint kinds). `--report-file <path>` writes it to a file, with the same refusals as in `validate`.
+- MCP tool `kuml.matrix` with the arguments `script` and `format` (`markdown` or `json`).
+- It is a report, not a validation: problems do not change the exit code. "Evidence linked" means that a link exists, not that a test passed. Only SysML 2 is covered, only one model per script is read (the one the script returns), and the model needs at least one diagram. Models with more than 5000 requirements or 20000 relations, matrices with more than 40000 link entries (requirements that share an element id repeat them), and reports over 2000000 characters, are rejected.
+
 ### `kuml validate` report formats (wave I3)
 
 *Added*

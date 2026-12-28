@@ -32,6 +32,8 @@ internal object ToolRegistry {
                     GenerateTool,
                     // V3.3.1 — curated per-type DSL examples
                     ExamplesTool,
+                    // Wave I4 — requirement traceability matrix
+                    MatrixTool,
                     // V2.0.27 — Behaviour-Runtime tools
                     RunStartTool(sessionManager),
                     RunEventTool(sessionManager),

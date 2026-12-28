@@ -1,5 +1,5 @@
 = Authoring MCP Interface
-:description: kUML's MCP server exposes 6 authoring tools — render, validate, list_elements, describe, generate, examples — plus read-only resources (including granular per-diagram-type example resources) for auto-loading DSL knowledge, and four prompts with the syntax primers of the GCR benchmark.
+:description: kUML's MCP server exposes 7 authoring tools — render, validate, list_elements, describe, generate, examples, matrix — plus read-only resources (including granular per-diagram-type example resources) for auto-loading DSL knowledge, and four prompts with the syntax primers of the GCR benchmark.
 
 kUML exposes its authoring/rendering pipeline via the Model Context Protocol (MCP). This
 allows any MCP-compatible client — Claude Desktop, Cursor, Continue, or your own agent —
@@ -24,7 +24,7 @@ kuml-mcp/build/install/kuml-mcp/bin/kuml-mcp
 
 Claude Desktop (and other MCP clients) connect to this process over stdio. kUML Desktop offers an HTTP variant for the open script, see <<Driving kUML Desktop over MCP>>.
 
-== The six authoring tools
+== The seven authoring tools
 
 [cols="1,3,2"]
 |===
@@ -80,9 +80,16 @@ Claude Desktop (and other MCP clients) connect to this process over stdio. kUML 
   "examples": [{"sourceNote", "description", "script"}]}` — the curated `.kuml.kts` example
   script(s) for that combination. Unknown `language`/`diagramType` throws a structured JSON
   error (`{"error": {"code", "message", ...}}`, surfaced as `isError: true`).
+
+| `kuml.matrix`
+| `script` (required, string) +
+  `format` (optional, `markdown`\|`json`, default `markdown`)
+| One `text` content block: the requirement traceability matrix. SysML 2 only; the model the script returns
+  is read and needs at least one diagram. Problems in the model are part of the report, not an error.
+  "Evidence linked" means a `verify` link exists, not that a test passed.
 |===
 
-The first five tools take the kUML DSL script *inline* as the `script` argument (not a file
+All tools except `kuml.examples` take the kUML DSL script *inline* as the `script` argument (not a file
 path) — the server writes it to a temporary `*.kuml.kts` file, evaluates it through the
 same `KumlScriptHost` / `DiagramExtractor` pipeline used by `kuml-cli`, and cleans up the
 temporary file afterwards. `KumlScriptGuard.validate()` runs first to reject scripts that

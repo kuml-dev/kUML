@@ -229,6 +229,9 @@ editor, MCP server and the AI assistant sit on top.
 
 | `kuml-scaffold`
 | Shared scaffolding engine behind `kuml plugin init` and `kuml workspace init`.
+
+| `kuml-traceability`
+| Requirement traceability matrix behind `kuml matrix` and the MCP tool `kuml.matrix`.
 |===
 
 == Plugins
@@ -266,7 +269,7 @@ editor, MCP server and the AI assistant sit on top.
 | LLM backend abstraction, provider backends and the accuracy benchmark.
 
 | `kuml-mcp`
-| MCP server over stdio: 6 authoring tools and 5 behaviour-runtime tools.
+| MCP server over stdio: 7 authoring tools and 5 behaviour-runtime tools.
 |===
 
 == Applications and integrations

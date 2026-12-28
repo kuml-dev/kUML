@@ -260,6 +260,33 @@ For test report views, use `--format junit` with `--report-file` and hand the XM
 See xref:reference:validate.adoc[Validation Reference] for full flag details, exit codes,
 and a GitHub Actions integration example.
 
+== `kuml matrix`
+
+Requirement traceability matrix of a SysML 2 model.
+
+[source,bash]
+----
+kuml matrix [options] <script>
+----
+
+Options:
+
+* `-o`, `--output`, `--format markdown|json` — output format (default: `markdown`)
+* `--report-file <path>` — write the matrix to this file instead of stdout; refuses the input file, `*.kuml.kts`
+  targets and symbolic links
+
+The matrix lists every requirement definition with its satisfy and verification links, derivation, refinement,
+containment, copy, trace and specialisation, the declared status and priority, and a list of problems: dangling
+references, requirements sharing a `reqId` or element id with different texts, duplicate element ids and
+relations whose ends must be requirements but are not. The JSON form has a `schemaVersion`, the tool version and
+the SHA-256 of the script, and contains no paths.
+
+* Only SysML 2 has requirements. Only the model the script returns is read, and it needs at least one
+  diagram.
+* Problems do not change the exit code. Exit `0` means the report was written, `3` a script error, no SysML 2
+  model or an exceeded size limit (5000 requirements, 20000 relations, 40000 link entries, 2000000 characters), `4` an I/O error.
+* "Evidence linked" means that a `verify` link exists. It is not a test result.
+
 == `kuml diagnostics`
 
 Emit script compile/eval diagnostics with their **source locations**, for editor and
@@ -552,7 +579,7 @@ kuml ai vault                         # API key vault (AES-256-GCM)
 `kuml ai` is *not* the MCP server entry point — there is no `mcp-stdio` subcommand. The
 MCP server is the standalone `kuml-mcp` binary (module `kuml-mcp`, `mainClass =
 dev.kuml.mcp.MainKt`), started directly as `/path/to/kuml-mcp/bin/kuml-mcp`. It exposes
-6 authoring tools (`kuml.render`/`validate`/`list_elements`/`describe`/`generate`/`examples`) and
+7 authoring tools (`kuml.render`/`validate`/`list_elements`/`describe`/`generate`/`examples`/`matrix`) and
 5 Behaviour-Runtime tools (`kuml.run.start`/`event`/`snapshot`/`patch`/`stop`) — agents
 can query and drive a kUML model the same way they query a database. See
 xref:reference:authoring-mcp.adoc[Authoring MCP] and

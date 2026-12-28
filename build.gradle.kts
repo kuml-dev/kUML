@@ -258,6 +258,7 @@ val nonPublishedModules =
         "kuml-detekt-rules",   // build tooling — custom Detekt ruleset, never published
         "kuml-wasm-playground", // Nacharbeit 91 — built from source by kuml.dev, not published to Maven Central
         "kuml-scaffold",       // V3.x (FT-Desktop-New-Workspace) — internal {{var}} template-scaffold engine, never published
+        "kuml-traceability",   // wave I4 — traceability matrix for CLI and MCP, never published
         // Test sub-modules (path-aware listing — Gradle subprojects iteration
         // sees them as separate projects with these leaf names).
         "kuml-cli-tests",

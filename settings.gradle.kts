@@ -36,6 +36,7 @@ rootProject.name = "kUML"
 include(":kuml-detekt-rules") // custom Detekt ruleset (RequireNamedArguments gate)
 include(":kuml-style-worker") // source-style validation child-process worker (`kuml validate` / `kuml.validate`)
 include(":kuml-scaffold") // generic {{var}} template-scaffold engine (extracted V3.x, FT-Desktop-New-Workspace)
+include(":kuml-traceability") // requirement traceability matrix (`kuml matrix` + MCP `kuml.matrix`, wave I4)
 
 // ── Profiles ─────────────────────────────────────────── V1.1 ──
 include(":kuml-profile")

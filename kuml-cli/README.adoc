@@ -92,6 +92,26 @@ they are known (script errors, source-style findings, some note findings).
 No report is written for a missing input file or a directory as input (exit `4`), for usage errors (exit `2`)
 and for unexpected crashes. An old report file then stays untouched, so CI should write into a fresh directory.
 
+=== `kuml matrix`
+
+[source,bash]
+----
+kuml matrix vehicle.kuml.kts                        # Markdown on stdout
+kuml matrix vehicle.kuml.kts -o json                # JSON
+kuml matrix vehicle.kuml.kts --report-file trace.md
+----
+
+Requirement traceability matrix of a SysML 2 model: for every requirement the satisfy and verification links,
+derivation, refinement, containment, copy, trace and specialisation, plus a list of problems (dangling
+references, conflicting texts, duplicate ids, unexpected endpoint kinds).
+
+* SysML 2 only. Only one model per script is read, the one the script returns (a warning is printed if there are more), and it needs at least one diagram.
+* Problems do not change the exit code (`0`); this is a report, not a validation.
+* "Evidence linked" means a `verify` link exists. It is not a test result.
+
+Exit codes: `3` for script errors, scripts without a SysML 2 model and exceeded size limits, `4` for I/O errors.
+`--report-file` refuses the input file, `*.kuml.kts` targets and symbolic links.
+
 === `kuml fmt`
 
 [source,bash]
@@ -247,7 +267,7 @@ https://docs.kuml.dev[Handbook]:
 | Usage error: unknown option, missing or invalid argument, unknown command
 
 | `3`
-| Script compilation or model evaluation failed
+| Script compilation or model evaluation failed; for `matrix` also no SysML 2 model or a size limit
 
 | `4`
 | I/O error while reading input or writing output
