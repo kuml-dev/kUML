@@ -74,12 +74,23 @@ Only an input file that is missing at startup ends the command (exit code 4).
 kuml validate order.kuml.kts                       # text output, exit 5 on violations
 kuml validate order.kuml.kts --output json         # machine-readable JSON
 kuml validate order.kuml.kts -o text
+kuml validate order.kuml.kts -o sarif              # SARIF 2.1.0 on stdout
+kuml validate order.kuml.kts -o junit --report-file reports/order.xml
 ----
 
 Evaluates all `constraint(name, body)` declarations attached to `UmlClass` / `UmlInterface` against the model.
 Backed by `kuml-core-ocl` (recursive-descent parser, supports navigation, `->size()`, `->forAll`, `->exists`, `->isEmpty`, `->includes`, `implies`, comparison + logic operators).
 
 Exits `5` if any constraint is violated.
+
+`-o`/`--output`/`--format` selects the format (`text`, `json`, `sarif`, `junit`); it is not an output file.
+With `sarif` or `junit`, stdout holds exactly one document, or nothing with `--report-file <path>`
+(stderr then says `Report written to <path>`). The exit codes are the same as for `text`; a report that cannot
+be written exits `4`. The parent directory of the report file must exist. Lines and columns appear only where
+they are known (script errors, source-style findings, some note findings).
+
+No report is written for a missing input file or a directory as input (exit `4`), for usage errors (exit `2`)
+and for unexpected crashes. An old report file then stays untouched, so CI should write into a fresh directory.
 
 === `kuml fmt`
 

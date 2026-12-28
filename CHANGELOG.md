@@ -6,6 +6,15 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### `kuml validate` report formats (wave I3)
+
+*Added*
+
+- `kuml validate --output sarif` writes a SARIF 2.1.0 report (for code scanning), `--output junit` a JUnit XML report (for test report views). Both cover the same findings as the other formats, plus expression warnings and constraint type errors. Exit codes are unchanged.
+- `--report-file <path>` writes the report to a file instead of stdout (only with `sarif` or `junit`). It refuses the input file, `*.kuml.kts` targets and symbolic links.
+- Reports name the input relative to the working directory (only the file name outside of it). Lines and columns appear only where they are known.
+- No report is written for a missing input file or a directory as input (exit 4, rejected while parsing), for usage errors (exit 2) and for unexpected crashes. An old file at the `--report-file` target then stays untouched.
+
 ### MCP prompts (wave I2)
 
 *Added*

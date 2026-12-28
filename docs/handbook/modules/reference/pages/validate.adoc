@@ -53,7 +53,8 @@ example in a shell loop.
 
 | `-o`, `--output`, `--format`
 | `text`
-| `text` or `json`. With `json`, stdout is exactly one JSON document (violations are listed in it,
+| `text`, `json`, `sarif` (SARIF 2.1.0) or `junit` (JUnit XML); see
+  xref:tooling:cli.adoc[the CLI reference] for the report formats and `--report-file`. With `json`, stdout is exactly one JSON document (violations are listed in it,
   no text sections are printed). Exit code semantics are unchanged. Useful for tooling
   integration (IDE plugins, custom reporters). If the script fails to compile or throws (exit 3),
   the document has `"valid": false` and a `scriptError` object; if the file cannot be read (exit 4),
@@ -94,7 +95,8 @@ xref:tooling:cli.adoc[the CLI reference]); `kuml export` and `kuml generate` do 
 | Script error — compilation failed, missing imports, or the script threw at build time.
 
 | 4
-| I/O error — input file not found, a directory, or unreadable.
+| I/O error — input file not found, a directory, or unreadable; or the `--report-file` target cannot be written
+  (missing parent directory, symlink, or a directory as target).
 
 | 5
 | Validation error — at least one structural or OCL violation found; with `--strict` also expression,

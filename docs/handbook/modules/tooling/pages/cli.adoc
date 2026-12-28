@@ -194,7 +194,10 @@ kuml validate [options] <script>
 
 Options:
 
-* `-o`, `--output`, `--format text|json` — output format (default: human-readable `text`)
+* `-o`, `--output`, `--format text|json|sarif|junit` — output format (default: human-readable `text`); `sarif` is
+  SARIF 2.1.0, `junit` is JUnit XML
+* `--report-file <path>` — write the SARIF or JUnit report to this file instead of stdout (only with `sarif` or
+  `junit`; the parent directory must exist)
 * `--strict` — also fail (exit 5) on expression parse warnings (guards, effects, parametric constraints), state-machine
   warnings and source-style findings (see `--no-check-style`)
 * `--check-stereotypes` — additionally validate stereotype applications (required properties,
@@ -213,6 +216,46 @@ and a short failure message. Exit code 5 on violations, 0 on clean, 3 if the scr
 With `--output json`, stdout is always exactly one JSON document. If the script itself fails (exit 3), it has
 `"valid": false` and a `scriptError` object (`message` plus `findings` with `code`, `message`, `line`, `column`); the
 human-readable `Script error: ...` line goes to stderr. A file that cannot be read (exit 4) gives an `ioError` string.
+
+With `--output sarif` or `--output junit`, stdout is exactly one report document, or empty with `--report-file`.
+Lines and columns appear only where they are known. No report is written for a missing input file or a directory
+as input (exit 4), for usage errors (exit 2) and for unexpected crashes; an old report file then stays untouched.
+
+=== Reports in CI
+
+The following GitHub Actions example requires the next kUML release (not available in released versions yet).
+It uploads one SARIF file per script to code scanning. Install kUML in an earlier step as described in
+xref:ROOT:install.adoc[Installation], and run from the repository root.
+
+[source,yaml]
+----
+permissions:
+  contents: read
+  security-events: write
+
+steps:
+  # ... check out the repository and install kUML ...
+  - name: Validate models
+    run: |
+      mkdir -p reports
+      status=0
+      for f in models/*.kuml.kts; do
+        name=$(printf '%s' "$f" | sed -e 's/_/__/g' -e 's|/|_-|g')
+        kuml validate "$f" --format sarif --report-file "reports/$name.sarif" || status=$?
+      done
+      exit $status
+  - uses: github/codeql-action/upload-sarif@v4
+    if: always()
+    with:
+      sarif_file: reports
+----
+
+GitHub code scanning accepts at most 20 runs per SARIF file, and `upload-sarif` combines the files of a directory
+into one upload. Every report holds one run, so the example above works for up to 20 scripts; a larger upload is
+rejected. With more scripts, upload each report on its own, for example with a matrix job that has one entry per
+script and passes that job's single report file as `sarif_file`.
+
+For test report views, use `--format junit` with `--report-file` and hand the XML files to your report step.
 
 See xref:reference:validate.adoc[Validation Reference] for full flag details, exit codes,
 and a GitHub Actions integration example.

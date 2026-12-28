@@ -3,15 +3,20 @@ package dev.kuml.cli
 import com.github.ajalt.clikt.core.CliktCommand
 import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.ProgramResult
+import com.github.ajalt.clikt.core.UsageError
 import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.choice
 import com.github.ajalt.clikt.parameters.types.file
+import dev.kuml.cli.validate.JUnitReportWriter
+import dev.kuml.cli.validate.ReportMapping
+import dev.kuml.cli.validate.SarifReportWriter
 import dev.kuml.cli.validate.StructuralValidator
 import dev.kuml.cli.validate.StructuralViolation
 import dev.kuml.cli.validate.UiValidation
+import dev.kuml.cli.validate.ValidationReport
 import dev.kuml.core.ocl.KumlValidationResult
 import dev.kuml.core.ocl.KumlViolation
 import dev.kuml.core.ocl.OclValidator
@@ -44,6 +49,10 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.InvalidPathException
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import kotlin.script.experimental.api.ResultValue
@@ -65,6 +74,9 @@ private const val STYLE_CHECK_JOIN_TIMEOUT_SECONDS = 20L
 private const val UI_BUILD_EXCEPTION = "UiBuildException"
 private const val UI_SCRIPT_ERROR_MAX = 1000
 
+private const val FORMAT_SARIF = "sarif"
+private const val FORMAT_JUNIT = "junit"
+
 /**
  * The `validate` subcommand.
  *
@@ -77,8 +89,16 @@ private const val UI_SCRIPT_ERROR_MAX = 1000
  * - 4: input file missing or unreadable
  * - 5: violations found (see [ExitCodes.VALIDATION_VIOLATIONS]); with `--strict` also warnings of the
  *   expression, state-machine and source-style checks
+ *
+ * Besides `text` and `json`, `--output sarif` (SARIF 2.1.0) and `--output junit` (JUnit XML) write one report
+ * document to stdout, or with `--report-file` to a file. A missing input file (rejected while parsing), a usage
+ * error and an unexpected crash produce no report.
+ *
+ * @param workingDir base of the relative paths in reports and of `--report-file`.
  */
-internal class ValidateCommand : CliktCommand(name = "validate") {
+internal class ValidateCommand(
+    private val workingDir: File = File("").absoluteFile,
+) : CliktCommand(name = "validate") {
     private val input by argument(help = "Path to *.kuml.kts script")
         .file(mustExist = true, canBeDir = false)
 
@@ -87,8 +107,13 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
     // actual flag name ("-o/--output") was cross-checked; keeping both spellings
     // working avoids breaking any script written against the documented name.
     private val outputFormat by option("-o", "--output", "--format", help = "Output format")
-        .choice("text", "json")
+        .choice("text", "json", FORMAT_SARIF, FORMAT_JUNIT)
         .default("text")
+
+    private val reportFile by option(
+        "--report-file",
+        help = "Write the report to this file instead of stdout (only with --output sarif or junit).",
+    )
 
     private val checkStereotypes by option(
         "--check-stereotypes",
@@ -121,12 +146,91 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
 
     override fun help(context: Context): String =
         "Validate a kUML script: OCL constraints and structure of UML/SysML 2/BPMN/ERM models; " +
-            "the UI rules (errors, warnings, and with --verbose hints) of UI wireframe models."
+            "the UI rules (errors, warnings, and with --verbose hints) of UI wireframe models. " +
+            "SARIF and JUnit XML reports for CI with --output sarif|junit."
 
     /** Text mode prints human-readable sections; JSON mode must leave stdout as exactly one JSON document. */
     private val textMode: Boolean get() = outputFormat == "text"
 
+    private val isReportFormat: Boolean get() = outputFormat == FORMAT_SARIF || outputFormat == FORMAT_JUNIT
+
     override fun run() {
+        val target = reportTarget()
+        if (!isReportFormat) {
+            validate()
+            return
+        }
+        // A println in the script (or a library) would corrupt the report: stdout goes to stderr while validating.
+        val stdout = System.out
+        System.setOut(System.err)
+        val report =
+            try {
+                validate()
+            } finally {
+                System.setOut(stdout)
+            }
+        checkNotNull(report)
+        emitReport(report = report, target = target)
+        if (report.exitCode != 0) throw ProgramResult(report.exitCode)
+    }
+
+    /** The checked `--report-file` target, or `null` when the report (if any) goes to stdout. */
+    private fun reportTarget(): InitTarget? {
+        val raw = reportFile ?: return null
+        if (!isReportFormat) throw UsageError("--report-file needs --output sarif or --output junit.")
+        if (raw.isBlank()) throw UsageError("--report-file must not be empty.")
+        val shown = InitTargetWriter.printable(raw)
+        val path =
+            try {
+                workingDir.toPath().resolve(raw).toAbsolutePath()
+            } catch (e: InvalidPathException) {
+                throw UsageError("Invalid report file '$shown': ${InitTargetWriter.printable(e.reason)}")
+            }
+        // The report must never overwrite a model.
+        val isInput = runCatching { Files.exists(path) && Files.isSameFile(path, input.toPath()) }.getOrDefault(false)
+        val isScript =
+            path.fileName
+                ?.toString()
+                .orEmpty()
+                .endsWith(".kuml.kts", ignoreCase = true)
+        if (isInput || isScript) {
+            throw UsageError("--report-file must not be the input file or another *.kuml.kts script: '$shown'.")
+        }
+        return InitTarget(path = path, display = shown)
+    }
+
+    private fun emitReport(
+        report: ValidationReport,
+        target: InitTarget?,
+    ) {
+        val document =
+            when (outputFormat) {
+                FORMAT_SARIF -> SarifReportWriter.write(report = report, toolVersion = KumlVersion.version)
+                else -> JUnitReportWriter.write(report).trimEnd('\n')
+            }
+        if (target == null) {
+            echo(document)
+            return
+        }
+        try {
+            val raw = reportFile.orEmpty()
+            // Path normalisation would silently drop a trailing separator and write a file instead of failing.
+            val namesDirectory =
+                raw.endsWith('/') ||
+                    raw.endsWith(File.separatorChar) ||
+                    File(raw).name == "." ||
+                    File(raw).name == ".."
+            if (namesDirectory) throw IOException("'${target.display}' names a directory.")
+            InitTargetWriter.write(target = target, content = "$document\n".toByteArray(Charsets.UTF_8), force = true)
+        } catch (e: IOException) {
+            echo("Error: ${e.message}", err = true)
+            throw ProgramResult(ExitCodes.IO_ERROR)
+        }
+        echo("Report written to ${target.display}", err = true)
+    }
+
+    /** Runs the validation. Returns the report for the report formats; `text` and `json` print and throw themselves. */
+    private fun validate(): ValidationReport? {
         // 0. Kick off the source-style check (RequireNamedArguments, ported to run
         //    against real source text — see :kuml-style-worker) on a background
         //    thread, concurrently with step 1's script evaluation below. The two
@@ -138,7 +242,7 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
             try {
                 input.readText()
             } catch (e: java.io.IOException) {
-                reportIoError(e)
+                return reportIoError(e)
             }
         val styleCheckTask: FutureTask<StyleCheckResult>? =
             if (noCheckStyle) {
@@ -178,6 +282,10 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
                     .ifEmpty { errors.map { it.message } }
                     .map { if (UI_BUILD_EXCEPTION in it) UiValidation.sanitize(text = it, max = UI_SCRIPT_ERROR_MAX) else it }
             val scriptErrorText = lines.joinToString("\n")
+            if (isReportFormat) {
+                echo("Script error: $scriptErrorText", err = true)
+                return scriptReport(findings = scriptFindings, fallback = scriptErrorText, style = styleViolations)
+            }
             if (!textMode) {
                 echo(
                     kumlPrettyJson.encodeToString(
@@ -212,6 +320,14 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
         val success =
             evalResult as? ResultWithDiagnostics.Success
                 ?: run {
+                    if (isReportFormat) {
+                        echo("Script evaluation produced no result", err = true)
+                        return scriptReport(
+                            findings = emptyList(),
+                            fallback = "Script evaluation produced no result",
+                            style = styleViolations,
+                        )
+                    }
                     if (!textMode) {
                         echo(
                             kumlPrettyJson.encodeToString(
@@ -399,6 +515,8 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
                             severity = if (f.severity == Severity.ERROR) "error" else "warning",
                             message = f.format().removePrefix("[${f.code}] "),
                             location = f.anchorId ?: f.diagramId,
+                            line = f.line,
+                            reportMessage = f.text().removePrefix("[${f.code}] "),
                             category =
                                 when {
                                     f.code.startsWith("KUML-LAYOUT") -> "layout"
@@ -600,6 +718,23 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
                 violations = allViolations,
             )
 
+        // --strict also fails on source-style findings. STYLE_CHECK_UNAVAILABLE never counts: a broken
+        // installation is not a defect in the user's script.
+        val styleFindingsPresent = styleViolations.any { it.id != "STYLE_CHECK_UNAVAILABLE" }
+        val strictFail =
+            strict && (exprErrors.isNotEmpty() || constraintErrors.isNotEmpty() || stmWarnings.isNotEmpty() || styleFindingsPresent)
+        val exitCode = if (!combined.valid || strictFail) ExitCodes.VALIDATION_VIOLATIONS else 0
+
+        if (isReportFormat) {
+            val findings =
+                modelResult.violations.map { ReportMapping.ocl(it) } +
+                    stereotypeResult?.violations.orEmpty().map { ReportMapping.stereotype(it) } +
+                    exprErrors.map { ReportMapping.expression(message = it, strict = strict) } +
+                    constraintErrors.map { ReportMapping.constraint(error = it, strict = strict) } +
+                    allStructuralLikeViolations.map { ReportMapping.structural(violation = it, strict = strict) }
+            return ReportMapping.report(input = input, workingDir = workingDir, findings = findings, exitCode = exitCode)
+        }
+
         when (outputFormat) {
             "json" -> {
                 if (checkStereotypes) {
@@ -632,7 +767,7 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
                     echo(kumlPrettyJson.encodeToString(KumlValidationResult.serializer(), modelResult))
                 }
             }
-            else ->
+            "text" ->
                 printText(
                     combined = combined,
                     modelViolations = modelResult.violations,
@@ -642,13 +777,27 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
                 )
         }
 
-        if (!combined.valid) throw ProgramResult(ExitCodes.VALIDATION_VIOLATIONS)
-        // --strict also fails on source-style findings. STYLE_CHECK_UNAVAILABLE never counts: a broken
-        // installation is not a defect in the user's script.
-        val styleFindingsPresent = styleViolations.any { it.id != "STYLE_CHECK_UNAVAILABLE" }
-        if (strict && (exprErrors.isNotEmpty() || constraintErrors.isNotEmpty() || stmWarnings.isNotEmpty() || styleFindingsPresent)) {
-            throw ProgramResult(ExitCodes.VALIDATION_VIOLATIONS)
-        }
+        if (exitCode != 0) throw ProgramResult(exitCode)
+        return null
+    }
+
+    private fun scriptReport(
+        findings: List<Finding>,
+        fallback: String,
+        style: List<StructuralViolation>,
+    ): ValidationReport {
+        val script =
+            ReportMapping.script(findings = findings, fallback = fallback) {
+                if (UI_BUILD_EXCEPTION in it) UiValidation.sanitize(text = it, max = UI_SCRIPT_ERROR_MAX) else it
+            }
+        // The run fails because of the script; style findings stay warnings here, also with --strict.
+        val styleFindings = style.map { ReportMapping.structural(violation = it, strict = false) }
+        return ReportMapping.report(
+            input = input,
+            workingDir = workingDir,
+            findings = script + styleFindings,
+            exitCode = ExitCodes.SCRIPT_ERROR,
+        )
     }
 
     /**
@@ -766,6 +915,8 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
             message = message,
             location = location,
             category = "style",
+            line = line,
+            column = column,
         )
 
     private fun printStyleViolations(violations: List<StructuralViolation>) {
@@ -775,8 +926,22 @@ internal class ValidateCommand : CliktCommand(name = "validate") {
         }
     }
 
-    /** Reports an unreadable input file (JSON mode: one JSON document on stdout) and exits with [ExitCodes.IO_ERROR]. */
-    private fun reportIoError(e: java.io.IOException): Nothing {
+    /**
+     * Reports an unreadable input file. JSON mode writes one JSON document on stdout; JSON and text mode exit with
+     * [ExitCodes.IO_ERROR], the report formats return the report.
+     */
+    private fun reportIoError(e: java.io.IOException): ValidationReport {
+        if (isReportFormat) {
+            // The exception message holds the absolute path, so only its type goes into the report.
+            val reason = "Cannot read ${input.name}: ${e::class.simpleName}"
+            echo("Error: $reason", err = true)
+            return ReportMapping.report(
+                input = input,
+                workingDir = workingDir,
+                findings = listOf(ReportMapping.io(reason)),
+                exitCode = ExitCodes.IO_ERROR,
+            )
+        }
         val message = "Cannot read ${input.name}: ${e.message ?: e::class.simpleName}"
         if (!textMode) {
             echo(

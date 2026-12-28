@@ -34,6 +34,9 @@ import dev.kuml.uml.constraint.UmlReferenceChecks
  * @property message Human-readable description.
  * @property location Optional element ID or position where the violation was found.
  * @property category Discriminator for the violation source; always `"structural"` here.
+ * @property line Script line, when known (used by the SARIF and JUnit reports only, not by the JSON output).
+ * @property column Script column, only together with [line] (reports only).
+ * @property reportMessage Message for the reports when [message] repeats the position (reports only).
  */
 internal data class StructuralViolation(
     val id: String,
@@ -41,6 +44,9 @@ internal data class StructuralViolation(
     val message: String,
     val location: String? = null,
     val category: String = "structural",
+    val line: Int? = null,
+    val column: Int? = null,
+    val reportMessage: String? = null,
 )
 
 /**
