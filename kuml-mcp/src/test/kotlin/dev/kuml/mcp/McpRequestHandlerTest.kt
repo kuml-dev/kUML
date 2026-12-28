@@ -87,6 +87,18 @@ class McpRequestHandlerTest :
                 "-32601"
         }
 
+        test("the public handler serves no prompts: no capability, -32601 for prompts/list and prompts/get") {
+            val capabilities =
+                call("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}""")["result"]!!.jsonObject["capabilities"]!!.jsonObject
+            capabilities.containsKey("prompts") shouldBe false
+            listOf(
+                """{"jsonrpc":"2.0","id":1,"method":"prompts/list"}""",
+                """{"jsonrpc":"2.0","id":1,"method":"prompts/get","params":{"name":"uml-class-diagram"}}""",
+            ).forEach { request ->
+                call(request)["error"]!!.jsonObject["code"]!!.jsonPrimitive.content shouldBe "-32601"
+            }
+        }
+
         test("invalid JSON yields -32700") {
             call("{not json")["error"]!!.jsonObject["code"]!!.jsonPrimitive.content shouldBe "-32700"
         }

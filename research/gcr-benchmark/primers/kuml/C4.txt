@@ -1,0 +1,17 @@
+kUML C4 container diagram DSL. Use exactly this shape:
+
+c4Model(name = "ModelName") {
+    val user = person(name = "User") { description = "A person" }
+    val sys = softwareSystem(name = "System") {
+        container(name = "API") { technology = "Kotlin/Ktor"; description = "Handles requests" }
+    }
+    val ext = softwareSystem(name = "External") { external = true }
+    relationship(source = user, target = sys) { technology = "HTTPS"; description = "Uses" }
+    relationship(source = sys, target = ext) { technology = "REST"; description = "Calls" }
+    containerDiagram(name = "ModelName - Container View") { system = sys; showExternalSystems = true }
+}
+
+Every model MUST end with a `containerDiagram { system = ...; ... }` block
+naming which softwareSystem to render. Declare every person/softwareSystem as
+a `val` before referencing it in `relationship`. Output ONLY the kUML code, no
+markdown fences, no commentary.

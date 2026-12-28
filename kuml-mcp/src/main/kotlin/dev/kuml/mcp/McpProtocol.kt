@@ -88,3 +88,33 @@ internal data class McpResourceContents(
     val mimeType: String,
     val text: String,
 )
+
+/** An argument of a prompt, listed by prompts/list. */
+@Serializable
+internal data class McpPromptArgument(
+    val name: String,
+    val description: String,
+    val required: Boolean,
+)
+
+/** A single prompt descriptor returned by prompts/list. */
+@Serializable
+internal data class McpPromptDescriptor(
+    val name: String,
+    val description: String,
+    val arguments: List<McpPromptArgument>,
+)
+
+/** A single message of a prompts/get result. */
+@Serializable
+internal data class McpPromptMessage(
+    val role: String,
+    val content: McpContent,
+)
+
+/** The result payload of prompts/get. */
+@Serializable
+internal data class McpGetPromptResult(
+    val description: String,
+    val messages: List<McpPromptMessage>,
+)

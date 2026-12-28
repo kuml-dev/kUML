@@ -149,6 +149,12 @@ tasks.named<ProcessResources>("processResources") {
         include("*.md")
         into("dsl/examples")
     }
+    // MCP prompts (PromptRegistry.kt): the kUML primers of the GCR benchmark, shipped byte for byte.
+    // research/gcr-benchmark is the single source; gcr_common.py reads the same files.
+    from(rootProject.layout.projectDirectory.dir("research/gcr-benchmark/primers/kuml")) {
+        include("*.txt")
+        into("prompts/primers")
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

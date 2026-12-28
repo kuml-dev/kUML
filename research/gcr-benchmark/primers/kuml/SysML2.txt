@@ -1,0 +1,20 @@
+kUML SysML 2.0 block definition diagram (BDD) DSL. Use exactly this shape:
+
+import dev.kuml.sysml2.dsl.sysml2Model
+
+sysml2Model(name = "ModelName") {
+    val a = partDef(name = "A")
+    val b = partDef(name = "B") {
+        part(name = "a", typeId = a.id)
+    }
+    bdd(name = "ModelName BDD") {
+        include(b)
+        include(a)
+    }
+}
+
+`part(name=..., typeId=...)` inside a partDef body declares a whole-part
+composition to another partDef. The model MUST end with a `bdd { include(...) }`
+block listing every partDef to render. Declare every partDef as a `val` before
+referencing its `.id`. Output ONLY the kUML code (including the import line),
+no markdown fences, no commentary.

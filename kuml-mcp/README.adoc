@@ -43,6 +43,33 @@ that doesn't require a tool call round-trip:
 See xref:reference:authoring-mcp.adoc[Authoring MCP Interface] for the full protocol
 reference (request/response shapes, error codes).
 
+== Prompts
+
+The stdio server also offers the `prompts` capability with the kUML syntax primers of the
+GCR benchmark:
+
+[cols="1,2"]
+|===
+| Prompt                  | Primer
+
+| `uml-class-diagram`     | UML class diagram
+| `uml-sequence-diagram`  | UML sequence diagram
+| `c4-container-diagram`  | C4 container diagram (only the container view)
+| `sysml2-bdd`            | SysML 2 block definition diagram (only the BDD)
+|===
+
+Each prompt takes one optional argument, `task` (a non-blank string of at most 4000
+characters). Without it, the prompt is the primer alone; with it, `Task:` and the text are
+appended, as in the first attempt of a benchmark run.
+
+The texts are bundled at build time from `research/gcr-benchmark/primers/kuml/`, the same
+files the benchmark scripts read. Provenance: these texts were used in the primary benchmark
+runs. The texts of the first Claude run for the sequence, C4 and SysML 2 families were not
+preserved. Results differ strongly between models and diagram families, so a prompt is no
+guarantee of quality: check the result with `kuml.validate` and `kuml.render`.
+
+There is no prompt for BPMN, ERM, UI or Blueprint, because no primer was measured for them.
+
 == Build
 
 [source,bash]

@@ -26,6 +26,7 @@ internal object McpServer {
             serverInfo = McpServerInfo(name = "kuml-mcp", version = "1.0.0"),
             protocolVersion = McpRequestHandler.DEFAULT_PROTOCOL_VERSION,
             includeResources = true,
+            includePrompts = true,
         )
 
     /** Run the server, reading from stdin and writing to stdout until EOF. */

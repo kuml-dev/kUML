@@ -6,6 +6,19 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### MCP prompts (wave I2)
+
+*Added*
+
+- The `kuml-mcp` stdio server serves four MCP prompts (`prompts/list`, `prompts/get`): `uml-class-diagram`, `uml-sequence-diagram`, `c4-container-diagram` and `sysml2-bdd`. Their texts are the kUML syntax primers of the GCR benchmark.
+- Each prompt takes one optional argument, `task` (at most 4000 characters), which is appended to the primer.
+- Only the stdio server offers prompts; the public `McpRequestHandler` and the MCP server of kUML Desktop do not.
+- There is no prompt for BPMN, ERM, UI or Blueprint, because no primer was measured for them.
+
+*Changed*
+
+- The kUML primers of the benchmark moved from `gcr_common.py` to `research/gcr-benchmark/primers/kuml/`. The texts are unchanged.
+
 ### `kuml init` creates a starter script (wave I1)
 
 *Added*

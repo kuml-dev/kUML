@@ -1,5 +1,5 @@
 = Authoring MCP Interface
-:description: kUML's MCP server exposes 6 authoring tools — render, validate, list_elements, describe, generate, examples — plus read-only resources (including granular per-diagram-type example resources) for auto-loading DSL knowledge.
+:description: kUML's MCP server exposes 6 authoring tools — render, validate, list_elements, describe, generate, examples — plus read-only resources (including granular per-diagram-type example resources) for auto-loading DSL knowledge, and four prompts with the syntax primers of the GCR benchmark.
 
 kUML exposes its authoring/rendering pipeline via the Model Context Protocol (MCP). This
 allows any MCP-compatible client — Claude Desktop, Cursor, Continue, or your own agent —
@@ -249,8 +249,56 @@ All resources — the three aggregate ones and the granular per-diagram-type exa
 resources — are static: bundled at build time from the handbook pages and the
 vault-examples classpath resources (`:kuml-mcp:processResources`), so they behave
 identically in the packaged binary and in tests — no live filesystem or vault access at
-runtime. Not yet supported: `resources/subscribe` / live updates, and `prompts` capability
-(prompt templates) — both out of scope for this resources wave.
+runtime. Not yet supported: `resources/subscribe` / live updates.
+
+== MCP prompts
+
+The stdio server `kuml-mcp` announces the `prompts` capability and offers the kUML syntax
+primers of the xref:reference:llm-benchmark.adoc[GCR benchmark] as prompt templates. The MCP
+server of kUML Desktop does not offer prompts.
+
+[cols="1,2"]
+|===
+| Prompt | Primer
+
+| `uml-class-diagram`     | UML class diagram
+| `uml-sequence-diagram`  | UML sequence diagram
+| `c4-container-diagram`  | C4 container diagram (only the container view)
+| `sysml2-bdd`            | SysML 2 block definition diagram (only the BDD)
+|===
+
+There is no prompt for BPMN, ERM, UI or Blueprint, because no primer was measured for them.
+
+[source,json]
+----
+{ "method": "prompts/list" }
+----
+
+Every prompt has one optional argument, `task`, a non-blank string of at most 4000
+characters:
+
+[source,json]
+----
+{
+  "method": "prompts/get",
+  "params": {
+    "name": "uml-class-diagram",
+    "arguments": { "task": "A library with books, members and loans" }
+  }
+}
+----
+
+The response is `{ "description", "messages": [{ "role": "user", "content": { "type": "text",
+"text" } }] }` with exactly one message. Without `task` the text is the primer alone; with it,
+`Task:` and the text are appended, as in the first attempt of a benchmark run. An unknown
+prompt name, an unknown argument or an invalid `task` returns a JSON-RPC error with code
+`-32602`.
+
+The texts are bundled at build time from `research/gcr-benchmark/primers/kuml/`, the same
+files the benchmark scripts read. They were used in the primary benchmark runs; the texts of
+the first Claude run for the sequence, C4 and SysML 2 families were not preserved. Results
+differ strongly between models and diagram families, so a prompt is no guarantee of quality:
+check the result with `kuml.validate` and `kuml.render`.
 
 == Claude Desktop configuration
 

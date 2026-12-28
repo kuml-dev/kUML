@@ -10,6 +10,9 @@ https://docs.kuml.dev/kuml/reference/llm-benchmark.html[Handbook: LLM Benchmark 
   diagram family (Class/Sequence/C4/SysML 2) and difficulty (Simple/Medium/Complex).
 * `gcr_common.py` — shared prompt primers, per-DSL validation/extraction, and the generic
   Generate-Compile-Repair loop + resumable run driver used by every provider script.
+* `primers/kuml/` — the four kUML primers, one text file per diagram family, loaded by
+  `gcr_common.py`. `kuml-mcp` ships the same files as MCP prompts, so a change there changes both
+  the benchmark and the product.
 * `run-claude.py` / `run-gemini.py` / `run-gpt4o.py` / `run-grok.py` / `run-gonka.py` /
   `run-ollama.py` — provider-specific orchestration scripts built on `gcr_common.py`. Each supplies
   its own API call function and a "stop the whole run" exception type (quota-exhausted for the

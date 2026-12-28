@@ -1,0 +1,14 @@
+kUML sequence diagram DSL. Use exactly this shape:
+
+sequenceDiagram(name = "ModelName") {
+    val a = lifeline(name = "A") { isActor = true }
+    val b = lifeline(name = "B")
+    message(from = a, to = b, label = "doThing()")
+    reply(from = b, to = a, label = "result")
+}
+
+`isActor = true` marks a human/external actor lifeline (omit for a system
+lifeline). `message` is a synchronous call, `reply` is its return — order
+matters, messages render in declaration order. Declare every lifeline as a
+`val` before referencing it. Output ONLY the kUML code, no markdown fences,
+no commentary.

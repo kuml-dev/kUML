@@ -1,1 +1,2 @@
 *.api text eol=lf
+research/gcr-benchmark/primers/** text eol=lf

@@ -1,0 +1,20 @@
+kUML class diagram DSL. Use exactly this shape:
+
+classDiagram(name = "ModelName") {
+    val a = classOf(name = "A") {
+        isAbstract = true
+        attribute(name = "field", type = "String", isReadOnly = true)
+        operation(name = "doThing") { parameter(name = "x", type = "Int"); returns(typeName = "Boolean") }
+    }
+    val sub = classOf(name = "Sub") { extends(general = a) }
+    association(source = a, target = sub) {
+        aggregation = AggregationKind.COMPOSITE
+        source { multiplicity(spec = "1") }
+        target { multiplicity(spec = "0..*"); role = "items" }
+    }
+}
+
+aggregation is one of AggregationKind.NONE / SHARED / COMPOSITE (omit the whole
+`aggregation = ...` line for a plain association). Declare every class as a
+`val` before referencing it in `association`/`extends`. Output ONLY the kUML
+code, no markdown fences, no commentary.

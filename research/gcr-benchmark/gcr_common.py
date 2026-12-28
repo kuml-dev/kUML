@@ -16,6 +16,9 @@ same style/token budget documented in the handbook. Not byte-identical to what
 Claude Sonnet 5 saw, but methodologically equivalent — and identical across
 every provider script that imports this module, which is what keeps the
 cross-model comparison fair.
+
+The kUML primer texts live in `primers/kuml/` and are also shipped by kuml-mcp
+as MCP prompts. Changing a file there changes both the benchmark and the product.
 """
 import concurrent.futures
 import datetime
@@ -48,79 +51,15 @@ def sanitize_for_path(name):
 # a worked example with generic entity names, per the documented methodology.
 # --------------------------------------------------------------------------
 
-KUML_PRIMERS = {
-    "ClassDiagram": '''kUML class diagram DSL. Use exactly this shape:
+KUML_PRIMER_DIR = os.path.join(SCRIPT_DIR, "primers", "kuml")
 
-classDiagram(name = "ModelName") {
-    val a = classOf(name = "A") {
-        isAbstract = true
-        attribute(name = "field", type = "String", isReadOnly = true)
-        operation(name = "doThing") { parameter(name = "x", type = "Int"); returns(typeName = "Boolean") }
-    }
-    val sub = classOf(name = "Sub") { extends(general = a) }
-    association(source = a, target = sub) {
-        aggregation = AggregationKind.COMPOSITE
-        source { multiplicity(spec = "1") }
-        target { multiplicity(spec = "0..*"); role = "items" }
-    }
-}
 
-aggregation is one of AggregationKind.NONE / SHARED / COMPOSITE (omit the whole
-`aggregation = ...` line for a plain association). Declare every class as a
-`val` before referencing it in `association`/`extends`. Output ONLY the kUML
-code, no markdown fences, no commentary.''',
-    "SequenceDiagram": '''kUML sequence diagram DSL. Use exactly this shape:
+def _load_kuml_primer(family):
+    with open(os.path.join(KUML_PRIMER_DIR, family + ".txt"), encoding="utf-8", newline="") as f:
+        return f.read()
 
-sequenceDiagram(name = "ModelName") {
-    val a = lifeline(name = "A") { isActor = true }
-    val b = lifeline(name = "B")
-    message(from = a, to = b, label = "doThing()")
-    reply(from = b, to = a, label = "result")
-}
 
-`isActor = true` marks a human/external actor lifeline (omit for a system
-lifeline). `message` is a synchronous call, `reply` is its return — order
-matters, messages render in declaration order. Declare every lifeline as a
-`val` before referencing it. Output ONLY the kUML code, no markdown fences,
-no commentary.''',
-    "C4": '''kUML C4 container diagram DSL. Use exactly this shape:
-
-c4Model(name = "ModelName") {
-    val user = person(name = "User") { description = "A person" }
-    val sys = softwareSystem(name = "System") {
-        container(name = "API") { technology = "Kotlin/Ktor"; description = "Handles requests" }
-    }
-    val ext = softwareSystem(name = "External") { external = true }
-    relationship(source = user, target = sys) { technology = "HTTPS"; description = "Uses" }
-    relationship(source = sys, target = ext) { technology = "REST"; description = "Calls" }
-    containerDiagram(name = "ModelName - Container View") { system = sys; showExternalSystems = true }
-}
-
-Every model MUST end with a `containerDiagram { system = ...; ... }` block
-naming which softwareSystem to render. Declare every person/softwareSystem as
-a `val` before referencing it in `relationship`. Output ONLY the kUML code, no
-markdown fences, no commentary.''',
-    "SysML2": '''kUML SysML 2.0 block definition diagram (BDD) DSL. Use exactly this shape:
-
-import dev.kuml.sysml2.dsl.sysml2Model
-
-sysml2Model(name = "ModelName") {
-    val a = partDef(name = "A")
-    val b = partDef(name = "B") {
-        part(name = "a", typeId = a.id)
-    }
-    bdd(name = "ModelName BDD") {
-        include(b)
-        include(a)
-    }
-}
-
-`part(name=..., typeId=...)` inside a partDef body declares a whole-part
-composition to another partDef. The model MUST end with a `bdd { include(...) }`
-block listing every partDef to render. Declare every partDef as a `val` before
-referencing its `.id`. Output ONLY the kUML code (including the import line),
-no markdown fences, no commentary.''',
-}
+KUML_PRIMERS = {f: _load_kuml_primer(f) for f in ("ClassDiagram", "SequenceDiagram", "C4", "SysML2")}
 
 PLANTUML_PRIMERS = {
     "ClassDiagram": '''PlantUML class diagram. Use exactly this shape:
