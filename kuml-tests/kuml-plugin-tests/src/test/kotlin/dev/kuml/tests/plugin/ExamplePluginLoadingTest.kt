@@ -28,9 +28,11 @@ import dev.kuml.plugin.api.renderer.KumlRendererPlugin
 import dev.kuml.plugin.api.reverse.KumlReversePlugin
 import dev.kuml.plugin.api.theme.KumlThemePlugin
 import dev.kuml.plugin.loader.loader.LoadedPlugin
+import dev.kuml.plugin.loader.loader.PluginLoadFailureReason
 import dev.kuml.plugin.loader.loader.PluginLoader
 import dev.kuml.plugin.loader.manifest.PluginManifestParser
 import dev.kuml.plugin.loader.registry.PluginRegistry
+import dev.kuml.plugin.loader.scan.PluginScanPath
 import dev.kuml.renderer.theme.core.ThemeRegistry
 import dev.kuml.uml.UmlClass
 import io.kotest.assertions.throwables.shouldThrow
@@ -56,7 +58,8 @@ import java.util.zip.ZipFile
  * Loads the real example plugin JARs through [PluginLoader.loadJar] (wave A1).
  *
  * The JARs are not on the test classpath (see build.gradle.kts), so every plugin class must come
- * from the plugin class loader. Only `loadJar` is used: `load()`/`reload()` would scan `~/.kuml/plugins`.
+ * from the plugin class loader. `loadJar` is used except where `load()` itself is under test; that case
+ * redirects the user plugin directory so that `~/.kuml/plugins` is never scanned.
  * Several cases pin current behaviour that later plugin waves are expected to change.
  */
 class ExamplePluginLoadingTest :
@@ -319,6 +322,34 @@ class ExamplePluginLoadingTest :
 
                 val success = result.shouldBeInstanceOf<ReverseResult.Success>()
                 success.filesAnalysed shouldBe 1
+            }
+        }
+
+        test("load() loads all nine JARs and reports a corrupt JAR and a copy") {
+            val userDir = tempDir()
+            val extraDir = tempDir()
+            allJars().forEach { it.copyTo(File(extraDir, it.name)) }
+            File(extraDir, "corrupt.jar").writeText("not a zip")
+            jarOf("plugin-theme-pdv").copyTo(File(extraDir, "zz-copy.jar"))
+            PluginScanPath.overrideUserPluginDirForTest(userDir.toPath())
+            try {
+                val report =
+                    PluginLoader.load(
+                        runtimeVersion = PluginVersion.parse(System.getProperty("kuml.test.runtimeVersion")),
+                        extraPaths = listOf(extraDir.toPath()),
+                    )
+
+                // KUML_HOME may point to a real directory on a developer machine
+                val failures = report.failures.filter { it.jar.parentFile.name == extraDir.name }
+                failures.map { it.jar.name to it.reason } shouldContainExactly
+                    listOf(
+                        "corrupt.jar" to PluginLoadFailureReason.UNREADABLE_JAR,
+                        "zz-copy.jar" to PluginLoadFailureReason.DUPLICATE_ID,
+                    )
+                val ids = allJars().map { manifestIdOf(it) }
+                report.loaded.map { it.id }.filter { it in ids } shouldHaveSize 9
+            } finally {
+                PluginScanPath.clearTestOverride()
             }
         }
 

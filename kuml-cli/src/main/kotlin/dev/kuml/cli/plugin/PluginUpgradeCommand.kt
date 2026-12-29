@@ -24,6 +24,7 @@ import dev.kuml.plugin.loader.registry.PluginSigningKey
 import dev.kuml.plugin.loader.registry.PluginUpdateInfo
 import dev.kuml.plugin.loader.registry.UpdateCheckResult
 import dev.kuml.plugin.loader.registry.UpdateCheckService
+import dev.kuml.plugin.loader.scan.PluginInventory
 import dev.kuml.plugin.loader.scan.PluginScanPath
 import dev.kuml.plugin.loader.signature.SignaturePolicy
 import dev.kuml.plugin.loader.signature.SignaturePolicyOutcome
@@ -41,7 +42,7 @@ import java.io.IOException
  * the user is prompted to confirm (unless `--yes` is passed).
  */
 internal class PluginUpgradeCommand(
-    private val serviceFactory: () -> UpdateCheckService = { UpdateCheckService() },
+    private val serviceFactory: () -> UpdateCheckService = { UpdateCheckService(installedProvider = ::installedFromManifests) },
     private val downloaderFactory: () -> PluginDownloader = { PluginDownloader() },
 ) : CliktCommand(name = "upgrade") {
     private val id by argument(help = "Plugin ID to upgrade. Omit together with --all to upgrade all.").optional()
@@ -83,11 +84,11 @@ internal class PluginUpgradeCommand(
             throw ProgramResult(ExitCodes.USAGE)
         }
 
-        ensureLoaded()
+        reportUnusableJars(PluginInventory.scan().failures)
         val result = serviceFactory().check()
 
         if (!result.registryReachable) {
-            System.err.println("Error: Could not reach the plugin registry: ${result.error}")
+            System.err.println("Error: Could not reach the plugin registry: ${safeMessage(result.error.orEmpty())}")
             System.err.println("Check your internet connection or visit https://plugins.kuml.dev directly.")
             throw ProgramResult(ExitCodes.ONLINE_ERROR)
         }
@@ -108,7 +109,9 @@ internal class PluginUpgradeCommand(
                 upgradeOne(info = info, downloader = downloader, runtimeVersion = runtimeVersion)
                 upgraded++
             } catch (e: PluginUpgradeException) {
-                System.err.println("Failed to upgrade ${info.id}: ${e.message}")
+                System.err.println(
+                    "Failed to upgrade ${safe(info.id)}: ${safeMessage(e.message.orEmpty())}",
+                )
                 failed++
             }
         }
@@ -128,18 +131,18 @@ internal class PluginUpgradeCommand(
 
         if (info == null) {
             // Not installed at all
-            System.err.println("Plugin not installed: '$pluginId'")
+            System.err.println("Plugin not installed: '${safe(pluginId)}'")
             System.err.println("Install it first with: kuml plugin install <path-to-plugin.jar>")
             throw ProgramResult(ExitCodes.PLUGIN_NOT_FOUND)
         }
 
         if (info.latest == null) {
-            System.err.println("Plugin '$pluginId' is not found in the registry.")
+            System.err.println("Plugin '${safe(pluginId)}' is not found in the registry.")
             throw ProgramResult(ExitCodes.PLUGIN_NOT_FOUND)
         }
 
         if (!info.updateAvailable && !force) {
-            echo("Plugin '$pluginId' is already up-to-date (v${info.installed}).")
+            echo("Plugin '${safe(pluginId)}' is already up-to-date (v${safe(info.installed.toString())}).")
             return emptyList()
         }
 
@@ -153,7 +156,7 @@ internal class PluginUpgradeCommand(
     ) {
         val entry = info.registryEntry ?: throw PluginUpgradeException(message = "No registry entry for ${info.id}")
 
-        echo("Upgrading ${info.id}: v${info.installed} → v${info.latest} …")
+        echo("Upgrading ${safe(info.id)}: v${safe(info.installed.toString())} → v${safe(info.latest.toString())} …")
 
         // 1. Download JAR (and optional .sig)
         val downloaded: DownloadedPlugin =
@@ -195,7 +198,7 @@ internal class PluginUpgradeCommand(
             // 4. Signature check
             if (skipSignatureCheck) {
                 echo(
-                    "WARNING: Signature verification skipped for '${info.id}'. " +
+                    "WARNING: Signature verification skipped for '${safe(info.id)}'. " +
                         "Only do this for trusted local/development builds.",
                     err = true,
                 )
@@ -204,15 +207,24 @@ internal class PluginUpgradeCommand(
             }
 
             // 5. New-permission consent gate
-            val oldPermissions = PluginRegistry.get(info.id)?.manifest?.permissions ?: emptyList()
+            // An unknown old state counts as "no permissions", so the user is rather asked too often.
+            val oldPermissions =
+                PluginInventory
+                    .scan()
+                    .plugins
+                    .firstOrNull { it.manifest.id == info.id }
+                    ?.manifest
+                    ?.permissions
+                    ?: PluginRegistry.get(info.id)?.manifest?.permissions
+                    ?: emptyList()
             val newPermissions = newManifest.permissions - oldPermissions.toSet()
             if (newPermissions.isNotEmpty() && !assumeYes) {
                 echo("")
-                echo("  Plugin '${info.id}' v${newManifest.version} requests NEW permissions:")
-                newPermissions.forEach { echo("    + $it") }
+                echo("  Plugin '${safe(info.id)}' v${safe(newManifest.version)} requests NEW permissions:")
+                newPermissions.forEach { echo("    + ${safe(it)}") }
                 echo("")
                 if (!promptYesNo("Grant new permissions and continue upgrade? [y/N] ")) {
-                    echo("Upgrade of '${info.id}' aborted (new permissions declined).")
+                    echo("Upgrade of '${safe(info.id)}' aborted (new permissions declined).")
                     return
                 }
             }
@@ -222,11 +234,11 @@ internal class PluginUpgradeCommand(
 
             // 7. Remove old JAR(s) from user plugin dir
             val pluginDir = PluginScanPath.userPluginDir.toFile()
+            val userInventory = PluginInventory.scan(dirs = listOf(PluginScanPath.userPluginDir))
             val oldJars =
-                pluginDir
-                    .listFiles { f -> f.extension == "jar" }
-                    ?.filter { jar -> manifestIdMatchesForUpgrade(jar = jar, targetId = info.id) }
-                    ?: emptyList()
+                (userInventory.plugins + userInventory.duplicates)
+                    .filter { it.manifest.id == info.id }
+                    .map { it.jar }
             for (jar in oldJars) jar.delete()
 
             // 8. Copy new JAR into user plugin dir
@@ -245,14 +257,17 @@ internal class PluginUpgradeCommand(
             } catch (e: VersionMismatchException) {
                 dest.delete()
                 throw PluginUpgradeException(message = "Version mismatch after copy: ${e.message}", cause = e)
+            } catch (e: ManifestParseException) {
+                dest.delete()
+                throw PluginUpgradeException(message = "Failed to load new plugin: ${e.message}", cause = e)
             } catch (e: PluginLoadException) {
                 dest.delete()
                 throw PluginUpgradeException(message = "Failed to load new plugin: ${e.message}", cause = e)
             }
 
-            echo("  Upgraded to v${newManifest.version} (${info.id})")
+            echo("  Upgraded to v${safe(newManifest.version)} (${safe(info.id)})")
             if (newManifest.permissions.isNotEmpty()) {
-                echo("  Permissions: ${newManifest.permissions.joinToString(", ")}")
+                echo("  Permissions: ${newManifest.permissions.joinToString(", ") { safe(it) }}")
             }
         } finally {
             // Temp-file hygiene — delete downloaded JAR on failure paths
@@ -273,7 +288,7 @@ internal class PluginUpgradeCommand(
         // For registry-download upgrades the trust anchor MUST be the registry's signingKeys list.
         // The manifest's self-declared key would let anyone supply their own key and a matching .sig.
         if (!downloaded.sha256Verified) {
-            echo("  Note: the registry lists no SHA-256 for '${manifest.id}'; integrity is covered by the signature only.")
+            echo("  Note: the registry lists no SHA-256 for '${safe(manifest.id)}'; integrity is covered by the signature only.")
         }
         when (
             val outcome =
@@ -286,7 +301,7 @@ internal class PluginUpgradeCommand(
         ) {
             is SignaturePolicyOutcome.Rejected ->
                 throw PluginUpgradeException(message = "'${manifest.id}': ${outcome.message}")
-            is SignaturePolicyOutcome.Accepted -> echo("  ${outcome.message}")
+            is SignaturePolicyOutcome.Accepted -> echo("  ${safeMessage(outcome.message)}")
         }
     }
 
@@ -295,15 +310,6 @@ internal class PluginUpgradeCommand(
         val answer = readlnOrNull()?.trim()?.lowercase() ?: ""
         return answer == "y" || answer == "yes"
     }
-
-    private fun manifestIdMatchesForUpgrade(
-        jar: File,
-        targetId: String,
-    ): Boolean =
-        runCatching {
-            val json = readManifestFromJar(jar) ?: return false
-            PluginManifestParser.parse(json).id == targetId
-        }.getOrDefault(false)
 }
 
 /** Internal exception for upgrade failure paths — caught and reported per-plugin. */

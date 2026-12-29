@@ -1,0 +1,44 @@
+package dev.kuml.plugin.loader.loader
+
+import dev.kuml.plugin.loader.manifest.PluginManifest
+import java.io.File
+
+/** Why a plugin JAR was not loaded. */
+public enum class PluginLoadFailureReason {
+    UNREADABLE_JAR,
+    MISSING_MANIFEST,
+    INVALID_MANIFEST,
+    INCOMPATIBLE_VERSION,
+    DUPLICATE_ID,
+    CLASS_NOT_LOADABLE,
+    INSTANTIATION_FAILED,
+    REGISTRATION_FAILED,
+}
+
+/**
+ * One plugin JAR that was not loaded.
+ *
+ * @param jar      The JAR file
+ * @param pluginId Raw manifest id (for matching only, not sanitised), or `null` if no manifest could be read
+ * @param reason   Failure category
+ * @param message  Human-readable explanation, already sanitised, without absolute paths
+ * @param cause    Underlying throwable, if any; its message is plugin-controlled and must not be printed as is
+ */
+public class PluginLoadFailure internal constructor(
+    public val jar: File,
+    public val pluginId: String?,
+    public val reason: PluginLoadFailureReason,
+    public val message: String,
+    public val cause: Throwable? = null,
+)
+
+/**
+ * Result of [PluginLoader.load] / [PluginLoader.reload].
+ *
+ * @param loaded   Manifests of the plugins that were loaded
+ * @param failures JARs that were not loaded, in scan order
+ */
+public class PluginLoadReport internal constructor(
+    public val loaded: List<PluginManifest>,
+    public val failures: List<PluginLoadFailure>,
+)

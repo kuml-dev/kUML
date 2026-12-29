@@ -2,7 +2,6 @@ package dev.kuml.cli.plugin
 
 import com.github.ajalt.clikt.testing.test
 import com.sun.net.httpserver.HttpServer
-import dev.kuml.plugin.loader.loader.LoadedPlugin
 import dev.kuml.plugin.loader.manifest.ExtensionEntry
 import dev.kuml.plugin.loader.manifest.PluginManifest
 import dev.kuml.plugin.loader.registry.PluginRegistry
@@ -13,6 +12,8 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.net.InetSocketAddress
 import java.nio.file.Files
 import java.util.zip.ZipEntry
@@ -36,7 +37,10 @@ class PluginCommandTest :
             PluginScanPath.clearTestOverride()
         }
 
-        beforeEach { PluginRegistry.clearForTest() }
+        beforeEach {
+            PluginRegistry.clearForTest()
+            tempPluginsDir.toFile().listFiles()?.forEach { it.delete() }
+        }
         afterEach { PluginRegistry.clearForTest() }
 
         // ── helpers ───────────────────────────────────────────────────────────────
@@ -57,15 +61,17 @@ class PluginCommandTest :
             permissions = permissions,
         )
 
-        fun registerFake(
+        fun installFakeJar(
             id: String = "dev.kuml.plugin.test",
             name: String = "Test Plugin",
             version: String = "1.0.0",
             permissions: List<String> = emptyList(),
             category: String = "theme",
-        ) = PluginRegistry.register(
-            LoadedPlugin(manifest = fakeManifest(id, name, version, permissions, category), plugins = emptyList(), classLoader = null),
-        )
+            maintainer: String = "",
+        ) {
+            val manifest = fakeManifest(id, name, version, permissions, category).copy(maintainer = maintainer)
+            writeManifestJar(jar = tempPluginsDir.resolve("$id.jar").toFile(), content = Json.encodeToString(manifest))
+        }
 
         // ── kuml plugin list ──────────────────────────────────────────────────────
 
@@ -76,7 +82,7 @@ class PluginCommandTest :
         }
 
         "list: shows installed plugin id and version" {
-            registerFake(id = "dev.kuml.plugin.list-test", name = "List Test", version = "2.0.0")
+            installFakeJar(id = "dev.kuml.plugin.list-test", name = "List Test", version = "2.0.0")
             val result = PluginListCommand().test("")
             result.output shouldContain "dev.kuml.plugin.list-test"
             result.output shouldContain "2.0.0"
@@ -84,14 +90,14 @@ class PluginCommandTest :
         }
 
         "list: shows plugin count in header" {
-            registerFake(id = "plugin.a", name = "A", category = "theme")
-            registerFake(id = "plugin.b", name = "B", category = "codegen")
+            installFakeJar(id = "plugin.a", name = "A", category = "theme")
+            installFakeJar(id = "plugin.b", name = "B", category = "codegen")
             val result = PluginListCommand().test("")
             result.output shouldContain "Installed plugins (2)"
         }
 
         "list: shows categories correctly" {
-            registerFake(id = "cat-test", name = "Cat", category = "codegen")
+            installFakeJar(id = "cat-test", name = "Cat", category = "codegen")
             val result = PluginListCommand().test("")
             result.output shouldContain "codegen"
         }
@@ -104,7 +110,7 @@ class PluginCommandTest :
         }
 
         "info: known id shows id and version" {
-            registerFake(id = "dev.kuml.plugin.info-test", name = "Info Test", version = "3.0.0")
+            installFakeJar(id = "dev.kuml.plugin.info-test", name = "Info Test", version = "3.0.0")
             val result = PluginInfoCommand().test("dev.kuml.plugin.info-test")
             result.statusCode shouldBe 0
             result.output shouldContain "Info Test"
@@ -113,41 +119,26 @@ class PluginCommandTest :
         }
 
         "info: shows permissions when declared" {
-            registerFake(id = "perm-test", permissions = listOf("fs.read", "fs.write"))
+            installFakeJar(id = "perm-test", permissions = listOf("fs.read", "fs.write"))
             val result = PluginInfoCommand().test("perm-test")
             result.output shouldContain "fs.read"
             result.output shouldContain "fs.write"
         }
 
         "info: shows 'none' for plugins without permissions" {
-            registerFake(id = "no-perm-test")
+            installFakeJar(id = "no-perm-test")
             val result = PluginInfoCommand().test("no-perm-test")
             result.output shouldContain "Permissions:  none"
         }
 
         "info: shows maintainer when set" {
-            PluginRegistry.register(
-                LoadedPlugin(
-                    manifest =
-                        PluginManifest(
-                            schemaVersion = 1,
-                            id = "maintainer-test",
-                            name = "Maintainer Test",
-                            version = "1.0.0",
-                            kumlVersionRange = ">=0.1.0",
-                            extensions = listOf(ExtensionEntry(category = "theme", implementation = "test.Impl", id = "maintainer-test")),
-                            maintainer = "Test Author <test@example.com>",
-                        ),
-                    plugins = emptyList(),
-                    classLoader = null,
-                ),
-            )
+            installFakeJar(id = "maintainer-test", name = "Maintainer Test", maintainer = "Test Author <test@example.com>")
             val result = PluginInfoCommand().test("maintainer-test")
             result.output shouldContain "Test Author"
         }
 
         "info: shows signature status as unsigned" {
-            registerFake(id = "sig-test")
+            installFakeJar(id = "sig-test")
             val result = PluginInfoCommand().test("sig-test")
             result.output shouldContain "unsigned"
         }
@@ -160,26 +151,26 @@ class PluginCommandTest :
         }
 
         "permissions: plugin with no permissions prints none message" {
-            registerFake(id = "no-perms", permissions = emptyList())
+            installFakeJar(id = "no-perms", permissions = emptyList())
             val result = PluginPermissionsCommand().test("no-perms")
             result.statusCode shouldBe 0
             result.output shouldContain "No permissions declared"
         }
 
         "permissions: shows process.exec as HIGH RISK" {
-            registerFake(id = "risky", permissions = listOf("process.exec"), category = "reverse")
+            installFakeJar(id = "risky", permissions = listOf("process.exec"), category = "reverse")
             val result = PluginPermissionsCommand().test("risky")
             result.output shouldContain "HIGH RISK"
         }
 
         "permissions: shows network.http as NETWORK" {
-            registerFake(id = "net-plugin", permissions = listOf("network.http"), category = "codegen")
+            installFakeJar(id = "net-plugin", permissions = listOf("network.http"), category = "codegen")
             val result = PluginPermissionsCommand().test("net-plugin")
             result.output shouldContain "NETWORK"
         }
 
         "permissions: shows fs.read description" {
-            registerFake(id = "fs-plugin", permissions = listOf("fs.read"), category = "codegen")
+            installFakeJar(id = "fs-plugin", permissions = listOf("fs.read"), category = "codegen")
             val result = PluginPermissionsCommand().test("fs-plugin")
             result.output shouldContain "fs.read"
             result.output shouldContain "read source files"
@@ -193,14 +184,14 @@ class PluginCommandTest :
         }
 
         "remove: known id removes from registry" {
-            registerFake(id = "removable")
+            installFakeJar(id = "removable")
             val result = PluginRemoveCommand().test("removable")
             result.statusCode shouldBe 0
             PluginRegistry.get("removable") shouldBe null
         }
 
         "remove: output confirms removal" {
-            registerFake(id = "to-remove")
+            installFakeJar(id = "to-remove")
             val result = PluginRemoveCommand().test("to-remove")
             result.output shouldContain "Removed"
             result.output shouldContain "to-remove"
@@ -334,7 +325,7 @@ class PluginCommandTest :
                 """.trimIndent()
             val (server, port) = startMockRegistry(indexWithStats)
             try {
-                registerFake(id = "dev.kuml.plugin.info-stats", name = "Info Stats Plugin", version = "1.0.0")
+                installFakeJar(id = "dev.kuml.plugin.info-stats", name = "Info Stats Plugin", version = "1.0.0")
                 val cmd = PluginInfoCommand(mockRegistryClient(port))
                 val result = cmd.test("dev.kuml.plugin.info-stats")
                 withClue(result.output) { result.statusCode shouldBe 0 }
@@ -349,7 +340,7 @@ class PluginCommandTest :
 
         "info: registry unreachable still prints local info (graceful degradation)" {
             // No mock server — client will fail immediately
-            registerFake(id = "dev.kuml.plugin.offline-test", name = "Offline Test", version = "2.0.0")
+            installFakeJar(id = "dev.kuml.plugin.offline-test", name = "Offline Test", version = "2.0.0")
             val cmd = PluginInfoCommand(PluginRegistryClient(baseUrl = "http://127.0.0.1:1", timeoutSeconds = 2))
             val result = cmd.test("dev.kuml.plugin.offline-test")
             withClue(result.output) { result.statusCode shouldBe 0 }
@@ -364,7 +355,7 @@ class PluginCommandTest :
                 """{"schemaVersion":1,"plugins":[]}"""
             val (server, port) = startMockRegistry(emptyIndex)
             try {
-                registerFake(id = "dev.kuml.plugin.not-listed", name = "Not Listed", version = "1.0.0")
+                installFakeJar(id = "dev.kuml.plugin.not-listed", name = "Not Listed", version = "1.0.0")
                 val cmd = PluginInfoCommand(mockRegistryClient(port))
                 val result = cmd.test("dev.kuml.plugin.not-listed")
                 withClue(result.output) { result.statusCode shouldBe 0 }
@@ -550,6 +541,17 @@ private fun startMockRegistry(indexJson: String): Pair<HttpServer, Int> {
 /** Client for [startMockRegistry]; the generous timeout covers a loaded build machine. */
 private fun mockRegistryClient(port: Int): PluginRegistryClient =
     PluginRegistryClient(baseUrl = "http://127.0.0.1:$port", timeoutSeconds = 60)
+
+private fun writeManifestJar(
+    jar: java.io.File,
+    content: String,
+) {
+    ZipOutputStream(jar.outputStream()).use { zip ->
+        zip.putNextEntry(ZipEntry("kuml-plugin.json"))
+        zip.write(content.toByteArray())
+        zip.closeEntry()
+    }
+}
 
 private fun createJarWithoutManifest(): java.io.File {
     val jar = java.io.File.createTempFile("test-plugin-", ".jar")

@@ -36,20 +36,25 @@ public object PluginScanPath {
             }
         }
 
-    /** System-wide plugin directory from `$KUML_HOME/plugins/` env var, or null if unset */
+    /**
+     * System-wide plugin directory from `$KUML_HOME/plugins/` env var, or null if unset
+     * (or the test override set via [overrideSystemPluginDirForTest], if any).
+     */
     public val systemPluginDir: Path?
-        get() = System.getenv("KUML_HOME")?.let { Path(it, "plugins") }
+        get() =
+            System.getProperty("kuml.plugins.system.dir")?.let { Path(it) }
+                ?: System.getenv("KUML_HOME")?.let { Path(it, "plugins") }
 
     /** All default scan directories (non-null, may not exist yet) */
     public fun defaults(): List<Path> = listOfNotNull(systemPluginDir, userPluginDir)
 
-    /** List all `.jar` files in [dir] (non-recursive, returns empty list if dir doesn't exist) */
+    /** List all regular `.jar` files in [dir], sorted by file name (non-recursive, empty if dir doesn't exist) */
     public fun jarsIn(dir: Path): List<File> =
         dir
             .toFile()
             .takeIf { it.isDirectory }
-            ?.listFiles { f -> f.extension == "jar" }
-            ?.toList()
+            ?.listFiles { f -> f.extension == "jar" && f.isFile }
+            ?.sortedBy { it.name }
             ?: emptyList()
 
     /**
@@ -63,8 +68,14 @@ public object PluginScanPath {
         System.setProperty("kuml.plugins.dir", dir.toString())
     }
 
-    /** Clears any test override set via [overrideUserPluginDirForTest]. */
+    /** Test seam: redirects [systemPluginDir] to [dir] for the current JVM; cleared by [clearTestOverride]. */
+    public fun overrideSystemPluginDirForTest(dir: Path) {
+        System.setProperty("kuml.plugins.system.dir", dir.toString())
+    }
+
+    /** Clears the test overrides set via [overrideUserPluginDirForTest] and [overrideSystemPluginDirForTest]. */
     public fun clearTestOverride() {
         System.clearProperty("kuml.plugins.dir")
+        System.clearProperty("kuml.plugins.system.dir")
     }
 }

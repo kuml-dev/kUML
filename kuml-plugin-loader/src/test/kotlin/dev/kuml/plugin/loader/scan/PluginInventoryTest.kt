@@ -1,0 +1,65 @@
+package dev.kuml.plugin.loader.scan
+
+import dev.kuml.plugin.loader.loader.CountingPlugin
+import dev.kuml.plugin.loader.loader.PluginLoadFailureReason
+import dev.kuml.plugin.loader.support.manifestJar
+import dev.kuml.plugin.loader.support.manifestJson
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import java.io.File
+import java.nio.file.Files
+
+class PluginInventoryTest :
+    FunSpec({
+        lateinit var root: File
+
+        beforeEach { root = Files.createTempDirectory("kuml-inventory-test").toFile() }
+        afterEach { root.deleteRecursively() }
+
+        fun jar(
+            dir: String,
+            name: String,
+            id: String,
+        ) = manifestJar(
+            dir = File(root, dir).apply { mkdirs() },
+            fileName = name,
+            manifest = manifestJson(id = id, CountingPlugin::class.java.name),
+        )
+
+        test("precedence, duplicates and failures are reported without running plugin code") {
+            jar("one", "a.jar", "dup")
+            jar("two", "c.jar", "dup")
+            jar("two", "b.jar", "dup")
+            jar("two", "d.jar", "other")
+            File(root, "one/broken.jar").writeText("nope")
+            val before = CountingPlugin.count.get()
+
+            val report = PluginInventory.scan(dirs = listOf(File(root, "one").toPath(), File(root, "two").toPath()))
+
+            report.plugins.map { it.jar.name } shouldBe listOf("b.jar", "d.jar")
+            report.duplicates.map { it.jar.name } shouldBe listOf("a.jar", "c.jar")
+            report.failures.map { it.jar.name to it.reason } shouldBe
+                listOf(
+                    "a.jar" to PluginLoadFailureReason.DUPLICATE_ID,
+                    "broken.jar" to PluginLoadFailureReason.UNREADABLE_JAR,
+                    "c.jar" to PluginLoadFailureReason.DUPLICATE_ID,
+                )
+            CountingPlugin.count.get() shouldBe before
+        }
+
+        test("a directory listed twice keeps the precedence of its last position") {
+            jar("one", "a.jar", "dup")
+            jar("two", "b.jar", "dup")
+            val one = File(root, "one").toPath()
+            val two = File(root, "two").toPath()
+
+            val report = PluginInventory.scan(dirs = listOf(one, two, one))
+
+            report.plugins.map { it.jar.name } shouldBe listOf("a.jar")
+            report.duplicates.map { it.jar.name } shouldBe listOf("b.jar")
+        }
+
+        test("a directory that does not exist is empty") {
+            PluginInventory.scan(dirs = listOf(File(root, "missing").toPath())).plugins.size shouldBe 0
+        }
+    })

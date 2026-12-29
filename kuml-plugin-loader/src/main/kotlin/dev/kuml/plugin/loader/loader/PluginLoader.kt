@@ -13,18 +13,20 @@ import dev.kuml.plugin.api.layout.KumlLayoutPlugin
 import dev.kuml.plugin.api.renderer.KumlRendererPlugin
 import dev.kuml.plugin.api.reverse.KumlReversePlugin
 import dev.kuml.plugin.api.theme.KumlThemePlugin
+import dev.kuml.plugin.loader.error.ManifestParseException
 import dev.kuml.plugin.loader.error.PluginLoadException
 import dev.kuml.plugin.loader.error.VersionMismatchException
 import dev.kuml.plugin.loader.manifest.PluginManifest
-import dev.kuml.plugin.loader.manifest.PluginManifestParser
 import dev.kuml.plugin.loader.registry.PluginRegistry
+import dev.kuml.plugin.loader.scan.PluginInventory
 import dev.kuml.plugin.loader.scan.PluginScanPath
+import dev.kuml.plugin.loader.text.PluginDisplayText
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.renderer.theme.core.KumlThemeProvider
 import dev.kuml.renderer.theme.core.ThemeRegistry
 import java.io.File
+import java.io.IOException
 import java.nio.file.Path
-import java.util.zip.ZipFile
 
 /**
  * Orchestrates plugin discovery, loading, and registration.
@@ -39,6 +41,16 @@ import java.util.zip.ZipFile
  * Each external JAR gets its own [PluginClassLoader] (parent = plugin-api layer).
  * Built-in classpath plugins share the application class loader.
  *
+ * ## Fault isolation
+ * [load] never fails because of one JAR: each JAR that cannot be loaded is reported in the returned
+ * [PluginLoadReport] and its class loader is closed. A plugin is registered only after all its classes,
+ * instances and contributions could be obtained. Only [VirtualMachineError] is fatal and propagates.
+ *
+ * ## Precedence for a duplicate id
+ * The directory scanned later wins (extra paths over user over system); within one directory the
+ * alphabetically first file name wins. If the winner cannot be loaded, the next candidate is tried. Once one
+ * is loaded, the others are reported as [PluginLoadFailureReason.DUPLICATE_ID] and never instantiated.
+ *
  * ## Note on ReverseEngineRegistry
  * [dev.kuml.codegen.reverse.registry.ReverseEngineRegistry] is pure-ServiceLoader-based and
  * has no programmatic [register] method. External reverse plugins loaded via JAR therefore
@@ -46,71 +58,79 @@ import java.util.zip.ZipFile
  * Wiring support for ReverseEngineRegistry is deferred to a future version.
  */
 public object PluginLoader {
-    private const val MANIFEST_ENTRY = "kuml-plugin.json"
-
     /**
      * Load all plugins from default scan paths plus any [extraPaths].
      *
      * @param runtimeVersion The current kUML version (used for compatibility checks)
      * @param extraPaths     Additional directories to scan for plugin JARs
+     * @return what was loaded and which JARs were skipped
      */
     public fun load(
         runtimeVersion: PluginVersion,
         extraPaths: List<Path> = emptyList(),
-    ) {
+    ): PluginLoadReport {
         loadBuiltInsViaServiceLoader()
-        val scanDirs = PluginScanPath.defaults() + extraPaths
-        for (dir in scanDirs) {
-            for (jar in PluginScanPath.jarsIn(dir)) {
-                loadJar(jar = jar, runtimeVersion = runtimeVersion)
+        val candidates = PluginInventory.readCandidates(PluginScanPath.defaults() + extraPaths)
+        val loaded = mutableListOf<PluginManifest>()
+        val failures = candidates.failures.toMutableList()
+        for (group in candidates.groups) {
+            var winner: PluginInventory.Candidate? = null
+            for (candidate in group) {
+                val current = winner
+                val failure =
+                    if (current != null) {
+                        PluginInventory.duplicateFailure(loser = candidate, winner = current)
+                    } else {
+                        attemptLoad(jar = candidate.jar, manifest = candidate.manifest, runtimeVersion = runtimeVersion)
+                    }
+                if (failure == null) {
+                    winner = candidate
+                    loaded += candidate.manifest
+                } else {
+                    failures += PluginInventory.ScanFailure(dirIndex = candidate.dirIndex, failure = failure)
+                }
             }
         }
+        return PluginLoadReport(loaded = loaded, failures = PluginInventory.sortByScanOrder(failures))
     }
 
     /**
      * Load a single plugin JAR explicitly.
      *
+     * @throws ManifestParseException   if the manifest is invalid or too large
      * @throws VersionMismatchException if the plugin's kumlVersionRange excludes [runtimeVersion]
-     * @throws PluginLoadException      if the manifest is missing, invalid, or instantiation fails
+     * @throws PluginLoadException      if the JAR or manifest cannot be read, or loading the plugin fails
      */
     public fun loadJar(
         jar: File,
         runtimeVersion: PluginVersion,
     ) {
-        val manifestJson =
-            readManifestFromJar(jar)
-                ?: throw PluginLoadException(message = "No $MANIFEST_ENTRY found in ${jar.name}")
-
-        val manifest = PluginManifestParser.parse(manifestJson)
+        val manifest =
+            when (val read = PluginInventory.readManifest(jar)) {
+                is PluginInventory.ManifestRead.Ok -> read.manifest
+                is PluginInventory.ManifestRead.Failed -> throw toException(failure = read.failure)
+            }
         checkVersion(manifest = manifest, runtimeVersion = runtimeVersion)
-
-        val classLoader = PluginClassLoader.forJar(jar)
-        val instances = instantiateExtensions(manifest = manifest, classLoader = classLoader)
-
-        val loaded = LoadedPlugin(manifest = manifest, plugins = instances, classLoader = classLoader)
-        PluginRegistry.register(loaded)
-        wireToRegistries(loaded)
+        attemptLoad(jar = jar, manifest = manifest, runtimeVersion = runtimeVersion)?.let { throw toException(failure = it) }
     }
 
     /** Reload all plugins (creates fresh class loaders). */
     public fun reload(
         runtimeVersion: PluginVersion,
         extraPaths: List<Path> = emptyList(),
-    ) {
+    ): PluginLoadReport {
         PluginRegistry.all().forEach { PluginRegistry.unload(it.manifest.id) }
-        load(runtimeVersion = runtimeVersion, extraPaths = extraPaths)
+        return load(runtimeVersion = runtimeVersion, extraPaths = extraPaths)
     }
 
     // ── Internal helpers ──────────────────────────────────────────────────────
 
-    internal fun readManifestFromJar(jar: File): String? =
-        runCatching {
-            ZipFile(jar).use { zip ->
-                zip.getEntry(MANIFEST_ENTRY)?.let { entry ->
-                    zip.getInputStream(entry).bufferedReader().readText()
-                }
-            }
-        }.getOrNull()
+    private fun toException(failure: PluginLoadFailure): RuntimeException =
+        when (failure.reason) {
+            PluginLoadFailureReason.INVALID_MANIFEST ->
+                ManifestParseException(message = failure.message, cause = failure.cause)
+            else -> PluginLoadException(message = failure.message, cause = failure.cause)
+        }
 
     internal fun checkVersion(
         manifest: PluginManifest,
@@ -126,80 +146,168 @@ public object PluginLoader {
         }
     }
 
-    private fun instantiateExtensions(
+    /** Loads one plugin; `null` means loaded. The class loader is closed unless the plugin was registered. */
+    private fun attemptLoad(
+        jar: File,
         manifest: PluginManifest,
-        classLoader: ClassLoader,
-    ): List<KumlPlugin> =
-        manifest.extensions.map { ext ->
-            try {
-                val clazz = classLoader.loadClass(ext.implementation)
-                clazz.getDeclaredConstructor().newInstance() as? KumlPlugin
-                    ?: throw PluginLoadException(
-                        message = "Class '${ext.implementation}' in plugin '${manifest.id}' does not implement KumlPlugin",
-                    )
-            } catch (e: ClassNotFoundException) {
-                throw PluginLoadException(
-                    message = "Class '${ext.implementation}' not found in plugin '${manifest.id}'",
-                    cause = e,
-                )
-            } catch (e: PluginLoadException) {
-                throw e
-            } catch (e: Exception) {
-                throw PluginLoadException(
-                    message = "Failed to instantiate '${ext.implementation}' in plugin '${manifest.id}'",
-                    cause = e,
-                )
-            }
+        runtimeVersion: PluginVersion,
+    ): PluginLoadFailure? {
+        val id = PluginDisplayText.sanitize(raw = manifest.id)
+
+        fun failure(
+            reason: PluginLoadFailureReason,
+            message: String,
+            cause: Throwable? = null,
+        ) = PluginLoadFailure(jar = jar, pluginId = manifest.id, reason = reason, message = message, cause = cause)
+
+        try {
+            checkVersion(manifest = manifest, runtimeVersion = runtimeVersion)
+        } catch (e: VersionMismatchException) {
+            return failure(
+                reason = PluginLoadFailureReason.INCOMPATIBLE_VERSION,
+                message =
+                    "Plugin '$id' requires kUML ${PluginDisplayText.sanitize(raw = manifest.kumlVersionRange)} " +
+                        "but runtime is $runtimeVersion",
+                cause = e,
+            )
         }
 
-    private fun wireToRegistries(loaded: LoadedPlugin) {
-        for (plugin in loaded.plugins) {
-            when (plugin) {
-                is KumlThemePlugin -> wireTheme(plugin)
-                is KumlLayoutPlugin -> wireLayout(plugin)
-                is KumlCodegenPlugin -> wireCodegen(plugin)
-                is KumlReversePlugin -> { /* ReverseEngineRegistry has no register() — see KDoc */ }
-                is KumlRendererPlugin -> { /* RendererRegistry — deferred to V3.0.29 */ }
+        val classLoader =
+            try {
+                PluginClassLoader.forJar(jar)
+            } catch (t: Throwable) {
+                val root = PluginFaults.nonFatal(t)
+                return failure(
+                    reason = PluginLoadFailureReason.CLASS_NOT_LOADABLE,
+                    message = "Cannot create a class loader for plugin '$id' (${PluginFaults.describe(root)})",
+                    cause = root,
+                )
+            }
+        var registered = false
+        var result: PluginLoadFailure? = null
+        var fatal: Throwable? = null
+        try {
+            val classes = mutableListOf<Pair<String, Class<*>>>()
+            for (ext in manifest.extensions) {
+                val name = PluginDisplayText.sanitize(raw = ext.implementation)
+                val clazz =
+                    try {
+                        classLoader.loadClass(ext.implementation)
+                    } catch (t: Throwable) {
+                        val root = PluginFaults.nonFatal(t)
+                        return failure(
+                            reason = PluginLoadFailureReason.CLASS_NOT_LOADABLE,
+                            message = "Class '$name' in plugin '$id' cannot be loaded (${PluginFaults.describe(root)})",
+                            cause = root,
+                        ).also { result = it }
+                    }
+                if (!KumlPlugin::class.java.isAssignableFrom(clazz)) {
+                    return failure(
+                        reason = PluginLoadFailureReason.INSTANTIATION_FAILED,
+                        message = "Class '$name' in plugin '$id' does not implement KumlPlugin",
+                    ).also { result = it }
+                }
+                classes += name to clazz
+            }
+
+            val instances = mutableListOf<KumlPlugin>()
+            for ((name, clazz) in classes) {
+                try {
+                    instances += clazz.getDeclaredConstructor().newInstance() as KumlPlugin
+                } catch (t: Throwable) {
+                    val root = PluginFaults.nonFatal(t)
+                    val notLoadable =
+                        root is ClassNotFoundException || (root is LinkageError && root !is ExceptionInInitializerError)
+                    return failure(
+                        reason =
+                            if (notLoadable) {
+                                PluginLoadFailureReason.CLASS_NOT_LOADABLE
+                            } else {
+                                PluginLoadFailureReason.INSTANTIATION_FAILED
+                            },
+                        message = "Failed to instantiate '$name' in plugin '$id' (${PluginFaults.describe(root)})",
+                        cause = root,
+                    ).also { result = it }
+                }
+            }
+
+            try {
+                // Everything a plugin contributes is obtained before the first registration: the registries
+                // have no removal, so this is what keeps a failing plugin out of them.
+                val registrations = prepareContributions(instances)
+                // Remaining gap: CodeGenRegistry.register calls generator().id once more.
+                registrations.forEach { it() }
+                PluginRegistry.register(LoadedPlugin(manifest = manifest, plugins = instances, classLoader = classLoader))
+                registered = true
+            } catch (t: Throwable) {
+                val root = PluginFaults.nonFatal(t)
+                return failure(
+                    reason = PluginLoadFailureReason.REGISTRATION_FAILED,
+                    message = "Failed to register the contributions of plugin '$id' (${PluginFaults.describe(root)})",
+                    cause = root,
+                ).also { result = it }
+            }
+            return null
+        } catch (t: Throwable) {
+            fatal = t
+            throw t
+        } finally {
+            if (!registered) {
+                try {
+                    classLoader.close()
+                } catch (e: IOException) {
+                    (fatal ?: result?.cause)?.addSuppressed(e)
+                }
             }
         }
     }
 
-    private fun wireTheme(plugin: KumlThemePlugin) {
-        plugin.themes().forEach { theme ->
+    private fun prepareContributions(plugins: List<KumlPlugin>): List<() -> Unit> =
+        plugins.flatMap { plugin ->
+            when (plugin) {
+                is KumlThemePlugin -> prepareThemes(plugin)
+                is KumlLayoutPlugin -> prepareEngines(plugin)
+                is KumlCodegenPlugin -> prepareGenerators(plugin)
+                is KumlReversePlugin -> emptyList() // ReverseEngineRegistry has no register() — see KDoc
+                is KumlRendererPlugin -> emptyList() // RendererRegistry — deferred to V3.0.29
+                else -> emptyList()
+            }
+        }
+
+    private fun prepareThemes(plugin: KumlThemePlugin): List<() -> Unit> =
+        plugin.themes().map { theme ->
             val capturedTheme: KumlTheme = theme
-            ThemeRegistry.register(
+            val capturedName: String = theme.name
+            val provider =
                 object : KumlThemeProvider {
-                    override val name: String = capturedTheme.name
+                    override val name: String = capturedName
 
                     override fun theme(): KumlTheme = capturedTheme
-                },
-            )
+                }
+            return@map { ThemeRegistry.register(provider) }
         }
-    }
 
-    private fun wireLayout(plugin: KumlLayoutPlugin) {
-        plugin.engines().forEach { engine ->
-            val capturedEngine = engine
-            LayoutEngineRegistry.register(
+    private fun prepareEngines(plugin: KumlLayoutPlugin): List<() -> Unit> =
+        plugin.engines().map { engine ->
+            val capturedId: LayoutEngineId = engine.id
+            val provider =
                 object : KumlLayoutEngineProvider {
-                    override val id: LayoutEngineId = capturedEngine.id
+                    override val id: LayoutEngineId = capturedId
 
-                    override fun engine() = capturedEngine
-                },
-            )
+                    override fun engine() = engine
+                }
+            return@map { LayoutEngineRegistry.register(provider) }
         }
-    }
 
-    private fun wireCodegen(plugin: KumlCodegenPlugin) {
-        plugin.generators().forEach { generator ->
-            val capturedGenerator = generator
-            CodeGenRegistry.register(
+    private fun prepareGenerators(plugin: KumlCodegenPlugin): List<() -> Unit> =
+        plugin.generators().map { generator ->
+            generator.id // fail here rather than during registration
+            val provider =
                 object : KumlCodeGeneratorProvider {
-                    override fun generator() = capturedGenerator
-                },
-            )
+                    override fun generator() = generator
+                }
+            return@map { CodeGenRegistry.register(provider) }
         }
-    }
 
     private fun loadBuiltInsViaServiceLoader() {
         java.util.ServiceLoader

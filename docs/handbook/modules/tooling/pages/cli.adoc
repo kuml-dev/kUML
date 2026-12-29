@@ -909,7 +909,7 @@ kuml plugin search [query] [--category <c>] [--sort rating|downloads|name]
 kuml plugin install [--force] [--allow-unsigned] [--trusted-key <base64>] <plugin.jar>
 kuml plugin trust add <keyId> <publicKeyBase64> [--plugin <id-or-prefix*>]
 kuml plugin trust list
-kuml plugin remove <id>
+kuml plugin remove <id|jar-file>
 kuml plugin info <id>
 kuml plugin permissions <id>              # declared permissions
 kuml plugin check-updates                 # exit 44 if updates are available
@@ -927,10 +927,21 @@ in the plugin's own manifest is not a trust anchor. A missing `.sig` or no trust
 Downloads use https only; redirects are re-validated per hop and a registry-provided `sha256` is
 checked when present. Plugins declare permissions, which `install` and `upgrade` show and ask you to
 confirm (`-y` accepts them). Declared permissions are *displayed and stored but not enforced at
-runtime*: plugin code runs with the full rights of the kUML process, and plugins found in
-`~/.kuml/plugins` at startup are loaded without a signature check, so protect that directory. `init` scaffolds a starter project for one of the
+runtime*: plugin code runs with the full rights of the kUML process, and `reload` loads the plugins found in
+`~/.kuml/plugins` without a signature check, so protect that directory. `init` scaffolds a starter project for one of the
 five categories (`theme`, `renderer`, `layout`, `codegen`, `reverse`); the template repository is
 `kuml-dev/plugin-template`. The registry is https://plugins.kuml.dev[plugins.kuml.dev].
+
+Only `install`, `upgrade` and `reload` run plugin code. `list`, `info`, `permissions`, `remove` and
+`check-updates` read the manifests only, so a listed plugin can still fail to load. JARs that cannot
+be used are reported on stderr by file name and do not stop the other plugins; a JAR without a
+readable manifest is removed with `remove <jar-file>`. If two JARs declare the same id, the
+directory scanned later wins (`~/.kuml/plugins` over `$KUML_HOME/plugins`), within one directory the
+alphabetically first file name; if the winner cannot be loaded, the next one is tried.
+
+Exit codes: `list` exits 0 even with defective JARs. `reload` exits 40 if a JAR cannot be loaded.
+`remove` exits 40 if nothing matches or the plugin is only installed system-wide (it is not removed),
+and 4 if a JAR cannot be deleted.
 
 == `kuml update`
 

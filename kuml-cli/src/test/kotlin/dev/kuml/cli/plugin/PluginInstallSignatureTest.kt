@@ -74,7 +74,7 @@ class PluginInstallSignatureTest :
             jar: File,
             ring: TrustedKeyring,
             vararg extra: String,
-        ) = PluginInstallCommand(ring).test(listOf(jar.absolutePath) + extra)
+        ) = PluginInstallCommand(keyring = ring).test(listOf(jar.absolutePath) + extra)
 
         "self-signed JAR (key from its own manifest) without a trusted key is refused" {
             val kp = newKey()

@@ -46,13 +46,40 @@ public final class dev/kuml/plugin/loader/loader/PluginClassLoader$Companion {
 	public final fun forJar (Ljava/io/File;)Ldev/kuml/plugin/loader/loader/PluginClassLoader;
 }
 
+public final class dev/kuml/plugin/loader/loader/PluginLoadFailure {
+	public final fun getCause ()Ljava/lang/Throwable;
+	public final fun getJar ()Ljava/io/File;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getPluginId ()Ljava/lang/String;
+	public final fun getReason ()Ldev/kuml/plugin/loader/loader/PluginLoadFailureReason;
+}
+
+public final class dev/kuml/plugin/loader/loader/PluginLoadFailureReason : java/lang/Enum {
+	public static final field CLASS_NOT_LOADABLE Ldev/kuml/plugin/loader/loader/PluginLoadFailureReason;
+	public static final field DUPLICATE_ID Ldev/kuml/plugin/loader/loader/PluginLoadFailureReason;
+	public static final field INCOMPATIBLE_VERSION Ldev/kuml/plugin/loader/loader/PluginLoadFailureReason;
+	public static final field INSTANTIATION_FAILED Ldev/kuml/plugin/loader/loader/PluginLoadFailureReason;
+	public static final field INVALID_MANIFEST Ldev/kuml/plugin/loader/loader/PluginLoadFailureReason;
+	public static final field MISSING_MANIFEST Ldev/kuml/plugin/loader/loader/PluginLoadFailureReason;
+	public static final field REGISTRATION_FAILED Ldev/kuml/plugin/loader/loader/PluginLoadFailureReason;
+	public static final field UNREADABLE_JAR Ldev/kuml/plugin/loader/loader/PluginLoadFailureReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/plugin/loader/loader/PluginLoadFailureReason;
+	public static fun values ()[Ldev/kuml/plugin/loader/loader/PluginLoadFailureReason;
+}
+
+public final class dev/kuml/plugin/loader/loader/PluginLoadReport {
+	public final fun getFailures ()Ljava/util/List;
+	public final fun getLoaded ()Ljava/util/List;
+}
+
 public final class dev/kuml/plugin/loader/loader/PluginLoader {
 	public static final field INSTANCE Ldev/kuml/plugin/loader/loader/PluginLoader;
-	public final fun load (Ldev/kuml/plugin/api/core/PluginVersion;Ljava/util/List;)V
-	public static synthetic fun load$default (Ldev/kuml/plugin/loader/loader/PluginLoader;Ldev/kuml/plugin/api/core/PluginVersion;Ljava/util/List;ILjava/lang/Object;)V
+	public final fun load (Ldev/kuml/plugin/api/core/PluginVersion;Ljava/util/List;)Ldev/kuml/plugin/loader/loader/PluginLoadReport;
+	public static synthetic fun load$default (Ldev/kuml/plugin/loader/loader/PluginLoader;Ldev/kuml/plugin/api/core/PluginVersion;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/plugin/loader/loader/PluginLoadReport;
 	public final fun loadJar (Ljava/io/File;Ldev/kuml/plugin/api/core/PluginVersion;)V
-	public final fun reload (Ldev/kuml/plugin/api/core/PluginVersion;Ljava/util/List;)V
-	public static synthetic fun reload$default (Ldev/kuml/plugin/loader/loader/PluginLoader;Ldev/kuml/plugin/api/core/PluginVersion;Ljava/util/List;ILjava/lang/Object;)V
+	public final fun reload (Ldev/kuml/plugin/api/core/PluginVersion;Ljava/util/List;)Ldev/kuml/plugin/loader/loader/PluginLoadReport;
+	public static synthetic fun reload$default (Ldev/kuml/plugin/loader/loader/PluginLoader;Ldev/kuml/plugin/api/core/PluginVersion;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/plugin/loader/loader/PluginLoadReport;
 }
 
 public final class dev/kuml/plugin/loader/manifest/ExtensionEntry {
@@ -435,6 +462,23 @@ public final class dev/kuml/plugin/loader/registry/UpdateCheckService {
 	public final fun check ()Ldev/kuml/plugin/loader/registry/UpdateCheckResult;
 }
 
+public final class dev/kuml/plugin/loader/scan/InstalledPlugin {
+	public final fun getJar ()Ljava/io/File;
+	public final fun getManifest ()Ldev/kuml/plugin/loader/manifest/PluginManifest;
+}
+
+public final class dev/kuml/plugin/loader/scan/PluginInventory {
+	public static final field INSTANCE Ldev/kuml/plugin/loader/scan/PluginInventory;
+	public final fun scan (Ljava/util/List;)Ldev/kuml/plugin/loader/scan/PluginInventoryReport;
+	public static synthetic fun scan$default (Ldev/kuml/plugin/loader/scan/PluginInventory;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/plugin/loader/scan/PluginInventoryReport;
+}
+
+public final class dev/kuml/plugin/loader/scan/PluginInventoryReport {
+	public final fun getDuplicates ()Ljava/util/List;
+	public final fun getFailures ()Ljava/util/List;
+	public final fun getPlugins ()Ljava/util/List;
+}
+
 public final class dev/kuml/plugin/loader/scan/PluginScanPath {
 	public static final field INSTANCE Ldev/kuml/plugin/loader/scan/PluginScanPath;
 	public final fun clearTestOverride ()V
@@ -442,6 +486,7 @@ public final class dev/kuml/plugin/loader/scan/PluginScanPath {
 	public final fun getSystemPluginDir ()Ljava/nio/file/Path;
 	public final fun getUserPluginDir ()Ljava/nio/file/Path;
 	public final fun jarsIn (Ljava/nio/file/Path;)Ljava/util/List;
+	public final fun overrideSystemPluginDirForTest (Ljava/nio/file/Path;)V
 	public final fun overrideUserPluginDirForTest (Ljava/nio/file/Path;)V
 }
 
@@ -564,5 +609,12 @@ public final class dev/kuml/plugin/loader/signature/TrustedKeyring {
 
 public final class dev/kuml/plugin/loader/signature/TrustedKeyring$Companion {
 	public final fun defaultPath ()Ljava/nio/file/Path;
+}
+
+public final class dev/kuml/plugin/loader/text/PluginDisplayText {
+	public static final field DEFAULT_MAX_LENGTH I
+	public static final field INSTANCE Ldev/kuml/plugin/loader/text/PluginDisplayText;
+	public final fun sanitize (Ljava/lang/String;I)Ljava/lang/String;
+	public static synthetic fun sanitize$default (Ldev/kuml/plugin/loader/text/PluginDisplayText;Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/String;
 }
 

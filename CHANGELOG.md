@@ -6,6 +6,28 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Plugin loader fault tolerance (wave A2)
+
+*Fixed*
+
+- One defective plugin JAR (corrupt, unreadable or oversized manifest, missing class, throwing constructor, linkage error) no longer stops the loading of the others. Only `VirtualMachineError` still propagates.
+- A plugin whose contributions fail is not registered at all, and its class loader is closed.
+- `kuml plugin remove` reports only what it deleted; a system-wide plugin is no longer reported as removed.
+- `kuml plugin install` detects an installed id; `--force` removes the old JAR after the new one loaded and keeps it if copying or loading fails.
+- Text from plugin manifests and the registry is stripped of control and format characters in the output of `list`, `info`, `permissions`, `install`, `upgrade` and `check-updates`.
+
+*Changed*
+
+- `kuml plugin list`, `info`, `permissions`, `remove` and `check-updates` read manifests only and run no plugin code.
+- Duplicate ids have a defined precedence: the directory scanned later wins (extra paths over user over system), within one directory the alphabetically first file name.
+- `kuml plugin reload` exits with 40 if a JAR cannot be loaded; a shadowed duplicate is only reported.
+- `PluginLoader.load` and `reload` return a `PluginLoadReport` instead of `Unit` (source compatible, binary incompatible).
+
+*Added*
+
+- `PluginLoadReport`, `PluginLoadFailure`, `PluginLoadFailureReason`, `PluginInventory`, `PluginInventoryReport`, `InstalledPlugin` and `PluginDisplayText` in `kuml-plugin-loader`.
+- `kuml plugin remove` also accepts the JAR file name shown by `list`.
+
 ### BPMN 2.0 XML in the CLI (wave I7)
 
 *Added*

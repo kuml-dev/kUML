@@ -19,9 +19,9 @@ import java.nio.file.Files
 
 class PluginCheckUpdatesCommandTest :
     StringSpec({
-        // PluginCheckUpdatesCommand calls ensureLoaded(), which scans
-        // PluginScanPath.userPluginDir (real ~/.kuml/plugins/ by default) whenever the
-        // in-memory registry is empty. Redirect it to a temp dir so a real, leftover
+        // PluginCheckUpdatesCommand reads the manifests in
+        // PluginScanPath.userPluginDir (real ~/.kuml/plugins/ by default).
+        // Redirect it to a temp dir so a real, leftover
         // fixture JAR from another test class can never leak into this file's runs.
         lateinit var tempPluginsDir: java.nio.file.Path
 

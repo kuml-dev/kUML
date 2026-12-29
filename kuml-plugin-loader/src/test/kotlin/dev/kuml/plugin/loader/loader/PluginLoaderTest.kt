@@ -7,6 +7,7 @@ import dev.kuml.plugin.loader.error.VersionMismatchException
 import dev.kuml.plugin.loader.manifest.ExtensionEntry
 import dev.kuml.plugin.loader.manifest.PluginManifest
 import dev.kuml.plugin.loader.registry.PluginRegistry
+import dev.kuml.plugin.loader.scan.PluginScanPath
 import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -118,8 +119,15 @@ class PluginLoaderTest :
 
         test("loadBuiltInsViaServiceLoader runs without exception even with empty ServiceLoader") {
             // This just confirms the method runs; no built-in providers may be on the classpath here
-            shouldNotThrowAny {
-                PluginLoader.load(runtimeVersion = PluginVersion(major = 3, minor = 0, patch = 28))
+            val tmpDir = Files.createTempDirectory("kuml-plugin-loader-test")
+            PluginScanPath.overrideUserPluginDirForTest(tmpDir)
+            try {
+                shouldNotThrowAny {
+                    PluginLoader.load(runtimeVersion = PluginVersion(major = 3, minor = 0, patch = 28))
+                }
+            } finally {
+                PluginScanPath.clearTestOverride()
+                tmpDir.toFile().deleteRecursively()
             }
         }
     })

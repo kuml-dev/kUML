@@ -472,6 +472,52 @@ class PluginUpgradeCommandTest :
             result.statusCode shouldNotBe ExitCodes.ONLINE_ERROR
         }
 
+        "a hostile keyId of a validly signed upgrade cannot inject terminal control sequences" {
+            registerFake("p.hostilekey", "1.0.0")
+            val newJar = buildFakeJar("p.hostilekey", "2.0.0")
+            val (pubKeyBase64, sigBase64) = generateKeyAndSign(newJar.readBytes())
+            val key =
+                PluginSigningKey(
+                    publicKey = pubKeyBase64,
+                    keyId = "x" + 0x1b.toChar() + "[2J" + 0x202e.toChar(),
+                    validFrom = "2025-01-01",
+                    status = KeyStatus.ACTIVE,
+                )
+            val cmd =
+                command(
+                    serviceWith(fakeIndex(fakeEntryWithKey("p.hostilekey", "2.0.0", key))),
+                    fakeDownloaderWithSig(newJar, sigBase64),
+                )
+
+            val result = cmd.test("p.hostilekey")
+
+            result.output shouldContain "Signature verified (key: x?[2J?)"
+            result.output.none { it == 0x1b.toChar() || it == 0x202e.toChar() } shouldBe true
+        }
+
+        "a hostile registry error cannot inject terminal control sequences" {
+            registerFake("p.hostileerror", "1.0.0")
+            val hostile = "bad " + 0x1b.toChar() + "[2J" + 0x202e.toChar()
+            val service =
+                UpdateCheckService(
+                    indexProvider = { throw PluginRegistryException(message = hostile) },
+                    installedProvider = { PluginRegistry.all() },
+                )
+            val capturedErr = java.io.ByteArrayOutputStream()
+            val origErr = System.err
+            try {
+                System.setErr(java.io.PrintStream(capturedErr, true, "UTF-8"))
+                command(service, fakeDownloader(buildFakeJar("p.hostileerror", "2.0.0"))).test("--all")
+                PluginCheckUpdatesCommand(serviceFactory = { service }).test("")
+            } finally {
+                System.setErr(origErr)
+            }
+
+            val errText = capturedErr.toString(Charsets.UTF_8)
+            errText shouldContain "bad ?[2J?"
+            errText.none { it == 0x1b.toChar() || it == 0x202e.toChar() } shouldBe true
+        }
+
         "only revoked/expired signing keys: command exits with error containing 'no active signing keys'" {
             // Build an entry whose only keys are REVOKED — verifySignature must throw.
             registerFake("p.noactive", "1.0.0")

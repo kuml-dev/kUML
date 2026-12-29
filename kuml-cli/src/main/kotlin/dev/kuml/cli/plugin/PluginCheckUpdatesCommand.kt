@@ -6,9 +6,11 @@ import com.github.ajalt.clikt.core.ProgramResult
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import dev.kuml.cli.ExitCodes
+import dev.kuml.plugin.loader.loader.LoadedPlugin
 import dev.kuml.plugin.loader.registry.PluginUpdateState
 import dev.kuml.plugin.loader.registry.UpdateCheckResult
 import dev.kuml.plugin.loader.registry.UpdateCheckService
+import dev.kuml.plugin.loader.scan.PluginInventory
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -25,7 +27,7 @@ import kotlinx.serialization.json.Json
  * usage-error code). Exit 44 avoids CI scripts misinterpreting a type error as "updates found".
  */
 internal class PluginCheckUpdatesCommand(
-    private val serviceFactory: () -> UpdateCheckService = { UpdateCheckService() },
+    private val serviceFactory: () -> UpdateCheckService = { UpdateCheckService(installedProvider = ::installedFromManifests) },
 ) : CliktCommand(name = "check-updates") {
     private val json by option("--json", help = "Emit result as single-line JSON (stable contract).").flag(default = false)
 
@@ -33,7 +35,7 @@ internal class PluginCheckUpdatesCommand(
         "Check for updates to installed plugins (exit 0=current, 44=updates available, 1=online error)."
 
     override fun run() {
-        ensureLoaded()
+        reportUnusableJars(PluginInventory.scan().failures)
         val result = serviceFactory().check()
 
         if (json) {
@@ -44,7 +46,7 @@ internal class PluginCheckUpdatesCommand(
 
         when {
             !result.registryReachable -> {
-                System.err.println("Warning: Could not reach the plugin registry: ${result.error}")
+                System.err.println("Warning: Could not reach the plugin registry: ${safeMessage(result.error.orEmpty())}")
                 System.err.println("Check your internet connection or visit https://plugins.kuml.dev directly.")
                 throw ProgramResult(ExitCodes.ONLINE_ERROR)
             }
@@ -58,16 +60,16 @@ internal class PluginCheckUpdatesCommand(
             return
         }
 
-        val idWidth = maxOf(result.plugins.maxOf { it.id.length }, "PLUGIN ID".length)
-        val instWidth = maxOf(result.plugins.maxOf { it.installed.toString().length }, "INSTALLED".length)
-        val latWidth = maxOf(result.plugins.maxOf { (it.latest?.toString() ?: "—").length }, "LATEST".length)
+        val idWidth = maxOf(result.plugins.maxOf { safe(it.id).length }, "PLUGIN ID".length)
+        val instWidth = maxOf(result.plugins.maxOf { safe(it.installed.toString()).length }, "INSTALLED".length)
+        val latWidth = maxOf(result.plugins.maxOf { safe(it.latest?.toString() ?: "—").length }, "LATEST".length)
 
         val header = "%-${idWidth}s  %-${instWidth}s  %-${latWidth}s  STATUS".format("PLUGIN ID", "INSTALLED", "LATEST")
         echo(header)
         echo("─".repeat(header.length + 20))
 
         for (info in result.plugins) {
-            val latestStr = info.latest?.toString() ?: "—"
+            val latestStr = safe(info.latest?.toString() ?: "—")
             val statusStr =
                 when (info.status) {
                     PluginUpdateState.UPDATE_AVAILABLE -> "⬆ update available"
@@ -77,8 +79,8 @@ internal class PluginCheckUpdatesCommand(
                 }
             echo(
                 "%-${idWidth}s  %-${instWidth}s  %-${latWidth}s  %s".format(
-                    info.id,
-                    info.installed.toString(),
+                    safe(info.id),
+                    safe(info.installed.toString()),
                     latestStr,
                     statusStr,
                 ),
@@ -130,8 +132,12 @@ internal class PluginCheckUpdatesCommand(
                             status = statusStr,
                         )
                     },
-                error = result.error,
+                error = result.error?.let(::safeMessage),
             )
         echo(Json.encodeToString(dto))
     }
 }
+
+/** Installed plugins taken from their manifests; no plugin code runs. */
+internal fun installedFromManifests(): List<LoadedPlugin> =
+    PluginInventory.scan().plugins.map { LoadedPlugin(manifest = it.manifest, plugins = emptyList(), classLoader = null) }

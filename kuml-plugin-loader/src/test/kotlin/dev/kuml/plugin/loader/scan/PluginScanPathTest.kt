@@ -56,4 +56,16 @@ class PluginScanPathTest :
                 tmpDir.toFile().deleteRecursively()
             }
         }
+
+        test("jarsIn sorts by file name and ignores directories named like a JAR") {
+            val tmpDir = Files.createTempDirectory("kuml-plugin-scan-test")
+            try {
+                File(tmpDir.toFile(), "b.jar").createNewFile()
+                File(tmpDir.toFile(), "a.jar").createNewFile()
+                File(tmpDir.toFile(), "x.jar").mkdir()
+                PluginScanPath.jarsIn(tmpDir).map { it.name } shouldBe listOf("a.jar", "b.jar")
+            } finally {
+                tmpDir.toFile().deleteRecursively()
+            }
+        }
     })
