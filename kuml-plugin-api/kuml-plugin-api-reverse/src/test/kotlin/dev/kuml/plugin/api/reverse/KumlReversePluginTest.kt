@@ -1,8 +1,11 @@
+@file:OptIn(ExperimentalKumlPluginApi::class)
+
 package dev.kuml.plugin.api.reverse
 
 import dev.kuml.codegen.reverse.KumlReverseEngine
 import dev.kuml.codegen.reverse.ReverseRequest
 import dev.kuml.codegen.reverse.ReverseResult
+import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
 import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginCapability
 import dev.kuml.plugin.api.core.PluginDescriptor

@@ -1,6 +1,7 @@
 package dev.kuml.plugin.examples.cppreverse
 
 import dev.kuml.codegen.reverse.KumlReverseEngine
+import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
 import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginCapability
 import dev.kuml.plugin.api.core.PluginDescriptor
@@ -22,6 +23,7 @@ import dev.kuml.plugin.api.reverse.KumlReversePlugin
  * The [PluginDescriptor.id] is byte-identical to the `kuml-plugin.json` manifest id
  * `dev.kuml.plugins.reverse-cpp` so the plugin loader can match them.
  */
+@OptIn(ExperimentalKumlPluginApi::class)
 public class CppReversePlugin : KumlReversePlugin {
     override val descriptor: PluginDescriptor =
         PluginDescriptor(

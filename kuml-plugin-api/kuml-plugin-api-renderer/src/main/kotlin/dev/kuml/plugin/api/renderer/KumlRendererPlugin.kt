@@ -1,6 +1,7 @@
 package dev.kuml.plugin.api.renderer
 
 import dev.kuml.core.model.KumlModel
+import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
 import dev.kuml.plugin.api.core.KumlPlugin
 
 /**
@@ -15,7 +16,10 @@ import dev.kuml.plugin.api.core.KumlPlugin
  *
  * V3.0.27: SPI definition. No built-in implementations yet — reference
  * implementations come in V3.0.32 (PDF-Renderer).
+ *
+ * Stability: experimental (ADR-0018).
  */
+@SubclassOptInRequired(ExperimentalKumlPluginApi::class)
 public interface KumlRendererPlugin : KumlPlugin {
     /** Describes which diagram types and output formats this renderer supports. */
     public val renderCapabilities: RendererCapabilities

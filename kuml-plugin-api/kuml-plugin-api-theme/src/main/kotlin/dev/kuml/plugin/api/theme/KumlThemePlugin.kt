@@ -10,6 +10,8 @@ import dev.kuml.renderer.theme.core.KumlTheme
  * [dev.kuml.renderer.theme.core.ThemeRegistry].
  *
  * V3.0.27: SPI definition. Discovery + loading via [kuml-plugin-loader] (V3.0.28).
+ *
+ * Stability: stabilising (ADR-0018).
  */
 public interface KumlThemePlugin : KumlPlugin {
     /** All themes contributed by this plugin. Must not be empty. */

@@ -1,6 +1,7 @@
 package dev.kuml.plugin.examples.pdf
 
 import dev.kuml.core.model.KumlModel
+import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
 import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginCapability
 import dev.kuml.plugin.api.core.PluginDescriptor
@@ -20,6 +21,7 @@ import java.io.ByteArrayOutputStream
  *
  * Placeholder: writes a one-page PDF with model name, language and level; it does not draw the diagram.
  */
+@OptIn(ExperimentalKumlPluginApi::class)
 public class PdfRendererPlugin : KumlRendererPlugin {
     override val descriptor: PluginDescriptor =
         PluginDescriptor(

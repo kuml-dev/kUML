@@ -3,6 +3,8 @@ package dev.kuml.plugin.api.renderer
 /**
  * Describes what a [KumlRendererPlugin] can render.
  *
+ * Stability: experimental (ADR-0018).
+ *
  * @param supportedFormats e.g. `setOf("pdf", "dot", "excalidraw")`
  * @param supportedDiagramTypes kUML diagram-type keys, e.g. `"uml-class"`, `"c4-container"`, `"*"` for all
  */

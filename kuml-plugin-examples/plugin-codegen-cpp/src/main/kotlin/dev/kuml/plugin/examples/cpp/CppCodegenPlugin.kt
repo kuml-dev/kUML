@@ -2,6 +2,7 @@ package dev.kuml.plugin.examples.cpp
 
 import dev.kuml.codegen.api.KumlCodeGenerator
 import dev.kuml.plugin.api.codegen.KumlCodegenPlugin
+import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
 import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginCapability
 import dev.kuml.plugin.api.core.PluginDescriptor
@@ -14,6 +15,7 @@ import dev.kuml.plugin.api.core.PluginVersion
  *
  * Permissions: [PluginPermission.FS_WRITE] (writes `.hpp` / `.cpp` files to output dir).
  */
+@OptIn(ExperimentalKumlPluginApi::class)
 public class CppCodegenPlugin : KumlCodegenPlugin {
     override val descriptor: PluginDescriptor =
         PluginDescriptor(

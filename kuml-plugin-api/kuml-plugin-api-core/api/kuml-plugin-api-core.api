@@ -1,3 +1,6 @@
+public abstract interface annotation class dev/kuml/plugin/api/core/ExperimentalKumlPluginApi : java/lang/annotation/Annotation {
+}
+
 public abstract interface class dev/kuml/plugin/api/core/KumlPlugin {
 	public abstract fun getDescriptor ()Ldev/kuml/plugin/api/core/PluginDescriptor;
 }

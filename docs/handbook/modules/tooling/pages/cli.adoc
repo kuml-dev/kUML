@@ -969,6 +969,48 @@ Exit codes: `list` exits 0 even with defective JARs. `reload` exits 40 if a JAR 
 `remove` exits 40 if nothing matches or the plugin is only installed system-wide (it is not removed),
 and 4 if a JAR cannot be deleted.
 
+[#plugin-api-stability]
+=== Plugin API and stability
+
+The plugin API consists of the modules `kuml-plugin-api-core`, `-theme`, `-layout`, `-codegen`, `-reverse` and
+`-renderer`, together with the model, theme, layout, code generation and reverse engineering types that appear in their
+signatures. The exact list is part of ADR-0018 (`docs/adr/ADR-0018-plugin-api-scope-and-stability.md` in the kUML
+repository). Other public classes, for example the plugin loader, the registries or the ELK layout engine, are not part
+of the plugin API, even if they appear in an ABI dump.
+
+[cols="1,2"]
+|===
+|Category |Status
+
+|Theme, Layout
+|Stabilising; the first to be declared stable. No compatibility guarantee is declared yet.
+
+|Codegen, Reverse, Renderer
+|Experimental; may change in any minor release.
+|===
+
+Implementing `KumlCodegenPlugin`, `KumlReversePlugin` or `KumlRendererPlugin` gives a compiler warning until the class
+opts in:
+
+// kuml-test: skip plugin library code, not a script
+[source,kotlin]
+----
+import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
+
+@OptIn(ExperimentalKumlPluginApi::class)
+public class MyCodegenPlugin : KumlCodegenPlugin {
+    // ...
+}
+----
+
+The warning only concerns Kotlin sources at compile time; existing plugin JARs are not affected. A build with
+`allWarningsAsErrors` fails until the opt-in is added. The host types a plugin uses are not marked in the code.
+
+* `render`, `generate` and `reverse` do not use installed plugins (see <<plugin-limits,Current limits>>).
+* Declared permissions are not enforced, and there is no sandbox. Plugin code has the full rights of your user account.
+* Plugins run in the CLI today. Running them in the Desktop app is planned; they are never meant to run on servers.
+* A separate plugin API version is decided but does not exist yet.
+
 === Version ranges
 
 The `kumlVersionRange` of a plugin manifest states which kUML versions the plugin supports.

@@ -252,6 +252,8 @@ editor, MCP server and the AI assistant sit on top.
 
 Installed plugins are not used by `kuml render`, `kuml generate` or `kuml reverse`, see
 xref:tooling:cli.adoc#plugin-limits[Current limits of plugins].
+What belongs to the plugin API and which parts are experimental is described in
+xref:tooling:cli.adoc#plugin-api-stability[Plugin API and stability].
 
 == AI
 

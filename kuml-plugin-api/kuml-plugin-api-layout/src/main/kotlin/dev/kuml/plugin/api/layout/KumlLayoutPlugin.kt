@@ -10,6 +10,8 @@ import dev.kuml.plugin.api.core.KumlPlugin
  * to the [dev.kuml.layout.LayoutEngineRegistry].
  *
  * V3.0.27: SPI definition.
+ *
+ * Stability: stabilising (ADR-0018).
  */
 public interface KumlLayoutPlugin : KumlPlugin {
     /** All layout engines contributed by this plugin. Must not be empty. */

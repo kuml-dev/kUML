@@ -1,6 +1,9 @@
+@file:OptIn(ExperimentalKumlPluginApi::class)
+
 package dev.kuml.plugin.api.renderer
 
 import dev.kuml.core.model.KumlModel
+import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
 import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginCapability
 import dev.kuml.plugin.api.core.PluginDescriptor

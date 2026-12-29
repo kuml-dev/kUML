@@ -1,6 +1,7 @@
 package dev.kuml.plugin.examples.tsreverse
 
 import dev.kuml.codegen.reverse.KumlReverseEngine
+import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
 import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginCapability
 import dev.kuml.plugin.api.core.PluginDescriptor
@@ -19,6 +20,7 @@ import dev.kuml.plugin.api.reverse.KumlReversePlugin
  * Not reachable from `kuml reverse`: the CLI does not use installed plugins and this module
  * registers no ServiceLoader entry.
  */
+@OptIn(ExperimentalKumlPluginApi::class)
 public class TypeScriptReversePlugin : KumlReversePlugin {
     override val descriptor: PluginDescriptor =
         PluginDescriptor(

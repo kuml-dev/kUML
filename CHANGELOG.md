@@ -6,6 +6,20 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Plugin API declared and marked (wave B1)
+
+No signature and no behaviour change.
+
+*Added*
+
+- `@ExperimentalKumlPluginApi` in `kuml-plugin-api-core`, an opt-in marker (additive ABI change).
+- ADR-0018 defines the scope and stability of the plugin API; the handbook describes it under "Plugin API and stability".
+
+*Changed*
+
+- Implementers of `KumlCodegenPlugin`, `KumlReversePlugin` and `KumlRendererPlugin` get an opt-in warning when recompiling. Fix: add `@OptIn(ExperimentalKumlPluginApi::class)` to the implementing class. Builds with `allWarningsAsErrors` fail until then.
+- `kuml plugin init` scaffolds opt in where needed and name the stability of their category.
+
 ### Plugin documentation corrected (wave A6)
 
 Documentation, help texts and the layout scaffold. No ABI change.

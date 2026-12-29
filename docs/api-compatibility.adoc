@@ -13,7 +13,8 @@ still marks it as experimental, so task names or the DSL may change with a Kotli
 upgrade.
 
 The baseline records the API as it is. It does not say that everything in it is
-meant to be public API.
+meant to be public API. What belongs to the plugin API, and how stable it is, is defined in
+link:adr/ADR-0018-plugin-api-scope-and-stability.md[ADR-0018].
 
 == Where the dumps live
 
