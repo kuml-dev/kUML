@@ -1,0 +1,350 @@
+package dev.kuml.tests.plugin
+
+import dev.kuml.codegen.api.CodeGenRegistry
+import dev.kuml.codegen.reverse.ReverseRequest
+import dev.kuml.codegen.reverse.ReverseResult
+import dev.kuml.codegen.reverse.registry.ReverseEngineRegistry
+import dev.kuml.core.model.DiagramType
+import dev.kuml.core.model.KumlDiagram
+import dev.kuml.core.model.KumlModel
+import dev.kuml.core.model.ModelLevel
+import dev.kuml.core.model.ModelingLanguage
+import dev.kuml.io.svg.KumlSvgRenderer
+import dev.kuml.layout.EdgeId
+import dev.kuml.layout.EndpointRef
+import dev.kuml.layout.LayoutEdge
+import dev.kuml.layout.LayoutEngineRegistry
+import dev.kuml.layout.LayoutGraph
+import dev.kuml.layout.LayoutNode
+import dev.kuml.layout.NodeId
+import dev.kuml.layout.Rect
+import dev.kuml.layout.Size
+import dev.kuml.layout.elk.ElkLayoutEngine
+import dev.kuml.plugin.api.codegen.KumlCodegenPlugin
+import dev.kuml.plugin.api.core.KumlPlugin
+import dev.kuml.plugin.api.core.PluginVersion
+import dev.kuml.plugin.api.layout.KumlLayoutPlugin
+import dev.kuml.plugin.api.renderer.KumlRendererPlugin
+import dev.kuml.plugin.api.reverse.KumlReversePlugin
+import dev.kuml.plugin.api.theme.KumlThemePlugin
+import dev.kuml.plugin.loader.loader.LoadedPlugin
+import dev.kuml.plugin.loader.loader.PluginLoader
+import dev.kuml.plugin.loader.manifest.PluginManifestParser
+import dev.kuml.plugin.loader.registry.PluginRegistry
+import dev.kuml.renderer.theme.core.ThemeRegistry
+import dev.kuml.uml.UmlClass
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.maps.shouldContainKey
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.matchers.types.shouldBeSameInstanceAs
+import kotlinx.coroutines.runBlocking
+import java.io.File
+import java.nio.file.Files
+import java.util.zip.ZipFile
+
+/**
+ * Loads the real example plugin JARs through [PluginLoader.loadJar] (wave A1).
+ *
+ * The JARs are not on the test classpath (see build.gradle.kts), so every plugin class must come
+ * from the plugin class loader. Only `loadJar` is used: `load()`/`reload()` would scan `~/.kuml/plugins`.
+ * Several cases pin current behaviour that later plugin waves are expected to change.
+ */
+class ExamplePluginLoadingTest :
+    FunSpec({
+        val tempDirs = mutableListOf<File>()
+
+        fun tempDir(): File = Files.createTempDirectory("kuml-plugin-test").toFile().also { tempDirs += it }
+
+        fun resetRegistries() {
+            PluginRegistry.all().forEach { PluginRegistry.unload(it.manifest.id) }
+            ThemeRegistry.clear()
+            LayoutEngineRegistry.clear()
+            CodeGenRegistry.clear()
+        }
+
+        beforeEach { resetRegistries() }
+        afterEach {
+            resetRegistries()
+            tempDirs.forEach { it.deleteRecursively() }
+            tempDirs.clear()
+        }
+
+        val modules =
+            listOf(
+                "plugin-theme-pdv",
+                "plugin-renderer-pdf",
+                "plugin-layout-elk-bridge",
+                "plugin-codegen-typescript",
+                "plugin-codegen-cpp",
+                "plugin-codegen-csharp",
+                "plugin-reverse-typescript",
+                "plugin-reverse-cpp",
+                "plugin-reverse-csharp",
+            )
+
+        fun allJars(): List<File> =
+            System
+                .getProperty("kuml.test.examplePluginJars")
+                .split(File.pathSeparator)
+                .map { File(it) }
+
+        fun jarOf(module: String): File = allJars().single { it.name.startsWith("$module-") }
+
+        fun manifestIdOf(jar: File): String =
+            ZipFile(jar).use { zip ->
+                val entry = zip.getEntry("kuml-plugin.json")
+                PluginManifestParser.parse(zip.getInputStream(entry).bufferedReader().readText()).id
+            }
+
+        fun load(module: String): LoadedPlugin {
+            val jar = jarOf(module)
+            PluginLoader.loadJar(
+                jar = jar,
+                runtimeVersion = PluginVersion.parse(System.getProperty("kuml.test.runtimeVersion")),
+            )
+            return PluginRegistry.get(manifestIdOf(jar))!!
+        }
+
+        fun orderClass() = UmlClass(id = "Order", name = "Order")
+
+        fun orderDiagram() =
+            KumlDiagram(
+                name = "orders",
+                type = DiagramType.CLASS,
+                elements = listOf(orderClass()),
+            )
+
+        test("precondition: nine JARs exist and their classes are not on the test classpath") {
+            allJars() shouldHaveSize 9
+            modules.forEach { jarOf(it).isFile shouldBe true }
+            listOf(
+                "dev.kuml.plugin.examples.pdv.PdvThemePlugin",
+                "dev.kuml.plugin.examples.pdf.PdfRendererPlugin",
+                "org.apache.pdfbox.pdmodel.PDDocument",
+            ).forEach { className ->
+                shouldThrow<ClassNotFoundException> { Class.forName(className) }
+            }
+        }
+
+        modules.forEach { module ->
+            test("$module loads through PluginLoader with its own class loader") {
+                val loaded = load(module)
+
+                loaded.plugins shouldHaveSize 1
+                val plugin: KumlPlugin = loaded.plugins.single()
+                loaded.classLoader.shouldNotBeNull()
+                plugin.javaClass.classLoader shouldBeSameInstanceAs loaded.classLoader
+
+                when (
+                    val category =
+                        loaded.manifest.extensions
+                            .single()
+                            .category
+                ) {
+                    "theme" -> plugin.shouldBeInstanceOf<KumlThemePlugin>()
+                    "renderer" -> plugin.shouldBeInstanceOf<KumlRendererPlugin>()
+                    "layout" -> plugin.shouldBeInstanceOf<KumlLayoutPlugin>()
+                    "codegen" -> plugin.shouldBeInstanceOf<KumlCodegenPlugin>()
+                    "reverse" -> plugin.shouldBeInstanceOf<KumlReversePlugin>()
+                    else -> error("unexpected category $category")
+                }
+
+                plugin.descriptor.id shouldBe loaded.manifest.id
+                plugin.descriptor.version.toString() shouldBe loaded.manifest.version
+            }
+        }
+
+        test("theme plugin registers its themes and they are used by the SVG renderer") {
+            load("plugin-theme-pdv")
+
+            ThemeRegistry.names() shouldContainExactly listOf("pdv-dark", "pdv-light")
+            val theme = ThemeRegistry.get("pdv-light").shouldNotBeNull()
+
+            val layout =
+                ElkLayoutEngine().layout(
+                    graph =
+                        LayoutGraph(
+                            nodes =
+                                listOf(
+                                    LayoutNode(id = NodeId("Order"), intrinsicSize = Size(width = 160f, height = 80f)),
+                                ),
+                            edges = emptyList(),
+                        ),
+                )
+            val themed = KumlSvgRenderer.toSvg(diagram = orderDiagram(), layoutResult = layout, theme = theme)
+            val unthemed = KumlSvgRenderer.toSvg(diagram = orderDiagram(), layoutResult = layout)
+
+            val border = theme.colors.border.toHex()
+            border shouldBe "#1D2968"
+            themed.lowercase() shouldContain border.lowercase()
+            unthemed.lowercase() shouldNotContain border.lowercase()
+        }
+
+        test("layout plugin replaces the built-in elk.layered registration and lays out a graph") {
+            load("plugin-layout-elk-bridge")
+
+            LayoutEngineRegistry.ids().map { it.value } shouldContain "elk.layered"
+            // ids() alone proves nothing: engines() of the plugin registers the built-in provider itself.
+            // The loader wrapper hands out the captured instance, ElkLayoutEngineProvider a new one per call,
+            // so identity shows that the loader overwrote the same built-in key. The engine class itself comes
+            // from the host (thin JAR).
+            val engine = LayoutEngineRegistry.get("elk.layered").shouldNotBeNull()
+            LayoutEngineRegistry.get("elk.layered") shouldBeSameInstanceAs engine
+
+            val a = NodeId("A")
+            val b = NodeId("B")
+            val result =
+                engine.layout(
+                    graph =
+                        LayoutGraph(
+                            nodes =
+                                listOf(
+                                    LayoutNode(id = a, intrinsicSize = Size(width = 100f, height = 60f)),
+                                    LayoutNode(id = b, intrinsicSize = Size(width = 100f, height = 60f)),
+                                ),
+                            edges =
+                                listOf(
+                                    LayoutEdge(
+                                        id = EdgeId("A-B"),
+                                        source = EndpointRef(nodeId = a),
+                                        target = EndpointRef(nodeId = b),
+                                    ),
+                                ),
+                        ),
+                )
+
+            result.nodes shouldContainKey a
+            result.nodes shouldContainKey b
+            overlaps(first = result.nodes.getValue(a).bounds, second = result.nodes.getValue(b).bounds) shouldBe false
+        }
+
+        listOf(
+            Triple("plugin-codegen-typescript", "typescript", "ts"),
+            Triple("plugin-codegen-cpp", "cpp", "hpp"),
+            Triple("plugin-codegen-csharp", "csharp", "cs"),
+        ).forEach { (module, generatorId, extension) ->
+            test("$module registers generator '$generatorId' and writes .$extension files") {
+                val loaded = load(module)
+
+                val generator = CodeGenRegistry.get(generatorId).shouldNotBeNull()
+                generator.javaClass.classLoader shouldBeSameInstanceAs loaded.classLoader
+
+                val files = generator.generate(diagram = orderDiagram(), outputDir = tempDir(), options = emptyMap())
+
+                val matching = files.filter { it.extension == extension }
+                matching.shouldNotBeEmpty()
+                matching.joinToString("\n") { it.readText() } shouldContain "class Order"
+            }
+        }
+
+        // Current behaviour: there is no renderer registry, the plugin is not wired; a later plugin wave changes this.
+        test("renderer plugin is only listed in PluginRegistry and cannot render without PDFBox in the host") {
+            val loaded = load("plugin-renderer-pdf")
+
+            PluginRegistry.get(loaded.manifest.id).shouldNotBeNull()
+            ThemeRegistry.names() shouldHaveSize 0
+            LayoutEngineRegistry.ids() shouldHaveSize 0
+            CodeGenRegistry.names() shouldHaveSize 0
+
+            val renderer = loaded.plugins.single().shouldBeInstanceOf<KumlRendererPlugin>()
+            renderer.renderCapabilities.canRender(diagramType = "uml-class", format = "pdf") shouldBe true
+
+            // The plugin JAR is thin: PDFBox is neither inside it nor on the host classpath.
+            val failure =
+                shouldThrow<NoClassDefFoundError> {
+                    renderer.render(
+                        model =
+                            KumlModel(
+                                root = orderClass(),
+                                language = ModelingLanguage.UML,
+                                level = ModelLevel.PIM,
+                                name = "orders",
+                            ),
+                        format = "pdf",
+                        options = emptyMap(),
+                    )
+                }
+            failure.message.shouldNotBeNull() shouldContain "org/apache/pdfbox"
+        }
+
+        // Current behaviour: ReverseEngineRegistry is purely ServiceLoader based and the plugin JARs ship no
+        // META-INF/services entry, so loading does not make the engine available; a later plugin wave changes this.
+        listOf(
+            ReverseCase(
+                module = "plugin-reverse-typescript",
+                engineId = "typescript",
+                fileName = "Order.ts",
+                source = "export class Order { id: string; }\n",
+            ),
+            ReverseCase(
+                module = "plugin-reverse-cpp",
+                engineId = "cpp",
+                fileName = "Order.cpp",
+                source = "class Order {\npublic:\n    int id;\n};\n",
+            ),
+            ReverseCase(
+                module = "plugin-reverse-csharp",
+                engineId = "csharp",
+                fileName = "Order.cs",
+                source = "public class Order\n{\n    public int Id { get; set; }\n}\n",
+            ),
+        ).forEach { case ->
+            test("${case.module} is not wired into ReverseEngineRegistry but its engine analyses sources") {
+                val loaded = load(case.module)
+
+                PluginRegistry.get(loaded.manifest.id).shouldNotBeNull()
+                ReverseEngineRegistry.byId(case.engineId).shouldBeNull()
+
+                val sourceRoot = tempDir()
+                File(sourceRoot, case.fileName).writeText(case.source)
+                val engine =
+                    loaded.plugins
+                        .single()
+                        .shouldBeInstanceOf<KumlReversePlugin>()
+                        .engines()
+                        .single()
+                engine.id shouldBe case.engineId
+
+                val result = runBlocking { engine.analyze(ReverseRequest(sourceRoots = listOf(sourceRoot.toPath()))) }
+
+                val success = result.shouldBeInstanceOf<ReverseResult.Success>()
+                success.filesAnalysed shouldBe 1
+            }
+        }
+
+        // Current behaviour: unload only removes the PluginRegistry entry; a later plugin wave changes this.
+        test("unloading a plugin keeps its theme in ThemeRegistry") {
+            val loaded = load("plugin-theme-pdv")
+
+            PluginRegistry.unload(loaded.manifest.id) shouldBe true
+
+            PluginRegistry.get(loaded.manifest.id).shouldBeNull()
+            ThemeRegistry.get("pdv-light").shouldNotBeNull()
+        }
+    })
+
+private data class ReverseCase(
+    val module: String,
+    val engineId: String,
+    val fileName: String,
+    val source: String,
+)
+
+private fun overlaps(
+    first: Rect,
+    second: Rect,
+): Boolean =
+    first.origin.x < second.origin.x + second.size.width &&
+        second.origin.x < first.origin.x + first.size.width &&
+        first.origin.y < second.origin.y + second.size.height &&
+        second.origin.y < first.origin.y + first.size.height

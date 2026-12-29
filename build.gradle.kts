@@ -269,6 +269,7 @@ val nonPublishedModules =
         "kuml-ocl-tests",
         "kuml-renderer-tests",
         "kuml-vault-examples-tests",  // V3.0.x — CI render smoke tests (not published)
+        "kuml-plugin-tests",          // wave A1 — real plugin JAR harness (tests only, not published)
         // V1.1+ tooling-side artefacts published through additional channels
         // beyond Maven Central. kuml-gradle-plugin is published to BOTH Maven
         // Central (via the GradlePlugin(...) branch below, reusing

@@ -236,4 +236,5 @@ include(
     "kuml-tests:kuml-cli-tests",              // Phase 2  — CLI end-to-end
     "kuml-tests:kuml-llm-tests",              // Phase 2  — LLM-Mock + @Tag("live")
     "kuml-tests:kuml-vault-examples-tests",   // V3.0.x  — CI render smoke tests for all 30 vault examples
+    "kuml-tests:kuml-plugin-tests",           // Wave A1 — loads the real example plugin JARs through PluginLoader
 )
