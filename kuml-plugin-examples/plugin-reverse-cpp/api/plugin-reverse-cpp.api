@@ -1,8 +1,10 @@
-public final class dev/kuml/plugin/examples/cppreverse/CppReverseEngine : dev/kuml/codegen/reverse/KumlReverseEngine {
+public final class dev/kuml/plugin/examples/cppreverse/CppReverseEngine : dev/kuml/plugin/api/reverse/KumlPluginReverseEngine {
 	public fun <init> ()V
-	public fun analyze (Ldev/kuml/codegen/reverse/ReverseRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun analyze (Ldev/kuml/plugin/api/reverse/ReverseInput;)Ldev/kuml/plugin/api/reverse/ReverseOutput;
 	public fun getDescription ()Ljava/lang/String;
+	public fun getExcludeGlobs ()Ljava/util/List;
 	public fun getId ()Ljava/lang/String;
+	public fun getIncludeGlobs ()Ljava/util/List;
 }
 
 public final class dev/kuml/plugin/examples/cppreverse/CppReversePlugin : dev/kuml/plugin/api/reverse/KumlReversePlugin {

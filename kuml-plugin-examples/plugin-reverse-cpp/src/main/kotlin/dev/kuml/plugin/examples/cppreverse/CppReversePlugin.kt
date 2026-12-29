@@ -1,12 +1,11 @@
 package dev.kuml.plugin.examples.cppreverse
 
-import dev.kuml.codegen.reverse.KumlReverseEngine
 import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
 import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginCapability
 import dev.kuml.plugin.api.core.PluginDescriptor
-import dev.kuml.plugin.api.core.PluginPermission
 import dev.kuml.plugin.api.core.PluginVersion
+import dev.kuml.plugin.api.reverse.KumlPluginReverseEngine
 import dev.kuml.plugin.api.reverse.KumlReversePlugin
 
 /**
@@ -15,7 +14,7 @@ import dev.kuml.plugin.api.reverse.KumlReversePlugin
  * Uses a handwritten recursive-descent structural parser.
  * Eclipse CDT Core is out of scope (OSGi/P2 only, not on Maven Central).
  *
- * Permission: [PluginPermission.FS_READ] for source directory access.
+ * Needs no permissions: the host reads the source files and passes their text to the engine.
  *
  * Not reachable from `kuml reverse`: the CLI does not use installed plugins and this module
  * registers no ServiceLoader entry.
@@ -30,10 +29,10 @@ public class CppReversePlugin : KumlReversePlugin {
             id = "dev.kuml.plugins.reverse-cpp",
             name = "C++ Reverse Engine",
             version = PluginVersion(major = 1, minor = 0, patch = 0),
-            kumlVersionRange = KumlVersionRange(">=0.12.0"),
+            kumlVersionRange = KumlVersionRange(">=0.60.0"),
             capabilities = setOf(PluginCapability.REVERSE),
-            requiredPermissions = setOf(PluginPermission.FS_READ),
+            requiredPermissions = emptySet(),
         )
 
-    override fun engines(): List<KumlReverseEngine> = listOf(CppReverseEngine())
+    override fun engines(): List<KumlPluginReverseEngine> = listOf(CppReverseEngine())
 }

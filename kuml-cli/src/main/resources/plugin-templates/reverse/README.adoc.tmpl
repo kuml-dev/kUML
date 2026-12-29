@@ -31,6 +31,8 @@ kuml plugin install --allow-unsigned build/libs/{{artifactId}}-1.0.0.jar
 * `kuml render`, `kuml generate` and `kuml reverse` do not use installed plugins.
 * Plugin code runs with the full rights of your user account.
 * Permissions are declarations only; they are not enforced.
+* The engine reads no files: the host collects the files that match its globs and passes relative path and text.
+  At most 10,000 files, 10 MiB per file and 128 MiB in total are read; symbolic links are not followed.
 * The JAR contains only the classes of this project; third-party libraries are not bundled.
 * Renderer and reverse contributions are not registered by the plugin loader.
 * This plugin category uses experimental plugin API; it may change in any minor release.

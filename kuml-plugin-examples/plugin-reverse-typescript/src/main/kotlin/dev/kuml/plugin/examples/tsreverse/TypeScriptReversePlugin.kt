@@ -1,12 +1,11 @@
 package dev.kuml.plugin.examples.tsreverse
 
-import dev.kuml.codegen.reverse.KumlReverseEngine
 import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
 import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginCapability
 import dev.kuml.plugin.api.core.PluginDescriptor
-import dev.kuml.plugin.api.core.PluginPermission
 import dev.kuml.plugin.api.core.PluginVersion
+import dev.kuml.plugin.api.reverse.KumlPluginReverseEngine
 import dev.kuml.plugin.api.reverse.KumlReversePlugin
 
 /**
@@ -15,7 +14,7 @@ import dev.kuml.plugin.api.reverse.KumlReversePlugin
  * V3.0.32 MVP: regex-based parsing of `interface`, `class`, and `enum` declarations.
  * Full TypeScript AST support via ts-morph (Node.js bridge) is planned for V3.1.
  *
- * Permission: [PluginPermission.FS_READ] for source directory access.
+ * Needs no permissions: the host reads the source files and passes their text to the engine.
  *
  * Not reachable from `kuml reverse`: the CLI does not use installed plugins and this module
  * registers no ServiceLoader entry.
@@ -27,10 +26,10 @@ public class TypeScriptReversePlugin : KumlReversePlugin {
             id = "dev.kuml.plugin.reverse.typescript",
             name = "TypeScript Reverse Engine",
             version = PluginVersion(major = 1, minor = 0, patch = 0),
-            kumlVersionRange = KumlVersionRange(">=0.12.0"),
+            kumlVersionRange = KumlVersionRange(">=0.60.0"),
             capabilities = setOf(PluginCapability.REVERSE),
-            requiredPermissions = setOf(PluginPermission.FS_READ),
+            requiredPermissions = emptySet(),
         )
 
-    override fun engines(): List<KumlReverseEngine> = listOf(TypeScriptReverseEngine())
+    override fun engines(): List<KumlPluginReverseEngine> = listOf(TypeScriptReverseEngine())
 }

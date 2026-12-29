@@ -3,6 +3,9 @@
 package dev.kuml.plugin.loader.loader
 
 import dev.kuml.codegen.api.KumlCodeGenerator
+import dev.kuml.codegen.reverse.KumlReverseEngine
+import dev.kuml.codegen.reverse.ReverseRequest
+import dev.kuml.codegen.reverse.ReverseResult
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.plugin.api.codegen.GeneratedFile
 import dev.kuml.plugin.api.codegen.KumlCodegenPlugin
@@ -10,6 +13,10 @@ import dev.kuml.plugin.api.codegen.KumlPluginGenerator
 import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
 import dev.kuml.plugin.api.core.KumlPlugin
 import dev.kuml.plugin.api.core.PluginDescriptor
+import dev.kuml.plugin.api.reverse.KumlPluginReverseEngine
+import dev.kuml.plugin.api.reverse.KumlReversePlugin
+import dev.kuml.plugin.api.reverse.ReverseInput
+import dev.kuml.plugin.api.reverse.ReverseOutput
 import dev.kuml.plugin.api.theme.KumlThemePlugin
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.renderer.theme.core.KumlThemeProvider
@@ -150,6 +157,46 @@ class LegacyCodegenPlugin :
                 ): List<File> = emptyList()
             }
         return listOf<Any>(legacy) as List<KumlPluginGenerator>
+    }
+}
+
+const val FIXTURE_REVERSE = "wave-b2b-reverse"
+
+private class FixtureReverseEngine(
+    override val includeGlobs: List<String>,
+) : KumlPluginReverseEngine {
+    override val id = FIXTURE_REVERSE
+    override val description = "Fixture"
+
+    override fun analyze(input: ReverseInput): ReverseOutput = ReverseOutput(model = null)
+}
+
+class FixtureReversePlugin :
+    FixturePlugin(),
+    KumlReversePlugin {
+    override fun engines(): List<KumlPluginReverseEngine> = listOf(FixtureReverseEngine(includeGlobs = listOf("*.txt")))
+}
+
+class NoGlobReversePlugin :
+    FixturePlugin(),
+    KumlReversePlugin {
+    override fun engines(): List<KumlPluginReverseEngine> = listOf(FixtureReverseEngine(includeGlobs = emptyList()))
+}
+
+/** A plugin built against the previous SPI: erasure lets it load, but it hands out host engines. */
+class LegacyReversePlugin :
+    FixturePlugin(),
+    KumlReversePlugin {
+    @Suppress("UNCHECKED_CAST")
+    override fun engines(): List<KumlPluginReverseEngine> {
+        val legacy =
+            object : KumlReverseEngine {
+                override val id = "wave-b2b-legacy"
+                override val description = "Legacy"
+
+                override suspend fun analyze(request: ReverseRequest): ReverseResult = ReverseResult.Failure(errors = emptyList())
+            }
+        return listOf<Any>(legacy) as List<KumlPluginReverseEngine>
     }
 }
 

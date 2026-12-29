@@ -569,6 +569,7 @@ Diagnostic codes are grouped per engine:
 * `REV-CORE-NNN` — engine-agnostic
 * `REV-J-NNN` — Java engine
 * `REV-K-NNN` — Kotlin engine
+* `REV-PLUG-NNN` — host side of <<reverse-plugins,reverse plugins>>; `kuml reverse` does not produce them today
 
 See the `kuml-codegen-reverse-api` README for the full table.
 
@@ -1028,6 +1029,23 @@ All returned files are checked before the first one is written. One violation re
 
 Existing files in the output directory are overwritten. These checks are not a sandbox: plugin code can still access
 your files directly, and `generate` does not use installed plugins yet.
+
+[#reverse-plugins]
+=== Reverse plugins
+
+A reverse plugin contributes `KumlPluginReverseEngine` instances. An engine reads no files. It names the files it wants
+(`includeGlobs`, optionally `excludeGlobs`), and kUML reads them and passes each as relative path (with `/`, relative
+to its source root) and text. The engine returns a model and diagnostics. Plugins built against the earlier interface
+have to be rebuilt.
+
+* At most 10,000 files, 10 MiB per file, 128 MiB in total and 1,000,000 directory entries. Reaching a limit gives a
+  warning and a partial result.
+* Symbolic links and junctions below a source root are not followed; the source root itself may be a link.
+* Files are read as UTF-8. A byte order mark is removed; invalid bytes are replaced and reported.
+* Classpath JARs are not passed to plugins.
+
+These rules are not a sandbox: plugin code can still access your files directly. `kuml reverse` does not use installed
+plugins yet.
 
 === Version ranges
 

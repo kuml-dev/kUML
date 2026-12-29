@@ -2,16 +2,18 @@
 
 package dev.kuml.plugin.api.reverse
 
-import dev.kuml.codegen.reverse.KumlReverseEngine
-import dev.kuml.codegen.reverse.ReverseRequest
-import dev.kuml.codegen.reverse.ReverseResult
+import dev.kuml.core.model.DiagramType
+import dev.kuml.core.model.KumlDiagram
+import dev.kuml.core.model.KumlModel
+import dev.kuml.core.model.ModelLevel
+import dev.kuml.core.model.ModelingLanguage
 import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
 import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginCapability
 import dev.kuml.plugin.api.core.PluginDescriptor
-import dev.kuml.plugin.api.core.PluginPermission
 import dev.kuml.plugin.api.core.PluginVersion
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
@@ -20,11 +22,24 @@ class KumlReversePluginTest :
     FunSpec({
 
         fun fakeEngine(engineId: String) =
-            object : KumlReverseEngine {
+            object : KumlPluginReverseEngine {
                 override val id = engineId
                 override val description = "Fake Reverse Engine ($engineId)"
+                override val includeGlobs = listOf("*.txt")
 
-                override suspend fun analyze(request: ReverseRequest): ReverseResult = ReverseResult.Failure(errors = emptyList())
+                override fun analyze(input: ReverseInput): ReverseOutput {
+                    val diagram =
+                        KumlDiagram(id = input.modelName, name = input.files.joinToString { it.path }, type = DiagramType.CLASS)
+                    return ReverseOutput(
+                        model =
+                            KumlModel(
+                                root = diagram,
+                                language = ModelingLanguage.UML,
+                                level = ModelLevel.PIM,
+                                name = input.modelName,
+                            ),
+                    )
+                }
             }
 
         val testDescriptor =
@@ -34,7 +49,6 @@ class KumlReversePluginTest :
                 version = PluginVersion(major = 1, minor = 0, patch = 0),
                 kumlVersionRange = KumlVersionRange(">=3.0.27"),
                 capabilities = setOf(PluginCapability.REVERSE),
-                requiredPermissions = setOf(PluginPermission.FS_READ),
             )
 
         val testPlugin =
@@ -48,8 +62,23 @@ class KumlReversePluginTest :
             testPlugin.engines().shouldNotBeEmpty()
         }
 
-        test("descriptor requiredPermissions contains FS_READ") {
-            testPlugin.descriptor.requiredPermissions shouldContain PluginPermission.FS_READ
+        test("a reverse plugin needs no file permissions") {
+            testPlugin.descriptor.requiredPermissions.shouldBeEmpty()
+        }
+
+        test("an engine turns files into a model") {
+            val output =
+                fakeEngine("test-java").analyze(
+                    ReverseInput(files = listOf(SourceFile(path = "a/B.txt", content = "x")), modelName = "M"),
+                )
+
+            output.model?.name shouldBe "M"
+            (output.model?.root as KumlDiagram).name shouldBe "a/B.txt"
+            output.diagnostics.shouldBeEmpty()
+        }
+
+        test("an engine excludes nothing by default") {
+            fakeEngine("test-java").excludeGlobs.shouldBeEmpty()
         }
 
         test("minimal KumlReversePlugin with fake engine is constructable") {

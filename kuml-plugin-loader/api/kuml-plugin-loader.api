@@ -462,6 +462,11 @@ public final class dev/kuml/plugin/loader/registry/UpdateCheckService {
 	public final fun check ()Ldev/kuml/plugin/loader/registry/UpdateCheckResult;
 }
 
+public final class dev/kuml/plugin/loader/reverse/PluginReverseEngines {
+	public static final field INSTANCE Ldev/kuml/plugin/loader/reverse/PluginReverseEngines;
+	public final fun of (Ldev/kuml/plugin/loader/loader/LoadedPlugin;)Ljava/util/List;
+}
+
 public final class dev/kuml/plugin/loader/scan/InstalledPlugin {
 	public final fun getJar ()Ljava/io/File;
 	public final fun getManifest ()Ldev/kuml/plugin/loader/manifest/PluginManifest;

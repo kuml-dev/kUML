@@ -1,8 +1,11 @@
 package dev.kuml.plugin.examples.csharpreverse
 
+import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
 import dev.kuml.plugin.api.core.PluginCapability
-import dev.kuml.plugin.api.core.PluginPermission
+import dev.kuml.plugin.api.core.PluginVersion
+import dev.kuml.plugin.api.reverse.ReverseInput
+import dev.kuml.plugin.api.reverse.SourceFile
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
@@ -11,6 +14,7 @@ import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.Visibility
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
@@ -46,8 +50,8 @@ class CsharpReversePluginTest :
 
         // ── T4: Permissions ───────────────────────────────────────────────────
 
-        test("descriptor requiredPermissions contains FS_READ") {
-            plugin.descriptor.requiredPermissions shouldContain PluginPermission.FS_READ
+        test("descriptor needs no permissions") {
+            plugin.descriptor.requiredPermissions.shouldBeEmpty()
         }
 
         // ── T5: Descriptor id equals manifest id ──────────────────────────────
@@ -346,5 +350,21 @@ class CsharpReversePluginTest :
                     parseElements("public class {{{ ")
                 }
             result.isSuccess.shouldBeTrue()
+        }
+
+        // ── T25: Version range and end-to-end ────────────────────────────────
+
+        test("descriptor kumlVersionRange contains 0.60.0 but not 0.59.0") {
+            plugin.descriptor.kumlVersionRange.contains(PluginVersion(major = 0, minor = 60, patch = 0)) shouldBe true
+            plugin.descriptor.kumlVersionRange.contains(PluginVersion(major = 0, minor = 59, patch = 0)) shouldBe false
+        }
+
+        test("analyze with one file returns a model with its class") {
+            val output =
+                engine.analyze(
+                    ReverseInput(files = listOf(SourceFile(path = "Order.cs", content = "public class Order {}")), modelName = "M"),
+                )
+            val diagram = output.model!!.root as KumlDiagram
+            diagram.elements.filterIsInstance<UmlClass>().map { it.name } shouldContain "Order"
         }
     })

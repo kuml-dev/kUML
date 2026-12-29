@@ -34,6 +34,7 @@ import dev.kuml.plugin.loader.loader.PluginLoadFailureReason
 import dev.kuml.plugin.loader.loader.PluginLoader
 import dev.kuml.plugin.loader.manifest.PluginManifestParser
 import dev.kuml.plugin.loader.registry.PluginRegistry
+import dev.kuml.plugin.loader.reverse.PluginReverseEngines
 import dev.kuml.plugin.loader.scan.PluginScanPath
 import dev.kuml.renderer.theme.core.ThemeRegistry
 import dev.kuml.uml.UmlClass
@@ -156,14 +157,13 @@ class ExamplePluginLoadingTest :
             }
         }
 
-        // Release step: no release up to 0.60.0 contains KumlPluginGenerator. This fails on the version bump
-        // until the codegen examples (manifest and descriptor) exclude 0.60.0.
-        test("codegen example ranges exclude 0.60.0 once the project version is past it") {
+        // Release step: no release up to 0.60.0 contains KumlPluginGenerator or KumlPluginReverseEngine. This fails
+        // on the version bump until the codegen and reverse examples (manifest and descriptor) exclude 0.60.0.
+        test("codegen and reverse example ranges exclude 0.60.0 once the project version is past it") {
             val version = PluginVersion.parse(System.getProperty("kuml.test.runtimeVersion"))
             if (KumlVersionRange(">0.60.0").contains(version)) {
-                listOf("cpp", "csharp", "typescript").forEach { language ->
-                    val range = rangeOf(jarOf("plugin-codegen-$language"))
-                    range.contains(PluginVersion.parse("0.60.0")) shouldBe false
+                modules.filter { it.startsWith("plugin-codegen-") || it.startsWith("plugin-reverse-") }.forEach { module ->
+                    rangeOf(jarOf(module)).contains(PluginVersion.parse("0.60.0")) shouldBe false
                 }
             }
         }
@@ -330,8 +330,8 @@ class ExamplePluginLoadingTest :
             failure.message.shouldNotBeNull() shouldContain "org/apache/pdfbox"
         }
 
-        // Current behaviour: ReverseEngineRegistry is purely ServiceLoader based and the plugin JARs ship no
-        // META-INF/services entry, so loading does not make the engine available; a later plugin wave changes this.
+        // Current behaviour: the loader registers reverse engines nowhere and `kuml reverse` does not use plugins;
+        // a later plugin wave changes this.
         listOf(
             ReverseCase(
                 module = "plugin-reverse-typescript",
@@ -352,7 +352,7 @@ class ExamplePluginLoadingTest :
                 source = "public class Order\n{\n    public int Id { get; set; }\n}\n",
             ),
         ).forEach { case ->
-            test("${case.module} is not wired into ReverseEngineRegistry but its engine analyses sources") {
+            test("${case.module} is not wired into ReverseEngineRegistry but its host engine analyses sources") {
                 val loaded = load(case.module)
 
                 PluginRegistry.get(loaded.manifest.id).shouldNotBeNull()
@@ -360,19 +360,35 @@ class ExamplePluginLoadingTest :
 
                 val sourceRoot = tempDir()
                 File(sourceRoot, case.fileName).writeText(case.source)
-                val engine =
+                val contributed =
                     loaded.plugins
                         .single()
                         .shouldBeInstanceOf<KumlReversePlugin>()
                         .engines()
                         .single()
+                contributed.javaClass.classLoader shouldBeSameInstanceAs loaded.classLoader
+                val engine = PluginReverseEngines.of(loaded).single()
                 engine.id shouldBe case.engineId
 
                 val result = runBlocking { engine.analyze(ReverseRequest(sourceRoots = listOf(sourceRoot.toPath()))) }
 
                 val success = result.shouldBeInstanceOf<ReverseResult.Success>()
                 success.filesAnalysed shouldBe 1
+                val diagram = success.model.root.shouldBeInstanceOf<KumlDiagram>()
+                diagram.elements.filterIsInstance<UmlClass>().map { it.name } shouldContain "Order"
             }
+        }
+
+        test("the TypeScript engine never receives declaration files") {
+            val loaded = load("plugin-reverse-typescript")
+            val sourceRoot = tempDir()
+            File(sourceRoot, "Order.ts").writeText("export class Order { id: string; }\n")
+            File(sourceRoot, "types.d.ts").writeText("export interface Declared {}\n")
+
+            val engine = PluginReverseEngines.of(loaded).single()
+            val result = runBlocking { engine.analyze(ReverseRequest(sourceRoots = listOf(sourceRoot.toPath()))) }
+
+            result.shouldBeInstanceOf<ReverseResult.Success>().filesAnalysed shouldBe 1
         }
 
         test("load() loads all nine JARs and reports a corrupt JAR and a copy") {

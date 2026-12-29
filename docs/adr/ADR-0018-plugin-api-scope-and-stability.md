@@ -1,6 +1,6 @@
 # ADR-0018: Scope and stability of the plugin API
 
-Status: accepted (decisions of 2026-12-29; marking implemented in wave B1, data-based codegen SPI in wave B2; B2b (reverse), B3 and B4 open).
+Status: accepted (decisions of 2026-12-29; marking implemented in wave B1, data-based codegen SPI in wave B2, data-based reverse SPI in wave B2b; B3 and B4 open).
 
 ## Context
 kUML ships six plugin API modules: `kuml-plugin-api-core` and the SPIs for theme, layout, codegen, reverse and
@@ -23,7 +23,7 @@ The six modules above, plus the following host types. Types that are reachable f
 | theme | `KumlTheme`, `KumlColors`, `KumlColor`, `KumlTypography`, `KumlFont`, `KumlBorders`, `StereotypeTheme` |
 | layout | `KumlLayoutEngine`, `LayoutEngineId`, `LayoutCapabilities`, `DiagramKind`, `EdgeRouteStyle`, `EdgeRoute`, `LayoutGraph` with its node, edge and group types, `LayoutHints`, `LayoutResult`, `NodeLayout`, `Rect`, `Point`, `Size` |
 | codegen | `KumlPluginGenerator`, `GeneratedFile`, `CodeGenerationException`, `KumlDiagram`, `KumlElement` |
-| reverse | `KumlReverseEngine`, `ReverseRequest`, `ReverseResult`, `ReverseDiagnostic`, `KumlModel`, `KumlDiagram`, `DiagramType`, `ModelingLanguage`, `ModelLevel`, `KumlElement` |
+| reverse | `KumlPluginReverseEngine`, `SourceFile`, `ReverseInput`, `ReverseOutput`, `ReverseDiagnostic`, `KumlModel`, `KumlDiagram`, `DiagramType`, `ModelingLanguage`, `ModelLevel`, `KumlElement` |
 | renderer | `KumlModel` and the `KumlDiagram`/`KumlElement` reachable from it |
 | UML (codegen and reverse) | `UmlNamedElement`, `UmlClass`, `UmlInterface`, `UmlEnumeration`, `UmlEnumerationLiteral`, `UmlDataType`, `UmlPackage`, `UmlProperty`, `UmlOperation`, `UmlParameter`, `UmlTypeRef`, `UmlAssociation`, `UmlAssociationEnd`, `UmlGeneralization`, `UmlInterfaceRealization`, `Multiplicity`, `Visibility` |
 
@@ -31,7 +31,8 @@ Common to all categories are the core types `KumlPlugin`, `PluginDescriptor`, `P
 `PluginCapability` and `PluginPermission`.
 
 Explicitly **not** part of the plugin API: `KumlCodeGenerator` (the host interface of built-in and classpath
-generators), `ElkLayoutEngine`, `ElkLayoutEngineProvider`, `LayoutEngineRegistry` (the
+generators), `KumlReverseEngine`, `ReverseRequest`, `ReverseResult` and `SourceFileFilter` (the host interface of the
+built-in reverse engines and its helper), `ElkLayoutEngine`, `ElkLayoutEngineProvider`, `LayoutEngineRegistry` (the
 ELK bridge example uses them), `ThemeRegistry`, `CodeGenRegistry`, `kuml-plugin-loader` and everything else, even if
 it appears in an ABI dump.
 
@@ -73,8 +74,28 @@ overwritten (to be decided before plugins are wired into `generate`); if writing
 
 The renderer SPI already exchanges data and needs no change.
 
-**Reverse (wave B2b, open).** Intended direction: the host collects and reads the source files and the plugin receives
-relative path and text. How `classpathJars` is handled is open. The host engines stay unchanged.
+**Reverse (implemented in wave B2b).** `KumlPluginReverseEngine.analyze(ReverseInput): ReverseOutput` is not
+`suspend`. The engine declares `includeGlobs` (not empty) and optionally `excludeGlobs`; the host filters with them,
+collects and reads the files and passes relative path and text (`SourceFile`). The plugin gets no `Path` and no host
+service. The loader wraps each engine in a host adapter that implements `KumlReverseEngine`
+(`PluginReverseEngines`); it is registered nowhere. The host determines `filesAnalysed` and `elapsedMs`. The built-in
+engines stay unchanged.
+
+- Request globs: empty includes or exactly the Java default mean "not given"; otherwise a file has to match the engine
+  and the request. Excludes of both always win. No matching file is `REV-CORE-001` and the plugin is not called.
+- Limits: 10,000 files, 10 MiB per file, 128 MiB in total, 1,000,000 directory entries. Reaching a limit gives a
+  warning and a partial result.
+- Links: symbolic links and junctions below a source root are never followed, also not to targets inside the root
+  (those files are found by their own path). The root itself may be a link.
+- Encoding: UTF-8; a leading byte order mark is removed, invalid bytes are replaced by U+FFFD with a warning.
+- `classpathJars` is not part of the plugin SPI; a non-empty list gives `REV-PLUG-010`. `ReverseInput` can be extended.
+- Diagnostics of the plugin are limited to 10,000 and their texts are sanitised.
+
+Remaining risks: plugins still run with the full rights of the user, so these rules only bind what the host hands
+over; a short time window remains if a parent directory is exchanged between check and open; `KumlModel` is not
+`@Serializable` and foreign `KumlElement` types are not rejected (to be solved before a worker process); names in the
+model are unchecked, so writing them into a `.kuml.kts` script has to escape them safely (before `kuml reverse` uses
+plugins).
 
 ### (e) Permissions
 Declared permissions are not enforced today. Plugin code runs with the full rights of the user. A valid signature says
@@ -95,6 +116,9 @@ implementers are affected; loading, calling and `is` checks stay silent.
   documented here and in the handbook only.
 
 ## Alternatives considered
+- Reverse SPI with paths: the plugin needs file access, which a sandbox would have to grant.
+- File selection by extension only: `.d.ts` files in `node_modules` would use up the file limit.
+- A `suspend` engine method: a later worker process needs a plain call; the code generator SPI is not suspending either.
 - Level ERROR: forces every implementer to acknowledge, but breaks existing sources on upgrade.
 - Marker on every declaration including host types: needs a dependency from the host modules on the plugin API and
   opt-ins all over the host.
@@ -106,4 +130,6 @@ implementers are affected; loading, calling and `is` checks stay silent.
   codegen plugin JARs have to be rebuilt. The JVM signature of `generators()` is unchanged (type erasure), so the ABI
   dump does not show the break; the loader reports such a JAR as not registrable.
 - Host types are not marked in the code.
-- Open: B2b (data-based reverse SPI), B3 (class loader), B4 (plugin API version field).
+- Wave B2b: breaking change of the experimental reverse SPI. `engines()` returns `KumlPluginReverseEngine`; the ABI
+  dump does not show the break (type erasure). Such a JAR now fails while loading, which also calls `engines()`.
+- Open: B3 (class loader), B4 (plugin API version field).

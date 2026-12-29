@@ -1,11 +1,13 @@
 package dev.kuml.plugin.loader.loader
 
 import dev.kuml.codegen.api.CodeGenRegistry
+import dev.kuml.codegen.reverse.registry.ReverseEngineRegistry
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.plugin.api.core.KumlPlugin
 import dev.kuml.plugin.api.core.PluginDescriptor
 import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.plugin.loader.registry.PluginRegistry
+import dev.kuml.plugin.loader.reverse.PluginReverseEngines
 import dev.kuml.plugin.loader.scan.PluginScanPath
 import dev.kuml.plugin.loader.support.compileFixture
 import dev.kuml.plugin.loader.support.manifestJar
@@ -241,6 +243,30 @@ class PluginLoaderFaultToleranceTest :
             failure.message shouldNotContain "ClassCastException"
             CodeGenRegistry.names().shouldBeEmpty()
             PluginRegistry.get("bad").shouldBeNull()
+        }
+
+        test("a reverse plugin loads and is registered in no engine registry") {
+            manifestJar(dir = dir, fileName = "rev.jar", manifest = manifestJson(id = "rev", "${PKG}FixtureReversePlugin"))
+            load().failures.shouldBeEmpty()
+
+            ReverseEngineRegistry.byId(FIXTURE_REVERSE).shouldBeNull()
+            PluginReverseEngines.of(PluginRegistry.get("rev").shouldNotBeNull()).map { it.id } shouldBe listOf(FIXTURE_REVERSE)
+        }
+
+        test("a reverse plugin built for the previous SPI is REGISTRATION_FAILED with a readable message") {
+            val failure = badClass("LegacyReversePlugin")
+
+            failure.reason shouldBe PluginLoadFailureReason.REGISTRATION_FAILED
+            failure.message shouldContain "older reverse plugin API"
+            failure.message shouldNotContain "ClassCastException"
+            PluginRegistry.get("bad").shouldBeNull()
+        }
+
+        test("a reverse engine without include globs is REGISTRATION_FAILED") {
+            val failure = badClass("NoGlobReversePlugin")
+
+            failure.reason shouldBe PluginLoadFailureReason.REGISTRATION_FAILED
+            failure.message shouldContain "no include globs"
         }
 
         listOf("OomConstructorPlugin" to "fixture-oom-constructor", "OomStaticInitPlugin" to "fixture-oom-static")

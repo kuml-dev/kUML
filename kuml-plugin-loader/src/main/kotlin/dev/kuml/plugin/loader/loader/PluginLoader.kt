@@ -20,6 +20,7 @@ import dev.kuml.plugin.loader.error.PluginLoadException
 import dev.kuml.plugin.loader.error.VersionMismatchException
 import dev.kuml.plugin.loader.manifest.PluginManifest
 import dev.kuml.plugin.loader.registry.PluginRegistry
+import dev.kuml.plugin.loader.reverse.PluginReverseEngines
 import dev.kuml.plugin.loader.scan.PluginInventory
 import dev.kuml.plugin.loader.scan.PluginScanPath
 import dev.kuml.plugin.loader.text.PluginDisplayText
@@ -56,10 +57,9 @@ import java.nio.file.Path
  * is loaded, the others are reported as [PluginLoadFailureReason.DUPLICATE_ID] and never instantiated.
  *
  * ## Note on ReverseEngineRegistry
- * [dev.kuml.codegen.reverse.registry.ReverseEngineRegistry] is pure-ServiceLoader-based and
- * has no programmatic [register] method. External reverse plugins loaded via JAR therefore
- * require the host JVM's ServiceLoader to pick them up (e.g. via module-path or --class-path).
- * Wiring support for ReverseEngineRegistry is deferred to a future version.
+ * The engines of a reverse plugin are checked while loading but registered nowhere:
+ * [dev.kuml.codegen.reverse.registry.ReverseEngineRegistry] is ServiceLoader based and `kuml reverse` does not
+ * use installed plugins. [dev.kuml.plugin.loader.reverse.PluginReverseEngines] gives host engines for a loaded plugin.
  */
 public object PluginLoader {
     /**
@@ -276,7 +276,7 @@ public object PluginLoader {
                 is KumlThemePlugin -> prepareThemes(plugin)
                 is KumlLayoutPlugin -> prepareEngines(plugin)
                 is KumlCodegenPlugin -> prepareGenerators(plugin)
-                is KumlReversePlugin -> emptyList() // ReverseEngineRegistry has no register() — see KDoc
+                is KumlReversePlugin -> prepareReverse(plugin)
                 is KumlRendererPlugin -> emptyList() // RendererRegistry — deferred to V3.0.29
                 else -> emptyList()
             }
@@ -306,6 +306,12 @@ public object PluginLoader {
                 }
             return@map { LayoutEngineRegistry.register(provider) }
         }
+
+    /** Only checks the contributions: there is no registry for them (see KDoc). */
+    private fun prepareReverse(plugin: KumlReversePlugin): List<() -> Unit> {
+        PluginReverseEngines.adapt(plugin)
+        return emptyList()
+    }
 
     private fun prepareGenerators(plugin: KumlCodegenPlugin): List<() -> Unit> {
         // Type erasure: a JAR built against the previous API still loads and returns KumlCodeGenerator objects.

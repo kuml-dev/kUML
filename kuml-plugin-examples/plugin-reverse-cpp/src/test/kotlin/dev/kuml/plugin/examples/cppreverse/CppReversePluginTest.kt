@@ -1,24 +1,22 @@
 package dev.kuml.plugin.examples.cppreverse
 
 import dev.kuml.codegen.reverse.ReverseDiagnostic
-import dev.kuml.codegen.reverse.ReverseRequest
-import dev.kuml.codegen.reverse.ReverseResult
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
 import dev.kuml.plugin.api.core.PluginCapability
-import dev.kuml.plugin.api.core.PluginPermission
 import dev.kuml.plugin.api.core.PluginVersion
+import dev.kuml.plugin.api.reverse.ReverseInput
+import dev.kuml.plugin.api.reverse.SourceFile
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
 import dev.kuml.uml.Visibility
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import kotlinx.coroutines.runBlocking
-import java.nio.file.Files
 
 class CppReversePluginTest :
     FunSpec({
@@ -50,8 +48,8 @@ class CppReversePluginTest :
 
         // ── T4: Permissions ───────────────────────────────────────────────────
 
-        test("descriptor requiredPermissions contains FS_READ") {
-            plugin.descriptor.requiredPermissions shouldContain PluginPermission.FS_READ
+        test("descriptor needs no permissions") {
+            plugin.descriptor.requiredPermissions.shouldBeEmpty()
         }
 
         // ── T5: Descriptor id equals manifest id ──────────────────────────────
@@ -62,8 +60,9 @@ class CppReversePluginTest :
 
         // ── T6: Version range ─────────────────────────────────────────────────
 
-        test("descriptor kumlVersionRange contains 0.12.0") {
-            plugin.descriptor.kumlVersionRange.contains(PluginVersion(major = 0, minor = 12, patch = 0)) shouldBe true
+        test("descriptor kumlVersionRange contains 0.60.0 but not 0.59.0") {
+            plugin.descriptor.kumlVersionRange.contains(PluginVersion(major = 0, minor = 60, patch = 0)) shouldBe true
+            plugin.descriptor.kumlVersionRange.contains(PluginVersion(major = 0, minor = 59, patch = 0)) shouldBe false
         }
 
         // ── T7: Simple class ──────────────────────────────────────────────────
@@ -402,34 +401,6 @@ class CppReversePluginTest :
             diagnostics.any { it.code == "REV-CPP-006" && it.severity == ReverseDiagnostic.Severity.WARN } shouldBe true
         }
 
-        // ── T30: Oversized-file diagnostic collected (not lost to stderr) ────────
-
-        test("oversized file emits REV-CPP-004 diagnostic in ReverseResult") {
-            val dir = Files.createTempDirectory("kuml-cpp-oversized-test")
-            try {
-                val hppFile = dir.resolve("oversized.hpp")
-                // Write a file just over MAX_FILE_BYTES (10 MB)
-                val oversize = (10L * 1024 * 1024 + 1).toInt()
-                hppFile.toFile().writeBytes(ByteArray(oversize) { ' '.code.toByte() })
-                val result =
-                    runBlocking {
-                        engine.analyze(
-                            ReverseRequest(
-                                sourceRoots = listOf(dir),
-                                includeGlobs = listOf("**/*.hpp"),
-                            ),
-                        )
-                    }
-                val success = result as? ReverseResult.Success
-                success shouldNotBe null
-                val warn = success!!.diagnostics.any { it.code == "REV-CPP-004" }
-                warn shouldBe true
-                success.filesAnalysed shouldBe 0
-            } finally {
-                dir.toFile().deleteRecursively()
-            }
-        }
-
         // ── T31: Destructor with void param does not swallow next member ─────────
 
         test("destructor with void param does not cause following member to be lost") {
@@ -447,40 +418,22 @@ class CppReversePluginTest :
             cls.attributes.any { it.name == "after" } shouldBe true
         }
 
-        // ── T32: Engine end-to-end over temp directory ────────────────────────
+        // ── T32: Engine end-to-end over source text ──────────────────────────
 
-        test("analyze over temp dir with one .hpp → ReverseResult.Success filesAnalysed=1") {
-            val dir = Files.createTempDirectory("kuml-cpp-test")
-            try {
-                val hppFile = dir.resolve("sample.hpp")
-                hppFile.toFile().writeText(
-                    """
-                    class Sample {
-                    public:
-                        int value;
-                        void doSomething();
-                    };
-                    """.trimIndent(),
+        test("analyze with one .hpp file returns a model with its class") {
+            val source =
+                """
+                class Sample {
+                public:
+                    int value;
+                    void doSomething();
+                };
+                """.trimIndent()
+            val output =
+                engine.analyze(
+                    ReverseInput(files = listOf(SourceFile(path = "sample.hpp", content = source)), modelName = "Sample"),
                 )
-                val result =
-                    runBlocking {
-                        engine.analyze(
-                            ReverseRequest(
-                                sourceRoots = listOf(dir),
-                                includeGlobs = listOf("**/*.hpp"),
-                            ),
-                        )
-                    }
-                result shouldNotBe null
-                val success = result as? ReverseResult.Success
-                success shouldNotBe null
-                success!!.filesAnalysed shouldBe 1
-                val diagram = success.model.root as? KumlDiagram
-                diagram shouldNotBe null
-                val cls = diagram!!.elements.filterIsInstance<UmlClass>().firstOrNull { it.name == "Sample" }
-                cls shouldNotBe null
-            } finally {
-                dir.toFile().deleteRecursively()
-            }
+            val diagram = output.model!!.root as KumlDiagram
+            diagram.elements.filterIsInstance<UmlClass>().map { it.name } shouldContain "Sample"
         }
     })

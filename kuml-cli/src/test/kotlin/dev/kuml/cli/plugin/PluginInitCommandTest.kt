@@ -9,7 +9,6 @@ import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.plugin.loader.manifest.PluginManifestParser
 import dev.kuml.scaffold.TemplateEngine
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
@@ -177,10 +176,7 @@ class PluginInitCommandTest :
                     val manifestFile = File(tmpDir, "src/main/resources/kuml-plugin.json")
                     val manifest = PluginManifestParser.parse(manifestFile.readText())
 
-                    when (category) {
-                        "reverse" -> manifest.permissions shouldContainExactlyInAnyOrder listOf("fs.read")
-                        else -> manifest.permissions shouldBe emptyList()
-                    }
+                    manifest.permissions shouldBe emptyList()
 
                     tmpDir.deleteRecursively()
                 }
@@ -257,31 +253,33 @@ class PluginInitCommandTest :
         }
 
         context("kumlVersionRange per category") {
-            listOf("theme", "renderer", "layout", "reverse").forEach { category ->
+            listOf("theme", "renderer", "layout").forEach { category ->
                 test("$category keeps the general lower bound") {
                     buildSpec(category).kumlVersionRange shouldBe ">=0.12.0"
                 }
             }
 
-            test("codegen excludes the releases without KumlPluginGenerator") {
-                val tmpDir = Files.createTempDirectory("kuml-codegen-range-test").toFile()
-                try {
-                    val spec = buildSpec("codegen")
-                    PluginScaffolder.scaffold(category = "codegen", spec = spec, targetDir = tmpDir, force = true, echo = {})
+            listOf("codegen", "reverse").forEach { category ->
+                test("$category excludes the releases without the data-based SPI") {
+                    val tmpDir = Files.createTempDirectory("kuml-$category-range-test").toFile()
+                    try {
+                        val spec = buildSpec(category)
+                        PluginScaffolder.scaffold(category = category, spec = spec, targetDir = tmpDir, force = true, echo = {})
 
-                    val manifest = PluginManifestParser.parse(File(tmpDir, "src/main/resources/kuml-plugin.json").readText())
-                    val range = KumlVersionRange(manifest.kumlVersionRange)
-                    range.validationError() shouldBe null
-                    range.contains(PluginVersion.parse("0.60.0")) shouldBe false
-                    range.contains(PluginVersion.parse("0.61.0")) shouldBe true
-                    File(tmpDir, "src/main/kotlin/${spec.packageDir}/${spec.className}.kt").readText() shouldContain
-                        "KumlVersionRange(\"${manifest.kumlVersionRange}\")"
+                        val manifest = PluginManifestParser.parse(File(tmpDir, "src/main/resources/kuml-plugin.json").readText())
+                        val range = KumlVersionRange(manifest.kumlVersionRange)
+                        range.validationError() shouldBe null
+                        range.contains(PluginVersion.parse("0.60.0")) shouldBe false
+                        range.contains(PluginVersion.parse("0.61.0")) shouldBe true
+                        File(tmpDir, "src/main/kotlin/${spec.packageDir}/${spec.className}.kt").readText() shouldContain
+                            "KumlVersionRange(\"${manifest.kumlVersionRange}\")"
 
-                    // Takes effect with the version bump: the release that ships the SPI must accept the scaffold.
-                    val current = PluginVersion.parse(KumlVersion.version)
-                    if (KumlVersionRange(">0.60.0").contains(current)) range.contains(current) shouldBe true
-                } finally {
-                    tmpDir.deleteRecursively()
+                        // Takes effect with the version bump: the release that ships the SPI must accept the scaffold.
+                        val current = PluginVersion.parse(KumlVersion.version)
+                        if (KumlVersionRange(">0.60.0").contains(current)) range.contains(current) shouldBe true
+                    } finally {
+                        tmpDir.deleteRecursively()
+                    }
                 }
             }
         }

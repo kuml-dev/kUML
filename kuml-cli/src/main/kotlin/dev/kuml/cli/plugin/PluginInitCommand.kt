@@ -22,8 +22,10 @@ import java.io.File
 
 private const val KUML_VERSION_RANGE = ">=0.12.0"
 
-// The codegen scaffold uses the data-based SPI (`KumlPluginGenerator`), which no release up to 0.60.0 contains.
-private const val CODEGEN_KUML_VERSION_RANGE = ">=0.61.0"
+// The codegen and reverse scaffolds use the data-based SPIs (`KumlPluginGenerator`, `KumlPluginReverseEngine`),
+// which no release up to 0.60.0 contains.
+private const val DATA_SPI_KUML_VERSION_RANGE = ">=0.61.0"
+private val DATA_SPI_CATEGORIES = setOf("codegen", "reverse")
 
 private val VALID_CATEGORIES = setOf("theme", "renderer", "layout", "codegen", "reverse")
 
@@ -94,7 +96,7 @@ internal data class PluginInitSpec(
                 maintainer = maintainer,
                 homepage = homepage,
                 licenseSpdx = licenseSpdx,
-                kumlVersionRange = if (category == "codegen") CODEGEN_KUML_VERSION_RANGE else KUML_VERSION_RANGE,
+                kumlVersionRange = if (category in DATA_SPI_CATEGORIES) DATA_SPI_KUML_VERSION_RANGE else KUML_VERSION_RANGE,
             )
         }
 

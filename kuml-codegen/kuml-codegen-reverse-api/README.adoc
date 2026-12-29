@@ -107,7 +107,25 @@ ReverseEngineRegistry.detectLanguage(roots)  // heuristic auto-detect
 
 | `REV-CORE-001` | ERROR | No source files found in source roots (or none left after include/exclude globs)
 | `REV-CORE-002` | WARN  | A source file could not be parsed
-| `REV-CORE-003` | ERROR | Kotlin engine: invalid include/exclude glob
+| `REV-CORE-003` | ERROR | Kotlin engine and reverse plugins: invalid include/exclude glob
+|===
+
+=== REV-PLUG codes (host side of reverse plugins)
+
+[cols="1,1,2"]
+|===
+| Code | Severity | Meaning
+
+| `REV-PLUG-001` | WARN  | File limit reached
+| `REV-PLUG-002` | WARN  | Total size limit reached
+| `REV-PLUG-003` | WARN  | A file is too large and was skipped
+| `REV-PLUG-004` | WARN  | A link was not followed
+| `REV-PLUG-005` | WARN  | A file is not valid UTF-8
+| `REV-PLUG-006` | WARN  | A file, directory or source root cannot be read
+| `REV-PLUG-007` | ERROR | The plugin engine failed or returned an invalid result
+| `REV-PLUG-008` | WARN  | Further diagnostics omitted
+| `REV-PLUG-009` | WARN  | Too many directory entries
+| `REV-PLUG-010` | WARN  | Classpath JARs are not supported by reverse plugins
 |===
 
 === Engine-specific ranges

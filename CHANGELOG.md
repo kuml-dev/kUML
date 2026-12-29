@@ -6,9 +6,32 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Reverse plugins receive source files as data (wave B2b)
+
+Data-based reverse plugin SPI. The built-in engines, `kuml reverse`, the MCP server and the Gradle plugin behave as before.
+
+*Breaking (experimental API)*
+
+- `KumlReversePlugin.engines()` returns `KumlPluginReverseEngine` instead of `KumlReverseEngine`. Existing reverse plugin JARs have to be rebuilt. The ABI dump does not show this break (type erasure). An old JAR now fails while loading (also in the load check of `plugin install` and `upgrade`).
+- Migration: before, `suspend analyze(ReverseRequest): ReverseResult` read the source roots itself. Now the engine declares `includeGlobs`/`excludeGlobs` and `analyze(ReverseInput): ReverseOutput` receives relative path and text. `filesAnalysed` and `elapsedMs` are determined by the host; `classpathJars` is not available.
+
+*Security*
+
+- The host collects and reads the files: links and junctions below a source root are not followed, at most 10,000 files, 10 MiB per file, 128 MiB in total and 1,000,000 directory entries. Messages hold relative paths only, plugin texts are sanitised.
+
+*Added*
+
+- `PluginReverseEngines.of(loadedPlugin)` in `kuml-plugin-loader` gives host engines for a loaded reverse plugin.
+
+*Changed*
+
+- The example reverse plugins and the `plugin init reverse` scaffold declare no permissions any more. The scaffold declares `>=0.61.0`.
+- The example reverse plugins declare `>=0.60.0` and need the first release after 0.60.0. Release step: raise the range of all six codegen and reverse examples in manifest and code together with the version bump.
+- Example plugin behaviour: the file limit is 10,000 instead of 2,000, links are not followed, and a directory without matching files is a failure.
+
 ### Codegen plugins return files (wave B2)
 
-Data-based codegen plugin SPI. The reverse SPI is unchanged and follows separately (B2b). Built-in generators, the CLI, the MCP server and the Gradle plugin behave as before.
+Data-based codegen plugin SPI. The reverse SPI follows in wave B2b (above). Built-in generators, the CLI, the MCP server and the Gradle plugin behave as before.
 
 *Breaking (experimental API)*
 

@@ -22,6 +22,7 @@ dependencies {
     implementation(project(":kuml-codegen:kuml-codegen-reverse-api"))
 
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.coroutines.core)
 
     testImplementation(libs.kotest.runner.junit5)
     testImplementation(libs.kotest.assertions.core)

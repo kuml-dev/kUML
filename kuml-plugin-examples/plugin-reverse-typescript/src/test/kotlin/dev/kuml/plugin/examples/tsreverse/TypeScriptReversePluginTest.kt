@@ -1,11 +1,12 @@
 package dev.kuml.plugin.examples.tsreverse
 
-import dev.kuml.codegen.reverse.ReverseRequest
-import dev.kuml.codegen.reverse.ReverseResult
+import dev.kuml.codegen.reverse.SourceFileFilter
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.plugin.api.core.PluginCapability
-import dev.kuml.plugin.api.core.PluginPermission
 import dev.kuml.plugin.api.core.PluginVersion
+import dev.kuml.plugin.api.reverse.ReverseInput
+import dev.kuml.plugin.api.reverse.ReverseOutput
+import dev.kuml.plugin.api.reverse.SourceFile
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlEnumeration
 import dev.kuml.uml.UmlGeneralization
@@ -13,19 +14,26 @@ import dev.kuml.uml.UmlInterface
 import dev.kuml.uml.UmlInterfaceRealization
 import dev.kuml.uml.Visibility
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import io.kotest.matchers.types.shouldBeInstanceOf
-import kotlinx.coroutines.runBlocking
-import java.nio.file.Files
 
 class TypeScriptReversePluginTest :
     FunSpec({
 
         val plugin = TypeScriptReversePlugin()
         val engine = TypeScriptReverseEngine()
+
+        fun analyze(
+            modelName: String,
+            vararg sources: Pair<String, String>,
+        ) = engine.analyze(
+            ReverseInput(files = sources.map { SourceFile(path = it.first, content = it.second) }, modelName = modelName),
+        )
+
+        fun classNames(output: ReverseOutput) = (output.model!!.root as KumlDiagram).elements.filterIsInstance<UmlClass>().map { it.name }
 
         // Helper: parse a TypeScript source string and build UML elements
         fun parseElements(source: String) =
@@ -47,12 +55,13 @@ class TypeScriptReversePluginTest :
             plugin.descriptor.capabilities shouldContain PluginCapability.REVERSE
         }
 
-        test("descriptor requiredPermissions enthält FS_READ") {
-            plugin.descriptor.requiredPermissions shouldContain PluginPermission.FS_READ
+        test("descriptor braucht keine Rechte") {
+            plugin.descriptor.requiredPermissions.shouldBeEmpty()
         }
 
-        test("descriptor kumlVersionRange enthält 0.12.0") {
-            plugin.descriptor.kumlVersionRange.contains(PluginVersion(major = 0, minor = 12, patch = 0)) shouldBe true
+        test("descriptor kumlVersionRange enthält 0.60.0, nicht 0.59.0") {
+            plugin.descriptor.kumlVersionRange.contains(PluginVersion(major = 0, minor = 60, patch = 0)) shouldBe true
+            plugin.descriptor.kumlVersionRange.contains(PluginVersion(major = 0, minor = 59, patch = 0)) shouldBe false
         }
 
         // ── Interface parsing ──────────────────────────────────────────────────
@@ -319,31 +328,15 @@ class TypeScriptReversePluginTest :
 
         // ── analyze() ─────────────────────────────────────────────────────────
 
-        test("analyze() mit leerem Verzeichnis gibt ReverseResult.Success zurück") {
-            val dir = Files.createTempDirectory("ts-reverse-test")
-            val request =
-                ReverseRequest(
-                    sourceRoots = listOf(dir),
-                    targetModelName = "EmptyModel",
-                )
-            val result = runBlocking { engine.analyze(request) }
-            result.shouldBeInstanceOf<ReverseResult.Success>()
-            result.filesAnalysed shouldBe 0
+        test("analyze() ohne Dateien gibt ein leeres Modell zurück") {
+            val output = analyze(modelName = "EmptyModel")
+            classNames(output) shouldHaveSize 0
+            output.model!!.name shouldBe "EmptyModel"
         }
 
         test("analyze() mit .ts-Datei erkennt Klassen") {
-            val dir = Files.createTempDirectory("ts-reverse-test")
-            dir.resolve("Order.ts").toFile().writeText("export class Order { id: string; }")
-            val request =
-                ReverseRequest(
-                    sourceRoots = listOf(dir),
-                    targetModelName = "OrderModel",
-                )
-            val result = runBlocking { engine.analyze(request) }
-            val success = result.shouldBeInstanceOf<ReverseResult.Success>()
-            success.filesAnalysed shouldBe 1
-            val diagram = success.model.root as KumlDiagram
-            diagram.elements.filterIsInstance<UmlClass>().map { it.name } shouldContain "Order"
+            val output = analyze(modelName = "OrderModel", "Order.ts" to "export class Order { id: string; }")
+            classNames(output) shouldContain "Order"
         }
 
         // ── Getter/setter, constructor, import-alias ───────────────────────────
@@ -409,18 +402,12 @@ class TypeScriptReversePluginTest :
             imp.names.none { it == "Service" } shouldBe true
         }
 
-        test("analyze() ignoriert .d.ts Deklarations-Dateien") {
-            val dir = Files.createTempDirectory("ts-reverse-test")
-            dir.resolve("types.d.ts").toFile().writeText("export interface Foo {}")
-            dir.resolve("Real.ts").toFile().writeText("export class Real {}")
-            val request =
-                ReverseRequest(
-                    sourceRoots = listOf(dir),
-                    targetModelName = "Model",
-                )
-            val result = runBlocking { engine.analyze(request) }
-            val success = result as ReverseResult.Success
-            success.filesAnalysed shouldBe 1
+        test("die deklarierten Globs schliessen .d.ts Deklarations-Dateien aus") {
+            val filter = SourceFileFilter(includeGlobs = engine.includeGlobs, excludeGlobs = engine.excludeGlobs)
+            filter.accepts("types.d.ts") shouldBe false
+            filter.accepts("node_modules/x/index.d.ts") shouldBe false
+            filter.accepts("src/Real.ts") shouldBe true
+            filter.accepts("Real.tsx") shouldBe false
         }
 
         // ── DoS / depth-guard (Security) ──────────────────────────────────────
@@ -438,19 +425,16 @@ class TypeScriptReversePluginTest :
         }
 
         test("analyse() mit tief verschachtelten Generics überspringt keine Datei (kein Absturz)") {
-            val dir = Files.createTempDirectory("ts-reverse-test")
             val nesting = 500
             val typeExpr = "A" + "<A".repeat(nesting) + ">".repeat(nesting)
-            dir.resolve("Deep.ts").toFile().writeText("export class Deep { x: $typeExpr; }")
-            dir.resolve("Normal.ts").toFile().writeText("export class Normal { id: string; }")
-            val request =
-                ReverseRequest(
-                    sourceRoots = listOf(dir),
-                    targetModelName = "Model",
+            val output =
+                analyze(
+                    modelName = "Model",
+                    "Deep.ts" to "export class Deep { x: $typeExpr; }",
+                    "Normal.ts" to "export class Normal { id: string; }",
                 )
             // Neither file should cause a crash; both should be analysed.
-            val result = runBlocking { engine.analyze(request) }
-            val success = result as ReverseResult.Success
-            success.filesAnalysed shouldBe 2
+            classNames(output) shouldContain "Deep"
+            classNames(output) shouldContain "Normal"
         }
     })
