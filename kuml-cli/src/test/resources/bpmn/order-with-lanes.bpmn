@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+                  id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collaboration_1">
+    <bpmn:participant id="Participant_Shop" name="Web Shop" processRef="Process_Order"/>
+    <bpmn:participant id="Participant_Bank" name="Bank" processRef="Process_Bank"/>
+    <bpmn:messageFlow id="Flow_Message" name="charge" sourceRef="Task_Charge" targetRef="Task_Book"/>
+  </bpmn:collaboration>
+  <bpmn:process id="Process_Order" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_Sales" name="Sales">
+        <bpmn:flowNodeRef>Start_Order</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Check</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_Stock</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Finance" name="Finance">
+        <bpmn:flowNodeRef>Task_Charge</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Reject</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Order</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_Order" name="Order received">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Task_Check" name="Check order" camunda:assignee="sales">
+      <bpmn:extensionElements/>
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+      <bpmn:property id="Property_1" name="__targetRef_placeholder"/>
+      <bpmn:dataInputAssociation id="DataInput_1">
+        <bpmn:sourceRef>DataObjectReference_1</bpmn:sourceRef>
+        <bpmn:targetRef>Property_1</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Gateway_Stock" name="In stock?" default="Flow_4"/>
+    <bpmn:serviceTask id="Task_Charge" name="Charge card"/>
+    <bpmn:task id="Task_Reject" name="Reject order"/>
+    <bpmn:endEvent id="End_Order" name="Done"/>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start_Order" targetRef="Task_Check"/>
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_Check" targetRef="Gateway_Stock"/>
+    <bpmn:sequenceFlow id="Flow_3" name="yes" sourceRef="Gateway_Stock" targetRef="Task_Charge">
+      <bpmn:conditionExpression>${stock &gt; 0}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_4" name="no" sourceRef="Gateway_Stock" targetRef="Task_Reject"/>
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Task_Charge" targetRef="End_Order"/>
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Task_Reject" targetRef="End_Order"/>
+    <bpmn:dataObjectReference id="DataObjectReference_1" name="Order" dataObjectRef="DataObject_1"/>
+    <bpmn:dataObject id="DataObject_1"/>
+    <bpmn:textAnnotation id="Annotation_1">
+      <bpmn:text>Cards only</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_1" sourceRef="Task_Charge" targetRef="Annotation_1"/>
+  </bpmn:process>
+  <bpmn:process id="Process_Bank" isExecutable="false">
+    <bpmn:task id="Task_Book" name="Book payment"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Collaboration_1">
+      <bpmndi:BPMNShape id="Shape_1" bpmnElement="Participant_Shop">
+        <dc:Bounds x="0" y="0" width="600" height="250"/>
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -19,6 +19,12 @@ public object BpmnXml {
 
     /** Parses a BPMN 2.0 XML [InputStream] and returns a [BpmnModel]. */
     public fun import(stream: InputStream): BpmnModel = BpmnXmlImporter().import(stream)
+
+    /** Parses a BPMN 2.0 XML [InputStream] and reports what of it is not in the model. */
+    public fun importWithWarnings(stream: InputStream): BpmnXmlImportResult = BpmnXmlImporter().importWithWarnings(stream)
+
+    /** Serializes [model] and reports what of it is not in the XML. */
+    public fun exportWithWarnings(model: BpmnModel): BpmnXmlExportResult = BpmnXmlExporter().exportWithWarnings(model)
 }
 
 /** Namespace of the kUML extension attributes (`kuml:kind` on a text annotation); declared only where used. */

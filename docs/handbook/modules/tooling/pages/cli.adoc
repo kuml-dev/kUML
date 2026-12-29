@@ -460,13 +460,14 @@ Export a kUML model to an external format.
 
 [source,bash]
 ----
-kuml export --format structurizr|xmi|arxml|profile-uml [--xmi-ids] [--xmi-dialect eclipse|omg|papyrus] [--output <path>] <script>
+kuml export --format structurizr|xmi|arxml|profile-uml|bpmn [--xmi-ids] [--xmi-dialect eclipse|omg|papyrus] [--output <path>] <script>
 ----
 
 Options:
 
 * `--format <name>` — `structurizr` (Structurizr DSL), `xmi` (Eclipse UML2 XMI by default, OMG XMI with `--xmi-dialect omg`; see xref:reference:emf.adoc#_xmi_dialect_uml_0067[XMI dialect]),
-  `arxml` (AUTOSAR ARXML) or `profile-uml` (a `KumlProfile` as an Eclipse UML2 `.profile.uml`)
+  `arxml` (AUTOSAR ARXML), `profile-uml` (a `KumlProfile` as an Eclipse UML2 `.profile.uml`) or `bpmn` (BPMN 2.0 XML of
+  the processes and collaborations of a BPMN model, without diagram interchange; see xref:reference:bpmn-xml.adoc[])
 * `--xmi-ids` — only with `--format xmi`: write an `xmi:id` on every element (default: ids on classifiers, associations and a few more, paths for the rest); with another format it is a usage error (exit code `2`)
 * `--xmi-dialect eclipse|omg|papyrus` — `papyrus` writes the `omg` content for Eclipse UML2/Papyrus (default output `*.uml`); only with `--format xmi` (with another format it is a usage error, exit code `2`). `eclipse`
   (default) is the Eclipse UML2 serialisation; `omg` writes OMG XMI 2.5.1 with the UML 2.5.1 namespaces for the static
@@ -474,6 +475,8 @@ Options:
   `--xmi-ids` is accepted and has no effect (every element has an `xmi:id`); a diagram with nothing exportable is rejected with exit code `3`.
   The OMG dialect does not need `kuml-io-emf`.
 * `--output <path>` — output file (default: the input name with the format's extension)
+
+`bpmn` needs only the XML stack of the JDK (not `kuml-io-emf`), so it never ends with exit code `24`.
 
 `xmi`, `profile-uml` and `arxml` are included in every JVM distribution (`installDist`/`distTar`,
 the `kuml-runtime` zip, the Docker image, the `.deb`/`.rpm`/`.dmg`/`.msi` installers and the
@@ -487,12 +490,12 @@ Read an external format back into a `*.kuml.kts` script.
 
 [source,bash]
 ----
-kuml import --format structurizr|xmi|arxml [--xmi-dialect eclipse|omg] [--output <path>] <input>
+kuml import --format structurizr|xmi|arxml|bpmn [--xmi-dialect eclipse|omg] [--output <path>] <input>
 ----
 
 Options:
 
-* `--format <name>` — `structurizr` (workspace `.dsl`), `xmi` (`.xmi`) or `arxml` (`.arxml`)
+* `--format <name>` — `structurizr` (workspace `.dsl`), `xmi` (`.xmi`), `arxml` (`.arxml`) or `bpmn` (BPMN 2.0 XML)
 * `--xmi-dialect eclipse|omg` — only with `--format xmi` (with another format it is a usage error, exit code `2`). `eclipse` is
   the Eclipse UML2 serialisation; `omg` reads OMG XMI 2.5.1 with the UML 2.5.1 namespaces: packages, classifiers, attributes,
   operations, associations, generalizations, realizations, dependencies, comments, constraints, profiles and stereotype
@@ -503,6 +506,9 @@ Options:
 A malformed, hostile or non-UML-2.5.1 OMG XMI file ends with exit code `4` and a message on stderr. What the import leaves
 out is listed as `warning:` lines on stderr. The script is lossy: the script printer writes no packages and no stereotype
 definitions yet, and the number of such `// TODO` lines is reported on stderr.
+
+A BPMN file that is malformed, hostile, too large, not BPMN 2.0 or holds nothing to import ends with exit code `4` and no
+output file. What the model cannot hold is listed as `warning:` lines on stderr; see xref:reference:bpmn-xml.adoc[].
 
 == `kuml profile`
 

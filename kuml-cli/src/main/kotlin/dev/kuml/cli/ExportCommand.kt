@@ -14,6 +14,7 @@ import dev.kuml.core.model.KumlModel
 import dev.kuml.core.script.DiagramExtractor
 import dev.kuml.core.script.ExtractedDiagram
 import dev.kuml.core.script.KumlScriptHost
+import dev.kuml.io.bpmn.BpmnXmlExporter
 import dev.kuml.io.xmi.OmgXmiExporter
 import dev.kuml.io.xmi.OmgXmiTarget
 import dev.kuml.io.xmi.OmgXmiUnsupportedModelException
@@ -40,12 +41,15 @@ import kotlin.script.experimental.api.ScriptDiagnostic
  * - `--format arxml` (V3.1.36): exports UML/AUTOSAR models to ARXML (JVM distributions only).
  * - `--format profile-uml` (V3.1.41): exports a KumlProfile to Eclipse UML2 `.profile.uml`
  *   XMI format (JVM distributions only). The script must return a [KumlProfile] as its last expression.
+ * - `--format bpmn` (wave I7): exports the processes and collaborations of a BPMN model to BPMN 2.0 XML, without
+ *   diagram interchange. What the XML does not hold is listed as `warning:` lines on stderr.
  *
  * Usage:
  *   kuml export --format structurizr <script> [-o output.dsl]
  *   kuml export --format xmi [--xmi-ids] [--xmi-dialect eclipse|omg] <script> [-o output.xmi]
  *   kuml export --format arxml <script> [-o output.arxml]
  *   kuml export --format profile-uml <script> [-o output.profile.uml]
+ *   kuml export --format bpmn <script> [-o output.bpmn]
  *
  * Exit codes:
  *   0  success
@@ -60,7 +64,7 @@ internal class ExportCommand : CliktCommand(name = "export") {
     private val format by option(
         "--format",
         help = "Target format (xmi: Eclipse UML2 XMI by default; --xmi-dialect omg for OMG XMI 2.5.1)",
-    ).choice("structurizr", "xmi", "arxml", "profile-uml")
+    ).choice("structurizr", "xmi", "arxml", "profile-uml", "bpmn")
         .default("structurizr")
 
     private val xmiIds by option(
@@ -84,7 +88,7 @@ internal class ExportCommand : CliktCommand(name = "export") {
     ).file()
 
     override fun help(context: Context): String =
-        "Export a kUML model to another format (Structurizr DSL, XMI, ARXML, Eclipse UML2 profile)."
+        "Export a kUML model to another format (Structurizr DSL, XMI, ARXML, Eclipse UML2 profile, BPMN 2.0 XML)."
 
     override fun run() {
         val scriptFile = input
@@ -140,11 +144,49 @@ internal class ExportCommand : CliktCommand(name = "export") {
                     exportXmi(extracted = extracted, scriptFile = scriptFile, outputFile = outputFile, allIds = xmiIds)
                 }
             "arxml" -> exportArxml(extracted = extracted, scriptFile = scriptFile, outputFile = outputFile)
+            "bpmn" -> exportBpmn(extracted = extracted, scriptFile = scriptFile, outputFile = outputFile)
             else -> {
                 System.err.println("Unknown format: $format")
                 throw ProgramResult(1)
             }
         }
+    }
+
+    private fun exportBpmn(
+        extracted: ExtractedDiagram,
+        scriptFile: File,
+        outputFile: File,
+    ) {
+        if (extracted !is ExtractedDiagram.Bpmn) {
+            System.err.println(
+                if (extracted is ExtractedDiagram.Ui) {
+                    ExtractedDiagram.Ui.notSupportedMessage("kuml export")
+                } else {
+                    "kuml export --format bpmn supports BPMN models only — the script '${scriptFile.name}' produces none."
+                },
+            )
+            throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+        }
+        val model = extracted.model
+        if (model.processes.isEmpty() && model.collaborations.isEmpty()) {
+            System.err.println(
+                "kuml export --format bpmn writes processes and collaborations; the script '${scriptFile.name}' has neither " +
+                    "(choreographies and conversations are not supported). Nothing was written.",
+            )
+            throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+        }
+        val result =
+            try {
+                BpmnXmlExporter().exportWithWarnings(model)
+            } catch (e: IllegalArgumentException) {
+                System.err.println("BPMN export error: ${e.message}. Nothing was written.")
+                throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+            }
+        result.warnings.forEach { System.err.println("warning: $it") }
+        // Re-exporting an imported file under the default name would replace the original, layout included.
+        if (outputFile.exists()) System.err.println("warning: overwriting existing file '${outputFile.name}'")
+        writeOutput(outputFile = outputFile, content = result.xml)
+        echo("Exported BPMN: ${scriptFile.name} → ${outputFile.path}")
     }
 
     private fun exportStructurizr(
@@ -175,7 +217,7 @@ internal class ExportCommand : CliktCommand(name = "export") {
                     System.err.println(
                         "kuml export --format structurizr requires a C4 model — " +
                             "the script '${scriptFile.name}' produces a BPMN model. " +
-                            "Use `kuml render --format svg|png` for BPMN diagrams.",
+                            "Use `kuml export --format bpmn` for BPMN XML or `kuml render --format svg|png` for BPMN diagrams.",
                     )
                     throw ProgramResult(ExitCodes.SCRIPT_ERROR)
                 }
@@ -238,7 +280,7 @@ internal class ExportCommand : CliktCommand(name = "export") {
                 System.err.println(
                     "kuml export --format xmi supports UML models only — " +
                         "the script '${scriptFile.name}' produces a BPMN model. " +
-                        "Use `kuml render --format svg|png` for BPMN diagrams.",
+                        "Use `kuml export --format bpmn` for BPMN XML or `kuml render --format svg|png` for BPMN diagrams.",
                 )
                 throw ProgramResult(ExitCodes.SCRIPT_ERROR)
             }
@@ -349,6 +391,7 @@ internal class ExportCommand : CliktCommand(name = "export") {
                 "xmi" -> if (xmiDialect == "papyrus") "uml" else "xmi"
                 "arxml" -> "arxml"
                 "profile-uml" -> "profile.uml"
+                "bpmn" -> "bpmn"
                 else -> "txt"
             }
         return File(inputFile.parentFile, "$base.$ext")
@@ -410,7 +453,7 @@ internal class ExportCommand : CliktCommand(name = "export") {
                     System.err.println(
                         "kuml export --format arxml supports UML/AUTOSAR models only — " +
                             "the script '${scriptFile.name}' produces a BPMN model. " +
-                            "Use `kuml render --format svg|png` for BPMN diagrams.",
+                            "Use `kuml export --format bpmn` for BPMN XML or `kuml render --format svg|png` for BPMN diagrams.",
                     )
                     throw ProgramResult(ExitCodes.SCRIPT_ERROR)
                 }

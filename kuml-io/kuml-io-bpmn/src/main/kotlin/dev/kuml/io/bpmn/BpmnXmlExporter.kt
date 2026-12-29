@@ -10,7 +10,9 @@ import dev.kuml.bpmn.model.BpmnEvent
 import dev.kuml.bpmn.model.BpmnFlowNode
 import dev.kuml.bpmn.model.BpmnGateway
 import dev.kuml.bpmn.model.BpmnInputOutputSpecification
+import dev.kuml.bpmn.model.BpmnLane
 import dev.kuml.bpmn.model.BpmnModel
+import dev.kuml.bpmn.model.BpmnParticipant
 import dev.kuml.bpmn.model.BpmnProcess
 import dev.kuml.bpmn.model.BpmnSubProcess
 import dev.kuml.bpmn.model.BpmnTask
@@ -19,9 +21,13 @@ import dev.kuml.bpmn.model.DataAssociation
 import dev.kuml.bpmn.model.EventBehaviour
 import dev.kuml.bpmn.model.EventDefinition
 import dev.kuml.bpmn.model.EventPosition
+import dev.kuml.bpmn.model.GatewayDirection
 import dev.kuml.bpmn.model.GatewayType
+import dev.kuml.bpmn.model.LoopCharacteristics
 import dev.kuml.bpmn.model.MessageFlow
+import dev.kuml.bpmn.model.MultiInstanceLoop
 import dev.kuml.bpmn.model.SequenceFlow
+import dev.kuml.bpmn.model.StandardLoop
 import dev.kuml.bpmn.model.TaskType
 import dev.kuml.core.model.note.NoteKind
 
@@ -35,8 +41,40 @@ import dev.kuml.core.model.note.NoteKind
  */
 public class BpmnXmlExporter {
     /** Exports [model] to a BPMN 2.0 XML string. */
-    public fun export(model: BpmnModel): String =
-        buildString {
+    public fun export(model: BpmnModel): String = exportWithWarnings(model).xml
+
+    /**
+     * Like [export], and reports what of [model] is not in the XML. No diagram interchange (BPMNDI) is written,
+     * and there is always one warning that says so.
+     *
+     * Ids are unique in the written document: a pool or lane whose id is already in use is written under a new id
+     * (with a warning; message flows and note links of the collaboration follow the pool).
+     *
+     * @throws IllegalArgumentException if two other elements share an id, or a pool id is also the id of a flow node
+     *   or of another pool of the same collaboration, so that references could not be told apart.
+     */
+    public fun exportWithWarnings(model: BpmnModel): BpmnXmlExportResult {
+        val warnings = BpmnXmlWarnings(max = BpmnXmlReadLimits().maxWarnings, verb = "written")
+        val xml = ExportSession(model = model, warnings = warnings).write()
+        return BpmnXmlExportResult(xml = xml, warnings = warnings.result())
+    }
+}
+
+/** The state of one export: warnings, ids in use and the lanes of each process. */
+private class ExportSession(
+    private val model: BpmnModel,
+    private val warnings: BpmnXmlWarnings,
+) {
+    private val ids = HashSet<String>()
+    private val lanesByProcess = HashMap<String, List<BpmnLane>>()
+    private val flowNodeIds = HashSet<String>()
+
+    /** Per collaboration (by index): old to new id of the pools that are written under a new id. */
+    private val renamedPools = HashMap<Int, Map<String, String>>()
+
+    fun write(): String {
+        inspect()
+        return buildString {
             appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
             append("""<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"""")
             appendLine()
@@ -60,10 +98,163 @@ public class BpmnXmlExporter {
             // Root-level data stores (BPMN 2.0: DataStore is a RootElement under Definitions)
             model.dataStores.forEach { ds -> appendDataStore(ds = ds, sb = this, indent = "  ") }
             model.processes.forEach { process -> appendProcess(process = process, sb = this) }
-            model.collaborations.forEach { collab -> appendCollaboration(collab = collab, sb = this) }
+            model.collaborations.forEachIndexed { index, collab ->
+                appendCollaboration(collab = collab, renamed = renamedPools[index].orEmpty(), sb = this)
+            }
 
             appendLine("</definitions>")
         }
+    }
+
+    // ── what is not written ─────────────────────────────────────────────────
+
+    /** Collects ids and lanes and warns about everything of the model that has no place in the XML. */
+    private fun inspect() {
+        warnings.warn(
+            "diagram views are not written (no BPMN diagram interchange); tools that need positions, such as bpmn.io, " +
+                "cannot display the file without laying it out",
+        )
+        repeat(model.choreographies.size) { warnings.leftOut("choreography") }
+        repeat(model.conversations.size) { warnings.leftOut("conversation") }
+        if (model.metadata.isNotEmpty()) warnings.leftOut("model metadata")
+        model.dataStores.forEach { element(id = it.id, metadata = it.metadata.isNotEmpty()) }
+        model.processes.forEach { process ->
+            element(id = process.id, metadata = process.metadata.isNotEmpty())
+            repeat(process.constraints.size) { warnings.leftOut("constraint") }
+            inspectNodes(process.flowNodes)
+            process.sequenceFlows.forEach { element(id = it.id, metadata = it.metadata.isNotEmpty()) }
+            process.dataObjects.forEach { element(id = it.id, metadata = it.metadata.isNotEmpty()) }
+            process.dataAssociations.forEach { element(id = it.id, metadata = it.metadata.isNotEmpty()) }
+            process.ioSpecification?.dataInputs?.forEach { element(id = it.id, metadata = it.metadata.isNotEmpty()) }
+            process.ioSpecification?.dataOutputs?.forEach { element(id = it.id, metadata = it.metadata.isNotEmpty()) }
+            process.textAnnotations.forEach { note(it) }
+            process.associations.forEach { element(id = it.id, metadata = it.metadata.isNotEmpty()) }
+        }
+        model.collaborations.forEach { collaboration ->
+            element(id = collaboration.id, metadata = collaboration.metadata.isNotEmpty())
+            collaboration.messageFlows.forEach { element(id = it.id, metadata = it.metadata.isNotEmpty()) }
+            collaboration.textAnnotations.forEach { note(it) }
+            collaboration.associations.forEach { element(id = it.id, metadata = it.metadata.isNotEmpty()) }
+        }
+        // Pools and their lanes come last: they are the ones that can be written under another id.
+        model.collaborations.forEachIndexed { index, collaboration -> pools(index = index, collaboration = collaboration) }
+        val processIds = model.processes.mapTo(HashSet()) { it.id }
+        val seen = HashSet<String>()
+        model.collaborations.forEach { collaboration ->
+            collaboration.participants.forEach { participant(p = it, processIds = processIds, seen = seen) }
+        }
+    }
+
+    private fun pools(
+        index: Int,
+        collaboration: BpmnCollaboration,
+    ) {
+        val own = HashSet<String>()
+        val renamed = HashMap<String, String>()
+        collaboration.participants.forEach { p ->
+            require(own.add(p.id)) { duplicate(p.id) }
+            if (p.id !in ids) {
+                element(id = p.id, metadata = p.metadata.isNotEmpty())
+                return@forEach
+            }
+            require(p.id !in flowNodeIds) { duplicate(p.id) }
+            val newId = syntheticId("${p.id}_pool")
+            renamed[p.id] = newId
+            warnRenamed(kind = "pool", old = p.id, new = newId)
+            if (p.metadata.isNotEmpty()) warnings.tally("element metadata set(s) not written")
+        }
+        if (renamed.isNotEmpty()) renamedPools[index] = renamed
+    }
+
+    private fun warnRenamed(
+        kind: String,
+        old: String,
+        new: String,
+    ) {
+        warnings.warn(
+            "the $kind id '${warnings.safe(text = old)}' is already in use; the $kind is written with the id " +
+                "'${warnings.safe(text = new)}'",
+        )
+    }
+
+    private fun duplicate(id: String): String =
+        "duplicate id '${warnings.safe(text = id)}': XML ids must be unique in a BPMN document; give one of the elements another id"
+
+    private fun participant(
+        p: BpmnParticipant,
+        processIds: Set<String>,
+        seen: MutableSet<String>,
+    ) {
+        if (!p.horizontal) warnings.tally("vertical pool orientation(s) not written")
+        val processRef = p.processRef
+        val first = processRef != null && processRef in processIds && seen.add(processRef)
+        if (first && p.lanes.isNotEmpty()) {
+            lanesByProcess[processRef] = p.lanes.map { lane(it) }
+        } else if (p.lanes.isNotEmpty()) {
+            warnings.warn(
+                "the lanes of pool '${warnings.safe(text = p.id)}' are not written: BPMN keeps lanes on a process, " +
+                    "and only the first pool of a process provides them",
+            )
+        }
+    }
+
+    /** [lane] as it is written; nothing refers to a lane, so a lane with a used id simply gets another one. */
+    private fun lane(lane: BpmnLane): BpmnLane {
+        val id =
+            if (lane.id in ids) {
+                syntheticId("${lane.id}_lane").also { warnRenamed(kind = "lane", old = lane.id, new = it) }
+            } else {
+                lane.id
+            }
+        if (id == lane.id) element(id = id, metadata = false)
+        if (lane.metadata.isNotEmpty()) warnings.tally("element metadata set(s) not written")
+        return lane.copy(id = id, childLanes = lane.childLanes.map { lane(it) })
+    }
+
+    private fun inspectNodes(nodes: List<BpmnFlowNode>) {
+        nodes.forEach { node ->
+            element(id = node.id, metadata = node.metadata.isNotEmpty())
+            flowNodeIds += node.id
+            if (node is BpmnSubProcess) {
+                if (node.expanded != node.flowElementNodes.isNotEmpty()) {
+                    warnings.tally("sub-process expansion state(s) not written")
+                }
+                inspectNodes(node.flowElementNodes)
+                node.innerSequenceFlows.forEach { element(id = it.id, metadata = it.metadata.isNotEmpty()) }
+                node.innerDataObjects.forEach { element(id = it.id, metadata = it.metadata.isNotEmpty()) }
+                node.innerDataAssociations.forEach { element(id = it.id, metadata = it.metadata.isNotEmpty()) }
+            }
+        }
+    }
+
+    private fun note(annotation: BpmnTextAnnotation) {
+        element(id = annotation.id, metadata = annotation.metadata.isNotEmpty())
+        if (annotation.note.placement != null || annotation.note.pin != null) {
+            warnings.tally("note placement hint(s) not written")
+        }
+    }
+
+    private fun element(
+        id: String,
+        metadata: Boolean,
+    ) {
+        require(ids.add(id)) { duplicate(id) }
+        if (!isXmlName(id)) warnings.tally("id(s) that are no valid XML name written as they are")
+        if (metadata) warnings.tally("element metadata set(s) not written")
+    }
+
+    private fun isXmlName(id: String): Boolean =
+        id.isNotEmpty() &&
+            (id[0].isLetter() || id[0] == '_') &&
+            id.all { it.isLetterOrDigit() || it == '_' || it == '-' || it == '.' || Character.getType(it).toByte() in MARKS }
+
+    /** An id for an element that exists only in the XML; [base] itself unless the model already uses it. */
+    private fun syntheticId(base: String): String {
+        var candidate = base
+        var n = 2
+        while (!ids.add(candidate)) candidate = "${base}_${n++}"
+        return candidate
+    }
 
     private fun hasKindedNote(model: BpmnModel): Boolean =
         model.processes.any { p -> p.textAnnotations.any { it.note.kind != NoteKind.NOTE } } ||
@@ -82,6 +273,12 @@ public class BpmnXmlExporter {
         sb.appendLine(">")
 
         process.ioSpecification?.let { appendProcessIoSpecification(ownerId = process.id, io = it, sb = sb) }
+        // BPMN schema order: ioSpecification, laneSet, flow elements.
+        lanesByProcess[process.id]?.let { lanes ->
+            sb.appendLine("    <laneSet id=" + xmlAttr(syntheticId("${process.id}_lanes")) + ">")
+            lanes.forEach { appendLane(lane = it, sb = sb, indent = "      ") }
+            sb.appendLine("    </laneSet>")
+        }
         // UML-0088 / UML-0092: associations at a task, call activity or sub-process (at any depth) go into that
         // activity (BPMN standard form).
         val nodes = allNodes(process.flowNodes)
@@ -104,10 +301,17 @@ public class BpmnXmlExporter {
         }
         process.dataAssociations.forEach { da -> if (!attach(da)) processLevel += da }
         // Associations held by a sub-process (XML import): only those with an activity endpoint are written.
-        nodes.filterIsInstance<BpmnSubProcess>().forEach { sp -> sp.innerDataAssociations.forEach { attach(it) } }
-        val taskIo = TaskIo(inputs = inputByTask, outputs = outputByTask)
+        nodes.filterIsInstance<BpmnSubProcess>().forEach { sp ->
+            sp.innerDataAssociations.forEach { if (!attach(it)) warnings.tally("inner data association(s) not written") }
+        }
+        repeat((inputByTask.values + outputByTask.values).sumOf { list -> list.count { it.name != null } }) {
+            warnings.tally("data association name(s) not written")
+        }
+        repeat(processLevel.size) { warnings.tally("data association(s) without an activity written in a non-standard form") }
+        val flows = process.sequenceFlows + nodes.filterIsInstance<BpmnSubProcess>().flatMap { it.innerSequenceFlows }
+        val taskIo = TaskIo(inputs = inputByTask, outputs = outputByTask, defaults = defaultFlows(nodes = nodes, flows = flows))
         process.flowNodes.forEach { node -> appendFlowNode(node = node, sb = sb, indent = "    ", taskIo = taskIo) }
-        process.sequenceFlows.forEach { flow -> appendSequenceFlow(flow = flow, sb = sb, indent = "    ") }
+        process.sequenceFlows.forEach { flow -> appendSequenceFlow(flow = flow, sb = sb, indent = "    ", taskIo = taskIo) }
         process.dataObjects.forEach { obj -> appendDataObject(obj = obj, sb = sb, indent = "    ") }
         processLevel.forEach { da ->
             sb.append("""    <dataAssociation id=""")
@@ -137,7 +341,55 @@ public class BpmnXmlExporter {
     private class TaskIo(
         val inputs: Map<String, List<DataAssociation>>,
         val outputs: Map<String, List<DataAssociation>>,
+        /** Node id to the id of the flow named by its `default` attribute. */
+        val defaults: Map<String, String>,
     )
+
+    /**
+     * The `default` attribute per node: an explicit gateway default, else the first default flow leaving an activity
+     * or an exclusive, inclusive or complex gateway.
+     */
+    private fun defaultFlows(
+        nodes: List<BpmnFlowNode>,
+        flows: List<SequenceFlow>,
+    ): Map<String, String> {
+        val marked = HashMap<String, String>()
+        flows.filter { it.isDefault }.forEach { marked.putIfAbsent(it.sourceRef, it.id) }
+        return buildMap {
+            nodes.forEach { node ->
+                val explicit = (node as? BpmnGateway)?.defaultFlow
+                val canCarry =
+                    when (node) {
+                        is BpmnTask, is BpmnCallActivity, is BpmnSubProcess -> true
+                        is BpmnGateway -> node.gatewayType in DEFAULT_GATEWAYS
+                        is BpmnEvent -> false
+                    }
+                val flow = explicit ?: if (canCarry) marked[node.id] else null
+                if (flow != null) put(node.id, flow)
+            }
+        }
+    }
+
+    private fun appendLane(
+        lane: BpmnLane,
+        sb: StringBuilder,
+        indent: String,
+    ) {
+        sb.append("$indent<lane id=" + xmlAttr(lane.id))
+        lane.name?.let { sb.append(" name=" + xmlAttr(it)) }
+        if (lane.flowNodeRefs.isEmpty() && lane.childLanes.isEmpty()) {
+            sb.appendLine("/>")
+            return
+        }
+        sb.appendLine(">")
+        lane.flowNodeRefs.forEach { sb.appendLine("$indent  <flowNodeRef>" + xmlText(it) + "</flowNodeRef>") }
+        if (lane.childLanes.isNotEmpty()) {
+            sb.appendLine("$indent  <childLaneSet id=" + xmlAttr(syntheticId("${lane.id}_children")) + ">")
+            lane.childLanes.forEach { appendLane(lane = it, sb = sb, indent = "$indent    ") }
+            sb.appendLine("$indent  </childLaneSet>")
+        }
+        sb.appendLine("$indent</lane>")
+    }
 
     private fun appendProcessIoSpecification(
         ownerId: String,
@@ -145,7 +397,7 @@ public class BpmnXmlExporter {
         sb: StringBuilder,
     ) {
         sb.append("    <ioSpecification id=")
-        sb.appendLine(xmlAttr("${ownerId}_io") + ">")
+        sb.appendLine(xmlAttr(syntheticId("${ownerId}_io")) + ">")
         io.dataInputs.forEach {
             sb.append("      <dataInput id=")
             sb.append(xmlAttr(it.id))
@@ -188,7 +440,7 @@ public class BpmnXmlExporter {
 
     /**
      * Writes the children of a task / call activity and the closing tag.
-     * Returns `false` (and writes nothing) when the element has no associations.
+     * Returns `false` (and writes nothing) when the element has neither associations nor a loop marker.
      */
     private fun appendTaskIoChildren(
         tag: String,
@@ -196,10 +448,12 @@ public class BpmnXmlExporter {
         sb: StringBuilder,
         indent: String,
         taskIo: TaskIo,
+        loop: LoopCharacteristics?,
     ): Boolean {
-        if (nodeId !in taskIo.inputs && nodeId !in taskIo.outputs) return false
+        if (nodeId !in taskIo.inputs && nodeId !in taskIo.outputs && loop == null) return false
         sb.appendLine(">")
         appendActivityIo(nodeId = nodeId, sb = sb, indent = indent, taskIo = taskIo)
+        appendLoop(loop = loop, sb = sb, indent = "$indent  ")
         sb.appendLine("$indent</$tag>")
         return true
     }
@@ -218,27 +472,62 @@ public class BpmnXmlExporter {
         val outs = taskIo.outputs[nodeId].orEmpty()
         if (ins.isEmpty() && outs.isEmpty()) return
         val c = "$indent  "
-        sb.appendLine("$c<ioSpecification id=" + xmlAttr("${nodeId}_io") + ">")
-        ins.forEach { sb.appendLine("$c  <dataInput id=" + xmlAttr(it.id + "_in") + "/>") }
-        outs.forEach { sb.appendLine("$c  <dataOutput id=" + xmlAttr(it.id + "_out") + "/>") }
+        sb.appendLine("$c<ioSpecification id=" + xmlAttr(syntheticId("${nodeId}_io")) + ">")
+        val inputIds = ins.map { syntheticId("${it.id}_in") }
+        val outputIds = outs.map { syntheticId("${it.id}_out") }
+        inputIds.forEach { sb.appendLine("$c  <dataInput id=" + xmlAttr(it) + "/>") }
+        outputIds.forEach { sb.appendLine("$c  <dataOutput id=" + xmlAttr(it) + "/>") }
         appendIoSets(
-            inputRefs = ins.map { it.id + "_in" },
-            outputRefs = outs.map { it.id + "_out" },
+            inputRefs = inputIds,
+            outputRefs = outputIds,
             sb = sb,
             indent = "$c  ",
         )
         sb.appendLine("$c</ioSpecification>")
-        ins.forEach {
+        ins.forEachIndexed { n, it ->
             sb.appendLine("$c<dataInputAssociation id=" + xmlAttr(it.id) + ">")
             sb.appendLine("$c  <sourceRef>" + xmlText(it.sourceRef) + "</sourceRef>")
-            sb.appendLine("$c  <targetRef>" + xmlText(it.id + "_in") + "</targetRef>")
+            sb.appendLine("$c  <targetRef>" + xmlText(inputIds[n]) + "</targetRef>")
             sb.appendLine("$c</dataInputAssociation>")
         }
-        outs.forEach {
+        outs.forEachIndexed { n, it ->
             sb.appendLine("$c<dataOutputAssociation id=" + xmlAttr(it.id) + ">")
-            sb.appendLine("$c  <sourceRef>" + xmlText(it.id + "_out") + "</sourceRef>")
+            sb.appendLine("$c  <sourceRef>" + xmlText(outputIds[n]) + "</sourceRef>")
             sb.appendLine("$c  <targetRef>" + xmlText(it.targetRef) + "</targetRef>")
             sb.appendLine("$c</dataOutputAssociation>")
+        }
+    }
+
+    private fun appendLoop(
+        loop: LoopCharacteristics?,
+        sb: StringBuilder,
+        indent: String,
+    ) {
+        val tag: String
+        val attribute: String
+        val childTag: String
+        val child: String?
+        when (loop) {
+            null -> return
+            is StandardLoop -> {
+                tag = "standardLoopCharacteristics"
+                attribute = if (loop.testBefore) " testBefore=\"true\"" else ""
+                childTag = "loopCondition"
+                child = loop.loopCondition
+            }
+            is MultiInstanceLoop -> {
+                tag = "multiInstanceLoopCharacteristics"
+                attribute = if (loop.sequential) " isSequential=\"true\"" else ""
+                childTag = "loopCardinality"
+                child = loop.cardinality
+            }
+        }
+        if (child == null) {
+            sb.appendLine("$indent<$tag$attribute/>")
+        } else {
+            sb.appendLine("$indent<$tag$attribute>")
+            sb.appendLine("$indent  <$childTag>" + xmlText(child) + "</$childTag>")
+            sb.appendLine("$indent</$tag>")
         }
     }
 
@@ -250,7 +539,7 @@ public class BpmnXmlExporter {
     ) {
         when (node) {
             is BpmnEvent -> appendEvent(event = node, sb = sb, indent = indent)
-            is BpmnGateway -> appendGateway(gw = node, sb = sb, indent = indent)
+            is BpmnGateway -> appendGateway(gw = node, sb = sb, indent = indent, taskIo = taskIo)
             is BpmnTask -> appendTask(task = node, sb = sb, indent = indent, taskIo = taskIo)
             is BpmnSubProcess -> appendSubProcess(sp = node, sb = sb, indent = indent, taskIo = taskIo)
             is BpmnCallActivity -> appendCallActivity(ca = node, sb = sb, indent = indent, taskIo = taskIo)
@@ -285,6 +574,16 @@ public class BpmnXmlExporter {
             sb.append(xmlAttr(attachedToRef))
             sb.append(" cancelActivity=")
             sb.append(xmlAttr(event.interrupting.toString()))
+            if (event.position != EventPosition.INTERMEDIATE) warnings.tally("boundary event position(s) not written")
+        } else if (!event.interrupting) {
+            if (event.position == EventPosition.START) {
+                sb.append(""" isInterrupting="false"""")
+            } else {
+                warnings.tally("non-interrupting marker(s) of events that are no start or boundary event not written")
+            }
+        }
+        if (event.definition == EventDefinition.MULTIPLE || event.definition == EventDefinition.PARALLEL_MULTIPLE) {
+            warnings.tally("multiple event definition(s) written in a non-standard form")
         }
         if (event.definition == EventDefinition.NONE) {
             sb.appendLine("/>")
@@ -317,6 +616,7 @@ public class BpmnXmlExporter {
         gw: BpmnGateway,
         sb: StringBuilder,
         indent: String,
+        taskIo: TaskIo,
     ) {
         val tag =
             when (gw.gatewayType) {
@@ -332,10 +632,15 @@ public class BpmnXmlExporter {
             sb.append(" name=")
             sb.append(xmlAttr(it))
         }
-        gw.defaultFlow?.let {
-            sb.append(" default=")
-            sb.append(xmlAttr(it))
+        if (gw.direction != GatewayDirection.UNSPECIFIED) {
+            val direction =
+                gw.direction.name
+                    .lowercase()
+                    .replaceFirstChar { it.uppercase() }
+            sb.append(" gatewayDirection=")
+            sb.append(xmlAttr(direction))
         }
+        appendDefault(nodeId = gw.id, sb = sb, taskIo = taskIo)
         sb.appendLine("/>")
     }
 
@@ -362,7 +667,17 @@ public class BpmnXmlExporter {
             sb.append(" name=")
             sb.append(xmlAttr(it))
         }
-        if (!appendTaskIoChildren(tag = tag, nodeId = task.id, sb = sb, indent = indent, taskIo = taskIo)) sb.appendLine("/>")
+        appendDefault(nodeId = task.id, sb = sb, taskIo = taskIo)
+        val written =
+            appendTaskIoChildren(
+                tag = tag,
+                nodeId = task.id,
+                sb = sb,
+                indent = indent,
+                taskIo = taskIo,
+                loop = task.loopCharacteristics,
+            )
+        if (!written) sb.appendLine("/>")
     }
 
     private fun appendSubProcess(
@@ -371,20 +686,23 @@ public class BpmnXmlExporter {
         indent: String,
         taskIo: TaskIo,
     ) {
-        sb.append("$indent<subProcess id=")
+        val tag = if (sp.transactional) "transaction" else "subProcess"
+        sb.append("$indent<$tag id=")
         sb.append(xmlAttr(sp.id))
         sp.name?.let {
             sb.append(" name=")
             sb.append(xmlAttr(it))
         }
         if (sp.triggeredByEvent) sb.append(""" triggeredByEvent="true"""")
+        appendDefault(nodeId = sp.id, sb = sb, taskIo = taskIo)
         sb.appendLine(">")
         val inner = indent + "  "
         appendActivityIo(nodeId = sp.id, sb = sb, indent = indent, taskIo = taskIo)
+        appendLoop(loop = sp.loopCharacteristics, sb = sb, indent = inner)
         sp.flowElementNodes.forEach { appendFlowNode(node = it, sb = sb, indent = inner, taskIo = taskIo) }
-        sp.innerSequenceFlows.forEach { appendSequenceFlow(flow = it, sb = sb, indent = inner) }
+        sp.innerSequenceFlows.forEach { appendSequenceFlow(flow = it, sb = sb, indent = inner, taskIo = taskIo) }
         sp.innerDataObjects.forEach { appendDataObject(obj = it, sb = sb, indent = inner) }
-        sb.appendLine("$indent</subProcess>")
+        sb.appendLine("$indent</$tag>")
     }
 
     private fun appendCallActivity(
@@ -403,13 +721,35 @@ public class BpmnXmlExporter {
             sb.append(" calledElement=")
             sb.append(xmlAttr(it))
         }
-        if (!appendTaskIoChildren(tag = "callActivity", nodeId = ca.id, sb = sb, indent = indent, taskIo = taskIo)) sb.appendLine("/>")
+        appendDefault(nodeId = ca.id, sb = sb, taskIo = taskIo)
+        val written =
+            appendTaskIoChildren(
+                tag = "callActivity",
+                nodeId = ca.id,
+                sb = sb,
+                indent = indent,
+                taskIo = taskIo,
+                loop = ca.loopCharacteristics,
+            )
+        if (!written) sb.appendLine("/>")
+    }
+
+    private fun appendDefault(
+        nodeId: String,
+        sb: StringBuilder,
+        taskIo: TaskIo,
+    ) {
+        taskIo.defaults[nodeId]?.let {
+            sb.append(" default=")
+            sb.append(xmlAttr(it))
+        }
     }
 
     private fun appendSequenceFlow(
         flow: SequenceFlow,
         sb: StringBuilder,
         indent: String,
+        taskIo: TaskIo,
     ) {
         sb.append("$indent<sequenceFlow id=")
         sb.append(xmlAttr(flow.id))
@@ -421,7 +761,12 @@ public class BpmnXmlExporter {
         sb.append(xmlAttr(flow.sourceRef))
         sb.append(" targetRef=")
         sb.append(xmlAttr(flow.targetRef))
-        if (flow.isDefault) sb.append(""" isDefault="true"""")
+        if (flow.immediate) sb.append(""" isImmediate="true"""")
+        // The standard form is the `default` attribute of the source; only a source that cannot carry it keeps isDefault.
+        if (flow.isDefault && taskIo.defaults[flow.sourceRef] != flow.id) {
+            sb.append(""" isDefault="true"""")
+            warnings.tally("default flow(s) written with the non-standard attribute isDefault")
+        }
         val conditionExpression = flow.conditionExpression
         if (conditionExpression != null) {
             sb.appendLine(">")
@@ -460,13 +805,16 @@ public class BpmnXmlExporter {
             sb.append(" name=")
             sb.append(xmlAttr(it))
         }
+        if (ds.unlimited) sb.append(""" isUnlimited="true"""")
         sb.appendLine("/>")
     }
 
     private fun appendCollaboration(
         collab: BpmnCollaboration,
+        renamed: Map<String, String>,
         sb: StringBuilder,
     ) {
+        fun ref(id: String): String = renamed[id] ?: id
         sb.append("""  <collaboration id=""")
         sb.append(xmlAttr(collab.id))
         collab.name?.let {
@@ -476,7 +824,7 @@ public class BpmnXmlExporter {
         sb.appendLine(">")
         collab.participants.forEach { p ->
             sb.append("""    <participant id=""")
-            sb.append(xmlAttr(p.id))
+            sb.append(xmlAttr(ref(p.id)))
             p.name?.let {
                 sb.append(" name=")
                 sb.append(xmlAttr(it))
@@ -487,9 +835,13 @@ public class BpmnXmlExporter {
             }
             sb.appendLine("/>")
         }
-        collab.messageFlows.forEach { mf -> appendMessageFlow(mf = mf, sb = sb) }
+        collab.messageFlows.forEach { mf ->
+            appendMessageFlow(mf = mf.copy(sourceRef = ref(mf.sourceRef), targetRef = ref(mf.targetRef)), sb = sb)
+        }
         collab.textAnnotations.forEach { appendTextAnnotation(annotation = it, sb = sb) }
-        collab.associations.forEach { appendAssociation(association = it, sb = sb) }
+        collab.associations.forEach {
+            appendAssociation(association = it.copy(link = it.link.copy(targetId = ref(it.link.targetId))), sb = sb)
+        }
         sb.appendLine("  </collaboration>")
     }
 
@@ -542,17 +894,39 @@ public class BpmnXmlExporter {
         sb.appendLine("/>")
     }
 
-    internal fun xmlAttr(value: String): String =
+    private fun xmlAttr(value: String): String =
         "\"" +
-            value
+            legal(value)
                 .replace("&", "&amp;")
                 .replace("\"", "&quot;")
                 .replace("<", "&lt;")
-                .replace(">", "&gt;") + "\""
+                .replace(">", "&gt;")
+                // A raw line break or tab in an attribute is read back as a space.
+                .replace("\n", "&#10;")
+                .replace("\r", "&#13;")
+                .replace("\t", "&#9;") + "\""
 
-    internal fun xmlText(value: String): String =
-        value
+    private fun xmlText(value: String): String =
+        legal(value)
             .replace("&", "&amp;")
             .replace("<", "&lt;")
             .replace(">", "&gt;")
+            .replace("\r", "&#13;")
+
+    /** [value] with every character that XML 1.0 does not allow (also a lone surrogate) replaced by U+FFFD. */
+    private fun legal(value: String): String {
+        if (value.codePoints().allMatch { isXmlChar(it) }) return value
+        warnings.tally("text value(s) with characters XML cannot hold written with U+FFFD")
+        val result = StringBuilder(value.length)
+        value.codePoints().forEach { result.appendCodePoint(if (isXmlChar(it)) it else 0xFFFD) }
+        return result.toString()
+    }
+
+    private fun isXmlChar(cp: Int): Boolean =
+        cp == 0x9 || cp == 0xA || cp == 0xD || cp in 0x20..0xD7FF || cp in 0xE000..0xFFFD || cp in 0x10000..0x10FFFF
+
+    private companion object {
+        val DEFAULT_GATEWAYS = setOf(GatewayType.EXCLUSIVE, GatewayType.INCLUSIVE, GatewayType.COMPLEX)
+        val MARKS = setOf(Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK)
+    }
 }

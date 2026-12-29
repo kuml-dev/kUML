@@ -224,6 +224,8 @@ kuml fmt model.kuml.kts               # canonical formatting (--check for CI)
 kuml generate --plugin kotlin ...     # code generation (kotlin, java, sql, exposed)
 kuml simulate model.kuml.kts          # execute a state machine, activity or BPMN process
 kuml reverse --lang kotlin ./src      # recover a class diagram from source
+kuml import --format bpmn order.bpmn  # BPMN 2.0 XML to a kUML script
+kuml export --format bpmn -o out.bpmn order.kuml.kts  # and back (without diagram layout)
 kuml serve                            # browser editor with live preview
 ----
 

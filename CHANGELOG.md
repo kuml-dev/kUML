@@ -6,6 +6,25 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### BPMN 2.0 XML in the CLI (wave I7)
+
+*Added*
+
+- `kuml import --format bpmn` writes a `*.kuml.kts` script from a BPMN 2.0 XML file; `kuml export --format bpmn` writes the processes and collaborations of a BPMN model. No diagram interchange (BPMNDI) is read or written. Not tested against Camunda or bpmn.io.
+- `kuml-io-bpmn`: `importWithWarnings`, `exportWithWarnings`, `BpmnXmlImportResult`, `BpmnXmlExportResult` and `BpmnXmlImportException` (additive ABI; the CLI is another module and needs the warnings).
+- Read limits for BPMN documents (size, nesting, element count, attribute and text length).
+
+*Changed*
+
+- The exporter keeps XML ids unique: a pool or lane whose id is already in use is written under a new id with a warning; any other duplicate id is an error (`kuml export` writes nothing). Generated data input and output ids avoid model ids.
+- The exporter writes a default flow as the `default` attribute of its source; the non-standard `isDefault` remains only where the source cannot carry it.
+- The importer rejects documents whose root is not BPMN 2.0 `definitions`, duplicate ids and documents over the limits; missing ids are generated instead of fixed values such as `task_1`.
+
+*Fixed*
+
+- Import: lanes of a process (`process/laneSet`, `childLaneSet`), `transaction` and `adHocSubProcess`, data object and data store references, loop markers, `isInterrupting`, default flows, QName `processRef`, notes inside sub-processes and several event definitions are no longer lost. What is not represented is reported.
+- Export: lanes, loop markers, `transaction`, non-interrupting start events, `gatewayDirection`, `isImmediate` and `isUnlimited` are written; line breaks in attributes survive; characters XML cannot hold are replaced.
+
 ### Profiles and validate (wave I6)
 
 *Fixed*

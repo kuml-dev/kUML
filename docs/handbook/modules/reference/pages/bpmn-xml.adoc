@@ -1,137 +1,161 @@
 = BPMN 2.0 XML I/O
 :description: Import and export standard OMG BPMN 2.0 XML with the kuml-io-bpmn module.
 
-The `kuml-io-bpmn` module reads and writes standard OMG BPMN 2.0 XML
-(namespace `http://www.omg.org/spec/BPMN/20100524/MODEL`). It lets a kUML BPMN model
-interoperate with any BPMN-conformant tool — Camunda, Flowable, Zeebe, bpmn.io, and the
-BPMN editors built into most modern IDEs.
+The `kuml-io-bpmn` module reads and writes OMG BPMN 2.0 XML
+(namespace `http://www.omg.org/spec/BPMN/20100524/MODEL`), from the CLI and as a library.
 
-The codec is JAXB-free: the exporter writes XML with a plain `StringBuilder`, and the
-importer uses a namespace-aware DOM parser hardened against XML attacks.
+It covers processes and collaborations. There is *no diagram interchange (BPMNDI)*: positions are neither read nor
+written, so an exported file has to be laid out by the receiving tool before it can be shown (bpmn.io, for example,
+cannot display it as it is). Documents are *not validated against the BPMN schema*, and the codec has *not been tested
+against Camunda, Flowable, Zeebe or bpmn.io*.
 
-[NOTE]
+The codec is JAXB-free and uses only the XML stack of the JDK: the exporter writes XML with a plain `StringBuilder`, and
+the importer uses a hardened, namespace-aware DOM parser.
+
+== Command line
+
+[source,bash]
+----
+kuml import --format bpmn order.bpmn                    # writes order.kuml.kts
+kuml render order.kuml.kts                              # kUML computes its own layout
+kuml export --format bpmn order.kuml.kts -o order-out.bpmn
+----
+
+Everything that is not carried over is printed as a `warning:` line on stderr; warnings do not change the exit code.
+Exit codes: `4` for a document that is malformed, hostile, over a limit, not BPMN 2.0 or holds no process and no pool
+(nothing is written); `3` for an export of a script that is not a BPMN model or has neither processes nor collaborations.
+
+[WARNING]
 ====
-BPMN XML I/O is currently a *library API* (`dev.kuml.io.bpmn.BpmnXml`). It is not yet wired
-into the `kuml import` / `kuml export` CLI subcommands — call it from your own JVM code or a
-Gradle task. CLI integration is planned.
+The default output name of the export is the script name with `.bpmn`. Importing `order.bpmn` and exporting it again
+without `-o` therefore *replaces the original file, including its diagram layout*. The command warns about the overwrite.
 ====
 
-== Quick example
+The imported script constructs the model classes directly (not the `bpmnModel { }` DSL, which assigns ids itself). It
+keeps all ids of the document and holds one diagram per collaboration with pools and one per process; `kuml render` draws
+the first and the import names the others. Collaboration views draw no data associations and no content of sub-processes.
+One script holds at most 10 000 elements and 25 000 distinct texts. `kuml validate` reports `STYLE_CHECK_UNAVAILABLE`
+for scripts above 262 144 characters.
+
+== Library
 
 [source,kotlin]
 ----
 import dev.kuml.io.bpmn.BpmnXml
-import dev.kuml.bpmn.dsl.*
+import java.io.File
 
-val model = bpmnModel("Order Process") {
-    process(id = "p", name = "Order Process") {
-        val start = startEvent("Order Received", definition = EventDefinition.MESSAGE)
-        val ship  = task("Ship Order", type = TaskType.USER)
-        start flowsTo ship flowsTo endEvent("Done")
-    }
-    diagram("Order Process", processId = "p")
-}
-
-// Export to BPMN 2.0 XML
-val xml: String = BpmnXml.export(model)
-
-// Import it back
-val roundTripped = BpmnXml.import(xml)
+val result = File("order.bpmn").inputStream().use { BpmnXml.importWithWarnings(it) }
+result.warnings.forEach(::println)
+val xml: String = BpmnXml.exportWithWarnings(result.model).xml
 ----
-
-== API surface
-
-The `BpmnXml` object is the convenience entry point:
 
 [cols="2,3"]
 |===
 | Function | Description
 
-| `BpmnXml.export(model: BpmnModel): String`
-| Serialise a model to a BPMN 2.0 XML string.
+| `BpmnXml.export(model)` / `BpmnXml.exportWithWarnings(model)`
+| Serialise a model; the second form also returns what is not written.
 
-| `BpmnXml.import(xml: String): BpmnModel`
-| Parse a BPMN 2.0 XML string into a model.
+| `BpmnXml.import(xml)` / `BpmnXml.import(stream)`
+| Parse a document into a model.
 
-| `BpmnXml.import(stream: InputStream): BpmnModel`
-| Parse from a stream (file, classpath resource, network).
+| `BpmnXml.importWithWarnings(stream)`
+| Parse and also return what is not imported.
 |===
 
-Behind the convenience object sit `BpmnXmlExporter` and `BpmnXmlImporter`, which you can use
-directly if you need to configure them.
+`BpmnXmlImporter` and `BpmnXmlExporter` offer the same, including `importWithWarnings(xml: String)`. A document that
+cannot be imported raises `BpmnXmlImportException` (an `IllegalArgumentException`).
 
-== What round-trips
-
-The codec covers the full V3.1 Process and Collaboration scope:
+== Coverage
 
 [cols="1,3"]
 |===
-| Element | XML mapping
+| Carried over | Details
 
-| Process
-| `<process id name>` with all child flow nodes and sequence flows.
-
-| Events
-| `<startEvent>` / `<endEvent>` / `<intermediateCatchEvent>` / `<boundaryEvent>`, each with a
-nested event-definition element (`<messageEventDefinition/>`, `<timerEventDefinition/>`,
-`<terminateEventDefinition/>`, …). Boundary events emit `attachedToRef` + `cancelActivity`.
-
-| Gateways
-| `<exclusiveGateway>` / `<inclusiveGateway>` / `<parallelGateway>` / `<eventBasedGateway>` /
-`<complexGateway>`, with the optional `default` attribute.
-
-| Tasks
-| `<task>` / `<userTask>` / `<serviceTask>` / `<sendTask>` / `<receiveTask>` / `<manualTask>` /
-`<scriptTask>` / `<businessRuleTask>`.
+| Processes, flow nodes
+| Start, end, intermediate and boundary events with their definition kind and the interrupting flag; the five gateway
+kinds with `gatewayDirection` and `default`; all task kinds; `callActivity` with `calledElement`; loop and
+multi-instance markers.
 
 | Sub-processes
-| `<subProcess>` with nested flow nodes; `triggeredByEvent` preserved.
-
-| Call activities
-| `<callActivity calledElement>`.
+| `subProcess` (also event sub-processes) and `transaction`, with nested nodes, flows and data objects.
 
 | Sequence flows
-| `<sequenceFlow sourceRef targetRef>` with optional `<conditionExpression>` and `isDefault`.
+| Condition, `default`, `isImmediate`.
+
+| Lanes
+| `process/laneSet` with nested `childLaneSet`. kUML keeps lanes on a pool: they go to the first pool of the process.
 
 | Data
-| `<dataObject>`, `<dataStore>`.
+| `dataObject`, `dataStore` (`isUnlimited`), data associations of activities, process-level `ioSpecification`.
+`dataObjectReference` and `dataStoreReference` are resolved to what they refer to.
 
 | Collaboration
-| `<collaboration>` with `<participant processRef>` and `<messageFlow sourceRef targetRef>`.
+| `participant` (`processRef`, also with a QName prefix) and `messageFlow`.
 
 | Text annotations
-| `<textAnnotation id><text>…</text></textAnnotation>` and
-`<association id sourceRef targetRef associationDirection>`, in processes and collaborations.
-Export writes `sourceRef` = annotation and `targetRef` = anchor. On import an association is kept only if
-one side is a text annotation; it is normalised to annotation → other side, so an association written the
-other way round (`sourceRef` = flow node) is read correctly. `associationDirection` (`None`/`One`/`Both`)
-is preserved in the model but the renderer always draws a plain dotted line. Associations between two
-other artifacts are ignored. An annotation text above 65 536 characters aborts the import with an error
-naming the annotation id.
-
-A text annotation with a note kind other than `NOTE` is written with the attribute `kuml:kind` (the kind name, for example
-`WARNING`); the namespace `xmlns:kuml="https://kuml.dev/schema/bpmn/1"` is declared only when at least one annotation has such a
-kind, so an export without kinds is unchanged. On import a missing, empty or unknown value gives a plain note, so files from other
-tools stay readable.
+| `textAnnotation` and `association`; the note kind travels as `kuml:kind` in the namespace
+`https://kuml.dev/schema/bpmn/1`. Notes inside a sub-process move to the process.
 |===
 
-A round-trip (export → import) is structurally consistent for ids, names, and element types.
-Black-Box-Pools (no `processRef`) and unknown elements are handled gracefully — the importer
-ignores tags it does not recognise rather than failing.
+[cols="1,3"]
+|===
+| Left out, with a warning | Details
+
+| On import
+| Diagram interchange; `documentation`; `extensionElements` and other namespaces; `message`, `signal`, `error` and other
+root elements; choreographies and conversations; the parameters of event definitions (timer expression, `messageRef`,
+...); several definitions on one event (imported as a multiple event); `adHocSubProcess` (imported as an ordinary
+sub-process); lanes of a process without a pool and of sub-processes; associations that touch no text annotation; any
+other unknown element or attribute.
+
+| On export
+| Diagram views (no BPMNDI, always reported); choreographies, conversations, constraints and element metadata; vertical
+pools; note placement and pins; names of data associations; lanes of a second pool on the same process.
+
+| Written in a non-standard form, with a warning
+| Multiple event definitions; data associations that touch no activity; `isDefault` on a flow whose source has no
+`default` attribute; ids that are no XML name.
+|===
+
+`incoming`, `outgoing` and `boundaryEvents` are neither read nor filled: they repeat the sequence flows and
+`attachedToRef`. kUML does not check that the message of a definition, or a `calledElement`, exists.
+
+A missing id is generated (with a warning); a duplicate id rejects the document. The export writes a default flow as the
+`default` attribute of its source; an explicit gateway default and a flow marked as default are the same after one
+round trip.
+
+XML ids are unique in the written file. A pool or lane whose id is already in use (a pool named like its process, or the
+default `pool_1` in two collaborations) is written under a new id, with a warning; message flows and note links follow the
+pool. Any other duplicate, or a pool id that is also the id of a flow node or of a second pool of the same
+collaboration, is an error: `kuml export` writes nothing and exits with code `3`, and the library throws an
+`IllegalArgumentException`.
+
+== Limits
+
+[cols="2,1"]
+|===
+| Limit | Value
+
+| Document size | 16 MiB
+| Element nesting | 128
+| Elements, diagram interchange included | 100 000
+| Attributes per element | 256
+| Element and attribute names, `name` values | 4 096 characters
+| Ids and references | 1 024 characters
+| Text in one element, other attribute values (also an annotation) | 65 536 characters
+| Data associations and data inputs/outputs per process | 1 000
+|===
 
 == Security
 
-The importer is hardened against the standard XML attack classes:
-
-* *XXE (XML External Entity)* — the `DocumentBuilderFactory` is configured with
-  `disallow-doctype-decl = true` plus external general and parameter entities disabled. An XML
-  payload that attempts to read the local filesystem or reach an internal URL throws an
-  exception instead.
-* *Billion Laughs / entity expansion* — blocked by the same DOCTYPE prohibition.
-
-On the export side, every attribute value passes through `xmlAttr()` and every text node
-through `xmlText()`, so model content containing `<`, `>`, `&`, or `"` cannot break out of the
-XML structure or inject markup.
+* A `DOCTYPE` is rejected, so there is no XXE and no entity expansion. External entities, external DTDs, XInclude and
+  external schema access are off, and the entity resolver refuses everything. The importer does not access the network.
+* Size and shape are limited before the tree is processed. Parser messages are not passed on, and ids quoted in messages
+  are shortened and cleaned of control and format characters.
+* In the imported script, text of the document appears only inside escaped string literals, never in comments, names
+  or imports.
+* On export, text is escaped; characters XML 1.0 cannot hold are replaced by U+FFFD with a warning.
 
 == Cross-references
 

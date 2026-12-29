@@ -104,6 +104,7 @@ dependencies {
     implementation(project(path = ":kuml-io:kuml-io-latex")) // V2.0.2 — TikZ/LaTeX-Export
     implementation(project(path = ":kuml-io:kuml-render-extracted")) // layout + static output of render/dump-json
     implementation(project(path = ":kuml-io:kuml-io-xmi")) // UML wave 68 — OMG XMI writer (EMF-free, also native)
+    implementation(project(path = ":kuml-io:kuml-io-bpmn")) // wave I7 — BPMN 2.0 XML (JDK XML only, also native)
     implementation(project(path = ":kuml-metamodel:kuml-metamodel-uml"))
     implementation(project(path = ":kuml-metamodel:kuml-metamodel-c4"))
     implementation(project(path = ":kuml-metamodel:kuml-metamodel-bpmn")) // V3.1.6 — BPMN CLI-Integration

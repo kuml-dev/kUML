@@ -137,7 +137,7 @@ editor, MCP server and the AI assistant sit on top.
 | Model persistence through kotlinx.serialization.
 
 | `kuml-io-bpmn`
-| BPMN 2.0 XML import and export (no JAXB, XXE-protected).
+| BPMN 2.0 XML import and export without diagram interchange (no JAXB, XXE-protected), used by `kuml import` / `kuml export`.
 
 | `kuml-io-emf`
 | XMI import/export through Eclipse EMF/UML2 (JVM only).

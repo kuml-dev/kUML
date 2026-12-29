@@ -1,18 +1,54 @@
 public final class dev/kuml/io/bpmn/BpmnXml {
 	public static final field INSTANCE Ldev/kuml/io/bpmn/BpmnXml;
 	public final fun export (Ldev/kuml/bpmn/model/BpmnModel;)Ljava/lang/String;
+	public final fun exportWithWarnings (Ldev/kuml/bpmn/model/BpmnModel;)Ldev/kuml/io/bpmn/BpmnXmlExportResult;
 	public final fun import (Ljava/io/InputStream;)Ldev/kuml/bpmn/model/BpmnModel;
 	public final fun import (Ljava/lang/String;)Ldev/kuml/bpmn/model/BpmnModel;
+	public final fun importWithWarnings (Ljava/io/InputStream;)Ldev/kuml/io/bpmn/BpmnXmlImportResult;
+}
+
+public final class dev/kuml/io/bpmn/BpmnXmlExportResult {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;)Ldev/kuml/io/bpmn/BpmnXmlExportResult;
+	public static synthetic fun copy$default (Ldev/kuml/io/bpmn/BpmnXmlExportResult;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/io/bpmn/BpmnXmlExportResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getWarnings ()Ljava/util/List;
+	public final fun getXml ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/kuml/io/bpmn/BpmnXmlExporter {
 	public fun <init> ()V
 	public final fun export (Ldev/kuml/bpmn/model/BpmnModel;)Ljava/lang/String;
+	public final fun exportWithWarnings (Ldev/kuml/bpmn/model/BpmnModel;)Ldev/kuml/io/bpmn/BpmnXmlExportResult;
+}
+
+public final class dev/kuml/io/bpmn/BpmnXmlImportException : java/lang/IllegalArgumentException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/kuml/io/bpmn/BpmnXmlImportResult {
+	public fun <init> (Ldev/kuml/bpmn/model/BpmnModel;Ljava/util/List;)V
+	public final fun component1 ()Ldev/kuml/bpmn/model/BpmnModel;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ldev/kuml/bpmn/model/BpmnModel;Ljava/util/List;)Ldev/kuml/io/bpmn/BpmnXmlImportResult;
+	public static synthetic fun copy$default (Ldev/kuml/io/bpmn/BpmnXmlImportResult;Ldev/kuml/bpmn/model/BpmnModel;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/io/bpmn/BpmnXmlImportResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getModel ()Ldev/kuml/bpmn/model/BpmnModel;
+	public final fun getWarnings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class dev/kuml/io/bpmn/BpmnXmlImporter {
 	public fun <init> ()V
 	public final fun import (Ljava/io/InputStream;)Ldev/kuml/bpmn/model/BpmnModel;
 	public final fun import (Ljava/lang/String;)Ldev/kuml/bpmn/model/BpmnModel;
+	public final fun importWithWarnings (Ljava/io/InputStream;)Ldev/kuml/io/bpmn/BpmnXmlImportResult;
+	public final fun importWithWarnings (Ljava/lang/String;)Ldev/kuml/io/bpmn/BpmnXmlImportResult;
 }
 

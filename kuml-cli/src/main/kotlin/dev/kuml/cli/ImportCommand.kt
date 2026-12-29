@@ -8,12 +8,16 @@ import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.choice
 import com.github.ajalt.clikt.parameters.types.file
+import dev.kuml.bpmn.model.BpmnModel
+import dev.kuml.cli.bpmn.BpmnScriptPrinter
 import dev.kuml.cli.structurizr.KumlDslGenerator
 import dev.kuml.cli.structurizr.StructurizrDslParser
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
 import dev.kuml.core.model.KumlModel
+import dev.kuml.io.bpmn.BpmnXmlImportException
+import dev.kuml.io.bpmn.BpmnXmlImporter
 import dev.kuml.io.xmi.reader.OmgXmiDialect
 import dev.kuml.io.xmi.reader.OmgXmiImportException
 import dev.kuml.io.xmi.reader.OmgXmiImporter
@@ -36,24 +40,27 @@ import java.io.IOException
  * V3.1.34 adds ARXML import via reflection (JDOM2 is JVM-only, not in Native Image).
  * UML wave 81 adds `--xmi-dialect omg`: OMG XMI 2.5.1 with the UML 2.5.1 namespaces, read without EMF (see [OmgXmiImporter]).
  * Without the option the dialect is detected from the namespaces of the document.
+ * Wave I7 adds BPMN 2.0 XML: the script constructs the model directly (see [BpmnScriptPrinter]); what the model cannot
+ * hold is listed as `warning:` lines on stderr.
  *
  * Usage:
- *   kuml import --format structurizr|xmi|arxml [--xmi-dialect eclipse|omg] [-o output.kuml.kts] <input>
+ *   kuml import --format structurizr|xmi|arxml|bpmn [--xmi-dialect eclipse|omg] [-o output.kuml.kts] <input>
  *
  * Exit codes:
  * - 0: success
  * - 1: unknown format (via Clikt choice validation)
  * - 2: `--xmi-dialect` with another format than xmi (see [ExitCodes.USAGE])
- * - 4: I/O error reading or writing files, or an OMG XMI document that is malformed, hostile or not UML 2.5.1
+ * - 4: I/O error reading or writing files, an OMG XMI document that is malformed, hostile or not UML 2.5.1, or a BPMN
+ *   document that is malformed, hostile, too large or holds nothing to import
  *   (see [ExitCodes.IO_ERROR])
  * - 24: format is not available (JVM-only module missing, e.g. native image) (see [ExitCodes.FORMAT_NOT_AVAILABLE])
  */
 internal class ImportCommand : CliktCommand(name = "import") {
-    private val input by argument(help = "Path to the input file (e.g. workspace.dsl, model.xmi, model.arxml)")
+    private val input by argument(help = "Path to the input file (e.g. workspace.dsl, model.xmi, model.arxml, process.bpmn)")
         .file(mustExist = true, canBeDir = false)
 
     private val format by option("--format", help = "Source format to import from")
-        .choice("structurizr", "xmi", "arxml")
+        .choice("structurizr", "xmi", "arxml", "bpmn")
         .default("structurizr")
 
     private val output by option("-o", "--output", help = "Output .kuml.kts file (default: input filename with .kuml.kts extension)")
@@ -68,7 +75,7 @@ internal class ImportCommand : CliktCommand(name = "import") {
     ).choice("eclipse", "omg")
 
     override fun help(context: Context): String =
-        "Import a diagram from another format (Structurizr DSL, XMI: Eclipse UML2 or OMG UML 2.5.1, ARXML). " +
+        "Import a diagram from another format (Structurizr DSL, XMI: Eclipse UML2 or OMG UML 2.5.1, ARXML, BPMN 2.0 XML). " +
             "An OMG XMI document with state machines writes one script per state machine: next to the class script " +
             "(or, without classes, the first one in the output file) as <output>.<machine name>.kuml.kts."
 
@@ -84,6 +91,7 @@ internal class ImportCommand : CliktCommand(name = "import") {
             "structurizr" -> importStructurizr(inputFile = inputFile, outputFile = outputFile)
             "xmi" -> importXmi(inputFile = inputFile, outputFile = outputFile)
             "arxml" -> importArxml(inputFile = inputFile, outputFile = outputFile)
+            "bpmn" -> importBpmn(inputFile = inputFile, outputFile = outputFile)
             else -> {
                 // Clikt choice() already validates the value, but keep for safety
                 System.err.println("Unknown format: $format")
@@ -116,6 +124,60 @@ internal class ImportCommand : CliktCommand(name = "import") {
         writeOutput(outputFile = outputFile, content = kumlScript)
         echo("Imported: ${inputFile.name} → ${outputFile.path}")
     }
+
+    private fun importBpmn(
+        inputFile: File,
+        outputFile: File,
+    ) {
+        val shortName = printable(inputFile.name)
+        val result =
+            try {
+                guardMemory(what = shortName, label = BPMN_LABEL) {
+                    inputFile.inputStream().buffered().use { BpmnXmlImporter().importWithWarnings(it) }
+                }
+            } catch (e: BpmnXmlImportException) {
+                System.err.println("$BPMN_LABEL error: ${e.message}")
+                throw ProgramResult(ExitCodes.IO_ERROR)
+            } catch (e: IOException) {
+                System.err.println("I/O error reading '${inputFile.path}': ${e.message}")
+                throw ProgramResult(ExitCodes.IO_ERROR)
+            }
+        result.warnings.forEach { System.err.println("warning: $it") }
+        val model = result.model
+        // A collaboration without pools has no view, so a script of it alone could not be rendered.
+        if (model.processes.isEmpty() && model.collaborations.all { it.participants.isEmpty() }) {
+            System.err.println("$BPMN_LABEL error: the document holds no process and no collaboration; nothing was written")
+            throw ProgramResult(ExitCodes.IO_ERROR)
+        }
+        val script =
+            try {
+                guardMemory(what = shortName, label = BPMN_LABEL) { BpmnScriptPrinter.print(model) }
+            } catch (e: IllegalArgumentException) {
+                System.err.println("$BPMN_LABEL error: ${e.message?.take(MAX_MESSAGE)}; nothing was written")
+                throw ProgramResult(ExitCodes.IO_ERROR)
+            }
+        if (outputFile.exists()) System.err.println("warning: overwriting existing file '${printable(outputFile.name)}'")
+        writeOutput(outputFile = outputFile, content = script)
+        reportViews(model)
+        echo("Imported BPMN: ${inputFile.name} → ${outputFile.path}")
+    }
+
+    /** `kuml render` draws one view of the script; name the others, so that nobody takes the first for all. */
+    private fun reportViews(model: BpmnModel) {
+        val views = BpmnScriptPrinter.withDiagrams(model).diagrams
+        if (views.size < 2) return
+        val others = views.drop(1).take(MAX_LISTED).joinToString(", ") { "'${printable(it.name)}'" }
+        System.err.println(
+            "note: the script holds ${views.size} diagrams; `kuml render` draws the first ('${printable(views.first().name)}'). " +
+                "Others: $others${if (views.size > MAX_LISTED + 1) ", …" else ""}",
+        )
+    }
+
+    /** A file or model name for a message: shortened, without control and format characters. */
+    private fun printable(text: String): String =
+        text
+            .take(MAX_NAME)
+            .filterNot { it.isISOControl() || it.category == CharCategory.FORMAT || it == '\u2028' || it == '\u2029' }
 
     private fun importXmi(
         inputFile: File,
@@ -412,6 +474,7 @@ internal class ImportCommand : CliktCommand(name = "import") {
     }
 
     private companion object {
+        const val BPMN_LABEL = "BPMN import"
         const val MAX_MESSAGE = 200
         const val MAX_NAME = 100
         const val MAX_LISTED = 5
@@ -427,13 +490,14 @@ internal class ImportCommand : CliktCommand(name = "import") {
  */
 internal inline fun <T> guardMemory(
     what: String,
+    label: String = "OMG XMI import",
     block: () -> T,
 ): T =
     try {
         block()
     } catch (_: OutOfMemoryError) {
         System.err.println(
-            "OMG XMI import error: not enough memory to import '$what'; " +
+            "$label error: not enough memory to import '$what'; " +
                 "the document is too large for the configured limits (raise -Xmx or reduce the input)",
         )
         throw ProgramResult(ExitCodes.IO_ERROR)
