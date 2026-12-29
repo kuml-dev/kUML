@@ -6,6 +6,24 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Plugin version ranges (wave A3)
+
+*Fixed*
+
+- Half-open and open intervals such as `[3.0.27,4.0.0)` or `(1.0,2.0)` work; until now only `[a,b]` did.
+- A range with a typo no longer just fails to match without a word.
+- Pre-release parts are no longer discarded or misread (`1.2.3-rc.1` used to become `1.2.0`).
+
+*Changed*
+
+- A manifest with an invalid `kumlVersionRange` is now `INVALID_MANIFEST`, and `install` and `upgrade` refuse it. Formerly silently accepted forms that are now errors: `>=3.x`, `==1.0`, `v1.0`, four version segments, a version without an operator (`3.0.0`), reversed or empty intervals (`[4,3]`, `[1.0,1.0)`), `^1.0`, open-ended intervals (`[1.0,)`, use `>=1.0`) and ranges longer than 256 characters. Such a JAR is listed under "Unusable plugin JARs" and is removed by file name; if two JARs declare the same id, the next candidate takes its place.
+- Versions are ordered by SemVer 2.0.0, without special rules for pre-releases: `x-SNAPSHOT` and `x-rc.1` do not satisfy `>=x`, and `<4.0.0` includes `4.0.0-rc.1`. Only development builds are affected.
+
+*Added*
+
+- `PluginVersion.preRelease`, `PluginVersion.parseOrNull` and `KumlVersionRange.validationError` in `kuml-plugin-api-core`.
+- ABI: nothing is removed. The former `PluginVersion.copy(III)` and its `copy$default` stay for binary compatibility; `copy(III)` is now marked synthetic. In source code the generated four-parameter `copy` takes the place of the old one.
+
 ### Plugin loader fault tolerance (wave A2)
 
 *Fixed*

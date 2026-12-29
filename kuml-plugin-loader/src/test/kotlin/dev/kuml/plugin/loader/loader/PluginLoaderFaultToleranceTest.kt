@@ -287,4 +287,34 @@ class PluginLoaderFaultToleranceTest :
 
             report.failures.shouldBeEmpty()
         }
+
+        fun rangedJar(range: String) =
+            manifestJar(
+                dir = dir,
+                fileName = "ranged.jar",
+                manifest = manifestJson(id = "ranged", "${PKG}GoodPlugin", versionRange = range),
+            )
+
+        test("an invalid version range is INVALID_MANIFEST and loadJar throws") {
+            val failure = loadSingleBad(rangedJar(">=3.x"))
+            failure.reason shouldBe PluginLoadFailureReason.INVALID_MANIFEST
+            shouldThrow<dev.kuml.plugin.loader.error.ManifestParseException> {
+                PluginLoader.loadJar(jar = failure.jar, runtimeVersion = runtime)
+            }
+        }
+
+        test("a half-open range loads inside it") {
+            rangedJar("[1.0,4.0)")
+            load().loaded.map { it.id } shouldContain "ranged"
+        }
+
+        test("a half-open range is INCOMPATIBLE_VERSION at its exclusive bound") {
+            rangedJar("[1.0,4.0)")
+            val report =
+                PluginLoader.load(
+                    runtimeVersion = PluginVersion(major = 4, minor = 0, patch = 0),
+                    extraPaths = listOf(dir.toPath()),
+                )
+            report.failures.single { it.jar.name == "ranged.jar" }.reason shouldBe PluginLoadFailureReason.INCOMPATIBLE_VERSION
+        }
     })

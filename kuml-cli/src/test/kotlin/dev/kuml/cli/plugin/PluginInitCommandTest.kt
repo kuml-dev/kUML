@@ -4,6 +4,8 @@ import com.github.ajalt.clikt.testing.test
 import dev.kuml.cli.ExitCodes
 import dev.kuml.cli.KumlCli
 import dev.kuml.cli.KumlVersion
+import dev.kuml.plugin.api.core.KumlVersionRange
+import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.plugin.loader.manifest.PluginManifestParser
 import dev.kuml.scaffold.TemplateEngine
 import io.kotest.core.spec.style.FunSpec
@@ -248,6 +250,11 @@ class PluginInitCommandTest :
             test("packageDir") { spec.packageDir shouldBe "com/example/mytheme" }
             test("kumlVersion") { spec.kumlVersion shouldBe KumlVersion.version }
             test("kumlVersionRange") { spec.kumlVersionRange shouldBe ">=0.12.0" }
+            test("default kumlVersionRange is valid and contains this kUML version") {
+                val range = KumlVersionRange(spec.kumlVersionRange)
+                range.validationError() shouldBe null
+                range.contains(PluginVersion.parse(KumlVersion.version)) shouldBe true
+            }
         }
 
         // ── CLI integration tests ────────────────────────────────────────────

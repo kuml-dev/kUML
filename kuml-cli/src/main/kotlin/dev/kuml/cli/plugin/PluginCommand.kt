@@ -670,9 +670,8 @@ private fun CliktCommand.findInstalledManifest(id: String): PluginManifest {
     throw ProgramResult(ExitCodes.PLUGIN_NOT_FOUND)
 }
 
-internal fun parseRuntimeVersion(): PluginVersion =
-    runCatching { PluginVersion.parse(KumlVersion.version) }
-        .getOrDefault(PluginVersion(major = 0, minor = 12, patch = 0))
+// parse never throws; a build without version information ("unknown") becomes 0.0.0.
+internal fun parseRuntimeVersion(): PluginVersion = PluginVersion.parse(KumlVersion.version)
 
 // ── `kuml plugin trust` ───────────────────────────────────────────────────────
 

@@ -5,6 +5,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 
 class PluginManifestParserTest :
     FunSpec({
@@ -135,5 +136,41 @@ class PluginManifestParserTest :
             manifest.homepage shouldBe "https://example.com"
             manifest.licenseSpdx shouldBe "MIT"
             manifest.signature shouldBe "abc123"
+        }
+
+        fun withRange(range: String) = minimalJson.replace(""""kumlVersionRange": ">=3.0.0"""", """"kumlVersionRange": "$range"""")
+
+        test("invalid kumlVersionRange throws ManifestParseException") {
+            listOf(">=3.x", "==1.0", "3.0.0", "[1.0,)").forEach { range ->
+                shouldThrow<ManifestParseException> { PluginManifestParser.parse(withRange(range)) }
+                    .message shouldContain "'kumlVersionRange' is invalid"
+            }
+        }
+
+        test("half-open kumlVersionRange is accepted") {
+            PluginManifestParser.parse(withRange("[3.0.27,4.0.0)")).kumlVersionRange shouldBe "[3.0.27,4.0.0)"
+        }
+
+        test("control characters and overlong input are not echoed raw") {
+            val message =
+                shouldThrow<ManifestParseException> {
+                    PluginManifestParser.parse(withRange("\\u001b[2J\\u202e" + "x".repeat(500) + "TAIL"))
+                }.message.orEmpty()
+            message shouldNotContain 0x1b.toChar().toString()
+            message shouldNotContain 0x202e.toChar().toString()
+            message shouldNotContain "TAIL"
+        }
+
+        test("id and category are sanitised in messages") {
+            val message =
+                shouldThrow<ManifestParseException> {
+                    PluginManifestParser.parse(
+                        minimalJson
+                            .replace("com.example.my-plugin", "evil\\u001b")
+                            .replace(""""category": "theme"""", """"category": "paint\u202e""""),
+                    )
+                }.message.orEmpty()
+            message shouldContain "paint?"
+            message shouldContain "evil?"
         }
     })

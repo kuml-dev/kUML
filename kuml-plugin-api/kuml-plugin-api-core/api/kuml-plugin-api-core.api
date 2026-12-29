@@ -13,6 +13,7 @@ public final class dev/kuml/plugin/api/core/KumlVersionRange {
 	public final fun getRaw ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+	public final fun validationError ()Ljava/lang/String;
 }
 
 public final synthetic class dev/kuml/plugin/api/core/KumlVersionRange$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
@@ -110,17 +111,23 @@ public final class dev/kuml/plugin/api/core/PluginPermission$Companion {
 public final class dev/kuml/plugin/api/core/PluginVersion : java/lang/Comparable {
 	public static final field Companion Ldev/kuml/plugin/api/core/PluginVersion$Companion;
 	public fun <init> (III)V
+	public fun <init> (IIILjava/lang/String;)V
+	public synthetic fun <init> (IIILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun compareTo (Ldev/kuml/plugin/api/core/PluginVersion;)I
 	public synthetic fun compareTo (Ljava/lang/Object;)I
 	public final fun component1 ()I
 	public final fun component2 ()I
 	public final fun component3 ()I
-	public final fun copy (III)Ldev/kuml/plugin/api/core/PluginVersion;
+	public final fun component4 ()Ljava/lang/String;
+	public final synthetic fun copy (III)Ldev/kuml/plugin/api/core/PluginVersion;
+	public final fun copy (IIILjava/lang/String;)Ldev/kuml/plugin/api/core/PluginVersion;
 	public static synthetic fun copy$default (Ldev/kuml/plugin/api/core/PluginVersion;IIIILjava/lang/Object;)Ldev/kuml/plugin/api/core/PluginVersion;
+	public static synthetic fun copy$default (Ldev/kuml/plugin/api/core/PluginVersion;IIILjava/lang/String;ILjava/lang/Object;)Ldev/kuml/plugin/api/core/PluginVersion;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getMajor ()I
 	public final fun getMinor ()I
 	public final fun getPatch ()I
+	public final fun getPreRelease ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -138,6 +145,7 @@ public final synthetic class dev/kuml/plugin/api/core/PluginVersion$$serializer 
 
 public final class dev/kuml/plugin/api/core/PluginVersion$Companion {
 	public final fun parse (Ljava/lang/String;)Ldev/kuml/plugin/api/core/PluginVersion;
+	public final fun parseOrNull (Ljava/lang/String;)Ldev/kuml/plugin/api/core/PluginVersion;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

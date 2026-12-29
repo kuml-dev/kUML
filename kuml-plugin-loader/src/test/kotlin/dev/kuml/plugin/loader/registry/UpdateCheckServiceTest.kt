@@ -197,4 +197,17 @@ class UpdateCheckServiceTest :
             val result = svc.check()
             result.plugins.single().registryEntry shouldBe entry
         }
+
+        test("update available from a release candidate to the final release") {
+            val svc =
+                serviceWith(
+                    installed = listOf(fakeLoaded("plugin.rc", "1.0.0-rc.1")),
+                    indexFn = { fakeIndex(fakeEntry("plugin.rc", "1.0.0")) },
+                )
+            svc
+                .check()
+                .plugins
+                .single()
+                .status shouldBe PluginUpdateState.UPDATE_AVAILABLE
+        }
     })

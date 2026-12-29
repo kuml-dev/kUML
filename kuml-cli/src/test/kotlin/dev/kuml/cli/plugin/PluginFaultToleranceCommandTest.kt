@@ -13,8 +13,10 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermissions
 import java.util.zip.ZipEntry
@@ -48,13 +50,14 @@ class PluginFaultToleranceCommandTest :
             implementation: String = "CanaryPlugin",
             name: String = "Canary",
             permissions: String = "[]",
+            versionRange: String = ">=0.1.0",
         ): File {
             val file = File(dir, fileName)
             ZipOutputStream(file.outputStream()).use { zip ->
                 zip.putNextEntry(ZipEntry("kuml-plugin.json"))
                 zip.write(
                     (
-                        """{"schemaVersion":1,"id":"$id","name":"$name","version":"1.0.0","kumlVersionRange":">=0.1.0",""" +
+                        """{"schemaVersion":1,"id":"$id","name":"$name","version":"1.0.0","kumlVersionRange":"$versionRange",""" +
                             """"extensions":[{"category":"theme","implementation":"$PKG$implementation","id":"e"}],""" +
                             """"permissions":$permissions}"""
                     ).toByteArray(),
@@ -294,6 +297,73 @@ class PluginFaultToleranceCommandTest :
             result.statusCode shouldBe ExitCodes.PLUGIN_NOT_FOUND
             result.output shouldContain "1 plugin(s) loaded"
             result.stderr shouldContain "corrupt.jar"
+        }
+
+        "list names a JAR with an invalid version range on stderr and exits 0" {
+            jar(pluginsDir, "range.jar", "range", versionRange = ">=3.x")
+
+            val result = PluginListCommand().test("")
+
+            result.statusCode shouldBe 0
+            result.stderr shouldContain "range.jar"
+            result.stderr shouldContain "kumlVersionRange"
+        }
+
+        "install refuses an invalid version range and keeps the installed version, also with --force" {
+            val old = jar(pluginsDir, "old.jar", "same")
+            val content = old.readBytes()
+            val source = jar(sourceDir, "new.jar", "same", versionRange = "==1.0")
+
+            listOf(emptyList(), listOf("--force")).forEach { extra ->
+                val result = PluginInstallCommand().test(listOf("--skip-signature-check") + extra + source.absolutePath)
+                result.statusCode shouldBe ExitCodes.PLUGIN_NOT_FOUND
+                result.stderr shouldContain "Invalid manifest in 'new.jar'"
+            }
+
+            File(pluginsDir, "new.jar").exists() shouldBe false
+            old.readBytes().contentEquals(content) shouldBe true
+        }
+
+        "upgrade to a JAR with an invalid version range fails and keeps the old JAR" {
+            val old = jar(pluginsDir, "old.jar", "same")
+            val content = old.readBytes()
+            val downloaded = jar(sourceDir, "new.jar", "same", versionRange = "[1.0,)")
+
+            val capturedErr = ByteArrayOutputStream()
+            val origErr = System.err
+            val upgrade =
+                PluginUpgradeCommand(
+                    serviceFactory = { service("same") },
+                    downloaderFactory = {
+                        object : PluginDownloader() {
+                            override fun download(
+                                downloadsUrl: String,
+                                expectedSha256: String?,
+                            ): DownloadedPlugin = DownloadedPlugin(jar = downloaded.toPath(), sig = null)
+                        }
+                    },
+                )
+            val result =
+                try {
+                    System.setErr(PrintStream(capturedErr, true, "UTF-8"))
+                    upgrade.test("--all --yes --skip-signature-check")
+                } finally {
+                    System.setErr(origErr)
+                }
+
+            result.statusCode shouldBe ExitCodes.PLUGIN_UPGRADE_FAILED
+            capturedErr.toString("UTF-8") shouldContain "Invalid manifest in downloaded JAR"
+            old.readBytes().contentEquals(content) shouldBe true
+            pluginsDir.list()?.toList() shouldBe listOf("old.jar")
+        }
+
+        "reload exits 40 for a JAR with an invalid version range" {
+            jar(pluginsDir, "range.jar", "range", versionRange = "3.0.0")
+
+            val result = PluginReloadCommand().test("")
+
+            result.statusCode shouldBe ExitCodes.PLUGIN_NOT_FOUND
+            result.stderr shouldContain "range.jar"
         }
     })
 

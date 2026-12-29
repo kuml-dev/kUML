@@ -62,4 +62,14 @@ class PluginInventoryTest :
         test("a directory that does not exist is empty") {
             PluginInventory.scan(dirs = listOf(File(root, "missing").toPath())).plugins.size shouldBe 0
         }
+
+        test("an invalid version range is an INVALID_MANIFEST failure that names the file") {
+            manifestJar(dir = root, fileName = "range.jar", manifest = manifestJson(id = "r", "x", versionRange = "==1.0"))
+
+            val report = PluginInventory.scan(dirs = listOf(root.toPath()))
+
+            report.plugins.size shouldBe 0
+            report.failures.map { it.jar.name to it.reason } shouldBe
+                listOf("range.jar" to PluginLoadFailureReason.INVALID_MANIFEST)
+        }
     })

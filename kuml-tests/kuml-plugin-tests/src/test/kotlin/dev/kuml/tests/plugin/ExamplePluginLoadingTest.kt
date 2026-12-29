@@ -22,6 +22,7 @@ import dev.kuml.layout.Size
 import dev.kuml.layout.elk.ElkLayoutEngine
 import dev.kuml.plugin.api.codegen.KumlCodegenPlugin
 import dev.kuml.plugin.api.core.KumlPlugin
+import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.plugin.api.layout.KumlLayoutPlugin
 import dev.kuml.plugin.api.renderer.KumlRendererPlugin
@@ -118,6 +119,12 @@ class ExamplePluginLoadingTest :
             return PluginRegistry.get(manifestIdOf(jar))!!
         }
 
+        fun rangeOf(jar: File): KumlVersionRange =
+            ZipFile(jar).use { zip ->
+                val entry = zip.getEntry("kuml-plugin.json")
+                KumlVersionRange(PluginManifestParser.parse(zip.getInputStream(entry).bufferedReader().readText()).kumlVersionRange)
+            }
+
         fun orderClass() = UmlClass(id = "Order", name = "Order")
 
         fun orderDiagram() =
@@ -136,6 +143,15 @@ class ExamplePluginLoadingTest :
                 "org.apache.pdfbox.pdmodel.PDDocument",
             ).forEach { className ->
                 shouldThrow<ClassNotFoundException> { Class.forName(className) }
+            }
+        }
+
+        test("all nine manifest version ranges are valid and contain the project version") {
+            val version = PluginVersion.parse(System.getProperty("kuml.test.runtimeVersion"))
+            modules.forEach { module ->
+                val range = rangeOf(jarOf(module))
+                range.validationError().shouldBeNull()
+                range.contains(version) shouldBe true
             }
         }
 

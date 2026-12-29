@@ -943,6 +943,36 @@ Exit codes: `list` exits 0 even with defective JARs. `reload` exits 40 if a JAR 
 `remove` exits 40 if nothing matches or the plugin is only installed system-wide (it is not removed),
 and 4 if a JAR cannot be deleted.
 
+=== Version ranges
+
+The `kumlVersionRange` of a plugin manifest states which kUML versions the plugin supports.
+
+[cols="1,2"]
+|===
+|Syntax |Meaning
+
+|`>=a`, `>a`, `<=a`, `<a`, `=a`
+|One condition. Several conditions are joined with `,` and must all hold, e.g. `>=3.0.27, <4.0.0`.
+
+|`[a,b]`
+|`a` and `b` included.
+
+|`[a,b)`, `(a,b]`, `(a,b)`
+|A square bracket includes its bound, a round bracket excludes it.
+|===
+
+A bound has the form `major[.minor[.patch]]`, optionally followed by a pre-release (`-rc.1`) and build metadata
+(`+abc`, ignored). The whole range is at most 256 characters long. Open-ended intervals such as `[1.0,)` are not
+supported; write `>=1.0` instead.
+
+Versions are compared by SemVer 2.0.0 precedence without special rules for pre-releases. A development build
+`4.0.0-SNAPSHOT` or `4.0.0-rc.1` therefore does not satisfy `>=4.0.0`, but does satisfy `<4.0.0`.
+
+A manifest with an invalid range is an invalid manifest: `list` reports the JAR as unusable, `install` and
+`upgrade` refuse it (an installed version is kept), and `reload` exits with 40.
+
+Only the range in the manifest is checked. The range a plugin declares in its code (`PluginDescriptor`) is not.
+
 == `kuml update`
 
 Check GitHub for a newer release (kUML never updates itself).
