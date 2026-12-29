@@ -6,6 +6,7 @@ import dev.kuml.layout.KumlLayoutEngineProvider
 import dev.kuml.layout.LayoutEngineId
 import dev.kuml.layout.LayoutEngineRegistry
 import dev.kuml.plugin.api.codegen.KumlCodegenPlugin
+import dev.kuml.plugin.api.codegen.KumlPluginGenerator
 import dev.kuml.plugin.api.core.KumlPlugin
 import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginVersion
@@ -13,6 +14,7 @@ import dev.kuml.plugin.api.layout.KumlLayoutPlugin
 import dev.kuml.plugin.api.renderer.KumlRendererPlugin
 import dev.kuml.plugin.api.reverse.KumlReversePlugin
 import dev.kuml.plugin.api.theme.KumlThemePlugin
+import dev.kuml.plugin.loader.codegen.PluginGeneratorAdapter
 import dev.kuml.plugin.loader.error.ManifestParseException
 import dev.kuml.plugin.loader.error.PluginLoadException
 import dev.kuml.plugin.loader.error.VersionMismatchException
@@ -237,7 +239,6 @@ public object PluginLoader {
                 // Everything a plugin contributes is obtained before the first registration: the registries
                 // have no removal, so this is what keeps a failing plugin out of them.
                 val registrations = prepareContributions(instances)
-                // Remaining gap: CodeGenRegistry.register calls generator().id once more.
                 registrations.forEach { it() }
                 PluginRegistry.register(LoadedPlugin(manifest = manifest, plugins = instances, classLoader = classLoader))
                 registered = true
@@ -245,7 +246,12 @@ public object PluginLoader {
                 val root = PluginFaults.nonFatal(t)
                 return failure(
                     reason = PluginLoadFailureReason.REGISTRATION_FAILED,
-                    message = "Failed to register the contributions of plugin '$id' (${PluginFaults.describe(root)})",
+                    message =
+                        if (root is IncompatibleContributionException) {
+                            "Failed to register the contributions of plugin '$id': ${root.message}"
+                        } else {
+                            "Failed to register the contributions of plugin '$id' (${PluginFaults.describe(root)})"
+                        },
                     cause = root,
                 ).also { result = it }
             }
@@ -301,15 +307,24 @@ public object PluginLoader {
             return@map { LayoutEngineRegistry.register(provider) }
         }
 
-    private fun prepareGenerators(plugin: KumlCodegenPlugin): List<() -> Unit> =
-        plugin.generators().map { generator ->
-            generator.id // fail here rather than during registration
+    private fun prepareGenerators(plugin: KumlCodegenPlugin): List<() -> Unit> {
+        // Type erasure: a JAR built against the previous API still loads and returns KumlCodeGenerator objects.
+        val contributed: List<*> = plugin.generators()
+        return contributed.map { generator ->
+            if (generator !is KumlPluginGenerator) {
+                throw IncompatibleContributionException(
+                    "it was built for an older codegen plugin API; rebuild it against this kUML version",
+                )
+            }
+            // The adapter reads id and displayName once, so registration calls no plugin code.
+            val adapter = PluginGeneratorAdapter(delegate = generator)
             val provider =
                 object : KumlCodeGeneratorProvider {
-                    override fun generator() = generator
+                    override fun generator() = adapter
                 }
             return@map { CodeGenRegistry.register(provider) }
         }
+    }
 
     private fun loadBuiltInsViaServiceLoader() {
         java.util.ServiceLoader
@@ -323,3 +338,8 @@ public object PluginLoader {
             .forEach { CodeGenRegistry.register(it) }
     }
 }
+
+/** A contribution of a plugin that was built against an incompatible plugin API. The message is host text. */
+internal class IncompatibleContributionException(
+    message: String,
+) : RuntimeException(message)

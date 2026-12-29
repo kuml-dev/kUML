@@ -3,7 +3,7 @@
   "id": "dev.kuml.plugin.codegen.typescript",
   "name": "TypeScript Code Generator",
   "version": "1.0.0",
-  "kumlVersionRange": ">=0.12.0",
+  "kumlVersionRange": ">=0.60.0",
   "extensions": [
     {
       "category": "codegen",
@@ -11,6 +11,6 @@
       "id": "typescript-codegen-plugin"
     }
   ],
-  "permissions": ["fs.write"],
+  "permissions": [],
   "licenseSpdx": "Apache-2.0"
 }

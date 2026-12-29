@@ -178,7 +178,9 @@ offer them, also not after `kuml plugin install`. See xref:tooling:cli.adoc#plug
 
 == Authoring a custom generator
 
-Implement `KumlCodeGenerator` and provide a `KumlCodeGeneratorProvider`:
+Implement `KumlCodeGenerator` and provide a `KumlCodeGeneratorProvider`. This is the way for generators on the
+classpath; installable plugins implement `KumlPluginGenerator` instead (see
+xref:tooling:cli.adoc#plugin-api-stability[Plugin API and stability]):
 
 [source,kotlin]
 ----

@@ -1,10 +1,19 @@
+@file:OptIn(ExperimentalKumlPluginApi::class)
+
 package dev.kuml.plugin.loader.loader
 
+import dev.kuml.codegen.api.KumlCodeGenerator
+import dev.kuml.core.model.KumlDiagram
+import dev.kuml.plugin.api.codegen.GeneratedFile
+import dev.kuml.plugin.api.codegen.KumlCodegenPlugin
+import dev.kuml.plugin.api.codegen.KumlPluginGenerator
+import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
 import dev.kuml.plugin.api.core.KumlPlugin
 import dev.kuml.plugin.api.core.PluginDescriptor
 import dev.kuml.plugin.api.theme.KumlThemePlugin
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.renderer.theme.core.KumlThemeProvider
+import java.io.File
 import java.util.ServiceLoader
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -102,6 +111,46 @@ class ThrowingThemesPlugin :
     FixturePlugin(),
     KumlThemePlugin {
     override fun themes(): List<KumlTheme> = throw IllegalStateException("themes")
+}
+
+const val FIXTURE_GENERATOR = "wave-b2-generator"
+
+class FixtureCodegenPlugin :
+    FixturePlugin(),
+    KumlCodegenPlugin {
+    override fun generators(): List<KumlPluginGenerator> =
+        listOf(
+            object : KumlPluginGenerator {
+                override val id = FIXTURE_GENERATOR
+                override val displayName = "Fixture"
+
+                override fun generate(
+                    diagram: KumlDiagram,
+                    options: Map<String, String>,
+                ): List<GeneratedFile> = listOf(GeneratedFile(path = "out/${diagram.name}.txt", content = "generated"))
+            },
+        )
+}
+
+/** A plugin built against the previous SPI: erasure lets it load, but it hands out host generators. */
+class LegacyCodegenPlugin :
+    FixturePlugin(),
+    KumlCodegenPlugin {
+    @Suppress("UNCHECKED_CAST")
+    override fun generators(): List<KumlPluginGenerator> {
+        val legacy =
+            object : KumlCodeGenerator {
+                override val id = "wave-b2-legacy"
+                override val displayName = "Legacy"
+
+                override fun generate(
+                    diagram: KumlDiagram,
+                    outputDir: File,
+                    options: Map<String, String>,
+                ): List<File> = emptyList()
+            }
+        return listOf<Any>(legacy) as List<KumlPluginGenerator>
+    }
 }
 
 private fun descriptorFails(): Boolean = true

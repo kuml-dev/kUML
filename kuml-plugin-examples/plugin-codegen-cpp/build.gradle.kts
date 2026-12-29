@@ -11,7 +11,6 @@ kotlin {
 dependencies {
     implementation(project(":kuml-plugin-api:kuml-plugin-api-codegen"))
     implementation(project(":kuml-plugin-api:kuml-plugin-api-core"))
-    implementation(project(":kuml-codegen:kuml-codegen-api"))
     implementation(project(":kuml-core:kuml-core-model"))
     implementation(project(":kuml-metamodel:kuml-metamodel-uml"))
     testImplementation(libs.kotest.runner.junit5)

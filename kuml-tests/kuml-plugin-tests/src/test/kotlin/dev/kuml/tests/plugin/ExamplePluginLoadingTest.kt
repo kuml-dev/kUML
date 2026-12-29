@@ -1,6 +1,7 @@
 package dev.kuml.tests.plugin
 
 import dev.kuml.codegen.api.CodeGenRegistry
+import dev.kuml.codegen.api.CodeGenerationException
 import dev.kuml.codegen.reverse.ReverseRequest
 import dev.kuml.codegen.reverse.ReverseResult
 import dev.kuml.codegen.reverse.registry.ReverseEngineRegistry
@@ -155,6 +156,18 @@ class ExamplePluginLoadingTest :
             }
         }
 
+        // Release step: no release up to 0.60.0 contains KumlPluginGenerator. This fails on the version bump
+        // until the codegen examples (manifest and descriptor) exclude 0.60.0.
+        test("codegen example ranges exclude 0.60.0 once the project version is past it") {
+            val version = PluginVersion.parse(System.getProperty("kuml.test.runtimeVersion"))
+            if (KumlVersionRange(">0.60.0").contains(version)) {
+                listOf("cpp", "csharp", "typescript").forEach { language ->
+                    val range = rangeOf(jarOf("plugin-codegen-$language"))
+                    range.contains(PluginVersion.parse("0.60.0")) shouldBe false
+                }
+            }
+        }
+
         modules.forEach { module ->
             test("$module loads through PluginLoader with its own class loader") {
                 val loaded = load(module)
@@ -256,7 +269,9 @@ class ExamplePluginLoadingTest :
                 val loaded = load(module)
 
                 val generator = CodeGenRegistry.get(generatorId).shouldNotBeNull()
-                generator.javaClass.classLoader shouldBeSameInstanceAs loaded.classLoader
+                // The registered object is the host adapter; the plugin generator comes from the plugin class loader.
+                val contributed = (loaded.plugins.single() as KumlCodegenPlugin).generators().single()
+                contributed.javaClass.classLoader shouldBeSameInstanceAs loaded.classLoader
 
                 val files = generator.generate(diagram = orderDiagram(), outputDir = tempDir(), options = emptyMap())
 
@@ -264,6 +279,25 @@ class ExamplePluginLoadingTest :
                 matching.shouldNotBeEmpty()
                 matching.joinToString("\n") { it.readText() } shouldContain "class Order"
             }
+        }
+
+        test("a path traversal name from the TypeScript plugin is rejected and nothing is written outside") {
+            load("plugin-codegen-typescript")
+            val generator = CodeGenRegistry.get("typescript").shouldNotBeNull()
+            val parent = tempDir()
+            val outputDir = File(parent, "a/out")
+
+            val failure =
+                shouldThrow<CodeGenerationException> {
+                    generator.generate(
+                        diagram = KumlDiagram(name = "evil", elements = listOf(UmlClass(id = "evil", name = "../../evil"))),
+                        outputDir = outputDir,
+                        options = emptyMap(),
+                    )
+                }
+
+            failure.message.shouldNotBeNull() shouldContain "evil"
+            parent.walk().filter { it.isFile }.toList() shouldHaveSize 0
         }
 
         // Current behaviour: there is no renderer registry, the plugin is not wired; a later plugin wave changes this.

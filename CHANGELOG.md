@@ -6,6 +6,25 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Codegen plugins return files (wave B2)
+
+Data-based codegen plugin SPI. The reverse SPI is unchanged and follows separately (B2b). Built-in generators, the CLI, the MCP server and the Gradle plugin behave as before.
+
+*Breaking (experimental API)*
+
+- `KumlCodegenPlugin.generators()` returns `KumlPluginGenerator` instead of `KumlCodeGenerator`. Existing codegen plugin JARs have to be rebuilt; loading one is reported as a registration failure. The ABI dump does not show this break because the JVM signature is unchanged.
+- Migration: before, `generate(diagram, outputDir, options): List<File>` wrote the files itself. Now `generate(diagram, options): List<GeneratedFile>` returns `GeneratedFile(path, content)` with a path relative to the output directory, and the host writes UTF-8 files.
+
+*Security*
+
+- The host checks all returned files before writing anything: relative paths without `..`, drive letters or reserved Windows names, no duplicates, no writing through symbolic links, at most 10,000 files, 16 MiB per file and 256 MiB in total.
+
+*Changed*
+
+- The example codegen plugins and the `plugin init codegen` scaffold no longer declare the `fs.write` permission. The scaffold declares `>=0.61.0`.
+- The example codegen plugins need the first release after 0.60.0; the published 0.60.0 does not contain the new SPI. Their manifests still declare `>=0.60.0`, so 0.60.0 accepts such a JAR and then fails to load it. Release step: raise the range in manifest and code together with the version bump (`ExamplePluginLoadingTest` fails until then).
+- In the C++ and C# example plugins, two classes with the same name in different packages formerly overwrote each other silently; this is now an error.
+
 ### Plugin API declared and marked (wave B1)
 
 No signature and no behaviour change.

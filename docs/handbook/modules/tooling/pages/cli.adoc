@@ -1011,6 +1011,24 @@ The warning only concerns Kotlin sources at compile time; existing plugin JARs a
 * Plugins run in the CLI today. Running them in the Desktop app is planned; they are never meant to run on servers.
 * A separate plugin API version is decided but does not exist yet.
 
+=== Codegen plugins
+
+A codegen plugin contributes `KumlPluginGenerator` instances. A generator does not write files: it returns a list of
+`GeneratedFile` objects (relative path and text content), and kUML writes them as UTF-8 into the output directory.
+Plugins built against the earlier interface have to be rebuilt.
+
+All returned files are checked before the first one is written. One violation rejects the whole result:
+
+* The path is relative and uses `/`. It has no `.` or `..` segments, no control characters and none of
+  `\ : * ? " < > |`. No segment ends with a dot or a space or is a reserved Windows name such as `CON` or `NUL.txt`.
+* A path has at most 1024 characters, a segment at most 255 characters and 255 bytes.
+* No two files have the same path, also not when they differ only in case.
+* Symbolic links below the output directory are not followed.
+* At most 10,000 files, 16 MiB per file and 256 MiB in total.
+
+Existing files in the output directory are overwritten. These checks are not a sandbox: plugin code can still access
+your files directly, and `generate` does not use installed plugins yet.
+
 === Version ranges
 
 The `kumlVersionRange` of a plugin manifest states which kUML versions the plugin supports.

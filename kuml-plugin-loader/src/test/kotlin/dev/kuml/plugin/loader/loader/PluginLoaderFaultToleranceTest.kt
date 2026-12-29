@@ -1,5 +1,7 @@
 package dev.kuml.plugin.loader.loader
 
+import dev.kuml.codegen.api.CodeGenRegistry
+import dev.kuml.core.model.KumlDiagram
 import dev.kuml.plugin.api.core.KumlPlugin
 import dev.kuml.plugin.api.core.PluginDescriptor
 import dev.kuml.plugin.api.core.PluginVersion
@@ -33,12 +35,14 @@ class PluginLoaderFaultToleranceTest :
         lateinit var dir: File
 
         beforeEach {
+            CodeGenRegistry.clear()
             PluginRegistry.clearForTest()
             root = Files.createTempDirectory("kuml-fault-test").toFile()
             dir = File(root, "extra").apply { mkdirs() }
             PluginScanPath.overrideUserPluginDirForTest(File(root, "user").apply { mkdirs() }.toPath())
         }
         afterEach {
+            CodeGenRegistry.clear()
             PluginScanPath.clearTestOverride()
             PluginRegistry.clearForTest()
             root.deleteRecursively()
@@ -211,6 +215,31 @@ class PluginLoaderFaultToleranceTest :
             val failure = badClass("FixtureThemePlugin", "ThrowingThemesPlugin")
             failure.reason shouldBe PluginLoadFailureReason.REGISTRATION_FAILED
             ThemeRegistry.names() shouldNotContain FIXTURE_THEME
+            PluginRegistry.get("bad").shouldBeNull()
+        }
+
+        test("a codegen plugin is registered and the host writes its files") {
+            manifestJar(dir = dir, fileName = "gen.jar", manifest = manifestJson(id = "gen", "${PKG}FixtureCodegenPlugin"))
+            load().failures.shouldBeEmpty()
+
+            val out = File(root, "generated")
+            val files =
+                CodeGenRegistry
+                    .get(FIXTURE_GENERATOR)
+                    .shouldNotBeNull()
+                    .generate(diagram = KumlDiagram(name = "orders"), outputDir = out, options = emptyMap())
+
+            files shouldBe listOf(File(out, "out/orders.txt"))
+            files.single().readText() shouldBe "generated"
+        }
+
+        test("a codegen plugin built for the previous SPI is REGISTRATION_FAILED with a readable message") {
+            val failure = badClass("LegacyCodegenPlugin")
+
+            failure.reason shouldBe PluginLoadFailureReason.REGISTRATION_FAILED
+            failure.message shouldContain "older codegen plugin API"
+            failure.message shouldNotContain "ClassCastException"
+            CodeGenRegistry.names().shouldBeEmpty()
             PluginRegistry.get("bad").shouldBeNull()
         }
 

@@ -7,7 +7,8 @@ import kotlinx.serialization.Serializable
  * pure computation. Declaration only; not enforced at runtime.
  *
  * Theme, Renderer, and Layout plugins rarely need permissions.
- * Codegen and Reverse plugins typically need [FS_READ] and [FS_WRITE].
+ * Reverse plugins typically need [FS_READ]. Codegen plugins need no file permissions: they return
+ * the generated files and the host writes them.
  */
 @Serializable
 public enum class PluginPermission {

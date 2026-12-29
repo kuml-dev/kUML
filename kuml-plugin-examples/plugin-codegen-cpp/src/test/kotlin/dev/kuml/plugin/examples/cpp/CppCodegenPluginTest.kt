@@ -4,7 +4,6 @@ import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
 import dev.kuml.plugin.api.core.PluginCapability
-import dev.kuml.plugin.api.core.PluginPermission
 import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.UmlAssociation
@@ -19,6 +18,7 @@ import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlTypeRef
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
@@ -62,47 +62,45 @@ class CppCodegenPluginTest :
             plugin.descriptor.capabilities shouldContain PluginCapability.CODEGEN
         }
 
-        test("descriptor requiredPermissions enthält FS_WRITE") {
-            plugin.descriptor.requiredPermissions shouldContain PluginPermission.FS_WRITE
+        test("descriptor requiredPermissions ist leer (der Host schreibt)") {
+            plugin.descriptor.requiredPermissions.shouldBeEmpty()
         }
 
-        test("descriptor kumlVersionRange enthält 0.12.0") {
-            plugin.descriptor.kumlVersionRange.contains(PluginVersion(major = 0, minor = 12, patch = 0)) shouldBe true
+        test("descriptor kumlVersionRange enthält 0.60.0") {
+            plugin.descriptor.kumlVersionRange.contains(PluginVersion(major = 0, minor = 60, patch = 0)) shouldBe true
         }
 
         // ── Basic generation ───────────────────────────────────────────────────
 
         test("leeres Diagram → leere Datei-Liste") {
-            generator.generate(diagram = diagram(), outputDir = tempDir(), options = emptyMap()) shouldHaveSize 0
+            generator.generate(diagram = diagram(), options = emptyMap()) shouldHaveSize 0
         }
 
         test("UmlClass erzeugt .hpp und .cpp") {
             val cls = UmlClass(id = "Order", name = "Order")
-            val files = generator.generate(diagram = diagram(cls), outputDir = tempDir(), options = emptyMap())
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
             files shouldHaveSize 2
-            files.map { it.name } shouldContain "Order.hpp"
-            files.map { it.name } shouldContain "Order.cpp"
+            files.map { it.path } shouldContain "Order.hpp"
+            files.map { it.path } shouldContain "Order.cpp"
         }
 
         test("generateCpp=false unterdrückt .cpp") {
             val cls = UmlClass(id = "Order", name = "Order")
-            val files = generator.generate(diagram = diagram(cls), outputDir = tempDir(), options = mapOf("generateCpp" to "false"))
+            val files = generator.generate(diagram = diagram(cls), options = mapOf("generateCpp" to "false"))
             files shouldHaveSize 1
-            files.first().name shouldBe "Order.hpp"
+            files.first().path shouldBe "Order.hpp"
         }
 
         test("Header enthält #pragma once") {
             val cls = UmlClass(id = "Order", name = "Order")
-            val out = tempDir()
-            generator.generate(diagram = diagram(cls), outputDir = out, options = emptyMap())
-            File(out, "Order.hpp").readText() shouldContain "#pragma once"
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
+            files.contentOf("Order.hpp") shouldContain "#pragma once"
         }
 
         test("Header enthält class Order") {
             val cls = UmlClass(id = "Order", name = "Order")
-            val out = tempDir()
-            generator.generate(diagram = diagram(cls), outputDir = out, options = emptyMap())
-            File(out, "Order.hpp").readText() shouldContain "class Order"
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
+            files.contentOf("Order.hpp") shouldContain "class Order"
         }
 
         test("UmlClass mit 3 Properties und 2 Operationen erzeugt korrekten .hpp") {
@@ -126,9 +124,8 @@ class CppCodegenPluginTest :
                             ),
                         ),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(cls), outputDir = out, options = emptyMap())
-            val content = File(out, "Order.hpp").readText()
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
+            val content = files.contentOf("Order.hpp")
             content shouldContain "std::string id_;"
             content shouldContain "double total_;"
             content shouldContain "int count_;"
@@ -148,9 +145,8 @@ class CppCodegenPluginTest :
                             UmlOperation(id = "Orderable.process", name = "process", returnType = UmlTypeRef(name = "Void")),
                         ),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(iface), outputDir = out, options = emptyMap())
-            val content = File(out, "Orderable.hpp").readText()
+            val files = generator.generate(diagram = diagram(iface), options = emptyMap())
+            val content = files.contentOf("Orderable.hpp")
             content shouldContain "class Orderable"
             content shouldContain "= 0;"
             content shouldContain "virtual ~Orderable() = default;"
@@ -158,9 +154,9 @@ class CppCodegenPluginTest :
 
         test("Interface erzeugt keine .cpp") {
             val iface = UmlInterface(id = "Orderable", name = "Orderable")
-            val files = generator.generate(diagram = diagram(iface), outputDir = tempDir(), options = emptyMap())
+            val files = generator.generate(diagram = diagram(iface), options = emptyMap())
             files shouldHaveSize 1
-            files.first().name shouldBe "Orderable.hpp"
+            files.first().path shouldBe "Orderable.hpp"
         }
 
         // ── Inheritance ────────────────────────────────────────────────────────
@@ -169,9 +165,8 @@ class CppCodegenPluginTest :
             val base = UmlClass(id = "Base", name = "Base")
             val derived = UmlClass(id = "Derived", name = "Derived")
             val gen = UmlGeneralization(id = "g1", specificId = "Derived", generalId = "Base")
-            val out = tempDir()
-            generator.generate(diagram = diagram(base, derived, gen), outputDir = out, options = emptyMap())
-            File(out, "Derived.hpp").readText() shouldContain "class Derived : public Base"
+            val files = generator.generate(diagram = diagram(base, derived, gen), options = emptyMap())
+            files.contentOf("Derived.hpp") shouldContain "class Derived : public Base"
         }
 
         // ── Association ────────────────────────────────────────────────────────
@@ -193,9 +188,8 @@ class CppCodegenPluginTest :
                             ),
                         ),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(customer, order, assoc), outputDir = out, options = emptyMap())
-            File(out, "Customer.hpp").readText() shouldContain "std::vector<Order*>"
+            val files = generator.generate(diagram = diagram(customer, order, assoc), options = emptyMap())
+            files.contentOf("Customer.hpp") shouldContain "std::vector<Order*>"
         }
 
         test("Association 0..1 erzeugt T* Pointer") {
@@ -215,9 +209,8 @@ class CppCodegenPluginTest :
                             ),
                         ),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(customer, order, assoc), outputDir = out, options = emptyMap())
-            val content = File(out, "Customer.hpp").readText()
+            val files = generator.generate(diagram = diagram(customer, order, assoc), options = emptyMap())
+            val content = files.contentOf("Customer.hpp")
             content shouldContain "Order*"
         }
 
@@ -238,9 +231,8 @@ class CppCodegenPluginTest :
                             ),
                         ),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(customer, order, assoc), outputDir = out, options = mapOf("useSmartPointers" to "true"))
-            File(out, "Customer.hpp").readText() shouldContain "std::vector<std::shared_ptr<Order>>"
+            val files = generator.generate(diagram = diagram(customer, order, assoc), options = mapOf("useSmartPointers" to "true"))
+            files.contentOf("Customer.hpp") shouldContain "std::vector<std::shared_ptr<Order>>"
         }
 
         test("Header für Association mit 0..* enthält #include <vector>") {
@@ -260,13 +252,12 @@ class CppCodegenPluginTest :
                             ),
                         ),
                 )
-            val out = tempDir()
-            generator.generate(
-                diagram = diagram(customer, order, assoc),
-                outputDir = out,
-                options = mapOf("useSmartPointers" to "true"),
-            )
-            val content = File(out, "Customer.hpp").readText()
+            val files =
+                generator.generate(
+                    diagram = diagram(customer, order, assoc),
+                    options = mapOf("useSmartPointers" to "true"),
+                )
+            val content = files.contentOf("Customer.hpp")
             content shouldContain "#include <vector>"
             content shouldContain "#include <memory>"
         }
@@ -284,9 +275,8 @@ class CppCodegenPluginTest :
                             UmlEnumerationLiteral(id = "Status.DONE", name = "DONE"),
                         ),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(enum), outputDir = out, options = emptyMap())
-            val content = File(out, "Status.hpp").readText()
+            val files = generator.generate(diagram = diagram(enum), options = emptyMap())
+            val content = files.contentOf("Status.hpp")
             content shouldContain "enum class Status"
             content shouldContain "DRAFT"
             content shouldContain "DONE"
@@ -332,49 +322,45 @@ class CppCodegenPluginTest :
 
         test("SNAKE_CASE wird NICHT auf Typnamen angewendet") {
             val cls = UmlClass(id = "OrderItem", name = "OrderItem")
-            val out = tempDir()
-            generator.generate(diagram = diagram(cls), outputDir = out, options = mapOf("naming" to "snake_case"))
-            val content = File(out, "OrderItem.hpp").readText()
+            val files = generator.generate(diagram = diagram(cls), options = mapOf("naming" to "snake_case"))
+            val content = files.contentOf("OrderItem.hpp")
             content shouldContain "class OrderItem"
         }
 
         test("Namespace nested vs flat — flat emittiert namespace a::b") {
             val cls = UmlClass(id = "Foo", name = "Foo")
-            val out = tempDir()
-            generator.generate(
-                diagram = diagram(cls),
-                outputDir = out,
-                options =
-                    mapOf(
-                        "namespace" to "app::model",
-                        "namespaceStyle" to "flat",
-                    ),
-            )
-            File(out, "Foo.hpp").readText() shouldContain "namespace app::model {"
+            val files =
+                generator.generate(
+                    diagram = diagram(cls),
+                    options =
+                        mapOf(
+                            "namespace" to "app::model",
+                            "namespaceStyle" to "flat",
+                        ),
+                )
+            files.contentOf("Foo.hpp") shouldContain "namespace app::model {"
         }
 
         test("Namespace nested emittiert namespace app { namespace model") {
             val cls = UmlClass(id = "Foo", name = "Foo")
-            val out = tempDir()
-            generator.generate(
-                diagram = diagram(cls),
-                outputDir = out,
-                options =
-                    mapOf(
-                        "namespace" to "app::model",
-                        "namespaceStyle" to "nested",
-                    ),
-            )
-            val content = File(out, "Foo.hpp").readText()
+            val files =
+                generator.generate(
+                    diagram = diagram(cls),
+                    options =
+                        mapOf(
+                            "namespace" to "app::model",
+                            "namespaceStyle" to "nested",
+                        ),
+                )
+            val content = files.contentOf("Foo.hpp")
             content shouldContain "namespace app {"
             content shouldContain "namespace model {"
         }
 
         test("kein namespaceName → kein namespace-Block") {
             val cls = UmlClass(id = "Foo", name = "Foo")
-            val out = tempDir()
-            generator.generate(diagram = diagram(cls), outputDir = out, options = emptyMap())
-            File(out, "Foo.hpp").readText() shouldNotContain "namespace"
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
+            files.contentOf("Foo.hpp") shouldNotContain "namespace"
         }
 
         // ── Inheritance includes ───────────────────────────────────────────────
@@ -383,17 +369,15 @@ class CppCodegenPluginTest :
             val base = UmlClass(id = "Base", name = "Base")
             val derived = UmlClass(id = "Derived", name = "Derived")
             val gen = UmlGeneralization(id = "g1", specificId = "Derived", generalId = "Base")
-            val out = tempDir()
-            generator.generate(diagram = diagram(base, derived, gen), outputDir = out, options = emptyMap())
-            val content = File(out, "Derived.hpp").readText()
+            val files = generator.generate(diagram = diagram(base, derived, gen), options = emptyMap())
+            val content = files.contentOf("Derived.hpp")
             content shouldContain "#include \"Base.hpp\""
         }
 
         test("Klasse ohne Basisklasse enthält kein Basis-Include") {
             val cls = UmlClass(id = "Solo", name = "Solo")
-            val out = tempDir()
-            generator.generate(diagram = diagram(cls), outputDir = out, options = emptyMap())
-            File(out, "Solo.hpp").readText() shouldNotContain "#include \"Solo.hpp\""
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
+            files.contentOf("Solo.hpp") shouldNotContain "#include \"Solo.hpp\""
         }
 
         // ── Forward declarations ──────────────────────────────────────────────
@@ -415,9 +399,8 @@ class CppCodegenPluginTest :
                             ),
                         ),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(customer, order, assoc), outputDir = out, options = emptyMap())
-            val content = File(out, "Customer.hpp").readText()
+            val files = generator.generate(diagram = diagram(customer, order, assoc), options = emptyMap())
+            val content = files.contentOf("Customer.hpp")
             content shouldContain "class Order;"
         }
 
@@ -438,9 +421,8 @@ class CppCodegenPluginTest :
                             ),
                         ),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(customer, order, assoc), outputDir = out, options = emptyMap())
-            val content = File(out, "Customer.hpp").readText()
+            val files = generator.generate(diagram = diagram(customer, order, assoc), options = emptyMap())
+            val content = files.contentOf("Customer.hpp")
             content shouldContain "#include \"Order.hpp\""
         }
 
@@ -453,9 +435,8 @@ class CppCodegenPluginTest :
                     name = "model",
                     members = listOf(UmlClass(id = "Foo", name = "Foo")),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(pkg), outputDir = out, options = mapOf("namespaceStyle" to "flat"))
-            val content = File(out, "Foo.hpp").readText()
+            val files = generator.generate(diagram = diagram(pkg), options = mapOf("namespaceStyle" to "flat"))
+            val content = files.contentOf("Foo.hpp")
             content shouldContain "namespace model {"
         }
 
@@ -467,9 +448,8 @@ class CppCodegenPluginTest :
                     members = listOf(UmlClass(id = "Bar", name = "Bar")),
                 )
             val outer = UmlPackage(id = "outer", name = "outer", members = listOf(inner))
-            val out = tempDir()
-            generator.generate(diagram = diagram(outer), outputDir = out, options = mapOf("namespaceStyle" to "nested"))
-            val content = File(out, "Bar.hpp").readText()
+            val files = generator.generate(diagram = diagram(outer), options = mapOf("namespaceStyle" to "nested"))
+            val content = files.contentOf("Bar.hpp")
             content shouldContain "namespace outer {"
             content shouldContain "namespace inner {"
         }
@@ -480,24 +460,23 @@ class CppCodegenPluginTest :
             // A UML element named "../../evil" must NOT produce a file outside outputDir.
             val cls = UmlClass(id = "evil", name = "../../evil")
             val out = tempDir()
-            val files = generator.generate(diagram = diagram(cls), outputDir = out, options = emptyMap())
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
             // The generated file must be a direct child of outputDir.
             files.forEach { file ->
-                file.canonicalPath.startsWith(out.canonicalPath) shouldBe true
+                File(out, file.path).canonicalPath.startsWith(out.canonicalPath) shouldBe true
             }
             // The file name must not contain path separators or traversal sequences.
             files.forEach { file ->
-                file.name shouldNotContain "/"
-                file.name shouldNotContain "\\"
-                file.name shouldNotContain ".."
+                file.path shouldNotContain "/"
+                file.path shouldNotContain "\\"
+                file.path shouldNotContain ".."
             }
         }
 
         test("Elementname mit Schrägstrich wird zu Unterstrich") {
             val cls = UmlClass(id = "myclass", name = "my/class")
-            val out = tempDir()
-            val files = generator.generate(diagram = diagram(cls), outputDir = out, options = emptyMap())
-            files.map { it.name } shouldContain "my_class.hpp"
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
+            files.map { it.path } shouldContain "my_class.hpp"
         }
 
         test("Package-Namespace hat Vorrang vor globalem namespace-Option") {
@@ -507,13 +486,12 @@ class CppCodegenPluginTest :
                     name = "domain",
                     members = listOf(UmlClass(id = "Entity", name = "Entity")),
                 )
-            val out = tempDir()
-            generator.generate(
-                diagram = diagram(pkg),
-                outputDir = out,
-                options = mapOf("namespace" to "global", "namespaceStyle" to "flat"),
-            )
-            val content = File(out, "Entity.hpp").readText()
+            val files =
+                generator.generate(
+                    diagram = diagram(pkg),
+                    options = mapOf("namespace" to "global", "namespaceStyle" to "flat"),
+                )
+            val content = files.contentOf("Entity.hpp")
             content shouldContain "namespace domain {"
             content shouldNotContain "namespace global {"
         }

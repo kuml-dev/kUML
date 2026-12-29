@@ -2,33 +2,30 @@
 
 package dev.kuml.plugin.api.codegen
 
-import dev.kuml.codegen.api.KumlCodeGenerator
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
 import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginCapability
 import dev.kuml.plugin.api.core.PluginDescriptor
-import dev.kuml.plugin.api.core.PluginPermission
 import dev.kuml.plugin.api.core.PluginVersion
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
-import java.io.File
 
 class KumlCodegenPluginTest :
     FunSpec({
 
         fun fakeGenerator(generatorId: String) =
-            object : KumlCodeGenerator {
+            object : KumlPluginGenerator {
                 override val id = generatorId
                 override val displayName = "Fake Generator ($generatorId)"
 
                 override fun generate(
                     diagram: KumlDiagram,
-                    outputDir: File,
                     options: Map<String, String>,
-                ): List<File> = emptyList()
+                ): List<GeneratedFile> = listOf(GeneratedFile(path = "$id.txt", content = diagram.name))
             }
 
         val testDescriptor =
@@ -38,7 +35,7 @@ class KumlCodegenPluginTest :
                 version = PluginVersion(major = 1, minor = 0, patch = 0),
                 kumlVersionRange = KumlVersionRange(">=3.0.27"),
                 capabilities = setOf(PluginCapability.CODEGEN),
-                requiredPermissions = setOf(PluginPermission.FS_READ, PluginPermission.FS_WRITE),
+                requiredPermissions = emptySet(),
             )
 
         val testPlugin =
@@ -52,9 +49,15 @@ class KumlCodegenPluginTest :
             testPlugin.generators().shouldNotBeEmpty()
         }
 
-        test("descriptor requiredPermissions contains FS_READ and FS_WRITE") {
-            testPlugin.descriptor.requiredPermissions shouldContain PluginPermission.FS_READ
-            testPlugin.descriptor.requiredPermissions shouldContain PluginPermission.FS_WRITE
+        test("a codegen plugin needs no file permissions") {
+            testPlugin.descriptor.requiredPermissions.shouldBeEmpty()
+        }
+
+        test("a generator returns files as data") {
+            val files =
+                testPlugin.generators().single().generate(diagram = KumlDiagram(name = "Orders"), options = emptyMap())
+
+            files.map { it.path to it.content } shouldBe listOf("test-kotlin.txt" to "Orders")
         }
 
         test("minimal KumlCodegenPlugin with fake generator is constructable") {

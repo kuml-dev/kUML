@@ -4,10 +4,11 @@ import dev.kuml.core.model.KumlDiagram
 import java.io.File
 
 /**
- * Plugin API for kUML code generators.
+ * Host interface of the code generators that are part of kUML or on the classpath
+ * (registered through [KumlCodeGeneratorProvider]).
  *
- * V1: only the built-in "kotlin" generator is bundled.
- * The loading mechanism (JAR/ServiceLoader) is a V1.1 concern.
+ * Installable plugins do not implement this interface; they implement `KumlPluginGenerator` of the codegen
+ * plugin API, which returns files instead of writing them.
  */
 public interface KumlCodeGenerator {
     /** Unique identifier, e.g. "kotlin", "java", "sql". */

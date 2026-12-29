@@ -1,6 +1,6 @@
 # ADR-0018: Scope and stability of the plugin API
 
-Status: accepted (decisions of 2026-12-29; marking implemented in wave B1, B2–B4 open).
+Status: accepted (decisions of 2026-12-29; marking implemented in wave B1, data-based codegen SPI in wave B2; B2b (reverse), B3 and B4 open).
 
 ## Context
 kUML ships six plugin API modules: `kuml-plugin-api-core` and the SPIs for theme, layout, codegen, reverse and
@@ -22,7 +22,7 @@ The six modules above, plus the following host types. Types that are reachable f
 |---|---|
 | theme | `KumlTheme`, `KumlColors`, `KumlColor`, `KumlTypography`, `KumlFont`, `KumlBorders`, `StereotypeTheme` |
 | layout | `KumlLayoutEngine`, `LayoutEngineId`, `LayoutCapabilities`, `DiagramKind`, `EdgeRouteStyle`, `EdgeRoute`, `LayoutGraph` with its node, edge and group types, `LayoutHints`, `LayoutResult`, `NodeLayout`, `Rect`, `Point`, `Size` |
-| codegen | `KumlCodeGenerator`, `CodeGenerationException`, `KumlDiagram`, `KumlElement` |
+| codegen | `KumlPluginGenerator`, `GeneratedFile`, `CodeGenerationException`, `KumlDiagram`, `KumlElement` |
 | reverse | `KumlReverseEngine`, `ReverseRequest`, `ReverseResult`, `ReverseDiagnostic`, `KumlModel`, `KumlDiagram`, `DiagramType`, `ModelingLanguage`, `ModelLevel`, `KumlElement` |
 | renderer | `KumlModel` and the `KumlDiagram`/`KumlElement` reachable from it |
 | UML (codegen and reverse) | `UmlNamedElement`, `UmlClass`, `UmlInterface`, `UmlEnumeration`, `UmlEnumerationLiteral`, `UmlDataType`, `UmlPackage`, `UmlProperty`, `UmlOperation`, `UmlParameter`, `UmlTypeRef`, `UmlAssociation`, `UmlAssociationEnd`, `UmlGeneralization`, `UmlInterfaceRealization`, `Multiplicity`, `Visibility` |
@@ -30,7 +30,8 @@ The six modules above, plus the following host types. Types that are reachable f
 Common to all categories are the core types `KumlPlugin`, `PluginDescriptor`, `PluginVersion`, `KumlVersionRange`,
 `PluginCapability` and `PluginPermission`.
 
-Explicitly **not** part of the plugin API: `ElkLayoutEngine`, `ElkLayoutEngineProvider`, `LayoutEngineRegistry` (the
+Explicitly **not** part of the plugin API: `KumlCodeGenerator` (the host interface of built-in and classpath
+generators), `ElkLayoutEngine`, `ElkLayoutEngineProvider`, `LayoutEngineRegistry` (the
 ELK bridge example uses them), `ThemeRegistry`, `CodeGenRegistry`, `kuml-plugin-loader` and everything else, even if
 it appears in an ABI dump.
 
@@ -52,8 +53,28 @@ The plugin API gets its own version; the current and the previous major version 
 wave B4 and does not exist today.
 
 ### (d) Sandbox as a goal
-The goal is to run codegen and reverse plugins in a sandbox. It does not exist today. As a prerequisite (wave B2) the
-SPIs exchange data instead of live objects; codegen then returns files instead of writing them.
+The goal is to run codegen and reverse plugins in a sandbox. It does not exist today. As a prerequisite the SPIs
+exchange data instead of live objects.
+
+**Codegen (implemented in wave B2).** `KumlPluginGenerator.generate(diagram, options)` returns a list of
+`GeneratedFile(path, content)` (UTF-8 text only). The plugin never sees the output directory. The loader wraps each
+generator in a host adapter that implements `KumlCodeGenerator`. The host validates all files before it writes the
+first one:
+
+- at most 10,000 files, 16 MiB per file, 256 MiB in total;
+- relative paths with `/`, at most 1,024 characters, segments at most 255 characters and 255 UTF-8 bytes; no `.` or
+  `..`, no `\ : * ? " < > |`, no control characters, no segment ending in a dot or space, no Windows device name;
+- no duplicate paths (compared after NFC normalisation and case folding), no path that is both file and directory;
+- symbolic links and junctions below the output directory are not followed; the output directory itself may be a link.
+
+Remaining risks: plugins still run with the full rights of the user, so the rules only bind returned files; another
+local process could exchange a directory between check and write; existing files in the output directory are
+overwritten (to be decided before plugins are wired into `generate`); if writing fails, files already written stay.
+
+The renderer SPI already exchanges data and needs no change.
+
+**Reverse (wave B2b, open).** Intended direction: the host collects and reads the source files and the plugin receives
+relative path and text. How `classpathJars` is handled is open. The host engines stay unchanged.
 
 ### (e) Permissions
 Declared permissions are not enforced today. Plugin code runs with the full rights of the user. A valid signature says
@@ -80,6 +101,9 @@ implementers are affected; loading, calling and `is` checks stay silent.
 - Documentation only: an author would not notice while compiling.
 
 ## Consequences
-- Additive ABI change: one annotation class. No signature or behaviour changes.
+- Wave B1: additive ABI change (one annotation class), no signature or behaviour changes.
+- Wave B2: breaking change of the experimental codegen SPI. `generators()` returns `KumlPluginGenerator`; existing
+  codegen plugin JARs have to be rebuilt. The JVM signature of `generators()` is unchanged (type erasure), so the ABI
+  dump does not show the break; the loader reports such a JAR as not registrable.
 - Host types are not marked in the code.
-- Open: B2 (data-based SPIs), B3 (class loader), B4 (plugin API version field).
+- Open: B2b (data-based reverse SPI), B3 (class loader), B4 (plugin API version field).

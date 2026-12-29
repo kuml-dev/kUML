@@ -4,7 +4,6 @@ import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
 import dev.kuml.plugin.api.core.PluginCapability
-import dev.kuml.plugin.api.core.PluginPermission
 import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.UmlClass
@@ -18,6 +17,7 @@ import dev.kuml.uml.UmlPackage
 import dev.kuml.uml.UmlProperty
 import dev.kuml.uml.UmlTypeRef
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
@@ -60,29 +60,29 @@ class CsharpCodegenPluginTest :
             plugin.descriptor.capabilities shouldContain PluginCapability.CODEGEN
         }
 
-        test("descriptor requiredPermissions enthält FS_WRITE") {
-            plugin.descriptor.requiredPermissions shouldContain PluginPermission.FS_WRITE
+        test("descriptor requiredPermissions ist leer (der Host schreibt)") {
+            plugin.descriptor.requiredPermissions.shouldBeEmpty()
         }
 
         test("descriptor id ist dev.kuml.plugin.codegen.csharp") {
             plugin.descriptor.id shouldBe "dev.kuml.plugin.codegen.csharp"
         }
 
-        test("descriptor kumlVersionRange enthält 0.12.0") {
-            plugin.descriptor.kumlVersionRange.contains(PluginVersion(major = 0, minor = 12, patch = 0)) shouldBe true
+        test("descriptor kumlVersionRange enthält 0.60.0") {
+            plugin.descriptor.kumlVersionRange.contains(PluginVersion(major = 0, minor = 60, patch = 0)) shouldBe true
         }
 
         // ── Basic generation ───────────────────────────────────────────────────
 
         test("leeres Diagram → leere Datei-Liste") {
-            generator.generate(diagram = diagram(), outputDir = tempDir(), options = emptyMap()) shouldHaveSize 0
+            generator.generate(diagram = diagram(), options = emptyMap()) shouldHaveSize 0
         }
 
         test("UmlClass erzeugt genau eine .cs Datei") {
             val cls = UmlClass(id = "Order", name = "Order")
-            val files = generator.generate(diagram = diagram(cls), outputDir = tempDir(), options = emptyMap())
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
             files shouldHaveSize 1
-            files.first().name shouldBe "Order.cs"
+            files.first().path shouldBe "Order.cs"
         }
 
         test("Klasse mit String-Property nutzt C# auto-property Syntax") {
@@ -95,9 +95,8 @@ class CsharpCodegenPluginTest :
                             UmlProperty(id = "Order.name", name = "Name", type = UmlTypeRef(name = "String")),
                         ),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(cls), outputDir = out, options = emptyMap())
-            File(out, "Order.cs").readText() shouldContain "public string Name { get; set; }"
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
+            files.contentOf("Order.cs") shouldContain "public string Name { get; set; }"
         }
 
         test("Properties verschiedener Typen werden korrekt gemappt") {
@@ -112,9 +111,8 @@ class CsharpCodegenPluginTest :
                             UmlProperty(id = "p3", name = "count", type = UmlTypeRef(name = "Int")),
                         ),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(cls), outputDir = out, options = emptyMap())
-            val content = File(out, "Order.cs").readText()
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
+            val content = files.contentOf("Order.cs")
             content shouldContain "public string id { get; set; }"
             content shouldContain "public double total { get; set; }"
             content shouldContain "public int count { get; set; }"
@@ -130,20 +128,18 @@ class CsharpCodegenPluginTest :
                             UmlOperation(id = "op1", name = "submit", returnType = UmlTypeRef(name = "Void")),
                         ),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(cls), outputDir = out, options = emptyMap())
-            File(out, "Order.cs").readText() shouldContain "public void submit("
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
+            files.contentOf("Order.cs") shouldContain "public void submit("
         }
 
         // ── Interface ─────────────────────────────────────────────────────────
 
         test("UmlInterface erzeugt interface IFoo") {
             val iface = UmlInterface(id = "Orderable", name = "Orderable")
-            val out = tempDir()
-            val files = generator.generate(diagram = diagram(iface), outputDir = out, options = emptyMap())
+            val files = generator.generate(diagram = diagram(iface), options = emptyMap())
             files shouldHaveSize 1
-            files.first().name shouldBe "IOrderable.cs"
-            File(out, "IOrderable.cs").readText() shouldContain "public interface IOrderable"
+            files.first().path shouldBe "IOrderable.cs"
+            files.contentOf("IOrderable.cs") shouldContain "public interface IOrderable"
         }
 
         test("Interface-Methoden ohne Body (mit Semikolon)") {
@@ -156,9 +152,8 @@ class CsharpCodegenPluginTest :
                             UmlOperation(id = "op1", name = "save", returnType = UmlTypeRef(name = "Void")),
                         ),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(iface), outputDir = out, options = emptyMap())
-            val content = File(out, "IRepo.cs").readText()
+            val files = generator.generate(diagram = diagram(iface), options = emptyMap())
+            val content = files.contentOf("IRepo.cs")
             content shouldContain "void save();"
             content shouldNotContain "{ }"
         }
@@ -167,9 +162,8 @@ class CsharpCodegenPluginTest :
 
         test("abstrakte Klasse erzeugt 'public abstract class'") {
             val cls = UmlClass(id = "Base", name = "Base", isAbstract = true)
-            val out = tempDir()
-            generator.generate(diagram = diagram(cls), outputDir = out, options = emptyMap())
-            File(out, "Base.cs").readText() shouldContain "public abstract class Base"
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
+            files.contentOf("Base.cs") shouldContain "public abstract class Base"
         }
 
         // ── Inheritance & Realization ─────────────────────────────────────────
@@ -178,18 +172,16 @@ class CsharpCodegenPluginTest :
             val base = UmlClass(id = "Base", name = "Base")
             val derived = UmlClass(id = "Derived", name = "Derived")
             val gen = UmlGeneralization(id = "g1", specificId = "Derived", generalId = "Base")
-            val out = tempDir()
-            generator.generate(diagram = diagram(base, derived, gen), outputDir = out, options = emptyMap())
-            File(out, "Derived.cs").readText() shouldContain "class Derived : Base"
+            val files = generator.generate(diagram = diagram(base, derived, gen), options = emptyMap())
+            files.contentOf("Derived.cs") shouldContain "class Derived : Base"
         }
 
         test("UmlInterfaceRealization erzeugt : IInterface") {
             val iface = UmlInterface(id = "IRepo", name = "IRepo")
             val cls = UmlClass(id = "Service", name = "Service")
             val real = UmlInterfaceRealization(id = "r1", implementingId = "Service", interfaceId = "IRepo")
-            val out = tempDir()
-            generator.generate(diagram = diagram(iface, cls, real), outputDir = out, options = emptyMap())
-            File(out, "Service.cs").readText() shouldContain ": IRepo"
+            val files = generator.generate(diagram = diagram(iface, cls, real), options = emptyMap())
+            files.contentOf("Service.cs") shouldContain ": IRepo"
         }
 
         test("Mehrere Interface-Realizations komma-separiert") {
@@ -198,9 +190,8 @@ class CsharpCodegenPluginTest :
             val cls = UmlClass(id = "Service", name = "Service")
             val realA = UmlInterfaceRealization(id = "r1", implementingId = "Service", interfaceId = "RepoA")
             val realB = UmlInterfaceRealization(id = "r2", implementingId = "Service", interfaceId = "RepoB")
-            val out = tempDir()
-            generator.generate(diagram = diagram(ifaceA, ifaceB, cls, realA, realB), outputDir = out, options = emptyMap())
-            File(out, "Service.cs").readText() shouldContain ": IRepoA, IRepoB"
+            val files = generator.generate(diagram = diagram(ifaceA, ifaceB, cls, realA, realB), options = emptyMap())
+            files.contentOf("Service.cs") shouldContain ": IRepoA, IRepoB"
         }
 
         test("Generalization + Realization: Basisklasse vor Interfaces") {
@@ -209,9 +200,8 @@ class CsharpCodegenPluginTest :
             val cls = UmlClass(id = "Impl", name = "Impl")
             val gen = UmlGeneralization(id = "g1", specificId = "Impl", generalId = "Base")
             val real = UmlInterfaceRealization(id = "r1", implementingId = "Impl", interfaceId = "Repo")
-            val out = tempDir()
-            generator.generate(diagram = diagram(base, iface, cls, gen, real), outputDir = out, options = emptyMap())
-            File(out, "Impl.cs").readText() shouldContain ": Base, IRepo"
+            val files = generator.generate(diagram = diagram(base, iface, cls, gen, real), options = emptyMap())
+            files.contentOf("Impl.cs") shouldContain ": Base, IRepo"
         }
 
         // ── Nullable Reference Types ──────────────────────────────────────────
@@ -231,9 +221,8 @@ class CsharpCodegenPluginTest :
                             ),
                         ),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(cls), outputDir = out, options = emptyMap())
-            File(out, "Order.cs").readText() shouldContain "string? note"
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
+            files.contentOf("Order.cs") shouldContain "string? note"
         }
 
         test("Nicht-nullable Property ohne ? bei lower=1") {
@@ -251,9 +240,8 @@ class CsharpCodegenPluginTest :
                             ),
                         ),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(cls), outputDir = out, options = emptyMap())
-            File(out, "Order.cs").readText() shouldNotContain "string?"
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
+            files.contentOf("Order.cs") shouldNotContain "string?"
         }
 
         test("Value-Type Property (int) bekommt kein ? Suffix auch bei lower=0") {
@@ -271,10 +259,9 @@ class CsharpCodegenPluginTest :
                             ),
                         ),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(cls), outputDir = out, options = emptyMap())
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
             // 'int?' is Nullable<int> — not a valid NRT annotation; value types must not get '?'
-            File(out, "Order.cs").readText() shouldNotContain "int?"
+            files.contentOf("Order.cs") shouldNotContain "int?"
         }
 
         test("Value-Type Property (bool) bekommt kein ? Suffix auch bei lower=0") {
@@ -292,9 +279,8 @@ class CsharpCodegenPluginTest :
                             ),
                         ),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(cls), outputDir = out, options = emptyMap())
-            File(out, "Order.cs").readText() shouldNotContain "bool?"
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
+            files.contentOf("Order.cs") shouldNotContain "bool?"
         }
 
         test("useNullableReferenceTypes=false unterdrückt ?") {
@@ -312,34 +298,30 @@ class CsharpCodegenPluginTest :
                             ),
                         ),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(cls), outputDir = out, options = mapOf("useNullableReferenceTypes" to "false"))
-            File(out, "Order.cs").readText() shouldNotContain "?"
+            val files = generator.generate(diagram = diagram(cls), options = mapOf("useNullableReferenceTypes" to "false"))
+            files.contentOf("Order.cs") shouldNotContain "?"
         }
 
         test("useNullableReferenceTypes=true erzeugt #nullable enable Direktive") {
             val cls = UmlClass(id = "Order", name = "Order")
-            val out = tempDir()
-            generator.generate(diagram = diagram(cls), outputDir = out, options = emptyMap())
-            File(out, "Order.cs").readText() shouldContain "#nullable enable"
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
+            files.contentOf("Order.cs") shouldContain "#nullable enable"
         }
 
         // ── Namespace ─────────────────────────────────────────────────────────
 
         test("namespace block umschließt Klasse") {
             val cls = UmlClass(id = "Foo", name = "Foo")
-            val out = tempDir()
-            generator.generate(diagram = diagram(cls), outputDir = out, options = mapOf("namespace" to "App.Model"))
-            val content = File(out, "Foo.cs").readText()
+            val files = generator.generate(diagram = diagram(cls), options = mapOf("namespace" to "App.Model"))
+            val content = files.contentOf("Foo.cs")
             content shouldContain "namespace App.Model"
             content shouldContain "    public"
         }
 
         test("kein namespace → kein namespace-Block") {
             val cls = UmlClass(id = "Foo", name = "Foo")
-            val out = tempDir()
-            generator.generate(diagram = diagram(cls), outputDir = out, options = emptyMap())
-            File(out, "Foo.cs").readText() shouldNotContain "namespace"
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
+            files.contentOf("Foo.cs") shouldNotContain "namespace"
         }
 
         test("UmlPackage-Mitglieder erhalten Namespace aus Package-Name") {
@@ -349,9 +331,8 @@ class CsharpCodegenPluginTest :
                     name = "model",
                     members = listOf(UmlClass(id = "Foo", name = "Foo")),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(pkg), outputDir = out, options = emptyMap())
-            File(out, "Foo.cs").readText() shouldContain "namespace model"
+            val files = generator.generate(diagram = diagram(pkg), options = emptyMap())
+            files.contentOf("Foo.cs") shouldContain "namespace model"
         }
 
         test("verschachtelter Package erzeugt punkt-separierten Namespace") {
@@ -362,9 +343,8 @@ class CsharpCodegenPluginTest :
                     members = listOf(UmlClass(id = "Bar", name = "Bar")),
                 )
             val outer = UmlPackage(id = "outer", name = "outer", members = listOf(inner))
-            val out = tempDir()
-            generator.generate(diagram = diagram(outer), outputDir = out, options = emptyMap())
-            File(out, "Bar.cs").readText() shouldContain "namespace outer.inner"
+            val files = generator.generate(diagram = diagram(outer), options = emptyMap())
+            files.contentOf("Bar.cs") shouldContain "namespace outer.inner"
         }
 
         // ── Using directives ──────────────────────────────────────────────────
@@ -379,9 +359,8 @@ class CsharpCodegenPluginTest :
                             UmlProperty(id = "p1", name = "id", type = UmlTypeRef(name = "UUID")),
                         ),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(cls), outputDir = out, options = emptyMap())
-            File(out, "Order.cs").readText() shouldContain "using System;"
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
+            files.contentOf("Order.cs") shouldContain "using System;"
         }
 
         // ── Enumeration ────────────────────────────────────────────────────────
@@ -397,9 +376,8 @@ class CsharpCodegenPluginTest :
                             UmlEnumerationLiteral(id = "Status.DONE", name = "DONE"),
                         ),
                 )
-            val out = tempDir()
-            generator.generate(diagram = diagram(enum), outputDir = out, options = emptyMap())
-            val content = File(out, "Status.cs").readText()
+            val files = generator.generate(diagram = diagram(enum), options = emptyMap())
+            val content = files.contentOf("Status.cs")
             content shouldContain "enum Status"
             content shouldContain "DRAFT"
             content shouldContain "DONE"
@@ -410,13 +388,13 @@ class CsharpCodegenPluginTest :
         test("Pfad-Traversal-Name wird sanitisiert (kein Schreiben außerhalb outputDir)") {
             val cls = UmlClass(id = "evil", name = "../../evil")
             val out = tempDir()
-            val files = generator.generate(diagram = diagram(cls), outputDir = out, options = emptyMap())
+            val files = generator.generate(diagram = diagram(cls), options = emptyMap())
             files.forEach { file ->
-                file.canonicalPath.startsWith(out.canonicalPath) shouldBe true
+                File(out, file.path).canonicalPath.startsWith(out.canonicalPath) shouldBe true
             }
             files.forEach { file ->
-                file.name shouldNotContain "/"
-                file.name shouldNotContain ".."
+                file.path shouldNotContain "/"
+                file.path shouldNotContain ".."
             }
         }
 

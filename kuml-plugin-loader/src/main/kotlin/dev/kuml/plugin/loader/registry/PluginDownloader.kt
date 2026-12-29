@@ -25,7 +25,7 @@ public data class DownloadedPlugin(
 private const val MAX_TEMP_NAME_LENGTH = 128
 private const val FALLBACK_TEMP_NAME = "plugin.download"
 private val SAFE_JAR_NAME = Regex("[A-Za-z0-9_][A-Za-z0-9._+-]*\\.jar")
-private val WINDOWS_DEVICE_NAME = Regex("(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])", RegexOption.IGNORE_CASE)
+internal val WINDOWS_DEVICE_NAME = Regex("(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])", RegexOption.IGNORE_CASE)
 
 /**
  * The last segment of the decoded URL path if it is a plain JAR file name on every OS, otherwise a fixed name.
