@@ -76,7 +76,7 @@ private class ProblemList {
     }
 }
 
-private class MatrixAssembly(
+internal class MatrixAssembly(
     private val model: Sysml2Model,
 ) {
     private val requirements: List<RequirementDefinition> = model.definitions.filterIsInstance<RequirementDefinition>()
@@ -114,6 +114,9 @@ private class MatrixAssembly(
     private val generalsOf: Map<String, List<String>> = specializations.groupBy(keySelector = { it.first }) { it.second }
     private val specificsOf: Map<String, List<String>> = specializations.groupBy(keySelector = { it.second }) { it.first }
     private val diagramsOfElement: Map<String, Set<String>> = indexDiagramMembership()
+
+    /** `true` when a requirement diagram declares at least one of the seven relations. */
+    val hasRelations: Boolean get() = edges.isNotEmpty()
 
     fun report(input: InputInfo): TraceabilityReport {
         checkLinkEntries()

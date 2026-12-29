@@ -200,6 +200,8 @@ Options:
   `junit`; the parent directory must exist)
 * `--strict` — also fail (exit 5) on expression parse warnings (guards, effects, parametric constraints), state-machine
   warnings and source-style findings (see `--no-check-style`)
+* `--strict-traceability` — fail (exit 5) on traceability findings of SysML 2 models (`TRACE6xx`, `REQUC218`);
+  not implied by `--strict`. A link is not a test result, and only the model the script returns is read.
 * `--check-stereotypes` — additionally validate stereotype applications (required properties,
   OCL constraints from profiles); off by default
 * `--no-check-structure` — skip structural checks (duplicate IDs, circular inheritance, dangling references)

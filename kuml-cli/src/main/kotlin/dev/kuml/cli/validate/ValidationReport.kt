@@ -20,6 +20,8 @@ internal data class ReportFinding(
     val column: Int? = null,
     /** Element id or name. */
     val location: String? = null,
+    /** Title of the rule; set for the rules that have one (traceability). */
+    val ruleDescription: String? = null,
 )
 
 /** The content of one `kuml validate` report. */

@@ -1,9 +1,18 @@
 package dev.kuml.mcp
 
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 
 /**
  * Regression test for a strict-client incompatibility: MCP clients (e.g. Claude Code) validate
@@ -30,5 +39,56 @@ class McpServerProtocolTest :
                     ?: error("Expected a response for initialize")
             val raw = McpServer.json.encodeToString(response)
             raw shouldNotContain "\"error\""
+        }
+
+        test("tools/call kuml.validate reports traceability findings and honours strictTraceability") {
+            val script =
+                """
+                sysml2Model(name = "R") {
+                    val a = requirementDef(name = "A", source = "x")
+                    val b = requirementDef(name = "B")
+                    val car = partDef(name = "Car")
+                    reqDiagram(name = "Req") {
+                        include(b)
+                        satisfy(source = car, requirement = a)
+                    }
+                }
+                """.trimIndent()
+
+            fun call(strict: Boolean?): JsonObject {
+                val request =
+                    buildJsonObject {
+                        put("jsonrpc", "2.0")
+                        put("id", 1)
+                        put("method", "tools/call")
+                        putJsonObject("params") {
+                            put("name", "kuml.validate")
+                            putJsonObject("arguments") {
+                                put("script", script)
+                                put("checkStyle", false)
+                                if (strict != null) put("strictTraceability", strict)
+                            }
+                        }
+                    }
+                val response = McpServer.handleLine(request.toString()) ?: error("Expected a response")
+                val text =
+                    response.result!!
+                        .jsonObject["content"]!!
+                        .jsonArray
+                        .single()
+                        .jsonObject["text"]!!
+                        .jsonPrimitive.content
+                return Json.parseToJsonElement(text).jsonObject
+            }
+
+            fun JsonObject.findings(): List<Pair<String, String>> =
+                getValue("traceabilityFindings").jsonArray.map {
+                    it.jsonObject["id"]!!.jsonPrimitive.content to it.jsonObject["elementId"]!!.jsonPrimitive.content
+                }
+
+            val lax = call(strict = null)
+            lax.findings() shouldBe listOf("TRACE602" to "A", "TRACE601" to "B", "TRACE602" to "B", "TRACE603" to "B")
+            lax["valid"]!!.jsonPrimitive.boolean shouldBe true
+            call(strict = true)["valid"]!!.jsonPrimitive.boolean shouldBe false
         }
     })

@@ -47,9 +47,14 @@ Claude Desktop (and other MCP clients) connect to this process over stdio. kUML 
   `KUML-MCP-E-RENDER-UNKNOWN-FORMAT`, `-FORMAT-UNSUPPORTED`, `-UNKNOWN-NOTATION`, `-UNKNOWN-THEME`.
 
 | `kuml.validate`
-| `script` (required, string — inline script with `constraint()` declarations)
-| One `text` content block containing the JSON-serialized `KumlValidationResult`
-  (`{"violations": [...]}`, one entry per failed OCL constraint).
+| `script` (required, string — inline script with `constraint()` declarations) +
+  `checkStyle` (optional, boolean, default `true`) +
+  `strictTraceability` (optional, boolean, default `false`)
+| One `text` content block, JSON `{"valid", "violations": [...], "styleViolations": [...],
+  "traceabilityFindings": [...]}`. `violations` has one entry per failed OCL constraint.
+  `traceabilityFindings` (SysML 2 only, otherwise empty) lists `{"id", "severity", "category", "elementId",
+  "message"}` with the codes `TRACE6xx` and `REQUC218`; they set `valid` to `false` only with
+  `strictTraceability`. A link is not a test result, and only the model the script returns is read.
 
 | `kuml.list_elements`
 | `script` (required, string)

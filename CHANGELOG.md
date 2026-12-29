@@ -6,6 +6,19 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Traceability findings in validate (wave I5)
+
+*Added*
+
+- `kuml validate` and the MCP tool `kuml.validate` report requirement traceability findings of SysML 2 models, whatever the first diagram is: `TRACE600` (requirements but no relation), `TRACE601` (no satisfy link), `TRACE602` (no verify link), `TRACE603` (no origin), `TRACE604` (relation endpoint does not exist), `TRACE605` (not evaluated, size limit), `TRACE606` (further findings omitted). They are warnings. A link is not a test result, and only the model the script returns is read.
+- `kuml validate --strict-traceability` fails (exit 5) on these findings and on `REQUC218`. `--strict` does not include them.
+- `kuml.validate` has the new response field `traceabilityFindings` and the new argument `strictTraceability` (`valid` is `false` when there are findings).
+
+*Changed*
+
+- `REQUC218` (same `reqId`, different text) is now checked over the whole model. A `copy` pair is only left out where `REQUC202` is reported for it (the copies of the first diagram in `kuml validate`).
+- A SysML 2 model with traceability findings gets the split JSON form `{valid, violations:{model, stereotype, structural}}` instead of `{valid, violations:[]}`. The meaning of `valid` is unchanged.
+
 ### Traceability matrix (wave I4)
 
 *Added*

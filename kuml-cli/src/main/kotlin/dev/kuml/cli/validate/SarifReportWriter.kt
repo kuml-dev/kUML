@@ -24,8 +24,8 @@ internal object SarifReportWriter {
         toolVersion: String,
     ): JsonObject {
         // Unique rule ids in order of first appearance.
-        val rules = LinkedHashMap<String, String>()
-        for (finding in report.findings) rules.putIfAbsent(finding.ruleId, finding.category)
+        val rules = LinkedHashMap<String, ReportFinding>()
+        for (finding in report.findings) rules.putIfAbsent(finding.ruleId, finding)
         val ruleIndex = rules.keys.withIndex().associate { (index, id) -> id to index }
 
         return buildJsonObject {
@@ -39,10 +39,12 @@ internal object SarifReportWriter {
                             put("version", toolVersion)
                             put("informationUri", "https://kuml.dev")
                             putJsonArray("rules") {
-                                for ((id, category) in rules) {
+                                for ((id, first) in rules) {
                                     addJsonObject {
                                         put("id", id)
-                                        putJsonObject("shortDescription") { put("text", "kUML $category rule $id") }
+                                        val title = first.ruleDescription
+                                        putJsonObject("shortDescription") { put("text", title ?: "kUML ${first.category} rule $id") }
+                                        if (title != null) putJsonObject("defaultConfiguration") { put("level", "warning") }
                                     }
                                 }
                             }

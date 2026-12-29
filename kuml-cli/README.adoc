@@ -89,6 +89,10 @@ With `sarif` or `junit`, stdout holds exactly one document, or nothing with `--r
 be written exits `4`. The parent directory of the report file must exist. Lines and columns appear only where
 they are known (script errors, source-style findings, some note findings).
 
+For SysML 2 models, requirement traceability findings (`TRACE600`-`TRACE606`, `REQUC218`) are printed as warnings.
+`--strict-traceability` makes them fail with exit `5`; `--strict` does not include them. A link is not a test result,
+and only the model the script returns is read.
+
 No report is written for a missing input file or a directory as input (exit `4`), for usage errors (exit `2`)
 and for unexpected crashes. An old report file then stays untouched, so CI should write into a fresh directory.
 

@@ -37,6 +37,7 @@ import dev.kuml.sysml2.ControlFlowUsage
 import dev.kuml.sysml2.ParDiagram
 import dev.kuml.sysml2.ReqDiagram
 import dev.kuml.sysml2.StmDiagram
+import dev.kuml.sysml2.Sysml2Model
 import dev.kuml.sysml2.TransitionUsage
 import dev.kuml.sysml2.UcDiagram
 import dev.kuml.sysml2.constraint.ReqUcSeverity
@@ -44,6 +45,8 @@ import dev.kuml.sysml2.constraint.StmSeverity
 import dev.kuml.sysml2.constraint.Sysml2ConstraintChecker
 import dev.kuml.sysml2.constraint.Sysml2ReqUcChecker
 import dev.kuml.sysml2.constraint.Sysml2StmChecker
+import dev.kuml.traceability.TraceabilityChecks
+import dev.kuml.traceability.TraceabilityFinding
 import dev.kuml.ui.validate.DiagnosticLevel
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -86,7 +89,8 @@ private const val FORMAT_JUNIT = "junit"
  * - 3: script error
  * - 4: input file missing or unreadable
  * - 5: violations found (see [ExitCodes.VALIDATION_VIOLATIONS]); with `--strict` also warnings of the
- *   expression, state-machine and source-style checks
+ *   expression, state-machine and source-style checks; with `--strict-traceability` also traceability findings
+ *   (TRACE6xx, REQUC218) of SysML 2 models
  *
  * Besides `text` and `json`, `--output sarif` (SARIF 2.1.0) and `--output junit` (JUnit XML) write one report
  * document to stdout, or with `--report-file` to a file. A missing input file (rejected while parsing), a usage
@@ -125,6 +129,11 @@ internal class ValidateCommand(
                 "source-style findings (positional arguments) in addition to violations.",
     ).flag(default = false)
 
+    private val strictTraceability by option(
+        "--strict-traceability",
+        help = "Fail (exit 5) on traceability findings (TRACE6xx, REQUC218). Not implied by --strict.",
+    ).flag(default = false)
+
     private val noCheckStructure by option(
         "--no-check-structure",
         help = "Skip structural checks (duplicate IDs, circular inheritance, dangling references). Default: structural checks are ON.",
@@ -145,7 +154,8 @@ internal class ValidateCommand(
     override fun help(context: Context): String =
         "Validate a kUML script: OCL constraints and structure of UML/SysML 2/BPMN/ERM models; " +
             "the UI rules (errors, warnings, and with --verbose hints) of UI wireframe models. " +
-            "SARIF and JUnit XML reports for CI with --output sarif|junit."
+            "SARIF and JUnit XML reports for CI with --output sarif|junit. " +
+            "SysML 2 requirement traceability findings are warnings unless --strict-traceability is set."
 
     /** Text mode prints human-readable sections; JSON mode must leave stdout as exactly one JSON document. */
     private val textMode: Boolean get() = outputFormat == "text"
@@ -554,7 +564,8 @@ internal class ValidateCommand(
                         it.diagram is dev.kuml.sysml2.ActDiagram ||
                         it.diagram is dev.kuml.sysml2.SeqDiagram
                 }?.let { ex ->
-                    Sysml2ReqUcChecker.check(model = ex.model, diagram = ex.diagram).map { i ->
+                    // Code 218 is reported model-wide by the traceability checks below.
+                    Sysml2ReqUcChecker.check(model = ex.model, diagram = ex.diagram).filterNot { it.code == 218 }.map { i ->
                         StructuralViolation(
                             id = "REQUC${i.code}",
                             severity = if (i.severity == ReqUcSeverity.Error) "error" else "warning",
@@ -652,6 +663,20 @@ internal class ValidateCommand(
             for (rv in reqUcWarnings) echo("  WARN  [${rv.id}] ${rv.location}: ${rv.message}")
         }
 
+        // 7b'''''. Traceability findings (wave I5): every SysML 2 model, whatever its first diagram is. Warnings only.
+        val traceViolations: List<StructuralViolation> =
+            (extracted as? ExtractedDiagram.Sysml2)
+                // REQUC202 is reported above for the first diagram only; 218 skips just these copy pairs.
+                ?.let { traceabilityViolations(model = it.model, reqUc = reqUcViolations, copyCheckedDiagram = it.diagram as? ReqDiagram) }
+                .orEmpty()
+        if (textMode && traceViolations.isNotEmpty()) {
+            echo("\nTraceability:")
+            for (tv in traceViolations) echo("  WARN  [${tv.id}] ${tv.location}: ${tv.message}")
+            if (strictTraceability) {
+                echo("\n${traceViolations.size} traceability finding(s) found (--strict-traceability mode).")
+            }
+        }
+
         // 7c. Style validation output (V0.50.0) — see step 0/1b above for where
         //     styleViolations/styleErrors/styleWarnings were computed. Kept as its
         //     own section (not folded into "Structural validation:") so the
@@ -675,6 +700,7 @@ internal class ValidateCommand(
                 layoutHintViolations +
                 parViolations +
                 ibdViolations +
+                traceViolations +
                 uiAllViolations +
                 styleViolations
         val combined =
@@ -694,7 +720,8 @@ internal class ValidateCommand(
         // installation is not a defect in the user's script.
         val styleFindingsPresent = styleViolations.any { it.id != "STYLE_CHECK_UNAVAILABLE" }
         val strictFail =
-            strict && (exprErrors.isNotEmpty() || constraintErrors.isNotEmpty() || stmWarnings.isNotEmpty() || styleFindingsPresent)
+            (strict && (exprErrors.isNotEmpty() || constraintErrors.isNotEmpty() || stmWarnings.isNotEmpty() || styleFindingsPresent)) ||
+                (strictTraceability && traceViolations.isNotEmpty())
         val exitCode = if (!combined.valid || strictFail) ExitCodes.VALIDATION_VIOLATIONS else 0
 
         if (isReportFormat) {
@@ -703,7 +730,9 @@ internal class ValidateCommand(
                     stereotypeResult?.violations.orEmpty().map { ReportMapping.stereotype(it) } +
                     exprErrors.map { ReportMapping.expression(message = it, strict = strict) } +
                     constraintErrors.map { ReportMapping.constraint(error = it, strict = strict) } +
-                    allStructuralLikeViolations.map { ReportMapping.structural(violation = it, strict = strict) }
+                    allStructuralLikeViolations.map {
+                        ReportMapping.structural(violation = it, strict = strict, strictTraceability = strictTraceability)
+                    }
             return ReportMapping.report(input = input, workingDir = workingDir, findings = findings, exitCode = exitCode)
         }
 
@@ -751,6 +780,34 @@ internal class ValidateCommand(
 
         if (exitCode != 0) throw ProgramResult(exitCode)
         return null
+    }
+
+    /**
+     * The findings of [TraceabilityChecks] as warnings. A missing relation endpoint that the requirement checks
+     * already report as an error (`copy`: REQUC201, `subjectRef`: REQUC203) is not listed a second time.
+     */
+    private fun traceabilityViolations(
+        model: Sysml2Model,
+        reqUc: List<StructuralViolation>,
+        copyCheckedDiagram: ReqDiagram?,
+    ): List<StructuralViolation> {
+        val reported = reqUc.filter { it.severity == "error" }.mapTo(HashSet()) { it.id to it.location }
+
+        fun duplicate(finding: TraceabilityFinding): Boolean =
+            when (finding.relation) {
+                "copy" -> ("REQUC201" to "copy:${finding.endpoints[0]}::${finding.endpoints[1]}") in reported
+                "subjectRef" -> ("REQUC203" to finding.endpoints[0]) in reported
+                else -> false
+            }
+        return TraceabilityChecks.check(model = model, copyCheckedDiagram = copyCheckedDiagram).filterNot { duplicate(it) }.map {
+            StructuralViolation(
+                id = it.rule.id,
+                severity = "warning",
+                message = "${it.message} Hint: ${it.hint}",
+                location = it.elementId,
+                category = it.rule.category,
+            )
+        }
     }
 
     private fun scriptReport(

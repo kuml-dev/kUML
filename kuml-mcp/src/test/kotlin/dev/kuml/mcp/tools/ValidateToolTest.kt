@@ -120,4 +120,44 @@ class ValidateToolTest :
             val required = descriptor.inputSchema["required"]!!.jsonArray.map { it.jsonPrimitive.content }
             required shouldBe listOf("script")
         }
+
+        test("a UML script has an empty traceabilityFindings array") {
+            val result = ValidateTool.call(args("script" to namedScript, "checkStyle" to false))
+            val response = json.parseToJsonElement(result[0].text!!).jsonObject
+            response["traceabilityFindings"]!!.jsonArray.shouldBeEmpty()
+        }
+
+        test("REQUC218 is reported when a block definition diagram is the first diagram") {
+            val script =
+                """
+                sysml2Model(name = "R") {
+                    val a = requirementDef(name = "A", reqId = "R-1", text = "start")
+                    val b = requirementDef(name = "B", reqId = "R-1", text = "stop")
+                    bdd(name = "B") { include(a) }
+                }
+                """.trimIndent()
+            val result = ValidateTool.call(args("script" to script, "checkStyle" to false))
+            val response = json.parseToJsonElement(result[0].text!!).jsonObject
+            response["traceabilityFindings"]!!
+                .jsonArray
+                .map { it.jsonObject["id"]!!.jsonPrimitive.content } shouldBe listOf("TRACE600", "REQUC218")
+        }
+
+        test("REQUC218 is not hidden by a copy in the second diagram, as the tool does not report 202") {
+            val script =
+                """
+                sysml2Model(name = "R") {
+                    val a = requirementDef(name = "A", reqId = "R1", text = "one", source = "s")
+                    val b = requirementDef(name = "B", reqId = "R1", text = "two", source = "s")
+                    reqDiagram(name = "first") { include(a); include(b) }
+                    reqDiagram(name = "second") { copy(source = a, target = b) }
+                }
+                """.trimIndent()
+            val result = ValidateTool.call(args("script" to script, "checkStyle" to false))
+            val response = json.parseToJsonElement(result[0].text!!).jsonObject
+            response["traceabilityFindings"]!!
+                .jsonArray
+                .map { it.jsonObject["id"]!!.jsonPrimitive.content }
+                .filter { it == "REQUC218" } shouldBe listOf("REQUC218")
+        }
     })

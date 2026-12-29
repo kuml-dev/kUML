@@ -546,11 +546,40 @@ documents does not exist yet.
 |215 |Warning |`verify` source is neither a test case nor a use case
 |216 |Warning |`refine` target is not a requirement
 |217 |Hint |Use-case description longer than four lines (truncated in the diagram)
-|218 |Warning |Two requirements of the model share a `reqId` but have different text (whitespace is normalised, case is not; pairs joined by `copy` are left to 202). The check covers the model of one script; `kuml validate` reads one file, so a comparison across files is not possible yet.
+|218 |Warning |Two requirements of the model share a `reqId` but have different text (whitespace is normalised, case is not; a pair joined by `copy` is left to 202 only where 202 is reported for that pair, which is the case for the copies of the first diagram in `kuml validate`; `kuml.validate` does not report 202 and therefore lists every conflicting pair). `kuml validate` and `kuml.validate` check it over all diagrams of the model, also when the first diagram is not a requirement diagram. The check covers the model of one script; `kuml validate` reads one file, so a comparison across files is not possible yet.
 |===
 
 `trace` is intentionally unchecked. Renderers additionally cut over-long text defensively, so a plain
 `kuml render` without `validate` cannot blow up the layout.
+
+==== Traceability findings (`kuml validate`, `kuml.validate`)
+
+`kuml validate` and the MCP tool `kuml.validate` read all requirement diagrams of a SysML 2 model and report which
+links are missing. All findings are warnings; `--strict-traceability` (MCP: `strictTraceability`) makes them fail.
+A link is not a test result: it only says that the model declares the relation. Only the model the script returns
+is read.
+
+[cols="1,4"]
+|===
+|Code |Finding
+|TRACE600 |The model has requirements but no requirement relation at all (reported once, instead of 601-603)
+|TRACE601 |Requirement without `satisfy` link
+|TRACE602 |Requirement without `verify` link
+|TRACE603 |Requirement names no origin (`source`, or `externalRequirement`)
+|TRACE604 |A relation, `subjectRef` or specialisation points at an id that does not exist
+|TRACE605 |The checks were not run because the model exceeds the size limits of the traceability matrix
+|TRACE606 |More than 1000 findings; the remaining ones are counted, not listed
+|===
+
+* External requirements are exempt from 601, 602 and 603; 604 still applies.
+* Assumptions are exempt from 601 and 602.
+* A requirement that `contains` at least one other existing requirement is exempt from 601 and 602. Members of a
+  `contains` cycle all count as containers.
+* Links are not inherited over `derive`, `copy` or specialisation. A requirement that is only derived and has no
+  `source` gets 603.
+* A link whose source does not exist gives 604, not 601 or 602.
+* If `kuml validate` already reports a dangling `copy` (201) or `subjectRef` (203) as an error, 604 is not repeated.
+  `kuml.validate` does not run these two checks and reports 604.
 
 == State Machine Diagrams (STM)
 

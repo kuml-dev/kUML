@@ -16,6 +16,7 @@ import dev.kuml.erm.constraint.ViolationSeverity
 import dev.kuml.mcp.McpContent
 import dev.kuml.mcp.McpScriptEvaluator
 import dev.kuml.mcp.McpToolDescriptor
+import dev.kuml.traceability.TraceabilityChecks
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -56,7 +57,9 @@ internal object ValidateTool : McpTool {
                     "calls with more than one value parameter must use named arguments, per " +
                     "CLAUDE.md's 'Named Parameters — PFLICHT' rule) and returns any findings as a " +
                     "separate styleViolations list (warnings only: they do not change \"valid\"); " +
-                    "set checkStyle=false to skip it. Also validates ui(...) " +
+                    "set checkStyle=false to skip it. For SysML 2 models, requirement traceability findings " +
+                    "(TRACE6xx, REQUC218; a link is not a test result) are listed in traceabilityFindings; they " +
+                    "change \"valid\" only with strictTraceability=true. Also validates ui(...) " +
                     "wireframe scripts (rule ids such as UI-ID-003 are returned as constraintId).",
             inputSchema =
                 buildJsonObject {
@@ -74,6 +77,13 @@ internal object ValidateTool : McpTool {
                                     "source text. Default: true.",
                             )
                         }
+                        putJsonObject("strictTraceability") {
+                            put("type", "boolean")
+                            put(
+                                "description",
+                                "Return valid=false when there are traceability findings. Default: false.",
+                            )
+                        }
                     }
                     putJsonArray("required") { add(JsonPrimitive("script")) }
                 },
@@ -84,6 +94,7 @@ internal object ValidateTool : McpTool {
             arguments["script"]?.jsonPrimitive?.content
                 ?: throw IllegalArgumentException("Missing required argument: script")
         val checkStyle = arguments["checkStyle"]?.jsonPrimitive?.boolean ?: true
+        val strictTraceability = arguments["strictTraceability"]?.jsonPrimitive?.boolean ?: false
 
         // Kick off the style check concurrently with script evaluation below —
         // the two are fully independent (the style check never evaluates the
@@ -135,15 +146,31 @@ internal object ValidateTool : McpTool {
         val extracted = (evaluated as EvaluatedScript.Success).diagram
         val result = validationResultFor(extracted)
 
+        val traceability = traceabilityFindings(extracted)
+
         val response =
             ValidateToolResponse(
                 // Source-style findings are warnings: they never make a script invalid.
-                valid = result.valid,
+                valid = result.valid && !(strictTraceability && traceability.isNotEmpty()),
                 violations = result.violations,
                 styleViolations = styleViolations,
+                traceabilityFindings = traceability,
             )
         val resultJson = json.encodeToString(ValidateToolResponse.serializer(), response)
         return listOf(McpContent(type = "text", text = resultJson))
+    }
+
+    private fun traceabilityFindings(extracted: ExtractedDiagram): List<ValidateTraceabilityFinding> {
+        if (extracted !is ExtractedDiagram.Sysml2) return emptyList()
+        return TraceabilityChecks.check(model = extracted.model).map {
+            ValidateTraceabilityFinding(
+                id = it.rule.id,
+                severity = "warning",
+                category = it.rule.category,
+                elementId = it.elementId,
+                message = "${it.message} Hint: ${it.hint}",
+            )
+        }
     }
 
     private fun validationResultFor(extracted: ExtractedDiagram): KumlValidationResult =
@@ -229,6 +256,17 @@ internal data class ValidateToolResponse(
     val valid: Boolean,
     val violations: List<KumlViolation>,
     val styleViolations: List<ValidateStyleViolation> = emptyList(),
+    val traceabilityFindings: List<ValidateTraceabilityFinding> = emptyList(),
+)
+
+/** One finding of [TraceabilityChecks]; it changes `valid` only with `strictTraceability`. */
+@Serializable
+internal data class ValidateTraceabilityFinding(
+    val id: String,
+    val severity: String,
+    val category: String,
+    val elementId: String,
+    val message: String,
 )
 
 @Serializable

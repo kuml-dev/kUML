@@ -26,6 +26,12 @@ example in a shell loop.
 | Fail (exit 5) on expression parse warnings (guards, effects, parametric constraints), constraint
   type errors, state-machine warnings and source-style findings in addition to OCL violations.
 
+| `--strict-traceability`
+| off
+| Fail (exit 5) on traceability findings of SysML 2 models (`TRACE6xx`, `REQUC218`, see
+  xref:sysml2.adoc[the SysML 2 reference]). Not implied by `--strict`. Without it the findings are warnings.
+  `--no-check-structure` does not switch them off.
+
 | `--check-stereotypes`
 | off
 | Additionally validate stereotype applications: required properties and the OCL
@@ -68,6 +74,10 @@ gives the same findings in both: structural violations, note warnings (`KUML-NOT
 (`KUML-LAYOUT-*`). A `layout { }` block is evaluated by validate as it is by render, so a hint a diagram kind
 does not honour, an unknown id or an unreachable limit is reported before rendering.
 
+The traceability findings (`TRACE6xx` and the model-wide `REQUC218`) are an exception: only `kuml validate` and the
+MCP tool `kuml.validate` of `kuml-mcp` report them. kUML Desktop (including its MCP server), `kuml workspace
+validate` and the Gradle plugin do not.
+
 == UI wireframe models
 
 A script that ends in `ui("...", lang = "...") { screen(...) { ... } }` is validated with the UI rules of
@@ -100,7 +110,7 @@ xref:tooling:cli.adoc[the CLI reference]); `kuml export` and `kuml generate` do 
 
 | 5
 | Validation error — at least one structural or OCL violation found; with `--strict` also expression,
-  state-machine and source-style warnings.
+  state-machine and source-style warnings; with `--strict-traceability` also traceability findings.
 |===
 
 The complete list of exit codes of all commands is in xref:tooling:cli.adoc[the CLI reference].

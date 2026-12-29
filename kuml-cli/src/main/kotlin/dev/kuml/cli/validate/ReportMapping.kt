@@ -3,6 +3,7 @@ package dev.kuml.cli.validate
 import dev.kuml.cli.Finding
 import dev.kuml.core.ocl.KumlViolation
 import dev.kuml.sysml2.constraint.Sysml2ConstraintChecker
+import dev.kuml.traceability.TraceabilityRule
 import java.io.File
 
 /** Maps the finding types of `kuml validate` to [ReportFinding] and assembles the [ValidationReport]. */
@@ -14,7 +15,9 @@ internal object ReportMapping {
     fun structural(
         violation: StructuralViolation,
         strict: Boolean,
+        strictTraceability: Boolean = false,
     ): ReportFinding {
+        val rule = TraceabilityRule.entries.firstOrNull { it.id == violation.id }
         val erm = violation.category == "erm"
         val failsWhenStrict =
             violation.category == "stm" || (violation.category == CATEGORY_STYLE && violation.id != STYLE_UNAVAILABLE)
@@ -23,6 +26,7 @@ internal object ReportMapping {
                 violation.severity == "error" -> ReportLevel.ERROR
                 violation.severity == "hint" -> ReportLevel.NOTE
                 strict && failsWhenStrict -> ReportLevel.ERROR
+                strictTraceability && rule != null -> ReportLevel.ERROR
                 else -> ReportLevel.WARNING
             }
         return ReportFinding(
@@ -36,6 +40,7 @@ internal object ReportMapping {
             column = violation.column,
             // The style location is the text "line L, column C"; line and column carry it already.
             location = if (violation.category == CATEGORY_STYLE) null else violation.location,
+            ruleDescription = rule?.title,
         )
     }
 
