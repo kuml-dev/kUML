@@ -10,7 +10,6 @@ docs/handbook/modules/ROOT/pages/chain-adapters.adoc#3
 docs/handbook/modules/ROOT/pages/chain-adapters.adoc#4
 docs/handbook/modules/ROOT/pages/chain-adapters.adoc#5
 docs/handbook/modules/ROOT/pages/concepts.adoc#0
-docs/handbook/modules/ROOT/pages/concepts.adoc#1
 docs/handbook/modules/ROOT/pages/install.adoc#0
 docs/handbook/modules/ROOT/pages/showcases/car2x-intersection.adoc#0
 docs/handbook/modules/ROOT/pages/showcases/structurizr-migration.adoc#0
@@ -19,7 +18,6 @@ docs/handbook/modules/reference/pages/animated.adoc#1
 docs/handbook/modules/reference/pages/animated.adoc#2
 docs/handbook/modules/reference/pages/arxml.adoc#0
 docs/handbook/modules/reference/pages/arxml.adoc#1
-docs/handbook/modules/reference/pages/arxml.adoc#2
 docs/handbook/modules/reference/pages/blueprint.adoc#0
 docs/handbook/modules/reference/pages/bpmn-dsl.adoc#2
 docs/handbook/modules/reference/pages/bpmn-dsl.adoc#5
@@ -47,10 +45,6 @@ docs/handbook/modules/reference/pages/layout.adoc#6
 docs/handbook/modules/reference/pages/layout.adoc#7
 docs/handbook/modules/reference/pages/ocl.adoc#0
 docs/handbook/modules/reference/pages/ocl.adoc#1
-docs/handbook/modules/reference/pages/ocl.adoc#2
-docs/handbook/modules/reference/pages/profiles.adoc#0
-docs/handbook/modules/reference/pages/profiles.adoc#1
-docs/handbook/modules/reference/pages/profiles.adoc#2
 docs/handbook/modules/reference/pages/profiles.adoc#3
 docs/handbook/modules/reference/pages/simulate.adoc#2
 docs/handbook/modules/reference/pages/sysml2.adoc#11

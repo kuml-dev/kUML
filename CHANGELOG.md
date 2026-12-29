@@ -6,6 +6,20 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Profiles and validate (wave I6)
+
+*Fixed*
+
+- Scripts are compiled for JVM 21, so `property<String>(...)` in a script profile no longer fails with "Cannot inline bytecode".
+- `applyProfile(namespace = ...)` finds installed profiles in the CLI and the Gradle plugin. Sandboxed evaluation (MCP) still does not look them up and now says so.
+- `kuml validate --check-stereotypes` evaluates profiles defined in the script and applied with `applyProfile(profile = ...)`.
+- The text summary of an invalid model no longer counts warnings as violations; warnings are named separately. The part of this problem seen in 0.60.0 (a valid model with warnings reporting "violation(s) found") was already fixed before this wave and now has a regression test.
+
+*Changed*
+
+- `kuml validate --check-stereotypes` can now exit 5 for models that exited 0 before: stereotypes that cannot be checked are errors (`KUML-PROFILE-E001` profile not registered, `KUML-PROFILE-E002` stereotype not defined), profiles defined in the script are enforced, and classes nested in packages, components and nodes are checked.
+- `ProfileRegistry` has two new functions, `registerForScript` and `resetForScript` (additive). The DSL and the script hosts need them across modules.
+
 ### Traceability findings in validate (wave I5)
 
 *Added*

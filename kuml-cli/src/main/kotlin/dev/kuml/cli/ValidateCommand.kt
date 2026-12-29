@@ -996,8 +996,7 @@ internal class ValidateCommand(
         if (combined.valid) {
             // Warnings (style, structural, notes) are listed above and never make a script invalid.
             val warnings = structuralViolations.count { it.severity == "warning" }
-            val suffix = if (warnings > 0) " ($warnings warning(s), see above)" else ""
-            echo("${input.name}: valid — no violations.$suffix")
+            echo("${input.name}: valid — no violations.${warningSuffix(warnings)}")
             return
         }
         echo("Validating ${input.name}...\n")
@@ -1012,12 +1011,17 @@ internal class ValidateCommand(
         if (!stereotypeViolations.isNullOrEmpty()) {
             echo("Stereotype violations:")
             for (v in stereotypeViolations) {
-                echo("  ${v.message}\n")
+                val code = v.constraintName.takeIf { it.startsWith(ReportMapping.PROFILE_CODE_PREFIX) }
+                echo(if (code != null) "  [$code] ${v.message}\n" else "  ${v.message}\n")
             }
         }
-        val totalCount = combined.violations.size + structuralViolations.size
-        echo("$totalCount violation(s) found.")
+        // Warnings do not make the script invalid, so they are not counted as violations.
+        val errorCount = combined.violations.size + structuralViolations.count { it.severity == "error" }
+        val warningCount = structuralViolations.count { it.severity == "warning" }
+        echo("$errorCount violation(s) found.${warningSuffix(warningCount)}")
     }
+
+    private fun warningSuffix(warnings: Int): String = if (warnings > 0) " ($warnings warning(s), see above)" else ""
 
     // ── Structural violation JSON helper ──────────────────────────────────────
 

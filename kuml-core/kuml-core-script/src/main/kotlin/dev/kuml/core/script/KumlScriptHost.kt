@@ -1,6 +1,7 @@
 package dev.kuml.core.script
 
 import dev.kuml.c4.dsl.C4Ids
+import dev.kuml.profile.ProfileRegistry
 import java.io.File
 import kotlin.script.experimental.api.EvaluationResult
 import kotlin.script.experimental.api.ResultWithDiagnostics
@@ -82,13 +83,39 @@ public object KumlScriptHost {
     public fun eval(
         file: File,
         evaluationClassLoader: ClassLoader? = null,
+    ): ResultWithDiagnostics<EvaluationResult> =
+        evaluate(
+            file = file,
+            evaluationClassLoader = evaluationClassLoader,
+            loadInstalled = evaluationClassLoader == null,
+        )
+
+    /**
+     * [eval] for an untrusted script ([ScriptEvaluationCore]): the installed profiles are never looked up
+     * through the `ServiceLoader`, with or without an [evaluationClassLoader].
+     */
+    internal fun evalUntrusted(
+        file: File,
+        evaluationClassLoader: ClassLoader?,
+    ): ResultWithDiagnostics<EvaluationResult> = evaluate(file = file, evaluationClassLoader = evaluationClassLoader, loadInstalled = false)
+
+    private fun evaluate(
+        file: File,
+        evaluationClassLoader: ClassLoader?,
+        loadInstalled: Boolean,
     ): ResultWithDiagnostics<EvaluationResult> {
-        C4Ids.resetForScript()
+        resetScriptState(loadInstalled = loadInstalled)
         return host.eval(
             script = file.toScriptSource(),
             compilationConfiguration = if (evaluationClassLoader != null) curatedCompilationConfig else compilationConfig,
             evaluationConfiguration = evaluationConfigFor(evaluationClassLoader),
         )
+    }
+
+    /** Forgets what the previous script left in process-wide state. */
+    private fun resetScriptState(loadInstalled: Boolean) {
+        C4Ids.resetForScript()
+        ProfileRegistry.resetForScript(loadInstalled = loadInstalled)
     }
 
     /**
@@ -119,7 +146,7 @@ public object KumlScriptHost {
         code: String,
         fileName: String = "inline.kuml.kts",
     ): ResultWithDiagnostics<EvaluationResult> {
-        C4Ids.resetForScript()
+        resetScriptState(loadInstalled = true)
         return host.eval(
             script = code.toScriptSource(fileName),
             compilationConfiguration = compilationConfig,

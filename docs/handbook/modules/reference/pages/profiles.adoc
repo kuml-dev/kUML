@@ -9,30 +9,36 @@ modules — five ship with v0.3.0, more are easy to add.
 
 [cols="1,2,3"]
 |===
-| Profile | Module | Stereotypes (selected)
+| Profile | Module and namespace | Stereotypes (selected)
 
 | AUTOSAR
-| `kuml-profile-autosar`
+| `kuml-profile-autosar`, `dev.kuml.profiles.autosar`
 | `SoftwareComponent`, `ComInterface`, `AutosarPort`, `Runnable`, `BehaviorSpec`
 
 | JavaEE / Jakarta EE
-| `kuml-profile-javaee`
+| `kuml-profile-javaee`, `dev.kuml.profiles.javaee`
 | `Entity`, `Repository`, `PersistenceContext`, `Service`, `Controller`
 
 | Spring
-| `kuml-profile-spring`
+| `kuml-profile-spring`, `dev.kuml.profiles.spring`
 | `RestController`, `SpringData`, `Scheduled`
 
 | OpenAPI
-| `kuml-profile-openapi`
+| `kuml-profile-openapi`, `dev.kuml.profiles.openapi`
 | `Resource`, `Schema`, `Operation`, `Parameter`
 
 | SoaML
-| `kuml-profile-soaml`
+| `kuml-profile-soaml`, `dev.kuml.profiles.soaml`
 | `Service`, `Participant`, `ServiceInterface`, `ServiceContract`, `ServicesArchitecture`
 |===
 
-All five are discovered through ServiceLoader — apply by name, no Maven coordinate gymnastics.
+All five are discovered through ServiceLoader. Apply them by namespace:
+`applyProfile(namespace = "dev.kuml.profiles.javaee")`. `kuml profile list` shows the installed profiles.
+
+Sandboxed evaluation (the MCP server) does not look up installed profiles. There, define the profile in the
+script and pass the object: `applyProfile(profile = myProfile)`.
+
+Tagged values are set in the block of the stereotype: `stereotype(name = "Entity") { "tableName" to "orders" }`.
 
 === AUTOSAR example
 
@@ -42,21 +48,25 @@ software components, communication interfaces, ports, runnables and behavior spe
 [source,kotlin]
 ----
 componentDiagram(name = "Brake Assist SWC") {
-    applyProfile("AUTOSAR")
+    applyProfile(namespace = "dev.kuml.profiles.autosar")
 
-    component("BrakeAssist") {
-        stereotype("SoftwareComponent", "kind" to "Application", "packageName" to "powertrain")
+    component(name = "BrakeAssist") {
+        stereotype(name = "SoftwareComponent") { "packageName" to "powertrain" }
 
-        port("wheelSpeedIn") { stereotype("AutosarPort", "direction" to "Required") }
-        port("brakeCmdOut")  { stereotype("AutosarPort", "direction" to "Provided") }
-
-        operation("evaluate") { stereotype("Runnable", "kind" to "Periodic", "periodMs" to 10L) }
-        operation("onInit")   { stereotype("Runnable", "kind" to "OnInit") }
+        port(name = "wheelSpeedIn") {
+            stereotype(name = "AutosarPort") { "direction" to "Required" }
+        }
+        operation(name = "evaluate") {
+            stereotype(name = "Runnable") {
+                "kind" to "Periodic"
+                "periodMs" to 10L
+            }
+        }
     }
 
-    interface("WheelSpeed") {
-        stereotype("ComInterface", "version" to "1.0", "isService" to false)
-        operation("read")
+    interfaceOf(name = "WheelSpeed") {
+        stereotype(name = "ComInterface") { "version" to "1.0" }
+        operation(name = "read")
     }
 }
 ----
@@ -69,57 +79,62 @@ clash with the UML metamodel's own `Port` metaclass.
 [source,kotlin]
 ----
 classDiagram(name = "Domain") {
-    applyProfile("JavaEE")
+    applyProfile(namespace = "dev.kuml.profiles.javaee")
 
-    classOf("Order") {
-        stereotype("Entity", "tableName" to "orders")
-        attribute("id", "UUID") { stereotype("Id") }
-        attribute("notes", "String") { stereotype("Transient") }
+    classOf(name = "Order") {
+        stereotype(name = "Entity") { "tableName" to "orders" }
+        attribute(name = "id", type = "UUID")
     }
 }
 ----
 
 == Authoring your own profile
 
-Profiles are plain Kotlin objects implementing `KumlProfile`. Drop the file in any module,
-add a `META-INF/services/dev.kuml.profile.KumlProfileProvider` entry, and the CLI / Gradle
-plugin / IDE picks it up.
+A profile is built with the `profile { }` builder. It can live directly in the script:
 
 [source,kotlin]
 ----
-object MyProfile : KumlProfile {
-    override val name: String = "MyCompany"
+import dev.kuml.profile.UmlMetaclass
+import dev.kuml.profile.builder.profile
 
-    override fun stereotypes(): List<KumlStereotype> = listOf(
-        KumlStereotype(
-            name = "Aggregate",
-            extending = setOf(UmlMetaclass.Class),
-            taggedValues = listOf(
-                KumlTaggedValue(name = "boundedContext", type = "String"),
-            ),
-            constraints = listOf(
-                KumlStereotypeConstraint(
-                    name = "MustHaveIdAttribute",
-                    body = "self.ownedAttribute->exists(a | a.appliedStereotype.name = 'Id')",
-                ),
-            ),
-        ),
-    )
+val myProfile = profile(name = "MyCompany") {
+    namespace = "com.example.profiles.mycompany"
+    stereotype(name = "Aggregate") {
+        extends(metaclass = UmlMetaclass.Class)
+        property<String>(name = "boundedContext")
+        constraint(name = "MustHaveIdAttribute") {
+            ocl(expression = "self.attributes->exists(a | a.name = 'id')")
+        }
+    }
 }
 
-class MyProfileProvider : KumlProfileProvider {
-    override fun profile(): KumlProfile = MyProfile
+classDiagram(name = "Orders") {
+    applyProfile(profile = myProfile)
+
+    classOf(name = "Order") {
+        stereotype(name = "Aggregate") { "boundedContext" to "sales" }
+        attribute(name = "id", type = "UUID")
+    }
 }
 ----
 
+To make it available by namespace to every script, put the profile in a library on the classpath of the CLI or
+Gradle plugin, implement `KumlProfileProvider` and register it in
 `META-INF/services/dev.kuml.profile.KumlProfileProvider`:
+
+[source,kotlin]
+----
+class MyProfileProvider : KumlProfileProvider {
+    override val profile: KumlProfile = myProfile
+}
+----
+
 [source]
 ----
 com.example.MyProfileProvider
 ----
 
-That's the full registration. After `applyProfile("MyCompany")`, `stereotype("Aggregate", ...)`
-works in any class diagram.
+Then `applyProfile(namespace = "com.example.profiles.mycompany")` works (not in sandboxed MCP runs).
 
 == Stereotype validation
 
@@ -129,7 +144,8 @@ When you `applyProfile`, kUML enforces:
 * The stereotype's `extending` set contains the metaclass of the host element (so you
   can't put `Entity` on an `UmlOperation`).
 * Tagged values are typed — you can't pass a `String` where `Int` is required.
-* Any constraints attached to the stereotype validate at `kuml validate` time.
+* Constraints attached to the stereotype are evaluated by `kuml validate --check-stereotypes`, see
+  xref:validate.adoc#stereotype-checks[the validation reference] for what is covered.
 
 Mismatches are reported with the constraint name, the host element, and the OCL body —
 the same format as user-written constraints.
@@ -174,13 +190,13 @@ See xref:codegen.adoc[code generation].
 [source,kotlin]
 ----
 classDiagram(name = "Service domain") {
-    applyProfile("JavaEE")
-    applyProfile("Spring")
-    applyProfile("OpenAPI")
+    applyProfile(namespace = "dev.kuml.profiles.javaee")
+    applyProfile(namespace = "dev.kuml.profiles.spring")
+    applyProfile(namespace = "dev.kuml.profiles.openapi")
 
-    classOf("OrderService") {
-        operation("scheduleCleanup") { stereotype("Scheduled", "cron" to "0 0 * * *") }
-        operation("placeOrder") { stereotype("Operation", "method" to "POST") }
+    classOf(name = "OrderService") {
+        operation(name = "scheduleCleanup") { stereotype(name = "Scheduled") { "cron" to "0 0 * * *" } }
+        operation(name = "placeOrder") { stereotype(name = "Operation") { "status" to 201 } }
     }
 }
 ----

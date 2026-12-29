@@ -245,6 +245,8 @@ final object dev.kuml.profile/ProfileRegistry { // dev.kuml.profile/ProfileRegis
     final fun get(kotlin/String): dev.kuml.profile/KumlProfile? // dev.kuml.profile/ProfileRegistry.get|get(kotlin.String){}[0]
     final fun loadFromClasspath() // dev.kuml.profile/ProfileRegistry.loadFromClasspath|loadFromClasspath(){}[0]
     final fun register(dev.kuml.profile/KumlProfile) // dev.kuml.profile/ProfileRegistry.register|register(dev.kuml.profile.KumlProfile){}[0]
+    final fun registerForScript(dev.kuml.profile/KumlProfile) // dev.kuml.profile/ProfileRegistry.registerForScript|registerForScript(dev.kuml.profile.KumlProfile){}[0]
+    final fun resetForScript(kotlin/Boolean) // dev.kuml.profile/ProfileRegistry.resetForScript|resetForScript(kotlin.Boolean){}[0]
     final fun validateClosure() // dev.kuml.profile/ProfileRegistry.validateClosure|validateClosure(){}[0]
 }
 

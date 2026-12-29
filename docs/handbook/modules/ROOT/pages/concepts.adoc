@@ -79,7 +79,7 @@ See xref:reference:simulate.adoc[simulate] for details.
 UML 2 profiles let you tag model elements with domain-specific semantics. kUML ships five:
 
 * `kuml-profile-soaml` — SoaML (Service-oriented Modelling Architecture)
-* `kuml-profile-javaee` — JavaEE / Jakarta EE (`@Entity`, `@Id`, `@Column`, …)
+* `kuml-profile-javaee` — JavaEE / Jakarta EE (`Entity`, `Repository`, `Service`, …)
 * `kuml-profile-spring` — Spring (`@Scheduled`)
 * `kuml-profile-openapi` — OpenAPI (`Operation`, `Parameter`)
 * `kuml-profile-autosar` — AUTOSAR (`Runnable`, `BehaviorSpec`)
@@ -89,10 +89,10 @@ Apply a profile in a script:
 [source,kotlin]
 ----
 classDiagram(name = "Order Domain") {
-    applyProfile("JavaEE")
-    classOf("Order") {
-        stereotype("Entity", "tableName" to "orders")
-        attribute("id", "UUID") { stereotype("Id") }
+    applyProfile(namespace = "dev.kuml.profiles.javaee")
+    classOf(name = "Order") {
+        stereotype(name = "Entity") { "tableName" to "orders" }
+        attribute(name = "id", type = "UUID")
     }
 }
 ----

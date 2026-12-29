@@ -186,16 +186,30 @@ stereotype:
 
 [source,kotlin]
 ----
-profile(name = "JavaEE") {
-    stereotype(name = "Entity", extending = UmlMetaclass.Class) {
-        constraint(name = "RequiresIdAttribute",
-            body = "self.ownedAttribute->exists(a | a.appliedStereotype.name = 'Id')")
+import dev.kuml.profile.UmlMetaclass
+import dev.kuml.profile.builder.profile
+
+val persistence = profile(name = "Persistence") {
+    namespace = "com.example.profiles.persistence"
+    stereotype(name = "Entity") {
+        extends(metaclass = UmlMetaclass.Class)
+        constraint(name = "RequiresIdAttribute") {
+            ocl(expression = "self.attributes->exists(a | a.name = 'id')")
+        }
+    }
+}
+
+classDiagram(name = "Domain") {
+    applyProfile(profile = persistence)
+    classOf(name = "Order") {
+        stereotype(name = "Entity")
+        attribute(name = "id", type = "UUID")
     }
 }
 ----
 
-When you `applyProfile("JavaEE")` and stereotype a class as `Entity`, the validator
-checks the constraint without you adding it manually.
+`kuml validate --check-stereotypes` then checks the constraint on every class stereotyped `Entity`, without
+you adding it manually.
 
 [[deliberately-not-supported]]
 == Deliberately not supported

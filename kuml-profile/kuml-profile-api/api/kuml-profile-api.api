@@ -90,6 +90,8 @@ public final class dev/kuml/profile/ProfileRegistry {
 	public final fun get (Ljava/lang/String;)Ldev/kuml/profile/KumlProfile;
 	public final fun loadFromClasspath ()V
 	public final fun register (Ldev/kuml/profile/KumlProfile;)V
+	public final fun registerForScript (Ldev/kuml/profile/KumlProfile;)V
+	public final fun resetForScript (Z)V
 	public final fun validateClosure ()V
 }
 

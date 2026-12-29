@@ -2,13 +2,24 @@ package dev.kuml.core.ocl
 
 import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
+import dev.kuml.core.model.KumlElement
 import dev.kuml.profile.KumlStereotypeApplication
 import dev.kuml.profile.ProfileRegistry
 import dev.kuml.profile.UmlMetaclass
 import dev.kuml.profile.builder.profile
 import dev.kuml.profile.toTagValue
+import dev.kuml.uml.Multiplicity
+import dev.kuml.uml.UmlAssociation
+import dev.kuml.uml.UmlAssociationEnd
 import dev.kuml.uml.UmlClass
+import dev.kuml.uml.UmlComponent
+import dev.kuml.uml.UmlInstanceSpecification
 import dev.kuml.uml.UmlInterface
+import dev.kuml.uml.UmlPackage
+import dev.kuml.uml.UmlRegion
+import dev.kuml.uml.UmlState
+import dev.kuml.uml.UmlStateMachine
+import dev.kuml.uml.UmlTransition
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
@@ -205,5 +216,128 @@ class StereotypeValidatorTest :
 
             result.valid shouldBe true
             result.violations shouldHaveSize 0
+        }
+
+        // ── Unresolved applications and nested elements ───────────────────────────
+
+        fun classWith(
+            id: String,
+            ns: String,
+            stereotype: String,
+        ): UmlClass =
+            UmlClass(
+                id = id,
+                name = id,
+                appliedStereotypes =
+                    listOf(KumlStereotypeApplication(profileNamespace = ns, stereotypeName = stereotype, tags = emptyMap())),
+            )
+
+        fun validate(vararg elements: KumlElement): KumlValidationResult =
+            StereotypeValidator.validate(KumlDiagram(name = "T", type = DiagramType.CLASS, elements = elements.toList()))
+
+        test("an unregistered profile is KUML-PROFILE-E001") {
+            val result = validate(classWith(id = "A", ns = "com.x.unknown", stereotype = "Foo"))
+            result.valid shouldBe false
+            val violation = result.violations.single()
+            violation.constraintName shouldBe "KUML-PROFILE-E001"
+            violation.constraintId shouldBe "A::stereotype::Foo::KUML-PROFILE-E001"
+            violation.message shouldContain "com.x.unknown"
+            violation.message shouldContain "was not checked"
+        }
+
+        test("an undefined stereotype of a registered profile is KUML-PROFILE-E002") {
+            val violation = validate(classWith(id = "A", ns = testNamespace, stereotype = "Nope")).violations.single()
+            violation.constraintName shouldBe "KUML-PROFILE-E002"
+            violation.message shouldContain "Nope"
+        }
+
+        test("classes nested in packages and components in components are checked") {
+            val inner = classWith(id = "Inner", ns = testNamespace, stereotype = "Service")
+            val component =
+                UmlComponent(
+                    id = "Outer",
+                    name = "Outer",
+                    nestedComponents =
+                        listOf(
+                            UmlComponent(
+                                id = "Nested",
+                                name = "Nested",
+                                appliedStereotypes =
+                                    listOf(
+                                        KumlStereotypeApplication(
+                                            profileNamespace = "com.x.unknown",
+                                            stereotypeName = "Foo",
+                                            tags = emptyMap(),
+                                        ),
+                                    ),
+                            ),
+                        ),
+                )
+            val pkg = UmlPackage(id = "p", name = "p", members = listOf(UmlPackage(id = "q", name = "q", members = listOf(inner))))
+            val names = validate(pkg, component).violations.map { it.constraintName }
+            names shouldBe listOf("stereotype:Service:has-ops", "KUML-PROFILE-E001")
+        }
+
+        test("constraints of a class in a package can navigate associations") {
+            ProfileRegistry.register(
+                profile(name = "Nav") {
+                    namespace = "$testNamespace.nav"
+                    stereotype(name = "S") {
+                        extends(UmlMetaclass.Class)
+                        constraint(name = "nav") { ocl("self.items->notEmpty()") }
+                    }
+                },
+            )
+            val a = classWith(id = "A", ns = "$testNamespace.nav", stereotype = "S")
+            val b = UmlClass(id = "B", name = "B")
+            val association =
+                UmlAssociation(
+                    id = "ab",
+                    ends =
+                        listOf(
+                            UmlAssociationEnd(typeId = "A"),
+                            UmlAssociationEnd(typeId = "B", role = "items", multiplicity = Multiplicity(lower = 0, upper = null)),
+                        ),
+                )
+            val pkg = UmlPackage(id = "q", name = "q", members = listOf(a, b))
+
+            validate(pkg, association).violations shouldHaveSize 0
+        }
+
+        test("nested deployment instances, states and transitions are checked") {
+            val applied =
+                listOf(KumlStereotypeApplication(profileNamespace = "com.x.unknown", stereotypeName = "Foo", tags = emptyMap()))
+            val instance =
+                UmlInstanceSpecification(
+                    id = "node",
+                    name = "node",
+                    deployedInstances = listOf(UmlInstanceSpecification(id = "art", name = "art", appliedStereotypes = applied)),
+                )
+            val machine =
+                UmlStateMachine(
+                    id = "sm",
+                    name = "sm",
+                    vertices =
+                        listOf(
+                            UmlState(
+                                id = "outer",
+                                name = "outer",
+                                substates = listOf(UmlState(id = "sub", name = "sub", appliedStereotypes = applied)),
+                                regions =
+                                    listOf(
+                                        UmlRegion(
+                                            id = "r",
+                                            vertices = listOf(UmlState(id = "inRegion", name = "inRegion", appliedStereotypes = applied)),
+                                        ),
+                                    ),
+                            ),
+                        ),
+                    transitions = listOf(UmlTransition(id = "t", sourceId = "outer", targetId = "outer", appliedStereotypes = applied)),
+                )
+
+            val violations = validate(instance, machine).violations
+
+            violations.map { it.classifierId } shouldBe listOf("art", "sub", "inRegion", "t")
+            violations.map { it.constraintName }.toSet() shouldBe setOf("KUML-PROFILE-E001")
         }
     })

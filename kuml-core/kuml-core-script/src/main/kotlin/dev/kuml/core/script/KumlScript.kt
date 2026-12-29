@@ -5,6 +5,7 @@ import kotlin.script.experimental.api.ScriptCompilationConfiguration
 import kotlin.script.experimental.api.defaultImports
 import kotlin.script.experimental.jvm.dependenciesFromCurrentContext
 import kotlin.script.experimental.jvm.jvm
+import kotlin.script.experimental.jvm.jvmTarget
 
 /**
  * kUML script definition.
@@ -27,6 +28,13 @@ import kotlin.script.experimental.jvm.jvm
 public abstract class KumlScript
 
 /**
+ * Bytecode target of compiled scripts. Must match `jvmToolchain(21)` of the published modules, otherwise inline
+ * functions such as `property<String>` cannot be inlined ("Cannot inline bytecode built with JVM target 21").
+ * kUML only runs on JVM 21 or newer.
+ */
+private const val SCRIPT_JVM_TARGET = "21"
+
+/**
  * Compilation configuration for `*.kuml.kts` scripts.
  *
  * Uses [dependenciesFromCurrentContext] so the classpath of the calling JVM
@@ -36,6 +44,7 @@ public abstract class KumlScript
 public object KumlScriptCompilationConfiguration : ScriptCompilationConfiguration({
     jvm {
         dependenciesFromCurrentContext(wholeClasspath = true)
+        jvmTarget(SCRIPT_JVM_TARGET)
     }
     defaultImports(
         // Core model types

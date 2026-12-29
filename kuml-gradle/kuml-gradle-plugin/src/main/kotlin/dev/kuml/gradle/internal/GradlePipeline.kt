@@ -9,6 +9,7 @@ import dev.kuml.erm.constraint.ErmConstraintChecker
 import dev.kuml.erm.constraint.ViolationSeverity
 import dev.kuml.io.png.KumlPngRenderer
 import dev.kuml.io.png.PngRenderOptions
+import dev.kuml.profile.ProfileRegistry
 import dev.kuml.render.ExtractedDiagramRenderer
 import dev.kuml.render.RenderFormat
 import dev.kuml.render.RenderOutput
@@ -84,7 +85,7 @@ internal object GradlePipeline {
     /**
      * Evaluiere ein Script und liefere die ExtractedDiagram-Variante (UML | C4).
      *
-     * The C4 id counter is reset per script (as `KumlScriptHost` does), otherwise the daemon's history leaks into ids
+     * The C4 id counter and the script profiles are reset per script (as `KumlScriptHost` does), otherwise the daemon's history leaks into ids
      * and, in dense diagrams, into edge label positions. The counter is global, hence `@Synchronized`: a parallel
      * task must not reset it in the middle of another script.
      */
@@ -92,6 +93,7 @@ internal object GradlePipeline {
     internal fun evaluate(file: File): ExtractedDiagram =
         withPluginClassLoader {
             C4Ids.resetForScript()
+            ProfileRegistry.resetForScript(loadInstalled = true)
             val result =
                 scriptingHost.eval(
                     script = file.toScriptSource(),

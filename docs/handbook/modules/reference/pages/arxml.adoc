@@ -134,20 +134,25 @@ component diagram to use AUTOSAR stereotypes:
 [source,kotlin]
 ----
 componentDiagram(name = "Brake Assist SWC") {
-    applyProfile("AUTOSAR")
+    applyProfile(namespace = "dev.kuml.profiles.autosar")
 
-    component("BrakeAssist") {
-        stereotype("SoftwareComponent", "kind" to "Application",
-                   "packageName" to "powertrain")
+    component(name = "BrakeAssist") {
+        stereotype(name = "SoftwareComponent") { "packageName" to "powertrain" }
 
-        port("wheelSpeedIn") { stereotype("AutosarPort", "direction" to "Required") }
-        port("brakeCmdOut")  { stereotype("AutosarPort", "direction" to "Provided") }
-
-        operation("evaluate") { stereotype("Runnable", "kind" to "Periodic", "periodMs" to 10L) }
+        port(name = "wheelSpeedIn") {
+            stereotype(name = "AutosarPort") { "direction" to "Required" }
+        }
+        operation(name = "evaluate") {
+            stereotype(name = "Runnable") {
+                "kind" to "Periodic"
+                "periodMs" to 10L
+            }
+        }
     }
 
-    interface("WheelSpeed") {
-        stereotype("ComInterface", "version" to "1.0", "isService" to false)
+    interfaceOf(name = "WheelSpeed") {
+        stereotype(name = "ComInterface") { "version" to "1.0" }
+        operation(name = "read")
     }
 }
 ----

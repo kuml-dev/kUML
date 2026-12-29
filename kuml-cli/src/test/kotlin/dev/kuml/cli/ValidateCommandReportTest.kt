@@ -189,6 +189,45 @@ class ValidateCommandReportTest :
             names.filter { it.startsWith("[KUML-STEREOTYPE]") }.size shouldBeGreaterThan 0
         }
 
+        test("an unresolved stereotype keeps its KUML-PROFILE code in SARIF and JUnit, exit 5") {
+            val path =
+                script(
+                    """
+                    import dev.kuml.profile.KumlStereotypeApplication
+                    import dev.kuml.uml.UmlClass
+
+                    diagram(name = "D", type = DiagramType.CLASS) {
+                        addNamedElement(
+                            UmlClass(
+                                id = "A",
+                                name = "A",
+                                appliedStereotypes =
+                                    listOf(
+                                        KumlStereotypeApplication(
+                                            profileNamespace = "com.x.unknown",
+                                            stereotypeName = "Foo",
+                                            tags = emptyMap(),
+                                        ),
+                                    ),
+                            ),
+                        )
+                    }
+                    """.trimIndent(),
+                ).absolutePath
+
+            val sarif = validate(path, "-o", "sarif", "--check-stereotypes", "--no-check-style")
+            sarif.statusCode shouldBe ExitCodes.VALIDATION_VIOLATIONS
+            val result = results(assertSarif(sarif.stdout)).single()
+            result.str("ruleId") shouldBe "KUML-PROFILE-E001"
+            result.str("level") shouldBe "error"
+
+            val junit = validate(path, "-o", "junit", "--check-stereotypes", "--no-check-style")
+            junit.statusCode shouldBe ExitCodes.VALIDATION_VIOLATIONS
+            val case = parseJUnit(junit.stdout).children("testcase").single()
+            case.getAttribute("name") shouldStartWith "[KUML-PROFILE-E001]"
+            case.children("failure").size shouldBe 1
+        }
+
         test("a compile error keeps the line and column of the JSON output, exit 3") {
             val path = fixture("broken-unresolved.kuml.kts")
             val json = Json.parseToJsonElement(validate(path, "--output", "json").stdout).jsonObject

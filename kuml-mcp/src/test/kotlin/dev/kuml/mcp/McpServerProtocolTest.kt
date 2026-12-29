@@ -2,6 +2,8 @@ package dev.kuml.mcp
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -90,5 +92,70 @@ class McpServerProtocolTest :
             lax.findings() shouldBe listOf("TRACE602" to "A", "TRACE601" to "B", "TRACE602" to "B", "TRACE603" to "B")
             lax["valid"]!!.jsonPrimitive.boolean shouldBe true
             call(strict = true)["valid"]!!.jsonPrimitive.boolean shouldBe false
+        }
+
+        fun validateResponse(script: String): JsonRpcResponse {
+            val request =
+                buildJsonObject {
+                    put("jsonrpc", "2.0")
+                    put("id", 1)
+                    put("method", "tools/call")
+                    putJsonObject("params") {
+                        put("name", "kuml.validate")
+                        putJsonObject("arguments") {
+                            put("script", script)
+                            put("checkStyle", false)
+                        }
+                    }
+                }
+            return McpServer.handleLine(request.toString()) ?: error("Expected a response")
+        }
+
+        test("tools/call kuml.validate compiles property<String> with a profile object") {
+            val response =
+                validateResponse(
+                    """
+                    import dev.kuml.profile.UmlMetaclass
+                    import dev.kuml.profile.builder.profile
+
+                    val mine = profile(name = "Mine") {
+                        namespace = "com.x.mine"
+                        stereotype(name = "Service") {
+                            extends(metaclass = UmlMetaclass.Class)
+                            property<String>(name = "owner")
+                        }
+                    }
+                    diagram(name = "D", type = DiagramType.CLASS) {
+                        applyProfile(profile = mine)
+                        classOf(name = "Orders")
+                    }
+                    """.trimIndent(),
+                )
+            val result = response.result!!.jsonObject
+            result["isError"]?.jsonPrimitive?.boolean shouldNotBe true
+            val text =
+                result["content"]!!
+                    .jsonArray
+                    .single()
+                    .jsonObject["text"]!!
+                    .jsonPrimitive.content
+            Json
+                .parseToJsonElement(text)
+                .jsonObject["valid"]!!
+                .jsonPrimitive.boolean shouldBe true
+        }
+
+        test("tools/call kuml.validate explains that installed profiles are not looked up by namespace") {
+            val response =
+                validateResponse(
+                    """
+                    diagram(name = "D", type = DiagramType.CLASS) {
+                        applyProfile(namespace = "dev.kuml.profiles.javaee")
+                    }
+                    """.trimIndent(),
+                )
+            val raw = McpServer.json.encodeToString(response)
+            raw shouldContain "no profile registered with this namespace"
+            raw shouldContain "sandboxed MCP runs do not look up installed profiles"
         }
     })

@@ -87,4 +87,39 @@ class ProfileRegistryTest :
             found.stereotype("B") shouldNotBe null
             found.stereotype("C") shouldBe null
         }
+
+        fun named(
+            profileName: String,
+            ns: String,
+        ): KumlProfile = profile(name = profileName) { namespace = ns }
+
+        "a script profile takes precedence over a registered one and is listed once" {
+            val installed = named(profileName = "Installed", ns = "dev.example.same")
+            val scripted = named(profileName = "Scripted", ns = "dev.example.same")
+            ProfileRegistry.register(installed)
+            ProfileRegistry.registerForScript(scripted)
+            ProfileRegistry.get("dev.example.same") shouldBe scripted
+            ProfileRegistry.all() shouldBe listOf(scripted)
+        }
+
+        "resetForScript forgets script profiles and keeps registered ones" {
+            val kept = named(profileName = "Kept", ns = "dev.example.kept")
+            ProfileRegistry.register(kept)
+            ProfileRegistry.registerForScript(named(profileName = "Gone", ns = "dev.example.gone"))
+            ProfileRegistry.resetForScript(loadInstalled = false)
+            ProfileRegistry.all() shouldBe listOf(kept)
+        }
+
+        "clear() empties script profiles too" {
+            ProfileRegistry.registerForScript(named(profileName = "P", ns = "dev.example.p"))
+            ProfileRegistry.clear()
+            ProfileRegistry.all() shouldHaveSize 0
+        }
+
+        "resetForScript loads installed profiles only when asked to" {
+            ProfileRegistry.resetForScript(loadInstalled = false)
+            ProfileRegistry.get("dev.kuml.test.profile") shouldBe null
+            ProfileRegistry.resetForScript(loadInstalled = true)
+            ProfileRegistry.get("dev.kuml.test.profile") shouldNotBe null
+        }
     })

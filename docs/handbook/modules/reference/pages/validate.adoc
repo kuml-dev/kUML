@@ -34,9 +34,10 @@ example in a shell loop.
 
 | `--check-stereotypes`
 | off
-| Additionally validate stereotype applications: required properties and the OCL
-  constraints a custom profile attaches (e.g. `MustHaveIdAttribute`). Without it, only
-  element-level `constraint(name, body)` calls in the script are checked.
+| Additionally validate stereotype applications: required properties, target metaclass and the OCL
+  constraints a profile attaches (e.g. `MustHaveIdAttribute`). Without it, only
+  element-level `constraint(name, body)` calls in the script are checked. See
+  <<stereotype-checks>>.
 
 | `--no-check-structure`
 | off
@@ -66,6 +67,38 @@ example in a shell loop.
   the document has `"valid": false` and a `scriptError` object; if the file cannot be read (exit 4),
   an `ioError` string. The readable `Script error: ...` text goes to stderr.
 |===
+
+[[stereotype-checks]]
+== Stereotype checks (`--check-stereotypes`)
+
+The flag applies to UML diagrams. It looks at classifiers and other stereotypable elements, including those
+nested in packages, components, deployment nodes and deployment instances, as well as state machines with their
+states and transitions. Profiles are found when the script applies the profile
+object (`applyProfile(profile = ...)`) or when they are installed (`applyProfile(namespace = ...)`, see
+xref:profiles.adoc[Profiles]).
+
+An application that cannot be checked is an error (`"valid": false`, exit 5), never silently skipped:
+
+[cols="1,3"]
+|===
+| Code | Meaning
+
+| `KUML-PROFILE-E001`
+| No profile with the namespace of the application is registered.
+
+| `KUML-PROFILE-E002`
+| The profile is registered but does not define a stereotype of this name.
+|===
+
+Text output prints the code in front of the message. In JSON the finding is in `violations.stereotype` and the
+code is its `constraintName`. In SARIF and JUnit the code is the rule id.
+
+NOTE: Required properties, target metaclass and constraints are only evaluated for classes, interfaces, data
+types and enumerations. On other elements, such as components, states or transitions, only E001 and E002 are
+reported. Stereotypes on attributes, operations, parameters and ports are not checked at all.
+
+The summary line counts errors only and names the warnings separately, for example
+`1 violation(s) found. (2 warning(s), see above)`.
 
 == Same result in CLI and Desktop
 
@@ -283,11 +316,11 @@ classDiagram("Domain") {
 ----
 
 Profile-level constraints (in a `KumlStereotype.constraints` list) are only evaluated
-when `--strict` is passed. See xref:profiles.adoc[Profiles] for how to author
+when `--check-stereotypes` is passed. See xref:profiles.adoc[Profiles] for how to author
 stereotype constraints.
 
 == See also
 
-* xref:profiles.adoc[Profiles] — authoring stereotype constraints evaluated with `--strict`
+* xref:profiles.adoc[Profiles] — authoring stereotype constraints evaluated with `--check-stereotypes`
 * xref:ocl.adoc[OCL constraints] — the OCL language supported by kUML
 * xref:tooling:cli.adoc[CLI Reference] — full CLI flag reference

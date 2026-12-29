@@ -48,7 +48,7 @@ internal object ScriptEvaluationCore {
             // resolve through it — a reference to a denied class (java.net.Socket,
             // ProcessBuilder, …) fails to link before the script body runs. The
             // in-process trusted path passes null → no filtering (unchanged).
-            val evalResult = KumlScriptHost.eval(file = tmp, evaluationClassLoader = evaluationClassLoader)
+            val evalResult = KumlScriptHost.evalUntrusted(file = tmp, evaluationClassLoader = evaluationClassLoader)
             val errors = evalResult.reports.filter { it.severity == ScriptDiagnostic.Severity.ERROR }
             if (errors.isNotEmpty() || evalResult is ResultWithDiagnostics.Failure) {
                 return EvaluatedScript.Failure(

@@ -225,6 +225,8 @@ class ProfileDslTest :
                 }
             ex.message shouldContain "dev.kuml.nonexistent.profile"
             ex.message shouldContain "Registered:"
+            ex.message shouldContain "applyProfile(profile = ...)"
+            ex.message shouldContain "sandboxed MCP runs do not look up installed profiles"
         }
 
         // ── 11. applyProfile works on umlModel as well (D3) ──────────────────────

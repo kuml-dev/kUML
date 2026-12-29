@@ -83,6 +83,10 @@ Backed by `kuml-core-ocl` (recursive-descent parser, supports navigation, `->siz
 
 Exits `5` if any constraint is violated.
 
+`--check-stereotypes` also checks stereotype applications of UML diagrams (required properties, profile
+constraints). An application that cannot be checked is an error: `KUML-PROFILE-E001` (profile not registered) or
+`KUML-PROFILE-E002` (stereotype not defined in the profile).
+
 `-o`/`--output`/`--format` selects the format (`text`, `json`, `sarif`, `junit`); it is not an output file.
 With `sarif` or `junit`, stdout holds exactly one document, or nothing with `--report-file <path>`
 (stderr then says `Report written to <path>`). The exit codes are the same as for `text`; a report that cannot

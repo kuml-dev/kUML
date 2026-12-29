@@ -203,7 +203,9 @@ Options:
 * `--strict-traceability` — fail (exit 5) on traceability findings of SysML 2 models (`TRACE6xx`, `REQUC218`);
   not implied by `--strict`. A link is not a test result, and only the model the script returns is read.
 * `--check-stereotypes` — additionally validate stereotype applications (required properties,
-  OCL constraints from profiles); off by default
+  OCL constraints from profiles); off by default. An application that cannot be checked fails the run:
+  `KUML-PROFILE-E001` (profile not registered), `KUML-PROFILE-E002` (stereotype not defined in the profile). See
+  xref:reference:validate.adoc#stereotype-checks[the validation reference] for the covered element kinds
 * `--no-check-structure` — skip structural checks (duplicate IDs, circular inheritance, dangling references)
 * `--no-check-style` — skip the named-argument source-style check. Its findings (`POSITIONAL_ARGUMENT`, a
   `dev.kuml.*` call with more than one value parameter that passes an argument positionally) are *warnings*:

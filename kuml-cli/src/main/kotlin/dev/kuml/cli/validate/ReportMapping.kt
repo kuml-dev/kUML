@@ -9,6 +9,10 @@ import java.io.File
 /** Maps the finding types of `kuml validate` to [ReportFinding] and assembles the [ValidationReport]. */
 internal object ReportMapping {
     private const val CATEGORY_STYLE = "style"
+
+    /** Codes of stereotype applications that could not be checked; the validator puts them in `constraintName`. */
+    const val PROFILE_CODE_PREFIX = "KUML-PROFILE-"
+
     private const val STYLE_UNAVAILABLE = "STYLE_CHECK_UNAVAILABLE"
 
     /** A structural, ERM, note, state machine, UI, layout or style finding. */
@@ -59,7 +63,7 @@ internal object ReportMapping {
 
     fun stereotype(violation: KumlViolation): ReportFinding =
         failing(
-            ruleId = "KUML-STEREOTYPE",
+            ruleId = violation.constraintName.takeIf { it.startsWith(PROFILE_CODE_PREFIX) } ?: "KUML-STEREOTYPE",
             category = "stereotype",
             message = violation.message,
             location = violation.classifierName,

@@ -25,8 +25,13 @@ import dev.kuml.uml.dsl.profile.StereotypeValidator
  *     }
  * }
  * ```
+ *
+ * The profile is also known to [ProfileRegistry] until the next script starts, so `kuml validate
+ * --check-stereotypes` can check its stereotypes and a later `applyProfile(namespace = ...)` in the same
+ * script finds it.
  */
 public fun UmlContainerScope.applyProfile(profile: KumlProfile) {
+    ProfileRegistry.registerForScript(profile = profile)
     addAppliedProfile(profile)
 }
 
@@ -39,7 +44,10 @@ public fun UmlContainerScope.applyProfile(namespace: String) {
     val profile =
         ProfileRegistry.get(namespace)
             ?: error(
+                // The hint precedes the list: script errors are cut after 300 characters.
                 "applyProfile('$namespace') failed: no profile registered with this namespace. " +
+                    "Pass the profile object instead: applyProfile(profile = ...) (see `kuml profile list`; " +
+                    "sandboxed MCP runs do not look up installed profiles). " +
                     "Registered: ${ProfileRegistry.all().map { it.namespace }}",
             )
     addAppliedProfile(profile)

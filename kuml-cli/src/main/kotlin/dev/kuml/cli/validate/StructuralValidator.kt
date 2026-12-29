@@ -492,7 +492,8 @@ internal object StructuralValidator {
      * Cross-check stereotyped elements against the profile registry.
      *
      * Opportunistic: silently yields no results if the profile registry is
-     * empty (no profiles loaded).
+     * empty (no profiles loaded). Applications that cannot be resolved at all are reported by
+     * [dev.kuml.core.ocl.StereotypeValidator] as `KUML-PROFILE-E001`/`E002`.
      */
     private fun checkMissingRequiredStereotypeProperties(diagram: KumlDiagram): List<StructuralViolation> {
         val violations = mutableListOf<StructuralViolation>()

@@ -83,6 +83,29 @@ class KumlPluginTest :
             }
         }
 
+        test("kumlRender resolves applyProfile(namespace) for a profile on the plugin classpath") {
+            val script =
+                """
+                diagram(name = "Profiled", type = DiagramType.CLASS) {
+                    applyProfile(namespace = "dev.kuml.profiles.erm")
+                    classOf(name = "Foo")
+                }
+                """.trimIndent()
+            val project = newProject(mapOf("profiled.kuml.kts" to script))
+            try {
+                val result =
+                    GradleRunner
+                        .create()
+                        .withProjectDir(project)
+                        .withPluginClasspath()
+                        .withArguments("kumlRender", "--stacktrace")
+                        .build()
+                result.task(":kumlRender")?.outcome shouldBe TaskOutcome.SUCCESS
+            } finally {
+                project.deleteRecursively()
+            }
+        }
+
         test("kumlRender is up-to-date on a second run with no changes") {
             val project = newProject(mapOf("hello.kuml.kts" to sampleScript))
             try {
