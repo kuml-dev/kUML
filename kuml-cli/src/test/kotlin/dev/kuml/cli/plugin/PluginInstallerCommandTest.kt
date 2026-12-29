@@ -1,6 +1,7 @@
 package dev.kuml.cli.plugin
 
 import com.github.ajalt.clikt.testing.test
+import com.sun.net.httpserver.HttpServer
 import dev.kuml.cli.ExitCodes
 import dev.kuml.plugin.loader.registry.DownloadedPlugin
 import dev.kuml.plugin.loader.registry.PluginDownloader
@@ -17,7 +18,9 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.PrintStream
+import java.net.InetSocketAddress
 import java.nio.file.Files
+import java.nio.file.InvalidPathException
 import java.security.KeyPairGenerator
 import java.security.MessageDigest
 import java.security.Signature
@@ -453,6 +456,125 @@ class PluginInstallerCommandTest :
             duringCommit.count { it.endsWith(".tmp") } shouldBe 1
             duringCommit.count { it.endsWith(".bak") } shouldBe 1
             files() shouldBe listOf("p.jar")
+        }
+
+        fun upgradeAll(
+            downloader: PluginDownloader,
+            urls: Map<String, String>,
+        ) = PluginUpgradeCommand(
+            serviceFactory = {
+                UpdateCheckService(
+                    indexProvider = {
+                        PluginRegistryIndex(
+                            plugins =
+                                urls.map { (id, url) ->
+                                    PluginRegistryEntry(
+                                        id = id,
+                                        category = "theme",
+                                        name = id,
+                                        version = "2.0.0",
+                                        manifest = "plugins/$id/kuml-plugin.json",
+                                        downloads = url,
+                                    )
+                                },
+                        )
+                    },
+                    installedProvider = ::installedFromManifests,
+                )
+            },
+            downloaderFactory = { downloader },
+        ).test("--all --skip-signature-check")
+
+        // The failing plugin must come first, otherwise the test does not show that --all goes on.
+        fun String.shouldUpgradeFirstBeforeSecond() {
+            (indexOf("Upgrading first:") in 0 until indexOf("Upgrading second:")) shouldBe true
+        }
+
+        "a registry URL with an invalid file name does not stop upgrade --all" {
+            installed(fileName = "a.jar", id = "first")
+            installed(fileName = "b.jar", id = "second")
+            val contents =
+                mapOf(
+                    "/first/a%00b.jar" to downloaded(fileName = "first-2.jar", id = "first").readBytes(),
+                    "/second/second.jar" to downloaded(fileName = "second-2.jar", id = "second").readBytes(),
+                )
+            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+            server.createContext("/") { exchange ->
+                val body = contents[exchange.requestURI.rawPath]
+                if (body == null) {
+                    exchange.sendResponseHeaders(404, -1)
+                    exchange.close()
+                } else {
+                    exchange.sendResponseHeaders(200, body.size.toLong())
+                    exchange.responseBody.use { it.write(body) }
+                }
+            }
+            server.start()
+            val loopback =
+                object : PluginDownloader(timeoutSeconds = 10) {
+                    override fun isSchemeAllowed(scheme: String): Boolean = scheme == "http"
+
+                    override fun isHostAllowed(host: String): Boolean = host == "127.0.0.1"
+                }
+            try {
+                val base = "http://127.0.0.1:${server.address.port}"
+
+                val result =
+                    upgradeAll(
+                        downloader = loopback,
+                        urls = mapOf("first" to "$base/first/a%00b.jar", "second" to "$base/second/second.jar"),
+                    )
+
+                result.statusCode shouldBe 0
+                result.stdout.shouldUpgradeFirstBeforeSecond()
+                files() shouldBe listOf("first.jar", "second.jar")
+                File(pluginsDir, "first.jar").has(contents.getValue("/first/a%00b.jar")) shouldBe true
+                File(pluginsDir, "second.jar").has(contents.getValue("/second/second.jar")) shouldBe true
+            } finally {
+                server.stop(0)
+            }
+        }
+
+        "an unexpected download exception fails only that plugin" {
+            val first = installed(fileName = "a.jar", id = "first")
+            installed(fileName = "b.jar", id = "second")
+            val content = first.readBytes()
+            val download = downloaded(fileName = "second.jar", id = "second")
+            val newContent = download.readBytes()
+            val downloader =
+                object : PluginDownloader() {
+                    override fun download(
+                        downloadsUrl: String,
+                        expectedSha256: String?,
+                    ): DownloadedPlugin {
+                        if ("first" in downloadsUrl) throw InvalidPathException("x", "Nul character not allowed")
+                        return DownloadedPlugin(jar = download.toPath(), sig = null)
+                    }
+                }
+            var stdout = ""
+
+            val (status, err) =
+                captureErr {
+                    val result =
+                        upgradeAll(
+                            downloader = downloader,
+                            urls =
+                                mapOf(
+                                    "first" to "https://plugins.kuml.dev/first.jar",
+                                    "second" to "https://plugins.kuml.dev/second.jar",
+                                ),
+                        )
+                    stdout = result.stdout
+                    result.statusCode
+                }
+
+            status shouldBe ExitCodes.PLUGIN_UPGRADE_FAILED
+            err shouldContain "Failed to upgrade first: Download failed"
+            stdout shouldContain "1 upgraded, 1 failed"
+            stdout.shouldUpgradeFirstBeforeSecond()
+            first.has(content) shouldBe true
+            files() shouldBe listOf("a.jar", "second.jar")
+            File(pluginsDir, "second.jar").has(newContent) shouldBe true
         }
 
         "a manifest larger than 1 MiB is refused" {

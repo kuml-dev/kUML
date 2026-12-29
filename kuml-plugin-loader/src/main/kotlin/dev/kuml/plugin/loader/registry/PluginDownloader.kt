@@ -22,6 +22,26 @@ public data class DownloadedPlugin(
     val sha256Verified: Boolean = false,
 )
 
+private const val MAX_TEMP_NAME_LENGTH = 128
+private const val FALLBACK_TEMP_NAME = "plugin.download"
+private val SAFE_JAR_NAME = Regex("[A-Za-z0-9_][A-Za-z0-9._+-]*\\.jar")
+private val WINDOWS_DEVICE_NAME = Regex("(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])", RegexOption.IGNORE_CASE)
+
+/**
+ * The last segment of the decoded URL path if it is a plain JAR file name on every OS, otherwise a fixed name.
+ * The URL comes from the registry and is not trusted: `%5C` is a separator on Windows, `%00` is invalid everywhere.
+ * The fixed name has no `.jar` ending, so the caller does not take it as the name to install under.
+ */
+internal fun tempFileName(decodedPath: String?): String {
+    val name = decodedPath.orEmpty().substringAfterLast('/')
+    val safe =
+        name.length <= MAX_TEMP_NAME_LENGTH &&
+            SAFE_JAR_NAME.matches(name) &&
+            // Up to the first dot: Windows treats `NUL.x.jar` as the device, too.
+            !WINDOWS_DEVICE_NAME.matches(name.substringBefore('.'))
+    return if (safe) name else FALLBACK_TEMP_NAME
+}
+
 /**
  * Downloads a plugin JAR (and its `<url>.sig`) from a registry `downloads` URL.
  *
@@ -36,6 +56,8 @@ public data class DownloadedPlugin(
  * - **DoS**: [maxBytes] response cap and connect/request timeouts.
  * - **Resource leak**: every response body is closed (also on redirect hops); temp files are created in a
  *   dedicated temp dir and marked delete-on-exit.
+ * - **Temp file name**: the name in the URL is used only if it is a plain JAR file name on every OS
+ *   (see [tempFileName]), so a registry entry cannot write outside the temp dir.
  */
 public open class PluginDownloader(
     private val timeoutSeconds: Long = 30,
@@ -58,17 +80,13 @@ public open class PluginDownloader(
      * @param expectedSha256 lower/upper-case hex SHA-256 from the registry, or `null` when it has none.
      * @throws PluginRegistryException on network failure, disallowed URL scheme, blocked host (SSRF guard),
      *   too many redirects, hash mismatch, or a response exceeding [maxBytes].
+     * @throws java.io.IOException if the temp directory or file cannot be written.
      */
     public open fun download(
         downloadsUrl: String,
         expectedSha256: String? = null,
     ): DownloadedPlugin {
         val uri = parseAndValidateUrl(downloadsUrl)
-
-        val tempDir = Files.createTempDirectory("kuml-plugin-download-")
-        val fileName = uri.path.substringAfterLast('/').ifBlank { "plugin.jar" }
-        val jarPath = tempDir.resolve(fileName)
-        jarPath.toFile().deleteOnExit()
 
         val jarBytes = fetchBytes(uri.toString())
 
@@ -82,6 +100,10 @@ public open class PluginDownloader(
             }
             verified = true
         }
+        // Only now, so that a failed download leaves no empty temp dir behind.
+        val tempDir = Files.createTempDirectory("kuml-plugin-download-")
+        val jarPath = tempDir.resolve(tempFileName(uri.path))
+        jarPath.toFile().deleteOnExit()
         Files.write(jarPath, jarBytes)
 
         // Try to fetch the detached .sig - graceful if missing
@@ -160,14 +182,14 @@ public open class PluginDownloader(
     private fun fetchBytes(startUrl: String): ByteArray {
         var uri = parseAndValidateUrl(startUrl)
         repeat(MAX_REDIRECTS + 1) {
-            val request =
-                HttpRequest
-                    .newBuilder(uri)
-                    .GET()
-                    .timeout(Duration.ofSeconds(timeoutSeconds))
-                    .build()
             val response =
                 try {
+                    val request =
+                        HttpRequest
+                            .newBuilder(uri)
+                            .GET()
+                            .timeout(Duration.ofSeconds(timeoutSeconds))
+                            .build()
                     http.send(request, HttpResponse.BodyHandlers.ofInputStream())
                 } catch (e: Exception) {
                     throw PluginRegistryException(message = "Download failed for $uri: ${e.message}", cause = e)

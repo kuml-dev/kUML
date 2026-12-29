@@ -6,6 +6,22 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Safe temp file name for plugin downloads (wave A4b)
+
+No ABI change.
+
+*Security*
+
+- `kuml plugin upgrade` no longer uses an unchecked name from the registry URL for the downloaded file. On Windows a manipulated registry entry with `%5C..%5C` could write outside the temp directory before the signature was checked.
+
+*Fixed*
+
+- An invalid file name in a registry URL (for example with `%00`) no longer aborts `kuml plugin upgrade --all`; every download failure now counts for that plugin only.
+
+*Changed*
+
+- If the file name in the URL is not a plain ASCII `.jar` name of at most 128 characters, or is a reserved Windows name, the plugin is installed as `<id>.jar`.
+
 ### One plugin install path (wave A4)
 
 `kuml plugin install` and `upgrade` now use the same installation steps. No ABI change.

@@ -11,7 +11,6 @@ import dev.kuml.cli.ExitCodes
 import dev.kuml.plugin.loader.manifest.PluginManifest
 import dev.kuml.plugin.loader.registry.DownloadedPlugin
 import dev.kuml.plugin.loader.registry.PluginDownloader
-import dev.kuml.plugin.loader.registry.PluginRegistryException
 import dev.kuml.plugin.loader.registry.PluginUpdateInfo
 import dev.kuml.plugin.loader.registry.UpdateCheckResult
 import dev.kuml.plugin.loader.registry.UpdateCheckService
@@ -152,7 +151,8 @@ internal class PluginUpgradeCommand(
         val downloaded: DownloadedPlugin =
             try {
                 downloader.download(downloadsUrl = entry.downloads, expectedSha256 = entry.sha256)
-            } catch (e: PluginRegistryException) {
+            } catch (e: RuntimeException) {
+                // Any download failure concerns this plugin only; --all goes on.
                 throw upgradeFailure(message = "Download failed: ${e.message}", cause = e)
             } catch (e: IOException) {
                 throw upgradeFailure(message = "Download failed: ${e.message}", cause = e)

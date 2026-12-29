@@ -2,11 +2,14 @@ package dev.kuml.plugin.loader.registry
 
 import com.sun.net.httpserver.HttpServer
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldStartWith
+import java.io.File
 import java.net.InetSocketAddress
 
 /**
@@ -270,6 +273,96 @@ class PluginDownloaderTest :
                 result.jar.toFile().readBytes() shouldBe jarContent
                 // .sig returned 404 → sig is null (graceful omission)
                 result.sig.shouldBeNull()
+            } finally {
+                server.stop(0)
+            }
+        }
+
+        // ── 6. Temp file name ─────────────────────────────────────────────────
+
+        test("tempFileName keeps a plain JAR name") {
+            tempFileName("/p/my-plugin_1.0+1.jar") shouldBe "my-plugin_1.0+1.jar"
+            val longest = "a".repeat(124) + ".jar"
+            tempFileName("/a/$longest") shouldBe longest
+            // Not device names.
+            tempFileName("/a/console.jar") shouldBe "console.jar"
+            tempFileName("/a/com10.jar") shouldBe "com10.jar"
+        }
+
+        test("tempFileName replaces everything that is not a plain JAR name on every OS") {
+            val unsafe =
+                listOf(
+                    "/a/\\..\\..\\evil.jar",
+                    "/a/C:\\evil.jar",
+                    "/a/x.jar:evil.jar",
+                    "/a/a${0.toChar()}b.jar",
+                    "/a/x.jar\n",
+                    "/a/" + "a".repeat(125) + ".jar",
+                    "/a/" + "a".repeat(5000) + ".jar",
+                    "/a/x.jar.",
+                    "/a/x.jar ",
+                    "/a/x.jar. .",
+                    "/a/CON.jar",
+                    "/a/nul.jar",
+                    "/a/Com1.jar",
+                    "/a/LPT9.x.jar",
+                    "/a/AUX",
+                    "/a/..",
+                    "/a/.",
+                    "",
+                    "/",
+                    null,
+                    "/a/.hidden.jar",
+                    "/a/\u00fc.jar",
+                    "/a/download",
+                )
+            unsafe.forEach { path ->
+                withClue("path: ${path?.take(60)}") { tempFileName(path) shouldBe "plugin.download" }
+            }
+        }
+
+        test("an unsafe name in the URL does not become the temp file name") {
+            val jar = byteArrayOf(0x50, 0x4B, 0x03, 0x04)
+            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+            server.createContext("/") { exchange ->
+                if (exchange.requestURI.rawPath.endsWith(".sig")) {
+                    exchange.sendResponseHeaders(404, -1)
+                    exchange.close()
+                } else {
+                    exchange.sendResponseHeaders(200, jar.size.toLong())
+                    exchange.responseBody.use { it.write(jar) }
+                }
+            }
+            server.start()
+            val tmp = File(System.getProperty("java.io.tmpdir")).canonicalFile
+            val cases =
+                listOf(
+                    "%5C..%5C..%5Cevil.jar",
+                    "a%00b.jar",
+                    "a".repeat(300) + ".jar",
+                    "x.jar.",
+                    "x.jar%20",
+                    "CON.jar",
+                ).map { it to "plugin.download" } + ("good.jar" to "good.jar")
+            try {
+                cases.forEach { (segment, expected) ->
+                    withClue("segment: ${segment.take(60)}") {
+                        val file =
+                            LoopbackPermissiveDownloader()
+                                .download(downloadsUrl = "http://127.0.0.1:${server.address.port}/$segment")
+                                .jar
+                                .toFile()
+                        try {
+                            file.name shouldBe expected
+                            file.readBytes() shouldBe jar
+                            file.parentFile.name shouldStartWith "kuml-plugin-download-"
+                            file.parentFile.parentFile.canonicalFile shouldBe tmp
+                        } finally {
+                            file.delete()
+                            file.parentFile.delete()
+                        }
+                    }
+                }
             } finally {
                 server.stop(0)
             }
