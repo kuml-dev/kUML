@@ -1,0 +1,449 @@
+package dev.kuml.cli.plugin
+
+import dev.kuml.cli.ExitCodes
+import dev.kuml.plugin.api.core.KumlVersionRange
+import dev.kuml.plugin.api.core.PluginVersion
+import dev.kuml.plugin.loader.error.ManifestParseException
+import dev.kuml.plugin.loader.error.PluginLoadException
+import dev.kuml.plugin.loader.error.VersionMismatchException
+import dev.kuml.plugin.loader.loader.PluginLoader
+import dev.kuml.plugin.loader.manifest.PluginManifest
+import dev.kuml.plugin.loader.manifest.PluginManifestParser
+import dev.kuml.plugin.loader.registry.PluginRegistry
+import dev.kuml.plugin.loader.registry.PluginSigningKey
+import dev.kuml.plugin.loader.scan.InstalledPlugin
+import dev.kuml.plugin.loader.scan.PluginInventory
+import dev.kuml.plugin.loader.scan.PluginScanPath
+import dev.kuml.plugin.loader.signature.SignaturePolicy
+import dev.kuml.plugin.loader.signature.SignaturePolicyOutcome
+import dev.kuml.plugin.loader.text.PluginDisplayText
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import java.text.Normalizer
+import java.util.zip.ZipFile
+
+private const val MANIFEST_ENTRY = "kuml-plugin.json"
+private const val MAX_MANIFEST_BYTES = 1024 * 1024
+private const val MAX_ID_FILE_NAME_LENGTH = 100
+private const val WORK_PREFIX = ".kuml-plugin-"
+
+/** Failure of an install step; [message] is safe to print via [safeMessage], [exitCode] is used by `install`. */
+internal class PluginInstallException(
+    message: String,
+    val exitCode: Int,
+    cause: Throwable? = null,
+) : RuntimeException(message, cause)
+
+/** What an upgrade expects the downloaded JAR to be. */
+internal class ExpectedPlugin(
+    val id: String,
+    val version: String,
+)
+
+/** JAR whose manifest was read and checked; not verified yet. */
+internal class PluginCandidate internal constructor(
+    val source: File,
+    val manifest: PluginManifest,
+    internal val bytes: ByteArray,
+)
+
+/** Only created by [PluginInstaller.verify]; the only type [PluginInstaller.install] accepts. */
+internal class VerifiedPlugin internal constructor(
+    val source: File,
+    val manifest: PluginManifest,
+    internal val sha256: ByteArray,
+    val notice: String,
+    val skipped: Boolean,
+)
+
+internal class SignatureOptions(
+    val skip: Boolean,
+    val allowUnsigned: Boolean,
+)
+
+internal class PluginInstallResult(
+    val jar: File,
+    val removed: List<String>,
+)
+
+/**
+ * The one way a plugin JAR gets into the user plugin directory, used by `install` and `upgrade`.
+ *
+ * Order: [inspect], [verify], then [install]: stage a copy in the plugin directory, check that the copy is the
+ * verified JAR, load it once from the staging file (a failure leaves the installed plugin untouched), rename it
+ * atomically into place and move the other JARs of the same id away. A failure in that last step restores the
+ * previous state.
+ *
+ * Two installations running at the same time are not locked against each other.
+ *
+ * @param copyJar injectable for tests
+ * @param moveJar injectable for tests; must be atomic
+ */
+internal class PluginInstaller(
+    private val copyJar: (source: File, target: File) -> Unit = { source, target -> source.copyTo(target, overwrite = true) },
+    private val moveJar: (source: File, target: File) -> Unit = { source, target ->
+        Files.move(source.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE)
+    },
+) {
+    /** Reads and checks the manifest of [jar]; [label] names the JAR in messages. Runs no plugin code. */
+    fun inspect(
+        jar: File,
+        label: String,
+        expected: ExpectedPlugin? = null,
+    ): PluginCandidate {
+        val bytes =
+            try {
+                jar.readBytes()
+            } catch (e: IOException) {
+                throw PluginInstallException(message = "Cannot read $label: ${e.message}", exitCode = ExitCodes.IO_ERROR, cause = e)
+            }
+        val manifest = readManifest(jar = jar, label = label)
+
+        if (expected != null) {
+            if (manifest.id != expected.id) {
+                throw PluginInstallException(
+                    message = "Downloaded JAR declares plugin id '${manifest.id}' but '${expected.id}' is being upgraded",
+                    exitCode = ExitCodes.PLUGIN_NOT_FOUND,
+                )
+            }
+            if (!sameVersion(registry = expected.version, manifest = manifest.version)) {
+                throw PluginInstallException(
+                    message =
+                        "Downloaded JAR declares version '${manifest.version}' but the registry lists '${expected.version}'",
+                    exitCode = ExitCodes.PLUGIN_NOT_FOUND,
+                )
+            }
+        }
+
+        val runtimeVersion = parseRuntimeVersion()
+        if (!KumlVersionRange(manifest.kumlVersionRange).contains(runtimeVersion)) {
+            throw PluginInstallException(
+                message =
+                    "Plugin '${manifest.id}' requires kUML ${manifest.kumlVersionRange} but this is kUML $runtimeVersion.",
+                exitCode = ExitCodes.PLUGIN_VERSION_INCOMPATIBLE,
+            )
+        }
+        return PluginCandidate(source = jar, manifest = manifest, bytes = bytes)
+    }
+
+    /**
+     * Checks the signature of [candidate]. [trustedKeys] is not evaluated when the check is skipped.
+     * The key declared in the plugin's own manifest is never one of them.
+     */
+    fun verify(
+        candidate: PluginCandidate,
+        signatureBase64: String?,
+        options: SignatureOptions,
+        trustedKeys: () -> List<PluginSigningKey>,
+    ): VerifiedPlugin {
+        val notice =
+            if (options.skip) {
+                "WARNING: signature verification skipped for '${safe(candidate.manifest.id)}'. " +
+                    "Only do this for trusted local builds."
+            } else {
+                val outcome =
+                    SignaturePolicy.evaluate(
+                        jarBytes = candidate.bytes,
+                        signatureBase64 = signatureBase64,
+                        trustedKeys = trustedKeys(),
+                        allowUnsigned = options.allowUnsigned,
+                    )
+                when (outcome) {
+                    is SignaturePolicyOutcome.Rejected ->
+                        throw PluginInstallException(message = outcome.message, exitCode = ExitCodes.PLUGIN_SIGNATURE_INVALID)
+                    is SignaturePolicyOutcome.Accepted -> outcome.message
+                }
+            }
+        return VerifiedPlugin(
+            source = candidate.source,
+            manifest = candidate.manifest,
+            sha256 = sha256(candidate.bytes),
+            notice = notice,
+            skipped = options.skip,
+        )
+    }
+
+    /**
+     * Installs [plugin] under the first usable name of [targetNames].
+     *
+     * @param replaceInstalled  whether an installed JAR of the same id may be replaced
+     * @param overwriteUnusable whether a file without a usable manifest may be overwritten
+     */
+    fun install(
+        plugin: VerifiedPlugin,
+        targetNames: List<String>,
+        replaceInstalled: Boolean,
+        overwriteUnusable: Boolean,
+    ): PluginInstallResult {
+        val id = plugin.manifest.id
+        try {
+            val userDir = PluginScanPath.userPluginDir
+            val dir = userDir.toFile()
+            dir.mkdirs()
+            val report = PluginInventory.scan(dirs = listOf(userDir))
+            val sameId: List<InstalledPlugin> = (report.plugins + report.duplicates).filter { it.manifest.id == id }
+            if (!replaceInstalled && sameId.isNotEmpty()) {
+                throw PluginInstallException(
+                    message = "Plugin '${safe(id)}' is already installed. Use --force to replace it.",
+                    exitCode = 1,
+                )
+            }
+            val installed = sameId.map { it.jar }
+            val usable = { target: File ->
+                isUsableTarget(target = target, id = id, installed = installed, overwriteUnusable = overwriteUnusable)
+            }
+            val target =
+                targetNames.map { File(dir, it) }.firstOrNull(usable)
+                    ?: throw PluginInstallException(
+                        message =
+                            "Cannot install '${safe(id)}': " +
+                                "${targetNames.joinToString(" and ") { "'${safe(it)}'" }} belongs to another plugin or file.",
+                        exitCode = ExitCodes.IO_ERROR,
+                    )
+
+            val staged = File.createTempFile(WORK_PREFIX, ".tmp", dir)
+            try {
+                copyJar(plugin.source, staged)
+                checkStaged(staged = staged, plugin = plugin)
+                probeLoad(staged = staged, id = id)
+                val others = installed.filterNot { isSameEntry(first = it, second = target) }
+                commit(staged = staged, target = target, others = others, stillUsable = { usable(target) })
+                return PluginInstallResult(jar = target, removed = others.map { it.name })
+            } finally {
+                if (staged.exists()) staged.delete()
+            }
+        } catch (e: IOException) {
+            throw PluginInstallException(message = "Error copying plugin: ${e.message}", exitCode = ExitCodes.IO_ERROR, cause = e)
+        }
+    }
+
+    private fun readManifest(
+        jar: File,
+        label: String,
+    ): PluginManifest {
+        val bytes =
+            readManifestBytes(jar)
+                ?: throw PluginInstallException(
+                    message = "$label does not contain a $MANIFEST_ENTRY manifest.",
+                    exitCode = ExitCodes.PLUGIN_NOT_FOUND,
+                )
+        if (bytes.size > MAX_MANIFEST_BYTES) {
+            throw PluginInstallException(
+                message = "Invalid manifest in $label: $MANIFEST_ENTRY is larger than 1 MiB",
+                exitCode = ExitCodes.PLUGIN_NOT_FOUND,
+            )
+        }
+        return try {
+            PluginManifestParser.parse(bytes.toString(Charsets.UTF_8))
+        } catch (e: ManifestParseException) {
+            throw PluginInstallException(
+                message =
+                    "Invalid manifest in $label: ${e.message
+                        .orEmpty()
+                        .lineSequence()
+                        .first()}",
+                exitCode = ExitCodes.PLUGIN_NOT_FOUND,
+                cause = e,
+            )
+        }
+    }
+
+    /** At most one byte more than the limit; `null` if the JAR or the entry cannot be read. */
+    private fun readManifestBytes(jar: File): ByteArray? =
+        runCatching {
+            ZipFile(jar).use { zip ->
+                zip.getEntry(MANIFEST_ENTRY)?.let { entry ->
+                    zip.getInputStream(entry).use { it.readNBytes(MAX_MANIFEST_BYTES + 1) }
+                }
+            }
+        }.getOrNull()
+
+    /** The bytes that get loaded must be the bytes that were verified. */
+    private fun checkStaged(
+        staged: File,
+        plugin: VerifiedPlugin,
+    ) {
+        val unchanged =
+            MessageDigest.isEqual(sha256(staged.readBytes()), plugin.sha256) &&
+                readManifest(jar = staged, label = "the staged JAR") == plugin.manifest
+        if (!unchanged) {
+            throw PluginInstallException(
+                message = "The staged copy differs from the verified JAR; nothing was changed.",
+                exitCode = ExitCodes.IO_ERROR,
+            )
+        }
+    }
+
+    /** Loads the staged JAR once and unloads it again, so that no file handle stays open. */
+    private fun probeLoad(
+        staged: File,
+        id: String,
+    ) {
+        PluginRegistry.unload(id)
+        try {
+            PluginLoader.loadJar(jar = staged, runtimeVersion = parseRuntimeVersion())
+        } catch (e: VersionMismatchException) {
+            throw PluginInstallException(
+                message = "Version mismatch: ${e.message}",
+                exitCode = ExitCodes.PLUGIN_VERSION_INCOMPATIBLE,
+                cause = e,
+            )
+        } catch (e: ManifestParseException) {
+            throw loadFailure(e)
+        } catch (e: PluginLoadException) {
+            throw loadFailure(e)
+        } finally {
+            PluginRegistry.unload(id)
+        }
+    }
+
+    private fun loadFailure(e: RuntimeException) =
+        PluginInstallException(message = "Failed to load plugin: ${e.message}", exitCode = ExitCodes.PLUGIN_NOT_FOUND, cause = e)
+
+    private fun isUsableTarget(
+        target: File,
+        id: String,
+        installed: List<File>,
+        overwriteUnusable: Boolean,
+    ): Boolean {
+        val path = target.toPath()
+        if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) return true
+        if (installed.any { isSameEntry(first = it, second = target) }) return true
+        // A directory, a pipe or the like; a dangling symlink counts as an unusable file.
+        if (Files.exists(path) && !Files.isRegularFile(path)) return false
+        val other =
+            runCatching { readManifest(jar = target, label = "target").id }.getOrNull()
+                ?: return overwriteUnusable
+        return other == id
+    }
+
+    /**
+     * Whether both names mean the same directory entry. Two symlinks or hard links are different entries;
+     * names that differ only in case or Unicode normalisation are one entry on macOS and Windows.
+     */
+    private fun isSameEntry(
+        first: File,
+        second: File,
+    ): Boolean {
+        if (first.name == second.name) return true
+        val a = Normalizer.normalize(first.name, Normalizer.Form.NFC)
+        val b = Normalizer.normalize(second.name, Normalizer.Form.NFC)
+        if (!a.equals(b, ignoreCase = true)) return false
+        return runCatching { Files.isSameFile(first.toPath(), second.toPath()) }.getOrDefault(false)
+    }
+
+    /**
+     * Renames [staged] to [target] and moves [others] away. There is no moment without a working JAR;
+     * on any failure the previous files are put back.
+     */
+    private fun commit(
+        staged: File,
+        target: File,
+        others: List<File>,
+        stillUsable: () -> Boolean,
+    ) {
+        var backup: File? = null
+        val moved = mutableListOf<Pair<File, File>>()
+        var committed = false
+        var failure: Throwable? = null
+        try {
+            if (Files.exists(target.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+                val copy = File.createTempFile(WORK_PREFIX, ".bak", target.parentFile)
+                backup = copy
+                Files.copy(
+                    target.toPath(),
+                    copy.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.COPY_ATTRIBUTES,
+                    LinkOption.NOFOLLOW_LINKS,
+                )
+            }
+            // An atomic move replaces whatever is there, so the target is checked again right before it.
+            if (!stillUsable()) throw IOException("'${target.name}' changed during the installation")
+            moveJar(staged, target)
+            for (old in others) {
+                val away = File.createTempFile(WORK_PREFIX, ".bak", target.parentFile)
+                try {
+                    moveJar(old, away)
+                } catch (e: IOException) {
+                    away.delete()
+                    throw e
+                }
+                moved += old to away
+            }
+            committed = true
+        } catch (e: IOException) {
+            failure = e
+            throw e
+        } finally {
+            if (committed) {
+                // Best effort: `.bak` files are never scanned.
+                backup?.delete()
+                moved.forEach { (_, away) -> away.delete() }
+            } else {
+                rollback(staged = staged, target = target, backup = backup, moved = moved, failure = failure)
+            }
+        }
+    }
+
+    /** Throws if something could not be put back; the message names the files that hold the old JARs. */
+    private fun rollback(
+        staged: File,
+        target: File,
+        backup: File?,
+        moved: List<Pair<File, File>>,
+        failure: Throwable?,
+    ) {
+        val lost = mutableListOf<Pair<File, File>>()
+        for ((original, away) in moved.asReversed()) {
+            runCatching { moveJar(away, original) }.onFailure { lost += away to original }
+        }
+        val placed = !staged.exists()
+        when {
+            !placed -> backup?.delete()
+            backup != null -> runCatching { moveJar(backup, target) }.onFailure { lost += backup to target }
+            else -> target.delete()
+        }
+        if (lost.isEmpty()) return
+        val kept = lost.joinToString(", ") { (away, original) -> "'${safe(away.name)}' (was '${safe(original.name)}')" }
+        throw PluginInstallException(
+            message =
+                "Error copying plugin: ${failure?.message.orEmpty()}. " +
+                    "Could not restore the previous state; the old JAR is kept as $kept.",
+            exitCode = ExitCodes.IO_ERROR,
+            cause = failure,
+        )
+    }
+
+    private fun sha256(bytes: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(bytes)
+}
+
+/** [name] if it can be used as the file name of an installed plugin, otherwise `null`. */
+internal fun fileNameOrNull(name: String): String? {
+    val usable =
+        name.endsWith(".jar") &&
+            '/' !in name &&
+            '\\' !in name &&
+            PluginDisplayText.sanitize(raw = name, maxLength = maxOf(name.length, 1)) == name
+    return name.takeIf { usable }
+}
+
+/** A file name derived from the plugin id; never a path. */
+internal fun fileNameForId(id: String): String =
+    id
+        .replace(Regex("[^A-Za-z0-9._-]"), "_")
+        .take(MAX_ID_FILE_NAME_LENGTH) + ".jar"
+
+/** Whether the registry and the manifest mean the same version. Unreadable versions must be equal as text. */
+internal fun sameVersion(
+    registry: String,
+    manifest: String,
+): Boolean {
+    val first = PluginVersion.parseOrNull(registry)
+    val second = PluginVersion.parseOrNull(manifest)
+    return if (first != null && second != null) first == second else registry == manifest
+}

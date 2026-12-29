@@ -51,13 +51,14 @@ class PluginFaultToleranceCommandTest :
             name: String = "Canary",
             permissions: String = "[]",
             versionRange: String = ">=0.1.0",
+            version: String = "1.0.0",
         ): File {
             val file = File(dir, fileName)
             ZipOutputStream(file.outputStream()).use { zip ->
                 zip.putNextEntry(ZipEntry("kuml-plugin.json"))
                 zip.write(
                     (
-                        """{"schemaVersion":1,"id":"$id","name":"$name","version":"1.0.0","kumlVersionRange":"$versionRange",""" +
+                        """{"schemaVersion":1,"id":"$id","name":"$name","version":"$version","kumlVersionRange":"$versionRange",""" +
                             """"extensions":[{"category":"theme","implementation":"$PKG$implementation","id":"e"}],""" +
                             """"permissions":$permissions}"""
                     ).toByteArray(),
@@ -184,7 +185,7 @@ class PluginFaultToleranceCommandTest :
             val list = PluginListCommand().test("")
             val info = PluginInfoCommand(client = offlineClient()).test(listOf(rawId))
             val permissions = PluginPermissionsCommand().test(listOf(rawId))
-            val downloaded = jar(sourceDir, "evil-2.jar", id, name = "n$esc", permissions = """["p$esc$bidi","q$esc"]""")
+            val downloaded = jar(sourceDir, "evil-2.jar", id, name = "n$esc", permissions = """["p$esc$bidi","q$esc"]""", version = "2.0.0")
             val upgrade =
                 PluginUpgradeCommand(
                     serviceFactory = { service(rawId) },
@@ -247,7 +248,7 @@ class PluginFaultToleranceCommandTest :
             }
 
             val result =
-                PluginInstallCommand(copyJar = failingCopy)
+                PluginInstallCommand(installer = PluginInstaller(copyJar = failingCopy))
                     .test(listOf("--skip-signature-check", "--force", source.absolutePath))
 
             result.statusCode shouldBe ExitCodes.IO_ERROR
@@ -255,7 +256,7 @@ class PluginFaultToleranceCommandTest :
             pluginsDir.list()?.toList() shouldBe listOf("p.jar")
 
             old.delete()
-            PluginInstallCommand(copyJar = failingCopy)
+            PluginInstallCommand(installer = PluginInstaller(copyJar = failingCopy))
                 .test(listOf("--skip-signature-check", source.absolutePath))
                 .statusCode shouldBe ExitCodes.IO_ERROR
             pluginsDir.list()?.toList() shouldBe emptyList()

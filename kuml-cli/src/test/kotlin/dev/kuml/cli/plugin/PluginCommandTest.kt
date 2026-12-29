@@ -295,6 +295,44 @@ class PluginCommandTest :
             result.statusCode shouldBe 1
         }
 
+        "search: registry text cannot inject terminal control sequences" {
+            // ESC, a bidi override and a line break, as JSON escapes
+            val hostile = "x\\u001b[2J\\u202e\\ny"
+            val fields =
+                listOf("id", "category", "name", "version", "kumlVersionRange", "maintainer", "homepage")
+                    .joinToString(",") { "\"$it\": \"$it-$hostile\"" }
+            val (server, port) =
+                startMockRegistry("""{"schemaVersion":1,"plugins":[{$fields,"manifest":"m","downloads":"d"}]}""")
+            try {
+                val result = PluginSearchCommand(mockRegistryClient(port)).test("")
+
+                withClue(result.output) { result.statusCode shouldBe 0 }
+                result.output shouldContain "name-x?[2J??y"
+                result.output shouldContain "homepage-x?[2J??y"
+                result.output.none { it == 0x1b.toChar() || it == 0x202e.toChar() } shouldBe true
+                result.output.lineSequence().none { it.startsWith("y") } shouldBe true
+            } finally {
+                server.stop(0)
+            }
+        }
+
+        "search: a hostile error text is sanitised" {
+            val (server, port) = startMockRegistry("{\"plugins\": " + 0x1b.toChar() + "[2J" + 0x202e.toChar())
+            val captured = java.io.ByteArrayOutputStream()
+            val original = System.err
+            try {
+                System.setErr(java.io.PrintStream(captured, true, "UTF-8"))
+                PluginSearchCommand(mockRegistryClient(port)).test("").statusCode shouldBe 1
+            } finally {
+                System.setErr(original)
+                server.stop(0)
+            }
+
+            val text = captured.toString(Charsets.UTF_8)
+            text shouldContain "Could not reach the plugin registry"
+            text.none { it == 0x1b.toChar() || it == 0x202e.toChar() } shouldBe true
+        }
+
         // ── kuml plugin info: registry stats (V3.1.12) ───────────────────────
 
         "info: shows rating, download count and reviews from registry" {

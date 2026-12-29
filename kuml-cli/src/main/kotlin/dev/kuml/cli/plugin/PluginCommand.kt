@@ -15,14 +15,10 @@ import dev.kuml.cli.ExitCodes
 import dev.kuml.cli.KumlVersion
 import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginVersion
-import dev.kuml.plugin.loader.error.ManifestParseException
-import dev.kuml.plugin.loader.error.PluginLoadException
-import dev.kuml.plugin.loader.error.VersionMismatchException
 import dev.kuml.plugin.loader.loader.PluginLoadFailure
 import dev.kuml.plugin.loader.loader.PluginLoadFailureReason
 import dev.kuml.plugin.loader.loader.PluginLoader
 import dev.kuml.plugin.loader.manifest.PluginManifest
-import dev.kuml.plugin.loader.manifest.PluginManifestParser
 import dev.kuml.plugin.loader.registry.PluginRegistry
 import dev.kuml.plugin.loader.registry.PluginRegistryClient
 import dev.kuml.plugin.loader.registry.PluginRegistryEntry
@@ -32,8 +28,6 @@ import dev.kuml.plugin.loader.registry.PluginStatsFormat
 import dev.kuml.plugin.loader.scan.PluginInventory
 import dev.kuml.plugin.loader.scan.PluginScanPath
 import dev.kuml.plugin.loader.signature.PluginSignatureVerifier
-import dev.kuml.plugin.loader.signature.SignaturePolicy
-import dev.kuml.plugin.loader.signature.SignaturePolicyOutcome
 import dev.kuml.plugin.loader.signature.TrustedKey
 import dev.kuml.plugin.loader.signature.TrustedKeyring
 import dev.kuml.plugin.loader.text.PluginDisplayText
@@ -41,8 +35,6 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
-import java.util.zip.ZipFile
 
 /**
  * The `kuml plugin` subcommand group.
@@ -157,7 +149,7 @@ internal class PluginSearchCommand(
             try {
                 client.fetchIndex()
             } catch (e: PluginRegistryException) {
-                System.err.println("Error: Could not reach the plugin registry: ${e.message}")
+                System.err.println("Error: Could not reach the plugin registry: ${safeMessage(e.message.orEmpty())}")
                 System.err.println("Check your internet connection or visit https://plugins.kuml.dev directly.")
                 throw ProgramResult(ExitCodes.ONLINE_ERROR)
             }
@@ -183,12 +175,12 @@ internal class PluginSearchCommand(
         for (e in results) {
             val starStr = PluginStatsFormat.stars(e.rating)
             val dlStr = PluginStatsFormat.compactDownloads(e.downloadCount)
-            echo("  ${e.id}  v${e.version}   $starStr  ▼ $dlStr")
-            echo("    Name:      ${e.name}")
-            echo("    Category:  ${e.category}")
-            if (e.kumlVersionRange.isNotBlank()) echo("    kUML:      ${e.kumlVersionRange}")
-            if (e.maintainer.isNotBlank()) echo("    Maintainer: ${e.maintainer}")
-            if (e.homepage.isNotBlank()) echo("    Homepage:  ${e.homepage}")
+            echo("  ${safe(e.id)}  v${safe(e.version)}   $starStr  ▼ $dlStr")
+            echo("    Name:      ${safe(e.name)}")
+            echo("    Category:  ${safe(e.category)}")
+            if (e.kumlVersionRange.isNotBlank()) echo("    kUML:      ${safe(e.kumlVersionRange)}")
+            if (e.maintainer.isNotBlank()) echo("    Maintainer: ${safe(e.maintainer)}")
+            if (e.homepage.isNotBlank()) echo("    Homepage:  ${safe(e.homepage)}")
             echo("")
         }
         echo("Install a plugin: kuml plugin install <path-to-plugin.jar>")
@@ -229,7 +221,7 @@ internal class PluginSearchCommand(
 
 internal class PluginInstallCommand(
     private val keyring: TrustedKeyring = TrustedKeyring(),
-    private val copyJar: (source: File, target: File) -> Unit = { source, target -> source.copyTo(target, overwrite = true) },
+    private val installer: PluginInstaller = PluginInstaller(),
 ) : CliktCommand(name = "install") {
     private val jarFile by argument(help = "Path to the plugin JAR file")
         .file(mustExist = true, canBeDir = false, mustBeReadable = true)
@@ -254,174 +246,60 @@ internal class PluginInstallCommand(
     override fun help(context: Context): String = "Install a kUML plugin from a JAR file. The JAR must contain a kuml-plugin.json manifest."
 
     override fun run() {
-        val runtimeVersion = parseRuntimeVersion()
-
-        // 1. Validate manifest before copying
-        val manifestJson =
-            readManifestFromJar(jarFile)
-                ?: run {
-                    echo("Error: '${safe(jarFile.name)}' does not contain a kuml-plugin.json manifest.", err = true)
-                    throw ProgramResult(ExitCodes.PLUGIN_NOT_FOUND)
-                }
-
-        val manifest =
-            try {
-                PluginManifestParser.parse(manifestJson)
-            } catch (e: ManifestParseException) {
-                echo(
-                    "Error: Invalid manifest in '${safe(jarFile.name)}': ${safe(
-                        e.message
-                            .orEmpty()
-                            .lineSequence()
-                            .first(),
-                    )}",
-                    err = true,
-                )
-                throw ProgramResult(ExitCodes.PLUGIN_NOT_FOUND)
-            }
-
-        // 2. Version compatibility check
-        if (!KumlVersionRange(manifest.kumlVersionRange).contains(runtimeVersion)) {
-            echo(
-                "Error: Plugin '${safe(manifest.id)}' requires kUML ${safe(manifest.kumlVersionRange)} " +
-                    "but this is kUML $runtimeVersion.",
-                err = true,
-            )
-            throw ProgramResult(ExitCodes.PLUGIN_VERSION_INCOMPATIBLE)
-        }
-
-        // 3. Signature check. Trust anchors: --trusted-key and the local keyring. The key declared inside the
-        //    plugin's own manifest is NOT a trust anchor (anyone can self-sign their own JAR).
-        if (skipSignatureCheck) {
-            echo("WARNING: signature verification skipped for '${safe(manifest.id)}'. Only do this for trusted local builds.", err = true)
-        } else {
-            val keys =
-                buildList {
-                    trustedKey?.let {
-                        add(
-                            PluginSigningKey(publicKey = it, keyId = "cli", validFrom = "1970-01-01"),
-                        )
-                    }
-                    addAll(
-                        try {
-                            keyring.keysFor(manifest.id)
-                        } catch (e: IllegalStateException) {
-                            System.err.println("Error: ${e.message}")
-                            throw ProgramResult(ExitCodes.PLUGIN_SIGNATURE_INVALID)
-                        },
-                    )
-                }
-            val outcome =
-                SignaturePolicy.evaluate(
-                    jarBytes = jarFile.readBytes(),
-                    signatureBase64 =
-                        PluginSignatureVerifier.readSigFile(jarFile),
-                    trustedKeys = keys,
-                    allowUnsigned = allowUnsigned,
-                )
-            when (outcome) {
-                is SignaturePolicyOutcome.Rejected -> {
-                    echo("Error: ${outcome.message}", err = true)
-                    throw ProgramResult(ExitCodes.PLUGIN_SIGNATURE_INVALID)
-                }
-                is SignaturePolicyOutcome.Accepted -> echo(outcome.message)
-            }
-        }
-
-        // 4. Check for existing plugin (manifests only, no plugin code runs)
-        val pluginDir = PluginScanPath.userPluginDir.toFile()
-        val userInventory = PluginInventory.scan(dirs = listOf(PluginScanPath.userPluginDir))
-        val sameId = (userInventory.plugins + userInventory.duplicates).filter { it.manifest.id == manifest.id }
-        if (!force && sameId.isNotEmpty()) {
-            echo(
-                "Plugin '${safe(manifest.id)}' is already installed. Use --force to replace it.",
-                err = true,
-            )
-            throw ProgramResult(1)
-        }
-
-        // 5. Copy to user plugin dir
-        pluginDir.mkdirs()
-        val dest = File(pluginDir, jarFile.name)
-        // Installing the file that already is the installed one: nothing to copy, and nothing to delete on failure.
-        val inPlace = dest.exists() && isSameFile(first = dest, second = jarFile)
-        var backup: File? = null
-        if (!inPlace) {
-            // The new JAR is staged next to the target and then renamed, so a failing copy never touches an installed JAR.
-            var staged: File? = null
-            try {
-                if (!force && dest.exists()) throw FileAlreadyExistsException(dest)
-                val temp = File.createTempFile(".kuml-plugin-install-", ".tmp", pluginDir)
-                staged = temp
-                copyJar(jarFile, temp)
-                if (force && dest.isFile) {
-                    val previous = File.createTempFile("kuml-plugin-backup-", ".bak")
-                    backup = previous
-                    dest.copyTo(previous, overwrite = true)
-                }
-                if (force) {
-                    Files.move(temp.toPath(), dest.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-                } else {
-                    Files.move(temp.toPath(), dest.toPath())
-                }
-            } catch (e: IOException) {
-                staged?.delete()
-                backup?.delete()
-                echo("Error copying plugin: ${safe(e.message.orEmpty())}", err = true)
-                throw ProgramResult(ExitCodes.IO_ERROR)
-            }
-        }
-
-        // 6. Load immediately; on any failure the previous state of the plugin directory is restored
-        var loaded = false
         try {
-            PluginLoader.loadJar(jar = dest, runtimeVersion = runtimeVersion)
-            loaded = true
-        } catch (e: VersionMismatchException) {
-            echo("Version mismatch: ${safe(e.message.orEmpty())}", err = true)
-            throw ProgramResult(ExitCodes.PLUGIN_VERSION_INCOMPATIBLE)
-        } catch (e: ManifestParseException) {
-            echo("Failed to load plugin: ${safe(e.message.orEmpty())}", err = true)
-            throw ProgramResult(ExitCodes.PLUGIN_NOT_FOUND)
-        } catch (e: PluginLoadException) {
-            echo("Failed to load plugin: ${safe(raw = e.message.orEmpty())}", err = true)
-            throw ProgramResult(ExitCodes.PLUGIN_NOT_FOUND)
-        } finally {
-            if (!loaded && !inPlace) {
-                dest.delete()
-                backup?.let { previous ->
-                    runCatching { previous.copyTo(dest, overwrite = true) }
-                        .onFailure { echo("WARNING: could not restore the previous '${safe(dest.name)}'.", err = true) }
-                        .onSuccess { previous.delete() }
-                }
-            } else {
-                backup?.delete()
-            }
+            installJar()
+        } catch (e: PluginInstallException) {
+            echo("Error: ${safeMessage(e.message.orEmpty())}", err = true)
+            throw ProgramResult(e.exitCode)
         }
+    }
 
-        // 7. --force: remove the other JARs of the same id, only after the new one loaded
-        if (force) {
-            for (old in sameId) {
-                if (!old.jar.exists() || isSameFile(first = old.jar, second = dest)) continue
-                try {
-                    Files.delete(old.jar.toPath())
-                    echo("Removed previous JAR: ${safe(old.jar.name)}")
-                } catch (e: IOException) {
-                    echo("WARNING: could not delete the previous JAR '${safe(old.jar.name)}'.", err = true)
-                }
-            }
-        }
+    private fun installJar() {
+        val candidate = installer.inspect(jar = jarFile, label = "'${safe(jarFile.name)}'")
+        val manifest = candidate.manifest
+        val verified =
+            installer.verify(
+                candidate = candidate,
+                signatureBase64 = if (skipSignatureCheck) null else PluginSignatureVerifier.readSigFile(jarFile),
+                options = SignatureOptions(skip = skipSignatureCheck, allowUnsigned = allowUnsigned),
+                trustedKeys = { trustAnchors(manifest.id) },
+            )
+        echo(safeMessage(verified.notice), err = verified.skipped)
 
+        val result =
+            installer.install(
+                plugin = verified,
+                targetNames = listOf(fileNameOrNull(jarFile.name) ?: fileNameForId(manifest.id)),
+                replaceInstalled = force,
+                overwriteUnusable = force,
+            )
+
+        result.removed.forEach { echo("Removed previous JAR: ${safe(it)}") }
         echo("Installed: ${safe(manifest.name)} v${safe(manifest.version)} (${safe(manifest.id)})")
         if (manifest.permissions.isNotEmpty()) {
             echo("  Declared permissions (not enforced at runtime): ${manifest.permissions.joinToString(", ") { safe(it) }}")
         }
     }
 
-    private fun isSameFile(
-        first: File,
-        second: File,
-    ): Boolean = runCatching { Files.isSameFile(first.toPath(), second.toPath()) }.getOrDefault(false)
+    /**
+     * --trusted-key and the local keyring. The key declared inside the plugin's own manifest is NOT a trust anchor
+     * (anyone can self-sign their own JAR).
+     */
+    private fun trustAnchors(pluginId: String): List<PluginSigningKey> =
+        buildList {
+            trustedKey?.let { add(PluginSigningKey(publicKey = it, keyId = "cli", validFrom = "1970-01-01")) }
+            addAll(
+                try {
+                    keyring.keysFor(pluginId)
+                } catch (e: IllegalStateException) {
+                    throw PluginInstallException(
+                        message = e.message.orEmpty(),
+                        exitCode = ExitCodes.PLUGIN_SIGNATURE_INVALID,
+                        cause = e,
+                    )
+                },
+            )
+        }
 }
 
 // ── `kuml plugin remove` ──────────────────────────────────────────────────────
@@ -631,17 +509,6 @@ internal class PluginReloadCommand : CliktCommand(name = "reload") {
 }
 
 // ── Shared helpers ────────────────────────────────────────────────────────────
-
-internal const val MANIFEST_ENTRY = "kuml-plugin.json"
-
-internal fun readManifestFromJar(jar: File): String? =
-    runCatching {
-        ZipFile(jar).use { zip ->
-            zip.getEntry(MANIFEST_ENTRY)?.let { entry ->
-                zip.getInputStream(entry).bufferedReader().readText()
-            }
-        }
-    }.getOrNull()
 
 /** Makes plugin- or registry-controlled text safe for a terminal. */
 internal fun safe(raw: String): String = PluginDisplayText.sanitize(raw = raw)

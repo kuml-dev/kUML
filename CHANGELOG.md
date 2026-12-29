@@ -6,6 +6,25 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### One plugin install path (wave A4)
+
+`kuml plugin install` and `upgrade` now use the same installation steps. No ABI change.
+
+*Fixed*
+
+- A failed upgrade keeps the working plugin. The new JAR is loaded from a staging file first and only then replaces the old one.
+- Backup and staging files live in the plugin directory.
+- The JAR of another plugin is never overwritten.
+- A file whose name does not end in `.jar` is installed as `<id>.jar`; formerly it was reported as installed but never found.
+- An upgrade whose new permissions were declined no longer counts as "upgraded".
+- The manifest is read with a limit of 1 MiB.
+- The output of `kuml plugin search` is stripped of control and format characters.
+
+*Changed*
+
+- `kuml plugin upgrade` refuses a JAR whose manifest version differs from the version the registry lists.
+- If an old JAR of the same id cannot be removed, the command fails and restores the previous state (formerly a warning).
+
 ### Plugin version ranges (wave A3)
 
 *Fixed*

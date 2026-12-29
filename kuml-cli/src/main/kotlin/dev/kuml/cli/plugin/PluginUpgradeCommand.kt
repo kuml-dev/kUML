@@ -8,35 +8,23 @@ import com.github.ajalt.clikt.parameters.arguments.optional
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import dev.kuml.cli.ExitCodes
-import dev.kuml.plugin.api.core.KumlVersionRange
-import dev.kuml.plugin.api.core.PluginVersion
-import dev.kuml.plugin.loader.error.ManifestParseException
-import dev.kuml.plugin.loader.error.PluginLoadException
-import dev.kuml.plugin.loader.error.VersionMismatchException
-import dev.kuml.plugin.loader.loader.PluginLoader
 import dev.kuml.plugin.loader.manifest.PluginManifest
-import dev.kuml.plugin.loader.manifest.PluginManifestParser
 import dev.kuml.plugin.loader.registry.DownloadedPlugin
 import dev.kuml.plugin.loader.registry.PluginDownloader
-import dev.kuml.plugin.loader.registry.PluginRegistry
 import dev.kuml.plugin.loader.registry.PluginRegistryException
-import dev.kuml.plugin.loader.registry.PluginSigningKey
 import dev.kuml.plugin.loader.registry.PluginUpdateInfo
 import dev.kuml.plugin.loader.registry.UpdateCheckResult
 import dev.kuml.plugin.loader.registry.UpdateCheckService
 import dev.kuml.plugin.loader.scan.PluginInventory
-import dev.kuml.plugin.loader.scan.PluginScanPath
-import dev.kuml.plugin.loader.signature.SignaturePolicy
-import dev.kuml.plugin.loader.signature.SignaturePolicyOutcome
-import java.io.File
 import java.io.IOException
 
 /**
  * `kuml plugin upgrade [id] [--all]` — upgrade installed plugins to the latest registry version.
  *
- * Downloads the new JAR from the registry `downloads` URL, verifies the Ed25519 signature
- * (using the registry's `signaturePublicKey` as the trust anchor), checks for new permissions,
- * unloads the old plugin, replaces the JAR, and loads the new version.
+ * Downloads the new JAR from the registry `downloads` URL and checks that its manifest declares the expected id
+ * and the registry's version, verifies the Ed25519 signature (using the registry's `signingKeys` as the only
+ * trust anchors), asks about new permissions and then replaces the old JAR through [PluginInstaller], which
+ * keeps the working plugin if anything fails.
  *
  * New permissions gate: if the new version declares permissions not present in the old version,
  * the user is prompted to confirm (unless `--yes` is passed).
@@ -44,6 +32,7 @@ import java.io.IOException
 internal class PluginUpgradeCommand(
     private val serviceFactory: () -> UpdateCheckService = { UpdateCheckService(installedProvider = ::installedFromManifests) },
     private val downloaderFactory: () -> PluginDownloader = { PluginDownloader() },
+    private val installer: PluginInstaller = PluginInstaller(),
 ) : CliktCommand(name = "upgrade") {
     private val id by argument(help = "Plugin ID to upgrade. Omit together with --all to upgrade all.").optional()
 
@@ -99,16 +88,15 @@ internal class PluginUpgradeCommand(
             return
         }
 
-        val runtimeVersion = parseRuntimeVersion()
         val downloader = downloaderFactory()
         var upgraded = 0
+        var declined = 0
         var failed = 0
 
         for (info in targets) {
             try {
-                upgradeOne(info = info, downloader = downloader, runtimeVersion = runtimeVersion)
-                upgraded++
-            } catch (e: PluginUpgradeException) {
+                if (upgradeOne(info = info, downloader = downloader)) upgraded++ else declined++
+            } catch (e: PluginInstallException) {
                 System.err.println(
                     "Failed to upgrade ${safe(info.id)}: ${safeMessage(e.message.orEmpty())}",
                 )
@@ -117,7 +105,9 @@ internal class PluginUpgradeCommand(
         }
 
         echo("")
-        echo("Upgrade complete: $upgraded upgraded${if (failed > 0) ", $failed failed" else ""}.")
+        val declinedText = if (declined > 0) ", $declined declined" else ""
+        val failedText = if (failed > 0) ", $failed failed" else ""
+        echo("Upgrade complete: $upgraded upgraded$declinedText$failedText.")
         if (failed > 0) throw ProgramResult(ExitCodes.PLUGIN_UPGRADE_FAILED)
     }
 
@@ -149,12 +139,12 @@ internal class PluginUpgradeCommand(
         return listOf(info)
     }
 
+    /** `true` if upgraded, `false` if the user declined the new permissions. */
     private fun upgradeOne(
         info: PluginUpdateInfo,
         downloader: PluginDownloader,
-        runtimeVersion: PluginVersion,
-    ) {
-        val entry = info.registryEntry ?: throw PluginUpgradeException(message = "No registry entry for ${info.id}")
+    ): Boolean {
+        val entry = info.registryEntry ?: throw upgradeFailure(message = "No registry entry for ${info.id}")
 
         echo("Upgrading ${safe(info.id)}: v${safe(info.installed.toString())} → v${safe(info.latest.toString())} …")
 
@@ -163,112 +153,58 @@ internal class PluginUpgradeCommand(
             try {
                 downloader.download(downloadsUrl = entry.downloads, expectedSha256 = entry.sha256)
             } catch (e: PluginRegistryException) {
-                throw PluginUpgradeException(message = "Download failed: ${e.message}", cause = e)
+                throw upgradeFailure(message = "Download failed: ${e.message}", cause = e)
+            } catch (e: IOException) {
+                throw upgradeFailure(message = "Download failed: ${e.message}", cause = e)
             }
 
         try {
-            // 2. Parse new manifest
-            val newManifestJson =
-                readManifestFromJar(downloaded.jar.toFile())
-                    ?: throw PluginUpgradeException(message = "Downloaded JAR has no kuml-plugin.json manifest")
-
-            val newManifest: PluginManifest =
-                try {
-                    PluginManifestParser.parse(newManifestJson)
-                } catch (e: ManifestParseException) {
-                    throw PluginUpgradeException(message = "Invalid manifest in downloaded JAR: ${e.message}", cause = e)
-                }
-
-            // 2b. The downloaded JAR must declare the plugin id being upgraded
-            if (newManifest.id != info.id) {
-                throw PluginUpgradeException(
-                    message = "Downloaded JAR declares plugin id '${newManifest.id}' but '${info.id}' is being upgraded",
+            // 2. Manifest: id, registry version, kUML range
+            val candidate =
+                installer.inspect(
+                    jar = downloaded.jar.toFile(),
+                    label = "downloaded JAR",
+                    expected = ExpectedPlugin(id = info.id, version = entry.version),
                 )
+            val manifest = candidate.manifest
+
+            // 3. Signature. The trust anchor MUST be the registry's signingKeys list: the manifest's
+            //    self-declared key would let anyone supply their own key and a matching .sig.
+            if (!skipSignatureCheck && !downloaded.sha256Verified) {
+                echo("  Note: the registry lists no SHA-256 for '${safe(manifest.id)}'; integrity is covered by the signature only.")
             }
-
-            // 3. Version compatibility check
-            if (!KumlVersionRange(newManifest.kumlVersionRange).contains(runtimeVersion)) {
-                throw PluginUpgradeException(
-                    message =
-                        "New version ${newManifest.version} of '${info.id}' requires " +
-                            "kUML ${newManifest.kumlVersionRange} but this is kUML $runtimeVersion",
+            val verified =
+                installer.verify(
+                    candidate = candidate,
+                    signatureBase64 = downloaded.sig,
+                    options = SignatureOptions(skip = skipSignatureCheck, allowUnsigned = allowUnsigned),
+                    trustedKeys = { entry.signingKeys },
                 )
-            }
-
-            // 4. Signature check
-            if (skipSignatureCheck) {
-                echo(
-                    "WARNING: Signature verification skipped for '${safe(info.id)}'. " +
-                        "Only do this for trusted local/development builds.",
-                    err = true,
-                )
+            if (verified.skipped) {
+                echo(safeMessage(verified.notice), err = true)
             } else {
-                verifySignature(downloaded = downloaded, manifest = newManifest, signingKeys = entry.signingKeys)
+                echo("  ${safeMessage(verified.notice)}")
             }
 
-            // 5. New-permission consent gate
-            // An unknown old state counts as "no permissions", so the user is rather asked too often.
-            val oldPermissions =
-                PluginInventory
-                    .scan()
-                    .plugins
-                    .firstOrNull { it.manifest.id == info.id }
-                    ?.manifest
-                    ?.permissions
-                    ?: PluginRegistry.get(info.id)?.manifest?.permissions
-                    ?: emptyList()
-            val newPermissions = newManifest.permissions - oldPermissions.toSet()
-            if (newPermissions.isNotEmpty() && !assumeYes) {
-                echo("")
-                echo("  Plugin '${safe(info.id)}' v${safe(newManifest.version)} requests NEW permissions:")
-                newPermissions.forEach { echo("    + ${safe(it)}") }
-                echo("")
-                if (!promptYesNo("Grant new permissions and continue upgrade? [y/N] ")) {
-                    echo("Upgrade of '${safe(info.id)}' aborted (new permissions declined).")
-                    return
-                }
+            // 4. New-permission consent gate
+            if (!consentToNewPermissions(manifest = manifest)) return false
+
+            // 5. Replace
+            val downloadName =
+                downloaded.jar.fileName
+                    .toString()
+            installer.install(
+                plugin = verified,
+                targetNames = listOfNotNull(fileNameOrNull(downloadName), fileNameForId(info.id)).distinct(),
+                replaceInstalled = true,
+                overwriteUnusable = false,
+            )
+
+            echo("  Upgraded to v${safe(manifest.version)} (${safe(info.id)})")
+            if (manifest.permissions.isNotEmpty()) {
+                echo("  Permissions: ${manifest.permissions.joinToString(", ") { safe(it) }}")
             }
-
-            // 6. Unload old plugin (releases file handle on Windows)
-            PluginRegistry.unload(info.id)
-
-            // 7. Remove old JAR(s) from user plugin dir
-            val pluginDir = PluginScanPath.userPluginDir.toFile()
-            val userInventory = PluginInventory.scan(dirs = listOf(PluginScanPath.userPluginDir))
-            val oldJars =
-                (userInventory.plugins + userInventory.duplicates)
-                    .filter { it.manifest.id == info.id }
-                    .map { it.jar }
-            for (jar in oldJars) jar.delete()
-
-            // 8. Copy new JAR into user plugin dir
-            pluginDir.mkdirs()
-            val destName = downloaded.jar.fileName.toString()
-            val dest = File(pluginDir, destName)
-            try {
-                downloaded.jar.toFile().copyTo(dest, overwrite = true)
-            } catch (e: IOException) {
-                throw PluginUpgradeException(message = "Failed to copy new JAR: ${e.message}", cause = e)
-            }
-
-            // 9. Load new version
-            try {
-                PluginLoader.loadJar(jar = dest, runtimeVersion = runtimeVersion)
-            } catch (e: VersionMismatchException) {
-                dest.delete()
-                throw PluginUpgradeException(message = "Version mismatch after copy: ${e.message}", cause = e)
-            } catch (e: ManifestParseException) {
-                dest.delete()
-                throw PluginUpgradeException(message = "Failed to load new plugin: ${e.message}", cause = e)
-            } catch (e: PluginLoadException) {
-                dest.delete()
-                throw PluginUpgradeException(message = "Failed to load new plugin: ${e.message}", cause = e)
-            }
-
-            echo("  Upgraded to v${safe(newManifest.version)} (${safe(info.id)})")
-            if (newManifest.permissions.isNotEmpty()) {
-                echo("  Permissions: ${newManifest.permissions.joinToString(", ") { safe(it) }}")
-            }
+            return true
         } finally {
             // Temp-file hygiene — delete downloaded JAR on failure paths
             runCatching { downloaded.jar.toFile().delete() }
@@ -280,30 +216,31 @@ internal class PluginUpgradeCommand(
         }
     }
 
-    private fun verifySignature(
-        downloaded: DownloadedPlugin,
-        manifest: PluginManifest,
-        signingKeys: List<PluginSigningKey>,
-    ) {
-        // For registry-download upgrades the trust anchor MUST be the registry's signingKeys list.
-        // The manifest's self-declared key would let anyone supply their own key and a matching .sig.
-        if (!downloaded.sha256Verified) {
-            echo("  Note: the registry lists no SHA-256 for '${safe(manifest.id)}'; integrity is covered by the signature only.")
-        }
-        when (
-            val outcome =
-                SignaturePolicy.evaluate(
-                    jarBytes = downloaded.jar.toFile().readBytes(),
-                    signatureBase64 = downloaded.sig,
-                    trustedKeys = signingKeys,
-                    allowUnsigned = allowUnsigned,
-                )
-        ) {
-            is SignaturePolicyOutcome.Rejected ->
-                throw PluginUpgradeException(message = "'${manifest.id}': ${outcome.message}")
-            is SignaturePolicyOutcome.Accepted -> echo("  ${safeMessage(outcome.message)}")
-        }
+    private fun consentToNewPermissions(manifest: PluginManifest): Boolean {
+        // An unknown old state counts as "no permissions", so the user is rather asked too often.
+        val oldPermissions =
+            PluginInventory
+                .scan()
+                .plugins
+                .firstOrNull { it.manifest.id == manifest.id }
+                ?.manifest
+                ?.permissions
+                ?: emptyList()
+        val newPermissions = manifest.permissions - oldPermissions.toSet()
+        if (newPermissions.isEmpty() || assumeYes) return true
+        echo("")
+        echo("  Plugin '${safe(manifest.id)}' v${safe(manifest.version)} requests NEW permissions:")
+        newPermissions.forEach { echo("    + ${safe(it)}") }
+        echo("")
+        if (promptYesNo("Grant new permissions and continue upgrade? [y/N] ")) return true
+        echo("Upgrade of '${safe(manifest.id)}' aborted (new permissions declined).")
+        return false
     }
+
+    private fun upgradeFailure(
+        message: String,
+        cause: Throwable? = null,
+    ) = PluginInstallException(message = message, exitCode = ExitCodes.PLUGIN_UPGRADE_FAILED, cause = cause)
 
     private fun promptYesNo(prompt: String): Boolean {
         print(prompt)
@@ -311,9 +248,3 @@ internal class PluginUpgradeCommand(
         return answer == "y" || answer == "yes"
     }
 }
-
-/** Internal exception for upgrade failure paths — caught and reported per-plugin. */
-private class PluginUpgradeException(
-    message: String,
-    cause: Throwable? = null,
-) : RuntimeException(message, cause)

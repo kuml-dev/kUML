@@ -925,12 +925,21 @@ in the plugin's own manifest is not a trust anchor. A missing `.sig` or no trust
 (exit 43) unless `--allow-unsigned` is given; an invalid signature is always an error.
 `--skip-signature-check` skips verification entirely and is meant for local development JARs.
 Downloads use https only; redirects are re-validated per hop and a registry-provided `sha256` is
-checked when present. Plugins declare permissions, which `install` and `upgrade` show and ask you to
-confirm (`-y` accepts them). Declared permissions are *displayed and stored but not enforced at
+checked when present. Plugins declare permissions. `install` only shows them; `upgrade` asks you to
+confirm permissions that are new compared with the installed version (`-y` accepts them). Declared permissions are *displayed and stored but not enforced at
 runtime*: plugin code runs with the full rights of the kUML process, and `reload` loads the plugins found in
 `~/.kuml/plugins` without a signature check, so protect that directory. `init` scaffolds a starter project for one of the
 five categories (`theme`, `renderer`, `layout`, `codegen`, `reverse`); the template repository is
 `kuml-dev/plugin-template`. The registry is https://plugins.kuml.dev[plugins.kuml.dev].
+
+`install` and `upgrade` copy the new JAR to a staging file in `~/.kuml/plugins` and load it from there
+once, before the installed plugin is touched. Only then it is renamed into place and the other JARs of
+the same id are removed, so that the directory holds exactly one JAR per id. If any of these steps
+fails, the previous state is restored. `upgrade` also requires the version in the JAR's manifest to
+equal the version listed by the registry. A JAR that belongs to another plugin is never overwritten.
+An interrupted installation can leave `.kuml-plugin-*` files behind, which are ignored: a `.tmp` file
+can be deleted; a `.bak` file named in an error message is the old JAR. Two installations running at
+the same time are not locked against each other.
 
 Only `install`, `upgrade` and `reload` run plugin code. `list`, `info`, `permissions`, `remove` and
 `check-updates` read the manifests only, so a listed plugin can still fail to load. JARs that cannot
