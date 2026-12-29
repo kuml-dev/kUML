@@ -16,8 +16,8 @@ import dev.kuml.plugin.api.reverse.KumlReversePlugin
  *
  * Permission: [PluginPermission.FS_READ] for source directory access.
  *
- * CLI integration: `kuml reverse --lang cpp src/`
- * (requires `kuml-codegen-reverse-api` → `ReverseEngineRegistry` to pick this engine up)
+ * Not reachable from `kuml reverse`: the CLI does not use installed plugins and this module
+ * registers no ServiceLoader entry.
  *
  * The [PluginDescriptor.id] is byte-identical to the `kuml-plugin.json` manifest id
  * `dev.kuml.plugins.reverse-cpp` so the plugin loader can match them.

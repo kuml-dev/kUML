@@ -8,9 +8,9 @@ import java.net.URLClassLoader
 /**
  * Per-plugin class loader for external plugin JARs.
  *
- * The parent is the class loader that loaded [KumlPlugin]
- * (the plugin-api layer), NOT the application class loader. This prevents
- * plugin dependencies from leaking into the host application or into other plugins.
+ * The default parent is the class loader that loaded [KumlPlugin]. In the CLI this is the application
+ * class loader, so a plugin can see the classes of the host. Each plugin has its own loader, so plugins
+ * do not see each other's classes. This is not a security boundary.
  */
 public class PluginClassLoader(
     jarUrls: Array<URL>,

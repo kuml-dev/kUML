@@ -144,6 +144,8 @@ dependencies {
     testImplementation(libs.pdfbox) // WorkspaceExportCommandTest inspects the exported PDFs
     testImplementation(libs.kotest.runner.junit5)
     testImplementation(libs.kotest.assertions.core)
+    // PluginInitScaffoldCompileTest compiles the sources written by `kuml plugin init`.
+    testImplementation(libs.kotlin.compiler.embeddable)
     // CliLoggingConfigTest inspects the parsed Logback configuration directly
     // (JoranConfigurator, LoggerContext, ConsoleAppender) — needs compile-time
     // access, unlike production code which only ever touches the SLF4J facade.

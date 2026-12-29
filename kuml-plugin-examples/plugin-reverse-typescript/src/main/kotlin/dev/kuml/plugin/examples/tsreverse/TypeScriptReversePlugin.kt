@@ -16,8 +16,8 @@ import dev.kuml.plugin.api.reverse.KumlReversePlugin
  *
  * Permission: [PluginPermission.FS_READ] for source directory access.
  *
- * CLI integration: `kuml reverse --lang typescript src/`
- * (requires `kuml-codegen-reverse-api` → `ReverseEngineRegistry` to pick this engine up)
+ * Not reachable from `kuml reverse`: the CLI does not use installed plugins and this module
+ * registers no ServiceLoader entry.
  */
 public class TypeScriptReversePlugin : KumlReversePlugin {
     override val descriptor: PluginDescriptor =

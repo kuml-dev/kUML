@@ -5,18 +5,11 @@ import dev.kuml.plugin.api.core.PluginPermission
 import dev.kuml.plugin.loader.error.PluginPermissionDeniedException
 
 /**
- * Enforces plugin permission declarations before sensitive operations.
- *
- * Theme, Renderer, and Layout plugins run outside the permission check
- * (pure computation, no I/O). Codegen and Reverse plugins require
- * explicit [PluginPermission] declarations.
+ * Checks plugin permission declarations. A helper for host applications; nothing in kUML calls it.
  *
  * **Important (S1):** declared permissions are displayed and stored, but not enforced at runtime.
  * Plugin code runs with the full rights of the kUML process. The signature check at install time is
  * the only trust gate, and plugins already present in the plugin directory are loaded without one.
- *
- * V3.0.29: static enforcement only. Dynamic sandbox integration (blocking
- * actual file-system calls) is deferred to a future version.
  */
 public object PluginPermissionEnforcer {
     /**

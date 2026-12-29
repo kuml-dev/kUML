@@ -46,7 +46,7 @@ import java.nio.file.Path
  * - `remove`        — remove an installed plugin
  * - `info`          — show plugin details
  * - `permissions`   — show plugin permissions
- * - `reload`        — reload all plugins from disk
+ * - `reload`        — load all plugins once and report failures
  * - `init`          — scaffold a new plugin project
  * - `check-updates` — compare installed versions against registry (V3.1.11)
  * - `upgrade`       — upgrade one or all plugins to the latest registry version (V3.1.11)
@@ -69,7 +69,9 @@ internal class PluginCommand : CliktCommand(name = "plugin") {
         )
     }
 
-    override fun help(context: Context): String = "Manage kUML plugins (install, remove, list, info)."
+    override fun help(context: Context): String =
+        "Manage kUML plugins (install, remove, list, info). Installed plugins are not used by render, generate or reverse, " +
+            "and plugin code runs with your full user rights."
 
     override fun run() = Unit
 }
@@ -243,7 +245,9 @@ internal class PluginInstallCommand(
         help = "Base64 Ed25519 public key (X.509 DER) to trust for this install only",
     )
 
-    override fun help(context: Context): String = "Install a kUML plugin from a JAR file. The JAR must contain a kuml-plugin.json manifest."
+    override fun help(context: Context): String =
+        "Install a kUML plugin from a JAR file. The JAR must contain a kuml-plugin.json manifest. " +
+            "The plugin is stored and load-checked; render, generate and reverse do not use it."
 
     override fun run() {
         try {
@@ -452,8 +456,7 @@ internal class PluginInfoCommand(
 internal class PluginPermissionsCommand : CliktCommand(name = "permissions") {
     private val id by argument(help = "Plugin ID")
 
-    override fun help(context: Context): String =
-        "Show permissions declared by a plugin. Codegen/Reverse plugins require explicit permissions for file system access."
+    override fun help(context: Context): String = "Show the permissions a plugin declares. They are not enforced at runtime."
 
     override fun run() {
         val m = findInstalledManifest(id = id)
@@ -464,6 +467,8 @@ internal class PluginPermissionsCommand : CliktCommand(name = "permissions") {
             echo("  (Theme, Renderer, and Layout plugins typically need no permissions.)")
             return
         }
+
+        echo("Declared by the plugin, not enforced: plugin code runs with your full user rights.\n")
 
         for (perm in m.permissions) {
             val description = PERMISSION_DESCRIPTIONS[perm] ?: safe(perm)
@@ -482,11 +487,11 @@ internal class PluginPermissionsCommand : CliktCommand(name = "permissions") {
     private companion object {
         val PERMISSION_DESCRIPTIONS =
             mapOf(
-                "render.read-resources" to "May read bundled classpath resources (themes, icons).",
-                "fs.read" to "May read source files from the declared input path.",
-                "fs.write" to "May write generated files to the declared output directory.",
-                "network.http" to "May make outbound HTTP requests to declared host patterns.",
-                "process.exec" to "May invoke external processes. Requires explicit user confirmation.",
+                "render.read-resources" to "Declares that it reads bundled classpath resources (themes, icons).",
+                "fs.read" to "Declares that it reads source files from the input path.",
+                "fs.write" to "Declares that it writes generated files to the output directory.",
+                "network.http" to "Declares that it makes outbound HTTP requests.",
+                "process.exec" to "Declares that it invokes external processes.",
             )
     }
 }
@@ -494,7 +499,8 @@ internal class PluginPermissionsCommand : CliktCommand(name = "permissions") {
 // ── `kuml plugin reload` ──────────────────────────────────────────────────────
 
 internal class PluginReloadCommand : CliktCommand(name = "reload") {
-    override fun help(context: Context): String = "Reload all plugins from disk (development workflow)."
+    override fun help(context: Context): String =
+        "Load all installed plugins once and report those that cannot be loaded (runs plugin code)."
 
     override fun run() {
         val runtimeVersion = parseRuntimeVersion()

@@ -283,8 +283,9 @@ internal class PluginInitCommand : CliktCommand(name = "init") {
 
         echo("")
         echo("Plugin project created at: ${targetDir.absolutePath}")
-        echo("  Build:   cd ${targetDir.name} && ./gradlew build")
-        echo("  Install: kuml plugin install build/libs/${spec.artifactId}-1.0.0.jar")
+        echo("  Build:   cd ${targetDir.name} && gradle build   (needs a local Gradle; no wrapper is generated)")
+        echo("  Install: kuml plugin install --allow-unsigned build/libs/${spec.artifactId}-1.0.0.jar")
+        echo("  Note:    render, generate and reverse do not use installed plugins.")
     }
 
     /**

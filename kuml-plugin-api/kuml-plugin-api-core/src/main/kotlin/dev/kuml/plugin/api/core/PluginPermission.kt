@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * I/O permissions a plugin must declare to access resources outside
- * pure computation. Enforced by the Sandbox (V3.0.29).
+ * pure computation. Declaration only; not enforced at runtime.
  *
  * Theme, Renderer, and Layout plugins rarely need permissions.
  * Codegen and Reverse plugins typically need [FS_READ] and [FS_WRITE].
@@ -23,6 +23,6 @@ public enum class PluginPermission {
     /** May make outbound HTTP requests to declared host patterns. */
     NETWORK_HTTP,
 
-    /** May invoke external processes (requires explicit user confirmation). */
+    /** May invoke external processes. Declaration only; not enforced at runtime. */
     PROCESS_EXEC,
 }

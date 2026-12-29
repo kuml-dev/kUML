@@ -250,6 +250,9 @@ editor, MCP server and the AI assistant sit on top.
 | Example plugins (themes, renderers, generators and reverse engines) used as templates.
 |===
 
+Installed plugins are not used by `kuml render`, `kuml generate` or `kuml reverse`, see
+xref:tooling:cli.adoc#plugin-limits[Current limits of plugins].
+
 == AI
 
 [cols="2,3"]
@@ -285,7 +288,7 @@ editor, MCP server and the AI assistant sit on top.
 | Browser editor served by `kuml serve` (Ktor, CodeMirror 6).
 
 | `kuml-desktop`
-| Compose Desktop editor with live preview, workspaces, plugin manager and AI panel.
+| Compose Desktop editor with live preview, workspaces, plugin manager (lists registered extensions, browses the registry) and AI panel.
 
 | `kuml-widget-compose`
 | Executable behaviour widget for Compose Multiplatform.

@@ -7,10 +7,9 @@ import dev.kuml.plugin.api.core.KumlPlugin
  * Plugin SPI for custom kUML layout engines.
  *
  * A layout plugin contributes one or more [KumlLayoutEngine] instances
- * to the [dev.kuml.layout.LayoutEngineRegistry]. Built-in ELK and Grid
- * engines implement this interface.
+ * to the [dev.kuml.layout.LayoutEngineRegistry].
  *
- * V3.0.27: SPI definition and built-in migration.
+ * V3.0.27: SPI definition.
  */
 public interface KumlLayoutPlugin : KumlPlugin {
     /** All layout engines contributed by this plugin. Must not be empty. */

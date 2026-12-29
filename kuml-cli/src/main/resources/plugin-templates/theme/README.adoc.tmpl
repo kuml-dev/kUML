@@ -6,19 +6,32 @@ A kUML *theme* plugin.
 
 == Build
 
+The project contains no Gradle wrapper. Building needs a local Gradle installation and JDK 21.
+
 [source,bash]
 ----
-./gradlew build
+gradle build
 ----
 
 The plugin JAR is produced at `build/libs/{{artifactId}}-1.0.0.jar`.
 
 == Install
 
+For local development, install the unsigned JAR with `--allow-unsigned` (without a `.sig` file the
+installation otherwise fails with exit code 43). Alternatively, sign the JAR and pass the public key with
+`--trusted-key`.
+
 [source,bash]
 ----
-kuml plugin install build/libs/{{artifactId}}-1.0.0.jar
+kuml plugin install --allow-unsigned build/libs/{{artifactId}}-1.0.0.jar
 ----
+
+== Limits
+
+* `kuml render`, `kuml generate` and `kuml reverse` do not use installed plugins.
+* Plugin code runs with the full rights of your user account.
+* Permissions are declarations only; they are not enforced.
+* The JAR contains only the classes of this project; third-party libraries are not bundled.
 
 == Plugin metadata
 

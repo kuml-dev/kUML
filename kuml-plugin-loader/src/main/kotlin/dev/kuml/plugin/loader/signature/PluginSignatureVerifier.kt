@@ -23,10 +23,10 @@ import java.util.Base64
  * ```
  *
  * ## Signing a JAR
+ * The signature covers the binary SHA-256 digest of the JAR. Requires OpenSSL 3 or newer.
  * ```bash
- * sha256=$(sha256sum plugin.jar | awk '{print $1}')
- * openssl pkeyutl -sign -inkey private.pem -in <(echo -n "$sha256" | xxd -r -p) \
- *   | base64 > plugin.jar.sig
+ * openssl dgst -sha256 -binary plugin.jar > plugin.jar.sha256
+ * openssl pkeyutl -sign -rawin -inkey private.pem -in plugin.jar.sha256 | base64 | tr -d '\n' > plugin.jar.sig
  * ```
  */
 public object PluginSignatureVerifier {

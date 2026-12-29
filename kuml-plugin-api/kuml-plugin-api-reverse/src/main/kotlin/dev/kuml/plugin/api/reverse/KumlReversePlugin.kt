@@ -7,9 +7,9 @@ import dev.kuml.plugin.api.core.KumlPlugin
  * Plugin SPI for source-to-model reverse engineering engines.
  *
  * A reverse plugin contributes one or more [KumlReverseEngine] instances.
- * Built-in Java (JavaParser) and Kotlin (PSI) engines implement this interface.
  *
- * Requires [dev.kuml.plugin.api.core.PluginPermission.FS_READ] for source tree access.
+ * Should declare [dev.kuml.plugin.api.core.PluginPermission.FS_READ] for source tree access.
+ * The plugin loader does not register reverse engines.
  */
 public interface KumlReversePlugin : KumlPlugin {
     /** All reverse engines contributed by this plugin. Must not be empty. */

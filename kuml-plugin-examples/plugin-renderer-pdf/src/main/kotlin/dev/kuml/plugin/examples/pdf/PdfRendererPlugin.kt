@@ -18,8 +18,7 @@ import java.io.ByteArrayOutputStream
 /**
  * PDF Renderer Plugin — renders kUML models to single-page PDFs via Apache PDFBox 3.x.
  *
- * V3.0.32 MVP: produces a titled placeholder PDF with model name.
- * Full SVG→PDF vector embedding is deferred to V3.1 (requires SVG→PDF bridge).
+ * Placeholder: writes a one-page PDF with model name, language and level; it does not draw the diagram.
  */
 public class PdfRendererPlugin : KumlRendererPlugin {
     override val descriptor: PluginDescriptor =

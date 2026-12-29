@@ -173,7 +173,7 @@ class PluginCommandTest :
             installFakeJar(id = "fs-plugin", permissions = listOf("fs.read"), category = "codegen")
             val result = PluginPermissionsCommand().test("fs-plugin")
             result.output shouldContain "fs.read"
-            result.output shouldContain "read source files"
+            result.output shouldContain "reads source files"
         }
 
         // ── kuml plugin remove ────────────────────────────────────────────────────

@@ -151,7 +151,8 @@ Options:
   UML class scripts into one model first (same rules as xref:#_multi_script_models[`kuml transform`]); the
   generator then runs once on the merged model. Several ERM scripts are not supported.
 * `-o, --output <dir>` — output directory (created if missing)
-* `--plugin <name>` — generator name (`kotlin`, `java`, `sql`, `exposed`, or custom)
+* `--plugin <name>` — generator name (`kotlin`, `java`, `sql`, `exposed`, or a generator on the classpath; not one
+  installed with `kuml plugin install`)
 * `--package <fqn>` — target package (Java/Kotlin)
 * `--options key=value,key=value` — generator-specific options
 
@@ -902,6 +903,18 @@ See xref:ROOT:chain-adapters.adoc[Chain Adapters] for the full guide.
 
 Install and manage kUML plugins (Theme, Renderer, Layout, Codegen, Reverse).
 
+[#plugin-limits]
+[IMPORTANT]
+.Current limits
+====
+* `render`, `generate` and `reverse` (and therefore the Desktop app, the Gradle plugin and the MCP server) do not
+  use installed plugins. Installing verifies, stores and load-checks a plugin.
+* When a plugin is loaded, only theme, layout and codegen contributions are registered, and only for that process.
+  Renderer and reverse contributions are not registered at all.
+* Declared permissions are not enforced. Plugin code that runs has the full rights of your user account.
+  Install only plugins you trust; a valid signature says who signed a plugin, not that it is safe.
+====
+
 [source,bash]
 ----
 kuml plugin list                          # installed plugins
@@ -914,7 +927,7 @@ kuml plugin info <id>
 kuml plugin permissions <id>              # declared permissions
 kuml plugin check-updates                 # exit 44 if updates are available
 kuml plugin upgrade [--all] [-y] [--allow-unsigned] [<id>]   # exit 45 if --all and one upgrade failed
-kuml plugin reload                        # re-read plugins from disk (development)
+kuml plugin reload                        # load all plugins once and report failures (runs plugin code)
 kuml plugin init [<category>] [--id <id>] [--name <name>] [--output <dir>]
 ----
 
@@ -926,11 +939,15 @@ in the plugin's own manifest is not a trust anchor. A missing `.sig` or no trust
 `--skip-signature-check` skips verification entirely and is meant for local development JARs.
 Downloads use https only; redirects are re-validated per hop and a registry-provided `sha256` is
 checked when present. Plugins declare permissions. `install` only shows them; `upgrade` asks you to
-confirm permissions that are new compared with the installed version (`-y` accepts them). Declared permissions are *displayed and stored but not enforced at
-runtime*: plugin code runs with the full rights of the kUML process, and `reload` loads the plugins found in
-`~/.kuml/plugins` without a signature check, so protect that directory. `init` scaffolds a starter project for one of the
-five categories (`theme`, `renderer`, `layout`, `codegen`, `reverse`); the template repository is
-`kuml-dev/plugin-template`. The registry is https://plugins.kuml.dev[plugins.kuml.dev].
+confirm permissions that are new compared with the installed version (`-y` accepts them). Permissions are
+declarations only (see <<plugin-limits,Current limits>>). `reload` loads the plugins found in
+`~/.kuml/plugins` without a signature check, so protect that directory.
+
+`init` creates a starter project for one of the five categories (`theme`, `renderer`, `layout`, `codegen`,
+`reverse`) from templates built into the CLI. The generated project contains no Gradle wrapper, so building it
+needs a local Gradle. https://github.com/kuml-dev/plugin-template[`kuml-dev/plugin-template`] is a separate
+repository; `init` does not download from it. The registry is https://plugins.kuml.dev[plugins.kuml.dev].
+A registry entry is metadata; it does not guarantee a downloadable JAR.
 
 `install` and `upgrade` copy the new JAR to a staging file in `~/.kuml/plugins` and load it from there
 once, before the installed plugin is touched. Only then it is renamed into place and the other JARs of

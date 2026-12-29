@@ -30,18 +30,19 @@ Keep `private.pem` secret. Publish only the contents of `public.b64`.
 
 == Signing a plugin JAR
 
+The signature is an Ed25519 signature over the binary SHA-256 digest of the JAR, Base64-encoded on a single line.
+The commands require OpenSSL 3 or newer (the LibreSSL `openssl` shipped with macOS cannot sign with Ed25519).
+
 [source,bash]
 ----
-sha256=$(sha256sum plugin.jar | awk '{print $1}')
-openssl pkeyutl -sign -inkey private.pem \
-  -in <(echo -n "$sha256" | xxd -r -p) \
-  | base64 > plugin.jar.sig
+openssl dgst -sha256 -binary plugin.jar > plugin.jar.sha256
+openssl pkeyutl -sign -rawin -inkey private.pem -in plugin.jar.sha256 | base64 | tr -d '\n' > plugin.jar.sig
 ----
 
 == Submitting a new key to the registry
 
-. Fork https://github.com/kuml-dev/kuml-plugin-registry and open your plugin's entry in
-  `plugins/index.json`.
+. Fork https://github.com/kuml-dev/plugins.kuml.dev[kuml-dev/plugins.kuml.dev] and open your plugin's entry in
+  `public/plugins/index.json`.
 . Add a new object to the `signingKeys` array with a fresh `keyId` and `validFrom`:
 +
 [source,json]
@@ -65,6 +66,7 @@ openssl pkeyutl -sign -inkey private.pem \
   ]
 }
 ----
+. Run `npm run build-index` and commit the result.
 . Submit the pull request. The registry maintainers will merge and publish.
 
 == 90-day transition period
@@ -133,6 +135,8 @@ dev.kuml.*]`, stored in `~/.kuml/trusted-plugin-keys.json`) or pass `--trusted-k
 `kuml plugin upgrade` trusts the `signingKeys` of the registry entry. Without a trusted key or
 without a `.sig`, install and upgrade fail unless `--allow-unsigned` is given; an invalid signature
 always fails. The optional `sha256` field of a registry entry is verified when present.
+A trusted signature does not restrict what the plugin may do, see
+xref:tooling:cli.adoc#plugin-limits[Current limits of plugins].
 
 == Backward compatibility
 

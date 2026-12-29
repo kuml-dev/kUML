@@ -336,7 +336,7 @@ an unknown classifier ID as a `DANGLING_REFERENCE` warning, same as a plain asso
 **Current scope**: an association class has exactly two ends; `association(ends = listOf(...))` builds an n-ary
 association (model yes, drawing not yet, see <<nary-association>>) but no n-ary association class. `UmlMetaclass.AssociationClass` does not exist yet
 (profile/stereotype validation treats an association class as `UmlMetaclass.Class`);
-codegen (Java/Kotlin/TypeScript/C#/C++/Exposed, JPA-M2M, UML→ERM), the Kuiver
+codegen (Java/Kotlin/Exposed, the TypeScript/C#/C++ example plugins, JPA-M2M, UML→ERM), the Kuiver
 (Compose) renderer, EMF/UML2 export, OCL navigation, MCP `list`/`describe` tools, and
 LaTeX compartment rendering do not yet have dedicated association-class handling.
 

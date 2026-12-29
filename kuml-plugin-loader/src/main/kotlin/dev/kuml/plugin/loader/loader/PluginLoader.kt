@@ -38,7 +38,9 @@ import java.nio.file.Path
  * 4. Extra paths passed to [load]
  *
  * ## Class-loader isolation
- * Each external JAR gets its own [PluginClassLoader] (parent = plugin-api layer).
+ * Each external JAR gets its own [PluginClassLoader]. Its default parent is the class loader that loaded
+ * [KumlPlugin] (in the CLI the application class loader), so a plugin can see the classes of the host.
+ * Plugins do not see each other's classes. This is not a security boundary.
  * Built-in classpath plugins share the application class loader.
  *
  * ## Fault isolation

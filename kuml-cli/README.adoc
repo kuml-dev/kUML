@@ -211,9 +211,9 @@ https://docs.kuml.dev[Handbook]:
 | `trace`      | Inspect, replay, and export behaviour traces.
 | `sandbox`    | Sandbox policy commands — validate guards/actions against the sandbox policy.
 | `run`        | Run a kUML state machine or activity with a live event adapter (`stdin`/`mcp`/`batch`).
-| `reverse`    | Reverse-engineer source code (Java/Kotlin/C#) or ARXML files into a kUML script.
+| `reverse`    | Reverse-engineer Java/Kotlin source, SQL DDL or ARXML into a kUML script.
 | `chain`      | Inspect an on-chain registered kUML model (connect, verify hash, list events, sign, verify-sig).
-| `plugin`     | Manage kUML plugins (install, remove, list, info, init, update, upgrade, search).
+| `plugin`     | Manage kUML plugins (list, search, install, remove, info, permissions, reload, init, check-updates, upgrade, trust).
 | `ai`         | Inspect and manage kUML AI provider configuration, agent tool sets, benchmarks, and pricing.
 | `version`    | Show the kUML CLI version, git SHA, JDK, and build time.
 | `update`     | Check for and inspect newer kUML releases on GitHub (no self-update).

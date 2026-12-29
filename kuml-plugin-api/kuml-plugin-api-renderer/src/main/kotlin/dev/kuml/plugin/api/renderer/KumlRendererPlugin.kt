@@ -11,6 +11,8 @@ import dev.kuml.plugin.api.core.KumlPlugin
  * as plugins (they live in `kuml-io-svg` / `kuml-io-png`); this SPI
  * targets third-party / community-built renderers.
  *
+ * The plugin loader does not register renderer contributions.
+ *
  * V3.0.27: SPI definition. No built-in implementations yet — reference
  * implementations come in V3.0.32 (PDF-Renderer).
  */

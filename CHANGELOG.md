@@ -6,6 +6,16 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Plugin documentation corrected (wave A6)
+
+Documentation, help texts and the layout scaffold. No ABI change.
+
+*Fixed*
+
+- Help texts, handbook and `plugin init` templates now state that installed plugins are not used by `render`, `generate` or `reverse`, that declared permissions are not enforced and that plugins run with full user rights.
+- Removed non-existing C++/C# options and commands from the code generation page; corrected the custom generator example, the registry repository link, the signing commands and the scaffold build instructions.
+- The layout plugin scaffold of `kuml plugin init` now compiles and passes `ktlintCheck` (it built invalid `EdgeRoute.Direct` routes).
+
 ### Safe temp file name for plugin downloads (wave A4b)
 
 No ABI change.
