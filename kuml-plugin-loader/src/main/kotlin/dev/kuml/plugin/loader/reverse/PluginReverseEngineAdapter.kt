@@ -9,24 +9,33 @@ import dev.kuml.core.model.KumlModel
 import dev.kuml.plugin.api.reverse.KumlPluginReverseEngine
 import dev.kuml.plugin.api.reverse.ReverseInput
 import dev.kuml.plugin.api.reverse.ReverseOutput
+import dev.kuml.plugin.loader.loader.BoundedPluginCall
 import dev.kuml.plugin.loader.loader.IncompatibleContributionException
 import dev.kuml.plugin.loader.loader.PluginFaults
-import dev.kuml.plugin.loader.loader.withPluginContext
 import dev.kuml.plugin.loader.text.PluginDisplayText
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.runInterruptible
+import java.time.Duration
 import java.util.Collections
 
 private const val MAX_GLOBS = 100
 private const val MAX_PLUGIN_DIAGNOSTICS = 10_000
 
+/** How long one run of a plugin engine may take, unless the caller asks for another limit. */
+internal val DEFAULT_ANALYSIS_TIMEOUT: Duration = Duration.ofMinutes(5)
+
 /**
  * Presents a plugin reverse engine as a host [KumlReverseEngine]. The host collects and reads the files; the
  * plugin never sees a path of the file system.
+ *
+ * The plugin's `analyze`, and reading its result, run on a thread of their own with a time limit
+ * ([BoundedPluginCall]). The limit ends the waiting, not the plugin code. It does not cover loading the plugin,
+ * its constructor, `engines()`, the globs, or later reads of the returned model.
  */
 internal class PluginReverseEngineAdapter(
     private val delegate: KumlPluginReverseEngine,
     private val collector: SourceFileCollector = SourceFileCollector(),
+    private val timeout: Duration = DEFAULT_ANALYSIS_TIMEOUT,
 ) : KumlReverseEngine {
     override val id: String = delegate.id
     override val description: String = delegate.description
@@ -57,9 +66,23 @@ internal class PluginReverseEngineAdapter(
         return copy
     }
 
-    override suspend fun analyze(request: ReverseRequest): ReverseResult = withContext(Dispatchers.IO) { analyzeFiles(request) }
+    override suspend fun analyze(request: ReverseRequest): ReverseResult = analyzeWithin(request = request, limit = timeout)
 
-    private fun analyzeFiles(request: ReverseRequest): ReverseResult {
+    /** This engine with another time limit. Reads nothing from the plugin again. */
+    fun limitedTo(limit: Duration): KumlReverseEngine =
+        object : KumlReverseEngine by this {
+            override suspend fun analyze(request: ReverseRequest): ReverseResult = analyzeWithin(request = request, limit = limit)
+        }
+
+    private suspend fun analyzeWithin(
+        request: ReverseRequest,
+        limit: Duration,
+    ): ReverseResult = runInterruptible(Dispatchers.IO) { analyzeFiles(request = request, limit = limit) }
+
+    private fun analyzeFiles(
+        request: ReverseRequest,
+        limit: Duration,
+    ): ReverseResult {
         val start = System.nanoTime()
         // The Java default stands for "no include given" (see ReverseRequest.DEFAULT_INCLUDE_GLOBS).
         val requestIncludes =
@@ -97,24 +120,27 @@ internal class PluginReverseEngineAdapter(
                 files = Collections.unmodifiableList(collected.files.toList()),
                 modelName = request.targetModelName,
             )
-        val model: KumlModel?
-        val pluginDiagnostics: List<ReverseDiagnostic>
-        try {
-            // Reading the output is plugin code too: the diagnostics list may be any implementation.
-            val (outputModel, outputDiagnostics) =
-                withPluginContext(loader = delegate.javaClass.classLoader) {
+        val loader = delegate.javaClass.classLoader
+        // An interruption of the caller is thrown here; everything the plugin throws is in the result.
+        val outcome =
+            try {
+                // Reading the output is plugin code too: the diagnostics list may be any implementation.
+                BoundedPluginCall.run(threadName = "kuml-reverse-plugin", loader = loader, timeout = limit) {
                     val output = delegate.analyze(input)
                     output.model to copyDiagnostics(output)
                 }
-            model = outputModel
-            pluginDiagnostics = outputDiagnostics
-        } catch (t: Throwable) {
-            val root = PluginFaults.rootOf(t)
+            } catch (e: BoundedPluginCall.TimedOut) {
+                return ReverseResult.Failure(errors = listOf(timedOut(limit)) + hostDiagnostics)
+            }
+        val failure = outcome.exceptionOrNull()
+        if (failure != null) {
+            val root = PluginFaults.rootOf(failure)
             // A stack overflow is how a parser fails on one odd source file; it must not end the host.
             if (root is VirtualMachineError && root !is StackOverflowError) throw root
-            val detail = PluginFaults.describe(t = root, loader = delegate.javaClass.classLoader)
+            val detail = PluginFaults.describe(t = root, loader = loader)
             return ReverseResult.Failure(errors = listOf(engineFailed(detail)) + hostDiagnostics)
         }
+        val (model: KumlModel?, pluginDiagnostics: List<ReverseDiagnostic>) = outcome.getOrThrow()
 
         val diagnostics = hostDiagnostics + pluginDiagnostics
         if (model == null) {
@@ -163,6 +189,14 @@ internal class PluginReverseEngineAdapter(
 
     private fun engineFailed(detail: String): ReverseDiagnostic =
         error(code = "REV-PLUG-007", message = "Reverse engine '${PluginDisplayText.sanitize(raw = id)}' failed ($detail).")
+
+    private fun timedOut(limit: Duration): ReverseDiagnostic =
+        error(
+            code = "REV-PLUG-011",
+            message =
+                "Reverse engine '${PluginDisplayText.sanitize(raw = id)}' did not finish within ${limit.seconds} s. " +
+                    "kUML stopped waiting; the plugin code cannot be stopped and may run until this process ends.",
+        )
 
     private fun error(
         code: String,

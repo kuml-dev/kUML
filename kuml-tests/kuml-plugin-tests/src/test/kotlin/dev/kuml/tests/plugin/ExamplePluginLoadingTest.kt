@@ -62,6 +62,7 @@ import io.kotest.matchers.types.shouldNotBeSameInstanceAs
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.nio.file.Files
+import java.time.Duration
 import java.util.zip.ZipFile
 
 /**
@@ -328,8 +329,7 @@ class ExamplePluginLoadingTest :
             bundled shouldNotBeSameInstanceAs Class.forName("org.apache.pdfbox.pdmodel.PDDocument")
         }
 
-        // Current behaviour: the loader registers reverse engines nowhere and `kuml reverse` does not use plugins;
-        // a later plugin wave changes this.
+        // The loader registers reverse engines nowhere; `kuml reverse` gets one by id from PluginContributions.
         listOf(
             ReverseCase(
                 module = "plugin-reverse-typescript",
@@ -350,7 +350,7 @@ class ExamplePluginLoadingTest :
                 source = "public class Order\n{\n    public int Id { get; set; }\n}\n",
             ),
         ).forEach { case ->
-            test("${case.module} is not wired into ReverseEngineRegistry but its host engine analyses sources") {
+            test("${case.module} is not in ReverseEngineRegistry, its host engine analyses sources") {
                 val loaded = load(case.module)
 
                 PluginRegistry.get(loaded.manifest.id).shouldNotBeNull()
@@ -374,6 +374,29 @@ class ExamplePluginLoadingTest :
                 success.filesAnalysed shouldBe 1
                 val diagram = success.model.root.shouldBeInstanceOf<KumlDiagram>()
                 diagram.elements.filterIsInstance<UmlClass>().map { it.name } shouldContain "Order"
+            }
+        }
+
+        test("the installed TypeScript plugin is found by its engine id") {
+            val userDir = tempDir()
+            val jar = jarOf("plugin-reverse-typescript")
+            jar.copyTo(File(userDir, jar.name))
+            PluginInstallStore(dir = userDir.toPath()).update { adopt(File(userDir, jar.name)) }
+            PluginScanPath.overrideUserPluginDirForTest(userDir.toPath())
+            PluginScanPath.overrideSystemPluginDirForTest(File(userDir, "no-system").toPath())
+            try {
+                val found =
+                    PluginContributions(runtimeVersion = PluginVersion.parse(System.getProperty("kuml.test.runtimeVersion")))
+                        .reverseEngine(id = "typescript", builtInIds = setOf("java", "kotlin"), timeout = Duration.ofSeconds(60))
+                        .shouldBeInstanceOf<PluginUseResult.ReverseEngine>()
+                val sourceRoot = tempDir()
+                File(sourceRoot, "Order.ts").writeText("export class Order { id: string; }\n")
+
+                val result = runBlocking { found.engine.analyze(ReverseRequest(sourceRoots = listOf(sourceRoot.toPath()))) }
+
+                result.shouldBeInstanceOf<ReverseResult.Success>().filesAnalysed shouldBe 1
+            } finally {
+                PluginScanPath.clearTestOverride()
             }
         }
 

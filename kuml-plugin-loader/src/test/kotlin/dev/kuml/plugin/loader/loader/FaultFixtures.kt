@@ -194,13 +194,27 @@ class WrongElementReversePlugin :
 
 const val FIXTURE_REVERSE = "wave-b2b-reverse"
 
+/** "plugin" if the context loader of the last `analyze()` was the one of the engine. */
+const val REVERSE_CONTEXT_PROPERTY = "kuml.test.fixtureReverseContextLoader"
+
 private class FixtureReverseEngine(
     override val includeGlobs: List<String>,
+    override val id: String = FIXTURE_REVERSE,
 ) : KumlPluginReverseEngine {
-    override val id = FIXTURE_REVERSE
     override val description = "Fixture"
 
-    override fun analyze(input: ReverseInput): ReverseOutput = ReverseOutput(model = null)
+    override fun analyze(input: ReverseInput): ReverseOutput {
+        val own = Thread.currentThread().contextClassLoader === javaClass.classLoader
+        System.setProperty(REVERSE_CONTEXT_PROPERTY, if (own) "plugin" else "other")
+        return ReverseOutput(model = null)
+    }
+}
+
+/** Claims the CLI keyword `auto`. */
+class AutoNamedReversePlugin :
+    FixturePlugin(),
+    KumlReversePlugin {
+    override fun engines(): List<KumlPluginReverseEngine> = listOf(FixtureReverseEngine(includeGlobs = listOf("*.txt"), id = "auto"))
 }
 
 class FixtureReversePlugin :

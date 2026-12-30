@@ -15,8 +15,8 @@ import dev.kuml.plugin.api.reverse.KumlReversePlugin
  *
  * Needs no permissions: the host reads the source files and passes their text to the engine.
  *
- * Not reachable from `kuml reverse`: the CLI does not use installed plugins and this module
- * registers no ServiceLoader entry.
+ * After `kuml plugin install`, `kuml reverse <dir> --lang typescript` uses it. This module registers no
+ * ServiceLoader entry.
  */
 @OptIn(ExperimentalKumlPluginApi::class)
 public class TypeScriptReversePlugin : KumlReversePlugin {

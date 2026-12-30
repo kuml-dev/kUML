@@ -1,17 +1,19 @@
 # ADR-0018: Scope and stability of the plugin API
 
 Status: accepted (decisions of 2026-12-29; marking implemented in wave B1, data-based codegen SPI in wave B2, data-based reverse SPI in wave B2b, filtered class loader in wave B3, plugin API version in
-wave B4, compatibility check in wave B5, install record in wave C1, use in the CLI in wave C2).
+wave B4, compatibility check in wave B5, install record in wave C1, use in the CLI in wave C2, reverse engines in the CLI
+in wave C3).
 
 ## Context
 kUML ships six plugin API modules: `kuml-plugin-api-core` and the SPIs for theme, layout, codegen, reverse and
 renderer. Until now it was not defined what belongs to the public plugin API and what a plugin author can rely on.
 
 The current state of the runtime:
-- `kuml render` and `kuml generate` use installed themes, layout engines and code generators by name, see (j).
-  `reverse`, `watch`, `workspace`, the Desktop app, the Gradle plugin and the MCP server do not use installed plugins.
-- The loader registers only theme, layout and codegen contributions, and only for its own process. Reverse and renderer
-  contributions are not registered at all.
+- `kuml render`, `kuml generate` and `kuml reverse` use installed themes, layout engines, code generators and reverse
+  engines by name, see (j). `watch`, `workspace`, the Desktop app, the Gradle plugin and the MCP server do not use
+  installed plugins.
+- The loader registers only theme, layout and codegen contributions, and only for its own process. Reverse engines are
+  looked up by id. Renderer contributions are not used, see (k).
 
 ## Decision
 
@@ -141,16 +143,24 @@ engines stay unchanged.
 Remaining risks: plugins still run with the full rights of the user, so these rules only bind what the host hands
 over; a short time window remains if a parent directory is exchanged between check and open; `KumlModel` is not
 `@Serializable` and foreign `KumlElement` types are not rejected (to be solved before a worker process); names in the
-model are unchecked, so writing them into a `.kuml.kts` script has to escape them safely (before `kuml reverse` uses
-plugins).
+model are unchecked.
+
+**Time limit and script output (implemented in wave C3).** The adapter runs `analyze` and the reading of its result on
+a daemon thread of its own and waits at most 300 seconds (`kuml reverse --plugin-timeout`). Then it interrupts the
+thread and reports `REV-PLUG-011`. The limit ends the waiting, not the plugin: code that ignores the interrupt, its
+memory use, file access and started processes go on until the process ends. It does not cover loading, the
+constructor, `engines()`, the globs or writing the returned model; `System.exit` and running out of memory remain
+possible. `kuml reverse` writes a script that `kuml render` executes later. The printers therefore write names and ids
+as escaped string literals, also inside `// TODO` comments, and write control and bidi characters as `\uXXXX`. For a
+plugin engine the CLI refuses a model that is not a class, deployment or state diagram.
 
 ### (e) Permissions
 Declared permissions are not enforced today. Plugin code runs with the full rights of the user. A valid signature says
 who signed a plugin, not that it is safe.
 
 ### (f) Where plugins run
-Plugins run in the CLI today (`kuml render`, `kuml generate` and the `kuml plugin` commands) and later in the Desktop
-app. They never run on servers.
+Plugins run in the CLI today (`kuml render`, `kuml generate`, `kuml reverse` and the `kuml plugin` commands) and
+later in the Desktop app. They never run on servers.
 
 ### (g) Marking
 `@ExperimentalKumlPluginApi` (in `kuml-plugin-api-core`) is an opt-in marker of level **WARNING**. It is applied with
@@ -225,7 +235,8 @@ A JAR in a plugin directory is loaded only if the directory records it.
 
 ### (j) Use in the CLI (implemented in wave C2)
 `kuml render` (`--theme`, the theme of `kuml.config.kts`, `--layout`, the layout engine named by a diagram) and
-`kuml generate --plugin` (UML class diagrams) find installed contributions by name.
+`kuml generate --plugin` (UML class diagrams) find installed contributions by name; since wave C3 so does
+`kuml reverse --lang <engine id>`. `--lang auto` and `--list-engines` never load a plugin.
 
 - **Built-ins first and always winning.** The built-ins are registered first. If the name is known, no plugin
   directory is read and no plugin code runs. A plugin can therefore never replace a built-in, and automatic engine
@@ -239,6 +250,8 @@ A JAR in a plugin directory is loaded only if the directory records it.
 - **Diagrams without a selectable engine** (not UML, not ERM): an unknown `--layout` is an error instead of being
   ignored.
 - **ERM** code generation never loads plugins.
+- **Reverse engines are not registered.** `PluginContributions.reverseEngine` returns the engine itself; there is no
+  global state.
 - `PluginLoader.load` (used by `kuml plugin reload`) registers everything, but no name that a built-in or an earlier
   plugin already has; these are reported as conflicts.
 
@@ -248,7 +261,29 @@ hangs, calls `System.exit` or runs out of memory can disturb that run, but not r
 Rejected alternative: registering all plugins at start. Every run would then execute all plugin code, and the order of
 registration would decide which contribution of a name wins.
 
+### (k) Renderer plugins: not wired (wave C3)
+No command calls a `KumlRendererPlugin`. The reasons are in the current code:
+
+1. The CLI selects no renderer anywhere. `render -f` is a fixed list of formats, and the render pipeline branches per
+   diagram type. There is no renderer id and no registry.
+2. The SPI gets a `KumlModel` only, neither a `LayoutResult` nor a theme. The layout engines of the host are hidden
+   from plugins, so a renderer would have to lay out itself.
+3. `ErmModel` and `Sysml2Model` are no `KumlElement` and do not fit into `KumlModel.root`; the plugin API has UML types
+   only.
+4. The keys in `supportedDiagramTypes` (`"uml-class"`, `"c4-container"`) are mapped to `DiagramType` nowhere. Choosing a
+   mapping is an API decision.
+5. The only example (PDF) does not draw the diagram.
+
+The error for an unknown format such as `-f pdf` (a usage error with the list of formats) stays. Wiring renderers
+needs decisions on the meaning of the diagram type keys, on whether the SPI gets layout and theme (a change of the
+experimental API, at least version 1.1), and on diagrams that are not UML.
+
 ## Alternatives considered
+- Registering plugin reverse engines in `ReverseEngineRegistry`: global state, and `--lang auto` or `--list-engines`
+  would run plugin code.
+- A time limit without an option: large source trees would have no way past it.
+- Stopping a hanging plugin with `Thread.stop`: not usable in current JDKs.
+- A worker process for the analysis: the right way to stop plugin code, but part of the sandbox work of (d).
 - A side file per JAR: no single place to lock, and a copied JAR brings its own.
 - A temporary copy loaded by `URLClassLoader`: the copy can be changed after the check.
 - An environment variable that switches the check off: anything that can set it can bypass the check.
@@ -295,3 +330,7 @@ registration would decide which contribution of a name wins.
   with an unknown name is refused for all diagram types. Additive ABI change of `kuml-plugin-loader`
   (`PluginContributions`, `PluginUseResult`, `PluginContributionKind`, `PluginNameConflict`,
   `PluginExecutionException`, `PluginLoadReport.conflicts`). No plugin API change, no migration.
+- Wave C3: behaviour change, `reverse` runs plugin code for an unknown `--lang`; `kuml transform` no longer writes
+  through links below the output directory. Additive ABI change of `kuml-plugin-loader`
+  (`PluginContributionKind.REVERSE`, `PluginUseResult.ReverseEngine`, `PluginContributions.reverseEngine`). No plugin
+  API change, no migration.

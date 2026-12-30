@@ -10,22 +10,36 @@ import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.help
 import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
+import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.path
+import com.github.ajalt.clikt.parameters.types.restrictTo
+import dev.kuml.cli.plugin.InstalledPlugins
 import dev.kuml.cli.reverse.ArxmlModelMerge
 import dev.kuml.cli.reverse.ArxmlPackageDslPrinter
 import dev.kuml.cli.reverse.ErmModelDslPrinter
+import dev.kuml.codegen.reverse.KumlReverseEngine
 import dev.kuml.codegen.reverse.ReverseDiagnostic
 import dev.kuml.codegen.reverse.ReverseRequest
 import dev.kuml.codegen.reverse.ReverseResult
 import dev.kuml.codegen.reverse.erm.ErmReverseResult
 import dev.kuml.codegen.reverse.erm.registry.ErmReverseEngineRegistry
 import dev.kuml.codegen.reverse.registry.ReverseEngineRegistry
+import dev.kuml.core.model.DiagramType
+import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlModel
+import dev.kuml.plugin.loader.text.PluginDisplayText
 import dev.kuml.uml.dsl.print.UmlModelDslPrinter
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Duration
+
+private const val DEFAULT_PLUGIN_TIMEOUT_SECONDS = 300
+private const val MAX_PLUGIN_TIMEOUT_SECONDS = 86_400
+
+/** The diagram types [UmlModelDslPrinter] can write; for any other it would print an incomplete class diagram. */
+private val PRINTABLE_TYPES = setOf(DiagramType.CLASS, DiagramType.DEPLOYMENT, DiagramType.STATE)
 
 /**
  * The `reverse` subcommand.
@@ -42,6 +56,7 @@ import java.nio.file.Path
  * kuml reverse --format arxml models/                        # reads all *.arxml in dir
  * kuml reverse schema.sql --format sql                       # SQL DDL → ERM, single file
  * kuml reverse migrations/ --format sql --dialect postgres   # reads all *.sql in dir
+ * kuml reverse src --lang typescript                         # engine of an installed reverse plugin
  * kuml reverse --list-engines
  * ```
  */
@@ -57,7 +72,10 @@ internal class ReverseCommand : CliktCommand(name = "reverse") {
         .optional()
 
     private val lang by option("--lang")
-        .help("Source language: java, kotlin, or auto (default: auto)")
+        .help(
+            "Source language: java, kotlin, auto (default: auto; built-in engines only), or the engine id of an " +
+                "installed reverse plugin",
+        )
 
     private val output by option("--output", "-o")
         .help("Path to write the generated *.kuml.kts; if omitted, prints to stdout")
@@ -67,14 +85,14 @@ internal class ReverseCommand : CliktCommand(name = "reverse") {
         .help(
             "File include glob (repeatable). Matched against the file name or the path relative to the " +
                 "source root ('/' separator; '**/' also matches root files). Excludes win over includes. " +
-                "Defaults per --lang. Currently applied by the Kotlin engine",
+                "Defaults per --lang. Applied by the Kotlin engine and by installed plugin engines",
         )
 
     private val excludeGlobs by option("--exclude")
         .multiple()
         .help(
             "File exclude glob (repeatable), e.g. '*Test.kt' or '**/test/**'. Same matching as --include; " +
-                "wins over includes. Currently applied by the Kotlin engine",
+                "wins over includes. Applied by the Kotlin engine and by installed plugin engines",
         )
 
     private val modelName by option("--model-name")
@@ -94,11 +112,22 @@ internal class ReverseCommand : CliktCommand(name = "reverse") {
         .flag()
         .help("List all available reverse engines and exit")
 
+    private val pluginTimeout by option("--plugin-timeout")
+        .int()
+        .restrictTo(1..MAX_PLUGIN_TIMEOUT_SECONDS)
+        .default(DEFAULT_PLUGIN_TIMEOUT_SECONDS)
+        .help(
+            "Seconds to wait for the analysis of an installed reverse plugin (installed reverse plugins only, " +
+                "default: $DEFAULT_PLUGIN_TIMEOUT_SECONDS)",
+        )
+
     private val verboseDiagnostics by option("--verbose-diagnostics")
         .flag()
         .help("Print every WARN/INFO diagnostic on stderr (default: summary only)")
 
-    override fun help(context: Context): String = "Reverse-engineer source code (Java/Kotlin), SQL DDL, or ARXML files into a kUML script."
+    override fun help(context: Context): String =
+        "Reverse-engineer source code (Java/Kotlin, others with installed reverse plugins), SQL DDL, or ARXML " +
+            "files into a kUML script."
 
     override fun run() {
         if (listEngines) {
@@ -115,6 +144,8 @@ internal class ReverseCommand : CliktCommand(name = "reverse") {
             ermEngines.sortedBy { it.id }.forEach { e ->
                 echo("  ${e.id} (--format sql --dialect ${e.dialect}): ${e.description}")
             }
+            // Listing runs no plugin code, so the engine ids of plugins are not known here.
+            echo("Installed reverse plugins are used with --lang <engine id>, see 'kuml plugin list'.")
             return
         }
 
@@ -167,7 +198,8 @@ internal class ReverseCommand : CliktCommand(name = "reverse") {
                 null, "auto" ->
                     ReverseEngineRegistry.detectLanguage(listOf(srcDir)) ?: run {
                         echo(
-                            "No source files (.java/.kt) found in $srcDir, or no clear language majority detected.",
+                            "No source files (.java/.kt) found in $srcDir, or no clear language majority detected. " +
+                                "Installed reverse plugins are used only with --lang <engine id>.",
                             err = true,
                         )
                         throw ProgramResult(ExitCodes.REVERSE_NO_SOURCES)
@@ -175,14 +207,21 @@ internal class ReverseCommand : CliktCommand(name = "reverse") {
                 else -> explicit
             }
 
+        val builtIn = ReverseEngineRegistry.byId(resolvedLang)
+        // `auto` never loads a plugin, so only an explicit, unknown --lang does.
+        val isPlugin = builtIn == null && lang != null && lang != "auto"
         val engine =
-            ReverseEngineRegistry.byId(resolvedLang) ?: run {
-                val knownIds = ReverseEngineRegistry.all().map { it.id }
-                echo(
-                    "Unknown reverse engine '$resolvedLang'. Available engines: ${knownIds.joinToString(", ")}",
-                    err = true,
-                )
-                throw ProgramResult(ExitCodes.REVERSE_ENGINE_NOT_FOUND)
+            when {
+                builtIn != null -> builtIn
+                isPlugin -> pluginEngine(id = resolvedLang)
+                else -> {
+                    val knownIds = ReverseEngineRegistry.all().map { it.id }
+                    echo(
+                        "Unknown reverse engine '$resolvedLang'. Available engines: ${knownIds.joinToString(", ")}",
+                        err = true,
+                    )
+                    throw ProgramResult(ExitCodes.REVERSE_ENGINE_NOT_FOUND)
+                }
             }
 
         val effectiveIncludes =
@@ -209,11 +248,14 @@ internal class ReverseCommand : CliktCommand(name = "reverse") {
                 result.errors.forEach { d ->
                     echo("  [${d.code}] ${d.message}${formatLocation(d)}", err = true)
                 }
+                if (isPlugin && result.errors.any { it.code == "REV-PLUG-011" }) {
+                    echo("Use --plugin-timeout <seconds> for a longer limit.", err = true)
+                }
                 throw ProgramResult(ExitCodes.REVERSE_ANALYSIS_FAILED)
             }
             is ReverseResult.Success -> {
                 emitDiagnosticsSummary(result.diagnostics)
-                val dslText = UmlModelDslPrinter.print(result.model)
+                val dslText = if (isPlugin) printPluginModel(model = result.model) else UmlModelDslPrinter.print(result.model)
                 val outPath = output
                 if (outPath == null) {
                     echo(dslText)
@@ -221,8 +263,48 @@ internal class ReverseCommand : CliktCommand(name = "reverse") {
                     File(outPath).also { it.parentFile?.mkdirs() }.writeText(dslText)
                     echo("Wrote ${dslText.lineSequence().count()} lines to $outPath")
                 }
-                echo("Analysed ${result.filesAnalysed} file(s) in ${result.elapsedMs} ms via '${engine.id}' engine.")
+                val engineId = PluginDisplayText.sanitize(raw = engine.id)
+                echo("Analysed ${result.filesAnalysed} file(s) in ${result.elapsedMs} ms via '$engineId' engine.")
             }
+        }
+    }
+
+    private fun pluginEngine(id: String): KumlReverseEngine =
+        try {
+            InstalledPlugins().reverseEngine(
+                id = id,
+                builtInIds = ReverseEngineRegistry.all().mapTo(mutableSetOf("auto")) { it.id },
+                timeout = Duration.ofSeconds(pluginTimeout.toLong()),
+            )
+        } catch (e: ScriptEvaluationException) {
+            echo(e.message, err = true)
+            throw ProgramResult(ExitCodes.REVERSE_ENGINE_NOT_FOUND)
+        }
+
+    /** The script for a model that a plugin built. Its lists may be plugin code, so printing may throw anything. */
+    private fun printPluginModel(model: KumlModel): String {
+        fun fail(reason: String): Nothing {
+            echo("Reverse analysis failed: $reason", err = true)
+            throw ProgramResult(ExitCodes.REVERSE_ANALYSIS_FAILED)
+        }
+
+        fun unprintable(t: Throwable): Nothing =
+            fail("the model of the plugin cannot be written (${PluginDisplayText.sanitize(raw = t.javaClass.name)})")
+
+        return try {
+            val diagram = model.root as? KumlDiagram ?: fail("the model of the plugin is not a diagram")
+            if (diagram.type !in PRINTABLE_TYPES) {
+                fail("the plugin returned a ${diagram.type} diagram; only CLASS, DEPLOYMENT and STATE can be written")
+            }
+            UmlModelDslPrinter.print(diagram)
+        } catch (e: ProgramResult) {
+            throw e
+        } catch (e: Exception) {
+            unprintable(e)
+        } catch (e: LinkageError) {
+            unprintable(e)
+        } catch (e: StackOverflowError) {
+            unprintable(e)
         }
     }
 

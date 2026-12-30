@@ -174,7 +174,8 @@ The directory `kuml-plugin-examples/` in the kUML repository holds source code e
 (`plugin-reverse-cpp`, `plugin-reverse-csharp`, `plugin-reverse-typescript`).
 
 They are not part of the CLI distribution. After `kuml plugin install`, `kuml generate --plugin cpp|csharp|typescript`
-offers the codegen plugins for UML class diagrams; `kuml reverse` does not use the reverse plugins. See
+offers the codegen plugins for UML class diagrams, and `kuml reverse --lang cpp|csharp|typescript` the reverse
+plugins. See
 xref:tooling:cli.adoc#plugin-use[Using installed plugins].
 
 == Authoring a custom generator

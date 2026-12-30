@@ -381,6 +381,10 @@ Options:
 * `--model-name <name>` — name of the merged model (several scripts only, default `merged`)
 * `--trace-out <file>` — write the transform trace as JSON
 
+Generated files are never written through a link below the output directory: a symbolic link or junction in the way
+of a generated file fails the run and nothing is written, also if the link points to a place inside the output
+directory. The output directory itself may be a link. Existing regular files are overwritten.
+
 Built-in transformers: `uml-to-jpa`, `uml-to-rest` (OpenAPI 3.0), `uml-to-k8s`, `uml-to-docker`,
 `uml-to-erm`, `uml-to-erm-script`, `uml-to-exposed`, `uml-to-exposed-psm`, `uml-to-exposed-via-erm`,
 `erm-to-exposed`, `c4-to-uml`, `bpmn-to-uml-activity`, `uml-activity-to-bpmn`, `arxml-to-sysml2` and
@@ -528,7 +532,8 @@ kuml profile validate JavaEE       # self-check: every stereotype constraint is 
 
 Reverse-engineer Java or Kotlin source code, SQL DDL, or ARXML files into a `*.kuml.kts` script.
 Discovers reverse engines via `ServiceLoader` from
-`kuml-codegen-reverse-java` (V3.0.7) and `kuml-codegen-reverse-kotlin` (V3.0.8).
+`kuml-codegen-reverse-java` (V3.0.7) and `kuml-codegen-reverse-kotlin` (V3.0.8). Other languages come from
+installed <<reverse-plugins,reverse plugins>>.
 
 [source,bash]
 ----
@@ -537,11 +542,13 @@ kuml reverse src/main/java   --lang java   --output domain.kuml.kts
 kuml reverse src/main/kotlin --lang kotlin --output domain.kuml.kts
 kuml reverse src/main/java   --lang auto                   # majority-vote on file extensions
 kuml reverse src/main/kotlin --verbose-diagnostics         # print every INFO/WARN on stderr
+kuml reverse src --lang typescript                         # engine of an installed reverse plugin
 ----
 
 Options:
 
-* `--lang java|kotlin|auto` — source language. Default: `auto` (file-extension majority, ≥ 60 % share required).
+* `--lang java|kotlin|auto|<engine id>` — source language. Default: `auto` (file-extension majority, ≥ 60 % share
+  required). `auto` chooses among the built-in engines only; the engine of an installed plugin has to be named.
 * `--output <file>` — write the generated `*.kuml.kts` here; defaults to stdout.
 * `--include "<glob>"` (repeatable) — file include patterns. Defaults: `+**/*.java+` / `+**/*.kt+` per `--lang`.
   A glob matches if it matches the file name _or_ the path relative to the source root (always compared with `/`
@@ -554,12 +561,16 @@ Options:
 * `--format source|arxml|sql` — what to reverse: source code (default), ARXML import and merge, or SQL DDL to an
   ERM model.
 * `--dialect <name>` — SQL dialect for `--format sql` (default `postgres`).
-* `--list-engines` — print available reverse engines (id + description) and exit.
+* `--list-engines` — print the built-in reverse engines (id + description) and exit. It runs no plugin code; see
+  `kuml plugin list` for installed plugins.
+* `--plugin-timeout <seconds>` — how long to wait for the analysis of an installed reverse plugin (1 to 86400,
+  default 300). It has no effect on built-in engines.
 * `--verbose-diagnostics` — print every WARN/INFO diagnostic on stderr (default: one-line summary).
 
-NOTE: `--include`/`--exclude` are currently applied by the Kotlin engine only. The Java engine still
+NOTE: `--include`/`--exclude` are applied by the Kotlin engine and by plugin engines. The Java engine still
 compares globs with the file name only (path globs such as `+**/test/**+` have no effect there). With
-`--lang kotlin` an include of exactly `+**/*.java+` (the Java default) is ignored.
+`--lang kotlin` and with a plugin engine an include of exactly `+**/*.java+` (the Java default) is ignored. A plugin
+engine analyses only files that also match its own globs.
 
 The Kotlin engine is JVM-only (it bundles `kotlin-compiler-embeddable`), and so are the
 `--format arxml` reverse engine (JDOM2) and the XMI/ARXML import. The reverse subcommand is
@@ -571,7 +582,7 @@ Diagnostic codes are grouped per engine:
 * `REV-CORE-NNN` — engine-agnostic
 * `REV-J-NNN` — Java engine
 * `REV-K-NNN` — Kotlin engine
-* `REV-PLUG-NNN` — host side of <<reverse-plugins,reverse plugins>>; `kuml reverse` does not produce them today
+* `REV-PLUG-NNN` — host side of <<reverse-plugins,reverse plugins>>
 
 See the `kuml-codegen-reverse-api` README for the full table.
 
@@ -910,10 +921,11 @@ Install and manage kUML plugins (Theme, Renderer, Layout, Codegen, Reverse).
 [IMPORTANT]
 .Current limits
 ====
-* Only `kuml render` and `kuml generate` use installed plugins (see <<plugin-use,Using installed plugins>>).
-  `reverse`, `watch`, `workspace`, the Desktop app, the Gradle plugin and the MCP server do not.
+* Only `kuml render`, `kuml generate` and `kuml reverse` use installed plugins (see
+  <<plugin-use,Using installed plugins>>). `watch`, `workspace`, the Desktop app, the Gradle plugin and the MCP server
+  do not.
 * When a plugin is loaded, only theme, layout and codegen contributions are registered, and only for that process.
-  Renderer and reverse contributions are not registered at all.
+  Reverse engines are looked up by id by `kuml reverse`. Renderer plugins are not used by any command.
 * A plugin sees only the plugin API, not the rest of the kUML installation (see
   <<plugin-api-stability,Plugin API and stability>>). Libraries it needs have to be packaged into its JAR.
 * Declared permissions are not enforced. Plugin code that runs has the full rights of your user account.
@@ -989,6 +1001,7 @@ A JAR may be at most 128 MiB, 256 MiB unpacked and 100,000 entries.
 kuml render model.kuml.kts --theme pdv-light           # theme of an installed plugin
 kuml render model.kuml.kts --layout my.engine          # layout engine (UML and ERM diagrams)
 kuml generate -i model.kuml.kts --plugin typescript -o gen/   # generator (UML class diagrams)
+kuml reverse src --lang typescript -o model.kuml.kts   # reverse engine of an installed plugin
 ----
 
 The theme of `kuml.config.kts` and the layout engine named by a diagram count as requested too.
@@ -1000,6 +1013,9 @@ The theme of `kuml.config.kts` and the layout engine named by a diagram count as
 * A plugin layout engine has to return a position for every node and group and a route for every edge of the
   diagram, with finite values. Otherwise the render fails.
 * An unknown name fails with the registered names, the names that plugins offer and the JARs that could not be used.
+* A reverse plugin has to return a UML class, deployment or state diagram; anything else fails with exit code 15.
+* There is no option that selects a renderer, so renderer plugins cannot be used (`kuml render -f` accepts the
+  built-in formats only).
 * `watch`, `workspace`, the Desktop app, the Gradle plugin and the MCP server use built-ins only.
 * `kuml plugin reload` also reports contributions whose name is already taken.
 
@@ -1067,8 +1083,8 @@ public class MyCodegenPlugin : KumlCodegenPlugin {
 The warning only concerns Kotlin sources at compile time; existing plugin JARs are not affected. A build with
 `allWarningsAsErrors` fails until the opt-in is added. The host types a plugin uses are not marked in the code.
 
-* `render` and `generate` use installed plugins only on request (see <<plugin-use,Using installed plugins>>);
-  `reverse` does not use them (see <<plugin-limits,Current limits>>).
+* `render`, `generate` and `reverse` use installed plugins only on request (see
+  <<plugin-use,Using installed plugins>>).
 * Declared permissions are not enforced, and there is no sandbox. Plugin code has the full rights of your user account.
 * Plugins run in the CLI today. Running them in the Desktop app is planned; they are never meant to run on servers.
 * The plugin API has its own version, see <<plugin-api-version,Plugin API version>>.
@@ -1130,8 +1146,18 @@ have to be rebuilt.
 * Files are read as UTF-8. A byte order mark is removed; invalid bytes are replaced and reported.
 * Classpath JARs are not passed to plugins.
 
-These rules are not a sandbox: plugin code can still access your files directly. `kuml reverse` does not use installed
-plugins yet.
+`kuml reverse <dir> --lang <engine id>` uses the engine of an installed plugin. A built-in id always wins.
+
+kUML waits for the analysis at most `--plugin-timeout` seconds (`REV-PLUG-011`, exit code 15). This ends the waiting,
+not the plugin code: it cannot be stopped, so its computation, memory use, file access and child processes go on until
+the `kuml` process ends (child processes can survive even that). The limit does not cover loading the plugin, its
+constructor, `engines()` and the globs, nor writing the returned model. A plugin can still call `System.exit` or run
+out of memory.
+
+The script that `kuml reverse` writes is executed by `kuml render`. Names and ids of the model are written as escaped
+string literals.
+
+These rules are not a sandbox: plugin code can still access your files directly.
 
 [#plugin-api-version]
 === Plugin API version
@@ -1329,10 +1355,11 @@ verbosity.
 | `kuml sandbox validate` found policy violations / a guard timed out in a sandboxed simulation.
 
 | 14
-| `kuml reverse --lang <id>` referenced an unknown engine.
+| `kuml reverse --lang <id>` referenced an unknown engine, or one that several plugins provide.
 
 | 15
-| `kuml reverse` engine returned ERROR-level diagnostics.
+| `kuml reverse` analysis failed: the engine returned ERROR-level diagnostics, a plugin exceeded its time limit, or
+  its model cannot be written.
 
 | 16
 | `kuml reverse` found no source files in the given directory.

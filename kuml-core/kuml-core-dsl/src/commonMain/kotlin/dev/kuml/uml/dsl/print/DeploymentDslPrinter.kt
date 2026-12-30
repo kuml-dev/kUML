@@ -21,6 +21,9 @@ import dev.kuml.uml.dsl.print.UmlModelDslPrinter.quote
  * `nodeInstance`/`artifactInstance`; every instance and type carries its explicit `id`, so the script reads back
  * to the same model. Order: types, elements, then relationships.
  *
+ * Ids go through [quote] in comments too: a line break in a raw id would end the comment and turn the rest into
+ * code.
+ *
  * Not printed (reported as `// TODO` lines): a second or further classifier of an instance, nested elements that are
  * not nodes or artifacts, a relationship end that is not an element of the diagram. Layout hints, stereotypes
  * and metadata of nodes and instances are not printed.
@@ -181,7 +184,7 @@ internal object DeploymentDslPrinter {
                 if (child is UmlNode) {
                     printNode(node = child, indent = "$indent    ")
                 } else {
-                    sb.appendLine("$indent    // TODO: nested element '${child.id}' not represented")
+                    sb.appendLine("$indent    // TODO: nested element ${quote(child.id)} not represented")
                 }
             }
             sb.appendLine("$indent}")
@@ -194,7 +197,7 @@ internal object DeploymentDslPrinter {
             val kind = instance.deploymentKind ?: return
             if (instance.classifierIds.size > 1) {
                 sb.appendLine(
-                    "$indent// TODO: ${instance.classifierIds.size - 1} further classifier(s) of '${instance.id}' not represented",
+                    "$indent// TODO: ${instance.classifierIds.size - 1} further classifier(s) of ${quote(instance.id)} not represented",
                 )
             }
             val args = mutableListOf<String>()
@@ -241,7 +244,7 @@ internal object DeploymentDslPrinter {
                     val name = m.name?.let { ", name = ${quote(it)}" } ?: ""
                     sb.appendLine("    manifest(artifact = ${ref(id = m.artifactId)}, element = ${ref(id = m.utilizedElementId)}$name)")
                 } else {
-                    sb.appendLine("    // TODO: manifestation '${m.id}' not represented")
+                    sb.appendLine("    // TODO: manifestation ${quote(m.id)} not represented")
                 }
             }
             for (p in paths) {
@@ -249,7 +252,7 @@ internal object DeploymentDslPrinter {
                     val name = p.name?.let { ", name = ${quote(it)}" } ?: ""
                     sb.appendLine("    communicationPath(end1 = ${ref(id = p.end1Id)}, end2 = ${ref(id = p.end2Id)}$name)")
                 } else {
-                    sb.appendLine("    // TODO: communication path '${p.id}' not represented")
+                    sb.appendLine("    // TODO: communication path ${quote(p.id)} not represented")
                 }
             }
         }
@@ -269,7 +272,7 @@ internal object DeploymentDslPrinter {
                             )
                     )
             if (!representable) {
-                sb.appendLine("    // TODO: deployment specification '${spec.id}' not represented")
+                sb.appendLine("    // TODO: deployment specification ${quote(spec.id)} not represented")
                 return
             }
             val args = mutableListOf("name = ${quote(spec.name)}")

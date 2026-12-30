@@ -2,6 +2,8 @@ package dev.kuml.cli.plugin
 
 import dev.kuml.cli.ScriptEvaluationException
 import dev.kuml.codegen.api.CodeGenRegistry
+import dev.kuml.codegen.reverse.KumlReverseEngine
+import dev.kuml.codegen.reverse.registry.ReverseEngineRegistry
 import dev.kuml.layout.LayoutEngineRegistry
 import dev.kuml.layout.bridge.DiagramLayoutSetup
 import dev.kuml.plugin.loader.loader.PluginContributionKind
@@ -9,6 +11,7 @@ import dev.kuml.plugin.loader.loader.PluginContributions
 import dev.kuml.plugin.loader.loader.PluginUseResult
 import dev.kuml.plugin.loader.text.PluginDisplayText
 import dev.kuml.renderer.theme.core.ThemeRegistry
+import java.time.Duration
 
 private const val MAX_LISTED_FAILURES = 10
 
@@ -69,6 +72,33 @@ internal class InstalledPlugins(
         ) { "Registered plugins: ${CodeGenRegistry.names()}" }
     }
 
+    /**
+     * The reverse engine [id] of an installed plugin. Not part of [PluginSource]: only `kuml reverse` needs it.
+     *
+     * @param builtInIds ids for which no plugin is looked at
+     */
+    fun reverseEngine(
+        id: String,
+        builtInIds: Set<String>,
+        timeout: Duration,
+    ): KumlReverseEngine {
+        val shown = PluginDisplayText.sanitize(raw = id)
+        return when (val result = contributions.reverseEngine(id = id, builtInIds = builtInIds, timeout = timeout)) {
+            is PluginUseResult.ReverseEngine -> result.engine
+            PluginUseResult.BuiltIn, is PluginUseResult.Registered -> error("'$shown' is a built-in engine")
+            is PluginUseResult.Ambiguous ->
+                throw ambiguous(subject = "Reverse engine", shown = shown, pluginIds = result.pluginIds)
+            is PluginUseResult.NotFound -> {
+                val engines = ReverseEngineRegistry.all().joinToString(", ") { it.id }
+                throw notFound(
+                    start = "Unknown reverse engine '$shown'",
+                    registered = "Available engines: $engines",
+                    result = result,
+                )
+            }
+        }
+    }
+
     private fun ensure(
         kind: PluginContributionKind,
         name: String,
@@ -80,23 +110,32 @@ internal class InstalledPlugins(
         val shown = PluginDisplayText.sanitize(raw = shownName)
         when (val result = contributions.use(kind = kind, name = name)) {
             PluginUseResult.BuiltIn, is PluginUseResult.Registered -> Unit
-            is PluginUseResult.Ambiguous ->
-                throw ScriptEvaluationException(
-                    message =
-                        "$subject '$shown' is provided by several plugins: ${result.pluginIds.joinToString(", ")}. " +
-                            "Remove one of them.",
-                )
-            is PluginUseResult.NotFound -> {
-                val failures =
-                    result.failures
-                        .take(MAX_LISTED_FAILURES)
-                        .joinToString("; ") { "${PluginDisplayText.sanitize(raw = it.jar.name)}: ${it.message}" }
-                val more = (result.failures.size - MAX_LISTED_FAILURES).takeIf { it > 0 }?.let { "; and $it more" }.orEmpty()
-                val problems = if (failures.isEmpty()) "" else "\nPlugins that could not be used: $failures$more"
-                throw ScriptEvaluationException(
-                    message = "Unknown $unknown: '$shown'. ${registered()}. From plugins: ${result.available}.$problems",
-                )
-            }
+            is PluginUseResult.ReverseEngine -> error("use() returns no reverse engine")
+            is PluginUseResult.Ambiguous -> throw ambiguous(subject = subject, shown = shown, pluginIds = result.pluginIds)
+            is PluginUseResult.NotFound ->
+                throw notFound(start = "Unknown $unknown: '$shown'", registered = registered(), result = result)
         }
+    }
+
+    private fun ambiguous(
+        subject: String,
+        shown: String,
+        pluginIds: List<String>,
+    ) = ScriptEvaluationException(
+        message = "$subject '$shown' is provided by several plugins: ${pluginIds.joinToString(", ")}. Remove one of them.",
+    )
+
+    private fun notFound(
+        start: String,
+        registered: String,
+        result: PluginUseResult.NotFound,
+    ): ScriptEvaluationException {
+        val failures =
+            result.failures
+                .take(MAX_LISTED_FAILURES)
+                .joinToString("; ") { "${PluginDisplayText.sanitize(raw = it.jar.name)}: ${it.message}" }
+        val more = (result.failures.size - MAX_LISTED_FAILURES).takeIf { it > 0 }?.let { "; and $it more" }.orEmpty()
+        val problems = if (failures.isEmpty()) "" else "\nPlugins that could not be used: $failures$more"
+        return ScriptEvaluationException(message = "$start. $registered. From plugins: ${result.available}.$problems")
     }
 }

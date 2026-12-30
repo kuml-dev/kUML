@@ -126,6 +126,7 @@ ReverseEngineRegistry.detectLanguage(roots)  // heuristic auto-detect
 | `REV-PLUG-008` | WARN  | Further diagnostics omitted
 | `REV-PLUG-009` | WARN  | Too many directory entries
 | `REV-PLUG-010` | WARN  | Classpath JARs are not supported by reverse plugins
+| `REV-PLUG-011` | ERROR | The plugin engine did not finish within the time limit
 |===
 
 === Engine-specific ranges

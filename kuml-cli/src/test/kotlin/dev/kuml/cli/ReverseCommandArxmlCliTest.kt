@@ -1,10 +1,20 @@
 package dev.kuml.cli
 
 import com.github.ajalt.clikt.testing.test
+import dev.kuml.cli.reverse.ArxmlPackageDslPrinter
+import dev.kuml.core.model.KumlModel
+import dev.kuml.core.model.ModelLevel
+import dev.kuml.core.model.ModelingLanguage
+import dev.kuml.core.script.KumlScriptHost
+import dev.kuml.uml.UmlPackage
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import java.nio.file.Files
+import kotlin.script.experimental.api.ResultValue
+import kotlin.script.experimental.api.valueOrNull
 
 /**
  * CLI tests for `kuml reverse --format arxml`.
@@ -45,6 +55,9 @@ class ReverseCommandArxmlCliTest :
               </AR-PACKAGES>
             </AUTOSAR>
             """.trimIndent()
+
+        fun allNames(pkg: UmlPackage): List<String> =
+            listOf(pkg.name) + pkg.members.flatMap { if (it is UmlPackage) allNames(it) else listOf(it.name) }
 
         test("kuml reverse --format arxml merges two .arxml files into one model without duplicate packages") {
             if (!arxmlAvailable) return@test
@@ -106,6 +119,55 @@ class ReverseCommandArxmlCliTest :
             } finally {
                 tmpDir.deleteRecursively()
             }
+        }
+
+        test("a hostile SHORT-NAME stays text in the reversed script and is not executed") {
+            arxmlAvailable shouldBe true
+
+            val tmpDir = Files.createTempDirectory("kuml-arxml-reverse-injection-").toFile()
+            try {
+                val file = tmpDir.resolve("hostile.arxml")
+                // &#10; is a line break inside the XML text; the second name would fail the script if it ran.
+                file.writeText(minimalArxml("P\${error(4711*2)}", "C&#10;\${error(1234*2)}&quot;x"))
+
+                val outFile = tmpDir.resolve("out.kuml.kts")
+                val result =
+                    KumlCli().test(
+                        listOf("reverse", "--format", "arxml", tmpDir.absolutePath, "-o", outFile.absolutePath),
+                    )
+                result.statusCode shouldBe 0
+
+                val evaluated = KumlScriptHost.eval(file = outFile)
+                val value = evaluated.valueOrNull()!!.returnValue.shouldBeInstanceOf<ResultValue.Value>()
+                val root =
+                    value.value
+                        .shouldBeInstanceOf<KumlModel>()
+                        .root
+                        .shouldBeInstanceOf<UmlPackage>()
+                val names = allNames(root)
+                names shouldContain "P\${error(4711*2)}"
+                names shouldContain "C\n\${error(1234*2)}\"x"
+            } finally {
+                tmpDir.deleteRecursively()
+            }
+        }
+
+        test("a hostile model name cannot leave the header comment") {
+            val name = "M\nerror(1)\r\${error(2)}\u202E"
+            val script =
+                ArxmlPackageDslPrinter.print(
+                    KumlModel(
+                        root = UmlPackage(id = "r", name = "r"),
+                        name = name,
+                        language = ModelingLanguage.UML,
+                        level = ModelLevel.PIM,
+                    ),
+                )
+
+            script.lineSequence().first() shouldBe "// AUTOSAR model: \"M\\nerror(1)\\r\\\${error(2)}\\u202e\""
+            val evaluated = KumlScriptHost.eval(code = script)
+            val value = evaluated.valueOrNull()!!.returnValue.shouldBeInstanceOf<ResultValue.Value>()
+            value.value.shouldBeInstanceOf<KumlModel>().name shouldBe name
         }
 
         test("kuml reverse --format source still works after arxml option was added") {

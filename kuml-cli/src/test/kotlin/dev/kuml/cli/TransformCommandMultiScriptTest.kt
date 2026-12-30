@@ -194,4 +194,25 @@ class TransformCommandMultiScriptTest :
                 out.deleteRecursively()
             }
         }
+
+        test("a link in the output directory is rejected and nothing is written through it").config(
+            enabled = !System.getProperty("os.name").startsWith("Windows"),
+        ) {
+            val work = tempOut()
+            try {
+                val out = File(work, "out").apply { mkdirs() }
+                val outside = File(work, "outside.kt").apply { writeText("keep") }
+                Files.createSymbolicLink(File(out, "TagTable.kt").toPath(), outside.toPath())
+                val common = listOf("-t", "uml-to-exposed-via-erm", "--package", "demo.db", "-o", out.absolutePath)
+                listOf(listOf(script("single/model.kuml.kts")), split.map(::script)).forEach { scripts ->
+                    val result = KumlCli().test(listOf("transform") + scripts + common)
+                    result.statusCode shouldBe ExitCodes.SCRIPT_ERROR
+                    result.stderr shouldContain "goes through a link"
+                    outside.readText() shouldBe "keep"
+                    out.list()!!.toList() shouldBe listOf("TagTable.kt")
+                }
+            } finally {
+                work.deleteRecursively()
+            }
+        }
     })

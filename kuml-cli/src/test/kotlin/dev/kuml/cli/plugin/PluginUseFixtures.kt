@@ -1,6 +1,13 @@
+@file:OptIn(ExperimentalKumlPluginApi::class)
+
 package dev.kuml.cli.plugin
 
+import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
+import dev.kuml.core.model.KumlElement
+import dev.kuml.core.model.KumlModel
+import dev.kuml.core.model.ModelLevel
+import dev.kuml.core.model.ModelingLanguage
 import dev.kuml.layout.DiagramKind
 import dev.kuml.layout.EdgeRoute
 import dev.kuml.layout.EdgeRouteStyle
@@ -18,9 +25,14 @@ import dev.kuml.layout.Size
 import dev.kuml.plugin.api.codegen.GeneratedFile
 import dev.kuml.plugin.api.codegen.KumlCodegenPlugin
 import dev.kuml.plugin.api.codegen.KumlPluginGenerator
+import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
 import dev.kuml.plugin.api.core.KumlPlugin
 import dev.kuml.plugin.api.core.PluginDescriptor
 import dev.kuml.plugin.api.layout.KumlLayoutPlugin
+import dev.kuml.plugin.api.reverse.KumlPluginReverseEngine
+import dev.kuml.plugin.api.reverse.KumlReversePlugin
+import dev.kuml.plugin.api.reverse.ReverseInput
+import dev.kuml.plugin.api.reverse.ReverseOutput
 import dev.kuml.plugin.api.theme.KumlThemePlugin
 import dev.kuml.renderer.theme.core.KumlBorders
 import dev.kuml.renderer.theme.core.KumlColor
@@ -28,8 +40,9 @@ import dev.kuml.renderer.theme.core.KumlColors
 import dev.kuml.renderer.theme.core.KumlFont
 import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.renderer.theme.core.KumlTypography
+import dev.kuml.uml.UmlClass
 
-// Plugins for the tests of `render` and `generate`; every constructor counts in canaryRuns().
+// Plugins for the tests of `render`, `generate` and `reverse`; every constructor counts in canaryRuns().
 
 private fun countRun() {
     System.setProperty("kuml.test.canaryPluginRuns", (canaryRuns() + 1).toString())
@@ -164,4 +177,69 @@ class UseBuiltInNameCodegenPlugin :
     UsePlugin(),
     KumlCodegenPlugin {
     override fun generators(): List<KumlPluginGenerator> = listOf(UseGenerator(id = "kotlin"))
+}
+
+/** A name that would become code if a script were not escaped. */
+const val USE_EVIL_NAME = "x\")\n    println(\"pwned\")\n//\u001b[2J\${1}"
+
+private class UseReverseEngine(
+    override val id: String,
+    private val body: (ReverseInput) -> KumlElement,
+) : KumlPluginReverseEngine {
+    override val description = "Use"
+    override val includeGlobs = listOf("*.foo")
+
+    override fun analyze(input: ReverseInput): ReverseOutput =
+        ReverseOutput(
+            model =
+                KumlModel(
+                    root = body(input),
+                    language = ModelingLanguage.UML,
+                    level = ModelLevel.PIM,
+                    name = input.modelName,
+                ),
+        )
+}
+
+private fun classesOfFiles(input: ReverseInput): KumlDiagram =
+    KumlDiagram(
+        name = input.modelName,
+        elements =
+            input.files.map {
+                val name = it.path.substringAfterLast('/').substringBeforeLast('.')
+                UmlClass(id = name, name = name)
+            },
+    )
+
+/** A list that fails as soon as it is read. */
+private class UseBrokenList : AbstractList<KumlElement>() {
+    override val size: Int get() = 1
+
+    override fun get(index: Int): KumlElement = error("secret-text")
+}
+
+class UseReversePlugin :
+    UsePlugin(),
+    KumlReversePlugin {
+    override fun engines(): List<KumlPluginReverseEngine> =
+        listOf(
+            UseReverseEngine(id = "use-rev") { classesOfFiles(it) },
+            UseReverseEngine(id = "use-throw") { error("secret-text") },
+            UseReverseEngine(id = "use-hang") {
+                Thread.sleep(60_000)
+                classesOfFiles(it)
+            },
+            UseReverseEngine(id = "use-nodiagram") { UmlClass(id = "c", name = "c") },
+            UseReverseEngine(id = "use-sequence") { KumlDiagram(name = "s", type = DiagramType.SEQUENCE) },
+            UseReverseEngine(id = "use-broken-list") { KumlDiagram(name = "b", elements = UseBrokenList()) },
+            UseReverseEngine(id = "use-evil") {
+                KumlDiagram(name = USE_EVIL_NAME, elements = listOf(UmlClass(id = USE_EVIL_NAME, name = USE_EVIL_NAME)))
+            },
+        )
+}
+
+class UseBuiltInNameReversePlugin :
+    UsePlugin(),
+    KumlReversePlugin {
+    override fun engines(): List<KumlPluginReverseEngine> = listOf(UseReverseEngine(id = "kotlin") { classesOfFiles(it) })
 }

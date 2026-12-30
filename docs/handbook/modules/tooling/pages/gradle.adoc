@@ -156,7 +156,8 @@ kotlin.sourceSets.named("main") { kotlin.srcDir(tasks.named("kumlTransform")) }
 ----
 
 * Output goes to `outputDir/transform/` by default. The directory is cleaned before every run, so outputs of
-  removed scripts disappear. `outputDir` must not be, lie inside, or contain `sourceDir`.
+  removed scripts disappear. `outputDir` must not be, lie inside, or contain `sourceDir`. Cleaning removes links in
+  it without following them, and no generated file is written through a link.
 * Scripts are processed in sorted order of their path relative to `sourceDir`; the result is deterministic.
 * The task is cacheable and compatible with the configuration cache.
 * Limits: at most 1000 scripts and 1 MiB per script by default (`maxScripts`, `maxScriptBytes` on the task).

@@ -36,7 +36,7 @@ public object PluginReverseEngines {
             )
         }
 
-    internal fun adapt(plugin: KumlReversePlugin): List<KumlReverseEngine> {
+    internal fun adapt(plugin: KumlReversePlugin): List<PluginReverseEngineAdapter> {
         // Type erasure: a JAR built against the previous API still loads and returns KumlReverseEngine objects.
         val contributed: List<*> = plugin.engines()
         return contributed.map { engine ->

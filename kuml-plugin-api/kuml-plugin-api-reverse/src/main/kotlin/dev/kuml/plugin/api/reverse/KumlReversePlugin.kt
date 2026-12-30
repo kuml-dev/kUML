@@ -9,7 +9,7 @@ import dev.kuml.plugin.api.core.KumlPlugin
  * A reverse plugin contributes one or more [KumlPluginReverseEngine] instances.
  *
  * It needs no file permissions: the host reads the source files and passes their text to the engine.
- * The plugin loader does not register reverse engines.
+ * The plugin loader registers reverse engines nowhere; `kuml reverse --lang <id>` finds them by their id.
  *
  * Stability: experimental (ADR-0018).
  */

@@ -179,6 +179,29 @@ class KumlTransformTaskTest :
             }
         }
 
+        test("a link in the output directory is removed before the run, its target stays").config(
+            enabled = !System.getProperty("os.name").startsWith("Windows"),
+        ) {
+            val outside = Files.createTempDirectory("kuml-transform-outside-").toFile()
+            val project = newProject(scripts = singleScripts)
+            try {
+                val kept = outside.resolve("keep.txt").apply { writeText("keep") }
+                val output = project.resolve("build/kuml/transform").apply { mkdirs() }
+                Files.createSymbolicLink(output.resolve("linked").toPath(), outside.toPath())
+                Files.createSymbolicLink(output.resolve("TagTable.kt").toPath(), kept.toPath())
+
+                runner(project = project, args = listOf("kumlTransform")).build()
+
+                kept.readText() shouldBe "keep"
+                outside.list()!!.toList() shouldBe listOf("keep.txt")
+                output.resolve("linked").exists() shouldBe false
+                Files.isSymbolicLink(output.resolve("TagTable.kt").toPath()) shouldBe false
+            } finally {
+                project.deleteRecursively()
+                outside.deleteRecursively()
+            }
+        }
+
         test("a merge conflict fails the build naming table and attribute") {
             val project =
                 newProject(

@@ -147,6 +147,7 @@ public final class dev/kuml/plugin/loader/loader/PluginCompatibility {
 public final class dev/kuml/plugin/loader/loader/PluginContributionKind : java/lang/Enum {
 	public static final field CODEGEN Ldev/kuml/plugin/loader/loader/PluginContributionKind;
 	public static final field LAYOUT Ldev/kuml/plugin/loader/loader/PluginContributionKind;
+	public static final field REVERSE Ldev/kuml/plugin/loader/loader/PluginContributionKind;
 	public static final field THEME Ldev/kuml/plugin/loader/loader/PluginContributionKind;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/plugin/loader/loader/PluginContributionKind;
@@ -156,6 +157,7 @@ public final class dev/kuml/plugin/loader/loader/PluginContributionKind : java/l
 public final class dev/kuml/plugin/loader/loader/PluginContributions {
 	public fun <init> (Ldev/kuml/plugin/api/core/PluginVersion;Ljava/util/List;)V
 	public synthetic fun <init> (Ldev/kuml/plugin/api/core/PluginVersion;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun reverseEngine (Ljava/lang/String;Ljava/util/Set;Ljava/time/Duration;)Ldev/kuml/plugin/loader/loader/PluginUseResult;
 	public final fun use (Ldev/kuml/plugin/loader/loader/PluginContributionKind;Ljava/lang/String;)Ldev/kuml/plugin/loader/loader/PluginUseResult;
 }
 
@@ -222,6 +224,11 @@ public final class dev/kuml/plugin/loader/loader/PluginUseResult$NotFound : dev/
 }
 
 public final class dev/kuml/plugin/loader/loader/PluginUseResult$Registered : dev/kuml/plugin/loader/loader/PluginUseResult {
+	public final fun getPluginId ()Ljava/lang/String;
+}
+
+public final class dev/kuml/plugin/loader/loader/PluginUseResult$ReverseEngine : dev/kuml/plugin/loader/loader/PluginUseResult {
+	public final fun getEngine ()Ldev/kuml/codegen/reverse/KumlReverseEngine;
 	public final fun getPluginId ()Ljava/lang/String;
 }
 

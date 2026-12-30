@@ -17,8 +17,8 @@ import dev.kuml.plugin.api.reverse.KumlReversePlugin
  *
  * Needs no permissions: the host reads the source files and passes their text to the engine.
  *
- * Not reachable from `kuml reverse`: the CLI does not use installed plugins and this module
- * registers no ServiceLoader entry.
+ * After `kuml plugin install`, `kuml reverse <dir> --lang csharp` uses it. This module registers no
+ * ServiceLoader entry.
  *
  * The [PluginDescriptor.id] is byte-identical to the `kuml-plugin.json` manifest id
  * `dev.kuml.plugins.reverse-csharp` so the plugin loader can match them.

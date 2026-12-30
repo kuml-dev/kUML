@@ -82,6 +82,20 @@ class PrinterRoundTripTest :
             return extracted.diagram
         }
 
+        "control and bidi characters round-trip" {
+            val original =
+                classDiagram(name = "D\u001b\u0000") {
+                    classOf(name = "A\u001b[2J\u007f\u0085\u061c\u200e\u202e\u2066\u2069") {
+                        attribute(name = "x\u0007", type = "Int")
+                    }
+                }
+
+            val printed = UmlModelDslPrinter.print(original)
+            printed shouldNotContain "\u001b"
+            printed shouldNotContain "\u202e"
+            reparse(printed) shouldBe original
+        }
+
         "dependency (with and without name) round-trips" {
             val original =
                 classDiagram(name = "D") {

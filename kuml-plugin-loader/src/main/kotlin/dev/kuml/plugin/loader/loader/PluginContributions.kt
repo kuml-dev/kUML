@@ -1,6 +1,7 @@
 package dev.kuml.plugin.loader.loader
 
 import dev.kuml.codegen.api.CodeGenRegistry
+import dev.kuml.codegen.reverse.KumlReverseEngine
 import dev.kuml.layout.LayoutEngineRegistry
 import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.plugin.loader.scan.PluginInventory
@@ -8,6 +9,7 @@ import dev.kuml.plugin.loader.scan.PluginScanPath
 import dev.kuml.plugin.loader.text.PluginDisplayText
 import dev.kuml.renderer.theme.core.ThemeRegistry
 import java.nio.file.Path
+import java.time.Duration
 
 /** What a plugin can contribute by name; [category] is the value in the manifest. */
 public enum class PluginContributionKind(
@@ -16,15 +18,22 @@ public enum class PluginContributionKind(
     THEME("theme"),
     LAYOUT("layout"),
     CODEGEN("codegen"),
+    REVERSE("reverse"),
 }
 
-/** Result of [PluginContributions.use]. All names and ids are sanitised. */
+/** Result of [PluginContributions.use] and [PluginContributions.reverseEngine]. All names and ids are sanitised. */
 public sealed interface PluginUseResult {
     /** The name was already registered, no plugin was looked at. */
     public object BuiltIn : PluginUseResult
 
     /** The one contribution of this name was registered. */
     public class Registered internal constructor(
+        public val pluginId: String,
+    ) : PluginUseResult
+
+    /** The one reverse engine of this id; it is registered nowhere. */
+    public class ReverseEngine internal constructor(
+        public val engine: KumlReverseEngine,
         public val pluginId: String,
     ) : PluginUseResult
 
@@ -60,19 +69,57 @@ public class PluginContributions(
 
     /**
      * Makes [name] usable, if it is not already. The built-ins of [kind] must be registered first. For
-     * [PluginContributionKind.LAYOUT] the name is the full engine id, not a short form.
+     * [PluginContributionKind.LAYOUT] the name is the full engine id, not a short form. Reverse engines are not
+     * registered anywhere, see [reverseEngine].
      *
+     * @throws IllegalArgumentException for [PluginContributionKind.REVERSE]
      * @throws IllegalStateException if nothing of this kind is registered
      */
     public fun use(
         kind: PluginContributionKind,
         name: String,
     ): PluginUseResult {
+        require(kind != PluginContributionKind.REVERSE) { "reverse engines are not registered, use reverseEngine()" }
         val registered = registeredNames(kind)
         // Otherwise a later "is the registry empty" check would skip the built-ins.
         check(registered.isNotEmpty()) { "register the built-ins before loading plugins" }
         if (name in registered) return PluginUseResult.BuiltIn
+        return lookUp(kind = kind, name = name, taken = registered) { match ->
+            match.register()
+            PluginUseResult.Registered(pluginId = PluginDisplayText.sanitize(raw = match.pluginId))
+        }
+    }
 
+    /**
+     * Finds the engine [id] of an installed plugin; it is registered nowhere. No plugin is looked at for one of the
+     * [builtInIds]. Its `analyze` waits at most [timeout] for the plugin, see the diagnostic `REV-PLUG-011`.
+     *
+     * @return [PluginUseResult.BuiltIn], [PluginUseResult.ReverseEngine], [PluginUseResult.Ambiguous] or
+     *   [PluginUseResult.NotFound]
+     * @throws IllegalArgumentException if [timeout] is not positive
+     */
+    public fun reverseEngine(
+        id: String,
+        builtInIds: Set<String>,
+        timeout: Duration,
+    ): PluginUseResult {
+        require(!timeout.isZero && !timeout.isNegative) { "timeout must be positive" }
+        if (id in builtInIds) return PluginUseResult.BuiltIn
+        return lookUp(kind = PluginContributionKind.REVERSE, name = id, taken = builtInIds) { match ->
+            PluginUseResult.ReverseEngine(
+                engine = checkNotNull(match.reverseEngine).limitedTo(timeout),
+                pluginId = PluginDisplayText.sanitize(raw = match.pluginId),
+            )
+        }
+    }
+
+    /** Loads the plugins of the category of [kind] and hands the one contribution called [name] to [onMatch]. */
+    private fun lookUp(
+        kind: PluginContributionKind,
+        name: String,
+        taken: Collection<String>,
+        onMatch: (Contribution) -> PluginUseResult,
+    ): PluginUseResult {
         val relevant =
             inventory.groups.filter { group -> group.any { c -> c.manifest.extensions.any { it.category == kind.category } } }
         val results =
@@ -93,17 +140,13 @@ public class PluginContributions(
         return when {
             matches.size > 1 ->
                 PluginUseResult.Ambiguous(pluginIds = matches.map { PluginDisplayText.sanitize(raw = it.pluginId) }.sorted())
-            matches.size == 1 -> {
-                val match = matches.single()
-                match.register()
-                PluginUseResult.Registered(pluginId = PluginDisplayText.sanitize(raw = match.pluginId))
-            }
+            matches.size == 1 -> onMatch(matches.single())
             else ->
                 PluginUseResult.NotFound(
                     available =
                         offered
                             .map { it.name }
-                            .filterNot { it in registered }
+                            .filterNot { it in taken }
                             .map { PluginDisplayText.sanitize(raw = it) }
                             .distinct()
                             .sorted(),
@@ -123,5 +166,6 @@ public class PluginContributions(
             PluginContributionKind.THEME -> ThemeRegistry.names()
             PluginContributionKind.LAYOUT -> LayoutEngineRegistry.ids().map { it.value }
             PluginContributionKind.CODEGEN -> CodeGenRegistry.names()
+            PluginContributionKind.REVERSE -> error("reverse engines have no registry for plugins")
         }
 }

@@ -22,6 +22,12 @@ public interface KumlPluginReverseEngine {
     /** Files to leave out, even if they match [includeGlobs]. */
     public val excludeGlobs: List<String> get() = emptyList()
 
-    /** Analyses the files of [input] and returns a model. */
+    /**
+     * Analyses the files of [input] and returns a model.
+     *
+     * The host calls this on a thread of its own and waits for a limited time (in `kuml reverse` 300 seconds unless
+     * `--plugin-timeout` says otherwise). Then the thread is interrupted and the run fails; an engine with long work
+     * should react to the interrupt.
+     */
     public fun analyze(input: ReverseInput): ReverseOutput
 }

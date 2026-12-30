@@ -18,13 +18,20 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.nio.file.Files
+import java.time.Duration
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 private val MODEL =
     KumlModel(root = KumlDiagram(name = "m"), language = ModelingLanguage.UML, level = ModelLevel.PIM, name = "m")
@@ -257,5 +264,113 @@ class PluginReverseEngineAdapterTest :
             val withJars = request().copy(classpathJars = listOf(root.toPath().resolve("x.jar")))
             val success = run(Engine(), withJars).shouldBeInstanceOf<ReverseResult.Success>()
             success.diagnostics.map { it.code } shouldBe listOf("REV-PLUG-010")
+        }
+
+        val short = Duration.ofMillis(200)
+
+        fun runLimited(engine: KumlPluginReverseEngine): ReverseResult =
+            runBlocking { PluginReverseEngineAdapter(delegate = engine, timeout = short).analyze(request()) }
+
+        test("an engine that sleeps too long is REV-PLUG-011, its daemon thread is interrupted") {
+            val interrupted = CountDownLatch(1)
+            var worker: Thread? = null
+            val engine =
+                Engine(body = {
+                    worker = Thread.currentThread()
+                    try {
+                        Thread.sleep(60_000)
+                    } catch (e: InterruptedException) {
+                        interrupted.countDown()
+                        throw e
+                    }
+                    ReverseOutput(model = MODEL)
+                })
+            val error = runLimited(engine).shouldBeInstanceOf<ReverseResult.Failure>().errors.single()
+            error.code shouldBe "REV-PLUG-011"
+            error.message shouldContain "did not finish"
+            interrupted.await(10, TimeUnit.SECONDS) shouldBe true
+            worker.shouldNotBeNull().isDaemon shouldBe true
+        }
+
+        test("an engine that ignores the interrupt does not keep the caller waiting") {
+            val release = CountDownLatch(1)
+            val engine =
+                Engine(body = {
+                    var released = false
+                    while (!released) {
+                        try {
+                            released = release.await(60, TimeUnit.SECONDS)
+                        } catch (_: InterruptedException) {
+                            // ignored on purpose
+                        }
+                    }
+                    ReverseOutput(model = MODEL)
+                })
+            try {
+                runLimited(engine)
+                    .shouldBeInstanceOf<ReverseResult.Failure>()
+                    .errors
+                    .single()
+                    .code shouldBe "REV-PLUG-011"
+            } finally {
+                release.countDown()
+            }
+        }
+
+        test("a diagnostic list that hangs is covered by the limit") {
+            val release = CountDownLatch(1)
+            val hanging =
+                ScriptedList<ReverseDiagnostic> {
+                    release.await()
+                    emptyList<ReverseDiagnostic>().iterator()
+                }
+            try {
+                val engine = Engine(body = { ReverseOutput(model = MODEL, diagnostics = hanging) })
+                runLimited(engine)
+                    .shouldBeInstanceOf<ReverseResult.Failure>()
+                    .errors
+                    .single()
+                    .code shouldBe "REV-PLUG-011"
+            } finally {
+                release.countDown()
+            }
+        }
+
+        test("an InterruptedException of the plugin is a plugin failure") {
+            val failure = failureOf(Engine(body = { throw InterruptedException("fixture") }))
+            failure.errors.single().code shouldBe "REV-PLUG-007"
+        }
+
+        test("cancelling the coroutine cancels the run and interrupts the plugin") {
+            val started = CountDownLatch(1)
+            val interrupted = CountDownLatch(1)
+            val engine =
+                Engine(body = {
+                    started.countDown()
+                    try {
+                        Thread.sleep(60_000)
+                    } catch (e: InterruptedException) {
+                        interrupted.countDown()
+                        throw e
+                    }
+                    ReverseOutput(model = MODEL)
+                })
+            val adapter = PluginReverseEngineAdapter(delegate = engine)
+            runBlocking {
+                val run = async(Dispatchers.Default) { adapter.analyze(request()) }
+                started.await(30, TimeUnit.SECONDS) shouldBe true
+                run.cancel()
+                shouldThrow<CancellationException> { run.await() }
+            }
+            interrupted.await(30, TimeUnit.SECONDS) shouldBe true
+        }
+
+        test("the engine with another limit reads nothing from the plugin again") {
+            val engine = Engine()
+            val limited = PluginReverseEngineAdapter(delegate = engine).limitedTo(Duration.ofSeconds(60))
+            limited.id shouldBe "fake"
+            limited.description shouldBe "Fake"
+            runBlocking { limited.analyze(request()) }.shouldBeInstanceOf<ReverseResult.Success>()
+            engine.reads shouldBe 4
         }
     })

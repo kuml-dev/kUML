@@ -1,6 +1,7 @@
 package dev.kuml.cli
 
 import com.github.ajalt.clikt.testing.test
+import dev.kuml.plugin.loader.scan.PluginScanPath
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -10,6 +11,7 @@ import java.nio.file.Files
 
 class ReverseCommandTest :
     FunSpec({
+        afterEach { PluginScanPath.clearTestOverride() }
 
         test("--list-engines prints both java and kotlin") {
             val result = KumlCli().test("reverse --list-engines")
@@ -92,6 +94,10 @@ class ReverseCommandTest :
         }
 
         test("unknown --lang exits with REVERSE_ENGINE_NOT_FOUND") {
+            // An unknown id looks at the installed plugins; not at those of the developer.
+            val plugins = Files.createTempDirectory("rev-no-plugins-")
+            PluginScanPath.overrideUserPluginDirForTest(plugins.resolve("user"))
+            PluginScanPath.overrideSystemPluginDirForTest(plugins.resolve("system"))
             val tmp = Files.createTempDirectory("rev-unknown-")
             Files.writeString(tmp.resolve("Foo.kt"), "class Foo")
 

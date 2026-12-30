@@ -77,7 +77,7 @@ internal class PluginCommand : CliktCommand(name = "plugin") {
 
     override fun help(context: Context): String =
         "Manage kUML plugins (install, adopt, remove, list, info). render and generate use installed themes, layout engines " +
-            "and code generators by name; reverse does not use plugins. Plugin code runs with your full user rights. " +
+            "and code generators by name, reverse their reverse engines. Plugin code runs with your full user rights. " +
             "This kUML supports plugin API ${PluginCompatibility.supportedApiVersions}."
 
     override fun run() = Unit

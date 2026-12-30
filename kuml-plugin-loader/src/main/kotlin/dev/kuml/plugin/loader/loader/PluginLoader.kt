@@ -2,6 +2,7 @@ package dev.kuml.plugin.loader.loader
 
 import dev.kuml.codegen.api.CodeGenRegistry
 import dev.kuml.codegen.api.KumlCodeGeneratorProvider
+import dev.kuml.codegen.reverse.registry.ReverseEngineRegistry
 import dev.kuml.layout.KumlLayoutEngineProvider
 import dev.kuml.layout.LayoutEngineId
 import dev.kuml.layout.LayoutEngineRegistry
@@ -20,6 +21,7 @@ import dev.kuml.plugin.loader.error.VersionMismatchException
 import dev.kuml.plugin.loader.install.PluginInstallStore
 import dev.kuml.plugin.loader.manifest.PluginManifest
 import dev.kuml.plugin.loader.registry.PluginRegistry
+import dev.kuml.plugin.loader.reverse.PluginReverseEngineAdapter
 import dev.kuml.plugin.loader.reverse.PluginReverseEngines
 import dev.kuml.plugin.loader.scan.PluginInventory
 import dev.kuml.plugin.loader.scan.PluginScanPath
@@ -74,9 +76,10 @@ import java.nio.file.Path
  * The CLI does not use [load] but [PluginContributions], which loads plugins only for a name it does not know.
  *
  * ## Note on ReverseEngineRegistry
- * The engines of a reverse plugin are checked while loading but registered nowhere:
- * [dev.kuml.codegen.reverse.registry.ReverseEngineRegistry] is ServiceLoader based and `kuml reverse` does not
- * use installed plugins. [dev.kuml.plugin.loader.reverse.PluginReverseEngines] gives host engines for a loaded plugin.
+ * The engines of a reverse plugin are registered nowhere: [ReverseEngineRegistry] is ServiceLoader based and holds
+ * the built-ins only. `kuml reverse` gets an engine by its id from [PluginContributions.reverseEngine];
+ * [dev.kuml.plugin.loader.reverse.PluginReverseEngines] gives host engines for a loaded plugin. [load] reports an
+ * engine id that is taken, like the names of the other kinds.
  */
 public object PluginLoader {
     /**
@@ -395,7 +398,7 @@ public object PluginLoader {
                 is KumlThemePlugin -> prepareThemes(pluginId = pluginId, plugin = plugin)
                 is KumlLayoutPlugin -> prepareEngines(pluginId = pluginId, plugin = plugin)
                 is KumlCodegenPlugin -> prepareGenerators(pluginId = pluginId, plugin = plugin)
-                is KumlReversePlugin -> prepareReverse(plugin)
+                is KumlReversePlugin -> prepareReverse(pluginId = pluginId, plugin = plugin)
                 is KumlRendererPlugin -> emptyList() // RendererRegistry — deferred to V3.0.29
                 else -> emptyList()
             }
@@ -437,11 +440,19 @@ public object PluginLoader {
             }
         }
 
-    /** Only checks the contributions: there is no registry for them (see KDoc). */
-    private fun prepareReverse(plugin: KumlReversePlugin): List<Contribution> {
-        PluginReverseEngines.adapt(plugin)
-        return emptyList()
-    }
+    /** There is no registry for reverse engines (see KDoc): the contribution carries the engine itself. */
+    private fun prepareReverse(
+        pluginId: String,
+        plugin: KumlReversePlugin,
+    ): List<Contribution> =
+        PluginReverseEngines.adapt(plugin).map { adapter ->
+            Contribution(
+                kind = PluginContributionKind.REVERSE,
+                name = adapter.id,
+                pluginId = pluginId,
+                reverseEngine = adapter,
+            ) {}
+        }
 
     private fun prepareGenerators(
         pluginId: String,
@@ -490,6 +501,9 @@ public object PluginLoader {
                 CodeGenRegistry.register(it)
                 taken.getValue(PluginContributionKind.CODEGEN) += it.generator().id
             }
+        ReverseEngineRegistry.all().forEach { taken.getValue(PluginContributionKind.REVERSE) += it.id }
+        // `--lang auto` of the CLI.
+        taken.getValue(PluginContributionKind.REVERSE) += "auto"
         return taken
     }
 
@@ -509,11 +523,13 @@ internal class IncompatibleContributionException(
     message: String,
 ) : RuntimeException(message)
 
-/** One theme, layout engine or generator of a loaded plugin, not yet registered. */
+/** One theme, layout engine, generator or reverse engine of a loaded plugin, not yet registered. */
 internal class Contribution(
     val kind: PluginContributionKind,
     val name: String,
     val pluginId: String,
+    /** Set for [PluginContributionKind.REVERSE] only. */
+    val reverseEngine: PluginReverseEngineAdapter? = null,
     val register: () -> Unit,
 )
 

@@ -895,7 +895,8 @@ public object UmlModelDslPrinter {
      * `$` (template interpolation), and the common whitespace control
      * characters so free text (constraint bodies, comment text — both
      * effectively adversarial user/CRDT input) round-trips byte-identical
-     * through the compiler.
+     * through the compiler. Other ISO control and bidi characters are written
+     * as `\uXXXX`, so that a printed script cannot steer a terminal.
      */
     internal fun quote(s: String): String =
         buildString {
@@ -908,9 +909,18 @@ public object UmlModelDslPrinter {
                     '\n' -> append("\\n")
                     '\r' -> append("\\r")
                     '\t' -> append("\\t")
-                    else -> append(ch)
+                    // Not U+2028/2029: they are harmless inside a string literal.
+                    else ->
+                        if (ch.isISOControl() || isBidiControl(ch)) {
+                            append("\\u").append(ch.code.toString(16).padStart(length = 4, padChar = '0'))
+                        } else {
+                            append(ch)
+                        }
                 }
             }
             append('"')
         }
+
+    private fun isBidiControl(ch: Char): Boolean =
+        ch == '\u061C' || ch == '\u200E' || ch == '\u200F' || ch in '\u202A'..'\u202E' || ch in '\u2066'..'\u2069'
 }

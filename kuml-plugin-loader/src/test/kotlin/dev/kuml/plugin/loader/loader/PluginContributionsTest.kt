@@ -1,6 +1,7 @@
 package dev.kuml.plugin.loader.loader
 
 import dev.kuml.codegen.api.CodeGenRegistry
+import dev.kuml.codegen.reverse.ReverseRequest
 import dev.kuml.layout.LayoutEngineRegistry
 import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.plugin.loader.registry.PluginRegistry
@@ -14,8 +15,10 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.nio.file.Files
+import java.time.Duration
 
 class PluginContributionsTest :
     FunSpec({
@@ -160,5 +163,85 @@ class PluginContributionsTest :
                 report.conflicts.map { it.pluginId to it.name } shouldBe listOf("b" to FIXTURE_THEME, "k" to "kuml")
                 ThemeRegistry.get("kuml")?.colors shouldBe kuml?.colors
             }
+        }
+
+        fun PluginContributions.reverse(id: String) =
+            reverseEngine(id = id, builtInIds = setOf("java", "kotlin", "auto"), timeout = Duration.ofSeconds(30))
+
+        test("a built-in reverse engine id runs no plugin code") {
+            categoryJar(dir = user, id = "p", "reverse" to "CountingThemePlugin")
+            adoptAll(user)
+            val before = twoKindsRuns()
+
+            contributions().reverse("kotlin") shouldBe PluginUseResult.BuiltIn
+
+            twoKindsRuns() shouldBe before
+        }
+
+        test("the reverse engine of a plugin is found by id and runs with the plugin context loader") {
+            categoryJar(dir = user, id = "p", "reverse" to "FixtureReversePlugin")
+            adoptAll(user)
+            val sources = File(root, "src").apply { mkdirs() }
+            File(sources, "a.txt").writeText("A")
+            val caller = Thread.currentThread().contextClassLoader
+            System.clearProperty(REVERSE_CONTEXT_PROPERTY)
+
+            val found = contributions().reverse(FIXTURE_REVERSE).shouldBeInstanceOf<PluginUseResult.ReverseEngine>()
+
+            found.pluginId shouldBe "p"
+            found.engine.id shouldBe FIXTURE_REVERSE
+            runBlocking { found.engine.analyze(ReverseRequest(sourceRoots = listOf(sources.toPath()))) }
+            System.getProperty(REVERSE_CONTEXT_PROPERTY) shouldBe "plugin"
+            Thread.currentThread().contextClassLoader shouldBe caller
+        }
+
+        test("an unknown or ambiguous reverse engine id") {
+            categoryJar(dir = user, id = "b", "reverse" to "FixtureReversePlugin")
+            categoryJar(dir = user, id = "a", "reverse" to "FixtureReversePlugin")
+            categoryJar(dir = user, id = "theme", "theme" to "CountingThemePlugin")
+            File(user, "corrupt.jar").writeText("nope")
+            adoptAll(user)
+            val before = twoKindsRuns()
+            val source = contributions()
+
+            source.reverse(FIXTURE_REVERSE).shouldBeInstanceOf<PluginUseResult.Ambiguous>().pluginIds shouldBe listOf("a", "b")
+            val missing = source.reverse("missing").shouldBeInstanceOf<PluginUseResult.NotFound>()
+
+            missing.available shouldBe listOf(FIXTURE_REVERSE)
+            missing.failures.map { it.jar.name } shouldBe listOf("corrupt.jar")
+            // Another category is not loaded.
+            twoKindsRuns() shouldBe before
+        }
+
+        test("an unrecorded or incompatible reverse plugin is not used and runs no code") {
+            categoryJar(dir = user, id = "u", "reverse" to "CountingThemePlugin")
+            val before = twoKindsRuns()
+
+            val missing = contributions().reverse(FIXTURE_REVERSE).shouldBeInstanceOf<PluginUseResult.NotFound>()
+            missing.failures.map { it.reason } shouldBe listOf(PluginLoadFailureReason.NOT_RECORDED)
+
+            categoryJar(dir = user, id = "u", "reverse" to "CountingThemePlugin", apiVersion = "99.0")
+            adoptAll(user)
+            val incompatible = contributions().reverse(FIXTURE_REVERSE).shouldBeInstanceOf<PluginUseResult.NotFound>()
+            incompatible.failures.map { it.reason } shouldBe listOf(PluginLoadFailureReason.INCOMPATIBLE_VERSION)
+            twoKindsRuns() shouldBe before
+        }
+
+        test("use() does not take reverse engines") {
+            shouldThrow<IllegalArgumentException> {
+                contributions().use(kind = PluginContributionKind.REVERSE, name = FIXTURE_REVERSE)
+            }
+        }
+
+        test("load() reports a reverse engine id that is taken") {
+            categoryJar(dir = user, id = "a", "reverse" to "FixtureReversePlugin")
+            categoryJar(dir = user, id = "b", "reverse" to "FixtureReversePlugin")
+            categoryJar(dir = user, id = "k", "reverse" to "AutoNamedReversePlugin")
+            adoptAll(user)
+
+            val report = PluginLoader.reload(runtimeVersion = runtime)
+
+            report.failures.shouldBeEmpty()
+            report.conflicts.map { it.pluginId to it.name } shouldBe listOf("b" to FIXTURE_REVERSE, "k" to "auto")
         }
     })

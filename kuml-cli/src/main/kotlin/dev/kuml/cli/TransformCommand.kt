@@ -26,6 +26,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.IOException
 import kotlin.script.experimental.api.ResultWithDiagnostics
 import kotlin.script.experimental.api.ScriptDiagnostic
 
@@ -295,6 +296,10 @@ internal class TransformCommand : CliktCommand(name = "transform") {
         } catch (e: IllegalArgumentException) {
             echo("Error: ${e.message}", err = true)
             throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+        } catch (e: IOException) {
+            // The message of the exception may contain absolute paths.
+            echo("I/O error: cannot write the generated files (${e.javaClass.simpleName})", err = true)
+            throw ProgramResult(ExitCodes.IO_ERROR)
         }
     }
 

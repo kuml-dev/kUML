@@ -253,8 +253,9 @@ editor, MCP server and the AI assistant sit on top.
 The loader gives each plugin JAR its own class loader that shows only the JDK, the Kotlin standard library and the
 plugin API; this is an API boundary, not a sandbox.
 
-`kuml render` and `kuml generate` load an installed plugin when its theme, layout engine or generator is asked for by
-name; `kuml reverse` does not use plugins, see xref:tooling:cli.adoc#plugin-use[Using installed plugins].
+`kuml render`, `kuml generate` and `kuml reverse` load an installed plugin when its theme, layout engine, generator or
+reverse engine is asked for by name; renderer plugins are not used by any command, see
+xref:tooling:cli.adoc#plugin-use[Using installed plugins].
 What belongs to the plugin API and which parts are experimental is described in
 xref:tooling:cli.adoc#plugin-api-stability[Plugin API and stability].
 

@@ -6,6 +6,33 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Installed plugins in `reverse` (wave C3)
+
+*Added*
+
+- `kuml reverse --lang <engine id>` uses the engine of an installed reverse plugin. Built-in ids always win; `--lang auto` and `--list-engines` never load a plugin; an id that two plugins provide is an error. The plugin has to return a UML class, deployment or state diagram.
+- `--plugin-timeout <seconds>` (default 300) limits the wait for a plugin analysis (`REV-PLUG-011`). The plugin code cannot be stopped; it may run until the process ends.
+- `kuml plugin reload` reports reverse engine ids that are taken.
+
+*Changed*
+
+- `kuml transform` refuses every link below the output directory, also one that stays inside it, and checks all targets before it writes the first file. Setups with linked sub-directories in the output directory now fail.
+
+*Fixed*
+
+- `kuml transform`: a symbolic link below the output directory no longer lets generated files be written outside it.
+- Reversed or printed deployment diagrams: a line break in an id can no longer turn a `// TODO` comment into code of the script.
+- Printed scripts write control and bidi characters of texts as `\uXXXX` instead of passing them through to the terminal.
+- `kuml reverse --format arxml`: a name in an ARXML file such as `${...}` can no longer run as code when the printed script is rendered.
+
+*Not included*
+
+- Renderer plugins are still not used by any command (ADR-0018 (k)).
+
+*ABI (`kuml-plugin-loader`, additions only)*
+
+- `PluginContributionKind.REVERSE`, `PluginUseResult.ReverseEngine`, `PluginContributions.reverseEngine`.
+
 ### Installed plugins in `render` and `generate` (wave C2)
 
 *Added*
@@ -24,7 +51,7 @@ All notable changes to this project are documented here. Format follows
 
 - Of a plugin JAR that is not recorded only the manifest (`kuml-plugin.json`) is read: it is not read completely, hashed or unpacked. No JAR is unpacked before its hash is accepted.
 - A JAR that is too large or does not fit into memory is reported with the reason and no longer aborts loading the others.
-- Generated files: a symbolic link below the output directory, dangling or not, no longer lets a `kuml generate` generator (Kotlin, Java, SQL, Flyway, ERM Exposed) write outside it, and the Flyway baseline generators now work in a fresh temporary directory, so they no longer use or delete anything named `.flyway-baseline-scratch` in the output directory, and their cleanup does not follow links. `kuml transform` is not covered by this change.
+- Generated files: a symbolic link below the output directory, dangling or not, no longer lets a `kuml generate` generator (Kotlin, Java, SQL, Flyway, ERM Exposed) write outside it, and the Flyway baseline generators now work in a fresh temporary directory, so they no longer use or delete anything named `.flyway-baseline-scratch` in the output directory, and their cleanup does not follow links. `kuml transform` is not covered by this change (fixed in wave C3).
 - Files of plugin generators: all existing targets are checked before the first file is written.
 
 *ABI (`kuml-plugin-loader`, additions only)*
