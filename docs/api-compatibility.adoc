@@ -63,8 +63,44 @@ Review the diff of the `api/` files and commit it together with the code change.
 Removed or changed signatures break binary compatibility. List them in the
 `CHANGELOG`. Added signatures are usually compatible.
 
-If the dump of a `kuml-plugin-api-*` module changes, check `KumlPluginApi.VERSION` against
-link:adr/ADR-0018-plugin-api-scope-and-stability.md[ADR-0018] (c).
+A change of the plugin API is checked separately, see <<plugin-api-compatibility>>.
+
+[#plugin-api-compatibility]
+== Plugin API compatibility
+
+The `.api` dumps see neither generic type arguments nor nullability, so they can not decide whether the plugin API
+changed. A test in `kuml-plugin-loader` (`PluginApiCompatibilityTest`) takes a signature snapshot of the plugin
+API with `kotlin-reflect`: the six plugin API modules and the host types of
+link:adr/ADR-0018-plugin-api-scope-and-stability.md[ADR-0018] (a). It compares the snapshot with the baseline of
+the current `KumlPluginApi.VERSION` in `kuml-plugin-loader/src/test/resources/plugin-api-baseline/`.
+
+`check` fails on *every* difference, also a purely additive one. The message lists the removed (`-`) and added
+(`+`) lines and the version that is needed; the rules are in ADR-0018 (c).
+
+After an intended change:
+
+. Read the failure message. Either make the code compatible, or continue.
+. Raise `KumlPluginApi.VERSION` to at least the version named there.
+. Run `./gradlew clean :kuml-plugin-loader:writePluginApiBaseline`. It writes a new file and never overwrites one.
+. Review the diff between the old and the new file, commit the baseline together with the code and run
+  `updateKotlinAbi` if needed.
+
+Another change while the new version is still unreleased: delete the new file (only that one) and repeat step 3.
+It is then checked against the previous one again. A released baseline is never changed or deleted. The older
+files stay, because every step of the chain is checked.
+
+The check can not see:
+
+* behaviour and semantics;
+* annotations, including opt-in markers;
+* changes of JDK and `kotlin.*` types that are referred to;
+* nullability in top-level functions of the plugin API packages (only their generic JVM signatures are compared;
+  there are none today);
+* the JS and Wasm view of the multiplatform modules (only the JVM classes are read);
+* manual edits of a baseline. Only the review of the commit protects against them.
+
+A Kotlin upgrade should not change the snapshot. If it does, that is a visible change which has to be reviewed
+like any other.
 
 == Adding and removing modules
 

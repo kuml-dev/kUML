@@ -29,6 +29,21 @@ dependencies {
     testImplementation(libs.kotest.runner.junit5)
     testImplementation(libs.kotest.assertions.core)
     testImplementation(libs.kotest.property)
+    // Only for the plugin API snapshot (dev.kuml.plugin.loader.apicheck).
+    testImplementation(libs.kotlin.reflect)
+}
+
+// Manual step after an intended plugin API change (docs/api-compatibility.adoc). Part of no lifecycle task.
+tasks.register<JavaExec>("writePluginApiBaseline") {
+    group = "verification"
+    description = "Writes the plugin API baseline for KumlPluginApi.VERSION. Never overwrites."
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("dev.kuml.plugin.loader.apicheck.WritePluginApiBaselineKt")
+    args(
+        layout.projectDirectory
+            .dir("src/test/resources/plugin-api-baseline")
+            .asFile.absolutePath,
+    )
 }
 
 tasks.withType<Test>().configureEach { useJUnitPlatform() }

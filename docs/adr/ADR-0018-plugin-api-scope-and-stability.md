@@ -1,7 +1,7 @@
 # ADR-0018: Scope and stability of the plugin API
 
 Status: accepted (decisions of 2026-12-29; marking implemented in wave B1, data-based codegen SPI in wave B2, data-based reverse SPI in wave B2b, filtered class loader in wave B3, plugin API version in
-wave B4).
+wave B4, compatibility check in wave B5).
 
 ## Context
 kUML ships six plugin API modules: `kuml-plugin-api-core` and the SPIs for theme, layout, codegen, reverse and
@@ -74,6 +74,26 @@ The plugin API has its own version, independent of the kUML version. The only pl
 
 **Maintenance:** an additive change of the plugin API raises the minor; a breaking change of the core, theme or layout
 API raises the major; a breaking change of an experimental SPI raises at least the minor.
+
+**Check (implemented in wave B5).** A test in `kuml-plugin-loader` writes the plugin API as a sorted list of
+signature lines (with `kotlin-reflect`, a test dependency only) and compares it with the committed baseline of
+`KumlPluginApi.VERSION`. The maintenance steps are in `docs/api-compatibility.adoc`.
+
+- Every difference fails `check`, also an additive one.
+- A removed line is breaking; a changed signature is a removed and an added line.
+- An added line is additive. It is breaking if its type is already in the baseline and it is an abstract member or
+  a supertype of a non-sealed interface or abstract class.
+- A breaking change of stabilising API needs major+1 (minor 0). A breaking change of experimental API and every
+  additive change need at least minor+1.
+- Experimental are `dev.kuml.plugin.api.{codegen,reverse,renderer}`, `dev.kuml.codegen`, `dev.kuml.core.model` and
+  `dev.kuml.uml`; everything else counts as stabilising. A test ensures that stabilising types refer to no
+  experimental type.
+- A new enum constant and a new sealed subtype count as additive. Risk: an exhaustive `when` in a plugin without
+  `else` then fails at runtime on the new value.
+- All baselines stay in the repository, and each step between two of them has to be large enough.
+
+Open: the loader rule accepts plugins of the previous major `M-1`. After a breaking change that raises the major,
+incompatible plugins of the previous major would still be loaded. This needs its own decision.
 
 ### (d) Sandbox as a goal
 The goal is to run codegen and reverse plugins in a sandbox. It does not exist today. As a prerequisite the SPIs
@@ -180,6 +200,9 @@ rights of the user.
   every build would have to be changed.
 - Ignoring `kumlVersionRange`: a plugin that its author excludes would be loaded silently.
 - Reading a missing declaration as `1.0`: plugins built against older SPIs would be accepted.
+- Comparing only the `.api` dumps: they see neither generics nor nullability, so the breaks of waves B2 and B2b
+  would have been invisible.
+- Comparing with the Git history: CI uses shallow clones, and the released state is not a property of a commit.
 
 ## Consequences
 - Wave B1: additive ABI change (one annotation class), no signature or behaviour changes.
@@ -195,4 +218,5 @@ rights of the user.
 - Wave B4: behaviour change, JARs without `pluginApiVersion` are no longer loaded or installed. ABI change of
   `kuml-plugin-loader` (`PluginManifest`, `VersionMismatchException`, `PluginCompatibility`), which is not part of the
   plugin API; additive `KumlPluginApi` in the core module.
+- Wave B5: no ABI, manifest or behaviour change; only test tooling and the baseline `1.0`.
 - Open: context class loader for themes, layout engines and renderers (wave C).
