@@ -8,7 +8,6 @@ import dev.kuml.layout.LayoutEngineRegistry
 import dev.kuml.plugin.api.codegen.KumlCodegenPlugin
 import dev.kuml.plugin.api.codegen.KumlPluginGenerator
 import dev.kuml.plugin.api.core.KumlPlugin
-import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.plugin.api.layout.KumlLayoutPlugin
 import dev.kuml.plugin.api.renderer.KumlRendererPlugin
@@ -66,7 +65,7 @@ public object PluginLoader {
     /**
      * Load all plugins from default scan paths plus any [extraPaths].
      *
-     * @param runtimeVersion The current kUML version (used for compatibility checks)
+     * @param runtimeVersion The current kUML version (checked against a `kumlVersionRange`, see [PluginCompatibility])
      * @param extraPaths     Additional directories to scan for plugin JARs
      * @return what was loaded and which JARs were skipped
      */
@@ -103,7 +102,7 @@ public object PluginLoader {
      * Load a single plugin JAR explicitly.
      *
      * @throws ManifestParseException   if the manifest is invalid or too large
-     * @throws VersionMismatchException if the plugin's kumlVersionRange excludes [runtimeVersion]
+     * @throws VersionMismatchException if the plugin is incompatible (see [PluginCompatibility])
      * @throws PluginLoadException      if the JAR or manifest cannot be read, or loading the plugin fails
      */
     public fun loadJar(
@@ -115,7 +114,6 @@ public object PluginLoader {
                 is PluginInventory.ManifestRead.Ok -> read.manifest
                 is PluginInventory.ManifestRead.Failed -> throw toException(failure = read.failure)
             }
-        checkVersion(manifest = manifest, runtimeVersion = runtimeVersion)
         attemptLoad(jar = jar, manifest = manifest, runtimeVersion = runtimeVersion)?.let { throw toException(failure = it) }
     }
 
@@ -134,22 +132,10 @@ public object PluginLoader {
         when (failure.reason) {
             PluginLoadFailureReason.INVALID_MANIFEST ->
                 ManifestParseException(message = failure.message, cause = failure.cause)
+            PluginLoadFailureReason.INCOMPATIBLE_VERSION ->
+                VersionMismatchException(pluginId = failure.pluginId.orEmpty(), message = failure.message)
             else -> PluginLoadException(message = failure.message, cause = failure.cause)
         }
-
-    internal fun checkVersion(
-        manifest: PluginManifest,
-        runtimeVersion: PluginVersion,
-    ) {
-        val range = KumlVersionRange(manifest.kumlVersionRange)
-        if (!range.contains(runtimeVersion)) {
-            throw VersionMismatchException(
-                pluginId = manifest.id,
-                pluginVersionRange = manifest.kumlVersionRange,
-                runtimeVersion = runtimeVersion.toString(),
-            )
-        }
-    }
 
     /** Loads one plugin; `null` means loaded. The class loader is closed unless the plugin was registered. */
     private fun attemptLoad(
@@ -165,16 +151,9 @@ public object PluginLoader {
             cause: Throwable? = null,
         ) = PluginLoadFailure(jar = jar, pluginId = manifest.id, reason = reason, message = message, cause = cause)
 
-        try {
-            checkVersion(manifest = manifest, runtimeVersion = runtimeVersion)
-        } catch (e: VersionMismatchException) {
-            return failure(
-                reason = PluginLoadFailureReason.INCOMPATIBLE_VERSION,
-                message =
-                    "Plugin '$id' requires kUML ${PluginDisplayText.sanitize(raw = manifest.kumlVersionRange)} " +
-                        "but runtime is $runtimeVersion",
-                cause = e,
-            )
+        // Before the class loader is created: no plugin code runs for an incompatible plugin.
+        PluginCompatibility.incompatibility(manifest = manifest, runtimeVersion = runtimeVersion)?.let { reason ->
+            return failure(reason = PluginLoadFailureReason.INCOMPATIBLE_VERSION, message = reason)
         }
 
         val classLoader =

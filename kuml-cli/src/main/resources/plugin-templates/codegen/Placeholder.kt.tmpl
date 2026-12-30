@@ -5,7 +5,6 @@ import dev.kuml.plugin.api.codegen.GeneratedFile
 import dev.kuml.plugin.api.codegen.KumlCodegenPlugin
 import dev.kuml.plugin.api.codegen.KumlPluginGenerator
 import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
-import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginCapability
 import dev.kuml.plugin.api.core.PluginDescriptor
 import dev.kuml.plugin.api.core.PluginVersion
@@ -23,7 +22,6 @@ public class {{className}} : KumlCodegenPlugin {
             id = "{{pluginId}}",
             name = "{{pluginName}}",
             version = PluginVersion(1, 0, 0),
-            kumlVersionRange = KumlVersionRange("{{kumlVersionRange}}"),
             capabilities = setOf(PluginCapability.CODEGEN),
             requiredPermissions = emptySet(),
             maintainer = "{{maintainer}}",

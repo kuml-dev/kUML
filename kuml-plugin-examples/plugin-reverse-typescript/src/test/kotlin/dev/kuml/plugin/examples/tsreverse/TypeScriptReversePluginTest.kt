@@ -3,7 +3,6 @@ package dev.kuml.plugin.examples.tsreverse
 import dev.kuml.codegen.reverse.SourceFileFilter
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.plugin.api.core.PluginCapability
-import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.plugin.api.reverse.ReverseInput
 import dev.kuml.plugin.api.reverse.ReverseOutput
 import dev.kuml.plugin.api.reverse.SourceFile
@@ -57,11 +56,6 @@ class TypeScriptReversePluginTest :
 
         test("descriptor braucht keine Rechte") {
             plugin.descriptor.requiredPermissions.shouldBeEmpty()
-        }
-
-        test("descriptor kumlVersionRange enthält 0.60.0, nicht 0.59.0") {
-            plugin.descriptor.kumlVersionRange.contains(PluginVersion(major = 0, minor = 60, patch = 0)) shouldBe true
-            plugin.descriptor.kumlVersionRange.contains(PluginVersion(major = 0, minor = 59, patch = 0)) shouldBe false
         }
 
         // ── Interface parsing ──────────────────────────────────────────────────

@@ -49,6 +49,7 @@ class PluginCheckUpdatesCommandTest :
             name = "Plugin $id",
             version = version,
             kumlVersionRange = ">=0.1.0",
+            pluginApiVersion = "1.0",
             extensions = listOf(ExtensionEntry(category = "theme", implementation = "test.Impl", id = id)),
         )
 

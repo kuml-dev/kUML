@@ -3,7 +3,6 @@ package dev.kuml.plugin.examples.csharpreverse
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
 import dev.kuml.plugin.api.core.PluginCapability
-import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.plugin.api.reverse.ReverseInput
 import dev.kuml.plugin.api.reverse.SourceFile
 import dev.kuml.uml.UmlClass
@@ -352,12 +351,7 @@ class CsharpReversePluginTest :
             result.isSuccess.shouldBeTrue()
         }
 
-        // ── T25: Version range and end-to-end ────────────────────────────────
-
-        test("descriptor kumlVersionRange contains 0.60.0 but not 0.59.0") {
-            plugin.descriptor.kumlVersionRange.contains(PluginVersion(major = 0, minor = 60, patch = 0)) shouldBe true
-            plugin.descriptor.kumlVersionRange.contains(PluginVersion(major = 0, minor = 59, patch = 0)) shouldBe false
-        }
+        // ── T25: End-to-end ──────────────────────────────────────────────────
 
         test("analyze with one file returns a model with its class") {
             val output =

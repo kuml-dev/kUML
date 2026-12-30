@@ -4,8 +4,7 @@ import com.github.ajalt.clikt.testing.test
 import dev.kuml.cli.ExitCodes
 import dev.kuml.cli.KumlCli
 import dev.kuml.cli.KumlVersion
-import dev.kuml.plugin.api.core.KumlVersionRange
-import dev.kuml.plugin.api.core.PluginVersion
+import dev.kuml.plugin.api.core.KumlPluginApi
 import dev.kuml.plugin.loader.manifest.PluginManifestParser
 import dev.kuml.scaffold.TemplateEngine
 import io.kotest.core.spec.style.FunSpec
@@ -99,7 +98,7 @@ class PluginInitCommandTest :
                         "homepage" to "https://example.com",
                         "licenseSpdx" to "Apache-2.0",
                         "kumlVersion" to KumlVersion.version,
-                        "kumlVersionRange" to ">=0.12.0",
+                        "pluginApiVersion" to KumlPluginApi.VERSION,
                         "category" to "theme",
                     )
                 val template = "{{pluginId}} {{artifactId}} {{className}}"
@@ -244,39 +243,26 @@ class PluginInitCommandTest :
             test("className") { spec.className shouldBe "MyThemePlugin" }
             test("packageDir") { spec.packageDir shouldBe "com/example/mytheme" }
             test("kumlVersion") { spec.kumlVersion shouldBe KumlVersion.version }
-            test("kumlVersionRange") { spec.kumlVersionRange shouldBe ">=0.12.0" }
-            test("default kumlVersionRange is valid and contains this kUML version") {
-                val range = KumlVersionRange(spec.kumlVersionRange)
-                range.validationError() shouldBe null
-                range.contains(PluginVersion.parse(KumlVersion.version)) shouldBe true
-            }
+            test("pluginApiVersion") { spec.pluginApiVersion shouldBe KumlPluginApi.VERSION }
         }
 
-        context("kumlVersionRange per category") {
-            listOf("theme", "renderer", "layout").forEach { category ->
-                test("$category keeps the general lower bound") {
-                    buildSpec(category).kumlVersionRange shouldBe ">=0.12.0"
-                }
-            }
-
-            listOf("codegen", "reverse").forEach { category ->
-                test("$category excludes the releases without the data-based SPI") {
-                    val tmpDir = Files.createTempDirectory("kuml-$category-range-test").toFile()
+        context("plugin API version per category") {
+            listOf("theme", "renderer", "layout", "codegen", "reverse").forEach { category ->
+                test("$category declares the plugin API version and no kUML range") {
+                    val tmpDir = Files.createTempDirectory("kuml-$category-api-test").toFile()
                     try {
                         val spec = buildSpec(category)
                         PluginScaffolder.scaffold(category = category, spec = spec, targetDir = tmpDir, force = true, echo = {})
 
                         val manifest = PluginManifestParser.parse(File(tmpDir, "src/main/resources/kuml-plugin.json").readText())
-                        val range = KumlVersionRange(manifest.kumlVersionRange)
-                        range.validationError() shouldBe null
-                        range.contains(PluginVersion.parse("0.60.0")) shouldBe false
-                        range.contains(PluginVersion.parse("0.61.0")) shouldBe true
-                        File(tmpDir, "src/main/kotlin/${spec.packageDir}/${spec.className}.kt").readText() shouldContain
-                            "KumlVersionRange(\"${manifest.kumlVersionRange}\")"
-
-                        // Takes effect with the version bump: the release that ships the SPI must accept the scaffold.
-                        val current = PluginVersion.parse(KumlVersion.version)
-                        if (KumlVersionRange(">0.60.0").contains(current)) range.contains(current) shouldBe true
+                        manifest.pluginApiVersion shouldBe KumlPluginApi.VERSION
+                        manifest.kumlVersionRange shouldBe null
+                        tmpDir.walkTopDown().filter { it.isFile }.forEach { file ->
+                            val content = file.readText()
+                            content shouldNotContain "kumlVersionRange"
+                            content shouldNotContain "KumlVersionRange"
+                        }
+                        File(tmpDir, "README.adoc").readText() shouldContain "| Plugin API   | `${KumlPluginApi.VERSION}`"
                     } finally {
                         tmpDir.deleteRecursively()
                     }
@@ -309,6 +295,7 @@ class PluginInitCommandTest :
                             ),
                         )
                     result.statusCode shouldBe 0
+                    result.output shouldContain "Plugin API: ${KumlPluginApi.VERSION}"
                     outputDir.exists() shouldBe true
                     outputDir.isDirectory shouldBe true
                 } finally {

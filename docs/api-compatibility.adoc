@@ -63,6 +63,9 @@ Review the diff of the `api/` files and commit it together with the code change.
 Removed or changed signatures break binary compatibility. List them in the
 `CHANGELOG`. Added signatures are usually compatible.
 
+If the dump of a `kuml-plugin-api-*` module changes, check `KumlPluginApi.VERSION` against
+link:adr/ADR-0018-plugin-api-scope-and-stability.md[ADR-0018] (c).
+
 == Adding and removing modules
 
 * A new published module is picked up automatically. Run its `updateKotlinAbi`

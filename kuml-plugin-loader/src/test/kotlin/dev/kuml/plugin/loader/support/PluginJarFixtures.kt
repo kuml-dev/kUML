@@ -1,5 +1,6 @@
 package dev.kuml.plugin.loader.support
 
+import dev.kuml.plugin.api.core.KumlPluginApi
 import dev.kuml.plugin.loader.loader.FixturePlugin
 import java.io.File
 import java.util.zip.ZipEntry
@@ -11,12 +12,14 @@ fun manifestJson(
     id: String,
     vararg implementations: String,
     versionRange: String = ">=3.0.0",
+    apiVersion: String? = KumlPluginApi.VERSION,
 ): String {
     val extensions =
         implementations
             .mapIndexed { i, impl -> """{"category":"theme","implementation":"$impl","id":"e$i"}""" }
             .joinToString(",")
-    return """{"schemaVersion":1,"id":"$id","name":"N","version":"1.0.0","kumlVersionRange":"$versionRange",""" +
+    val api = apiVersion?.let { """"pluginApiVersion":"$it",""" }.orEmpty()
+    return """{"schemaVersion":1,"id":"$id","name":"N","version":"1.0.0","kumlVersionRange":"$versionRange",$api""" +
         """"extensions":[$extensions]}"""
 }
 

@@ -27,6 +27,7 @@ import dev.kuml.plugin.api.codegen.KumlCodegenPlugin
 import dev.kuml.plugin.api.codegen.KumlPluginGenerator
 import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
 import dev.kuml.plugin.api.core.KumlPlugin
+import dev.kuml.plugin.api.core.KumlPluginApi
 import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginCapability
 import dev.kuml.plugin.api.core.PluginDescriptor
@@ -78,6 +79,7 @@ import java.lang.reflect.WildcardType
 private val SPI_CLASSES =
     listOf(
         KumlPlugin::class,
+        KumlPluginApi::class,
         PluginDescriptor::class,
         PluginVersion::class,
         KumlVersionRange::class,

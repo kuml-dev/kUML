@@ -2,7 +2,6 @@ package dev.kuml.plugin.examples.elk
 
 import dev.kuml.layout.KumlLayoutEngine
 import dev.kuml.layout.elk.ElkLayoutEngine
-import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginCapability
 import dev.kuml.plugin.api.core.PluginDescriptor
 import dev.kuml.plugin.api.core.PluginVersion
@@ -23,7 +22,6 @@ public class ElkLayoutPlugin : KumlLayoutPlugin {
             id = "dev.kuml.plugin.layout.elk",
             name = "ELK Layout Engine",
             version = PluginVersion(major = 1, minor = 0, patch = 0),
-            kumlVersionRange = KumlVersionRange(">=0.12.0"),
             capabilities = setOf(PluginCapability.LAYOUT),
             // No special permissions — layout is pure computation
         )

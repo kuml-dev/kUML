@@ -6,8 +6,11 @@ import kotlinx.serialization.Serializable
 /**
  * Parsed representation of a `kuml-plugin.json` manifest.
  *
- * Schema version 1. All fields except [maintainer], [homepage],
- * [licenseSpdx], and [signature] are required.
+ * Schema version 1. [schemaVersion], [permissions], [maintainer], [homepage], [licenseSpdx], [signature] and
+ * [kumlVersionRange] are optional.
+ *
+ * [pluginApiVersion] is required for loading and installing. It is nullable only so that JARs built before it
+ * existed can still be listed, removed and upgraded. [kumlVersionRange] restricts further if present.
  */
 @Serializable
 public data class PluginManifest(
@@ -15,11 +18,12 @@ public data class PluginManifest(
     val id: String,
     val name: String,
     val version: String,
-    val kumlVersionRange: String,
+    val kumlVersionRange: String? = null,
     val extensions: List<ExtensionEntry>,
     val permissions: List<String> = emptyList(),
     val maintainer: String = "",
     val homepage: String = "",
     @SerialName("licenseSpdx") val licenseSpdx: String = "Apache-2.0",
     val signature: String? = null,
+    val pluginApiVersion: String? = null,
 )

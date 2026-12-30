@@ -2,7 +2,6 @@ package dev.kuml.plugin.examples.pdf
 
 import dev.kuml.core.model.KumlModel
 import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
-import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginCapability
 import dev.kuml.plugin.api.core.PluginDescriptor
 import dev.kuml.plugin.api.core.PluginVersion
@@ -28,7 +27,6 @@ public class PdfRendererPlugin : KumlRendererPlugin {
             id = "dev.kuml.plugin.renderer.pdf",
             name = "PDF Renderer",
             version = PluginVersion(major = 1, minor = 0, patch = 0),
-            kumlVersionRange = KumlVersionRange(">=0.12.0"),
             capabilities = setOf(PluginCapability.RENDERER),
             // No special permissions — rendering is pure computation
         )

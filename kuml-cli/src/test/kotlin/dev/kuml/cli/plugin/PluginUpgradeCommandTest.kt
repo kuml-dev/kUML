@@ -76,6 +76,7 @@ class PluginUpgradeCommandTest :
                   "name": "Plugin $id",
                   "version": "$version",
                   "kumlVersionRange": "$kumlVersionRange",
+                  "pluginApiVersion": "1.0",
                   "extensions": [{"category": "theme", "implementation": "test.Stub", "id": "$id-ext"}],
                   "permissions": [$permsJson]
                 }
@@ -107,6 +108,7 @@ class PluginUpgradeCommandTest :
             name = "Plugin $id",
             version = version,
             kumlVersionRange = ">=0.1.0",
+            pluginApiVersion = "1.0",
             extensions = listOf(ExtensionEntry(category = "theme", implementation = "test.Stub", id = "$id-ext")),
             permissions = permissions,
         )

@@ -8,6 +8,8 @@ public enum class PluginLoadFailureReason {
     UNREADABLE_JAR,
     MISSING_MANIFEST,
     INVALID_MANIFEST,
+
+    /** The plugin API version is missing or not supported, or kUML is outside the `kumlVersionRange`. */
     INCOMPATIBLE_VERSION,
     DUPLICATE_ID,
     CLASS_NOT_LOADABLE,

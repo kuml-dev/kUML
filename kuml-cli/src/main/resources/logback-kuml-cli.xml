@@ -26,10 +26,12 @@
   this change. Third-party HTTP/AI loggers below are intentionally pinned to
   WARN regardless of this setting.
 
-  CRLF-FORGING NOTE: kuml-cli loads third-party plugins via kuml-plugin-loader
-  (parent-first PluginClassLoader, sharing this process's slf4j-api/logback
-  with foreign plugin code). That code can register an SLF4J logger under any
-  name, name its own threads, and its exceptions' getMessage() is not under
+  CRLF-FORGING NOTE: kuml-cli loads third-party plugins via kuml-plugin-loader.
+  PluginClassLoader hides the host's slf4j/logback from plugins (ADR-0018 (h)).
+  This is an API boundary, not a sandbox: plugin code can still reach the host's
+  logging through reflection or the system class loader, can name its threads,
+  and its exception messages are logged by the host. Therefore all channels stay
+  neutralised. A logger name, a thread name or a getMessage() is not under
   kUML's control — any of these could otherwise embed CR/LF plus text shaped
   like an independent, higher-severity log line, splitting one logged event
   into several fabricated physical lines for anything that parses stderr

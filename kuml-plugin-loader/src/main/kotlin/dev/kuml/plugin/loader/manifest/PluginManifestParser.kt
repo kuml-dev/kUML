@@ -41,13 +41,24 @@ public object PluginManifestParser {
         if (m.id.isBlank()) throw ManifestParseException(message = "Manifest 'id' must not be blank")
         if (m.name.isBlank()) throw ManifestParseException(message = "Manifest 'name' must not be blank")
         if (m.version.isBlank()) throw ManifestParseException(message = "Manifest 'version' must not be blank")
-        if (m.kumlVersionRange.isBlank()) throw ManifestParseException(message = "Manifest 'kumlVersionRange' must not be blank")
-        KumlVersionRange(m.kumlVersionRange).validationError()?.let { reason ->
-            throw ManifestParseException(
-                message =
-                    "Manifest 'kumlVersionRange' is invalid: $reason " +
-                        "(got '${PluginDisplayText.sanitize(raw = m.kumlVersionRange, maxLength = 80)}')",
-            )
+        m.kumlVersionRange?.let { range ->
+            if (range.isBlank()) throw ManifestParseException(message = "Manifest 'kumlVersionRange' must not be blank")
+            KumlVersionRange(range).validationError()?.let { reason ->
+                throw ManifestParseException(
+                    message =
+                        "Manifest 'kumlVersionRange' is invalid: $reason " +
+                            "(got '${PluginDisplayText.sanitize(raw = range, maxLength = 80)}')",
+                )
+            }
+        }
+        m.pluginApiVersion?.let { declared ->
+            if (PluginApiVersion.parseOrNull(declared) == null) {
+                throw ManifestParseException(
+                    message =
+                        "Manifest 'pluginApiVersion' is invalid: expected <major>.<minor> " +
+                            "(got '${PluginDisplayText.sanitize(raw = declared, maxLength = 80)}')",
+                )
+            }
         }
         if (m.extensions.isEmpty()) throw ManifestParseException(message = "Manifest 'extensions' must not be empty")
         val id = PluginDisplayText.sanitize(raw = m.id)

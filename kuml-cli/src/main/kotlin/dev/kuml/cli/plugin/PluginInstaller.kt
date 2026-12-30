@@ -1,11 +1,11 @@
 package dev.kuml.cli.plugin
 
 import dev.kuml.cli.ExitCodes
-import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.plugin.loader.error.ManifestParseException
 import dev.kuml.plugin.loader.error.PluginLoadException
 import dev.kuml.plugin.loader.error.VersionMismatchException
+import dev.kuml.plugin.loader.loader.PluginCompatibility
 import dev.kuml.plugin.loader.loader.PluginLoader
 import dev.kuml.plugin.loader.manifest.PluginManifest
 import dev.kuml.plugin.loader.manifest.PluginManifestParser
@@ -119,13 +119,8 @@ internal class PluginInstaller(
             }
         }
 
-        val runtimeVersion = parseRuntimeVersion()
-        if (!KumlVersionRange(manifest.kumlVersionRange).contains(runtimeVersion)) {
-            throw PluginInstallException(
-                message =
-                    "Plugin '${manifest.id}' requires kUML ${manifest.kumlVersionRange} but this is kUML $runtimeVersion.",
-                exitCode = ExitCodes.PLUGIN_VERSION_INCOMPATIBLE,
-            )
+        PluginCompatibility.incompatibility(manifest = manifest, runtimeVersion = parseRuntimeVersion())?.let { reason ->
+            throw PluginInstallException(message = reason, exitCode = ExitCodes.PLUGIN_VERSION_INCOMPATIBLE)
         }
         return PluginCandidate(source = jar, manifest = manifest, bytes = bytes)
     }
@@ -288,7 +283,7 @@ internal class PluginInstaller(
             PluginLoader.loadJar(jar = staged, runtimeVersion = parseRuntimeVersion())
         } catch (e: VersionMismatchException) {
             throw PluginInstallException(
-                message = "Version mismatch: ${e.message}",
+                message = e.message.orEmpty(),
                 exitCode = ExitCodes.PLUGIN_VERSION_INCOMPATIBLE,
                 cause = e,
             )

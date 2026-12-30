@@ -4,7 +4,6 @@ import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
 import dev.kuml.plugin.api.core.PluginCapability
-import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.UmlAssociation
 import dev.kuml.uml.UmlAssociationEnd
@@ -64,10 +63,6 @@ class CppCodegenPluginTest :
 
         test("descriptor requiredPermissions ist leer (der Host schreibt)") {
             plugin.descriptor.requiredPermissions.shouldBeEmpty()
-        }
-
-        test("descriptor kumlVersionRange enthält 0.60.0") {
-            plugin.descriptor.kumlVersionRange.contains(PluginVersion(major = 0, minor = 60, patch = 0)) shouldBe true
         }
 
         // ── Basic generation ───────────────────────────────────────────────────

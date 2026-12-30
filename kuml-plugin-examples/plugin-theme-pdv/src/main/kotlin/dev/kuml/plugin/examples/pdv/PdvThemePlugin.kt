@@ -1,6 +1,5 @@
 package dev.kuml.plugin.examples.pdv
 
-import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginCapability
 import dev.kuml.plugin.api.core.PluginDescriptor
 import dev.kuml.plugin.api.core.PluginVersion
@@ -28,7 +27,6 @@ public class PdvThemePlugin : KumlThemePlugin {
             id = "dev.kuml.plugin.theme.pdv",
             name = "PdV Branding Theme",
             version = PluginVersion(major = 1, minor = 0, patch = 0),
-            kumlVersionRange = KumlVersionRange(">=0.12.0"),
             capabilities = setOf(PluginCapability.THEME),
             maintainer = "Partei der Vernunft",
             homepage = "https://parteidervernunft.de",

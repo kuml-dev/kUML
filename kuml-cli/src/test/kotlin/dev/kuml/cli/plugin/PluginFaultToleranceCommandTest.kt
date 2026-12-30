@@ -52,6 +52,7 @@ class PluginFaultToleranceCommandTest :
             permissions: String = "[]",
             versionRange: String = ">=0.1.0",
             version: String = "1.0.0",
+            apiVersion: String? = "1.0",
         ): File {
             val file = File(dir, fileName)
             ZipOutputStream(file.outputStream()).use { zip ->
@@ -60,10 +61,11 @@ class PluginFaultToleranceCommandTest :
                     zip.write(bytes)
                     zip.closeEntry()
                 }
+                val api = apiVersion?.let { """"pluginApiVersion":"$it",""" }.orEmpty()
                 zip.putNextEntry(ZipEntry("kuml-plugin.json"))
                 zip.write(
                     (
-                        """{"schemaVersion":1,"id":"$id","name":"$name","version":"$version","kumlVersionRange":"$versionRange",""" +
+                        """{"schemaVersion":1,"id":"$id","name":"$name","version":"$version","kumlVersionRange":"$versionRange",$api""" +
                             """"extensions":[{"category":"theme","implementation":"$PKG$implementation","id":"e"}],""" +
                             """"permissions":$permissions}"""
                     ).toByteArray(),
@@ -90,6 +92,35 @@ class PluginFaultToleranceCommandTest :
                 indexProvider = { PluginRegistryIndex(plugins = listOf(entry(id))) },
                 installedProvider = ::installedFromManifests,
             )
+
+        /** Runs `upgrade --all` with [downloaded] as the download; returns the exit code and `System.err`. */
+        fun runUpgrade(
+            downloaded: File,
+            service: UpdateCheckService,
+        ): Pair<Int, String> {
+            val captured = ByteArrayOutputStream()
+            val original = System.err
+            val command =
+                PluginUpgradeCommand(
+                    serviceFactory = { service },
+                    downloaderFactory = {
+                        object : PluginDownloader() {
+                            override fun download(
+                                downloadsUrl: String,
+                                expectedSha256: String?,
+                            ): DownloadedPlugin = DownloadedPlugin(jar = downloaded.toPath(), sig = null)
+                        }
+                    },
+                )
+            val result =
+                try {
+                    System.setErr(PrintStream(captured, true, "UTF-8"))
+                    command.test("--all --yes --skip-signature-check")
+                } finally {
+                    System.setErr(original)
+                }
+            return result.statusCode to captured.toString("UTF-8")
+        }
 
         fun assertNoControlCharacters(text: String) {
             text.filter { it != '\n' && Character.getType(it).toByte() in setOf(Character.CONTROL, Character.FORMAT) } shouldBe ""
@@ -385,6 +416,92 @@ class PluginFaultToleranceCommandTest :
             capturedErr.toString("UTF-8") shouldContain "Invalid manifest in downloaded JAR"
             old.readBytes().contentEquals(content) shouldBe true
             pluginsDir.list()?.toList() shouldBe listOf("old.jar")
+        }
+
+        listOf(null, "2.0").forEach { declared ->
+            "install refuses plugin API version $declared with 41 and runs no plugin code, also with --force" {
+                val old = jar(pluginsDir, "old.jar", "same")
+                val content = old.readBytes()
+                val source = jar(sourceDir, "new.jar", "same", apiVersion = declared)
+                val before = canaryRuns()
+
+                listOf(emptyList(), listOf("--force")).forEach { extra ->
+                    val result = PluginInstallCommand().test(listOf("--skip-signature-check") + extra + source.absolutePath)
+                    result.statusCode shouldBe ExitCodes.PLUGIN_VERSION_INCOMPATIBLE
+                    result.stderr shouldContain "this kUML supports 1.0"
+                }
+
+                canaryRuns() shouldBe before
+                pluginsDir.list()?.toList() shouldBe listOf("old.jar")
+                old.readBytes().contentEquals(content) shouldBe true
+            }
+        }
+
+        "upgrade to a JAR without a plugin API version fails and keeps the old JAR" {
+            val old = jar(pluginsDir, "old.jar", "same")
+            val content = old.readBytes()
+            val downloaded = jar(sourceDir, "new.jar", "same", version = "2.0.0", apiVersion = null)
+            val before = canaryRuns()
+
+            val (status, err) = runUpgrade(downloaded = downloaded, service = service("same"))
+
+            status shouldBe ExitCodes.PLUGIN_UPGRADE_FAILED
+            err shouldContain "declares no plugin API version"
+            canaryRuns() shouldBe before
+            old.readBytes().contentEquals(content) shouldBe true
+            pluginsDir.list()?.toList() shouldBe listOf("old.jar")
+        }
+
+        "upgrade replaces an installed JAR without a plugin API version" {
+            jar(pluginsDir, "old.jar", "same", apiVersion = null)
+            val downloaded = jar(sourceDir, "new.jar", "same", version = "2.0.0")
+            val content = downloaded.readBytes()
+
+            val (status, _) = runUpgrade(downloaded = downloaded, service = service("same"))
+
+            status shouldBe 0
+            pluginsDir.list()?.toList() shouldBe listOf("new.jar")
+            File(pluginsDir, "new.jar").readBytes().contentEquals(content) shouldBe true
+        }
+
+        "install --force replaces an installed JAR without a plugin API version" {
+            jar(pluginsDir, "old.jar", "same", apiVersion = null)
+            val source = jar(sourceDir, "new.jar", "same", version = "2.0.0")
+
+            val result = PluginInstallCommand().test(listOf("--skip-signature-check", "--force", source.absolutePath))
+
+            result.statusCode shouldBe 0
+            pluginsDir.list()?.toList() shouldBe listOf("new.jar")
+        }
+
+        "list, info, reload and remove handle an installed JAR without a plugin API version" {
+            jar(pluginsDir, "old.jar", "old", apiVersion = null)
+            val before = canaryRuns()
+
+            val list = PluginListCommand().test("")
+            list.statusCode shouldBe 0
+            list.stdout shouldContain "Plugin API:  none declared"
+            list.stdout shouldContain "Incompatible: Plugin 'old' declares no plugin API version"
+
+            val info = PluginInfoCommand(client = offlineClient()).test("old")
+            info.statusCode shouldBe 0
+            info.stdout shouldContain "Plugin API:   none declared (not supported, this kUML supports 1.0)"
+
+            val reload = PluginReloadCommand().test("")
+            reload.statusCode shouldBe ExitCodes.PLUGIN_NOT_FOUND
+            reload.stderr shouldContain "declares no plugin API version"
+            canaryRuns() shouldBe before
+
+            PluginRemoveCommand().test("old").statusCode shouldBe 0
+            pluginsDir.list()?.toList() shouldBe emptyList()
+        }
+
+        "info shows a supported plugin API version" {
+            jar(pluginsDir, "ok.jar", "ok")
+
+            val info = PluginInfoCommand(client = offlineClient()).test("ok")
+
+            info.stdout shouldContain "Plugin API:   1.0 (supported)"
         }
 
         "reload exits 40 for a JAR with an invalid version range" {

@@ -159,7 +159,7 @@ internal class PluginUpgradeCommand(
             }
 
         try {
-            // 2. Manifest: id, registry version, kUML range
+            // 2. Manifest: id, registry version, plugin API version
             val candidate =
                 installer.inspect(
                     jar = downloaded.jar.toFile(),

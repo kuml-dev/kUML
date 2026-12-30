@@ -1,5 +1,6 @@
 package dev.kuml.cli.plugin
 
+import dev.kuml.cli.KumlVersion
 import dev.kuml.codegen.api.CodeGenRegistry
 import dev.kuml.layout.LayoutEngineRegistry
 import dev.kuml.plugin.api.core.PluginVersion
@@ -93,8 +94,7 @@ private fun loadScaffold(
         zip.closeEntry()
     }
     try {
-        // codegen and reverse scaffolds require the first release after 0.60.0
-        PluginLoader.loadJar(jar = jar, runtimeVersion = PluginVersion.parse("0.61.0"))
+        PluginLoader.loadJar(jar = jar, runtimeVersion = PluginVersion.parse(KumlVersion.version))
         PluginRegistry.get(pluginId).shouldNotBeNull()
     } finally {
         PluginRegistry.unload(pluginId)

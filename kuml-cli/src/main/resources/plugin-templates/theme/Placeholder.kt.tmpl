@@ -1,6 +1,5 @@
 package {{packageName}}
 
-import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginCapability
 import dev.kuml.plugin.api.core.PluginDescriptor
 import dev.kuml.plugin.api.core.PluginVersion
@@ -24,7 +23,6 @@ public class {{className}} : KumlThemePlugin {
             id = "{{pluginId}}",
             name = "{{pluginName}}",
             version = PluginVersion(1, 0, 0),
-            kumlVersionRange = KumlVersionRange("{{kumlVersionRange}}"),
             capabilities = setOf(PluginCapability.THEME),
             maintainer = "{{maintainer}}",
             homepage = "{{homepage}}",

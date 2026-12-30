@@ -1012,7 +1012,7 @@ The warning only concerns Kotlin sources at compile time; existing plugin JARs a
 * `render`, `generate` and `reverse` do not use installed plugins (see <<plugin-limits,Current limits>>).
 * Declared permissions are not enforced, and there is no sandbox. Plugin code has the full rights of your user account.
 * Plugins run in the CLI today. Running them in the Desktop app is planned; they are never meant to run on servers.
-* A separate plugin API version is decided but does not exist yet.
+* The plugin API has its own version, see <<plugin-api-version,Plugin API version>>.
 
 === What a plugin can see
 
@@ -1073,9 +1073,60 @@ have to be rebuilt.
 These rules are not a sandbox: plugin code can still access your files directly. `kuml reverse` does not use installed
 plugins yet.
 
+[#plugin-api-version]
+=== Plugin API version
+
+The plugin API has its own version, independent of the kUML version. This kUML supports plugin API `1.0`. A plugin
+declares the version it is built against in `kuml-plugin.json`:
+
+[source,json]
+----
+"pluginApiVersion": "1.0"
+----
+
+The value has the form `major.minor`: digits only, at most four per part, no leading zeros. For a kUML with plugin API
+`M.m` the rule is:
+
+[cols="1,2"]
+|===
+|Declared version |Result
+
+|Major `M`, minor `m` or lower
+|Accepted.
+
+|Major `M`, minor above `m`; a major above `M`
+|Rejected: a newer kUML is needed.
+
+|Major `M-1` (if at least 1), any minor
+|Accepted.
+
+|Older majors, including major 0
+|Rejected: the plugin has to be rebuilt.
+
+|Missing
+|Rejected. JARs built before the field existed fall into this case.
+
+|Not of the form `major.minor`
+|Invalid manifest.
+|===
+
+Behaviour of the commands for an incompatible plugin:
+
+* `install` and `upgrade` refuse it before any plugin code runs (`install` exits 41; `upgrade` reports the failed
+  upgrade with exit code 45 and keeps the installed JAR).
+* `list` marks it as incompatible and exits 0; `info` shows `not supported` if the plugin API version is the reason.
+* `reload` does not load it and exits 40.
+* `remove` works. `upgrade` and `install --force` can replace it with a compatible JAR.
+
+The declaration is a statement of the plugin author. It says nothing about trust or safety.
+
+NOTE: The registry does not list the plugin API version. Its copy of the manifest still requires `kumlVersionRange` and
+does not know `pluginApiVersion`.
+
 === Version ranges
 
-The `kumlVersionRange` of a plugin manifest states which kUML versions the plugin supports.
+The `kumlVersionRange` of a plugin manifest is optional. If present, it restricts further which kUML versions the plugin
+supports; it never replaces the plugin API version.
 
 [cols="1,2"]
 |===
@@ -1099,7 +1150,8 @@ Versions are compared by SemVer 2.0.0 precedence without special rules for pre-r
 `4.0.0-SNAPSHOT` or `4.0.0-rc.1` therefore does not satisfy `>=4.0.0`, but does satisfy `<4.0.0`.
 
 A manifest with an invalid range is an invalid manifest: `list` reports the JAR as unusable, `install` and
-`upgrade` refuse it (an installed version is kept), and `reload` exits with 40.
+`upgrade` refuse it (an installed version is kept), and `reload` exits with 40. A kUML outside a valid range rejects
+the plugin like an unsupported plugin API version.
 
 Only the range in the manifest is checked. The range a plugin declares in its code (`PluginDescriptor`) is not.
 
@@ -1243,8 +1295,8 @@ verbosity.
 | `kuml simulate` of a BPMN process or activity: a token-flow limit was exceeded / the flow deadlocked.
 
 | 40 – 45
-| `kuml plugin`: not found (40), incompatible version (41), permission denied (42), invalid
-signature (43), updates available (44), upgrade failed (45).
+| `kuml plugin`: not found (40), incompatible version (41: plugin API version missing or not supported, or kUML outside
+the `kumlVersionRange`), permission denied (42), invalid signature (43), updates available (44), upgrade failed (45).
 
 | 50 – 53
 | `kuml chain` / `kuml run --adapter chain-evm`: hash mismatch (50), connection error (51), invalid

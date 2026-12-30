@@ -4,7 +4,6 @@ import dev.kuml.core.model.DiagramType
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
 import dev.kuml.plugin.api.core.PluginCapability
-import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.uml.Multiplicity
 import dev.kuml.uml.UmlClass
 import dev.kuml.uml.UmlEnumeration
@@ -66,10 +65,6 @@ class CsharpCodegenPluginTest :
 
         test("descriptor id ist dev.kuml.plugin.codegen.csharp") {
             plugin.descriptor.id shouldBe "dev.kuml.plugin.codegen.csharp"
-        }
-
-        test("descriptor kumlVersionRange enthält 0.60.0") {
-            plugin.descriptor.kumlVersionRange.contains(PluginVersion(major = 0, minor = 60, patch = 0)) shouldBe true
         }
 
         // ── Basic generation ───────────────────────────────────────────────────

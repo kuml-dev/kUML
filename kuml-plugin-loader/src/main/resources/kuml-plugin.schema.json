@@ -4,12 +4,16 @@
   "title": "kUML Plugin Manifest",
   "description": "Schema for kuml-plugin.json manifests (schema version 1)",
   "type": "object",
-  "required": ["schemaVersion", "id", "name", "version", "kumlVersionRange", "extensions"],
+  "required": ["schemaVersion", "id", "name", "version", "pluginApiVersion", "extensions"],
   "properties": {
     "schemaVersion": { "type": "integer", "const": 1 },
     "id": { "type": "string", "minLength": 1 },
     "name": { "type": "string", "minLength": 1 },
     "version": { "type": "string", "minLength": 1 },
+    "pluginApiVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+    },
     "kumlVersionRange": { "type": "string", "minLength": 1 },
     "extensions": {
       "type": "array",

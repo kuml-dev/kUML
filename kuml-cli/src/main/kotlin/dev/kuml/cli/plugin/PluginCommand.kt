@@ -13,8 +13,8 @@ import com.github.ajalt.clikt.parameters.types.choice
 import com.github.ajalt.clikt.parameters.types.file
 import dev.kuml.cli.ExitCodes
 import dev.kuml.cli.KumlVersion
-import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginVersion
+import dev.kuml.plugin.loader.loader.PluginCompatibility
 import dev.kuml.plugin.loader.loader.PluginLoadFailure
 import dev.kuml.plugin.loader.loader.PluginLoadFailureReason
 import dev.kuml.plugin.loader.loader.PluginLoader
@@ -71,7 +71,8 @@ internal class PluginCommand : CliktCommand(name = "plugin") {
 
     override fun help(context: Context): String =
         "Manage kUML plugins (install, remove, list, info). Installed plugins are not used by render, generate or reverse, " +
-            "and plugin code runs with your full user rights."
+            "and plugin code runs with your full user rights. " +
+            "This kUML supports plugin API ${PluginCompatibility.supportedApiVersions}."
 
     override fun run() = Unit
 }
@@ -106,8 +107,9 @@ internal class PluginListCommand : CliktCommand(name = "list") {
                     .joinToString(", ") { safe(it) }}",
             )
             if (m.maintainer.isNotBlank()) echo("    Maintainer:  ${safe(m.maintainer)}")
-            if (!KumlVersionRange(m.kumlVersionRange).contains(runtimeVersion)) {
-                echo("    Incompatible: requires kUML ${safe(m.kumlVersionRange)}")
+            echo("    Plugin API:  ${m.pluginApiVersion?.let { safe(it) } ?: "none declared"}")
+            PluginCompatibility.incompatibility(manifest = m, runtimeVersion = runtimeVersion)?.let {
+                echo("    Incompatible: ${safeMessage(it)}")
             }
             echo("")
         }
@@ -186,6 +188,7 @@ internal class PluginSearchCommand(
             echo("")
         }
         echo("Install a plugin: kuml plugin install <path-to-plugin.jar>")
+        echo("The registry does not list the plugin API version; it is checked when a plugin is installed or upgraded.")
     }
 
     private fun sortResults(
@@ -403,7 +406,8 @@ internal class PluginInfoCommand(
         echo("Plugin: ${safe(m.name)}")
         echo("  ID:           ${safe(m.id)}")
         echo("  Version:      ${safe(m.version)}")
-        echo("  kUML range:   ${safe(m.kumlVersionRange)}")
+        echo("  Plugin API:   ${apiVersionStatus(m)}")
+        m.kumlVersionRange?.let { echo("  kUML range:   ${safe(it)}") }
         echo("  License:      ${safe(m.licenseSpdx)}")
         if (m.maintainer.isNotBlank()) echo("  Maintainer:   ${safe(m.maintainer)}")
         if (m.homepage.isNotBlank()) echo("  Homepage:     ${safe(m.homepage)}")
@@ -448,6 +452,18 @@ internal class PluginInfoCommand(
                 if (extra > 0) echo("    ... $extra more")
             }
         }
+    }
+}
+
+/** The declared plugin API version and whether this kUML accepts it; a `kumlVersionRange` is shown separately. */
+private fun apiVersionStatus(m: PluginManifest): String {
+    val declared = m.pluginApiVersion?.let { safe(it) } ?: "none declared"
+    // Without the range: this line is about the plugin API only.
+    val apiOnly = m.copy(kumlVersionRange = null)
+    return if (PluginCompatibility.incompatibility(manifest = apiOnly, runtimeVersion = parseRuntimeVersion()) == null) {
+        "$declared (supported)"
+    } else {
+        "$declared (not supported, this kUML supports ${PluginCompatibility.supportedApiVersions})"
     }
 }
 

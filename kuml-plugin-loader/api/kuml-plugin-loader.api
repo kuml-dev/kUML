@@ -15,10 +15,8 @@ public final class dev/kuml/plugin/loader/error/PluginPermissionDeniedException 
 }
 
 public final class dev/kuml/plugin/loader/error/VersionMismatchException : java/lang/RuntimeException {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
 	public final fun getPluginId ()Ljava/lang/String;
-	public final fun getPluginVersionRange ()Ljava/lang/String;
-	public final fun getRuntimeVersion ()Ljava/lang/String;
 }
 
 public final class dev/kuml/plugin/loader/loader/LoadedPlugin {
@@ -44,6 +42,12 @@ public final class dev/kuml/plugin/loader/loader/PluginClassLoader : java/net/UR
 
 public final class dev/kuml/plugin/loader/loader/PluginClassLoader$Companion {
 	public final fun forJar (Ljava/io/File;)Ldev/kuml/plugin/loader/loader/PluginClassLoader;
+}
+
+public final class dev/kuml/plugin/loader/loader/PluginCompatibility {
+	public static final field INSTANCE Ldev/kuml/plugin/loader/loader/PluginCompatibility;
+	public final fun getSupportedApiVersions ()Ljava/lang/String;
+	public final fun incompatibility (Ldev/kuml/plugin/loader/manifest/PluginManifest;Ldev/kuml/plugin/api/core/PluginVersion;)Ljava/lang/String;
 }
 
 public final class dev/kuml/plugin/loader/loader/PluginLoadFailure {
@@ -115,11 +119,12 @@ public final class dev/kuml/plugin/loader/manifest/ExtensionEntry$Companion {
 
 public final class dev/kuml/plugin/loader/manifest/PluginManifest {
 	public static final field Companion Ldev/kuml/plugin/loader/manifest/PluginManifest$Companion;
-	public fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component10 ()Ljava/lang/String;
 	public final fun component11 ()Ljava/lang/String;
+	public final fun component12 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
@@ -128,8 +133,8 @@ public final class dev/kuml/plugin/loader/manifest/PluginManifest {
 	public final fun component7 ()Ljava/util/List;
 	public final fun component8 ()Ljava/lang/String;
 	public final fun component9 ()Ljava/lang/String;
-	public final fun copy (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/plugin/loader/manifest/PluginManifest;
-	public static synthetic fun copy$default (Ldev/kuml/plugin/loader/manifest/PluginManifest;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/plugin/loader/manifest/PluginManifest;
+	public final fun copy (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/kuml/plugin/loader/manifest/PluginManifest;
+	public static synthetic fun copy$default (Ldev/kuml/plugin/loader/manifest/PluginManifest;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/plugin/loader/manifest/PluginManifest;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getExtensions ()Ljava/util/List;
 	public final fun getHomepage ()Ljava/lang/String;
@@ -139,6 +144,7 @@ public final class dev/kuml/plugin/loader/manifest/PluginManifest {
 	public final fun getMaintainer ()Ljava/lang/String;
 	public final fun getName ()Ljava/lang/String;
 	public final fun getPermissions ()Ljava/util/List;
+	public final fun getPluginApiVersion ()Ljava/lang/String;
 	public final fun getSchemaVersion ()I
 	public final fun getSignature ()Ljava/lang/String;
 	public final fun getVersion ()Ljava/lang/String;

@@ -1,12 +1,10 @@
 package dev.kuml.plugin.loader.error
 
 /**
- * Thrown when a plugin's declared [kumlVersionRange] excludes the current kUML runtime version.
+ * Thrown when a plugin is incompatible with this kUML: its plugin API version is missing or not supported, or its
+ * `kumlVersionRange` excludes the runtime. The message is host text with sanitised plugin values.
  */
 public class VersionMismatchException(
     public val pluginId: String,
-    public val pluginVersionRange: String,
-    public val runtimeVersion: String,
-) : RuntimeException(
-        "Plugin '$pluginId' requires kUML $pluginVersionRange but runtime is $runtimeVersion",
-    )
+    message: String,
+) : RuntimeException(message)

@@ -7,6 +7,7 @@ import dev.kuml.plugin.api.core.KumlPlugin
 import dev.kuml.plugin.api.core.PluginDescriptor
 import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.plugin.api.theme.KumlThemePlugin
+import dev.kuml.plugin.loader.error.VersionMismatchException
 import dev.kuml.plugin.loader.registry.PluginRegistry
 import dev.kuml.plugin.loader.reverse.PluginReverseEngines
 import dev.kuml.plugin.loader.scan.PluginScanPath
@@ -410,6 +411,42 @@ class PluginLoaderFaultToleranceTest :
                     manifest = manifestJson(id = "old", "${PKG}GoodPlugin", versionRange = ">=1.0.0, <2.0.0"),
                 )
             loadSingleBad(jar).reason shouldBe PluginLoadFailureReason.INCOMPATIBLE_VERSION
+        }
+
+        listOf(null, "2.0", "1.1", "0.9").forEach { declared ->
+            test("plugin API version $declared is INCOMPATIBLE_VERSION, is never instantiated and the others load") {
+                val jar =
+                    manifestJar(
+                        dir = dir,
+                        fileName = "bad.jar",
+                        manifest = manifestJson(id = "api", "${PKG}CountingPlugin", apiVersion = declared),
+                    )
+                val before = countingRuns()
+                val failure = loadSingleBad(jar)
+                failure.reason shouldBe PluginLoadFailureReason.INCOMPATIBLE_VERSION
+                failure.message shouldContain "this kUML supports 1.0"
+                shouldThrow<VersionMismatchException> {
+                    PluginLoader.loadJar(jar = jar, runtimeVersion = runtime)
+                }.pluginId shouldBe "api"
+                countingRuns() shouldBe before
+            }
+        }
+
+        test("an incompatible duplicate winner falls back to the next candidate") {
+            manifestJar(
+                dir = dir,
+                fileName = "a.jar",
+                manifest = manifestJson(id = "dup", "${PKG}CountingPlugin", apiVersion = null),
+            )
+            good("b.jar", id = "dup")
+            val before = countingRuns()
+
+            val report = load()
+
+            report.loaded.map { it.id } shouldContain "dup"
+            report.failures.map { it.jar.name to it.reason } shouldBe
+                listOf("a.jar" to PluginLoadFailureReason.INCOMPATIBLE_VERSION)
+            countingRuns() shouldBe before
         }
 
         test("duplicate id in one directory: the first file name wins, repeatably, the other is not instantiated") {

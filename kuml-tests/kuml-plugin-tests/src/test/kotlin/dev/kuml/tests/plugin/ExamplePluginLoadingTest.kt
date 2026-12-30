@@ -24,7 +24,7 @@ import dev.kuml.layout.Size
 import dev.kuml.layout.elk.ElkLayoutEngine
 import dev.kuml.plugin.api.codegen.KumlCodegenPlugin
 import dev.kuml.plugin.api.core.KumlPlugin
-import dev.kuml.plugin.api.core.KumlVersionRange
+import dev.kuml.plugin.api.core.KumlPluginApi
 import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.plugin.api.layout.KumlLayoutPlugin
 import dev.kuml.plugin.api.renderer.KumlRendererPlugin
@@ -33,6 +33,7 @@ import dev.kuml.plugin.api.theme.KumlThemePlugin
 import dev.kuml.plugin.loader.loader.LoadedPlugin
 import dev.kuml.plugin.loader.loader.PluginLoadFailureReason
 import dev.kuml.plugin.loader.loader.PluginLoader
+import dev.kuml.plugin.loader.manifest.PluginManifest
 import dev.kuml.plugin.loader.manifest.PluginManifestParser
 import dev.kuml.plugin.loader.registry.PluginRegistry
 import dev.kuml.plugin.loader.reverse.PluginReverseEngines
@@ -123,10 +124,10 @@ class ExamplePluginLoadingTest :
             return PluginRegistry.get(manifestIdOf(jar))!!
         }
 
-        fun rangeOf(jar: File): KumlVersionRange =
+        fun manifestOf(jar: File): PluginManifest =
             ZipFile(jar).use { zip ->
                 val entry = zip.getEntry("kuml-plugin.json")
-                KumlVersionRange(PluginManifestParser.parse(zip.getInputStream(entry).bufferedReader().readText()).kumlVersionRange)
+                PluginManifestParser.parse(zip.getInputStream(entry).bufferedReader().readText())
             }
 
         fun orderClass() = UmlClass(id = "Order", name = "Order")
@@ -151,23 +152,11 @@ class ExamplePluginLoadingTest :
             Class.forName("org.apache.pdfbox.pdmodel.PDDocument")
         }
 
-        test("all nine manifest version ranges are valid and contain the project version") {
-            val version = PluginVersion.parse(System.getProperty("kuml.test.runtimeVersion"))
+        test("all nine manifests declare exactly the current plugin API version and no kUML range") {
             modules.forEach { module ->
-                val range = rangeOf(jarOf(module))
-                range.validationError().shouldBeNull()
-                range.contains(version) shouldBe true
-            }
-        }
-
-        // Release step: no release up to 0.60.0 contains KumlPluginGenerator or KumlPluginReverseEngine. This fails
-        // on the version bump until the codegen and reverse examples (manifest and descriptor) exclude 0.60.0.
-        test("codegen and reverse example ranges exclude 0.60.0 once the project version is past it") {
-            val version = PluginVersion.parse(System.getProperty("kuml.test.runtimeVersion"))
-            if (KumlVersionRange(">0.60.0").contains(version)) {
-                modules.filter { it.startsWith("plugin-codegen-") || it.startsWith("plugin-reverse-") }.forEach { module ->
-                    rangeOf(jarOf(module)).contains(PluginVersion.parse("0.60.0")) shouldBe false
-                }
+                val manifest = manifestOf(jarOf(module))
+                manifest.pluginApiVersion shouldBe KumlPluginApi.VERSION
+                manifest.kumlVersionRange.shouldBeNull()
             }
         }
 

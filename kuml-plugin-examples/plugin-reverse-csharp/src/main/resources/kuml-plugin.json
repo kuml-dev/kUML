@@ -3,7 +3,7 @@
   "id": "dev.kuml.plugins.reverse-csharp",
   "name": "C# Reverse Engine",
   "version": "1.0.0",
-  "kumlVersionRange": ">=0.60.0",
+  "pluginApiVersion": "1.0",
   "extensions": [
     {
       "category": "reverse",

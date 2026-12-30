@@ -1,7 +1,6 @@
 package dev.kuml.plugin.examples.cppreverse
 
 import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
-import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginCapability
 import dev.kuml.plugin.api.core.PluginDescriptor
 import dev.kuml.plugin.api.core.PluginVersion
@@ -29,7 +28,6 @@ public class CppReversePlugin : KumlReversePlugin {
             id = "dev.kuml.plugins.reverse-cpp",
             name = "C++ Reverse Engine",
             version = PluginVersion(major = 1, minor = 0, patch = 0),
-            kumlVersionRange = KumlVersionRange(">=0.60.0"),
             capabilities = setOf(PluginCapability.REVERSE),
             requiredPermissions = emptySet(),
         )

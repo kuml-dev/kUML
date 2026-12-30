@@ -45,6 +45,18 @@ class PluginDescriptorTest :
             descriptor.licenseSpdx shouldBe "Apache-2.0"
         }
 
+        test("kumlVersionRange defaults to ANY") {
+            val descriptor =
+                PluginDescriptor(
+                    id = "my-plugin",
+                    name = "My Plugin",
+                    version = PluginVersion(major = 1, minor = 0, patch = 0),
+                    capabilities = setOf(PluginCapability.THEME),
+                )
+
+            descriptor.kumlVersionRange shouldBe KumlVersionRange.ANY
+        }
+
         test("PluginDescriptor with all optional fields set") {
             val descriptor =
                 PluginDescriptor(

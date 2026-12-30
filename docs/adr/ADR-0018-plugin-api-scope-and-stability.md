@@ -1,6 +1,7 @@
 # ADR-0018: Scope and stability of the plugin API
 
-Status: accepted (decisions of 2026-12-29; marking implemented in wave B1, data-based codegen SPI in wave B2, data-based reverse SPI in wave B2b, filtered class loader in wave B3; B4 open).
+Status: accepted (decisions of 2026-12-29; marking implemented in wave B1, data-based codegen SPI in wave B2, data-based reverse SPI in wave B2b, filtered class loader in wave B3, plugin API version in
+wave B4).
 
 ## Context
 kUML ships six plugin API modules: `kuml-plugin-api-core` and the SPIs for theme, layout, codegen, reverse and
@@ -29,7 +30,7 @@ functions and extensions such as `LayoutGraphKt`, `PlainTheme()`) are not part o
 | renderer | `KumlModel` and the `KumlDiagram`/`KumlElement` reachable from it |
 | UML (codegen and reverse) | `UmlNamedElement`, `UmlClass`, `UmlInterface`, `UmlEnumeration`, `UmlEnumerationLiteral`, `UmlDataType`, `UmlPackage`, `UmlProperty`, `UmlOperation`, `UmlParameter`, `UmlTypeRef`, `UmlAssociation`, `UmlAssociationEnd`, `UmlGeneralization`, `UmlInterfaceRealization`, `Multiplicity`, `Visibility` |
 
-Common to all categories are the core types `KumlPlugin`, `PluginDescriptor`, `PluginVersion`, `KumlVersionRange`,
+Common to all categories are the core types `KumlPlugin`, `KumlPluginApi`, `PluginDescriptor`, `PluginVersion`, `KumlVersionRange`,
 `PluginCapability` and `PluginPermission`.
 
 Explicitly **not** part of the plugin API: `KumlCodeGenerator` (the host interface of built-in and classpath
@@ -48,12 +49,31 @@ it appears in an ABI dump.
 | reverse | experimental |
 | renderer | experimental |
 
-No category carries a formal compatibility guarantee yet. It starts with the plugin API version of (c). Experimental
-API may change in any minor release.
+No category carries a formal compatibility guarantee yet. The plugin API version of (c) introduces the version rule
+only; theme and layout remain "stabilising" with version 1.0. Experimental API may change in any minor release.
 
-### (c) Plugin API version
-The plugin API gets its own version; the current and the previous major version will be supported. It is introduced in
-wave B4 and does not exist today.
+### (c) Plugin API version (implemented in wave B4)
+The plugin API has its own version, independent of the kUML version. The only place where it is defined is
+`KumlPluginApi.VERSION` in `kuml-plugin-api-core`; it starts at `1.0`.
+
+- **Declaration:** `"pluginApiVersion": "1.0"` in `kuml-plugin.json`. Plugin code declares nothing;
+  `PluginDescriptor.kumlVersionRange` is informational and not checked.
+- **Format:** strictly `major.minor`, ASCII digits, at most 4 digits each, no leading zeros, no whitespace, no patch
+  and no pre-release. Another value makes the manifest invalid.
+- **Rule** for a host with version `M.m`: a plugin with major `M` needs a minor of at most `m` (a newer minor could use
+  API the host does not have). The previous major `M-1` is accepted with any minor, but only if `M-1 >= 1`; major 0 is
+  never a previous major. Everything else is rejected.
+- **Missing declaration:** the manifest stays readable, so that `list`, `info`, `remove`, `upgrade` and
+  `install --force` still find an older JAR by its id, but the plugin is never loaded or installed
+  (`INCOMPATIBLE_VERSION`, exit code 41). The check happens before a class loader exists.
+- **`kumlVersionRange`:** optional. If present it has to be valid and restricts further; it never replaces the plugin
+  API version.
+- **Registry:** the registry format and its client are unchanged and do not know the plugin API version; it is checked
+  when a plugin is installed, upgraded or loaded.
+- **The declaration is a statement of the author,** not a statement about trust or safety.
+
+**Maintenance:** an additive change of the plugin API raises the minor; a breaking change of the core, theme or layout
+API raises the major; a breaking change of an experimental SPI raises at least the minor.
 
 ### (d) Sandbox as a goal
 The goal is to run codegen and reverse plugins in a sandbox. It does not exist today. As a prerequisite the SPIs
@@ -156,6 +176,10 @@ rights of the user.
 - Marker on every declaration including host types: needs a dependency from the host modules on the plugin API and
   opt-ins all over the host.
 - Documentation only: an author would not notice while compiling.
+- The plugin API version as a `META-INF/MANIFEST.MF` attribute: the plugin already has its own manifest file, and
+  every build would have to be changed.
+- Ignoring `kumlVersionRange`: a plugin that its author excludes would be loaded silently.
+- Reading a missing declaration as `1.0`: plugins built against older SPIs would be accepted.
 
 ## Consequences
 - Wave B1: additive ABI change (one annotation class), no signature or behaviour changes.
@@ -168,4 +192,7 @@ rights of the user.
 - Wave B3: no ABI or manifest change, but a behaviour change. Plugins that use host classes or libraries of the
   host outside the plugin API no longer load or fail at first use; they have to bundle their libraries. The PDF and
   ELK example plugins are built as `*-plugin.jar` with the Shadow plugin.
-- Open: B4 (plugin API version field); context class loader for themes, layout engines and renderers (wave C).
+- Wave B4: behaviour change, JARs without `pluginApiVersion` are no longer loaded or installed. ABI change of
+  `kuml-plugin-loader` (`PluginManifest`, `VersionMismatchException`, `PluginCompatibility`), which is not part of the
+  plugin API; additive `KumlPluginApi` in the core module.
+- Open: context class loader for themes, layout engines and renderers (wave C).

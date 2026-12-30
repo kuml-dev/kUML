@@ -51,12 +51,4 @@ class ElkLayoutPluginTest :
             val asContract: dev.kuml.plugin.api.layout.KumlLayoutPlugin = plugin
             asContract.descriptor.id shouldBe plugin.descriptor.id
         }
-
-        test("descriptor kumlVersionRange contains version 0.12.0") {
-            val range = plugin.descriptor.kumlVersionRange
-            range.contains(
-                dev.kuml.plugin.api.core
-                    .PluginVersion(major = 0, minor = 12, patch = 0),
-            ) shouldBe true
-        }
     })

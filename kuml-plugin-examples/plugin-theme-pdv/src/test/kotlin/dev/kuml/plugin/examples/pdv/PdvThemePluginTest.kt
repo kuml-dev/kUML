@@ -5,7 +5,6 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 
 class PdvThemePluginTest :
     FunSpec({
@@ -64,9 +63,5 @@ class PdvThemePluginTest :
 
         test("AUREOLIN color has correct hex value") {
             PdvThemePlugin.AUREOLIN.toHex() shouldBe "#FFED00"
-        }
-
-        test("kumlVersionRange is non-null") {
-            plugin.descriptor.kumlVersionRange shouldNotBe null
         }
     })

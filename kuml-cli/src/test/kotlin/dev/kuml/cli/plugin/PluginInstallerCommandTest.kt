@@ -66,6 +66,7 @@ class PluginInstallerCommandTest :
                 zip.write(
                     (
                         """{"schemaVersion":1,"id":"$id","name":"P","version":"$version","kumlVersionRange":">=0.1.0",""" +
+                            """"pluginApiVersion":"1.0",""" +
                             """"extensions":[{"category":"theme","implementation":"dev.kuml.cli.plugin.$implementation","id":"e"}],""" +
                             """"permissions":$permissions}"""
                     ).toByteArray(),

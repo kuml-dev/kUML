@@ -125,7 +125,10 @@ internal object ExitCodes {
     /** Plugin ID not found in [dev.kuml.plugin.loader.registry.PluginRegistry]. */
     internal const val PLUGIN_NOT_FOUND: Int = 40
 
-    /** Plugin's kumlVersionRange excludes the current kUML runtime version. */
+    /**
+     * The plugin is incompatible: its plugin API version is missing or not supported, or its `kumlVersionRange`
+     * excludes the current kUML runtime version.
+     */
     internal const val PLUGIN_VERSION_INCOMPATIBLE: Int = 41
 
     /** Plugin attempted an operation it lacks a declared permission for. */

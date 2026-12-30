@@ -9,7 +9,6 @@ import dev.kuml.layout.LayoutEngineId
 import dev.kuml.layout.LayoutGraph
 import dev.kuml.layout.LayoutHints
 import dev.kuml.layout.LayoutResult
-import dev.kuml.plugin.api.core.KumlVersionRange
 import dev.kuml.plugin.api.core.PluginCapability
 import dev.kuml.plugin.api.core.PluginDescriptor
 import dev.kuml.plugin.api.core.PluginVersion
@@ -27,7 +26,6 @@ public class {{className}} : KumlLayoutPlugin {
             id = "{{pluginId}}",
             name = "{{pluginName}}",
             version = PluginVersion(1, 0, 0),
-            kumlVersionRange = KumlVersionRange("{{kumlVersionRange}}"),
             capabilities = setOf(PluginCapability.LAYOUT),
             maintainer = "{{maintainer}}",
             homepage = "{{homepage}}",

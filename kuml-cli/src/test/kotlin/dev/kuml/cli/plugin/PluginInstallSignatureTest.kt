@@ -44,7 +44,7 @@ class PluginInstallSignatureTest :
             ZipOutputStream(jar.outputStream()).use { zip ->
                 zip.putNextEntry(ZipEntry("kuml-plugin.json"))
                 zip.write(
-                    """{"schemaVersion":1,"id":"$id","name":"P","version":"1.0.0","kumlVersionRange":">=0.1.0",
+                    """{"schemaVersion":1,"id":"$id","name":"P","version":"1.0.0","kumlVersionRange":">=0.1.0","pluginApiVersion":"1.0",
                     |"extensions":[{"category":"theme","implementation":"test.Stub","id":"$id-ext"}],"permissions":[]$sigField}
                     """.trimMargin().toByteArray(),
                 )

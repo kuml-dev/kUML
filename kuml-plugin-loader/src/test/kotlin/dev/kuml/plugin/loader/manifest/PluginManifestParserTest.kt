@@ -151,6 +151,41 @@ class PluginManifestParserTest :
             PluginManifestParser.parse(withRange("[3.0.27,4.0.0)")).kumlVersionRange shouldBe "[3.0.27,4.0.0)"
         }
 
+        fun withApiVersion(value: String) =
+            minimalJson.replace(""""kumlVersionRange": ">=3.0.0"""", """"kumlVersionRange": ">=3.0.0", "pluginApiVersion": $value""")
+
+        test("pluginApiVersion is parsed") {
+            PluginManifestParser.parse(withApiVersion("\"1.0\"")).pluginApiVersion shouldBe "1.0"
+        }
+
+        test("a missing or null pluginApiVersion is parsable") {
+            PluginManifestParser.parse(minimalJson).pluginApiVersion shouldBe null
+            PluginManifestParser.parse(withApiVersion("null")).pluginApiVersion shouldBe null
+        }
+
+        test("a malformed pluginApiVersion throws ManifestParseException") {
+            listOf("\"\"", "\"1\"", "\"1.0.0\"", "\"01.0\"", "\"x\"", "\" 1.0\"", "1.0", "1").forEach { value ->
+                shouldThrow<ManifestParseException> { PluginManifestParser.parse(withApiVersion(value)) }
+            }
+        }
+
+        test("a malformed pluginApiVersion is not echoed raw") {
+            val message =
+                shouldThrow<ManifestParseException> {
+                    PluginManifestParser.parse(withApiVersion("\"\\u001b[2J" + "x".repeat(500) + "TAIL\""))
+                }.message.orEmpty()
+            message shouldContain "'pluginApiVersion' is invalid"
+            message shouldNotContain 0x1b.toChar().toString()
+            message shouldNotContain "TAIL"
+        }
+
+        test("a manifest without kumlVersionRange is valid, an empty one is not") {
+            val without = minimalJson.lineSequence().filterNot { "kumlVersionRange" in it }.joinToString("\n")
+            PluginManifestParser.parse(without).kumlVersionRange shouldBe null
+            shouldThrow<ManifestParseException> { PluginManifestParser.parse(withRange("")) }
+                .message shouldContain "'kumlVersionRange' must not be blank"
+        }
+
         test("control characters and overlong input are not echoed raw") {
             val message =
                 shouldThrow<ManifestParseException> {

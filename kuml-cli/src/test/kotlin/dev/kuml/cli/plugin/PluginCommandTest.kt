@@ -57,6 +57,7 @@ class PluginCommandTest :
             name = name,
             version = version,
             kumlVersionRange = ">=0.1.0",
+            pluginApiVersion = "1.0",
             extensions = listOf(ExtensionEntry(category = category, implementation = "test.Impl", id = id)),
             permissions = permissions,
         )
@@ -283,6 +284,7 @@ class PluginCommandTest :
                 val result = cmd.test("pdv")
                 withClue(result.output) { result.statusCode shouldBe 0 }
                 result.output shouldContain ">=0.13.0"
+                result.output shouldContain "The registry does not list the plugin API version"
             } finally {
                 server.stop(0)
             }

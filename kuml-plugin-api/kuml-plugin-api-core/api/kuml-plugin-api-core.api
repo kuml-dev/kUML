@@ -5,6 +5,11 @@ public abstract interface class dev/kuml/plugin/api/core/KumlPlugin {
 	public abstract fun getDescriptor ()Ldev/kuml/plugin/api/core/PluginDescriptor;
 }
 
+public final class dev/kuml/plugin/api/core/KumlPluginApi {
+	public static final field INSTANCE Ldev/kuml/plugin/api/core/KumlPluginApi;
+	public static final field VERSION Ljava/lang/String;
+}
+
 public final class dev/kuml/plugin/api/core/KumlVersionRange {
 	public static final field Companion Ldev/kuml/plugin/api/core/KumlVersionRange$Companion;
 	public fun <init> (Ljava/lang/String;)V

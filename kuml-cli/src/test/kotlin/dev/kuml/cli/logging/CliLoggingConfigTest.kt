@@ -132,10 +132,11 @@ class CliLoggingConfigTest :
 
         test("the STDERR appender neutralizes embedded CR/LF in the message channel so a forged log line cannot be injected") {
             // Regression test for the %replace(%msg){...} conversion word added to
-            // logback-kuml-cli.xml's STDERR pattern: kuml-cli loads third-party plugins via
-            // kuml-plugin-loader (parent-first PluginClassLoader sharing this process's
-            // slf4j-api/logback with foreign code), and KumlToolRegistry.kt logs e.message
-            // from foreign plugin exceptions — a message embedding CR/LF plus text shaped
+            // logback-kuml-cli.xml's STDERR pattern. PluginClassLoader hides the host's
+            // slf4j/logback from plugins (ADR-0018 (h)). This is an API boundary, not a sandbox:
+            // plugin code can still reach the host's logging through reflection or the system
+            // class loader, can name its threads, and its exception messages are logged by the
+            // host. Therefore all channels stay neutralised: a message embedding CR/LF plus text shaped
             // like an independent, higher-severity log line could otherwise masquerade as
             // several fabricated physical lines to anything parsing piped/redirected stderr
             // (CI logs, `2> debug.log`).

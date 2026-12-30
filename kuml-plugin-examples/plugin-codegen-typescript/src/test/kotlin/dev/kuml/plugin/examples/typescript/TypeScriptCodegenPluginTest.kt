@@ -49,13 +49,6 @@ class TypeScriptCodegenPluginTest :
             plugin.descriptor.requiredPermissions.shouldBeEmpty()
         }
 
-        test("descriptor kumlVersionRange enthält 0.60.0") {
-            plugin.descriptor.kumlVersionRange.contains(
-                dev.kuml.plugin.api.core
-                    .PluginVersion(major = 0, minor = 60, patch = 0),
-            ) shouldBe true
-        }
-
         // ── UmlClass generation ────────────────────────────────────────────────
 
         test("generate() mit leerem Diagram gibt leere Datei-Liste zurück") {

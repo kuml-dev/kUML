@@ -4,8 +4,6 @@ import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.plugin.loader.error.ManifestParseException
 import dev.kuml.plugin.loader.error.PluginLoadException
 import dev.kuml.plugin.loader.error.VersionMismatchException
-import dev.kuml.plugin.loader.manifest.ExtensionEntry
-import dev.kuml.plugin.loader.manifest.PluginManifest
 import dev.kuml.plugin.loader.registry.PluginRegistry
 import dev.kuml.plugin.loader.scan.PluginScanPath
 import io.kotest.assertions.throwables.shouldNotThrowAny
@@ -52,38 +50,6 @@ class PluginLoaderTest :
             }
         }
 
-        test("checkVersion: version inside range does not throw") {
-            val manifest =
-                PluginManifest(
-                    id = "p",
-                    name = "P",
-                    version = "1.0.0",
-                    kumlVersionRange = ">=3.0.0, <4.0.0",
-                    extensions = listOf(ExtensionEntry(category = "theme", implementation = "X", id = "x")),
-                )
-            shouldNotThrowAny {
-                PluginLoader.checkVersion(manifest = manifest, runtimeVersion = PluginVersion(major = 3, minor = 0, patch = 28))
-            }
-        }
-
-        test("checkVersion: version outside range throws VersionMismatchException") {
-            val manifest =
-                PluginManifest(
-                    id = "p",
-                    name = "P",
-                    version = "1.0.0",
-                    kumlVersionRange = ">=3.0.0, <3.0.10",
-                    extensions = listOf(ExtensionEntry(category = "theme", implementation = "X", id = "x")),
-                )
-            val ex =
-                shouldThrow<VersionMismatchException> {
-                    PluginLoader.checkVersion(manifest = manifest, runtimeVersion = PluginVersion(major = 4, minor = 0, patch = 0))
-                }
-            ex.pluginId shouldBe "p"
-            ex.pluginVersionRange shouldBe ">=3.0.0, <3.0.10"
-            ex.runtimeVersion shouldBe "4.0.0"
-        }
-
         test("loadJar with invalid manifest JSON throws ManifestParseException (wrapped or direct)") {
             val jar = makeJarWithManifest("not valid json")
             try {
@@ -104,14 +70,18 @@ class PluginLoaderTest :
                   "name": "Old Plugin",
                   "version": "1.0.0",
                   "kumlVersionRange": ">=1.0.0, <2.0.0",
+                  "pluginApiVersion": "1.0",
                   "extensions": [{ "category": "theme", "implementation": "X", "id": "x" }]
                 }
                 """.trimIndent()
             val jar = makeJarWithManifest(json)
             try {
-                shouldThrow<VersionMismatchException> {
-                    PluginLoader.loadJar(jar = jar, runtimeVersion = PluginVersion(major = 3, minor = 0, patch = 28))
-                }
+                val ex =
+                    shouldThrow<VersionMismatchException> {
+                        PluginLoader.loadJar(jar = jar, runtimeVersion = PluginVersion(major = 3, minor = 0, patch = 28))
+                    }
+                ex.pluginId shouldBe "old-plugin"
+                ex.message shouldContain "requires kUML >=1.0.0, <2.0.0 but this is kUML 3.0.28"
             } finally {
                 jar.delete()
             }

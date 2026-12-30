@@ -44,10 +44,13 @@ kuml plugin install --allow-unsigned build/libs/{{artifactId}}-1.0.0.jar
 |===
 | Plugin id    | `{{pluginId}}`
 | Category     | reverse
-| kUML range   | `{{kumlVersionRange}}`
+| Plugin API   | `{{pluginApiVersion}}`
 | Maintainer   | {{maintainer}}
 | License      | {{licenseSpdx}}
 |===
+
+The plugin API version in `kuml-plugin.json` states which plugin API this project is built against. Change it
+together with the version of the `kuml-plugin-api-*` dependencies.
 
 == Customize
 

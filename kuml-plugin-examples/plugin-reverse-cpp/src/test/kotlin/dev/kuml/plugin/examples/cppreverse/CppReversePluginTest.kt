@@ -4,7 +4,6 @@ import dev.kuml.codegen.reverse.ReverseDiagnostic
 import dev.kuml.core.model.KumlDiagram
 import dev.kuml.core.model.KumlElement
 import dev.kuml.plugin.api.core.PluginCapability
-import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.plugin.api.reverse.ReverseInput
 import dev.kuml.plugin.api.reverse.SourceFile
 import dev.kuml.uml.UmlClass
@@ -56,13 +55,6 @@ class CppReversePluginTest :
 
         test("descriptor id equals manifest id") {
             plugin.descriptor.id shouldBe "dev.kuml.plugins.reverse-cpp"
-        }
-
-        // ── T6: Version range ─────────────────────────────────────────────────
-
-        test("descriptor kumlVersionRange contains 0.60.0 but not 0.59.0") {
-            plugin.descriptor.kumlVersionRange.contains(PluginVersion(major = 0, minor = 60, patch = 0)) shouldBe true
-            plugin.descriptor.kumlVersionRange.contains(PluginVersion(major = 0, minor = 59, patch = 0)) shouldBe false
         }
 
         // ── T7: Simple class ──────────────────────────────────────────────────

@@ -14,18 +14,12 @@ import com.github.ajalt.clikt.parameters.types.file
 import com.github.ajalt.mordant.terminal.prompt
 import dev.kuml.cli.ExitCodes
 import dev.kuml.cli.KumlVersion
+import dev.kuml.plugin.api.core.KumlPluginApi
 import dev.kuml.scaffold.Scaffolder
 import dev.kuml.scaffold.TemplateFile
 import java.io.File
 
 // ── Constants ─────────────────────────────────────────────────────────────────
-
-private const val KUML_VERSION_RANGE = ">=0.12.0"
-
-// The codegen and reverse scaffolds use the data-based SPIs (`KumlPluginGenerator`, `KumlPluginReverseEngine`),
-// which no release up to 0.60.0 contains.
-private const val DATA_SPI_KUML_VERSION_RANGE = ">=0.61.0"
-private val DATA_SPI_CATEGORIES = setOf("codegen", "reverse")
 
 private val VALID_CATEGORIES = setOf("theme", "renderer", "layout", "codegen", "reverse")
 
@@ -50,7 +44,7 @@ internal data class PluginInitSpec(
     val homepage: String,
     val licenseSpdx: String,
     val kumlVersion: String = KumlVersion.version,
-    val kumlVersionRange: String = KUML_VERSION_RANGE,
+    val pluginApiVersion: String = KumlPluginApi.VERSION,
 ) {
     fun toVars(): Map<String, String> =
         mapOf(
@@ -66,7 +60,7 @@ internal data class PluginInitSpec(
             "homepage" to homepage,
             "licenseSpdx" to licenseSpdx,
             "kumlVersion" to kumlVersion,
-            "kumlVersionRange" to kumlVersionRange,
+            "pluginApiVersion" to pluginApiVersion,
             "category" to category,
         )
 
@@ -96,7 +90,6 @@ internal data class PluginInitSpec(
                 maintainer = maintainer,
                 homepage = homepage,
                 licenseSpdx = licenseSpdx,
-                kumlVersionRange = if (category in DATA_SPI_CATEGORIES) DATA_SPI_KUML_VERSION_RANGE else KUML_VERSION_RANGE,
             )
         }
 
@@ -289,6 +282,7 @@ internal class PluginInitCommand : CliktCommand(name = "init") {
 
         echo("")
         echo("Plugin project created at: ${targetDir.absolutePath}")
+        echo("  Plugin API: ${spec.pluginApiVersion}")
         echo("  Build:   cd ${targetDir.name} && gradle build   (needs a local Gradle; no wrapper is generated)")
         echo("  Install: kuml plugin install --allow-unsigned build/libs/${spec.artifactId}-1.0.0.jar")
         echo("  Note:    render, generate and reverse do not use installed plugins.")

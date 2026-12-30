@@ -367,11 +367,12 @@ class DesktopLoggingConfigTest :
         }
 
         test("the FILE appender neutralizes embedded CR/LF in the logger-name channel so a forged log line cannot be injected") {
-            // Negative/tamper test for the fourth CRLF-forgery channel: third-party plugin
-            // code running inside kuml-desktop (via kuml-plugin-loader's parent-first
-            // PluginClassLoader, which shares this process's slf4j-api/logback with the
-            // host) can call LoggerFactory.getLogger(String) with an arbitrary name,
-            // including one shaped like a fake independent, higher-severity log line.
+            // Negative/tamper test for the fourth CRLF-forgery channel. PluginClassLoader hides
+            // the host's slf4j/logback from plugins (ADR-0018 (h)). This is an API boundary, not
+            // a sandbox: plugin code can still reach the host's logging through reflection or the
+            // system class loader, can name its threads, and its exception messages are logged by
+            // the host. Therefore all channels stay neutralised, including a logger name shaped
+            // like a fake independent, higher-severity log line.
             // %logger{40}'s abbreviation alone does not neutralize this — the abbreviator
             // only shortens segments before the last dot, so a name whose final segment
             // (or a dotless name) carries the CR/LF survives verbatim.

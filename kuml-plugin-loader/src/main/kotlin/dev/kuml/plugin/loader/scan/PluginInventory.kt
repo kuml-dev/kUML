@@ -43,7 +43,8 @@ public object PluginInventory {
     internal const val MAX_MANIFEST_BYTES: Int = 1024 * 1024
 
     /**
-     * Reads manifests only. Never creates a class loader or runs plugin code.
+     * Reads manifests only. Never creates a class loader or runs plugin code. Compatibility is not checked here, see
+     * [dev.kuml.plugin.loader.loader.PluginCompatibility].
      *
      * The result does not say whether a plugin really loads: if the preferred JAR of an id is defective,
      * [dev.kuml.plugin.loader.loader.PluginLoader.load] may use another candidate.

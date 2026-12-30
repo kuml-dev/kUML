@@ -6,6 +6,28 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Plugin API version (wave B4)
+
+The plugin API has its own version, independent of the kUML version (ADR-0018 (c)). A plugin declares it in `kuml-plugin.json` as `"pluginApiVersion": "1.0"`.
+
+*Breaking (behaviour)*
+
+- Plugin JARs without `pluginApiVersion` are no longer loaded or installed (exit code 41). This affects every plugin built before this change. They can still be listed, inspected, removed and upgraded. Migration: rebuild against the current plugin API and add the field.
+
+*Changed*
+
+- `kumlVersionRange` is optional. If present it restricts further and never replaces the plugin API version.
+- The `plugin init` scaffolds and the example plugins declare no `kumlVersionRange`. kUML up to 0.60.0 requires that field and rejects such JARs as an invalid manifest.
+- `plugin list` and `info` show the plugin API version; `plugin --help` names the supported one; `plugin search` notes that the registry does not list it.
+
+*Added*
+
+- `KumlPluginApi.VERSION` in `kuml-plugin-api-core`, `pluginApiVersion` in the manifest and its JSON schema.
+
+*ABI (`kuml-plugin-loader`)*
+
+- `PluginManifest` has the new property `pluginApiVersion`, and `kumlVersionRange` is nullable. `VersionMismatchException` is now `(pluginId, message)`; `pluginVersionRange` and `runtimeVersion` are removed. New object `PluginCompatibility`.
+
 ### Plugins see only the plugin API (wave B3)
 
 Each plugin JAR is loaded by a class loader that shows the JDK, the Kotlin standard library (without `kotlin.script`), the plugin API with the types in its signatures, and the JAR itself.
@@ -37,8 +59,8 @@ Data-based reverse plugin SPI. The built-in engines, `kuml reverse`, the MCP ser
 
 *Changed*
 
-- The example reverse plugins and the `plugin init reverse` scaffold declare no permissions any more. The scaffold declares `>=0.61.0`.
-- The example reverse plugins declare `>=0.60.0` and need the first release after 0.60.0. Release step: raise the range of all six codegen and reverse examples in manifest and code together with the version bump.
+- The example reverse plugins and the `plugin init reverse` scaffold declare no permissions any more.
+- The example reverse plugins need the first release after 0.60.0.
 - Example plugin behaviour: the file limit is 10,000 instead of 2,000, links are not followed, and a directory without matching files is a failure.
 
 ### Codegen plugins return files (wave B2)
@@ -56,8 +78,8 @@ Data-based codegen plugin SPI. The reverse SPI follows in wave B2b (above). Buil
 
 *Changed*
 
-- The example codegen plugins and the `plugin init codegen` scaffold no longer declare the `fs.write` permission. The scaffold declares `>=0.61.0`.
-- The example codegen plugins need the first release after 0.60.0; the published 0.60.0 does not contain the new SPI. Their manifests still declare `>=0.60.0`, so 0.60.0 accepts such a JAR and then fails to load it. Release step: raise the range in manifest and code together with the version bump (`ExamplePluginLoadingTest` fails until then).
+- The example codegen plugins and the `plugin init codegen` scaffold no longer declare the `fs.write` permission.
+- The example codegen plugins need the first release after 0.60.0; the published 0.60.0 does not contain the new SPI.
 - In the C++ and C# example plugins, two classes with the same name in different packages formerly overwrote each other silently; this is now an error.
 
 ### Plugin API declared and marked (wave B1)
