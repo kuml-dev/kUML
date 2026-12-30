@@ -916,6 +916,7 @@ Install and manage kUML plugins (Theme, Renderer, Layout, Codegen, Reverse).
   <<plugin-api-stability,Plugin API and stability>>). Libraries it needs have to be packaged into its JAR.
 * Declared permissions are not enforced. Plugin code that runs has the full rights of your user account.
   Install only plugins you trust; a valid signature says who signed a plugin, not that it is safe.
+* A JAR is only loaded if it is recorded, see <<plugin-install-record,Install record>>.
 ====
 
 [source,bash]
@@ -925,6 +926,7 @@ kuml plugin search [query] [--category <c>] [--sort rating|downloads|name]
 kuml plugin install [--force] [--allow-unsigned] [--trusted-key <base64>] <plugin.jar>
 kuml plugin trust add <keyId> <publicKeyBase64> [--plugin <id-or-prefix*>]
 kuml plugin trust list
+kuml plugin adopt [--system] <jar-file-name>   # record a JAR that was put there by hand
 kuml plugin remove <id|jar-file>
 kuml plugin info <id>
 kuml plugin permissions <id>              # declared permissions
@@ -943,8 +945,8 @@ in the plugin's own manifest is not a trust anchor. A missing `.sig` or no trust
 Downloads use https only; redirects are re-validated per hop and a registry-provided `sha256` is
 checked when present. Plugins declare permissions. `install` only shows them; `upgrade` asks you to
 confirm permissions that are new compared with the installed version (`-y` accepts them). Permissions are
-declarations only (see <<plugin-limits,Current limits>>). `reload` loads the plugins found in
-`~/.kuml/plugins` without a signature check, so protect that directory.
+declarations only (see <<plugin-limits,Current limits>>). `reload` does not check signatures again; it checks
+the <<plugin-install-record,install record>>.
 
 `init` creates a starter project for one of the five categories (`theme`, `renderer`, `layout`, `codegen`,
 `reverse`) from templates built into the CLI. The generated project contains no Gradle wrapper, so building it
@@ -958,8 +960,9 @@ the same id are removed, so that the directory holds exactly one JAR per id. If 
 fails, the previous state is restored. `upgrade` also requires the version in the JAR's manifest to
 equal the version listed by the registry. A JAR that belongs to another plugin is never overwritten.
 An interrupted installation can leave `.kuml-plugin-*` files behind, which are ignored: a `.tmp` file
-can be deleted; a `.bak` file named in an error message is the old JAR. Two installations running at
-the same time are not locked against each other.
+can be deleted; a `.bak` file named in an error message is the old JAR. `install`, `upgrade`, `remove` and
+`adopt` lock the plugin directory; a second process gives up after 10 seconds. The trial load happens under this
+lock, so a plugin that hangs while loading blocks the others.
 
 Only `install`, `upgrade` and `reload` run plugin code. `list`, `info`, `permissions`, `remove` and
 `check-updates` read the manifests only, so a listed plugin can still fail to load. JARs that cannot
@@ -968,9 +971,40 @@ readable manifest is removed with `remove <jar-file>`. If two JARs declare the s
 directory scanned later wins (`~/.kuml/plugins` over `$KUML_HOME/plugins`), within one directory the
 alphabetically first file name; if the winner cannot be loaded, the next one is tried.
 
-Exit codes: `list` exits 0 even with defective JARs. `reload` exits 40 if a JAR cannot be loaded.
-`remove` exits 40 if nothing matches or the plugin is only installed system-wide (it is not removed),
-and 4 if a JAR cannot be deleted.
+Exit codes: `list` and `info` exit 0 even with defective or refused JARs. `reload` exits 40 if a JAR cannot be
+loaded, also if it is refused because of the install record. `remove` exits 40 if nothing matches or the plugin
+is only installed system-wide (it is not removed), and 4 if a JAR cannot be deleted or the directory cannot be
+locked. `adopt` exits 40 if there is no such JAR or it has no readable manifest, 2 for `--system` without
+`KUML_HOME`. An unusable record or a lock that cannot be taken is exit 4 (`install`, `adopt`) or 45 (`upgrade`).
+
+A JAR may be at most 128 MiB, 256 MiB unpacked and 100,000 entries.
+
+[#plugin-install-record]
+=== Install record
+
+Every plugin directory (`~/.kuml/plugins`, `$KUML_HOME/plugins`) has a file `installed-plugins.json` that lists
+the file name and SHA-256 of each JAR that `install`, `upgrade` or `adopt` put there. A JAR is loaded only if both
+match; `list` and `info` show why a JAR is not loaded. A `Class-Path` entry in a JAR manifest is not followed.
+
+This protects against JARs that are dropped into the directory or changed by accident or in passing. It does not
+protect against somebody who can write to your home directory, who can change the record too.
+
+Migration:: JARs that were copied by hand or installed by an earlier kUML version are not loaded any more. Either
+run `kuml plugin adopt <jar-file-name>` for each JAR you trust, or install it again with `--force`. `adopt` runs
+no plugin code and does not check a signature. Nothing is adopted automatically.
+
+System-wide plugins:: `$KUML_HOME/plugins` needs its own record. Administrators and image builds (for example a
+Docker build) run `kuml plugin adopt --system x.jar` once per JAR.
+
+Development:: After each build run `kuml plugin install --force --skip-signature-check build/libs/x.jar`. There is
+no switch that turns the check off.
+
+Removing by hand:: A JAR deleted with `rm` stays in the record; the same bytes under the same name are accepted
+again. Use `kuml plugin remove`, which also drops the record. File names are compared case-insensitively.
+
+Broken record:: If the file cannot be read or was written by a newer kUML, no JAR of that directory is loaded and
+`install`, `upgrade` and `adopt` change nothing (`remove` still deletes). Move the file away, then reinstall the
+plugins or adopt them.
 
 [#plugin-api-stability]
 === Plugin API and stability

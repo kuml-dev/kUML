@@ -128,6 +128,7 @@ class PluginFaultToleranceCommandTest :
 
         "list, info, permissions, remove and check-updates run no plugin code, reload does" {
             jar(pluginsDir, "canary.jar", "canary")
+            adoptAll(pluginsDir)
             val before = canaryRuns()
 
             PluginListCommand().test("").statusCode shouldBe 0
@@ -289,13 +290,13 @@ class PluginFaultToleranceCommandTest :
 
             result.statusCode shouldBe ExitCodes.IO_ERROR
             old.readBytes().contentEquals(content) shouldBe true
-            pluginsDir.list()?.toList() shouldBe listOf("p.jar")
+            pluginsDir.pluginFiles() shouldBe listOf("p.jar")
 
             old.delete()
             PluginInstallCommand(installer = PluginInstaller(copyJar = failingCopy))
                 .test(listOf("--skip-signature-check", source.absolutePath))
                 .statusCode shouldBe ExitCodes.IO_ERROR
-            pluginsDir.list()?.toList() shouldBe emptyList()
+            pluginsDir.pluginFiles() shouldBe emptyList()
         }
 
         "remove does not delete a plugin that is installed system-wide only" {
@@ -327,6 +328,7 @@ class PluginFaultToleranceCommandTest :
 
         "reload exits 40 for a defective JAR and still loads the good one" {
             jar(pluginsDir, "canary.jar", "canary")
+            adoptAll(pluginsDir)
             corrupt()
 
             val result = PluginReloadCommand().test("")
@@ -338,6 +340,7 @@ class PluginFaultToleranceCommandTest :
 
         "reload exits 40 and names the JAR and the hidden host class" {
             jar(pluginsDir, "hidden.jar", "hidden", implementation = "HiddenHostClassPlugin")
+            adoptAll(pluginsDir)
 
             val result = PluginReloadCommand().test("")
 
@@ -415,7 +418,7 @@ class PluginFaultToleranceCommandTest :
             result.statusCode shouldBe ExitCodes.PLUGIN_UPGRADE_FAILED
             capturedErr.toString("UTF-8") shouldContain "Invalid manifest in downloaded JAR"
             old.readBytes().contentEquals(content) shouldBe true
-            pluginsDir.list()?.toList() shouldBe listOf("old.jar")
+            pluginsDir.pluginFiles() shouldBe listOf("old.jar")
         }
 
         listOf(null, "2.0").forEach { declared ->
@@ -432,7 +435,7 @@ class PluginFaultToleranceCommandTest :
                 }
 
                 canaryRuns() shouldBe before
-                pluginsDir.list()?.toList() shouldBe listOf("old.jar")
+                pluginsDir.pluginFiles() shouldBe listOf("old.jar")
                 old.readBytes().contentEquals(content) shouldBe true
             }
         }
@@ -449,7 +452,7 @@ class PluginFaultToleranceCommandTest :
             err shouldContain "declares no plugin API version"
             canaryRuns() shouldBe before
             old.readBytes().contentEquals(content) shouldBe true
-            pluginsDir.list()?.toList() shouldBe listOf("old.jar")
+            pluginsDir.pluginFiles() shouldBe listOf("old.jar")
         }
 
         "upgrade replaces an installed JAR without a plugin API version" {
@@ -460,7 +463,7 @@ class PluginFaultToleranceCommandTest :
             val (status, _) = runUpgrade(downloaded = downloaded, service = service("same"))
 
             status shouldBe 0
-            pluginsDir.list()?.toList() shouldBe listOf("new.jar")
+            pluginsDir.pluginFiles() shouldBe listOf("new.jar")
             File(pluginsDir, "new.jar").readBytes().contentEquals(content) shouldBe true
         }
 
@@ -471,7 +474,7 @@ class PluginFaultToleranceCommandTest :
             val result = PluginInstallCommand().test(listOf("--skip-signature-check", "--force", source.absolutePath))
 
             result.statusCode shouldBe 0
-            pluginsDir.list()?.toList() shouldBe listOf("new.jar")
+            pluginsDir.pluginFiles() shouldBe listOf("new.jar")
         }
 
         "list, info, reload and remove handle an installed JAR without a plugin API version" {
@@ -493,7 +496,7 @@ class PluginFaultToleranceCommandTest :
             canaryRuns() shouldBe before
 
             PluginRemoveCommand().test("old").statusCode shouldBe 0
-            pluginsDir.list()?.toList() shouldBe emptyList()
+            pluginsDir.pluginFiles() shouldBe emptyList()
         }
 
         "info shows a supported plugin API version" {

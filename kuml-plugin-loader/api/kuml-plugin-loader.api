@@ -19,6 +19,103 @@ public final class dev/kuml/plugin/loader/error/VersionMismatchException : java/
 	public final fun getPluginId ()Ljava/lang/String;
 }
 
+public final class dev/kuml/plugin/loader/install/PluginInstallRecord {
+	public static final field Companion Ldev/kuml/plugin/loader/install/PluginInstallRecord$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/plugin/loader/install/PluginInstallSource;Ljava/lang/String;Ldev/kuml/plugin/loader/install/PluginSignatureState;Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/plugin/loader/install/PluginInstallSource;Ljava/lang/String;Ldev/kuml/plugin/loader/install/PluginSignatureState;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ldev/kuml/plugin/loader/install/PluginInstallSource;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ldev/kuml/plugin/loader/install/PluginSignatureState;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/plugin/loader/install/PluginInstallSource;Ljava/lang/String;Ldev/kuml/plugin/loader/install/PluginSignatureState;Ljava/util/List;Ljava/lang/String;)Ldev/kuml/plugin/loader/install/PluginInstallRecord;
+	public static synthetic fun copy$default (Ldev/kuml/plugin/loader/install/PluginInstallRecord;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/plugin/loader/install/PluginInstallSource;Ljava/lang/String;Ldev/kuml/plugin/loader/install/PluginSignatureState;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Ldev/kuml/plugin/loader/install/PluginInstallRecord;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDeclaredPermissions ()Ljava/util/List;
+	public final fun getFileName ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getInstalledAt ()Ljava/lang/String;
+	public final fun getOrigin ()Ljava/lang/String;
+	public final fun getSha256 ()Ljava/lang/String;
+	public final fun getSignature ()Ldev/kuml/plugin/loader/install/PluginSignatureState;
+	public final fun getSource ()Ldev/kuml/plugin/loader/install/PluginInstallSource;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/kuml/plugin/loader/install/PluginInstallRecord$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Ldev/kuml/plugin/loader/install/PluginInstallRecord$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/kuml/plugin/loader/install/PluginInstallRecord;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/kuml/plugin/loader/install/PluginInstallRecord;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/plugin/loader/install/PluginInstallRecord$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/plugin/loader/install/PluginInstallRecordException : java/io/IOException {
+}
+
+public final class dev/kuml/plugin/loader/install/PluginInstallSource : java/lang/Enum {
+	public static final field ADOPTED Ldev/kuml/plugin/loader/install/PluginInstallSource;
+	public static final field Companion Ldev/kuml/plugin/loader/install/PluginInstallSource$Companion;
+	public static final field FILE Ldev/kuml/plugin/loader/install/PluginInstallSource;
+	public static final field REGISTRY Ldev/kuml/plugin/loader/install/PluginInstallSource;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/plugin/loader/install/PluginInstallSource;
+	public static fun values ()[Ldev/kuml/plugin/loader/install/PluginInstallSource;
+}
+
+public final class dev/kuml/plugin/loader/install/PluginInstallSource$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/kuml/plugin/loader/install/PluginInstallStore {
+	public static final field Companion Ldev/kuml/plugin/loader/install/PluginInstallStore$Companion;
+	public static final field FILE_NAME Ljava/lang/String;
+	public fun <init> (Ljava/nio/file/Path;J)V
+	public synthetic fun <init> (Ljava/nio/file/Path;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun recordOf (Ljava/io/File;)Ldev/kuml/plugin/loader/install/PluginInstallRecord;
+	public final fun records ()Ljava/util/List;
+	public final fun refusal (Ljava/io/File;Ljava/lang/String;)Ldev/kuml/plugin/loader/loader/PluginLoadFailure;
+	public final fun update (Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
+}
+
+public final class dev/kuml/plugin/loader/install/PluginInstallStore$Companion {
+}
+
+public final class dev/kuml/plugin/loader/install/PluginInstallUpdate {
+	public final fun adopt (Ljava/io/File;)Ldev/kuml/plugin/loader/install/PluginInstallRecord;
+	public final fun records ()Ljava/util/List;
+	public final fun without (Ljava/util/List;Ljava/util/Collection;)Ljava/util/List;
+	public final fun write (Ljava/util/List;)V
+}
+
+public final class dev/kuml/plugin/loader/install/PluginSignatureState : java/lang/Enum {
+	public static final field CHECK_SKIPPED Ldev/kuml/plugin/loader/install/PluginSignatureState;
+	public static final field Companion Ldev/kuml/plugin/loader/install/PluginSignatureState$Companion;
+	public static final field NOT_CHECKED Ldev/kuml/plugin/loader/install/PluginSignatureState;
+	public static final field UNVERIFIED_ACCEPTED Ldev/kuml/plugin/loader/install/PluginSignatureState;
+	public static final field VERIFIED Ldev/kuml/plugin/loader/install/PluginSignatureState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/plugin/loader/install/PluginSignatureState;
+	public static fun values ()[Ldev/kuml/plugin/loader/install/PluginSignatureState;
+}
+
+public final class dev/kuml/plugin/loader/install/PluginSignatureState$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class dev/kuml/plugin/loader/loader/LoadedPlugin {
 	public fun <init> (Ldev/kuml/plugin/loader/manifest/PluginManifest;Ljava/util/List;Ldev/kuml/plugin/loader/loader/PluginClassLoader;)V
 	public final fun component1 ()Ldev/kuml/plugin/loader/manifest/PluginManifest;
@@ -34,14 +131,8 @@ public final class dev/kuml/plugin/loader/loader/LoadedPlugin {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/kuml/plugin/loader/loader/PluginClassLoader : java/net/URLClassLoader {
-	public static final field Companion Ldev/kuml/plugin/loader/loader/PluginClassLoader$Companion;
-	public fun <init> ([Ljava/net/URL;Ljava/lang/ClassLoader;)V
-	public synthetic fun <init> ([Ljava/net/URL;Ljava/lang/ClassLoader;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-}
-
-public final class dev/kuml/plugin/loader/loader/PluginClassLoader$Companion {
-	public final fun forJar (Ljava/io/File;)Ldev/kuml/plugin/loader/loader/PluginClassLoader;
+public final class dev/kuml/plugin/loader/loader/PluginClassLoader : java/lang/ClassLoader, java/io/Closeable {
+	public fun close ()V
 }
 
 public final class dev/kuml/plugin/loader/loader/PluginCompatibility {
@@ -65,6 +156,9 @@ public final class dev/kuml/plugin/loader/loader/PluginLoadFailureReason : java/
 	public static final field INSTANTIATION_FAILED Ldev/kuml/plugin/loader/loader/PluginLoadFailureReason;
 	public static final field INVALID_MANIFEST Ldev/kuml/plugin/loader/loader/PluginLoadFailureReason;
 	public static final field MISSING_MANIFEST Ldev/kuml/plugin/loader/loader/PluginLoadFailureReason;
+	public static final field MODIFIED Ldev/kuml/plugin/loader/loader/PluginLoadFailureReason;
+	public static final field NOT_RECORDED Ldev/kuml/plugin/loader/loader/PluginLoadFailureReason;
+	public static final field RECORD_UNUSABLE Ldev/kuml/plugin/loader/loader/PluginLoadFailureReason;
 	public static final field REGISTRATION_FAILED Ldev/kuml/plugin/loader/loader/PluginLoadFailureReason;
 	public static final field UNREADABLE_JAR Ldev/kuml/plugin/loader/loader/PluginLoadFailureReason;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
@@ -81,7 +175,7 @@ public final class dev/kuml/plugin/loader/loader/PluginLoader {
 	public static final field INSTANCE Ldev/kuml/plugin/loader/loader/PluginLoader;
 	public final fun load (Ldev/kuml/plugin/api/core/PluginVersion;Ljava/util/List;)Ldev/kuml/plugin/loader/loader/PluginLoadReport;
 	public static synthetic fun load$default (Ldev/kuml/plugin/loader/loader/PluginLoader;Ldev/kuml/plugin/api/core/PluginVersion;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/plugin/loader/loader/PluginLoadReport;
-	public final fun loadJar (Ljava/io/File;Ldev/kuml/plugin/api/core/PluginVersion;)V
+	public final fun loadJar (Ljava/io/File;Ldev/kuml/plugin/api/core/PluginVersion;Ljava/lang/String;)V
 	public final fun reload (Ldev/kuml/plugin/api/core/PluginVersion;Ljava/util/List;)Ldev/kuml/plugin/loader/loader/PluginLoadReport;
 	public static synthetic fun reload$default (Ldev/kuml/plugin/loader/loader/PluginLoader;Ldev/kuml/plugin/api/core/PluginVersion;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/plugin/loader/loader/PluginLoadReport;
 }

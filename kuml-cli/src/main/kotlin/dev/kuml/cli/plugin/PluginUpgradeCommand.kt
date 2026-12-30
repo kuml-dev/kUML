@@ -8,6 +8,8 @@ import com.github.ajalt.clikt.parameters.arguments.optional
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import dev.kuml.cli.ExitCodes
+import dev.kuml.plugin.loader.install.PluginInstallSource
+import dev.kuml.plugin.loader.install.PluginInstallStore
 import dev.kuml.plugin.loader.manifest.PluginManifest
 import dev.kuml.plugin.loader.registry.DownloadedPlugin
 import dev.kuml.plugin.loader.registry.PluginDownloader
@@ -16,6 +18,8 @@ import dev.kuml.plugin.loader.registry.UpdateCheckResult
 import dev.kuml.plugin.loader.registry.UpdateCheckService
 import dev.kuml.plugin.loader.scan.PluginInventory
 import java.io.IOException
+import java.net.URI
+import java.net.URISyntaxException
 
 /**
  * `kuml plugin upgrade [id] [--all]` — upgrade installed plugins to the latest registry version.
@@ -198,6 +202,8 @@ internal class PluginUpgradeCommand(
                 targetNames = listOfNotNull(fileNameOrNull(downloadName), fileNameForId(info.id)).distinct(),
                 replaceInstalled = true,
                 overwriteUnusable = false,
+                source = PluginInstallSource.REGISTRY,
+                origin = safeMessage(originOf(entry.downloads)),
             )
 
             echo("  Upgraded to v${safe(manifest.version)} (${safe(info.id)})")
@@ -217,15 +223,21 @@ internal class PluginUpgradeCommand(
     }
 
     private fun consentToNewPermissions(manifest: PluginManifest): Boolean {
-        // An unknown old state counts as "no permissions", so the user is rather asked too often.
-        val oldPermissions =
+        // An unknown old state counts as "no permissions", so the user is rather asked too often. That includes a JAR
+        // the loader refuses: a stray JAR that declares everything must not silence the question.
+        val old =
             PluginInventory
                 .scan()
                 .plugins
                 .firstOrNull { it.manifest.id == manifest.id }
-                ?.manifest
-                ?.permissions
-                ?: emptyList()
+                ?.takeIf {
+                    PluginInstallStore(
+                        dir =
+                            it.jar.absoluteFile.parentFile
+                                .toPath(),
+                    ).refusal(jar = it.jar, pluginId = manifest.id) == null
+                }
+        val oldPermissions = old?.manifest?.permissions.orEmpty()
         val newPermissions = manifest.permissions - oldPermissions.toSet()
         if (newPermissions.isEmpty() || assumeYes) return true
         echo("")
@@ -248,3 +260,17 @@ internal class PluginUpgradeCommand(
         return answer == "y" || answer == "yes"
     }
 }
+
+/** [url] without user info, query and fragment, which may carry tokens. */
+internal fun originOf(url: String): String =
+    try {
+        val uri = URI(url)
+        val host = uri.host
+        if (host == null) {
+            "${uri.scheme.orEmpty()}:${uri.path.orEmpty().substringAfterLast('/')}"
+        } else {
+            URI(uri.scheme, null, host, uri.port, uri.path, null, null).toString()
+        }
+    } catch (e: URISyntaxException) {
+        "registry"
+    }

@@ -1,7 +1,9 @@
 package dev.kuml.plugin.loader.support
 
 import dev.kuml.plugin.api.core.KumlPluginApi
+import dev.kuml.plugin.loader.install.PluginInstallStore
 import dev.kuml.plugin.loader.loader.FixturePlugin
+import dev.kuml.plugin.loader.scan.PluginInventory
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -94,4 +96,12 @@ fun compileFixture(
     check(compiler.run(null, null, null, *args.toTypedArray()) == 0) { "fixture compilation failed" }
     val packagePath = packageName.replace('.', '/')
     return keep.associate { "$packagePath/$it.class" to File(out, "$packagePath/$it.class").readBytes() }
+}
+
+/** Records every JAR of [dir] that has a readable manifest, as `kuml plugin adopt` would. */
+fun adoptAll(dir: File) {
+    if (!dir.isDirectory) return
+    val report = PluginInventory.scan(dirs = listOf(dir.toPath()))
+    val jars = (report.plugins + report.duplicates).map { it.jar }
+    PluginInstallStore(dir = dir.toPath()).update { jars.forEach { adopt(it) } }
 }

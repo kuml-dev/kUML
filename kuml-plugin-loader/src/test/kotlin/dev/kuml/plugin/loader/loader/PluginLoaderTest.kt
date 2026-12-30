@@ -42,7 +42,11 @@ class PluginLoaderTest :
             try {
                 val ex =
                     shouldThrow<PluginLoadException> {
-                        PluginLoader.loadJar(jar = jar, runtimeVersion = PluginVersion(major = 3, minor = 0, patch = 28))
+                        PluginLoader.loadJar(
+                            jar = jar,
+                            runtimeVersion = PluginVersion(major = 3, minor = 0, patch = 28),
+                            expectedSha256 = null,
+                        )
                     }
                 ex.message shouldContain "kuml-plugin.json"
             } finally {
@@ -54,7 +58,7 @@ class PluginLoaderTest :
             val jar = makeJarWithManifest("not valid json")
             try {
                 shouldThrow<ManifestParseException> {
-                    PluginLoader.loadJar(jar = jar, runtimeVersion = PluginVersion(major = 3, minor = 0, patch = 28))
+                    PluginLoader.loadJar(jar = jar, runtimeVersion = PluginVersion(major = 3, minor = 0, patch = 28), expectedSha256 = null)
                 }
             } finally {
                 jar.delete()
@@ -78,7 +82,11 @@ class PluginLoaderTest :
             try {
                 val ex =
                     shouldThrow<VersionMismatchException> {
-                        PluginLoader.loadJar(jar = jar, runtimeVersion = PluginVersion(major = 3, minor = 0, patch = 28))
+                        PluginLoader.loadJar(
+                            jar = jar,
+                            runtimeVersion = PluginVersion(major = 3, minor = 0, patch = 28),
+                            expectedSha256 = null,
+                        )
                     }
                 ex.pluginId shouldBe "old-plugin"
                 ex.message shouldContain "requires kUML >=1.0.0, <2.0.0 but this is kUML 3.0.28"

@@ -6,6 +6,28 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Install record for plugins (wave C1)
+
+A plugin JAR is only loaded if `installed-plugins.json` of its directory records its file name and SHA-256 (ADR-0018 (i)). This protects against JARs dropped or changed by accident, not against somebody who can write to your home directory.
+
+*Breaking (behaviour)*
+
+- JARs copied by hand **and JARs installed with earlier versions** are no longer loaded, in `~/.kuml/plugins`, `$KUML_HOME/plugins` and extra paths. Migration: `kuml plugin adopt [--system] <jar-file-name>`, or `kuml plugin install --force`.
+
+*Added*
+
+- `kuml plugin adopt`; `list` and `info` say why a JAR is not loaded, `info` shows how it was installed.
+- `install`, `upgrade`, `remove` and `adopt` lock the plugin directory against each other.
+
+*Changed*
+
+- A JAR is read into memory once and classes and resources are served from these bytes. Limits: 128 MiB per JAR, 256 MiB unpacked, 100,000 entries. A `Class-Path` in the JAR manifest is no longer followed.
+- `upgrade` treats the permissions of a JAR that would not be loaded as not granted.
+
+*ABI (`kuml-plugin-loader`)*
+
+- `PluginClassLoader` no longer extends `URLClassLoader`; its public constructor and `forJar` are removed. `PluginLoader.loadJar` requires `expectedSha256`. New package `dev.kuml.plugin.loader.install`; new `PluginLoadFailureReason` values `NOT_RECORDED`, `MODIFIED`, `RECORD_UNUSABLE`.
+
 ### Plugin API version (wave B4)
 
 The plugin API has its own version, independent of the kUML version (ADR-0018 (c)). A plugin declares it in `kuml-plugin.json` as `"pluginApiVersion": "1.0"`.

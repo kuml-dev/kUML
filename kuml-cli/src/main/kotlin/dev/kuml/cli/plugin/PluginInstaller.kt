@@ -5,6 +5,12 @@ import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.plugin.loader.error.ManifestParseException
 import dev.kuml.plugin.loader.error.PluginLoadException
 import dev.kuml.plugin.loader.error.VersionMismatchException
+import dev.kuml.plugin.loader.install.PluginInstallRecord
+import dev.kuml.plugin.loader.install.PluginInstallRecordException
+import dev.kuml.plugin.loader.install.PluginInstallSource
+import dev.kuml.plugin.loader.install.PluginInstallStore
+import dev.kuml.plugin.loader.install.PluginInstallUpdate
+import dev.kuml.plugin.loader.install.PluginSignatureState
 import dev.kuml.plugin.loader.loader.PluginCompatibility
 import dev.kuml.plugin.loader.loader.PluginLoader
 import dev.kuml.plugin.loader.manifest.PluginManifest
@@ -21,9 +27,11 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.text.Normalizer
+import java.time.Instant
 import java.util.zip.ZipFile
 
 private const val MANIFEST_ENTRY = "kuml-plugin.json"
@@ -57,8 +65,10 @@ internal class VerifiedPlugin internal constructor(
     val manifest: PluginManifest,
     internal val sha256: ByteArray,
     val notice: String,
-    val skipped: Boolean,
-)
+    val signature: PluginSignatureState,
+) {
+    val skipped: Boolean get() = signature == PluginSignatureState.CHECK_SKIPPED
+}
 
 internal class SignatureOptions(
     val skip: Boolean,
@@ -76,18 +86,24 @@ internal class PluginInstallResult(
  * Order: [inspect], [verify], then [install]: stage a copy in the plugin directory, check that the copy is the
  * verified JAR, load it once from the staging file (a failure leaves the installed plugin untouched), rename it
  * atomically into place and move the other JARs of the same id away. A failure in that last step restores the
- * previous state.
+ * previous state. Everything from the scan to the last step runs under the lock of the plugin directory, also the
+ * trial load: a plugin that hangs makes other kuml processes run into the lock timeout.
  *
- * Two installations running at the same time are not locked against each other.
+ * The install record is written before the JARs change (old entries plus the new one) and again afterwards, so that
+ * there is no moment without a loadable plugin, also after a crash.
  *
- * @param copyJar injectable for tests
- * @param moveJar injectable for tests; must be atomic
+ * @param copyJar      injectable for tests
+ * @param moveJar      injectable for tests; must be atomic
+ * @param store        injectable for tests
+ * @param writeRecords injectable for tests
  */
 internal class PluginInstaller(
     private val copyJar: (source: File, target: File) -> Unit = { source, target -> source.copyTo(target, overwrite = true) },
     private val moveJar: (source: File, target: File) -> Unit = { source, target ->
         Files.move(source.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE)
     },
+    private val store: (Path) -> PluginInstallStore = { PluginInstallStore(dir = it) },
+    private val writeRecords: PluginInstallUpdate.(List<PluginInstallRecord>) -> Unit = { write(it) },
 ) {
     /** Reads and checks the manifest of [jar]; [label] names the JAR in messages. Runs no plugin code. */
     fun inspect(
@@ -135,6 +151,7 @@ internal class PluginInstaller(
         options: SignatureOptions,
         trustedKeys: () -> List<PluginSigningKey>,
     ): VerifiedPlugin {
+        var signature = PluginSignatureState.CHECK_SKIPPED
         val notice =
             if (options.skip) {
                 "WARNING: signature verification skipped for '${safe(candidate.manifest.id)}'. " +
@@ -150,7 +167,11 @@ internal class PluginInstaller(
                 when (outcome) {
                     is SignaturePolicyOutcome.Rejected ->
                         throw PluginInstallException(message = outcome.message, exitCode = ExitCodes.PLUGIN_SIGNATURE_INVALID)
-                    is SignaturePolicyOutcome.Accepted -> outcome.message
+                    is SignaturePolicyOutcome.Accepted -> {
+                        signature =
+                            if (outcome.verified) PluginSignatureState.VERIFIED else PluginSignatureState.UNVERIFIED_ACCEPTED
+                        outcome.message
+                    }
                 }
             }
         return VerifiedPlugin(
@@ -158,61 +179,108 @@ internal class PluginInstaller(
             manifest = candidate.manifest,
             sha256 = sha256(candidate.bytes),
             notice = notice,
-            skipped = options.skip,
+            signature = signature,
         )
     }
 
     /**
-     * Installs [plugin] under the first usable name of [targetNames].
+     * Installs [plugin] under the first usable name of [targetNames] and records it.
      *
      * @param replaceInstalled  whether an installed JAR of the same id may be replaced
      * @param overwriteUnusable whether a file without a usable manifest may be overwritten
+     * @param origin            what is recorded as the origin: a file name or a URL without secrets
      */
     fun install(
         plugin: VerifiedPlugin,
         targetNames: List<String>,
         replaceInstalled: Boolean,
         overwriteUnusable: Boolean,
+        source: PluginInstallSource,
+        origin: String,
     ): PluginInstallResult {
-        val id = plugin.manifest.id
         try {
             val userDir = PluginScanPath.userPluginDir
-            val dir = userDir.toFile()
-            dir.mkdirs()
-            val report = PluginInventory.scan(dirs = listOf(userDir))
-            val sameId: List<InstalledPlugin> = (report.plugins + report.duplicates).filter { it.manifest.id == id }
-            if (!replaceInstalled && sameId.isNotEmpty()) {
-                throw PluginInstallException(
-                    message = "Plugin '${safe(id)}' is already installed. Use --force to replace it.",
-                    exitCode = 1,
+            userDir.toFile().mkdirs()
+            return store(userDir).update {
+                installLocked(
+                    plugin = plugin,
+                    targetNames = targetNames,
+                    replaceInstalled = replaceInstalled,
+                    overwriteUnusable = overwriteUnusable,
+                    source = source,
+                    origin = origin,
                 )
             }
-            val installed = sameId.map { it.jar }
-            val usable = { target: File ->
-                isUsableTarget(target = target, id = id, installed = installed, overwriteUnusable = overwriteUnusable)
-            }
-            val target =
-                targetNames.map { File(dir, it) }.firstOrNull(usable)
-                    ?: throw PluginInstallException(
-                        message =
-                            "Cannot install '${safe(id)}': " +
-                                "${targetNames.joinToString(" and ") { "'${safe(it)}'" }} belongs to another plugin or file.",
-                        exitCode = ExitCodes.IO_ERROR,
-                    )
-
-            val staged = File.createTempFile(WORK_PREFIX, ".tmp", dir)
-            try {
-                copyJar(plugin.source, staged)
-                checkStaged(staged = staged, plugin = plugin)
-                probeLoad(staged = staged, id = id)
-                val others = installed.filterNot { isSameEntry(first = it, second = target) }
-                commit(staged = staged, target = target, others = others, stillUsable = { usable(target) })
-                return PluginInstallResult(jar = target, removed = others.map { it.name })
-            } finally {
-                if (staged.exists()) staged.delete()
-            }
+        } catch (e: PluginInstallRecordException) {
+            throw PluginInstallException(message = e.message.orEmpty(), exitCode = ExitCodes.IO_ERROR, cause = e)
         } catch (e: IOException) {
             throw PluginInstallException(message = "Error copying plugin: ${e.message}", exitCode = ExitCodes.IO_ERROR, cause = e)
+        }
+    }
+
+    private fun PluginInstallUpdate.installLocked(
+        plugin: VerifiedPlugin,
+        targetNames: List<String>,
+        replaceInstalled: Boolean,
+        overwriteUnusable: Boolean,
+        source: PluginInstallSource,
+        origin: String,
+    ): PluginInstallResult {
+        val id = plugin.manifest.id
+        val userDir = PluginScanPath.userPluginDir
+        val dir = userDir.toFile()
+        // Read first: with an unusable record nothing is changed.
+        val oldRecords = records()
+        val report = PluginInventory.scan(dirs = listOf(userDir))
+        val sameId: List<InstalledPlugin> = (report.plugins + report.duplicates).filter { it.manifest.id == id }
+        if (!replaceInstalled && sameId.isNotEmpty()) {
+            throw PluginInstallException(
+                message = "Plugin '${safe(id)}' is already installed. Use --force to replace it.",
+                exitCode = 1,
+            )
+        }
+        val installed = sameId.map { it.jar }
+        val usable = { target: File ->
+            isUsableTarget(target = target, id = id, installed = installed, overwriteUnusable = overwriteUnusable)
+        }
+        val target =
+            targetNames.map { File(dir, it) }.firstOrNull(usable)
+                ?: throw PluginInstallException(
+                    message =
+                        "Cannot install '${safe(id)}': " +
+                            "${targetNames.joinToString(" and ") { "'${safe(it)}'" }} belongs to another plugin or file.",
+                    exitCode = ExitCodes.IO_ERROR,
+                )
+
+        val staged = File.createTempFile(WORK_PREFIX, ".tmp", dir)
+        try {
+            copyJar(plugin.source, staged)
+            checkStaged(staged = staged, plugin = plugin)
+            probeLoad(staged = staged, id = id, sha256 = plugin.sha256.toHexString())
+            val others = installed.filterNot { isSameEntry(first = it, second = target) }
+            val record =
+                PluginInstallRecord(
+                    id = id,
+                    version = plugin.manifest.version,
+                    fileName = target.name,
+                    sha256 = plugin.sha256.toHexString(),
+                    source = source,
+                    origin = origin,
+                    signature = plugin.signature,
+                    declaredPermissions = plugin.manifest.permissions,
+                    installedAt = Instant.now().toString(),
+                )
+            commit(
+                staged = staged,
+                target = target,
+                others = others,
+                oldRecords = oldRecords,
+                record = record,
+                stillUsable = { usable(target) },
+            )
+            return PluginInstallResult(jar = target, removed = others.map { it.name })
+        } finally {
+            if (staged.exists()) staged.delete()
         }
     }
 
@@ -277,10 +345,11 @@ internal class PluginInstaller(
     private fun probeLoad(
         staged: File,
         id: String,
+        sha256: String,
     ) {
         PluginRegistry.unload(id)
         try {
-            PluginLoader.loadJar(jar = staged, runtimeVersion = parseRuntimeVersion())
+            PluginLoader.loadJar(jar = staged, runtimeVersion = parseRuntimeVersion(), expectedSha256 = sha256)
         } catch (e: VersionMismatchException) {
             throw PluginInstallException(
                 message = e.message.orEmpty(),
@@ -332,13 +401,15 @@ internal class PluginInstaller(
     }
 
     /**
-     * Renames [staged] to [target] and moves [others] away. There is no moment without a working JAR;
-     * on any failure the previous files are put back.
+     * Renames [staged] to [target], moves [others] away and records [record]. There is no moment without a working
+     * JAR; on any failure the previous files and records are put back.
      */
-    private fun commit(
+    private fun PluginInstallUpdate.commit(
         staged: File,
         target: File,
         others: List<File>,
+        oldRecords: List<PluginInstallRecord>,
+        record: PluginInstallRecord,
         stillUsable: () -> Boolean,
     ) {
         var backup: File? = null
@@ -346,6 +417,8 @@ internal class PluginInstaller(
         var committed = false
         var failure: Throwable? = null
         try {
+            // Old and new entry: whichever JAR is in place when this process dies is recorded.
+            writeRecords(oldRecords + record)
             if (Files.exists(target.toPath(), LinkOption.NOFOLLOW_LINKS)) {
                 val copy = File.createTempFile(WORK_PREFIX, ".bak", target.parentFile)
                 backup = copy
@@ -370,6 +443,7 @@ internal class PluginInstaller(
                 }
                 moved += old to away
             }
+            writeRecords(without(records = oldRecords, fileNames = others.map { it.name } + target.name) + record)
             committed = true
         } catch (e: IOException) {
             failure = e
@@ -380,17 +454,25 @@ internal class PluginInstaller(
                 backup?.delete()
                 moved.forEach { (_, away) -> away.delete() }
             } else {
-                rollback(staged = staged, target = target, backup = backup, moved = moved, failure = failure)
+                rollback(
+                    staged = staged,
+                    target = target,
+                    backup = backup,
+                    moved = moved,
+                    oldRecords = oldRecords,
+                    failure = failure,
+                )
             }
         }
     }
 
     /** Throws if something could not be put back; the message names the files that hold the old JARs. */
-    private fun rollback(
+    private fun PluginInstallUpdate.rollback(
         staged: File,
         target: File,
         backup: File?,
         moved: List<Pair<File, File>>,
+        oldRecords: List<PluginInstallRecord>,
         failure: Throwable?,
     ) {
         val lost = mutableListOf<Pair<File, File>>()
@@ -403,7 +485,11 @@ internal class PluginInstaller(
             backup != null -> runCatching { moveJar(backup, target) }.onFailure { lost += backup to target }
             else -> target.delete()
         }
-        if (lost.isEmpty()) return
+        if (lost.isEmpty()) {
+            // Best effort: if this fails the record keeps old and new entry, which only allows checked bytes.
+            runCatching { writeRecords(oldRecords) }
+            return
+        }
         val kept = lost.joinToString(", ") { (away, original) -> "'${safe(away.name)}' (was '${safe(original.name)}')" }
         throw PluginInstallException(
             message =

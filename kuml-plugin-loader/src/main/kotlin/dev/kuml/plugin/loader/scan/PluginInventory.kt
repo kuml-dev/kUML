@@ -38,7 +38,7 @@ public class PluginInventoryReport internal constructor(
  * alphabetically first file name wins.
  */
 public object PluginInventory {
-    private const val MANIFEST_ENTRY = "kuml-plugin.json"
+    internal const val MANIFEST_ENTRY = "kuml-plugin.json"
 
     internal const val MAX_MANIFEST_BYTES: Int = 1024 * 1024
 
@@ -110,11 +110,21 @@ public object PluginInventory {
                     cause = e,
                 )
             }
-                ?: return failed(
-                    jar = jar,
-                    reason = PluginLoadFailureReason.MISSING_MANIFEST,
-                    message = "no $MANIFEST_ENTRY found in the JAR",
-                )
+        return parseManifest(jar = jar, bytes = bytes)
+    }
+
+    /** Parses the content of the manifest entry of [jar]; `null` means that the JAR has none. */
+    internal fun parseManifest(
+        jar: File,
+        bytes: ByteArray?,
+    ): ManifestRead {
+        if (bytes == null) {
+            return failed(
+                jar = jar,
+                reason = PluginLoadFailureReason.MISSING_MANIFEST,
+                message = "no $MANIFEST_ENTRY found in the JAR",
+            )
+        }
         if (bytes.size > MAX_MANIFEST_BYTES) {
             return failed(
                 jar = jar,

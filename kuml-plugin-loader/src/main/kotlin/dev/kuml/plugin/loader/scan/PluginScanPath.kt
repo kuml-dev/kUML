@@ -11,6 +11,8 @@ import kotlin.io.path.Path
  * 1. `$KUML_HOME/plugins/`   — system-wide, set via env var
  * 2. `~/.kuml/plugins/`      — user-installed (default)
  * 3. Custom paths passed to [dev.kuml.plugin.loader.loader.PluginLoader.load]
+ *
+ * Each directory needs its own install record, see [dev.kuml.plugin.loader.install.PluginInstallStore].
  */
 public object PluginScanPath {
     /**

@@ -161,7 +161,8 @@ class PluginInstallerCommandTest :
             return status to captured.toString("UTF-8")
         }
 
-        fun files() = pluginsDir.list().orEmpty().sorted()
+        // Without the install record and its lock file; `.tmp` and `.bak` files stay visible.
+        fun files() = pluginsDir.pluginFiles()
 
         fun File.has(bytes: ByteArray) = readBytes().contentEquals(bytes)
 

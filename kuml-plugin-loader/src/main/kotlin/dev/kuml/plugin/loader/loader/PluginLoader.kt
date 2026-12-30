@@ -17,6 +17,7 @@ import dev.kuml.plugin.loader.codegen.PluginGeneratorAdapter
 import dev.kuml.plugin.loader.error.ManifestParseException
 import dev.kuml.plugin.loader.error.PluginLoadException
 import dev.kuml.plugin.loader.error.VersionMismatchException
+import dev.kuml.plugin.loader.install.PluginInstallStore
 import dev.kuml.plugin.loader.manifest.PluginManifest
 import dev.kuml.plugin.loader.registry.PluginRegistry
 import dev.kuml.plugin.loader.reverse.PluginReverseEngines
@@ -39,6 +40,13 @@ import java.nio.file.Path
  * 3. User-local plugins (`~/.kuml/plugins/`)
  * 4. Extra paths passed to [load]
  *
+ * ## Install record
+ * [load] loads a JAR from a scanned directory only if `installed-plugins.json` of that directory records its file
+ * name with the SHA-256 of exactly the bytes that are loaded, see [PluginInstallStore]. This applies to every
+ * directory, also the system-wide one and extra paths. The JAR is read into memory once; hash, manifest, classes
+ * and resources come from these bytes. No lock is taken, so during a concurrent `kuml plugin install` a JAR may be
+ * refused once.
+ *
  * ## Class-loader isolation
  * Each external JAR gets its own [PluginClassLoader]. A plugin sees the JDK, the Kotlin standard library, the
  * plugin API with the types it uses, and its own JAR; other host classes are hidden. Plugins do not see each
@@ -49,7 +57,7 @@ import java.nio.file.Path
  * ## Fault isolation
  * [load] never fails because of one JAR: each JAR that cannot be loaded is reported in the returned
  * [PluginLoadReport] and its class loader is closed. A plugin is registered only after all its classes,
- * instances and contributions could be obtained. Only [VirtualMachineError] is fatal and propagates.
+ * instances and contributions could be obtained. A refused JAR does not shadow another candidate of its id. Only [VirtualMachineError] is fatal and propagates.
  *
  * ## Precedence for a duplicate id
  * The directory scanned later wins (extra paths over user over system); within one directory the
@@ -75,6 +83,8 @@ public object PluginLoader {
     ): PluginLoadReport {
         loadBuiltInsViaServiceLoader()
         val candidates = PluginInventory.readCandidates(PluginScanPath.defaults() + extraPaths)
+        // Each record is read once per call; no lock is taken, the record is replaced atomically.
+        val records = mutableMapOf<File, Pair<PluginInstallStore, PluginInstallStore.Snapshot>>()
         val loaded = mutableListOf<PluginManifest>()
         val failures = candidates.failures.toMutableList()
         for (group in candidates.groups) {
@@ -85,7 +95,19 @@ public object PluginLoader {
                     if (current != null) {
                         PluginInventory.duplicateFailure(loser = candidate, winner = current)
                     } else {
-                        attemptLoad(jar = candidate.jar, manifest = candidate.manifest, runtimeVersion = runtimeVersion)
+                        val (store, snapshot) =
+                            records.getOrPut(candidate.jar.absoluteFile.parentFile) {
+                                val store =
+                                    PluginInstallStore(
+                                        dir =
+                                            candidate.jar.absoluteFile.parentFile
+                                                .toPath(),
+                                    )
+                                store to store.snapshot()
+                            }
+                        attemptLoad(jar = candidate.jar, manifest = candidate.manifest, runtimeVersion = runtimeVersion) { sha256 ->
+                            store.check(snapshot = snapshot, jar = candidate.jar, pluginId = candidate.manifest.id, sha256 = sha256)
+                        }
                     }
                 if (failure == null) {
                     winner = candidate
@@ -99,8 +121,10 @@ public object PluginLoader {
     }
 
     /**
-     * Load a single plugin JAR explicitly.
+     * Loads one JAR the caller names explicitly; does not consult an install record.
      *
+     * @param expectedSha256 the loaded bytes must have this hash (hex); `null` means that the caller vouches for
+     *                       the file (tests)
      * @throws ManifestParseException   if the manifest is invalid or too large
      * @throws VersionMismatchException if the plugin is incompatible (see [PluginCompatibility])
      * @throws PluginLoadException      if the JAR or manifest cannot be read, or loading the plugin fails
@@ -108,13 +132,25 @@ public object PluginLoader {
     public fun loadJar(
         jar: File,
         runtimeVersion: PluginVersion,
+        expectedSha256: String?,
     ) {
         val manifest =
             when (val read = PluginInventory.readManifest(jar)) {
                 is PluginInventory.ManifestRead.Ok -> read.manifest
                 is PluginInventory.ManifestRead.Failed -> throw toException(failure = read.failure)
             }
-        attemptLoad(jar = jar, manifest = manifest, runtimeVersion = runtimeVersion)?.let { throw toException(failure = it) }
+        attemptLoad(jar = jar, manifest = manifest, runtimeVersion = runtimeVersion) { sha256 ->
+            if (expectedSha256 == null || sha256.equals(expectedSha256, ignoreCase = true)) {
+                null
+            } else {
+                PluginLoadFailure(
+                    jar = jar,
+                    pluginId = manifest.id,
+                    reason = PluginLoadFailureReason.MODIFIED,
+                    message = "The loaded bytes of the JAR do not have the expected SHA-256",
+                )
+            }
+        }?.let { throw toException(failure = it) }
     }
 
     /** Reload all plugins (creates fresh class loaders). */
@@ -142,6 +178,7 @@ public object PluginLoader {
         jar: File,
         manifest: PluginManifest,
         runtimeVersion: PluginVersion,
+        check: (sha256: String) -> PluginLoadFailure?,
     ): PluginLoadFailure? {
         val id = PluginDisplayText.sanitize(raw = manifest.id)
 
@@ -156,20 +193,47 @@ public object PluginLoader {
             return failure(reason = PluginLoadFailureReason.INCOMPATIBLE_VERSION, message = reason)
         }
 
-        val classLoader =
-            try {
-                PluginClassLoader.forJar(jar)
-            } catch (t: Throwable) {
-                val root = PluginFaults.nonFatal(t)
-                return failure(
+        fun loaderFailure(t: Throwable): PluginLoadFailure {
+            val root = PluginFaults.nonFatal(t)
+            return if (root is IOException) {
+                // The exception text may contain absolute paths, only the class name is reported.
+                failure(
+                    reason = PluginLoadFailureReason.UNREADABLE_JAR,
+                    message = "cannot read the JAR (${root.javaClass.simpleName})",
+                    cause = root,
+                )
+            } else {
+                failure(
                     reason = PluginLoadFailureReason.CLASS_NOT_LOADABLE,
                     message = "Cannot create a class loader for plugin '$id' (${PluginFaults.describe(t = root)})",
                     cause = root,
                 )
             }
+        }
+
+        // Read once: what is hashed here is what the class loader serves.
+        val snapshot =
+            try {
+                PluginJarSnapshot.read(jar = jar)
+            } catch (t: Throwable) {
+                return loaderFailure(t)
+            }
+        check(snapshot.sha256)?.let { return it }
+        val read = PluginInventory.parseManifest(jar = jar, bytes = snapshot.entries[PluginInventory.MANIFEST_ENTRY])
+        if ((read as? PluginInventory.ManifestRead.Ok)?.manifest != manifest) {
+            return failure(
+                reason = PluginLoadFailureReason.UNREADABLE_JAR,
+                message = "the JAR changed while it was read, or its ZIP structure is inconsistent",
+            )
+        }
+
+        val classLoader =
+            try {
+                PluginClassLoader(snapshot = snapshot)
+            } catch (t: Throwable) {
+                return loaderFailure(t)
+            }
         var registered = false
-        var result: PluginLoadFailure? = null
-        var fatal: Throwable? = null
         try {
             val classes = mutableListOf<Pair<String, Class<*>>>()
             for (ext in manifest.extensions) {
@@ -184,13 +248,13 @@ public object PluginLoader {
                             reason = PluginLoadFailureReason.CLASS_NOT_LOADABLE,
                             message = "Class '$name' in plugin '$id' cannot be loaded ($detail)",
                             cause = root,
-                        ).also { result = it }
+                        )
                     }
                 if (!KumlPlugin::class.java.isAssignableFrom(clazz)) {
                     return failure(
                         reason = PluginLoadFailureReason.INSTANTIATION_FAILED,
                         message = "Class '$name' in plugin '$id' does not implement KumlPlugin",
-                    ).also { result = it }
+                    )
                 }
                 classes += name to clazz
             }
@@ -214,7 +278,7 @@ public object PluginLoader {
                             },
                         message = "Failed to instantiate '$name' in plugin '$id' ($detail)",
                         cause = root,
-                    ).also { result = it }
+                    )
                 }
             }
 
@@ -238,19 +302,12 @@ public object PluginLoader {
                             "Failed to register the contributions of plugin '$id' ($detail)"
                         },
                     cause = root,
-                ).also { result = it }
+                )
             }
             return null
-        } catch (t: Throwable) {
-            fatal = t
-            throw t
         } finally {
             if (!registered) {
-                try {
-                    classLoader.close()
-                } catch (e: IOException) {
-                    (fatal ?: result?.cause)?.addSuppressed(e)
-                }
+                classLoader.close()
             }
         }
     }

@@ -12,6 +12,7 @@ import dev.kuml.plugin.loader.registry.PluginRegistry
 import dev.kuml.plugin.loader.reverse.PluginReverseEngines
 import dev.kuml.plugin.loader.scan.PluginScanPath
 import dev.kuml.plugin.loader.support.HiddenHostBase
+import dev.kuml.plugin.loader.support.adoptAll
 import dev.kuml.plugin.loader.support.compileFixture
 import dev.kuml.plugin.loader.support.manifestJar
 import dev.kuml.plugin.loader.support.manifestJson
@@ -64,6 +65,8 @@ class PluginLoaderFaultToleranceTest :
 
         // Only failures of the test directories; KUML_HOME may point somewhere on a developer machine.
         fun load(vararg extra: File = arrayOf(dir)): PluginLoadReport {
+            // The tests are about loading; every JAR with a readable manifest is recorded first.
+            (extra.toList() + File(root, "user")).distinct().forEach { adoptAll(it) }
             val report = PluginLoader.load(runtimeVersion = runtime, extraPaths = extra.map { it.toPath() })
             return PluginLoadReport(
                 loaded = report.loaded,
@@ -116,7 +119,7 @@ class PluginLoaderFaultToleranceTest :
             failure.reason shouldBe PluginLoadFailureReason.INVALID_MANIFEST
             failure.message shouldContain "1 MiB"
             shouldThrow<dev.kuml.plugin.loader.error.ManifestParseException> {
-                PluginLoader.loadJar(jar = failure.jar, runtimeVersion = runtime)
+                PluginLoader.loadJar(jar = failure.jar, runtimeVersion = runtime, expectedSha256 = null)
             }
         }
 
@@ -261,7 +264,8 @@ class PluginLoaderFaultToleranceTest :
                     header = "public class Probe implements dev.kuml.plugin.api.theme.KumlThemePlugin",
                     body =
                         "static { if (!(Thread.currentThread().getContextClassLoader() " +
-                            "instanceof java.net.URLClassLoader)) throw new IllegalStateException(); } " +
+                            "instanceof ClassLoader) || !Thread.currentThread().getContextClassLoader().getClass().getName()" +
+                            ".endsWith(\".PluginClassLoader\")) throw new IllegalStateException(); } " +
                             "public Probe() { $check } " +
                             "public java.util.List<dev.kuml.renderer.theme.core.KumlTheme> themes() " +
                             "{ $check return java.util.List.of(); }",
@@ -399,7 +403,14 @@ class PluginLoaderFaultToleranceTest :
                 "OomStaticInitForLoadJarPlugin" to "fixture-oom-static-jar",
             ).forEach { (name, text) ->
                 val jar = manifestJar(dir = dir, fileName = "$name.jar", manifest = manifestJson(id = "oom", PKG + name))
-                shouldThrow<OutOfMemoryError> { PluginLoader.loadJar(jar = jar, runtimeVersion = runtime) }.message shouldBe text
+                shouldThrow<OutOfMemoryError> {
+                    PluginLoader.loadJar(
+                        jar = jar,
+                        runtimeVersion = runtime,
+                        expectedSha256 = null,
+                    )
+                }.message shouldBe
+                    text
             }
         }
 
@@ -426,7 +437,7 @@ class PluginLoaderFaultToleranceTest :
                 failure.reason shouldBe PluginLoadFailureReason.INCOMPATIBLE_VERSION
                 failure.message shouldContain "this kUML supports 1.0"
                 shouldThrow<VersionMismatchException> {
-                    PluginLoader.loadJar(jar = jar, runtimeVersion = runtime)
+                    PluginLoader.loadJar(jar = jar, runtimeVersion = runtime, expectedSha256 = null)
                 }.pluginId shouldBe "api"
                 countingRuns() shouldBe before
             }
@@ -506,7 +517,7 @@ class PluginLoaderFaultToleranceTest :
             val failure = loadSingleBad(rangedJar(">=3.x"))
             failure.reason shouldBe PluginLoadFailureReason.INVALID_MANIFEST
             shouldThrow<dev.kuml.plugin.loader.error.ManifestParseException> {
-                PluginLoader.loadJar(jar = failure.jar, runtimeVersion = runtime)
+                PluginLoader.loadJar(jar = failure.jar, runtimeVersion = runtime, expectedSha256 = null)
             }
         }
 

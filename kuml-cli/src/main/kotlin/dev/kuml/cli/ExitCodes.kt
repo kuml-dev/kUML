@@ -122,7 +122,10 @@ internal object ExitCodes {
 
     // ── `kuml plugin` (V3.0.29) ──────────────────────────────────────────────────
 
-    /** Plugin ID not found in [dev.kuml.plugin.loader.registry.PluginRegistry]. */
+    /**
+     * Plugin ID not found in [dev.kuml.plugin.loader.registry.PluginRegistry]. Also: `plugin reload` could not load a
+     * JAR, and `plugin adopt` found no usable JAR of that name.
+     */
     internal const val PLUGIN_NOT_FOUND: Int = 40
 
     /**

@@ -94,7 +94,7 @@ private fun loadScaffold(
         zip.closeEntry()
     }
     try {
-        PluginLoader.loadJar(jar = jar, runtimeVersion = PluginVersion.parse(KumlVersion.version))
+        PluginLoader.loadJar(jar = jar, runtimeVersion = PluginVersion.parse(KumlVersion.version), expectedSha256 = null)
         PluginRegistry.get(pluginId).shouldNotBeNull()
     } finally {
         PluginRegistry.unload(pluginId)

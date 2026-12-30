@@ -30,6 +30,7 @@ import dev.kuml.plugin.api.layout.KumlLayoutPlugin
 import dev.kuml.plugin.api.renderer.KumlRendererPlugin
 import dev.kuml.plugin.api.reverse.KumlReversePlugin
 import dev.kuml.plugin.api.theme.KumlThemePlugin
+import dev.kuml.plugin.loader.install.PluginInstallStore
 import dev.kuml.plugin.loader.loader.LoadedPlugin
 import dev.kuml.plugin.loader.loader.PluginLoadFailureReason
 import dev.kuml.plugin.loader.loader.PluginLoader
@@ -120,6 +121,7 @@ class ExamplePluginLoadingTest :
             PluginLoader.loadJar(
                 jar = jar,
                 runtimeVersion = PluginVersion.parse(System.getProperty("kuml.test.runtimeVersion")),
+                expectedSha256 = null,
             )
             return PluginRegistry.get(manifestIdOf(jar))!!
         }
@@ -389,6 +391,10 @@ class ExamplePluginLoadingTest :
             File(extraDir, "corrupt.jar").writeText("not a zip")
             jarOf("plugin-theme-pdv").copyTo(File(extraDir, "zz-copy.jar"))
             PluginScanPath.overrideUserPluginDirForTest(userDir.toPath())
+            // load() only takes recorded JARs.
+            PluginInstallStore(dir = extraDir.toPath()).update {
+                extraDir.listFiles()!!.filter { it.extension == "jar" && it.name != "corrupt.jar" }.forEach { adopt(it) }
+            }
             try {
                 val report =
                     PluginLoader.load(

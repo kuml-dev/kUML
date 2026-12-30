@@ -1,7 +1,7 @@
 # ADR-0018: Scope and stability of the plugin API
 
 Status: accepted (decisions of 2026-12-29; marking implemented in wave B1, data-based codegen SPI in wave B2, data-based reverse SPI in wave B2b, filtered class loader in wave B3, plugin API version in
-wave B4, compatibility check in wave B5).
+wave B4, compatibility check in wave B5, install record in wave C1).
 
 ## Context
 kUML ships six plugin API modules: `kuml-plugin-api-core` and the SPIs for theme, layout, codegen, reverse and
@@ -158,7 +158,8 @@ implementers are affected; loading, calling and `is` checks stay silent.
   documented here and in the handbook only.
 
 ### (h) Class loader (implemented in wave B3)
-Each plugin JAR has its own `PluginClassLoader`. Its parent resolves the JDK first and then, from the host, only
+Each plugin JAR has its own `PluginClassLoader`. Since wave C1 it is no `URLClassLoader`: it serves classes and
+resources from the bytes of the JAR in memory, see (i), and does not follow `Class-Path` in the JAR manifest. Its parent resolves the JDK first and then, from the host, only
 the plugin API. This is an **API boundary, not a sandbox**: it decides what a plugin can link against by name, so
 that the plugin API is the only thing a plugin author can depend on by accident.
 
@@ -185,7 +186,40 @@ Ways around the boundary remain and are not closed: `KumlPlugin::class.java.clas
 other shared type, the system class loader, reflection, and full access to files, network and processes with the
 rights of the user.
 
+### (i) Install record (implemented in wave C1)
+A JAR in a plugin directory is loaded only if the directory records it.
+
+- **Format:** one file `installed-plugins.json` per plugin directory, `{"schemaVersion": 1, "plugins": [...]}`.
+  An entry holds `id`, `version`, `fileName`, `sha256`, `source` (`file`, `registry`, `adopted`), `origin` (file name,
+  or URL without user info, query and fragment), `signature` (`verified`, `unverified-accepted`, `check-skipped`,
+  `not-checked`), `declaredPermissions` (not enforced) and `installedAt`. At most 8 MiB.
+- **Scope:** every scanned directory needs its own record: `~/.kuml/plugins`, `$KUML_HOME/plugins` and extra paths.
+  There is no exception for system-wide plugins.
+- **Loading order:** compatibility, then the JAR is read once into memory (at most 128 MiB, 256 MiB unpacked,
+  100,000 entries), its SHA-256 is compared with the record, the manifest of these bytes is compared with the one
+  that was scanned, and only then a class loader exists. Classes and resources come from these bytes only, so there
+  is no gap between check and use. Multi-release entries are applied.
+- **Fail closed:** without a record every JAR of the directory is refused (`NOT_RECORDED`); another hash is
+  `MODIFIED`; a record that cannot be read or has a newer schema is `RECORD_UNUSABLE`, and nothing overwrites it.
+  A refused JAR does not shadow another JAR of the same id.
+- **Writing:** `install`, `upgrade`, `remove` and `adopt` hold the lock file `.installed-plugins.lock` (never
+  deleted; released by the operating system if a process dies). The record is replaced atomically. An installation
+  records old and new JAR before it swaps the files, so that a crash leaves a loadable plugin. The loader takes no
+  lock.
+- **Adopt:** `kuml plugin adopt [--system] <jar-file-name>` records a JAR that is already there, without running
+  its code and without a signature check. Nothing is adopted silently; there is no database migration.
+- **Development:** `kuml plugin install --force --skip-signature-check build/libs/x.jar`. There is no environment
+  variable or system property that switches the check off.
+- **What it protects against:** JARs that are put into a plugin directory or changed by accident or in passing.
+  It does **not** protect against somebody who can write to the home directory: that person can change the record
+  too.
+
 ## Alternatives considered
+- A side file per JAR: no single place to lock, and a copied JAR brings its own.
+- A temporary copy loaded by `URLClassLoader`: the copy can be changed after the check.
+- An environment variable that switches the check off: anything that can set it can bypass the check.
+- Adopting existing JARs silently: it would record exactly the files the check is meant to stop.
+- Trusting `$KUML_HOME` without a record: a silent back door.
 - Class loader filtering by package: the host packages are mixed.
 - A child-first loader: a plugin could then ship its own copy of API types, which would not fit the host.
 - PDFBox visible to plugins: it would freeze an internal dependency of the CLI as plugin API.
@@ -220,3 +254,6 @@ rights of the user.
   plugin API; additive `KumlPluginApi` in the core module.
 - Wave B5: no ABI, manifest or behaviour change; only test tooling and the baseline `1.0`.
 - Open: context class loader for themes, layout engines and renderers (wave C).
+- Wave C1: behaviour change, JARs without a record are no longer loaded, also those installed by earlier versions.
+  ABI change of `kuml-plugin-loader` (`PluginClassLoader`, `PluginLoader.loadJar`, the package `install`, new
+  failure reasons), which is not part of the plugin API.

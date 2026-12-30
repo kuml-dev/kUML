@@ -19,19 +19,38 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
 import java.nio.file.Files
 import java.util.ServiceLoader
 
 class PluginClassLoaderTest :
     FunSpec({
 
-        test("forJar with non-existent file still creates a loader (URL-based, error deferred to class load)") {
-            // URLClassLoader itself doesn't validate file existence at construction time
+        fun loaderOf(jar: File) = PluginClassLoader(snapshot = PluginJarSnapshot.read(jar = jar))
+
+        test("a JAR that does not exist is refused when it is read") {
             val nonExistent = File(System.getProperty("java.io.tmpdir"), "no-such-plugin-${System.nanoTime()}.jar")
-            // Should not throw — URL construction is fine; load failure comes later when loading a class
-            val loader = PluginClassLoader.forJar(nonExistent)
-            shouldThrow<ClassNotFoundException> { loader.loadClass("com.example.NonExistent") }
-            loader.close()
+            shouldThrow<IOException> { PluginJarSnapshot.read(jar = nonExistent) }
+        }
+
+        test("the loader is parallel capable and finds nothing after close") {
+            val dir = Files.createTempDirectory("kuml-classloader-test").toFile()
+            try {
+                val jar = writeJar(file = File(dir, "plugin.jar"), entries = mapOf("a/b c#?.txt" to "x".toByteArray()))
+                val loader = loaderOf(jar)
+                loader.isRegisteredAsParallelCapable shouldBe true
+                val url = loader.getResource("a/b c#?.txt").shouldNotBeNull()
+                url.protocol shouldBe "kuml-plugin"
+                url.openStream().use { it.readBytes() } shouldBe "x".toByteArray()
+                loader.getResource("http://example.invalid/x").shouldBeNull()
+                loader.close()
+                loader.getResource("a/b c#?.txt").shouldBeNull()
+                shouldThrow<FileNotFoundException> { url.openStream() }
+                shouldThrow<ClassNotFoundException> { loader.loadClass("a.B") }
+            } finally {
+                dir.deleteRecursively()
+            }
         }
 
         fun withLoader(
@@ -41,7 +60,7 @@ class PluginClassLoaderTest :
             val dir = Files.createTempDirectory("kuml-classloader-test").toFile()
             try {
                 val jar = writeJar(file = File(dir, "plugin.jar"), entries = entries)
-                PluginClassLoader.forJar(jar).use(block)
+                loaderOf(jar).use(block)
             } finally {
                 dir.deleteRecursively()
             }
@@ -175,27 +194,12 @@ class PluginClassLoaderTest :
         }
 
         test("two separate loaders have independent class loading (isolation)") {
-            val tmpJar1 = Files.createTempFile("kuml-test-plugin-a", ".jar").toFile()
-            val tmpJar2 = Files.createTempFile("kuml-test-plugin-b", ".jar").toFile()
-            try {
-                val loader1 = PluginClassLoader.forJar(tmpJar1)
-                val loader2 = PluginClassLoader.forJar(tmpJar2)
-                loader1 shouldNotBe loader2
-                loader1.close()
-                loader2.close()
-            } finally {
-                tmpJar1.delete()
-                tmpJar2.delete()
+            withLoader { first ->
+                withLoader { second -> first shouldNotBe second }
             }
         }
 
         test("close on a loader does not throw") {
-            val tmpJar = Files.createTempFile("kuml-test-plugin", ".jar").toFile()
-            try {
-                val loader = PluginClassLoader.forJar(tmpJar)
-                shouldNotThrowAny { loader.close() }
-            } finally {
-                tmpJar.delete()
-            }
+            withLoader { loader -> shouldNotThrowAny { loader.close() } }
         }
     })

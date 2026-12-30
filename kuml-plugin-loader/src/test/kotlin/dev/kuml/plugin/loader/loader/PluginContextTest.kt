@@ -86,7 +86,7 @@ class PluginContextTest :
                     .associate { "a2fixture/${it.name}" to it.readBytes() }
             val manifest = manifestJson(id = "probe", "a2fixture.Probe")
             val jar = writeJar(file = File(root, "probe.jar"), entries = entries + all + ("kuml-plugin.json" to manifest.toByteArray()))
-            PluginLoader.loadJar(jar = jar, runtimeVersion = PluginVersion(major = 3, minor = 0, patch = 0))
+            PluginLoader.loadJar(jar = jar, runtimeVersion = PluginVersion(major = 3, minor = 0, patch = 0), expectedSha256 = null)
         }
 
         test("generate runs in the plugin context and names a hidden class") {

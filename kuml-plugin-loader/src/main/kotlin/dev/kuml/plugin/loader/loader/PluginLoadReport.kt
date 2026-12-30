@@ -15,6 +15,15 @@ public enum class PluginLoadFailureReason {
     CLASS_NOT_LOADABLE,
     INSTANTIATION_FAILED,
     REGISTRATION_FAILED,
+
+    /** The directory has no install record for the file name of the JAR. */
+    NOT_RECORDED,
+
+    /** The JAR is recorded with another SHA-256. */
+    MODIFIED,
+
+    /** `installed-plugins.json` of the directory cannot be read or was written by a newer kUML. */
+    RECORD_UNUSABLE,
 }
 
 /**
