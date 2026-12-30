@@ -48,8 +48,22 @@ public class PluginLoadFailure internal constructor(
  *
  * @param loaded   Manifests of the plugins that were loaded
  * @param failures JARs that were not loaded, in scan order
+ * @param conflicts Contributions of loaded plugins that were not registered because their name was taken
  */
 public class PluginLoadReport internal constructor(
     public val loaded: List<PluginManifest>,
     public val failures: List<PluginLoadFailure>,
+    public val conflicts: List<PluginNameConflict> = emptyList(),
+)
+
+/**
+ * A theme, layout engine or generator of a loaded plugin whose name a built-in or an earlier plugin already has.
+ *
+ * @param pluginId Raw manifest id (not sanitised)
+ * @param name     Raw contribution name (not sanitised)
+ */
+public class PluginNameConflict internal constructor(
+    public val pluginId: String,
+    public val kind: PluginContributionKind,
+    public val name: String,
 )

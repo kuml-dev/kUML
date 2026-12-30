@@ -6,6 +6,31 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Installed plugins in `render` and `generate` (wave C2)
+
+*Added*
+
+- `kuml render` uses installed themes (`--theme`, `kuml.config.kts`) and layout engines (`--layout`, engine named by a diagram; UML and ERM). `kuml generate --plugin` uses installed generators for UML class diagrams.
+- Built-ins always win; plugins are loaded only for a name that is not built in; two plugins with the same name are an error.
+- `kuml plugin reload` reports contributions whose name is taken.
+
+*Changed*
+
+- An unknown `--layout` name is now an error for every diagram type (it was ignored for C4, SysML 2, BPMN and Blueprint).
+- `PluginLoader.load` no longer replaces a built-in theme, layout engine or generator with a plugin contribution of the same name.
+- Plugin layout engines run with the plugin class loader as context class loader; their failures and incomplete results (a node or group without position, an edge without route, values that are not finite) are reported as errors.
+
+*Fixed*
+
+- Of a plugin JAR that is not recorded only the manifest (`kuml-plugin.json`) is read: it is not read completely, hashed or unpacked. No JAR is unpacked before its hash is accepted.
+- A JAR that is too large or does not fit into memory is reported with the reason and no longer aborts loading the others.
+- Generated files: a symbolic link below the output directory, dangling or not, no longer lets a `kuml generate` generator (Kotlin, Java, SQL, Flyway, ERM Exposed) write outside it, and the Flyway baseline generators now work in a fresh temporary directory, so they no longer use or delete anything named `.flyway-baseline-scratch` in the output directory, and their cleanup does not follow links. `kuml transform` is not covered by this change.
+- Files of plugin generators: all existing targets are checked before the first file is written.
+
+*ABI (`kuml-plugin-loader`, additions only)*
+
+- `PluginContributions`, `PluginUseResult`, `PluginContributionKind`, `PluginNameConflict`, `PluginExecutionException`, `PluginLoadReport.getConflicts`.
+
 ### Install record for plugins (wave C1)
 
 A plugin JAR is only loaded if `installed-plugins.json` of its directory records its file name and SHA-256 (ADR-0018 (i)). This protects against JARs dropped or changed by accident, not against somebody who can write to your home directory.

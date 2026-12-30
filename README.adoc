@@ -176,7 +176,7 @@ link:docs/handbook/modules/ROOT/pages/install.adoc[Installation].
 * *Where you work.* CLI, Gradle plugin, JetBrains plugin, VS Code extension, a Compose Desktop app, a browser editor (`kuml serve`), Markdown (also via a link:tools/pandoc/README.adoc[Pandoc filter]), AsciiDoc/Antora and Obsidian (https://github.com/kuml-dev/obsidian-kuml[obsidian-kuml]).
 * *Chain-backed models.* Connect behaviour models to EVM, CosmWasm, ink! and Move contracts (see link:docs/handbook/modules/ROOT/pages/chain-adapters.adoc[Chain Adapters]).
 * *Interop.* Structurizr DSL, XMI, AUTOSAR ARXML and BPMN XML in and out; five built-in UML profiles (AUTOSAR, JavaEE, Spring, OpenAPI, SoaML).
-* *Plugin API.* Interfaces, signed installation and a registry for themes, renderers, layout engines, generators and reverse engines. Installed plugins are not used by `render`, `generate` or `reverse`, and plugin code runs with your full user rights.
+* *Plugin API.* Interfaces, signed installation and a registry for themes, renderers, layout engines, generators and reverse engines. `render` and `generate` use installed themes, layout engines and UML code generators by name; `reverse` does not use plugins. Plugin code runs with your full user rights.
 
 == Supported notations
 

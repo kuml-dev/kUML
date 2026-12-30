@@ -18,7 +18,8 @@ import java.util.Locale
 /**
  * Writes the files returned by a plugin generator into the output directory.
  *
- * All files are validated before the first one is written. Symbolic links below the output directory are never
+ * All files and all existing targets are validated before the first one is written. Existing regular files are
+ * replaced, as the built-in generators do. Symbolic links below the output directory are never
  * followed. A small window remains if another local process replaces directories between check and open.
  */
 internal class GeneratedFileWriter(
@@ -60,16 +61,63 @@ internal class GeneratedFileWriter(
             } catch (e: IOException) {
                 throw CodeGenerationException(message = "Cannot create the output directory", cause = e)
             }
+        // All targets first: a conflict at file 5 must not leave files 1 to 4 already replaced.
+        prepared.forEach { file -> translated(file = file) { checkTarget(root = root, file = file) } }
         return prepared.map { file ->
-            try {
-                writeOne(root = root, file = file)
-            } catch (e: IOException) {
-                throw CodeGenerationException(message = "Cannot write generated file '${shown(file.path)}'", cause = e)
-            } catch (e: InvalidPathException) {
-                // The file system cannot represent the name (e.g. non-ASCII under a POSIX locale).
-                throw CodeGenerationException(message = "Cannot write generated file '${shown(file.path)}'", cause = e)
-            }
+            translated(file = file) { writeOne(root = root, file = file) }
             File(outputDir, file.path)
+        }
+    }
+
+    private fun translated(
+        file: Prepared,
+        block: () -> Unit,
+    ) {
+        try {
+            block()
+        } catch (e: IOException) {
+            throw CodeGenerationException(message = "Cannot write generated file '${shown(file.path)}'", cause = e)
+        } catch (e: InvalidPathException) {
+            // The file system cannot represent the name (e.g. non-ASCII under a POSIX locale).
+            throw CodeGenerationException(message = "Cannot write generated file '${shown(file.path)}'", cause = e)
+        }
+    }
+
+    /** Read-only checks against what already exists below [root]; [writeOne] repeats them at write time. */
+    private fun checkTarget(
+        root: Path,
+        file: Prepared,
+    ) {
+        var directory = root
+        for (segment in file.segments.dropLast(1)) {
+            directory = directory.resolve(segment)
+            if (Files.isSymbolicLink(directory)) rejectLink(file.path)
+            // Nothing below a missing directory can exist.
+            if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return
+            requireDirectory(root = root, directory = directory, path = file.path)
+        }
+        requireFileTarget(target = directory.resolve(file.segments.last()), path = file.path)
+    }
+
+    private fun requireDirectory(
+        root: Path,
+        directory: Path,
+        path: String,
+    ) {
+        if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) {
+            reject("Cannot write '${shown(path)}': a parent is not a directory")
+        }
+        // Catches Windows junctions, which are not reported as symbolic links.
+        if (!directory.toRealPath().startsWith(root)) rejectLink(path)
+    }
+
+    private fun requireFileTarget(
+        target: Path,
+        path: String,
+    ) {
+        if (Files.isSymbolicLink(target)) rejectLink(path)
+        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS) && !Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)) {
+            reject("Cannot write '${shown(path)}': it exists and is not a regular file")
         }
     }
 
@@ -145,17 +193,10 @@ internal class GeneratedFileWriter(
                     // Created concurrently: the checks below still apply.
                 }
             }
-            if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) {
-                reject("Cannot write '${shown(file.path)}': a parent is not a directory")
-            }
-            // Catches Windows junctions, which are not reported as symbolic links.
-            if (!directory.toRealPath().startsWith(root)) rejectLink(file.path)
+            requireDirectory(root = root, directory = directory, path = file.path)
         }
         val target = directory.resolve(file.segments.last())
-        if (Files.isSymbolicLink(target)) rejectLink(file.path)
-        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS) && !Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)) {
-            reject("Cannot write '${shown(file.path)}': it exists and is not a regular file")
-        }
+        requireFileTarget(target = target, path = file.path)
         Files
             .newOutputStream(
                 target,

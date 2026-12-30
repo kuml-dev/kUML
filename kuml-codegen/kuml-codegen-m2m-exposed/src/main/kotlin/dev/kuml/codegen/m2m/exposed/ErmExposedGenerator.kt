@@ -3,6 +3,7 @@ package dev.kuml.codegen.m2m.exposed
 import dev.kuml.codegen.api.CodeGenerationException
 import dev.kuml.codegen.api.ErmCodeGenerator
 import dev.kuml.codegen.api.ErmCodeGeneratorProvider
+import dev.kuml.codegen.api.SafeOutput
 import dev.kuml.codegen.m2m.TransformResult
 import dev.kuml.erm.model.ErmModel
 import java.io.File
@@ -59,12 +60,14 @@ public class ErmExposedGenerator : ErmCodeGenerator {
                 ).emit(model)
         ) {
             is TransformResult.Success ->
-                result.output.map { file ->
-                    File(outputDir, file.relativePath).apply {
-                        parentFile?.mkdirs()
-                        writeText(file.content)
+                result.output
+                    // All targets are checked before the first file is written.
+                    .map { SafeOutput.resolveInside(root = outputDir, relative = it.relativePath) to it.content }
+                    .map { (target, content) ->
+                        target.parentFile?.mkdirs()
+                        target.writeText(content)
+                        target
                     }
-                }
             is TransformResult.Failure ->
                 throw CodeGenerationException(
                     message = "erm-to-exposed: " + result.errors.joinToString("; ") { it.message },

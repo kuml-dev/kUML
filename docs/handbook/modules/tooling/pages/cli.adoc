@@ -74,10 +74,12 @@ Options:
   for UML, SysML 2 (not package diagrams), C4, BPMN process and collaboration diagrams, Service Blueprint and ERM in Martin notation; other ERM notations,
   BPMN choreography and conversation diagrams cannot be rendered as LaTeX from the CLI. `apng`, `webp` and `mp4` export an animation
   (see `--animated`); `webp` and `mp4` need `img2webp` or `ffmpeg` on the `PATH`.
-* `--theme <name>` — theme name (`kuml`, `plain`, `elegant`, `playful`); the default is `kuml`.
+* `--theme <name>` — theme name (`kuml`, `plain`, `elegant`, `playful`, or a theme of an
+  xref:#plugin-use[installed plugin]); the default is `kuml`.
   Overrides `kuml.config.kts`.
 * `--layout auto|elk|grid` — layout engine override. `auto` (the default) uses ELK for every diagram
-  type; `grid` opts in to the experimental `kuml.grid` engine.
+  type; `grid` opts in to the experimental `kuml.grid` engine. UML and ERM diagrams also accept the engine id of an
+  xref:#plugin-use[installed layout plugin].
 * `-w`, `--width <pixels>` — PNG width (height is derived from the aspect ratio)
 * `--config <path>` — load a `kuml.config.kts` file
 * `--animated` — emit an animated SMIL SVG (state machines and activities; see
@@ -151,8 +153,8 @@ Options:
   UML class scripts into one model first (same rules as xref:#_multi_script_models[`kuml transform`]); the
   generator then runs once on the merged model. Several ERM scripts are not supported.
 * `-o, --output <dir>` — output directory (created if missing)
-* `--plugin <name>` — generator name (`kotlin`, `java`, `sql`, `exposed`, or a generator on the classpath; not one
-  installed with `kuml plugin install`)
+* `--plugin <name>` — generator name (`kotlin`, `java`, `sql`, `exposed`, a generator on the classpath, or, for UML
+  class diagrams, one of an xref:#plugin-use[installed plugin])
 * `--package <fqn>` — target package (Java/Kotlin)
 * `--options key=value,key=value` — generator-specific options
 
@@ -908,8 +910,8 @@ Install and manage kUML plugins (Theme, Renderer, Layout, Codegen, Reverse).
 [IMPORTANT]
 .Current limits
 ====
-* `render`, `generate` and `reverse` (and therefore the Desktop app, the Gradle plugin and the MCP server) do not
-  use installed plugins. Installing verifies, stores and load-checks a plugin.
+* Only `kuml render` and `kuml generate` use installed plugins (see <<plugin-use,Using installed plugins>>).
+  `reverse`, `watch`, `workspace`, the Desktop app, the Gradle plugin and the MCP server do not.
 * When a plugin is loaded, only theme, layout and codegen contributions are registered, and only for that process.
   Renderer and reverse contributions are not registered at all.
 * A plugin sees only the plugin API, not the rest of the kUML installation (see
@@ -979,6 +981,28 @@ locked. `adopt` exits 40 if there is no such JAR or it has no readable manifest,
 
 A JAR may be at most 128 MiB, 256 MiB unpacked and 100,000 entries.
 
+[#plugin-use]
+=== Using installed plugins
+
+[source,bash]
+----
+kuml render model.kuml.kts --theme pdv-light           # theme of an installed plugin
+kuml render model.kuml.kts --layout my.engine          # layout engine (UML and ERM diagrams)
+kuml generate -i model.kuml.kts --plugin typescript -o gen/   # generator (UML class diagrams)
+----
+
+The theme of `kuml.config.kts` and the layout engine named by a diagram count as requested too.
+
+* Built-ins are always used first and cannot be replaced. As long as a name is built in, no plugin code runs.
+* For another name, all recorded and compatible plugins of the matching category are loaded, which runs their code.
+  Only the requested contribution is registered.
+* If two plugins provide the name, the command fails; remove one of them.
+* A plugin layout engine has to return a position for every node and group and a route for every edge of the
+  diagram, with finite values. Otherwise the render fails.
+* An unknown name fails with the registered names, the names that plugins offer and the JARs that could not be used.
+* `watch`, `workspace`, the Desktop app, the Gradle plugin and the MCP server use built-ins only.
+* `kuml plugin reload` also reports contributions whose name is already taken.
+
 [#plugin-install-record]
 === Install record
 
@@ -1043,7 +1067,8 @@ public class MyCodegenPlugin : KumlCodegenPlugin {
 The warning only concerns Kotlin sources at compile time; existing plugin JARs are not affected. A build with
 `allWarningsAsErrors` fails until the opt-in is added. The host types a plugin uses are not marked in the code.
 
-* `render`, `generate` and `reverse` do not use installed plugins (see <<plugin-limits,Current limits>>).
+* `render` and `generate` use installed plugins only on request (see <<plugin-use,Using installed plugins>>);
+  `reverse` does not use them (see <<plugin-limits,Current limits>>).
 * Declared permissions are not enforced, and there is no sandbox. Plugin code has the full rights of your user account.
 * Plugins run in the CLI today. Running them in the Desktop app is planned; they are never meant to run on servers.
 * The plugin API has its own version, see <<plugin-api-version,Plugin API version>>.
@@ -1087,8 +1112,9 @@ All returned files are checked before the first one is written. One violation re
 * Symbolic links below the output directory are not followed.
 * At most 10,000 files, 16 MiB per file and 256 MiB in total.
 
-Existing files in the output directory are overwritten. These checks are not a sandbox: plugin code can still access
-your files directly, and `generate` does not use installed plugins yet.
+Existing files in the output directory are overwritten, as with the built-in generators. Existing targets are checked
+before the first write too: a link, or a directory where a file has to be written, rejects the whole result. These
+checks are not a sandbox: plugin code can still access your files directly.
 
 [#reverse-plugins]
 === Reverse plugins

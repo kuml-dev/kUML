@@ -13,6 +13,7 @@ import com.github.ajalt.clikt.parameters.types.double
 import com.github.ajalt.clikt.parameters.types.file
 import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.path
+import dev.kuml.cli.plugin.InstalledPlugins
 import dev.kuml.core.config.KumlConfig
 import dev.kuml.io.anim.AnimEncoderException
 import dev.kuml.io.svg.ui.UiRenderSelection
@@ -43,7 +44,10 @@ internal class RenderCommand : CliktCommand(name = "render") {
         .int()
         .default(1024)
 
-    private val themeName by option("--theme", help = "Theme name (e.g. kuml, plain); default is 'kuml'. Overrides config file")
+    private val themeName by option(
+        "--theme",
+        help = "Theme name (e.g. kuml, plain, or one of an installed plugin); default is 'kuml'. Overrides config file",
+    )
 
     private val layoutEngine by
         option(
@@ -51,7 +55,8 @@ internal class RenderCommand : CliktCommand(name = "render") {
             help =
                 "Layout engine override: 'auto' (default), 'elk' (elk.layered), 'grid' (kuml.grid, experimental). " +
                     "Default is 'auto', which uses ELK for all diagram types. " +
-                    "Use '--layout=grid' to opt in to the grid layout engine.",
+                    "Use '--layout=grid' to opt in to the grid layout engine. UML and ERM diagrams also accept " +
+                    "the engine id of an installed plugin.",
         ).default("auto")
 
     private val configFile by option("--config", help = "Path to kuml.config.kts")
@@ -210,6 +215,7 @@ internal class RenderCommand : CliktCommand(name = "render") {
                     speed = speed,
                     notation = notation,
                     watermark = watermark,
+                    plugins = InstalledPlugins(),
                     uiRequest =
                         UiRenderRequest(
                             selection =

@@ -59,10 +59,19 @@ import java.nio.file.Path
  * [PluginLoadReport] and its class loader is closed. A plugin is registered only after all its classes,
  * instances and contributions could be obtained. A refused JAR does not shadow another candidate of its id. Only [VirtualMachineError] is fatal and propagates.
  *
+ * The inventory reads the manifest of every JAR in the scanned directories (size-limited, no plugin code runs). Beyond
+ * that, a JAR whose name is not recorded is not read completely, hashed or unpacked; nothing is unpacked before the
+ * hash of its bytes is accepted.
+ *
  * ## Precedence for a duplicate id
  * The directory scanned later wins (extra paths over user over system); within one directory the
  * alphabetically first file name wins. If the winner cannot be loaded, the next candidate is tried. Once one
  * is loaded, the others are reported as [PluginLoadFailureReason.DUPLICATE_ID] and never instantiated.
+ *
+ * ## Names
+ * [load] registers a contribution only if its name is not already used by a built-in or by an earlier plugin of the
+ * same call; the others are reported in [PluginLoadReport.conflicts]. [loadJar] does not check names.
+ * The CLI does not use [load] but [PluginContributions], which loads plugins only for a name it does not know.
  *
  * ## Note on ReverseEngineRegistry
  * The engines of a reverse plugin are checked while loading but registered nowhere:
@@ -81,43 +90,84 @@ public object PluginLoader {
         runtimeVersion: PluginVersion,
         extraPaths: List<Path> = emptyList(),
     ): PluginLoadReport {
-        loadBuiltInsViaServiceLoader()
+        val taken = loadBuiltInsViaServiceLoader()
         val candidates = PluginInventory.readCandidates(PluginScanPath.defaults() + extraPaths)
-        // Each record is read once per call; no lock is taken, the record is replaced atomically.
-        val records = mutableMapOf<File, Pair<PluginInstallStore, PluginInstallStore.Snapshot>>()
+        val records = RecordCache()
         val loaded = mutableListOf<PluginManifest>()
+        val conflicts = mutableListOf<PluginNameConflict>()
         val failures = candidates.failures.toMutableList()
         for (group in candidates.groups) {
-            var winner: PluginInventory.Candidate? = null
-            for (candidate in group) {
-                val current = winner
-                val failure =
-                    if (current != null) {
-                        PluginInventory.duplicateFailure(loser = candidate, winner = current)
-                    } else {
-                        val (store, snapshot) =
-                            records.getOrPut(candidate.jar.absoluteFile.parentFile) {
-                                val store =
-                                    PluginInstallStore(
-                                        dir =
-                                            candidate.jar.absoluteFile.parentFile
-                                                .toPath(),
-                                    )
-                                store to store.snapshot()
-                            }
-                        attemptLoad(jar = candidate.jar, manifest = candidate.manifest, runtimeVersion = runtimeVersion) { sha256 ->
-                            store.check(snapshot = snapshot, jar = candidate.jar, pluginId = candidate.manifest.id, sha256 = sha256)
-                        }
-                    }
-                if (failure == null) {
-                    winner = candidate
-                    loaded += candidate.manifest
+            val result = loadGroup(group = group, records = records, runtimeVersion = runtimeVersion)
+            failures += result.failures
+            val plugin = result.loaded ?: continue
+            loaded += plugin.manifest
+            for (contribution in plugin.contributions) {
+                // Built-ins and earlier plugins keep their names; the names of this call only, not the registries,
+                // so that a reload does not report its own previous entries.
+                if (taken.getValue(contribution.kind).add(contribution.name)) {
+                    contribution.register()
                 } else {
-                    failures += PluginInventory.ScanFailure(dirIndex = candidate.dirIndex, failure = failure)
+                    conflicts +=
+                        PluginNameConflict(pluginId = contribution.pluginId, kind = contribution.kind, name = contribution.name)
                 }
             }
         }
-        return PluginLoadReport(loaded = loaded, failures = PluginInventory.sortByScanOrder(failures))
+        return PluginLoadReport(
+            loaded = loaded,
+            failures = PluginInventory.sortByScanOrder(failures),
+            conflicts = conflicts,
+        )
+    }
+
+    /** Loads the first loadable candidate of one plugin id; registers no contribution. */
+    internal fun loadGroup(
+        group: List<PluginInventory.Candidate>,
+        records: RecordCache,
+        runtimeVersion: PluginVersion,
+    ): GroupResult {
+        var winner: PluginInventory.Candidate? = null
+        var loaded: LoadedContributions? = null
+        val failures = mutableListOf<PluginInventory.ScanFailure>()
+        for (candidate in group) {
+            val current = winner
+            val failure =
+                if (current != null) {
+                    PluginInventory.duplicateFailure(loser = candidate, winner = current)
+                } else {
+                    val (store, snapshot) = records.of(candidate.jar)
+                    val approval =
+                        object : JarApproval {
+                            override fun beforeRead(): PluginLoadFailure? =
+                                store.checkName(snapshot = snapshot, jar = candidate.jar, pluginId = candidate.manifest.id)
+
+                            override fun ofHash(sha256: String): PluginLoadFailure? =
+                                store.check(
+                                    snapshot = snapshot,
+                                    jar = candidate.jar,
+                                    pluginId = candidate.manifest.id,
+                                    sha256 = sha256,
+                                )
+                        }
+                    when (
+                        val attempt =
+                            attemptLoad(
+                                jar = candidate.jar,
+                                manifest = candidate.manifest,
+                                runtimeVersion = runtimeVersion,
+                                approval = approval,
+                            )
+                    ) {
+                        is Attempt.Loaded -> {
+                            winner = candidate
+                            loaded = LoadedContributions(manifest = candidate.manifest, contributions = attempt.contributions)
+                            null
+                        }
+                        is Attempt.Failed -> attempt.failure
+                    }
+                }
+            if (failure != null) failures += PluginInventory.ScanFailure(dirIndex = candidate.dirIndex, failure = failure)
+        }
+        return GroupResult(loaded = loaded, failures = failures)
     }
 
     /**
@@ -135,22 +185,30 @@ public object PluginLoader {
         expectedSha256: String?,
     ) {
         val manifest =
-            when (val read = PluginInventory.readManifest(jar)) {
+            when (val read = PluginInventory.readManifest(jar = jar)) {
                 is PluginInventory.ManifestRead.Ok -> read.manifest
                 is PluginInventory.ManifestRead.Failed -> throw toException(failure = read.failure)
             }
-        attemptLoad(jar = jar, manifest = manifest, runtimeVersion = runtimeVersion) { sha256 ->
-            if (expectedSha256 == null || sha256.equals(expectedSha256, ignoreCase = true)) {
-                null
-            } else {
-                PluginLoadFailure(
-                    jar = jar,
-                    pluginId = manifest.id,
-                    reason = PluginLoadFailureReason.MODIFIED,
-                    message = "The loaded bytes of the JAR do not have the expected SHA-256",
-                )
+        val approval =
+            object : JarApproval {
+                override fun beforeRead(): PluginLoadFailure? = null
+
+                override fun ofHash(sha256: String): PluginLoadFailure? =
+                    if (expectedSha256 == null || sha256.equals(expectedSha256, ignoreCase = true)) {
+                        null
+                    } else {
+                        PluginLoadFailure(
+                            jar = jar,
+                            pluginId = manifest.id,
+                            reason = PluginLoadFailureReason.MODIFIED,
+                            message = "The loaded bytes of the JAR do not have the expected SHA-256",
+                        )
+                    }
             }
-        }?.let { throw toException(failure = it) }
+        when (val attempt = attemptLoad(jar = jar, manifest = manifest, runtimeVersion = runtimeVersion, approval = approval)) {
+            is Attempt.Loaded -> attempt.contributions.forEach { it.register() }
+            is Attempt.Failed -> throw toException(failure = attempt.failure)
+        }
     }
 
     /** Reload all plugins (creates fresh class loaders). */
@@ -173,29 +231,36 @@ public object PluginLoader {
             else -> PluginLoadException(message = failure.message, cause = failure.cause)
         }
 
-    /** Loads one plugin; `null` means loaded. The class loader is closed unless the plugin was registered. */
+    /**
+     * Loads one plugin and records it in [PluginRegistry]; the contributions are returned, not registered. The
+     * class loader is closed unless the plugin was loaded.
+     */
     private fun attemptLoad(
         jar: File,
         manifest: PluginManifest,
         runtimeVersion: PluginVersion,
-        check: (sha256: String) -> PluginLoadFailure?,
-    ): PluginLoadFailure? {
+        approval: JarApproval,
+    ): Attempt {
         val id = PluginDisplayText.sanitize(raw = manifest.id)
 
         fun failure(
             reason: PluginLoadFailureReason,
             message: String,
             cause: Throwable? = null,
-        ) = PluginLoadFailure(jar = jar, pluginId = manifest.id, reason = reason, message = message, cause = cause)
+        ) = Attempt.Failed(
+            PluginLoadFailure(jar = jar, pluginId = manifest.id, reason = reason, message = message, cause = cause),
+        )
 
         // Before the class loader is created: no plugin code runs for an incompatible plugin.
         PluginCompatibility.incompatibility(manifest = manifest, runtimeVersion = runtimeVersion)?.let { reason ->
             return failure(reason = PluginLoadFailureReason.INCOMPATIBLE_VERSION, message = reason)
         }
 
-        fun loaderFailure(t: Throwable): PluginLoadFailure {
+        fun loaderFailure(t: Throwable): Attempt.Failed {
             val root = PluginFaults.nonFatal(t)
-            return if (root is IOException) {
+            return if (root is PluginJarException) {
+                failure(reason = PluginLoadFailureReason.UNREADABLE_JAR, message = "cannot use the JAR: ${root.message}", cause = root)
+            } else if (root is IOException) {
                 // The exception text may contain absolute paths, only the class name is reported.
                 failure(
                     reason = PluginLoadFailureReason.UNREADABLE_JAR,
@@ -211,14 +276,23 @@ public object PluginLoader {
             }
         }
 
-        // Read once: what is hashed here is what the class loader serves.
-        val snapshot =
+        // Refused by name: the JAR is not read at all.
+        approval.beforeRead()?.let { return Attempt.Failed(it) }
+
+        // Read once: what is hashed here is what the class loader serves. Nothing is unpacked before the hash is accepted.
+        val source =
             try {
-                PluginJarSnapshot.read(jar = jar)
+                PluginJarSnapshot.readHashed(jar = jar)
             } catch (t: Throwable) {
                 return loaderFailure(t)
             }
-        check(snapshot.sha256)?.let { return it }
+        approval.ofHash(source.sha256)?.let { return Attempt.Failed(it) }
+        val snapshot =
+            try {
+                PluginJarSnapshot.unpack(source = source)
+            } catch (t: Throwable) {
+                return loaderFailure(t)
+            }
         val read = PluginInventory.parseManifest(jar = jar, bytes = snapshot.entries[PluginInventory.MANIFEST_ENTRY])
         if ((read as? PluginInventory.ManifestRead.Ok)?.manifest != manifest) {
             return failure(
@@ -286,10 +360,11 @@ public object PluginLoader {
                 // Everything a plugin contributes is obtained before the first registration: the registries
                 // have no removal, so this is what keeps a failing plugin out of them.
                 // The context loader covers only the plugin calls; the registrations are host code.
-                val registrations = withPluginContext(loader = classLoader) { prepareContributions(instances) }
-                registrations.forEach { it() }
+                val contributions =
+                    withPluginContext(loader = classLoader) { prepareContributions(pluginId = manifest.id, plugins = instances) }
                 PluginRegistry.register(LoadedPlugin(manifest = manifest, plugins = instances, classLoader = classLoader))
                 registered = true
+                return Attempt.Loaded(contributions)
             } catch (t: Throwable) {
                 val root = PluginFaults.nonFatal(t)
                 return failure(
@@ -304,7 +379,6 @@ public object PluginLoader {
                     cause = root,
                 )
             }
-            return null
         } finally {
             if (!registered) {
                 classLoader.close()
@@ -312,19 +386,25 @@ public object PluginLoader {
         }
     }
 
-    private fun prepareContributions(plugins: List<KumlPlugin>): List<() -> Unit> =
+    private fun prepareContributions(
+        pluginId: String,
+        plugins: List<KumlPlugin>,
+    ): List<Contribution> =
         plugins.flatMap { plugin ->
             when (plugin) {
-                is KumlThemePlugin -> prepareThemes(plugin)
-                is KumlLayoutPlugin -> prepareEngines(plugin)
-                is KumlCodegenPlugin -> prepareGenerators(plugin)
+                is KumlThemePlugin -> prepareThemes(pluginId = pluginId, plugin = plugin)
+                is KumlLayoutPlugin -> prepareEngines(pluginId = pluginId, plugin = plugin)
+                is KumlCodegenPlugin -> prepareGenerators(pluginId = pluginId, plugin = plugin)
                 is KumlReversePlugin -> prepareReverse(plugin)
                 is KumlRendererPlugin -> emptyList() // RendererRegistry — deferred to V3.0.29
                 else -> emptyList()
             }
         }
 
-    private fun prepareThemes(plugin: KumlThemePlugin): List<() -> Unit> =
+    private fun prepareThemes(
+        pluginId: String,
+        plugin: KumlThemePlugin,
+    ): List<Contribution> =
         plugin.themes().map { theme ->
             val capturedTheme: KumlTheme = theme
             val capturedName: String = theme.name
@@ -334,28 +414,39 @@ public object PluginLoader {
 
                     override fun theme(): KumlTheme = capturedTheme
                 }
-            return@map { ThemeRegistry.register(provider) }
+            return@map Contribution(kind = PluginContributionKind.THEME, name = capturedName, pluginId = pluginId) {
+                ThemeRegistry.register(provider)
+            }
         }
 
-    private fun prepareEngines(plugin: KumlLayoutPlugin): List<() -> Unit> =
+    private fun prepareEngines(
+        pluginId: String,
+        plugin: KumlLayoutPlugin,
+    ): List<Contribution> =
         plugin.engines().map { engine ->
-            val capturedId: LayoutEngineId = engine.id
+            // The adapter reads id and capabilities once, so registration calls no plugin code.
+            val adapter = PluginLayoutEngineAdapter(delegate = engine)
             val provider =
                 object : KumlLayoutEngineProvider {
-                    override val id: LayoutEngineId = capturedId
+                    override val id: LayoutEngineId = adapter.id
 
-                    override fun engine() = engine
+                    override fun engine() = adapter
                 }
-            return@map { LayoutEngineRegistry.register(provider) }
+            return@map Contribution(kind = PluginContributionKind.LAYOUT, name = adapter.id.value, pluginId = pluginId) {
+                LayoutEngineRegistry.register(provider)
+            }
         }
 
     /** Only checks the contributions: there is no registry for them (see KDoc). */
-    private fun prepareReverse(plugin: KumlReversePlugin): List<() -> Unit> {
+    private fun prepareReverse(plugin: KumlReversePlugin): List<Contribution> {
         PluginReverseEngines.adapt(plugin)
         return emptyList()
     }
 
-    private fun prepareGenerators(plugin: KumlCodegenPlugin): List<() -> Unit> {
+    private fun prepareGenerators(
+        pluginId: String,
+        plugin: KumlCodegenPlugin,
+    ): List<Contribution> {
         // Type erasure: a JAR built against the previous API still loads and returns KumlCodeGenerator objects.
         val contributed: List<*> = plugin.generators()
         return contributed.map { generator ->
@@ -370,20 +461,46 @@ public object PluginLoader {
                 object : KumlCodeGeneratorProvider {
                     override fun generator() = adapter
                 }
-            return@map { CodeGenRegistry.register(provider) }
+            return@map Contribution(kind = PluginContributionKind.CODEGEN, name = adapter.id, pluginId = pluginId) {
+                CodeGenRegistry.register(provider)
+            }
         }
     }
 
-    private fun loadBuiltInsViaServiceLoader() {
+    /** Registers the built-ins and returns the names they occupy, per kind. */
+    private fun loadBuiltInsViaServiceLoader(): Map<PluginContributionKind, MutableSet<String>> {
+        val taken = PluginContributionKind.entries.associateWith { mutableSetOf<String>() }
         java.util.ServiceLoader
             .load(KumlThemeProvider::class.java)
-            .forEach { ThemeRegistry.register(it) }
+            .forEach {
+                ThemeRegistry.register(it)
+                taken.getValue(PluginContributionKind.THEME) += it.name
+            }
         java.util.ServiceLoader
             .load(KumlLayoutEngineProvider::class.java)
-            .forEach { LayoutEngineRegistry.register(it) }
+            .forEach {
+                LayoutEngineRegistry.register(it)
+                taken.getValue(PluginContributionKind.LAYOUT) += it.id.value
+            }
+        // Short forms of the CLI, see DiagramLayoutSetup.normaliseEngineId.
+        taken.getValue(PluginContributionKind.LAYOUT) += listOf("elk", "grid", "auto")
         java.util.ServiceLoader
             .load(KumlCodeGeneratorProvider::class.java)
-            .forEach { CodeGenRegistry.register(it) }
+            .forEach {
+                CodeGenRegistry.register(it)
+                taken.getValue(PluginContributionKind.CODEGEN) += it.generator().id
+            }
+        return taken
+    }
+
+    private sealed interface Attempt {
+        class Loaded(
+            val contributions: List<Contribution>,
+        ) : Attempt
+
+        class Failed(
+            val failure: PluginLoadFailure,
+        ) : Attempt
     }
 }
 
@@ -391,3 +508,41 @@ public object PluginLoader {
 internal class IncompatibleContributionException(
     message: String,
 ) : RuntimeException(message)
+
+/** One theme, layout engine or generator of a loaded plugin, not yet registered. */
+internal class Contribution(
+    val kind: PluginContributionKind,
+    val name: String,
+    val pluginId: String,
+    val register: () -> Unit,
+)
+
+internal class LoadedContributions(
+    val manifest: PluginManifest,
+    val contributions: List<Contribution>,
+)
+
+internal class GroupResult(
+    val loaded: LoadedContributions?,
+    val failures: List<PluginInventory.ScanFailure>,
+)
+
+/** Decides whether a JAR may be read, and whether its bytes may be loaded. */
+internal interface JarApproval {
+    fun beforeRead(): PluginLoadFailure?
+
+    fun ofHash(sha256: String): PluginLoadFailure?
+}
+
+/** The install record of each plugin directory, read once; no lock is taken, the record is replaced atomically. */
+internal class RecordCache {
+    private val records = mutableMapOf<File, Pair<PluginInstallStore, PluginInstallStore.Snapshot>>()
+
+    fun of(jar: File): Pair<PluginInstallStore, PluginInstallStore.Snapshot> {
+        val parent = jar.absoluteFile.parentFile
+        return records.getOrPut(parent) {
+            val store = PluginInstallStore(dir = parent.toPath())
+            store to store.snapshot()
+        }
+    }
+}

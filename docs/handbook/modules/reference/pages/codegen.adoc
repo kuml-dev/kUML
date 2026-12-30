@@ -173,8 +173,9 @@ The directory `kuml-plugin-examples/` in the kUML repository holds source code e
 (`plugin-codegen-cpp`, `plugin-codegen-csharp`, `plugin-codegen-typescript`) and reverse plugins
 (`plugin-reverse-cpp`, `plugin-reverse-csharp`, `plugin-reverse-typescript`).
 
-They are not part of the CLI distribution. `kuml generate --plugin cpp|csharp|typescript` and `kuml reverse` do not
-offer them, also not after `kuml plugin install`. See xref:tooling:cli.adoc#plugin-limits[Current limits of plugins].
+They are not part of the CLI distribution. After `kuml plugin install`, `kuml generate --plugin cpp|csharp|typescript`
+offers the codegen plugins for UML class diagrams; `kuml reverse` does not use the reverse plugins. See
+xref:tooling:cli.adoc#plugin-use[Using installed plugins].
 
 == Authoring a custom generator
 
@@ -204,7 +205,7 @@ class TypeScriptCodeGeneratorProvider : KumlCodeGeneratorProvider {
 
 Register it via `META-INF/services/dev.kuml.codegen.api.KumlCodeGeneratorProvider`. `kuml generate` finds providers
 that are on the classpath of the running process. The standard `kuml` launcher does not add your JAR to it, and
-`kuml plugin install` does not either.
+`kuml plugin install` does not either: an installed plugin has to implement `KumlCodegenPlugin`.
 
 The KumlCodeGenerator API is intentionally minimal — `diagram + outputDir + options` in,
 list of written files out. Generators decide their own directory layout.

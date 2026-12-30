@@ -2,6 +2,7 @@ package dev.kuml.codegen.m2m.exposed
 
 import dev.kuml.codegen.api.CodeGenerationException
 import dev.kuml.codegen.api.ErmCodeGenRegistry
+import dev.kuml.codegen.api.UnsafeGeneratedNameException
 import dev.kuml.erm.dsl.ermModel
 import dev.kuml.erm.model.ErmDataType
 import io.kotest.assertions.throwables.shouldThrow
@@ -61,6 +62,31 @@ class ErmExposedGeneratorTest :
                 shouldThrow<CodeGenerationException> { generator.generate(model = model, outputDir = out, options = emptyMap()) }
             } finally {
                 out.deleteRecursively()
+            }
+        }
+
+        test("a dangling link as target is refused before anything is written").config(
+            enabled = !System.getProperty("os.name").startsWith("Windows"),
+        ) {
+            val model =
+                ermModel(name = "M") {
+                    entity(name = "users") { id(name = "id", type = ErmDataType.Integer(64)) }
+                    entity(name = "products") { id(name = "id", type = ErmDataType.Integer(64)) }
+                }
+            val root = Files.createTempDirectory("kuml-erm-exposed-link").toFile()
+            val out = root.resolve("gen")
+            val outside = root.resolve("outside.kt")
+            try {
+                val targets = generator.generate(model = model, outputDir = out, options = emptyMap())
+                val last = targets.last()
+                targets.forEach { it.delete() }
+                Files.createSymbolicLink(last.toPath(), outside.toPath())
+
+                shouldThrow<UnsafeGeneratedNameException> { generator.generate(model = model, outputDir = out, options = emptyMap()) }
+                outside.exists() shouldBe false
+                targets.first().exists() shouldBe false
+            } finally {
+                root.deleteRecursively()
             }
         }
 

@@ -201,4 +201,18 @@ class GeneratedFileWriterTest :
             message shouldNotContain "\u001b"
             message shouldNotContain "\u202e"
         }
+
+        test("a conflict at a later file leaves the earlier existing files unchanged") {
+            File(out, "a.txt").apply { parentFile.mkdirs() }.writeText("old")
+            File(out, "dir").mkdirs()
+
+            rejected(file("a.txt", "new"), file("dir", "x")) shouldContain "not a regular file"
+            File(out, "a.txt").readText() shouldBe "old"
+
+            if (link(File(out, "ln"), File(outside, "evil.txt"))) {
+                rejected(file("a.txt", "new"), file("ln", "x")) shouldContain "goes through a link"
+                File(out, "a.txt").readText() shouldBe "old"
+                File(outside, "evil.txt").exists() shouldBe false
+            }
+        }
     })

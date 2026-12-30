@@ -49,19 +49,19 @@ public class FlywayBaselineGenerator(
         val description = options["flyway-description"] ?: "init"
         val migrationFile = FlywayFileNaming.resolveMigrationFile(outputDir = outputDir, version = version, description = description)
 
-        // Delegate into a scratch subdirectory so SqlDdlGenerator's fixed
-        // "schema.sql" never touches outputDir directly — avoids collisions
-        // and guarantees no leftover schema.sql remains in outputDir.
-        val scratchDir = File(outputDir, ".flyway-baseline-scratch")
-        val delegateFiles = delegate.generate(diagram = diagram, outputDir = scratchDir, options = options)
-        check(delegateFiles.size == 1) {
-            "FlywayBaselineGenerator expects SqlDdlGenerator to produce exactly one file, got ${delegateFiles.size}"
-        }
-        val content = delegateFiles.single().readText()
+        // Delegate into a scratch directory so SqlDdlGenerator's fixed
+        // "schema.sql" never touches outputDir — avoids collisions and
+        // guarantees no leftover schema.sql remains in outputDir.
+        val content =
+            FlywayFileNaming.withScratchDir { scratchDir ->
+                val delegateFiles = delegate.generate(diagram = diagram, outputDir = scratchDir, options = options)
+                check(delegateFiles.size == 1) {
+                    "FlywayBaselineGenerator expects SqlDdlGenerator to produce exactly one file, got ${delegateFiles.size}"
+                }
+                delegateFiles.single().readText()
+            }
 
         migrationFile.writeText(content)
-
-        scratchDir.deleteRecursively()
 
         return listOf(migrationFile)
     }

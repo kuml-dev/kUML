@@ -39,7 +39,8 @@ public class {{className}} : KumlLayoutPlugin {
  * Minimal stub — replace with your real layout algorithm.
  *
  * Returns every node at position (0,0) with its intrinsic size.
- * All edges are routed as straight lines between the centres of their end nodes.
+ * All edges are routed as straight lines between the centres of their ends. kUML rejects a result in which a node,
+ * group or edge of the graph has no layout.
  */
 public class NoOpLayoutEngine : KumlLayoutEngine {
     override val id: LayoutEngineId = LayoutEngineId("{{artifactId}}")
@@ -71,21 +72,33 @@ public class NoOpLayoutEngine : KumlLayoutEngine {
                         ports = emptyMap(),
                     )
             }
-        val edgeRoutes =
-            graph.edges.associate { edge ->
-                edge.id to
-                    EdgeRoute.Direct(
-                        source = centerOf(nodeLayouts.getValue(edge.source.nodeId).bounds),
-                        target = centerOf(nodeLayouts.getValue(edge.target.nodeId).bounds),
+        val canvas = dev.kuml.layout.Size(width = 800f, height = 600f)
+        // Every group of the graph needs bounds; this stub lets each one cover the canvas.
+        val groupLayouts =
+            graph.groups.associate { group ->
+                group.id to
+                    dev.kuml.layout.GroupLayout(
+                        bounds = dev.kuml.layout.Rect(origin = dev.kuml.layout.Point(x = 0f, y = 0f), size = canvas),
                     )
             }
+        // An edge may end at a node or at a group.
+        val boundsById =
+            groupLayouts.entries.associate { it.key.value to it.value.bounds } +
+                nodeLayouts.entries.associate { it.key.value to it.value.bounds }
+        val edgeRoutes =
+            graph.edges
+                .mapNotNull { edge ->
+                    val source = boundsById[edge.source.nodeId.value] ?: return@mapNotNull null
+                    val target = boundsById[edge.target.nodeId.value] ?: return@mapNotNull null
+                    edge.id to EdgeRoute.Direct(source = centerOf(source), target = centerOf(target))
+                }.toMap()
         return LayoutResult(
             engineId = id,
             seed = hints.deterministicSeed,
-            canvas = dev.kuml.layout.Size(width = 800f, height = 600f),
+            canvas = canvas,
             nodes = nodeLayouts,
             edges = edgeRoutes,
-            groups = emptyMap(),
+            groups = groupLayouts,
         )
     }
 

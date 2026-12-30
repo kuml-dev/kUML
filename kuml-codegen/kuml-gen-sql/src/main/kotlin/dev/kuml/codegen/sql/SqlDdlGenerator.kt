@@ -2,6 +2,7 @@ package dev.kuml.codegen.sql
 
 import dev.kuml.codegen.api.CodeGenerationException
 import dev.kuml.codegen.api.KumlCodeGenerator
+import dev.kuml.codegen.api.SafeOutput
 import dev.kuml.codegen.m2m.TransformContext
 import dev.kuml.codegen.m2m.TransformResult
 import dev.kuml.core.model.KumlDiagram
@@ -68,7 +69,7 @@ public class SqlDdlGenerator : KumlCodeGenerator {
         val dialect = SqlDialect.from(options["sql-dialect"] ?: "postgres")
         val ddl = ErmSqlEmitter(dialect = dialect, options = SqlEmitOptions.from(options)).emit(model)
 
-        val file = File(outputDir, "schema.sql")
+        val file = SafeOutput.resolveInside(root = outputDir, relative = "schema.sql")
         file.writeText(ddl)
         return listOf(file)
     }

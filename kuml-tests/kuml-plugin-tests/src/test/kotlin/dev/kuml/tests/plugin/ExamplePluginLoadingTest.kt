@@ -32,8 +32,11 @@ import dev.kuml.plugin.api.reverse.KumlReversePlugin
 import dev.kuml.plugin.api.theme.KumlThemePlugin
 import dev.kuml.plugin.loader.install.PluginInstallStore
 import dev.kuml.plugin.loader.loader.LoadedPlugin
+import dev.kuml.plugin.loader.loader.PluginContributionKind
+import dev.kuml.plugin.loader.loader.PluginContributions
 import dev.kuml.plugin.loader.loader.PluginLoadFailureReason
 import dev.kuml.plugin.loader.loader.PluginLoader
+import dev.kuml.plugin.loader.loader.PluginUseResult
 import dev.kuml.plugin.loader.manifest.PluginManifest
 import dev.kuml.plugin.loader.manifest.PluginManifestParser
 import dev.kuml.plugin.loader.registry.PluginRegistry
@@ -219,9 +222,11 @@ class ExamplePluginLoadingTest :
         test("layout plugin registers the engine of its own bundle and lays out a graph") {
             val loaded = load("plugin-layout-elk-bridge")
 
+            // The registered object is the host adapter; the plugin engine comes from the plugin class loader.
+            val contributed = (loaded.plugins.single() as KumlLayoutPlugin).engines().single()
+            contributed.javaClass.classLoader shouldBeSameInstanceAs loaded.classLoader
+            contributed.javaClass.name shouldBe ElkLayoutEngine::class.java.name
             val engine = LayoutEngineRegistry.get("elk.layered").shouldNotBeNull()
-            engine.javaClass.classLoader shouldBeSameInstanceAs loaded.classLoader
-            engine.javaClass.name shouldBe ElkLayoutEngine::class.java.name
 
             val a = NodeId("A")
             val b = NodeId("B")
@@ -411,9 +416,34 @@ class ExamplePluginLoadingTest :
                     )
                 val ids = allJars().map { manifestIdOf(it) }
                 report.loaded.map { it.id }.filter { it in ids } shouldHaveSize 9
+                // The ELK bridge claims the id of the built-in engine and does not replace it.
+                report.conflicts.map { it.kind to it.name } shouldContain (PluginContributionKind.LAYOUT to "elk.layered")
             } finally {
                 PluginScanPath.clearTestOverride()
             }
+        }
+
+        test("a theme and a generator of the examples are loaded on demand, the built-in engine stays") {
+            val dir = tempDir()
+            allJars().forEach { it.copyTo(File(dir, it.name)) }
+            PluginInstallStore(dir = dir.toPath()).update {
+                dir.listFiles()!!.filter { it.extension == "jar" }.forEach { adopt(it) }
+            }
+            ThemeRegistry.loadFromClasspath()
+            LayoutEngineRegistry.loadFromClasspath()
+            CodeGenRegistry.loadFromClasspath()
+            val source =
+                PluginContributions(
+                    runtimeVersion = PluginVersion.parse(System.getProperty("kuml.test.runtimeVersion")),
+                    dirs = listOf(dir.toPath()),
+                )
+
+            source.use(kind = PluginContributionKind.THEME, name = "pdv-light").shouldBeInstanceOf<PluginUseResult.Registered>()
+            source.use(kind = PluginContributionKind.CODEGEN, name = "typescript").shouldBeInstanceOf<PluginUseResult.Registered>()
+            source.use(kind = PluginContributionKind.LAYOUT, name = "elk.layered") shouldBe PluginUseResult.BuiltIn
+
+            ThemeRegistry.get("pdv-light").shouldNotBeNull()
+            CodeGenRegistry.get("typescript").shouldNotBeNull()
         }
 
         // Current behaviour: unload only removes the PluginRegistry entry; a later plugin wave changes this.

@@ -1,6 +1,10 @@
 package dev.kuml.codegen.sql
 
+import dev.kuml.codegen.api.SafeOutput
 import java.io.File
+import java.nio.file.Files
+import kotlin.io.path.ExperimentalPathApi
+import kotlin.io.path.deleteRecursively
 
 /**
  * V3.4.7 — shared Flyway migration-filename validation/resolution, extracted
@@ -35,6 +39,21 @@ internal object FlywayFileNaming {
     }
 
     /**
+     * Runs [block] with a freshly and exclusively created scratch directory for the baseline generators and removes
+     * it afterwards, also if [block] fails. The directory is outside the output directory, so nothing the user (or a
+     * checked out repository) has there is used or deleted. The removal does not follow links.
+     */
+    @OptIn(ExperimentalPathApi::class)
+    fun <T> withScratchDir(block: (File) -> T): T {
+        val scratchDir = Files.createTempDirectory("kuml-flyway-baseline-")
+        try {
+            return block(scratchDir.toFile())
+        } finally {
+            scratchDir.deleteRecursively()
+        }
+    }
+
+    /**
      * Resolves the `V<version>__<description>.sql` file under [outputDir], after
      * [validate]ing both components. Verifies the resolved file is still a direct
      * canonical child of [outputDir] before returning it.
@@ -46,7 +65,7 @@ internal object FlywayFileNaming {
     ): File {
         validate(version = version, description = description)
 
-        val migrationFile = File(outputDir, "V${version}__$description.sql")
+        val migrationFile = SafeOutput.resolveInside(root = outputDir, relative = "V${version}__$description.sql")
 
         val canonicalOutputDir = outputDir.canonicalFile
         val canonicalMigrationFile = migrationFile.canonicalFile

@@ -5,6 +5,7 @@ import dev.kuml.plugin.loader.error.PluginLoadException
 import dev.kuml.plugin.loader.install.PluginInstallStore
 import dev.kuml.plugin.loader.registry.PluginRegistry
 import dev.kuml.plugin.loader.scan.PluginScanPath
+import dev.kuml.plugin.loader.support.LoadRunner
 import dev.kuml.plugin.loader.support.adoptAll
 import dev.kuml.plugin.loader.support.fixtureClassEntries
 import dev.kuml.plugin.loader.support.manifestJson
@@ -19,6 +20,9 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import java.io.File
 import java.nio.file.Files
+import java.util.concurrent.TimeUnit
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 private const val PACKAGE = "dev.kuml.plugin.loader.loader."
 
@@ -173,5 +177,80 @@ class PluginInstallRecordLoadTest :
                 runtimeVersion = runtime,
                 expectedSha256 = PluginJarSnapshot.read(jar = file).sha256,
             )
+        }
+
+        /** A small file that unpacks to [mib] MiB of zeros. */
+        fun bomb(
+            dir: File,
+            id: String,
+            mib: Int,
+        ): File {
+            val file = File(dir, "$id.jar")
+            ZipOutputStream(file.outputStream()).use { zip ->
+                zip.putNextEntry(ZipEntry("kuml-plugin.json"))
+                zip.write(manifestJson(id = id, PACKAGE + "GoodPlugin").toByteArray())
+                zip.closeEntry()
+                zip.putNextEntry(ZipEntry("zeros"))
+                val block = ByteArray(1024 * 1024)
+                repeat(mib) { zip.write(block) }
+                zip.closeEntry()
+            }
+            return file
+        }
+
+        test("an unrecorded or modified JAR is not unpacked") {
+            jar(dir = user, id = "good")
+            jar(dir = user, id = "modified")
+            adoptAll(user)
+            // Unpacking would fail with UNREADABLE_JAR, so the reasons show that nothing was unpacked.
+            bomb(dir = user, id = "modified", mib = 257)
+            bomb(dir = user, id = "unrecorded", mib = 257)
+
+            val report = load()
+
+            report.loaded.map { it.id } shouldBe listOf("good")
+            report.reasons() shouldBe
+                listOf(
+                    "modified.jar" to PluginLoadFailureReason.MODIFIED,
+                    "unrecorded.jar" to PluginLoadFailureReason.NOT_RECORDED,
+                )
+        }
+
+        test("a recorded JAR that does not fit into the heap is reported and the others load") {
+            jar(dir = user, id = "good")
+            adoptAll(user)
+            val file = bomb(dir = user, id = "bomb", mib = 200)
+            // Recorded by hand: adopt would unpack it in this JVM.
+            PluginInstallStore(dir = user.toPath()).update {
+                write(
+                    records() +
+                        records().single().copy(
+                            id = "bomb",
+                            fileName = file.name,
+                            sha256 = PluginJarSnapshot.sha256(file.readBytes()),
+                        ),
+                )
+            }
+
+            val java = File(System.getProperty("java.home"), "bin/java").absolutePath
+            val output = File(root, "runner.log")
+            val process =
+                ProcessBuilder(
+                    java,
+                    "-Xmx64m",
+                    "-cp",
+                    System.getProperty("java.class.path"),
+                    LoadRunner::class.java.name,
+                    user.absolutePath,
+                ).redirectErrorStream(true)
+                    .redirectOutput(output)
+                    .start()
+            val finished = process.waitFor(120, TimeUnit.SECONDS)
+            if (!finished) process.destroyForcibly()
+
+            finished shouldBe true
+            val text = output.readText()
+            text shouldContain "loaded good"
+            text shouldContain "failed bomb.jar UNREADABLE_JAR cannot use the JAR: there is not enough memory to read it"
         }
     })

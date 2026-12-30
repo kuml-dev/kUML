@@ -285,8 +285,16 @@ internal class PluginInitCommand : CliktCommand(name = "init") {
         echo("  Plugin API: ${spec.pluginApiVersion}")
         echo("  Build:   cd ${targetDir.name} && gradle build   (needs a local Gradle; no wrapper is generated)")
         echo("  Install: kuml plugin install --allow-unsigned build/libs/${spec.artifactId}-1.0.0.jar")
-        echo("  Note:    render, generate and reverse do not use installed plugins.")
+        echo("  Note:    ${usageNote(category)}")
     }
+
+    private fun usageNote(category: String): String =
+        when (category) {
+            "theme" -> "use it with: kuml render --theme <theme name> <script>"
+            "layout" -> "use it with: kuml render --layout <engine id> <script> (UML and ERM diagrams)"
+            "codegen" -> "use it with: kuml generate --plugin <generator id> -i <script> -o <dir>"
+            else -> "no command uses installed $category plugins yet."
+        }
 
     /**
      * Prompts the user for the plugin category in interactive mode via Clikt's terminal abstraction,

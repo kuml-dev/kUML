@@ -8,6 +8,7 @@ import dev.kuml.plugin.loader.support.manifestJson
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.io.File
+import java.io.RandomAccessFile
 import java.nio.file.Files
 
 class PluginInventoryTest :
@@ -46,6 +47,17 @@ class PluginInventoryTest :
                     "c.jar" to PluginLoadFailureReason.DUPLICATE_ID,
                 )
             countingRuns() shouldBe before
+        }
+
+        test("an oversized file is refused before the ZIP is opened, with the reason") {
+            val file = File(root, "one").apply { mkdirs() }.resolve("huge.jar")
+            // Sparse: only the length counts.
+            RandomAccessFile(file, "rw").use { it.setLength(128L * 1024 * 1024 + 1) }
+
+            val report = PluginInventory.scan(dirs = listOf(file.parentFile.toPath()))
+
+            report.failures.map { it.reason to it.message } shouldBe
+                listOf(PluginLoadFailureReason.UNREADABLE_JAR to "cannot use the JAR: it is larger than 128 MiB")
         }
 
         test("a directory listed twice keeps the precedence of its last position") {

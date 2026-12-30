@@ -1,5 +1,6 @@
 package dev.kuml.plugin.loader.install
 
+import dev.kuml.plugin.loader.loader.PluginLoadFailureReason
 import dev.kuml.plugin.loader.support.LockHolder
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -10,6 +11,7 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import java.io.File
 import java.io.IOException
+import java.io.RandomAccessFile
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermissions
 import java.util.concurrent.TimeUnit
@@ -159,6 +161,41 @@ class PluginInstallStoreTest :
                 store().records() shouldHaveSize 1
             } finally {
                 process.destroyForcibly()
+            }
+        }
+
+        test("refusal names why a recorded JAR cannot be read, and does not read an unrecorded one") {
+            val dir = Files.createTempDirectory("kuml-refusal-test").toFile()
+            try {
+                val jar = File(dir, "p.jar")
+                RandomAccessFile(jar, "rw").use { it.setLength(128L * 1024 * 1024 + 1) }
+                val store = PluginInstallStore(dir = dir.toPath())
+
+                store.refusal(jar = jar, pluginId = "p")?.reason shouldBe PluginLoadFailureReason.NOT_RECORDED
+
+                store.update {
+                    write(
+                        listOf(
+                            PluginInstallRecord(
+                                id = "p",
+                                version = "1.0.0",
+                                fileName = jar.name,
+                                sha256 = "0".repeat(64),
+                                source = PluginInstallSource.FILE,
+                                origin = jar.name,
+                                signature = PluginSignatureState.NOT_CHECKED,
+                                declaredPermissions = emptyList(),
+                                installedAt = "2026-01-01T00:00:00Z",
+                            ),
+                        ),
+                    )
+                }
+                val refusal = store.refusal(jar = jar, pluginId = "p")
+
+                refusal?.reason shouldBe PluginLoadFailureReason.UNREADABLE_JAR
+                refusal?.message shouldBe "cannot use the JAR: it is larger than 128 MiB"
+            } finally {
+                dir.deleteRecursively()
             }
         }
     })

@@ -210,7 +210,7 @@ class PluginInstallRecordCommandTest :
             val download = jar(File(root, "dl"), "same.jar", version = "2.0.0")
             val content = sha256(download)
 
-            upgradeCommand(download = download, url = "https://user:secret@plugins.kuml.dev/same.jar?token=abc#frag")
+            upgradeCommand(download = download, url = "https://user:secret@plugins.kuml.dev/same.jar?token=qqzz#frag")
                 .test("same --skip-signature-check")
                 .statusCode shouldBe 0
 
@@ -218,7 +218,8 @@ class PluginInstallRecordCommandTest :
             record.source shouldBe PluginInstallSource.REGISTRY
             record.origin shouldBe "https://plugins.kuml.dev/same.jar"
             record.sha256 shouldBe content
-            recordFile().readText() shouldNotContain "abc"
+            // Not hex digits: the record also holds a SHA-256.
+            recordFile().readText() shouldNotContain "qqzz"
             recordFile().readText() shouldNotContain "secret"
         }
 

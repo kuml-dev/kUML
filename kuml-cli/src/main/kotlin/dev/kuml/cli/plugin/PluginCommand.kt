@@ -76,8 +76,8 @@ internal class PluginCommand : CliktCommand(name = "plugin") {
     }
 
     override fun help(context: Context): String =
-        "Manage kUML plugins (install, adopt, remove, list, info). Installed plugins are not used by render, generate or reverse, " +
-            "and plugin code runs with your full user rights. " +
+        "Manage kUML plugins (install, adopt, remove, list, info). render and generate use installed themes, layout engines " +
+            "and code generators by name; reverse does not use plugins. Plugin code runs with your full user rights. " +
             "This kUML supports plugin API ${PluginCompatibility.supportedApiVersions}."
 
     override fun run() = Unit
@@ -259,7 +259,8 @@ internal class PluginInstallCommand(
 
     override fun help(context: Context): String =
         "Install a kUML plugin from a JAR file. The JAR must contain a kuml-plugin.json manifest. " +
-            "The plugin is stored and load-checked; render, generate and reverse do not use it."
+            "The plugin is stored and load-checked. render and generate use its themes, layout engines and code " +
+            "generators by name; renderer and reverse plugins are not used yet."
 
     override fun run() {
         try {
@@ -655,6 +656,13 @@ internal class PluginReloadCommand : CliktCommand(name = "reload") {
         val report = PluginLoader.reload(runtimeVersion = runtimeVersion)
         echo("Plugins reloaded. ${report.loaded.size} plugin(s) loaded.")
         reportUnusableJars(report.failures)
+        report.conflicts.forEach { conflict ->
+            val kind = conflict.kind.name.lowercase()
+            echo(
+                "Not registered: $kind '${safe(conflict.name)}' of plugin '${safe(conflict.pluginId)}', the name is taken.",
+                err = true,
+            )
+        }
         // A shadowed duplicate is reported but is not a defective JAR.
         if (report.failures.any { it.reason != PluginLoadFailureReason.DUPLICATE_ID }) {
             throw ProgramResult(ExitCodes.PLUGIN_NOT_FOUND)

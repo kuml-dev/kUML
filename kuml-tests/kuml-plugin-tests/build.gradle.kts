@@ -40,6 +40,7 @@ dependencies {
     testImplementation(project(":kuml-renderer:kuml-layout-api"))
     testImplementation(project(":kuml-renderer:kuml-layout-elk"))
     testImplementation(project(":kuml-codegen:kuml-codegen-api"))
+    testImplementation(project(":kuml-codegen:kuml-gen-kotlin")) // a built-in generator, as in the CLI
     testImplementation(project(":kuml-codegen:kuml-codegen-reverse-api"))
     testImplementation(project(":kuml-core:kuml-core-model"))
     testImplementation(project(":kuml-metamodel:kuml-metamodel-uml"))

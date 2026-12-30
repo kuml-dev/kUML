@@ -35,16 +35,16 @@ public class ErmFlywayBaselineGenerator(
         val description = options["flyway-description"] ?: "init"
         val migrationFile = FlywayFileNaming.resolveMigrationFile(outputDir = outputDir, version = version, description = description)
 
-        val scratchDir = File(outputDir, ".flyway-baseline-scratch")
-        val delegateFiles = delegate.generate(model = model, outputDir = scratchDir, options = options)
-        check(delegateFiles.size == 1) {
-            "ErmFlywayBaselineGenerator expects ErmSqlDdlGenerator to produce exactly one file, got ${delegateFiles.size}"
-        }
-        val content = delegateFiles.single().readText()
+        val content =
+            FlywayFileNaming.withScratchDir { scratchDir ->
+                val delegateFiles = delegate.generate(model = model, outputDir = scratchDir, options = options)
+                check(delegateFiles.size == 1) {
+                    "ErmFlywayBaselineGenerator expects ErmSqlDdlGenerator to produce exactly one file, got ${delegateFiles.size}"
+                }
+                delegateFiles.single().readText()
+            }
 
         migrationFile.writeText(content)
-
-        scratchDir.deleteRecursively()
 
         return listOf(migrationFile)
     }

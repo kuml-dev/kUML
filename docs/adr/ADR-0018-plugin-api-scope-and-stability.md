@@ -1,15 +1,15 @@
 # ADR-0018: Scope and stability of the plugin API
 
 Status: accepted (decisions of 2026-12-29; marking implemented in wave B1, data-based codegen SPI in wave B2, data-based reverse SPI in wave B2b, filtered class loader in wave B3, plugin API version in
-wave B4, compatibility check in wave B5, install record in wave C1).
+wave B4, compatibility check in wave B5, install record in wave C1, use in the CLI in wave C2).
 
 ## Context
 kUML ships six plugin API modules: `kuml-plugin-api-core` and the SPIs for theme, layout, codegen, reverse and
 renderer. Until now it was not defined what belongs to the public plugin API and what a plugin author can rely on.
 
 The current state of the runtime:
-- `render`, `generate` and `reverse` (and therefore the Desktop app, the Gradle plugin and the MCP server) do not use
-  installed plugins.
+- `kuml render` and `kuml generate` use installed themes, layout engines and code generators by name, see (j).
+  `reverse`, `watch`, `workspace`, the Desktop app, the Gradle plugin and the MCP server do not use installed plugins.
 - The loader registers only theme, layout and codegen contributions, and only for its own process. Reverse and renderer
   contributions are not registered at all.
 
@@ -111,8 +111,13 @@ first one:
 - symbolic links and junctions below the output directory are not followed; the output directory itself may be a link.
 
 Remaining risks: plugins still run with the full rights of the user, so the rules only bind returned files; another
-local process could exchange a directory between check and write; existing files in the output directory are
-overwritten (to be decided before plugins are wired into `generate`); if writing fails, files already written stay.
+local process could exchange a directory between check and write; if writing fails, files already written stay.
+
+**Existing files (decided in wave C2).** Regular files in the output directory are overwritten, as the built-in
+generators do; otherwise every second generation would need a flag. The rejected alternative was to refuse and to add
+`--overwrite`. Before the first write the host also checks every existing target (no link on the way, no directory or
+other non-regular file where a file has to be written, no file where a directory is needed), so that such a conflict
+changes nothing.
 
 The renderer SPI already exchanges data and needs no change.
 
@@ -144,7 +149,8 @@ Declared permissions are not enforced today. Plugin code runs with the full righ
 who signed a plugin, not that it is safe.
 
 ### (f) Where plugins run
-Plugins run in the CLI today and later in the Desktop app. They never run on servers.
+Plugins run in the CLI today (`kuml render`, `kuml generate` and the `kuml plugin` commands) and later in the Desktop
+app. They never run on servers.
 
 ### (g) Marking
 `@ExperimentalKumlPluginApi` (in `kuml-plugin-api-core`) is an opt-in marker of level **WARNING**. It is applied with
@@ -177,9 +183,9 @@ that the plugin API is the only thing a plugin author can depend on by accident.
   class loader defines, such as `com.sun.source`.
 - **Resources:** only the class files of visible classes. No `META-INF/services` of the host is visible, else
   `ServiceLoader` would find providers whose classes are hidden.
-- **Context class loader:** while the host loads a plugin, obtains its contributions and calls codegen generators
-  and reverse engines through the adapters, the context class loader is the plugin loader. Themes, layout engines
-  and renderers are called directly, without it (open for wave C).
+- **Context class loader:** while the host loads a plugin, obtains its contributions and calls codegen generators,
+  reverse engines and (since wave C2) layout engines through the adapters, the context class loader is the plugin
+  loader. Themes are data and need no adapter. Renderers are still called directly, without it (open).
 - **Messages:** if a plugin fails because of a hidden host class, the loader names that class and explains why.
 
 Ways around the boundary remain and are not closed: `KumlPlugin::class.java.classLoader` and the loader of every
@@ -195,10 +201,13 @@ A JAR in a plugin directory is loaded only if the directory records it.
   `not-checked`), `declaredPermissions` (not enforced) and `installedAt`. At most 8 MiB.
 - **Scope:** every scanned directory needs its own record: `~/.kuml/plugins`, `$KUML_HOME/plugins` and extra paths.
   There is no exception for system-wide plugins.
-- **Loading order:** compatibility, then the JAR is read once into memory (at most 128 MiB, 256 MiB unpacked,
-  100,000 entries), its SHA-256 is compared with the record, the manifest of these bytes is compared with the one
-  that was scanned, and only then a class loader exists. Classes and resources come from these bytes only, so there
-  is no gap between check and use. Multi-release entries are applied.
+- **Loading order:** compatibility; the record has to name the file (else the JAR is not read); the JAR is read once
+  into memory (at most 128 MiB) and its SHA-256 is compared with the record; only then it is unpacked (at most
+  256 MiB, 100,000 entries), the manifest of these bytes is compared with the one that was scanned, and a class
+  loader is created. Classes and resources come from these bytes only, so there is no gap between check and use.
+  Multi-release entries are applied.
+- **Out of memory:** running out of memory while the host reads or unpacks a JAR refuses that JAR
+  (`UNREADABLE_JAR`) and the others still load. An `OutOfMemoryError` from plugin code stays fatal.
 - **Fail closed:** without a record every JAR of the directory is refused (`NOT_RECORDED`); another hash is
   `MODIFIED`; a record that cannot be read or has a newer schema is `RECORD_UNUSABLE`, and nothing overwrites it.
   A refused JAR does not shadow another JAR of the same id.
@@ -213,6 +222,31 @@ A JAR in a plugin directory is loaded only if the directory records it.
 - **What it protects against:** JARs that are put into a plugin directory or changed by accident or in passing.
   It does **not** protect against somebody who can write to the home directory: that person can change the record
   too.
+
+### (j) Use in the CLI (implemented in wave C2)
+`kuml render` (`--theme`, the theme of `kuml.config.kts`, `--layout`, the layout engine named by a diagram) and
+`kuml generate --plugin` (UML class diagrams) find installed contributions by name.
+
+- **Built-ins first and always winning.** The built-ins are registered first. If the name is known, no plugin
+  directory is read and no plugin code runs. A plugin can therefore never replace a built-in, and automatic engine
+  selection never picks a plugin engine.
+- **On demand.** Only for an unknown name are the plugins loaded whose manifest has the matching category (record and
+  compatibility as above). Their contributions are collected, not registered; only the requested one is.
+- **Ambiguity is an error.** Two plugins with the same name are refused; neither the user nor the system directory
+  wins.
+- **Errors** name the registered names, the names that plugins offer and the JARs that could not be used (at most 10),
+  and exit with the script error code, like unknown built-in names. A failing layout engine is reported the same way.
+- **Diagrams without a selectable engine** (not UML, not ERM): an unknown `--layout` is an error instead of being
+  ignored.
+- **ERM** code generation never loads plugins.
+- `PluginLoader.load` (used by `kuml plugin reload`) registers everything, but no name that a built-in or an earlier
+  plugin already has; these are reported as conflicts.
+
+Remaining risk: asking for a plugin name runs the code of **all** recorded plugins of that category. A plugin that
+hangs, calls `System.exit` or runs out of memory can disturb that run, but not runs that use built-ins only.
+
+Rejected alternative: registering all plugins at start. Every run would then execute all plugin code, and the order of
+registration would decide which contribution of a name wins.
 
 ## Alternatives considered
 - A side file per JAR: no single place to lock, and a copied JAR brings its own.
@@ -253,7 +287,11 @@ A JAR in a plugin directory is loaded only if the directory records it.
   `kuml-plugin-loader` (`PluginManifest`, `VersionMismatchException`, `PluginCompatibility`), which is not part of the
   plugin API; additive `KumlPluginApi` in the core module.
 - Wave B5: no ABI, manifest or behaviour change; only test tooling and the baseline `1.0`.
-- Open: context class loader for themes, layout engines and renderers (wave C).
+- Open: context class loader for renderers.
 - Wave C1: behaviour change, JARs without a record are no longer loaded, also those installed by earlier versions.
   ABI change of `kuml-plugin-loader` (`PluginClassLoader`, `PluginLoader.loadJar`, the package `install`, new
   failure reasons), which is not part of the plugin API.
+- Wave C2: behaviour change, `render` and `generate` run plugin code for a name that is not built in, and `--layout`
+  with an unknown name is refused for all diagram types. Additive ABI change of `kuml-plugin-loader`
+  (`PluginContributions`, `PluginUseResult`, `PluginContributionKind`, `PluginNameConflict`,
+  `PluginExecutionException`, `PluginLoadReport.conflicts`). No plugin API change, no migration.

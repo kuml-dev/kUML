@@ -1,5 +1,6 @@
 package dev.kuml.plugin.loader.install
 
+import dev.kuml.plugin.loader.loader.PluginJarException
 import dev.kuml.plugin.loader.loader.PluginJarSnapshot
 import dev.kuml.plugin.loader.loader.PluginLoadFailure
 import dev.kuml.plugin.loader.loader.PluginLoadFailureReason
@@ -87,15 +88,21 @@ public class PluginInstallStore(
         jar: File,
         pluginId: String?,
     ): PluginLoadFailure? {
+        val snapshot = snapshot()
+        // First, so that a JAR that is not recorded is not read at all.
+        checkName(snapshot = snapshot, jar = jar, pluginId = pluginId)?.let { return it }
         val sha256 =
-            hashOf(jar)
-                ?: return PluginLoadFailure(
+            try {
+                PluginJarSnapshot.readHashed(jar = jar).sha256
+            } catch (e: PluginJarException) {
+                return failure(
                     jar = jar,
                     pluginId = pluginId,
                     reason = PluginLoadFailureReason.UNREADABLE_JAR,
-                    message = "cannot read the JAR",
+                    message = "cannot use the JAR: ${e.message}",
                 )
-        return check(snapshot = snapshot(), jar = jar, pluginId = pluginId, sha256 = sha256)
+            }
+        return check(snapshot = snapshot, jar = jar, pluginId = pluginId, sha256 = sha256)
     }
 
     /**
@@ -214,6 +221,41 @@ public class PluginInstallStore(
         }
     }
 
+    /**
+     * What can be decided without reading the JAR: the record is unusable or has no entry for the file name.
+     */
+    internal fun checkName(
+        snapshot: Snapshot,
+        jar: File,
+        pluginId: String?,
+    ): PluginLoadFailure? =
+        when (snapshot) {
+            is Snapshot.Unusable ->
+                failure(
+                    jar = jar,
+                    pluginId = pluginId,
+                    reason = PluginLoadFailureReason.RECORD_UNUSABLE,
+                    message = unusableMessage(reason = snapshot.reason, hint = adoptHint(jar)),
+                )
+            is Snapshot.Ok ->
+                if (snapshot.records.any { sameFileName(a = it.fileName, b = jar.name) }) {
+                    null
+                } else {
+                    val adopt = adoptHint(jar)
+                    failure(
+                        jar = jar,
+                        pluginId = pluginId,
+                        reason = PluginLoadFailureReason.NOT_RECORDED,
+                        message =
+                            if (adopt == null) {
+                                "is not recorded in this directory"
+                            } else {
+                                "not installed with 'kuml plugin install'; if you trust this JAR run: $adopt"
+                            },
+                    )
+                }
+        }
+
     /** Decides for the hash of the bytes that are going to be loaded. */
     internal fun check(
         snapshot: Snapshot,
@@ -221,52 +263,37 @@ public class PluginInstallStore(
         pluginId: String?,
         sha256: String,
     ): PluginLoadFailure? {
-        fun failure(
-            reason: PluginLoadFailureReason,
-            message: String,
-        ) = PluginLoadFailure(
+        checkName(snapshot = snapshot, jar = jar, pluginId = pluginId)?.let { return it }
+        val records = (snapshot as Snapshot.Ok).records
+        if (records.any { sameFileName(a = it.fileName, b = jar.name) && it.sha256 == sha256 }) return null
+        return failure(
             jar = jar,
             pluginId = pluginId,
-            reason = reason,
-            message = PluginDisplayText.sanitize(raw = message, maxLength = MAX_MESSAGE_LENGTH),
+            reason = PluginLoadFailureReason.MODIFIED,
+            message =
+                "differs from the installed file (SHA-256 does not match the install record)" +
+                    adoptHint(jar)?.let { "; reinstall it, or if you trust the change run: $it" }.orEmpty(),
         )
+    }
 
+    private fun failure(
+        jar: File,
+        pluginId: String?,
+        reason: PluginLoadFailureReason,
+        message: String,
+    ) = PluginLoadFailure(
+        jar = jar,
+        pluginId = pluginId,
+        reason = reason,
+        message = PluginDisplayText.sanitize(raw = message, maxLength = MAX_MESSAGE_LENGTH),
+    )
+
+    private fun adoptHint(jar: File): String? {
         val name = PluginDisplayText.sanitize(raw = jar.name)
-        val adopt =
-            when {
-                isDirectory(PluginScanPath.userPluginDir) -> "kuml plugin adopt $name"
-                isDirectory(PluginScanPath.systemPluginDir) -> "kuml plugin adopt --system $name"
-                else -> null
-            }
-        return when (snapshot) {
-            is Snapshot.Unusable ->
-                failure(
-                    reason = PluginLoadFailureReason.RECORD_UNUSABLE,
-                    message = unusableMessage(reason = snapshot.reason, hint = adopt),
-                )
-            is Snapshot.Ok -> {
-                val named = snapshot.records.filter { sameFileName(a = it.fileName, b = jar.name) }
-                when {
-                    named.any { it.sha256 == sha256 } -> null
-                    named.isEmpty() ->
-                        failure(
-                            reason = PluginLoadFailureReason.NOT_RECORDED,
-                            message =
-                                if (adopt == null) {
-                                    "is not recorded in this directory"
-                                } else {
-                                    "not installed with 'kuml plugin install'; if you trust this JAR run: $adopt"
-                                },
-                        )
-                    else ->
-                        failure(
-                            reason = PluginLoadFailureReason.MODIFIED,
-                            message =
-                                "differs from the installed file (SHA-256 does not match the install record)" +
-                                    adopt?.let { "; reinstall it, or if you trust the change run: $it" }.orEmpty(),
-                        )
-                }
-            }
+        return when {
+            isDirectory(PluginScanPath.userPluginDir) -> "kuml plugin adopt $name"
+            isDirectory(PluginScanPath.systemPluginDir) -> "kuml plugin adopt --system $name"
+            else -> null
         }
     }
 

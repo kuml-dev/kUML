@@ -1,6 +1,7 @@
 package dev.kuml.codegen.api
 
 import java.io.File
+import java.nio.file.Files
 
 /**
  * Thrown when a model-derived name would escape the output directory or is not a valid identifier.
@@ -42,7 +43,8 @@ public object SafeOutput {
 
     /**
      * Resolves [relative] below [root] and requires the canonical result to stay strictly inside the
-     * canonical root (this also catches symlinks pointing out of the root).
+     * canonical root (this also catches symlinks pointing out of the root). A symbolic link below the root whose
+     * target does not exist is rejected: canonicalisation does not follow it, but writing through it would.
      */
     public fun resolveInside(
         root: File,
@@ -53,6 +55,21 @@ public object SafeOutput {
         if (!target.toPath().startsWith(rootCanonical.toPath()) || target == rootCanonical) {
             throw UnsafeGeneratedNameException("Generated path escapes the output directory: '${relative.take(64)}'")
         }
+        rejectDanglingLinks(rootCanonical = rootCanonical, relative = relative)
         return File(root, relative)
+    }
+
+    private fun rejectDanglingLinks(
+        rootCanonical: File,
+        relative: String,
+    ) {
+        val rootPath = rootCanonical.toPath()
+        var current = rootPath
+        for (segment in File(rootCanonical, relative).toPath().drop(rootPath.nameCount)) {
+            current = current.resolve(segment)
+            if (Files.isSymbolicLink(current) && !Files.exists(current)) {
+                throw UnsafeGeneratedNameException("Generated path goes through a dangling link: '${relative.take(64)}'")
+            }
+        }
     }
 }

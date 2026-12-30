@@ -10,9 +10,11 @@ import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.options.required
 import com.github.ajalt.clikt.parameters.types.file
 import com.github.ajalt.clikt.parameters.types.path
+import dev.kuml.cli.plugin.InstalledPlugins
 import dev.kuml.codegen.api.CodeGenRegistry
 import dev.kuml.codegen.api.CodeGenerationException
 import dev.kuml.codegen.api.ErmCodeGenRegistry
+import dev.kuml.codegen.api.UnsafeGeneratedNameException
 import dev.kuml.codegen.sql.ErmSqlMigrationGenerator
 import dev.kuml.core.script.DiagramExtractor
 import dev.kuml.core.script.ExtractedDiagram
@@ -153,6 +155,9 @@ internal class GenerateCommand : CliktCommand(name = "generate") {
             } catch (e: CodeGenerationException) {
                 echo("Code generation error: ${e.message}", err = true)
                 throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+            } catch (e: UnsafeGeneratedNameException) {
+                echo("Code generation error: ${e.message}", err = true)
+                throw ProgramResult(ExitCodes.SCRIPT_ERROR)
             }
 
         generated.forEach { file -> echo("Generated: ${file.path}") }
@@ -179,6 +184,9 @@ internal class GenerateCommand : CliktCommand(name = "generate") {
             } catch (e: CodeGenerationException) {
                 echo("Code generation error: ${e.message}", err = true)
                 throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+            } catch (e: UnsafeGeneratedNameException) {
+                echo("Code generation error: ${e.message}", err = true)
+                throw ProgramResult(ExitCodes.SCRIPT_ERROR)
             }
         generated.forEach { file -> echo("Generated: ${file.path}") }
         echo("Merged ${input.size} script(s) into one model; ${generated.size} file(s) generated in ${outputDir.path}")
@@ -192,6 +200,15 @@ internal class GenerateCommand : CliktCommand(name = "generate") {
         when (extracted) {
             is ExtractedDiagram.Uml -> {
                 if (CodeGenRegistry.names().isEmpty()) CodeGenRegistry.loadFromClasspath()
+                // Installed plugins only for a generator that is not built in.
+                if (CodeGenRegistry.get(plugin) == null) {
+                    try {
+                        InstalledPlugins().ensureGenerator(plugin)
+                    } catch (e: ScriptEvaluationException) {
+                        echo(e.message, err = true)
+                        throw ProgramResult(ExitCodes.SCRIPT_ERROR)
+                    }
+                }
                 val generator =
                     CodeGenRegistry.get(plugin)
                         ?: run {
@@ -211,7 +228,8 @@ internal class GenerateCommand : CliktCommand(name = "generate") {
                         ?: run {
                             echo(
                                 "Unknown ERM codegen plugin: '$plugin'. " +
-                                    "Registered plugins: ${ErmCodeGenRegistry.names()}",
+                                    "Registered plugins: ${ErmCodeGenRegistry.names()}. " +
+                                    "Installed plugins generate from UML class diagrams only.",
                                 err = true,
                             )
                             throw ProgramResult(ExitCodes.SCRIPT_ERROR)

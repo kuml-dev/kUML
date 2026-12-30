@@ -2,6 +2,7 @@ package dev.kuml.codegen.sql
 
 import dev.kuml.codegen.api.ErmCodeGenerator
 import dev.kuml.codegen.api.ErmCodeGeneratorProvider
+import dev.kuml.codegen.api.SafeOutput
 import dev.kuml.erm.model.ErmModel
 import java.io.File
 
@@ -33,7 +34,7 @@ public class ErmSqlDdlGenerator : ErmCodeGenerator {
         val dialect = SqlDialect.from(options["sql-dialect"] ?: "postgres")
         val ddl = ErmSqlEmitter(dialect = dialect, options = SqlEmitOptions.from(options)).emit(model)
 
-        val file = File(outputDir, "schema.sql")
+        val file = SafeOutput.resolveInside(root = outputDir, relative = "schema.sql")
         file.writeText(ddl)
         return listOf(file)
     }

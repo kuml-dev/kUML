@@ -1,8 +1,10 @@
 package dev.kuml.plugin.loader.scan
 
 import dev.kuml.plugin.loader.error.ManifestParseException
+import dev.kuml.plugin.loader.loader.MAX_JAR_BYTES
 import dev.kuml.plugin.loader.loader.PluginLoadFailure
 import dev.kuml.plugin.loader.loader.PluginLoadFailureReason
+import dev.kuml.plugin.loader.loader.jarTooLargeMessage
 import dev.kuml.plugin.loader.manifest.PluginManifest
 import dev.kuml.plugin.loader.manifest.PluginManifestParser
 import dev.kuml.plugin.loader.text.PluginDisplayText
@@ -77,7 +79,7 @@ public object PluginInventory {
         val unique = dirs.asReversed().distinctBy { canonical(it) }.asReversed()
         unique.forEachIndexed { dirIndex, dir ->
             for (jar in PluginScanPath.jarsIn(dir)) {
-                when (val read = readManifest(jar)) {
+                when (val read = readManifest(jar = jar)) {
                     is ManifestRead.Ok -> found += Candidate(dirIndex = dirIndex, jar = jar, manifest = read.manifest)
                     is ManifestRead.Failed -> failures += ScanFailure(dirIndex = dirIndex, failure = read.failure)
                 }
@@ -93,7 +95,18 @@ public object PluginInventory {
         return Candidates(groups = groups, failures = failures)
     }
 
-    internal fun readManifest(jar: File): ManifestRead {
+    internal fun readManifest(
+        jar: File,
+        jarLimit: Long = MAX_JAR_BYTES.toLong(),
+    ): ManifestRead {
+        // Before ZipFile reads the central directory, whose size is not limited.
+        if (jar.length() > jarLimit) {
+            return failed(
+                jar = jar,
+                reason = PluginLoadFailureReason.UNREADABLE_JAR,
+                message = "cannot use the JAR: ${jarTooLargeMessage(jarLimit)}",
+            )
+        }
         val bytes =
             try {
                 ZipFile(jar).use { zip ->
@@ -107,6 +120,14 @@ public object PluginInventory {
                     jar = jar,
                     reason = PluginLoadFailureReason.UNREADABLE_JAR,
                     message = "cannot read the JAR (${e.javaClass.simpleName})",
+                    cause = e,
+                )
+            } catch (e: OutOfMemoryError) {
+                // Only the ZIP reading of the host is inside this try.
+                return failed(
+                    jar = jar,
+                    reason = PluginLoadFailureReason.UNREADABLE_JAR,
+                    message = "cannot use the JAR: there is not enough memory to read it",
                     cause = e,
                 )
             }
