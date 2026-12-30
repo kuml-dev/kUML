@@ -55,6 +55,11 @@ class PluginFaultToleranceCommandTest :
         ): File {
             val file = File(dir, fileName)
             ZipOutputStream(file.outputStream()).use { zip ->
+                canaryClassEntries().forEach { (entry, bytes) ->
+                    zip.putNextEntry(ZipEntry(entry))
+                    zip.write(bytes)
+                    zip.closeEntry()
+                }
                 zip.putNextEntry(ZipEntry("kuml-plugin.json"))
                 zip.write(
                     (
@@ -92,21 +97,21 @@ class PluginFaultToleranceCommandTest :
 
         "list, info, permissions, remove and check-updates run no plugin code, reload does" {
             jar(pluginsDir, "canary.jar", "canary")
-            val before = CanaryPlugin.runs.get()
+            val before = canaryRuns()
 
             PluginListCommand().test("").statusCode shouldBe 0
             PluginInfoCommand(client = offlineClient()).test("canary").statusCode shouldBe 0
             PluginPermissionsCommand().test("canary").statusCode shouldBe 0
             PluginCheckUpdatesCommand(serviceFactory = { service("canary") }).test("").statusCode shouldBe
                 ExitCodes.PLUGIN_UPDATES_AVAILABLE
-            CanaryPlugin.runs.get() shouldBe before
+            canaryRuns() shouldBe before
 
             PluginReloadCommand().test("").statusCode shouldBe 0
-            CanaryPlugin.runs.get() shouldBe before + 1
+            canaryRuns() shouldBe before + 1
 
             PluginRegistry.clearForTest()
             PluginRemoveCommand().test("canary").statusCode shouldBe 0
-            CanaryPlugin.runs.get() shouldBe before + 1
+            canaryRuns() shouldBe before + 1
         }
 
         "list shows the good plugin and names a corrupt JAR on stderr without a path" {
@@ -298,6 +303,30 @@ class PluginFaultToleranceCommandTest :
             result.statusCode shouldBe ExitCodes.PLUGIN_NOT_FOUND
             result.output shouldContain "1 plugin(s) loaded"
             result.stderr shouldContain "corrupt.jar"
+        }
+
+        "reload exits 40 and names the JAR and the hidden host class" {
+            jar(pluginsDir, "hidden.jar", "hidden", implementation = "HiddenHostClassPlugin")
+
+            val result = PluginReloadCommand().test("")
+
+            result.statusCode shouldBe ExitCodes.PLUGIN_NOT_FOUND
+            result.stderr shouldContain "hidden.jar"
+            result.stderr shouldContain "dev.kuml.renderer.theme.core.ThemeRegistry"
+            result.stderr shouldContain "not visible to plugins"
+        }
+
+        "install of a JAR that needs a hidden host class fails and keeps the old version" {
+            val old = jar(pluginsDir, "old.jar", "same")
+            val content = old.readBytes()
+            val source = jar(sourceDir, "new.jar", "same", implementation = "HiddenHostClassPlugin")
+
+            val result = PluginInstallCommand().test(listOf("--skip-signature-check", "--force", source.absolutePath))
+
+            result.statusCode shouldBe ExitCodes.PLUGIN_NOT_FOUND
+            result.stderr shouldContain "ThemeRegistry"
+            old.readBytes().contentEquals(content) shouldBe true
+            File(pluginsDir, "new.jar").exists() shouldBe false
         }
 
         "list names a JAR with an invalid version range on stderr and exits 0" {

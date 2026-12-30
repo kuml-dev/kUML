@@ -41,9 +41,10 @@ import java.nio.file.Path
  * 4. Extra paths passed to [load]
  *
  * ## Class-loader isolation
- * Each external JAR gets its own [PluginClassLoader]. Its default parent is the class loader that loaded
- * [KumlPlugin] (in the CLI the application class loader), so a plugin can see the classes of the host.
- * Plugins do not see each other's classes. This is not a security boundary.
+ * Each external JAR gets its own [PluginClassLoader]. A plugin sees the JDK, the Kotlin standard library, the
+ * plugin API with the types it uses, and its own JAR; other host classes are hidden. Plugins do not see each
+ * other's classes. While plugin code is loaded and its contributions are obtained, the plugin class loader is
+ * the context class loader. This is an API boundary, not a security sandbox.
  * Built-in classpath plugins share the application class loader.
  *
  * ## Fault isolation
@@ -183,7 +184,7 @@ public object PluginLoader {
                 val root = PluginFaults.nonFatal(t)
                 return failure(
                     reason = PluginLoadFailureReason.CLASS_NOT_LOADABLE,
-                    message = "Cannot create a class loader for plugin '$id' (${PluginFaults.describe(root)})",
+                    message = "Cannot create a class loader for plugin '$id' (${PluginFaults.describe(t = root)})",
                     cause = root,
                 )
             }
@@ -196,12 +197,13 @@ public object PluginLoader {
                 val name = PluginDisplayText.sanitize(raw = ext.implementation)
                 val clazz =
                     try {
-                        classLoader.loadClass(ext.implementation)
+                        withPluginContext(loader = classLoader) { classLoader.loadClass(ext.implementation) }
                     } catch (t: Throwable) {
                         val root = PluginFaults.nonFatal(t)
+                        val detail = PluginFaults.describe(t = root, loader = classLoader)
                         return failure(
                             reason = PluginLoadFailureReason.CLASS_NOT_LOADABLE,
-                            message = "Class '$name' in plugin '$id' cannot be loaded (${PluginFaults.describe(root)})",
+                            message = "Class '$name' in plugin '$id' cannot be loaded ($detail)",
                             cause = root,
                         ).also { result = it }
                     }
@@ -217,11 +219,13 @@ public object PluginLoader {
             val instances = mutableListOf<KumlPlugin>()
             for ((name, clazz) in classes) {
                 try {
-                    instances += clazz.getDeclaredConstructor().newInstance() as KumlPlugin
+                    instances +=
+                        withPluginContext(loader = classLoader) { clazz.getDeclaredConstructor().newInstance() as KumlPlugin }
                 } catch (t: Throwable) {
                     val root = PluginFaults.nonFatal(t)
                     val notLoadable =
                         root is ClassNotFoundException || (root is LinkageError && root !is ExceptionInInitializerError)
+                    val detail = PluginFaults.describe(t = root, loader = classLoader)
                     return failure(
                         reason =
                             if (notLoadable) {
@@ -229,7 +233,7 @@ public object PluginLoader {
                             } else {
                                 PluginLoadFailureReason.INSTANTIATION_FAILED
                             },
-                        message = "Failed to instantiate '$name' in plugin '$id' (${PluginFaults.describe(root)})",
+                        message = "Failed to instantiate '$name' in plugin '$id' ($detail)",
                         cause = root,
                     ).also { result = it }
                 }
@@ -238,7 +242,8 @@ public object PluginLoader {
             try {
                 // Everything a plugin contributes is obtained before the first registration: the registries
                 // have no removal, so this is what keeps a failing plugin out of them.
-                val registrations = prepareContributions(instances)
+                // The context loader covers only the plugin calls; the registrations are host code.
+                val registrations = withPluginContext(loader = classLoader) { prepareContributions(instances) }
                 registrations.forEach { it() }
                 PluginRegistry.register(LoadedPlugin(manifest = manifest, plugins = instances, classLoader = classLoader))
                 registered = true
@@ -250,7 +255,8 @@ public object PluginLoader {
                         if (root is IncompatibleContributionException) {
                             "Failed to register the contributions of plugin '$id': ${root.message}"
                         } else {
-                            "Failed to register the contributions of plugin '$id' (${PluginFaults.describe(root)})"
+                            val detail = PluginFaults.describe(t = root, loader = classLoader)
+                            "Failed to register the contributions of plugin '$id' ($detail)"
                         },
                     cause = root,
                 ).also { result = it }

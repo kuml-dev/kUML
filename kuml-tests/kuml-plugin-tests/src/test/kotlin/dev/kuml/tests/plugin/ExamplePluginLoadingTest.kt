@@ -17,6 +17,7 @@ import dev.kuml.layout.LayoutEdge
 import dev.kuml.layout.LayoutEngineRegistry
 import dev.kuml.layout.LayoutGraph
 import dev.kuml.layout.LayoutNode
+import dev.kuml.layout.LayoutResult
 import dev.kuml.layout.NodeId
 import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
@@ -52,6 +53,7 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
+import io.kotest.matchers.types.shouldNotBeSameInstanceAs
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.nio.file.Files
@@ -142,10 +144,11 @@ class ExamplePluginLoadingTest :
             listOf(
                 "dev.kuml.plugin.examples.pdv.PdvThemePlugin",
                 "dev.kuml.plugin.examples.pdf.PdfRendererPlugin",
-                "org.apache.pdfbox.pdmodel.PDDocument",
             ).forEach { className ->
                 shouldThrow<ClassNotFoundException> { Class.forName(className) }
             }
+            // The host has PDFBox like the CLI does; the plugin has to use its own copy.
+            Class.forName("org.apache.pdfbox.pdmodel.PDDocument")
         }
 
         test("all nine manifest version ranges are valid and contain the project version") {
@@ -222,16 +225,12 @@ class ExamplePluginLoadingTest :
             unthemed.lowercase() shouldNotContain border.lowercase()
         }
 
-        test("layout plugin replaces the built-in elk.layered registration and lays out a graph") {
-            load("plugin-layout-elk-bridge")
+        test("layout plugin registers the engine of its own bundle and lays out a graph") {
+            val loaded = load("plugin-layout-elk-bridge")
 
-            LayoutEngineRegistry.ids().map { it.value } shouldContain "elk.layered"
-            // ids() alone proves nothing: engines() of the plugin registers the built-in provider itself.
-            // The loader wrapper hands out the captured instance, ElkLayoutEngineProvider a new one per call,
-            // so identity shows that the loader overwrote the same built-in key. The engine class itself comes
-            // from the host (thin JAR).
             val engine = LayoutEngineRegistry.get("elk.layered").shouldNotBeNull()
-            LayoutEngineRegistry.get("elk.layered") shouldBeSameInstanceAs engine
+            engine.javaClass.classLoader shouldBeSameInstanceAs loaded.classLoader
+            engine.javaClass.name shouldBe ElkLayoutEngine::class.java.name
 
             val a = NodeId("A")
             val b = NodeId("B")
@@ -255,6 +254,8 @@ class ExamplePluginLoadingTest :
                         ),
                 )
 
+            // A LayoutResult of the host: the model types are shared, only the engine is bundled.
+            result.javaClass shouldBeSameInstanceAs LayoutResult::class.java
             result.nodes shouldContainKey a
             result.nodes shouldContainKey b
             overlaps(first = result.nodes.getValue(a).bounds, second = result.nodes.getValue(b).bounds) shouldBe false
@@ -301,7 +302,7 @@ class ExamplePluginLoadingTest :
         }
 
         // Current behaviour: there is no renderer registry, the plugin is not wired; a later plugin wave changes this.
-        test("renderer plugin is only listed in PluginRegistry and cannot render without PDFBox in the host") {
+        test("renderer plugin is only listed in PluginRegistry and renders with its bundled PDFBox") {
             val loaded = load("plugin-renderer-pdf")
 
             PluginRegistry.get(loaded.manifest.id).shouldNotBeNull()
@@ -312,22 +313,23 @@ class ExamplePluginLoadingTest :
             val renderer = loaded.plugins.single().shouldBeInstanceOf<KumlRendererPlugin>()
             renderer.renderCapabilities.canRender(diagramType = "uml-class", format = "pdf") shouldBe true
 
-            // The plugin JAR is thin: PDFBox is neither inside it nor on the host classpath.
-            val failure =
-                shouldThrow<NoClassDefFoundError> {
-                    renderer.render(
-                        model =
-                            KumlModel(
-                                root = orderClass(),
-                                language = ModelingLanguage.UML,
-                                level = ModelLevel.PIM,
-                                name = "orders",
-                            ),
-                        format = "pdf",
-                        options = emptyMap(),
-                    )
-                }
-            failure.message.shouldNotBeNull() shouldContain "org/apache/pdfbox"
+            val bytes =
+                renderer.render(
+                    model =
+                        KumlModel(
+                            root = orderClass(),
+                            language = ModelingLanguage.UML,
+                            level = ModelLevel.PIM,
+                            name = "orders",
+                        ),
+                    format = "pdf",
+                    options = emptyMap(),
+                )
+
+            bytes.decodeToString(0, 5) shouldBe "%PDF-"
+            val bundled = loaded.classLoader.shouldNotBeNull().loadClass("org.apache.pdfbox.pdmodel.PDDocument")
+            bundled.classLoader shouldBeSameInstanceAs loaded.classLoader
+            bundled shouldNotBeSameInstanceAs Class.forName("org.apache.pdfbox.pdmodel.PDDocument")
         }
 
         // Current behaviour: the loader registers reverse engines nowhere and `kuml reverse` does not use plugins;

@@ -6,6 +6,18 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Plugins see only the plugin API (wave B3)
+
+Each plugin JAR is loaded by a class loader that shows the JDK, the Kotlin standard library (without `kotlin.script`), the plugin API with the types in its signatures, and the JAR itself.
+
+*Changed (behaviour)*
+
+- Plugins that use other host classes or libraries shipped with kUML (for example kotlinx, SLF4J or PDFBox) no longer load, or fail at first use with a message that names the class. Migration: package the libraries into the plugin JAR.
+- The example plugins for ELK layout and PDF rendering published up to 0.60.0 are affected: the ELK plugin fails while loading, the PDF plugin only when it renders. Both examples now bundle their libraries; install the `*-plugin.jar`.
+- While a plugin is loaded and while its generators and reverse engines run, the context class loader is the plugin class loader.
+
+This is an API boundary, not a security sandbox: plugin code still has the full rights of the user and can still reach the host.
+
 ### Reverse plugins receive source files as data (wave B2b)
 
 Data-based reverse plugin SPI. The built-in engines, `kuml reverse`, the MCP server and the Gradle plugin behave as before.

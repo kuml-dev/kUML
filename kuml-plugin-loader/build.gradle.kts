@@ -24,6 +24,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)
 
+    testImplementation(project(":kuml-core:kuml-core-model"))
+    testImplementation(project(":kuml-metamodel:kuml-metamodel-uml"))
     testImplementation(libs.kotest.runner.junit5)
     testImplementation(libs.kotest.assertions.core)
     testImplementation(libs.kotest.property)

@@ -6,8 +6,8 @@ kotlin {
     jvmToolchain(21)
 }
 
-// The example plugin JARs. Deliberately NOT on the test classpath: PluginClassLoader is
-// parent-first, so classpath classes would win over the classes inside the JAR.
+// The example plugin JARs. Deliberately NOT on the test classpath: PluginClassLoader asks the host first for
+// the classes it makes visible, and hidden host classes must not hide that a JAR is incomplete.
 val examplePluginJars: Configuration by configurations.creating {
     isCanBeConsumed = false
     isCanBeResolved = true
@@ -20,10 +20,12 @@ val examplePluginJars: Configuration by configurations.creating {
 }
 
 dependencies {
+    // These two bundle their libraries: the installable JAR is the shadow one.
+    listOf("renderer-pdf", "layout-elk-bridge").forEach {
+        examplePluginJars(project(path = ":kuml-plugin-examples:plugin-$it", configuration = "shadowRuntimeElements"))
+    }
     listOf(
         "theme-pdv",
-        "renderer-pdf",
-        "layout-elk-bridge",
         "codegen-typescript",
         "codegen-cpp",
         "codegen-csharp",
@@ -45,6 +47,8 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.kotest.runner.junit5)
     testImplementation(libs.kotest.assertions.core)
+    // Like the CLI, the host has PDFBox; plugins must not see it.
+    testRuntimeOnly(libs.pdfbox)
 }
 
 // Configuration-cache safe (gradle.properties enables it).

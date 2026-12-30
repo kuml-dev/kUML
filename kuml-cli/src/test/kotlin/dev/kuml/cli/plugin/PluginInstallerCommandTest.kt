@@ -57,6 +57,11 @@ class PluginInstallerCommandTest :
             dir.mkdirs()
             val file = File(dir, fileName)
             ZipOutputStream(file.outputStream()).use { zip ->
+                canaryClassEntries().forEach { (entry, bytes) ->
+                    zip.putNextEntry(ZipEntry(entry))
+                    zip.write(bytes)
+                    zip.closeEntry()
+                }
                 zip.putNextEntry(ZipEntry("kuml-plugin.json"))
                 zip.write(
                     (

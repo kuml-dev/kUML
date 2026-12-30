@@ -18,14 +18,16 @@ import dev.kuml.plugin.api.reverse.KumlReversePlugin
 import dev.kuml.plugin.api.reverse.ReverseInput
 import dev.kuml.plugin.api.reverse.ReverseOutput
 import dev.kuml.plugin.api.theme.KumlThemePlugin
+import dev.kuml.renderer.theme.core.KumlBorders
+import dev.kuml.renderer.theme.core.KumlColor
+import dev.kuml.renderer.theme.core.KumlColors
+import dev.kuml.renderer.theme.core.KumlFont
 import dev.kuml.renderer.theme.core.KumlTheme
-import dev.kuml.renderer.theme.core.KumlThemeProvider
+import dev.kuml.renderer.theme.core.KumlTypography
 import java.io.File
-import java.util.ServiceLoader
-import java.util.concurrent.atomic.AtomicInteger
 
-// Fixture plugins. They are on the test classpath, so a JAR that only holds a manifest finds them through the
-// parent class loader. Each class with a failing static initializer is used by exactly one test.
+// Fixture plugins. A plugin sees no host classes, so the JARs of the tests carry a copy of this package (see
+// manifestJar). Each class with a failing static initializer is used by exactly one test.
 
 const val FIXTURE_THEME = "wave-a2-theme"
 
@@ -35,13 +37,14 @@ open class FixturePlugin : KumlPlugin {
 
 class GoodPlugin : FixturePlugin()
 
+private const val COUNTING_RUNS = "kuml.test.countingPluginRuns"
+
+/** A JDK-wide property: the class of the plugin loader is not the one of the test, so statics would not be shared. */
+fun countingRuns(): Int = System.getProperty(COUNTING_RUNS, "0").toInt()
+
 class CountingPlugin : FixturePlugin() {
     init {
-        count.incrementAndGet()
-    }
-
-    companion object {
-        val count = AtomicInteger()
+        System.setProperty(COUNTING_RUNS, (countingRuns() + 1).toString())
     }
 }
 
@@ -104,14 +107,27 @@ class NotAPlugin
 class FixtureThemePlugin :
     FixturePlugin(),
     KumlThemePlugin {
-    override fun themes(): List<KumlTheme> {
-        val base =
-            ServiceLoader
-                .load(KumlThemeProvider::class.java)
-                .first()
-                .theme()
-        return listOf(base.copy(name = FIXTURE_THEME))
-    }
+    override fun themes(): List<KumlTheme> = listOf(fixtureTheme())
+}
+
+private fun fixtureTheme(): KumlTheme {
+    val color = KumlColor(rgb = 0x123456)
+    val font = KumlFont(family = "Inter", sizePt = 10f)
+    return KumlTheme(
+        name = FIXTURE_THEME,
+        colors =
+            KumlColors(
+                background = color,
+                foreground = color,
+                border = color,
+                muted = color,
+                accent = color,
+                edge = color,
+                edgeMuted = color,
+            ),
+        typography = KumlTypography(title = font, subtitle = font, body = font, small = font, stereotype = font),
+        borders = KumlBorders(thinPx = 1f, regularPx = 2f, thickPx = 3f, cornerRadiusPx = 4f),
+    )
 }
 
 class ThrowingThemesPlugin :
@@ -158,6 +174,22 @@ class LegacyCodegenPlugin :
             }
         return listOf<Any>(legacy) as List<KumlPluginGenerator>
     }
+}
+
+/** Contributes something that is no generator at all. */
+class WrongElementCodegenPlugin :
+    FixturePlugin(),
+    KumlCodegenPlugin {
+    @Suppress("UNCHECKED_CAST")
+    override fun generators(): List<KumlPluginGenerator> = listOf<Any>("not a generator") as List<KumlPluginGenerator>
+}
+
+/** Contributes something that is no engine at all. */
+class WrongElementReversePlugin :
+    FixturePlugin(),
+    KumlReversePlugin {
+    @Suppress("UNCHECKED_CAST")
+    override fun engines(): List<KumlPluginReverseEngine> = listOf<Any>("not an engine") as List<KumlPluginReverseEngine>
 }
 
 const val FIXTURE_REVERSE = "wave-b2b-reverse"

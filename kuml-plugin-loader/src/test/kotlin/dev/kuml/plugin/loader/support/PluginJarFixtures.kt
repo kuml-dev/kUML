@@ -1,5 +1,6 @@
 package dev.kuml.plugin.loader.support
 
+import dev.kuml.plugin.loader.loader.FixturePlugin
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -34,15 +35,36 @@ fun writeJar(
     return file
 }
 
-/** A JAR that holds only a manifest; its classes are resolved through the parent class loader. */
+/**
+ * The class files of the package of [anchor] from its test output directory, as JAR entries. Plugins see no host
+ * classes, so a fixture plugin has to come from its own JAR.
+ */
+fun fixtureClassEntries(anchor: Class<*>): Map<String, ByteArray> {
+    val root =
+        File(
+            anchor.protectionDomain.codeSource.location
+                .toURI(),
+        )
+    val packagePath = anchor.packageName.replace('.', '/')
+    return checkNotNull(File(root, packagePath).listFiles()) { "no class files for ${anchor.name}" }
+        .filter { it.isFile && it.name.endsWith(".class") }
+        .associate { "$packagePath/${it.name}" to it.readBytes() }
+}
+
+/** A JAR with a manifest and the fixture classes of the package of [anchor]. */
 fun manifestJar(
     dir: File,
     fileName: String,
     manifest: String,
-): File = writeJar(file = File(dir, fileName), entries = mapOf("kuml-plugin.json" to manifest.toByteArray()))
+    anchor: Class<*> = FixturePlugin::class.java,
+): File =
+    writeJar(
+        file = File(dir, fileName),
+        entries = fixtureClassEntries(anchor = anchor) + ("kuml-plugin.json" to manifest.toByteArray()),
+    )
 
 /**
- * Compiles [sources] (simple name to Java source, package `a2fixture`) against the host classes and returns
+ * Compiles [sources] (simple name to Java source, package [packageName]) against the host classes and returns
  * the class files of [keep] as JAR entries, so that the others are missing at load time.
  */
 fun compileFixture(
@@ -50,6 +72,7 @@ fun compileFixture(
     sources: Map<String, String>,
     keep: List<String>,
     classpath: List<Class<*>>,
+    packageName: String = "a2fixture",
 ): Map<String, ByteArray> {
     val out = File(workDir, "out").apply { mkdirs() }
     val files =
@@ -66,5 +89,6 @@ fun compileFixture(
     val compiler = checkNotNull(ToolProvider.getSystemJavaCompiler()) { "tests need a JDK" }
     val args = listOf("-proc:none", "-classpath", cp, "-d", out.absolutePath) + files.map { it.absolutePath }
     check(compiler.run(null, null, null, *args.toTypedArray()) == 0) { "fixture compilation failed" }
-    return keep.associate { "a2fixture/$it.class" to File(out, "a2fixture/$it.class").readBytes() }
+    val packagePath = packageName.replace('.', '/')
+    return keep.associate { "$packagePath/$it.class" to File(out, "$packagePath/$it.class").readBytes() }
 }

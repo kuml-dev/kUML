@@ -2,6 +2,7 @@ package dev.kuml.plugin.loader.scan
 
 import dev.kuml.plugin.loader.loader.CountingPlugin
 import dev.kuml.plugin.loader.loader.PluginLoadFailureReason
+import dev.kuml.plugin.loader.loader.countingRuns
 import dev.kuml.plugin.loader.support.manifestJar
 import dev.kuml.plugin.loader.support.manifestJson
 import io.kotest.core.spec.style.FunSpec
@@ -32,7 +33,7 @@ class PluginInventoryTest :
             jar("two", "b.jar", "dup")
             jar("two", "d.jar", "other")
             File(root, "one/broken.jar").writeText("nope")
-            val before = CountingPlugin.count.get()
+            val before = countingRuns()
 
             val report = PluginInventory.scan(dirs = listOf(File(root, "one").toPath(), File(root, "two").toPath()))
 
@@ -44,7 +45,7 @@ class PluginInventoryTest :
                     "broken.jar" to PluginLoadFailureReason.UNREADABLE_JAR,
                     "c.jar" to PluginLoadFailureReason.DUPLICATE_ID,
                 )
-            CountingPlugin.count.get() shouldBe before
+            countingRuns() shouldBe before
         }
 
         test("a directory listed twice keeps the precedence of its last position") {

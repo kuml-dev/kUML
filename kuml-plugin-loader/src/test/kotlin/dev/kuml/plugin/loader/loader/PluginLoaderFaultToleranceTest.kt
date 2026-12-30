@@ -6,13 +6,16 @@ import dev.kuml.core.model.KumlDiagram
 import dev.kuml.plugin.api.core.KumlPlugin
 import dev.kuml.plugin.api.core.PluginDescriptor
 import dev.kuml.plugin.api.core.PluginVersion
+import dev.kuml.plugin.api.theme.KumlThemePlugin
 import dev.kuml.plugin.loader.registry.PluginRegistry
 import dev.kuml.plugin.loader.reverse.PluginReverseEngines
 import dev.kuml.plugin.loader.scan.PluginScanPath
+import dev.kuml.plugin.loader.support.HiddenHostBase
 import dev.kuml.plugin.loader.support.compileFixture
 import dev.kuml.plugin.loader.support.manifestJar
 import dev.kuml.plugin.loader.support.manifestJson
 import dev.kuml.plugin.loader.support.writeJar
+import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.renderer.theme.core.ThemeRegistry
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -24,6 +27,8 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.types.shouldBeSameInstanceAs
+import kotlinx.serialization.json.Json
 import java.io.File
 import java.nio.file.Files
 import kotlin.random.Random
@@ -143,13 +148,14 @@ class PluginLoaderFaultToleranceTest :
         fun compiledJar(
             sources: Map<String, String>,
             keep: String,
+            extraClasspath: List<Class<*>> = emptyList(),
         ): File {
             val entries =
                 compileFixture(
                     workDir = File(root, "compile").apply { mkdirs() },
                     sources = sources,
                     keep = listOf(keep),
-                    classpath = listOf(KumlPlugin::class.java, PluginDescriptor::class.java),
+                    classpath = listOf(KumlPlugin::class.java, PluginDescriptor::class.java) + extraClasspath,
                 )
             val manifest = manifestJson(id = "bad", "a2fixture.$keep")
             return writeJar(file = File(dir, "bad.jar"), entries = entries + ("kuml-plugin.json" to manifest.toByteArray()))
@@ -171,6 +177,104 @@ class PluginLoaderFaultToleranceTest :
             val failure = loadSingleBad(jar)
             failure.reason shouldBe PluginLoadFailureReason.CLASS_NOT_LOADABLE
             failure.message shouldContain "a2fixture/MissingBase"
+            failure.message shouldNotContain "exists in the host"
+        }
+
+        fun hiddenJar(
+            body: String,
+            name: String = "Probe",
+            header: String = "public class $name implements KumlPlugin",
+        ): File =
+            compiledJar(
+                sources =
+                    mapOf(
+                        name to
+                            "$prelude\n$header { $body public PluginDescriptor getDescriptor() { return null; } }",
+                    ),
+                keep = name,
+                extraClasspath = listOf(HiddenHostBase::class.java, KumlThemePlugin::class.java, KumlTheme::class.java, Json::class.java),
+            )
+
+        fun assertHidden(
+            jar: File,
+            reason: PluginLoadFailureReason,
+            hidden: String,
+        ): PluginLoadFailure {
+            val failure = loadSingleBad(jar)
+            failure.reason shouldBe reason
+            failure.message shouldContain "class $hidden exists in the host but is not visible to plugins"
+            return failure
+        }
+
+        val hiddenBase = "dev.kuml.plugin.loader.support.HiddenHostBase"
+
+        test("a hidden host class as superclass is CLASS_NOT_LOADABLE with a hint") {
+            val jar = hiddenJar(body = "", header = "public class Probe extends $hiddenBase implements KumlPlugin")
+            assertHidden(jar = jar, reason = PluginLoadFailureReason.CLASS_NOT_LOADABLE, hidden = hiddenBase)
+                .message shouldNotContain "bundle the library"
+        }
+
+        test("a hidden host class in the constructor is CLASS_NOT_LOADABLE with a hint") {
+            val jar = hiddenJar(body = "public Probe() { new $hiddenBase(); }")
+            assertHidden(jar = jar, reason = PluginLoadFailureReason.CLASS_NOT_LOADABLE, hidden = hiddenBase)
+        }
+
+        test("Class.forName of a hidden host class is CLASS_NOT_LOADABLE with a hint") {
+            val jar = hiddenJar(body = "public Probe() throws Exception { Class.forName(\"$hiddenBase\"); }")
+            assertHidden(jar = jar, reason = PluginLoadFailureReason.CLASS_NOT_LOADABLE, hidden = hiddenBase)
+        }
+
+        test("a hidden library class says to bundle the library") {
+            val json = "kotlinx.serialization.json.Json"
+            val jar = hiddenJar(body = "public Probe() throws Exception { Class.forName(\"$json\"); }")
+            assertHidden(jar = jar, reason = PluginLoadFailureReason.CLASS_NOT_LOADABLE, hidden = json)
+                .message shouldContain "bundle the library in the plugin JAR"
+        }
+
+        test("a hidden host class in themes() is REGISTRATION_FAILED with a hint") {
+            val jar =
+                hiddenJar(
+                    header = "public class Probe implements dev.kuml.plugin.api.theme.KumlThemePlugin",
+                    body =
+                        "public java.util.List<dev.kuml.renderer.theme.core.KumlTheme> themes() " +
+                            "{ new $hiddenBase(); return null; }",
+                )
+            assertHidden(jar = jar, reason = PluginLoadFailureReason.REGISTRATION_FAILED, hidden = hiddenBase)
+        }
+
+        test("the text of a ClassNotFoundException thrown by a plugin is not part of the message") {
+            val jar =
+                hiddenJar(body = "public Probe() throws Exception { throw new ClassNotFoundException((char) 27 + \"[2Jsecret\"); }")
+            val failure = loadSingleBad(jar)
+            failure.message shouldNotContain "secret"
+            failure.message shouldNotContain "\u001b"
+        }
+
+        test("the context class loader is the plugin loader while plugin code is loaded and restored afterwards") {
+            val before = Thread.currentThread().contextClassLoader
+            val check =
+                "if (Thread.currentThread().getContextClassLoader() != getClass().getClassLoader()) " +
+                    "throw new IllegalStateException();"
+            val jar =
+                hiddenJar(
+                    header = "public class Probe implements dev.kuml.plugin.api.theme.KumlThemePlugin",
+                    body =
+                        "static { if (!(Thread.currentThread().getContextClassLoader() " +
+                            "instanceof java.net.URLClassLoader)) throw new IllegalStateException(); } " +
+                            "public Probe() { $check } " +
+                            "public java.util.List<dev.kuml.renderer.theme.core.KumlTheme> themes() " +
+                            "{ $check return java.util.List.of(); }",
+                )
+            load().failures.shouldBeEmpty()
+            PluginRegistry.get("bad").shouldNotBeNull()
+            jar.name shouldBe "bad.jar"
+            Thread.currentThread().contextClassLoader shouldBeSameInstanceAs before
+        }
+
+        test("the context class loader is restored after a failure") {
+            val before = Thread.currentThread().contextClassLoader
+            loadSingleBad(hiddenJar(body = "public Probe() { new $hiddenBase(); }"))
+            Thread.currentThread().contextClassLoader shouldBeSameInstanceAs before
         }
 
         test("a class missing in the constructor is CLASS_NOT_LOADABLE and names the class") {
@@ -240,9 +344,20 @@ class PluginLoaderFaultToleranceTest :
 
             failure.reason shouldBe PluginLoadFailureReason.REGISTRATION_FAILED
             failure.message shouldContain "older codegen plugin API"
+            failure.message shouldContain "dev.kuml.codegen.api.KumlCodeGenerator"
             failure.message shouldNotContain "ClassCastException"
             CodeGenRegistry.names().shouldBeEmpty()
             PluginRegistry.get("bad").shouldBeNull()
+        }
+
+        listOf("WrongElementCodegenPlugin" to "codegen", "WrongElementReversePlugin" to "reverse").forEach { (name, kind) ->
+            test("a $kind contribution of a wrong type is reported with the old message") {
+                val failure = badClass(name)
+
+                failure.reason shouldBe PluginLoadFailureReason.REGISTRATION_FAILED
+                failure.message shouldContain "older $kind plugin API"
+                failure.message shouldNotContain "exists in the host"
+            }
         }
 
         test("a reverse plugin loads and is registered in no engine registry") {
@@ -300,14 +415,14 @@ class PluginLoaderFaultToleranceTest :
         test("duplicate id in one directory: the first file name wins, repeatably, the other is not instantiated") {
             manifestJar(dir = dir, fileName = "a.jar", manifest = manifestJson(id = "dup", "${PKG}GoodPlugin"))
             manifestJar(dir = dir, fileName = "b.jar", manifest = manifestJson(id = "dup", "${PKG}CountingPlugin"))
-            val before = CountingPlugin.count.get()
+            val before = countingRuns()
             repeat(2) {
                 val report = load()
                 report.failures.map { it.jar.name to it.reason } shouldBe
                     listOf("b.jar" to PluginLoadFailureReason.DUPLICATE_ID)
                 report.failures.single().message shouldContain "a.jar"
             }
-            CountingPlugin.count.get() shouldBe before
+            countingRuns() shouldBe before
         }
 
         test("duplicate id in two directories: the later directory wins") {

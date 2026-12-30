@@ -912,6 +912,8 @@ Install and manage kUML plugins (Theme, Renderer, Layout, Codegen, Reverse).
   use installed plugins. Installing verifies, stores and load-checks a plugin.
 * When a plugin is loaded, only theme, layout and codegen contributions are registered, and only for that process.
   Renderer and reverse contributions are not registered at all.
+* A plugin sees only the plugin API, not the rest of the kUML installation (see
+  <<plugin-api-stability,Plugin API and stability>>). Libraries it needs have to be packaged into its JAR.
 * Declared permissions are not enforced. Plugin code that runs has the full rights of your user account.
   Install only plugins you trust; a valid signature says who signed a plugin, not that it is safe.
 ====
@@ -1011,6 +1013,30 @@ The warning only concerns Kotlin sources at compile time; existing plugin JARs a
 * Declared permissions are not enforced, and there is no sandbox. Plugin code has the full rights of your user account.
 * Plugins run in the CLI today. Running them in the Desktop app is planned; they are never meant to run on servers.
 * A separate plugin API version is decided but does not exist yet.
+
+=== What a plugin can see
+
+Each plugin JAR has its own class loader. A plugin can use:
+
+* the JDK,
+* the Kotlin standard library (without `kotlin.script`) and `org.jetbrains.annotations`,
+* the plugin API with the model, theme, layout, code generation and reverse engineering types in its signatures,
+* the classes in its own JAR.
+
+Everything else of the kUML installation is hidden, also libraries it ships with, such as kotlinx.serialization,
+kotlinx.coroutines, SLF4J or PDFBox, and top-level helper functions such as `PlainTheme()`. Of the resources of the
+installation only the class files of the visible classes can be read; its `META-INF/services` entries are hidden.
+
+Package every library your plugin needs into the plugin JAR, for example with the Gradle Shadow plugin. The example
+plugins `plugin-renderer-pdf` and `plugin-layout-elk-bridge` do this; install their `*-plugin.jar`, the plain JAR
+does not run on its own. A plugin that needs a hidden class fails with a message like this:
+
+----
+class dev.kuml.renderer.theme.core.ThemeRegistry exists in the host but is not visible to plugins; plugins see only the JDK, the Kotlin standard library and the plugin API
+----
+
+NOTE: This is an API boundary, not a sandbox. It defines what a plugin may depend on. It does not protect you from
+a malicious plugin, which can still reach the host and has the full rights of your user account.
 
 === Codegen plugins
 

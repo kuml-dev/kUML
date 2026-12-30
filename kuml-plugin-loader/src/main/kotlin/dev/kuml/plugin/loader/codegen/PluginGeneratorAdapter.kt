@@ -6,6 +6,7 @@ import dev.kuml.core.model.KumlDiagram
 import dev.kuml.plugin.api.codegen.GeneratedFile
 import dev.kuml.plugin.api.codegen.KumlPluginGenerator
 import dev.kuml.plugin.loader.loader.PluginFaults
+import dev.kuml.plugin.loader.loader.withPluginContext
 import dev.kuml.plugin.loader.text.PluginDisplayText
 import java.io.File
 
@@ -27,7 +28,9 @@ internal class PluginGeneratorAdapter(
         val files: List<GeneratedFile> =
             try {
                 // Iterating the returned list is plugin code too.
-                writer.snapshot(delegate.generate(diagram = diagram, options = options.toMap()))
+                withPluginContext(loader = delegate.javaClass.classLoader) {
+                    writer.snapshot(delegate.generate(diagram = diagram, options = options.toMap()))
+                }
             } catch (t: Throwable) {
                 val root = PluginFaults.nonFatal(t)
                 if (root is CodeGenerationException) {
@@ -36,8 +39,9 @@ internal class PluginGeneratorAdapter(
                     val message = root.message ?: "code generation failed"
                     throw CodeGenerationException(message = PluginDisplayText.sanitize(raw = message))
                 }
+                val detail = PluginFaults.describe(t = root, loader = delegate.javaClass.classLoader)
                 throw CodeGenerationException(
-                    message = "Generator '${PluginDisplayText.sanitize(raw = id)}' failed (${PluginFaults.describe(root)})",
+                    message = "Generator '${PluginDisplayText.sanitize(raw = id)}' failed ($detail)",
                     cause = root,
                 )
             }

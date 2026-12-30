@@ -250,6 +250,9 @@ editor, MCP server and the AI assistant sit on top.
 | Example plugins (themes, renderers, generators and reverse engines) used as templates.
 |===
 
+The loader gives each plugin JAR its own class loader that shows only the JDK, the Kotlin standard library and the
+plugin API; this is an API boundary, not a sandbox.
+
 Installed plugins are not used by `kuml render`, `kuml generate` or `kuml reverse`, see
 xref:tooling:cli.adoc#plugin-limits[Current limits of plugins].
 What belongs to the plugin API and which parts are experimental is described in

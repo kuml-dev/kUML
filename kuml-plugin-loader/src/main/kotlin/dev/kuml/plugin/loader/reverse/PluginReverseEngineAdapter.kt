@@ -11,6 +11,7 @@ import dev.kuml.plugin.api.reverse.ReverseInput
 import dev.kuml.plugin.api.reverse.ReverseOutput
 import dev.kuml.plugin.loader.loader.IncompatibleContributionException
 import dev.kuml.plugin.loader.loader.PluginFaults
+import dev.kuml.plugin.loader.loader.withPluginContext
 import dev.kuml.plugin.loader.text.PluginDisplayText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -100,14 +101,19 @@ internal class PluginReverseEngineAdapter(
         val pluginDiagnostics: List<ReverseDiagnostic>
         try {
             // Reading the output is plugin code too: the diagnostics list may be any implementation.
-            val output = delegate.analyze(input)
-            model = output.model
-            pluginDiagnostics = copyDiagnostics(output)
+            val (outputModel, outputDiagnostics) =
+                withPluginContext(loader = delegate.javaClass.classLoader) {
+                    val output = delegate.analyze(input)
+                    output.model to copyDiagnostics(output)
+                }
+            model = outputModel
+            pluginDiagnostics = outputDiagnostics
         } catch (t: Throwable) {
             val root = PluginFaults.rootOf(t)
             // A stack overflow is how a parser fails on one odd source file; it must not end the host.
             if (root is VirtualMachineError && root !is StackOverflowError) throw root
-            return ReverseResult.Failure(errors = listOf(engineFailed(PluginFaults.describe(root))) + hostDiagnostics)
+            val detail = PluginFaults.describe(t = root, loader = delegate.javaClass.classLoader)
+            return ReverseResult.Failure(errors = listOf(engineFailed(detail)) + hostDiagnostics)
         }
 
         val diagnostics = hostDiagnostics + pluginDiagnostics

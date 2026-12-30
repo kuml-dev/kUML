@@ -7,6 +7,7 @@ import dev.kuml.plugin.loader.error.PluginLoadException
 import dev.kuml.plugin.loader.loader.IncompatibleContributionException
 import dev.kuml.plugin.loader.loader.LoadedPlugin
 import dev.kuml.plugin.loader.loader.PluginFaults
+import dev.kuml.plugin.loader.loader.withPluginContext
 import dev.kuml.plugin.loader.text.PluginDisplayText
 
 /** Host side of reverse plugin contributions. */
@@ -19,10 +20,16 @@ public object PluginReverseEngines {
      */
     public fun of(loaded: LoadedPlugin): List<KumlReverseEngine> =
         try {
-            loaded.plugins.filterIsInstance<KumlReversePlugin>().flatMap { adapt(it) }
+            withPluginContext(loader = loaded.classLoader) {
+                loaded.plugins.filterIsInstance<KumlReversePlugin>().flatMap { adapt(it) }
+            }
         } catch (t: Throwable) {
             val root = PluginFaults.nonFatal(t)
-            val detail = if (root is IncompatibleContributionException) root.message else PluginFaults.describe(root)
+            val detail =
+                when (root) {
+                    is IncompatibleContributionException -> root.message
+                    else -> PluginFaults.describe(t = root, loader = loaded.classLoader)
+                }
             throw PluginLoadException(
                 message = "No reverse engines from plugin '${PluginDisplayText.sanitize(raw = loaded.manifest.id)}': $detail",
                 cause = root,

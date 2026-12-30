@@ -31,7 +31,8 @@ kuml plugin install --allow-unsigned build/libs/{{artifactId}}-1.0.0.jar
 * `kuml render`, `kuml generate` and `kuml reverse` do not use installed plugins.
 * Plugin code runs with the full rights of your user account.
 * Permissions are declarations only; they are not enforced.
-* The JAR contains only the classes of this project; third-party libraries are not bundled.
+* The JAR contains only the classes of this project; third-party libraries are not bundled. Libraries of the
+  kUML installation are not visible to plugins, so every library you use has to be packaged into the plugin JAR.
 * Renderer and reverse contributions are not registered by the plugin loader.
 * This plugin category uses experimental plugin API; it may change in any minor release.
 

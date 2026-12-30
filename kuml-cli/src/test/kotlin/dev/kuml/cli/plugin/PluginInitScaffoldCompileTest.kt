@@ -1,7 +1,14 @@
 package dev.kuml.cli.plugin
 
+import dev.kuml.codegen.api.CodeGenRegistry
+import dev.kuml.layout.LayoutEngineRegistry
+import dev.kuml.plugin.api.core.PluginVersion
+import dev.kuml.plugin.loader.loader.PluginLoader
+import dev.kuml.plugin.loader.registry.PluginRegistry
+import dev.kuml.renderer.theme.core.ThemeRegistry
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -11,6 +18,8 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.PrintStream
 import java.nio.file.Files
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 /**
  * The Kotlin source written by `kuml plugin init` must compile against the current plugin API, and its
@@ -57,12 +66,47 @@ class PluginInitScaffoldCompileTest :
                     } else {
                         source.readText() shouldNotContain "ExperimentalKumlPluginApi"
                     }
+
+                    // The compiled scaffold must load with the filtered class loader (it sees only the plugin API).
+                    loadScaffold(projectDir = tmpDir, classesDir = File(tmpDir, "classes"), pluginId = spec.pluginId)
                 } finally {
                     tmpDir.deleteRecursively()
                 }
             }
         }
     })
+
+private fun loadScaffold(
+    projectDir: File,
+    classesDir: File,
+    pluginId: String,
+) {
+    val jar = File(projectDir, "plugin.jar")
+    ZipOutputStream(jar.outputStream()).use { zip ->
+        classesDir.walk().filter { it.isFile }.forEach { file ->
+            zip.putNextEntry(ZipEntry(file.relativeTo(classesDir).invariantSeparatorsPath))
+            zip.write(file.readBytes())
+            zip.closeEntry()
+        }
+        zip.putNextEntry(ZipEntry("kuml-plugin.json"))
+        zip.write(File(projectDir, "src/main/resources/kuml-plugin.json").readBytes())
+        zip.closeEntry()
+    }
+    try {
+        // codegen and reverse scaffolds require the first release after 0.60.0
+        PluginLoader.loadJar(jar = jar, runtimeVersion = PluginVersion.parse("0.61.0"))
+        PluginRegistry.get(pluginId).shouldNotBeNull()
+    } finally {
+        PluginRegistry.unload(pluginId)
+        // The registries have no removal: restore the built-in state for the other tests.
+        CodeGenRegistry.clear()
+        CodeGenRegistry.loadFromClasspath()
+        ThemeRegistry.clear()
+        ThemeRegistry.loadFromClasspath()
+        LayoutEngineRegistry.clear()
+        LayoutEngineRegistry.loadFromClasspath()
+    }
+}
 
 private const val EXPERIMENTAL_MESSAGE = "experimental kUML plugin API"
 

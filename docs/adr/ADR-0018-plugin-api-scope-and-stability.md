@@ -1,6 +1,6 @@
 # ADR-0018: Scope and stability of the plugin API
 
-Status: accepted (decisions of 2026-12-29; marking implemented in wave B1, data-based codegen SPI in wave B2, data-based reverse SPI in wave B2b; B3 and B4 open).
+Status: accepted (decisions of 2026-12-29; marking implemented in wave B1, data-based codegen SPI in wave B2, data-based reverse SPI in wave B2b, filtered class loader in wave B3; B4 open).
 
 ## Context
 kUML ships six plugin API modules: `kuml-plugin-api-core` and the SPIs for theme, layout, codegen, reverse and
@@ -15,7 +15,9 @@ The current state of the runtime:
 ## Decision
 
 ### (a) What is public plugin API
-The six modules above, plus the following host types. Types that are reachable from the signatures of the listed types
+The six modules above, plus the following host types. The authoritative list is `PluginApiSurface` in
+`kuml-plugin-loader`; a test compares it with the types reachable from the plugin API. File facades (top-level
+functions and extensions such as `LayoutGraphKt`, `PlainTheme()`) are not part of it. Types that are reachable from the signatures of the listed types
 (for example the hint and id types of a layout graph, or the colour and font types of a theme) are included.
 
 | Category | Host types |
@@ -32,8 +34,8 @@ Common to all categories are the core types `KumlPlugin`, `PluginDescriptor`, `P
 
 Explicitly **not** part of the plugin API: `KumlCodeGenerator` (the host interface of built-in and classpath
 generators), `KumlReverseEngine`, `ReverseRequest`, `ReverseResult` and `SourceFileFilter` (the host interface of the
-built-in reverse engines and its helper), `ElkLayoutEngine`, `ElkLayoutEngineProvider`, `LayoutEngineRegistry` (the
-ELK bridge example uses them), `ThemeRegistry`, `CodeGenRegistry`, `kuml-plugin-loader` and everything else, even if
+built-in reverse engines and its helper), `ElkLayoutEngine`, `ElkLayoutEngineProvider` (the ELK bridge example
+bundles its own copy of the engine), `LayoutEngineRegistry`, `ThemeRegistry`, `CodeGenRegistry`, `kuml-plugin-loader` and everything else, even if
 it appears in an ABI dump.
 
 ### (b) Stability
@@ -115,7 +117,38 @@ implementers are affected; loading, calling and `is` checks stay silent.
 - The host types of (a) are not annotated. Their modules do not depend on `kuml-plugin-api-core`; their status is
   documented here and in the handbook only.
 
+### (h) Class loader (implemented in wave B3)
+Each plugin JAR has its own `PluginClassLoader`. Its parent resolves the JDK first and then, from the host, only
+the plugin API. This is an **API boundary, not a sandbox**: it decides what a plugin can link against by name, so
+that the plugin API is the only thing a plugin author can depend on by accident.
+
+- **Exact allowlist of top-level classes.** The part of a name before the first `$` counts, so nested classes,
+  companions and serializers of a listed class are included. The filter is fail-closed: a new host class is hidden.
+  Package filtering is not possible, the packages are mixed (`dev.kuml.layout` also holds `LayoutEngineRegistry`).
+- **`kotlin.*` is visible except `kotlin.script.*`.** kotlin-reflect is visible if the host has it, which is not
+  guaranteed. A second, bundled kotlin-reflect would not fit the reflection factory of the host's standard library.
+- **`org.jetbrains.annotations.*` and `dev.kuml.plugin.api.*`** (the six packages) are visible.
+- **kotlinx (serialization, coroutines), slf4j, kotlin-logging and all other libraries of the host are hidden.** A
+  plugin bundles what it needs. The generated `serializer()` of host types cannot be used together with a bundled
+  serialization library (`LinkageError`).
+- **PDFBox is hidden** although the CLI has it: its version is an implementation detail of `kuml-workspace-pdf`.
+- **JDK** means everything the platform class loader resolves. This includes JDK tool modules that the application
+  class loader defines, such as `com.sun.source`.
+- **Resources:** only the class files of visible classes. No `META-INF/services` of the host is visible, else
+  `ServiceLoader` would find providers whose classes are hidden.
+- **Context class loader:** while the host loads a plugin, obtains its contributions and calls codegen generators
+  and reverse engines through the adapters, the context class loader is the plugin loader. Themes, layout engines
+  and renderers are called directly, without it (open for wave C).
+- **Messages:** if a plugin fails because of a hidden host class, the loader names that class and explains why.
+
+Ways around the boundary remain and are not closed: `KumlPlugin::class.java.classLoader` and the loader of every
+other shared type, the system class loader, reflection, and full access to files, network and processes with the
+rights of the user.
+
 ## Alternatives considered
+- Class loader filtering by package: the host packages are mixed.
+- A child-first loader: a plugin could then ship its own copy of API types, which would not fit the host.
+- PDFBox visible to plugins: it would freeze an internal dependency of the CLI as plugin API.
 - Reverse SPI with paths: the plugin needs file access, which a sandbox would have to grant.
 - File selection by extension only: `.d.ts` files in `node_modules` would use up the file limit.
 - A `suspend` engine method: a later worker process needs a plain call; the code generator SPI is not suspending either.
@@ -132,4 +165,7 @@ implementers are affected; loading, calling and `is` checks stay silent.
 - Host types are not marked in the code.
 - Wave B2b: breaking change of the experimental reverse SPI. `engines()` returns `KumlPluginReverseEngine`; the ABI
   dump does not show the break (type erasure). Such a JAR now fails while loading, which also calls `engines()`.
-- Open: B3 (class loader), B4 (plugin API version field).
+- Wave B3: no ABI or manifest change, but a behaviour change. Plugins that use host classes or libraries of the
+  host outside the plugin API no longer load or fail at first use; they have to bundle their libraries. The PDF and
+  ELK example plugins are built as `*-plugin.jar` with the Shadow plugin.
+- Open: B4 (plugin API version field); context class loader for themes, layout engines and renderers (wave C).
