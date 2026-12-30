@@ -264,4 +264,14 @@ class UpdateCheckServiceTest :
             info.status shouldBe PluginUpdateState.UP_TO_DATE
             info.updateAvailable shouldBe false
         }
+
+        test("warnings of the index are passed on") {
+            val result =
+                serviceWith(
+                    installed = listOf(fakeLoaded("plugin.a", "1.0.0")),
+                    indexFn = { PluginRegistryIndex(warnings = listOf("Registry entry 1 ('x') was skipped: y")) },
+                ).check()
+
+            result.warnings shouldBe listOf("Registry entry 1 ('x') was skipped: y")
+        }
     })

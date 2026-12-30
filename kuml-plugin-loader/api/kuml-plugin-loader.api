@@ -367,13 +367,16 @@ public final class dev/kuml/plugin/loader/registry/PluginRegistry {
 	public final fun unload (Ljava/lang/String;)Z
 }
 
-public final class dev/kuml/plugin/loader/registry/PluginRegistryClient {
+public class dev/kuml/plugin/loader/registry/PluginRegistryClient {
 	public static final field Companion Ldev/kuml/plugin/loader/registry/PluginRegistryClient$Companion;
 	public static final field DEFAULT_BASE_URL Ljava/lang/String;
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/String;J)V
-	public synthetic fun <init> (Ljava/lang/String;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;JJJ)V
+	public synthetic fun <init> (Ljava/lang/String;JJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun fetchIndex ()Ldev/kuml/plugin/loader/registry/PluginRegistryIndex;
+	protected fun isAddressAllowed (Ljava/net/InetAddress;)Z
+	protected fun resolve (Ljava/lang/String;)Ljava/util/List;
+	protected fun urlProblem (Ljava/lang/String;Ljava/lang/String;I)Ljava/lang/String;
 }
 
 public final class dev/kuml/plugin/loader/registry/PluginRegistryClient$Companion {
@@ -442,19 +445,21 @@ public final class dev/kuml/plugin/loader/registry/PluginRegistryException : jav
 public final class dev/kuml/plugin/loader/registry/PluginRegistryIndex {
 	public static final field Companion Ldev/kuml/plugin/loader/registry/PluginRegistryIndex$Companion;
 	public fun <init> ()V
-	public fun <init> (ILjava/lang/String;Ljava/util/List;)V
-	public synthetic fun <init> (ILjava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ILjava/lang/String;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (ILjava/lang/String;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun byCategory (Ljava/lang/String;)Ljava/util/List;
 	public final fun component1 ()I
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/util/List;
-	public final fun copy (ILjava/lang/String;Ljava/util/List;)Ldev/kuml/plugin/loader/registry/PluginRegistryIndex;
-	public static synthetic fun copy$default (Ldev/kuml/plugin/loader/registry/PluginRegistryIndex;ILjava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/plugin/loader/registry/PluginRegistryIndex;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (ILjava/lang/String;Ljava/util/List;Ljava/util/List;)Ldev/kuml/plugin/loader/registry/PluginRegistryIndex;
+	public static synthetic fun copy$default (Ldev/kuml/plugin/loader/registry/PluginRegistryIndex;ILjava/lang/String;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/plugin/loader/registry/PluginRegistryIndex;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun find (Ljava/lang/String;)Ldev/kuml/plugin/loader/registry/PluginRegistryEntry;
 	public final fun getBaseUrl ()Ljava/lang/String;
 	public final fun getPlugins ()Ljava/util/List;
 	public final fun getSchemaVersion ()I
+	public final fun getWarnings ()Ljava/util/List;
 	public fun hashCode ()I
 	public final fun search (Ljava/lang/String;)Ljava/util/List;
 	public fun toString ()Ljava/lang/String;
@@ -683,19 +688,21 @@ public final class dev/kuml/plugin/loader/registry/PluginUpdateState : java/lang
 }
 
 public final class dev/kuml/plugin/loader/registry/UpdateCheckResult {
-	public fun <init> (Ljava/util/List;ZLjava/lang/String;)V
-	public synthetic fun <init> (Ljava/util/List;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;ZLjava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;ZLjava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
 	public final fun component2 ()Z
 	public final fun component3 ()Ljava/lang/String;
-	public final fun copy (Ljava/util/List;ZLjava/lang/String;)Ldev/kuml/plugin/loader/registry/UpdateCheckResult;
-	public static synthetic fun copy$default (Ldev/kuml/plugin/loader/registry/UpdateCheckResult;Ljava/util/List;ZLjava/lang/String;ILjava/lang/Object;)Ldev/kuml/plugin/loader/registry/UpdateCheckResult;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;ZLjava/lang/String;Ljava/util/List;)Ldev/kuml/plugin/loader/registry/UpdateCheckResult;
+	public static synthetic fun copy$default (Ldev/kuml/plugin/loader/registry/UpdateCheckResult;Ljava/util/List;ZLjava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kuml/plugin/loader/registry/UpdateCheckResult;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getError ()Ljava/lang/String;
 	public final fun getHasUpdates ()Z
 	public final fun getPlugins ()Ljava/util/List;
 	public final fun getRegistryReachable ()Z
 	public final fun getUpdateCount ()I
+	public final fun getWarnings ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

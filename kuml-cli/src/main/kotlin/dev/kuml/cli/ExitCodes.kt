@@ -11,7 +11,10 @@ internal object ExitCodes {
     /** An I/O error occurred while reading the input or writing the output. */
     internal const val IO_ERROR: Int = 4
 
-    /** One or more OCL constraint violations were found. */
+    /**
+     * One or more OCL constraint violations were found. Also: `plugin release-entry` found that a JAR or URL
+     * breaks a rule of the plugin registry.
+     */
     internal const val VALIDATION_VIOLATIONS: Int = 5
 
     /** `--check` mode found files that need formatting. */

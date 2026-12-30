@@ -6,6 +6,33 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Registry client hardening and release entries (wave D3)
+
+*Added*
+
+- `kuml plugin release-entry <plugin.jar> --url <https-url>` prints the registry `releases` entry of a JAR after checking the rules of the registry. It runs no plugin code and uploads nothing. Exit code 5 if a rule is broken.
+- `search`, `install <id>`, `check-updates` and `upgrade` warn about index entries and releases that cannot be read.
+
+*Changed*
+
+- The registry index is fetched without a proxy (also not `-Dhttps.proxyHost`), only over https on port 443 from public addresses. Behind a mandatory proxy, `search`, `check-updates`, `upgrade` and the registry tab of the desktop app cannot reach the registry.
+- `install <id>` refuses an installed plugin (without `--force`) before anything is fetched.
+
+*Security*
+
+- Fetching the index has a size cap (8 MiB) and an overall deadline (30 s), and it connects only to checked addresses.
+
+*Fixed*
+
+- One defective entry or release no longer breaks the whole registry index.
+- A failed write of a downloaded plugin leaves no temporary directory behind.
+- The READMEs of `kuml plugin init` no longer say that installed plugins are not used.
+
+*ABI (`kuml-plugin-loader`, including breaking changes; the plugin API is unchanged)*
+
+- Binary breaking: the constructors and `copy` of `PluginRegistryIndex` and `UpdateCheckResult` have a new `warnings` parameter, the constructor of `PluginRegistryClient` has `maxBytes` and `totalTimeoutSeconds`.
+- Added: `PluginRegistryClient` is `open` with `protected` hooks `urlProblem`, `resolve`, `isAddressAllowed`.
+
 ### Install plugins from the registry (wave D2)
 
 *Added*

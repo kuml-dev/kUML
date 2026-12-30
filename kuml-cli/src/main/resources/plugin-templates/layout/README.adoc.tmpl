@@ -26,9 +26,24 @@ installation otherwise fails with exit code 43). Alternatively, sign the JAR and
 kuml plugin install --allow-unsigned build/libs/{{artifactId}}-1.0.0.jar
 ----
 
+== Publish
+
+`kuml plugin release-entry` checks the built JAR against the rules of the plugin registry and prints the
+`releases` entry for it. It uploads nothing: put the JAR (and the `.sig` file, if you sign it) under a permanent
+https URL yourself. Increase `version` in `kuml-plugin.json` and in the build for every release.
+
+[source,bash]
+----
+kuml plugin release-entry build/libs/{{artifactId}}-1.0.0.jar \
+  --url https://example.com/releases/{{artifactId}}-1.0.0.jar
+----
+
+The pull request against the registry is described in its
+https://github.com/kuml-dev/plugins.kuml.dev#readme[README].
+
 == Limits
 
-* `kuml render`, `kuml generate` and `kuml reverse` do not use installed plugins.
+* `kuml render --layout <engine id>` uses the layout engines of installed layout plugins.
 * Plugin code runs with the full rights of your user account.
 * Permissions are declarations only; they are not enforced.
 * The JAR contains only the classes of this project; third-party libraries are not bundled. Libraries of the

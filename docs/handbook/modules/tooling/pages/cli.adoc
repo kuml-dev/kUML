@@ -948,6 +948,7 @@ kuml plugin check-updates                 # exit 44 if updates are available
 kuml plugin upgrade [--all] [-y] [--allow-unsigned] [<id>]   # exit 45 if --all and one upgrade failed
 kuml plugin reload                        # load all plugins once and report failures (runs plugin code)
 kuml plugin init [<category>] [--id <id>] [--name <name>] [--output <dir>]
+kuml plugin release-entry <plugin.jar> --url <https-url>   # registry entry for a release, see <<plugin-publish>>
 ----
 
 `install` verifies the plugin's Ed25519 signature against a *trusted* key: one added with
@@ -998,6 +999,13 @@ can be deleted; a `.bak` file named in an error message is the old JAR. `install
 `adopt` lock the plugin directory; a second process gives up after 10 seconds. The trial load happens under this
 lock, so a plugin that hangs while loading blocks the others.
 
+The index itself (`search`, `install <id>`, `check-updates`, `upgrade`, `info`) is fetched under the same rules as
+a JAR: https on port 443, public addresses only, checked redirects, no proxy (also not `-Dhttps.proxyHost`),
+at most 8 MiB and 30 seconds. An entry or release of the index that cannot be read is skipped; `search`,
+`install <id>`, `check-updates` and `upgrade` say so in a `Warning:` line on stderr. If the newest release of a
+plugin is skipped, an older compatible one is offered. `install <id>` refuses an installed plugin (without
+`--force`) before it fetches anything.
+
 Only `install`, `upgrade` and `reload` run plugin code. `list`, `info`, `permissions`, `remove` and
 `check-updates` read the manifests only, so a listed plugin can still fail to load. JARs that cannot
 be used are reported on stderr by file name and do not stop the other plugins; a JAR without a
@@ -1018,6 +1026,39 @@ signature is refused and 46 if the download fails, is blocked or does not match 
 `no-release` or `no-compatible-release` and exits 0.
 
 A JAR may be at most 128 MiB, 256 MiB unpacked and 100,000 entries.
+
+[#plugin-publish]
+==== Publishing a release
+
+A release in the registry is a JAR under a permanent https URL plus one entry in the index.
+`kuml plugin release-entry` writes that entry:
+
+[source,bash]
+----
+kuml plugin release-entry build/libs/my-plugin-1.1.0.jar --url https://example.com/releases/my-plugin-1.1.0.jar
+----
+
+. Check `kuml-plugin.json`: `version` is a plain `X.Y.Z`, `pluginApiVersion` and `permissions` (also if empty) are
+  present, the `id` uses lower-case letters, digits, `-` and `.`. A `kumlVersionRange` is optional; if present it has
+  to start after 0.60.0.
+. Build the JAR.
+. Optionally sign it, see xref:reference:plugin-signing-key-rotation.adoc[plugin signing keys].
+. Upload the JAR, and the `.sig` file next to it, under a permanent https URL. A published file never changes.
+. Run `release-entry` on exactly that file.
+. Fork https://github.com/kuml-dev/plugins.kuml.dev[`kuml-dev/plugins.kuml.dev`] and add the printed JSON to
+  `releases` of your plugin in `public/plugins/index.json`.
+. Make the manifest of your plugin in that repository match the newest release.
+. Run `npm run build-index` and `npm run check-releases`.
+. Open the pull request.
+
+The command prints only the JSON on stdout; the plugin id and notes go to stderr. It runs no plugin code and
+neither uploads nor fetches anything: it does not know whether the URL serves that file. It applies the rules for
+the JAR, its manifest and the URL, but the CI of the registry decides. The manifest in the registry repository has
+a stricter schema than the one in the JAR; for example an empty `"homepage": ""` is rejected there, so leave the
+field out.
+
+Exit codes: `0` entry printed, `2` usage error, `4` the file does not exist or cannot be read, `5` the JAR, its
+manifest or the URL breaks a rule (every problem is listed with a fix).
 
 [#plugin-use]
 === Using installed plugins
@@ -1361,7 +1402,8 @@ verbosity.
   (or is a directory where a file is expected).
 
 | 5
-| OCL constraint violations found (`kuml validate`).
+| OCL constraint violations found (`kuml validate`). `kuml plugin release-entry`: the JAR or URL breaks a rule of
+the plugin registry.
 
 | 6
 | `kuml fmt --check` found files that need formatting.

@@ -26,16 +26,31 @@ installation otherwise fails with exit code 43). Alternatively, sign the JAR and
 kuml plugin install --allow-unsigned build/libs/{{artifactId}}-1.0.0.jar
 ----
 
+== Publish
+
+`kuml plugin release-entry` checks the built JAR against the rules of the plugin registry and prints the
+`releases` entry for it. It uploads nothing: put the JAR (and the `.sig` file, if you sign it) under a permanent
+https URL yourself. Increase `version` in `kuml-plugin.json` and in the build for every release.
+
+[source,bash]
+----
+kuml plugin release-entry build/libs/{{artifactId}}-1.0.0.jar \
+  --url https://example.com/releases/{{artifactId}}-1.0.0.jar
+----
+
+The pull request against the registry is described in its
+https://github.com/kuml-dev/plugins.kuml.dev#readme[README].
+
 == Limits
 
-* `kuml render`, `kuml generate` and `kuml reverse` do not use installed plugins.
+* `kuml reverse --lang <engine id>` uses the engines of installed reverse plugins.
 * Plugin code runs with the full rights of your user account.
 * Permissions are declarations only; they are not enforced.
 * The engine reads no files: the host collects the files that match its globs and passes relative path and text.
   At most 10,000 files, 10 MiB per file and 128 MiB in total are read; symbolic links are not followed.
 * The JAR contains only the classes of this project; third-party libraries are not bundled. Libraries of the
   kUML installation are not visible to plugins, so every library you use has to be packaged into the plugin JAR.
-* Renderer and reverse contributions are not registered by the plugin loader.
+* Reverse engines are not registered when a plugin is loaded; `kuml reverse` looks them up by id.
 * This plugin category uses experimental plugin API; it may change in any minor release.
 
 == Plugin metadata

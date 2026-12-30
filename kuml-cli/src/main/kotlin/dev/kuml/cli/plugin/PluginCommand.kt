@@ -61,6 +61,7 @@ import java.nio.file.Path
  * - `check-updates` — compare installed versions against registry (V3.1.11)
  * - `upgrade`       — upgrade one or all plugins to the latest registry version (V3.1.11)
  * - `trust`         — manage locally trusted plugin signing keys (S1)
+ * - `release-entry` — print the registry release entry of a plugin JAR
  */
 internal class PluginCommand : CliktCommand(name = "plugin") {
     init {
@@ -77,12 +78,14 @@ internal class PluginCommand : CliktCommand(name = "plugin") {
             PluginCheckUpdatesCommand(),
             PluginUpgradeCommand(),
             PluginTrustCommand(),
+            PluginReleaseEntryCommand(),
         )
     }
 
     override fun help(context: Context): String =
-        "Manage kUML plugins (install, adopt, remove, list, info). render and generate use installed themes, layout engines " +
-            "and code generators by name, reverse their reverse engines. Plugin code runs with your full user rights. " +
+        "Manage kUML plugins (install, adopt, remove, list, info, release-entry). " +
+            "render and generate use installed themes, layout engines and code generators by name, " +
+            "reverse their reverse engines. Plugin code runs with your full user rights. " +
             "This kUML supports plugin API ${PluginCompatibility.supportedApiVersions}."
 
     override fun run() = Unit
@@ -173,6 +176,7 @@ internal class PluginSearchCommand(
                 System.err.println("Check your internet connection or visit https://plugins.kuml.dev directly.")
                 throw ProgramResult(ExitCodes.ONLINE_ERROR)
             }
+        reportRegistryWarnings(index.warnings)
 
         var results = index.search(query ?: "")
 
@@ -370,6 +374,8 @@ internal class PluginInstallCommand(
             )
             throw ProgramResult(ExitCodes.USAGE)
         }
+        // Before anything is fetched.
+        if (!force) installer.refuseIfInstalled(id = target.id, source = PluginInstallSource.REGISTRY)
         val index =
             try {
                 indexProvider()
@@ -377,6 +383,7 @@ internal class PluginInstallCommand(
                 echo("Error: Could not reach the plugin registry: ${safeMessage(e.message.orEmpty())}", err = true)
                 throw ProgramResult(ExitCodes.ONLINE_ERROR)
             }
+        reportRegistryWarnings(index.warnings)
         val entry =
             index.find(target.id) ?: throw PluginInstallException(
                 message = "Plugin '${safe(target.id)}' is not in the registry. Search with: kuml plugin search",
@@ -845,6 +852,11 @@ internal fun safe(raw: String): String = PluginDisplayText.sanitize(raw = raw)
 internal fun safeMessage(raw: String): String = PluginDisplayText.sanitize(raw = raw, maxLength = MAX_MESSAGE_LENGTH)
 
 private const val MAX_MESSAGE_LENGTH = 600
+
+/** Lists what was left out of the registry index, on stderr. */
+internal fun CliktCommand.reportRegistryWarnings(warnings: List<String>) {
+    warnings.forEach { echo("Warning: ${safeMessage(it)}", err = true) }
+}
 
 /** Lists the JARs that cannot be used, on stderr, by file name only. */
 internal fun CliktCommand.reportUnusableJars(failures: List<PluginLoadFailure>) {

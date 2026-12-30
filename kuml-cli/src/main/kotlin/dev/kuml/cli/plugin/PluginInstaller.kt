@@ -216,6 +216,26 @@ internal class PluginInstaller(
         )
     }
 
+    /** Early answer without the lock; [installLocked] checks again and decides. */
+    fun refuseIfInstalled(
+        id: String,
+        source: PluginInstallSource,
+    ) {
+        val report = PluginInventory.scan(dirs = listOf(PluginScanPath.userPluginDir))
+        if ((report.plugins + report.duplicates).any { it.manifest.id == id }) throw alreadyInstalled(id = id, source = source)
+    }
+
+    private fun alreadyInstalled(
+        id: String,
+        source: PluginInstallSource,
+    ): PluginInstallException {
+        val hint = if (source == PluginInstallSource.REGISTRY) " To update it use: kuml plugin upgrade ${safe(id)}" else ""
+        return PluginInstallException(
+            message = "Plugin '${safe(id)}' is already installed. Use --force to replace it.$hint",
+            exitCode = 1,
+        )
+    }
+
     /**
      * Installs [plugin] under the first usable name of [targetNames] and records it.
      *
@@ -266,14 +286,7 @@ internal class PluginInstaller(
         val oldRecords = records()
         val report = PluginInventory.scan(dirs = listOf(userDir))
         val sameId: List<InstalledPlugin> = (report.plugins + report.duplicates).filter { it.manifest.id == id }
-        if (!replaceInstalled && sameId.isNotEmpty()) {
-            val hint =
-                if (source == PluginInstallSource.REGISTRY) " To update it use: kuml plugin upgrade ${safe(id)}" else ""
-            throw PluginInstallException(
-                message = "Plugin '${safe(id)}' is already installed. Use --force to replace it.$hint",
-                exitCode = 1,
-            )
-        }
+        if (!replaceInstalled && sameId.isNotEmpty()) throw alreadyInstalled(id = id, source = source)
         val installed = sameId.map { it.jar }
         val usable = { target: File ->
             isUsableTarget(target = target, id = id, installed = installed, overwriteUnusable = overwriteUnusable)

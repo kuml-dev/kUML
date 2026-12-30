@@ -37,6 +37,7 @@ internal class PluginCheckUpdatesCommand(
     override fun run() {
         reportUnusableJars(PluginInventory.scan().failures)
         val result = serviceFactory().check()
+        reportRegistryWarnings(result.warnings)
 
         if (json) {
             emitJson(result)

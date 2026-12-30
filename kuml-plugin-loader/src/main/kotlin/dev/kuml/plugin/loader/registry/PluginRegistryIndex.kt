@@ -1,6 +1,7 @@
 package dev.kuml.plugin.loader.registry
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * Full parsed representation of `plugins/index.json`.
@@ -10,6 +11,8 @@ public data class PluginRegistryIndex(
     val schemaVersion: Int = 1,
     val baseUrl: String = "https://plugins.kuml.dev",
     val plugins: List<PluginRegistryEntry> = emptyList(),
+    /** What was left out while reading the index; not part of the document. */
+    @Transient val warnings: List<String> = emptyList(),
 ) {
     /** Find a plugin by its ID. */
     public fun find(id: String): PluginRegistryEntry? = plugins.firstOrNull { it.id == id }

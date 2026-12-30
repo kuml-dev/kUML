@@ -53,6 +53,8 @@ public data class UpdateCheckResult(
     val plugins: List<PluginUpdateInfo>,
     val registryReachable: Boolean,
     val error: String? = null,
+    /** See [PluginRegistryIndex.warnings]. */
+    val warnings: List<String> = emptyList(),
 ) {
     val updateCount: Int get() = plugins.count { it.updateAvailable }
     val hasUpdates: Boolean get() = updateCount > 0

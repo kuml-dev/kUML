@@ -262,7 +262,12 @@ class PluginInitCommandTest :
                             content shouldNotContain "kumlVersionRange"
                             content shouldNotContain "KumlVersionRange"
                         }
-                        File(tmpDir, "README.adoc").readText() shouldContain "| Plugin API   | `${KumlPluginApi.VERSION}`"
+                        val readme = File(tmpDir, "README.adoc").readText()
+                        readme shouldContain "| Plugin API   | `${KumlPluginApi.VERSION}`"
+                        readme shouldContain "== Publish"
+                        readme shouldContain "kuml plugin release-entry build/libs/"
+                        readme shouldNotContain "do not use installed plugins"
+                        readme shouldNotContain "Renderer and reverse contributions"
                     } finally {
                         tmpDir.deleteRecursively()
                     }

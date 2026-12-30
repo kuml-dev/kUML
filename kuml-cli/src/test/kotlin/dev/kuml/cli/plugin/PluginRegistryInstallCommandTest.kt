@@ -12,7 +12,6 @@ import dev.kuml.plugin.loader.install.PluginSignatureState
 import dev.kuml.plugin.loader.registry.DownloadedPlugin
 import dev.kuml.plugin.loader.registry.PluginDownloader
 import dev.kuml.plugin.loader.registry.PluginRegistry
-import dev.kuml.plugin.loader.registry.PluginRegistryClient
 import dev.kuml.plugin.loader.registry.PluginRegistryEntry
 import dev.kuml.plugin.loader.registry.PluginRegistryException
 import dev.kuml.plugin.loader.registry.PluginRegistryIndex
@@ -471,7 +470,7 @@ class PluginRegistryInstallCommandTest :
             }
             server.start()
             try {
-                val client = PluginRegistryClient(baseUrl = "http://127.0.0.1:${server.address.port}")
+                val client = LoopbackRegistryClient(server.address.port)
                 val output = PluginSearchCommand(client = client).test("").output
 
                 output shouldContain "Install:   v1.1.0"
@@ -480,6 +479,58 @@ class PluginRegistryInstallCommandTest :
             } finally {
                 server.stop(0)
             }
+        }
+
+        "an installed plugin is refused before the index or the JAR is fetched" {
+            val file = jar()
+            val release = releaseOf(jar = file, version = "1.0.0", url = url("1.0.0"))
+            install(entry(release), mapOf(release.url to file), ID, "--allow-unsigned").statusCode shouldBe 0
+            var fetched = 0
+            var downloaders = 0
+            val command = {
+                PluginInstallCommand(
+                    indexProvider = {
+                        fetched++
+                        PluginRegistryIndex(plugins = listOf(entry(release)))
+                    },
+                    downloaderFactory = {
+                        downloaders++
+                        downloader(files = mapOf(release.url to file))
+                    },
+                )
+            }
+
+            val refused = command().test(listOf(ID, "--allow-unsigned"))
+
+            refused.statusCode shouldBe 1
+            refused.stderr shouldContain "already installed"
+            refused.stderr shouldContain "kuml plugin upgrade $ID"
+            fetched shouldBe 0
+            downloaders shouldBe 0
+
+            command().test(listOf(ID, "--allow-unsigned", "--force")).statusCode shouldBe 0
+            fetched shouldBe 1
+            downloaders shouldBe 1
+        }
+
+        "registry warnings go to stderr, the JSON of check-updates stays as it is" {
+            val warning = "Registry entry 1 ('x') was skipped: " + 0x1b.toChar() + "[2J"
+            val command =
+                PluginCheckUpdatesCommand(
+                    serviceFactory = {
+                        UpdateCheckService(
+                            indexProvider = { PluginRegistryIndex(warnings = listOf(warning)) },
+                            installedProvider = { emptyList() },
+                            runtimeVersion = parseRuntimeVersion(),
+                        )
+                    },
+                )
+
+            val result = command.test("--json")
+
+            result.statusCode shouldBe 0
+            result.stderr shouldContain "Warning: Registry entry 1 ('x') was skipped: ?[2J"
+            result.stdout.trim() shouldBe """{"registryReachable":true,"updateCount":0,"plugins":[]}"""
         }
 
         "with the real downloader: install end to end, a failure never shows the query" {

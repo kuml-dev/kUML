@@ -57,7 +57,7 @@ public class UpdateCheckService(
                     release = release,
                 )
             }
-        return UpdateCheckResult(plugins = infos, registryReachable = true)
+        return UpdateCheckResult(plugins = infos, registryReachable = true, warnings = index.warnings)
     }
 
     private fun parseVersion(v: String): PluginVersion = PluginVersion.parse(v)

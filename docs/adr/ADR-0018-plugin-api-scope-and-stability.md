@@ -308,12 +308,40 @@ dependency of `kuml-plugin-loader`; none of its types is public.
 
 - The index is not signed. Whoever controls it chooses URL, hash and signing keys; with `--allow-unsigned` the hash is
   the only protection, and it comes from the same index.
-- No proxy support for downloads; the way out is to download by hand and install the file.
+- No proxy support for downloads or for the index; the way out is to download by hand and install the file.
 - `upgrade` trusts the registry keys only, while `install <id>` also trusts the local keyring and `--trusted-key`.
-- Fetching the index (`PluginRegistryClient`) has no size cap and no overall deadline.
 - Installing from the desktop app or through MCP does not exist.
 
+### (m) Registry client hardening and release entries (wave D3)
+
+**Index.** `PluginRegistryClient` uses the same HTTP core as `PluginDownloader` (the transport rules of (l)), with a
+size cap of 8 MiB and a deadline of 30 s. `baseUrl` can only be set from code and obeys the same rules; there is no
+environment variable or option, and no exception for loopback addresses in production. Tests override `protected`
+hooks. A private registry on an internal address or another port is refused; that was never documented.
+
+**Defects.** "Defective" means not decodable: wrong type, missing required field, `null`. A defective release is
+left out, a defective entry is left out as a whole, both with a warning. An entry with a defective signing key is left
+out completely: dropping a single key could drop a revocation. Values that decode but make no sense (hash, size,
+URL) are refused when that release is used. So if the newest release is skipped, an older compatible one is
+installed; the warning says why. The author rules below do not apply in the client.
+
+**Release entries.** `kuml plugin release-entry <jar> --url <url>` prints the `releases` element of the index. It
+applies the rules of the registry (URL, strict ZIP subset, raw manifest, a `kumlVersionRange` that excludes
+0.60.0), which are duplicated in `kuml-cli` from `plugins.kuml.dev` and have to be kept in step. The JAR is read by
+a port of the registry's ZIP reader, and no plugin code runs. It lives entirely in `kuml-cli` and has no ABI.
+
+**Open points.**
+
+- The desktop registry tab does not show the warnings, and `plugin info` stays silent.
+- No `kuml plugin` command is available through MCP.
+- The index is still not signed.
+
 ## Alternatives considered
+- A loopback exception in the production client for local registries: an opt-out that anything able to set the URL
+  would get.
+- `java.util.zip.ZipFile` in the authoring command: it accepts duplicate entries, ZIP64 and bytes in front, which
+  the registry refuses.
+- Applying the author rules in the client: released plugins would become uninstallable by a rule change.
 - The JDK `HttpClient`: it resolves names itself and cannot be bound to a checked address.
 - Checking the address after connecting: the request would already have been sent.
 - Using `version`, `downloads` and `sha256` of an entry: they say nothing about plugin API version or size.
@@ -376,4 +404,9 @@ dependency of `kuml-plugin-loader`; none of its types is public.
   SHA-256. ABI breaks of `kuml-plugin-loader` (`PluginDownloader.download`, `DownloadedPlugin`, `UpdateCheckService`,
   `PluginUpdateInfo`, `PluginRegistryEntry`), additions `PluginRelease`, `PluginReleaseChoice`,
   `PluginReleaseSelection`, a `PluginCompatibility.incompatibility` overload and two `PluginUpdateState` values. No
+  plugin API change, no migration.
+- Wave D3: behaviour change, the index is fetched without a proxy and only from public https addresses, defective
+  entries are skipped, `install <id>` refuses an installed plugin before any network access. ABI change of
+  `kuml-plugin-loader` (`PluginRegistryClient` is `open` with new constructor parameters and `protected` hooks;
+  `PluginRegistryIndex` and `UpdateCheckResult` have a `warnings` property). New command `plugin release-entry`. No
   plugin API change, no migration.

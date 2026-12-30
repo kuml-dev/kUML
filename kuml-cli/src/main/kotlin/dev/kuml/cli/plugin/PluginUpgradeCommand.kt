@@ -79,6 +79,7 @@ internal class PluginUpgradeCommand(
 
         reportUnusableJars(PluginInventory.scan().failures)
         val result = serviceFactory().check()
+        reportRegistryWarnings(result.warnings)
 
         if (!result.registryReachable) {
             System.err.println("Error: Could not reach the plugin registry: ${safeMessage(result.error.orEmpty())}")

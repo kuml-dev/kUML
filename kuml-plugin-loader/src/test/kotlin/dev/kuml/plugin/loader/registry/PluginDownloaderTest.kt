@@ -342,6 +342,27 @@ class PluginDownloaderTest :
             }
         }
 
+        test("a failed write of the temp file leaves no directory and throws the original") {
+            listOf<Throwable>(java.io.IOException("disk full"), Error("boom")).forEach { thrown ->
+                val before = tempDirs()
+                var written: java.nio.file.Path? = null
+
+                val caught =
+                    runCatching {
+                        writeTempJar(name = "p.jar", bytes = jar) { path, content ->
+                            written = path
+                            java.nio.file.Files
+                                .write(path, content)
+                            throw thrown
+                        }
+                    }.exceptionOrNull()
+
+                (caught === thrown) shouldBe true
+                written!!.toFile().exists() shouldBe false
+                (tempDirs() - before) shouldBe emptySet()
+            }
+        }
+
         // ── Temp file name ────────────────────────────────────────────────────
 
         test("tempFileName keeps a plain JAR name") {

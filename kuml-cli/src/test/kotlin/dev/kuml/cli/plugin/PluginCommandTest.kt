@@ -579,8 +579,7 @@ private fun startMockRegistry(indexJson: String): Pair<HttpServer, Int> {
 }
 
 /** Client for [startMockRegistry]; the generous timeout covers a loaded build machine. */
-private fun mockRegistryClient(port: Int): PluginRegistryClient =
-    PluginRegistryClient(baseUrl = "http://127.0.0.1:$port", timeoutSeconds = 60)
+private fun mockRegistryClient(port: Int): PluginRegistryClient = LoopbackRegistryClient(port)
 
 private fun writeManifestJar(
     jar: java.io.File,
