@@ -284,7 +284,7 @@ class PluginCommandTest :
                 val result = cmd.test("pdv")
                 withClue(result.output) { result.statusCode shouldBe 0 }
                 result.output shouldContain ">=0.13.0"
-                result.output shouldContain "The registry does not list the plugin API version"
+                result.output shouldContain "not installable (no release)"
             } finally {
                 server.stop(0)
             }

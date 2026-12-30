@@ -160,6 +160,13 @@ internal object ExitCodes {
      */
     internal const val PLUGIN_UPGRADE_FAILED: Int = 45
 
+    /**
+     * `kuml plugin install <id>`: the download of a registry release failed, was blocked, or what arrived does not
+     * match the index (size, SHA-256, or the manifest of the JAR). `upgrade` reports these as
+     * [PLUGIN_UPGRADE_FAILED].
+     */
+    internal const val PLUGIN_DOWNLOAD_FAILED: Int = 46
+
     // ── `kuml ai bench` (V3.1.17) ────────────────────────────────────────────
 
     /** `kuml ai bench` completed but at least one task failed the expected-substring validation. */

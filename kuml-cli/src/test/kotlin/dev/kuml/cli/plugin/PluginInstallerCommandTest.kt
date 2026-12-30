@@ -118,18 +118,21 @@ class PluginInstallerCommandTest :
                                         manifest = "plugins/same/kuml-plugin.json",
                                         downloads = "https://plugins.kuml.dev/same.jar",
                                         signingKeys = keys,
+                                        releases = listOf(releaseOf(jar = download, version = registryVersion)),
                                     ),
                                 ),
                         )
                     },
                     installedProvider = ::installedFromManifests,
+                    runtimeVersion = parseRuntimeVersion(),
                 )
             },
             downloaderFactory = {
                 object : PluginDownloader() {
                     override fun download(
-                        downloadsUrl: String,
-                        expectedSha256: String?,
+                        url: String,
+                        expectedSha256: String,
+                        expectedSize: Long,
                     ): DownloadedPlugin = DownloadedPlugin(jar = download.toPath(), sig = signature)
                 }
             },
@@ -468,6 +471,7 @@ class PluginInstallerCommandTest :
         fun upgradeAll(
             downloader: PluginDownloader,
             urls: Map<String, String>,
+            jars: Map<String, File>,
         ) = PluginUpgradeCommand(
             serviceFactory = {
                 UpdateCheckService(
@@ -482,11 +486,13 @@ class PluginInstallerCommandTest :
                                         version = "2.0.0",
                                         manifest = "plugins/$id/kuml-plugin.json",
                                         downloads = url,
+                                        releases = listOf(releaseOf(jar = jars.getValue(id), version = "2.0.0", url = url)),
                                     )
                                 },
                         )
                     },
                     installedProvider = ::installedFromManifests,
+                    runtimeVersion = parseRuntimeVersion(),
                 )
             },
             downloaderFactory = { downloader },
@@ -500,10 +506,15 @@ class PluginInstallerCommandTest :
         "a registry URL with an invalid file name does not stop upgrade --all" {
             installed(fileName = "a.jar", id = "first")
             installed(fileName = "b.jar", id = "second")
+            val jars =
+                mapOf(
+                    "first" to downloaded(fileName = "first-2.jar", id = "first"),
+                    "second" to downloaded(fileName = "second-2.jar", id = "second"),
+                )
             val contents =
                 mapOf(
-                    "/first/a%00b.jar" to downloaded(fileName = "first-2.jar", id = "first").readBytes(),
-                    "/second/second.jar" to downloaded(fileName = "second-2.jar", id = "second").readBytes(),
+                    "/first/a%00b.jar" to jars.getValue("first").readBytes(),
+                    "/second/second.jar" to jars.getValue("second").readBytes(),
                 )
             val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
             server.createContext("/") { exchange ->
@@ -519,9 +530,11 @@ class PluginInstallerCommandTest :
             server.start()
             val loopback =
                 object : PluginDownloader(timeoutSeconds = 10) {
-                    override fun isSchemeAllowed(scheme: String): Boolean = scheme == "http"
-
-                    override fun isHostAllowed(host: String): Boolean = host == "127.0.0.1"
+                    override fun urlProblem(
+                        scheme: String,
+                        host: String,
+                        port: Int,
+                    ): String? = if (scheme == "http" && host == "127.0.0.1") null else "not the test server"
                 }
             try {
                 val base = "http://127.0.0.1:${server.address.port}"
@@ -530,6 +543,7 @@ class PluginInstallerCommandTest :
                     upgradeAll(
                         downloader = loopback,
                         urls = mapOf("first" to "$base/first/a%00b.jar", "second" to "$base/second/second.jar"),
+                        jars = jars,
                     )
 
                 result.statusCode shouldBe 0
@@ -551,10 +565,11 @@ class PluginInstallerCommandTest :
             val downloader =
                 object : PluginDownloader() {
                     override fun download(
-                        downloadsUrl: String,
-                        expectedSha256: String?,
+                        url: String,
+                        expectedSha256: String,
+                        expectedSize: Long,
                     ): DownloadedPlugin {
-                        if ("first" in downloadsUrl) throw InvalidPathException("x", "Nul character not allowed")
+                        if ("first" in url) throw InvalidPathException("x", "Nul character not allowed")
                         return DownloadedPlugin(jar = download.toPath(), sig = null)
                     }
                 }
@@ -570,6 +585,7 @@ class PluginInstallerCommandTest :
                                     "first" to "https://plugins.kuml.dev/first.jar",
                                     "second" to "https://plugins.kuml.dev/second.jar",
                                 ),
+                            jars = mapOf("first" to download, "second" to download),
                         )
                     stdout = result.stdout
                     result.statusCode

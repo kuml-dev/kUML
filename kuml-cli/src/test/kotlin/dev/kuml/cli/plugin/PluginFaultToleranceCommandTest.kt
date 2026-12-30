@@ -77,21 +77,27 @@ class PluginFaultToleranceCommandTest :
 
         fun corrupt(fileName: String = "corrupt.jar") = File(pluginsDir, fileName).apply { writeText("not a zip") }
 
-        fun entry(id: String) =
-            PluginRegistryEntry(
-                id = id,
-                category = "theme",
-                name = id,
-                version = "2.0.0",
-                manifest = "plugins/$id/kuml-plugin.json",
-                downloads = "https://plugins.kuml.dev/plugins/$id/releases/latest/$id.jar",
-            )
+        fun entry(
+            id: String,
+            download: File?,
+        ) = PluginRegistryEntry(
+            id = id,
+            category = "theme",
+            name = id,
+            version = "2.0.0",
+            manifest = "plugins/$id/kuml-plugin.json",
+            downloads = "https://plugins.kuml.dev/plugins/$id/releases/latest/$id.jar",
+            releases = listOf(releaseOf(jar = download, version = "2.0.0")),
+        )
 
-        fun service(id: String) =
-            UpdateCheckService(
-                indexProvider = { PluginRegistryIndex(plugins = listOf(entry(id))) },
-                installedProvider = ::installedFromManifests,
-            )
+        fun service(
+            id: String,
+            download: File? = null,
+        ) = UpdateCheckService(
+            indexProvider = { PluginRegistryIndex(plugins = listOf(entry(id = id, download = download))) },
+            installedProvider = ::installedFromManifests,
+            runtimeVersion = parseRuntimeVersion(),
+        )
 
         /** Runs `upgrade --all` with [downloaded] as the download; returns the exit code and `System.err`. */
         fun runUpgrade(
@@ -106,8 +112,9 @@ class PluginFaultToleranceCommandTest :
                     downloaderFactory = {
                         object : PluginDownloader() {
                             override fun download(
-                                downloadsUrl: String,
-                                expectedSha256: String?,
+                                url: String,
+                                expectedSha256: String,
+                                expectedSize: Long,
                             ): DownloadedPlugin = DownloadedPlugin(jar = downloaded.toPath(), sig = null)
                         }
                     },
@@ -225,12 +232,13 @@ class PluginFaultToleranceCommandTest :
             val downloaded = jar(sourceDir, "evil-2.jar", id, name = "n$esc", permissions = """["p$esc$bidi","q$esc"]""", version = "2.0.0")
             val upgrade =
                 PluginUpgradeCommand(
-                    serviceFactory = { service(rawId) },
+                    serviceFactory = { service(id = rawId, download = downloaded) },
                     downloaderFactory = {
                         object : PluginDownloader() {
                             override fun download(
-                                downloadsUrl: String,
-                                expectedSha256: String?,
+                                url: String,
+                                expectedSha256: String,
+                                expectedSize: Long,
                             ): DownloadedPlugin = DownloadedPlugin(jar = downloaded.toPath(), sig = null)
                         }
                     },
@@ -397,12 +405,13 @@ class PluginFaultToleranceCommandTest :
             val origErr = System.err
             val upgrade =
                 PluginUpgradeCommand(
-                    serviceFactory = { service("same") },
+                    serviceFactory = { service(id = "same", download = downloaded) },
                     downloaderFactory = {
                         object : PluginDownloader() {
                             override fun download(
-                                downloadsUrl: String,
-                                expectedSha256: String?,
+                                url: String,
+                                expectedSha256: String,
+                                expectedSize: Long,
                             ): DownloadedPlugin = DownloadedPlugin(jar = downloaded.toPath(), sig = null)
                         }
                     },
@@ -446,7 +455,7 @@ class PluginFaultToleranceCommandTest :
             val downloaded = jar(sourceDir, "new.jar", "same", version = "2.0.0", apiVersion = null)
             val before = canaryRuns()
 
-            val (status, err) = runUpgrade(downloaded = downloaded, service = service("same"))
+            val (status, err) = runUpgrade(downloaded = downloaded, service = service(id = "same", download = downloaded))
 
             status shouldBe ExitCodes.PLUGIN_UPGRADE_FAILED
             err shouldContain "declares no plugin API version"
@@ -460,7 +469,7 @@ class PluginFaultToleranceCommandTest :
             val downloaded = jar(sourceDir, "new.jar", "same", version = "2.0.0")
             val content = downloaded.readBytes()
 
-            val (status, _) = runUpgrade(downloaded = downloaded, service = service("same"))
+            val (status, _) = runUpgrade(downloaded = downloaded, service = service(id = "same", download = downloaded))
 
             status shouldBe 0
             pluginsDir.pluginFiles() shouldBe listOf("new.jar")

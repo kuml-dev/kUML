@@ -6,6 +6,30 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Install plugins from the registry (wave D2)
+
+*Added*
+
+- `kuml plugin install <id>[@version]` installs a release of the registry. No entry of the registry lists a release yet, so nothing can be installed by id until one does.
+- `kuml plugin search` shows per entry which release can be installed.
+- `kuml plugin check-updates` knows `no-release` and `no-compatible-release`.
+- Exit code 46: the download of a release failed, was blocked or does not match the registry index.
+
+*Changed*
+
+- `upgrade` and `check-updates` use the `releases` of a registry entry only and offer the newest release that fits this kUML; `upgrade` never installs an older version. The downloaded JAR has to agree with the index in id, version, plugin API version and permissions.
+- Downloads no longer use a proxy.
+- An argument of `plugin install` that looks like a plugin id (no `.jar`, no path separator) is read as an id, not as a file.
+
+*Security*
+
+- Plugin downloads connect only to addresses that were checked (DNS rebinding), require all addresses of a host to be public, accept https on port 443 only, require size and SHA-256, have an overall deadline and keep URL queries out of messages.
+
+*ABI (`kuml-plugin-loader`, including breaking changes; the plugin API is unchanged)*
+
+- Breaking: `PluginDownloader.download(url, expectedSha256, expectedSize)` replaces the former signature; `DownloadedPlugin.sha256Verified` is gone; `UpdateCheckService` needs `runtimeVersion`; `PluginUpdateInfo` and `PluginRegistryEntry` have a new last property.
+- Added: `PluginRelease`, `PluginReleaseChoice`, `PluginReleaseSelection`, `PluginCompatibility.incompatibility(id, …)`, `PluginUpdateState.NO_RELEASE` and `NO_COMPATIBLE_RELEASE`, new `protected` hooks of `PluginDownloader`.
+
 ### Installed plugins in `reverse` (wave C3)
 
 *Added*

@@ -18,8 +18,8 @@ import kotlinx.serialization.Serializable
  * the legacy value is wrapped as a single `PluginSigningKey(keyId="legacy", …)` so that
  * no data is lost and existing plugins continue to verify correctly.
  *
- * **Important**: [downloads] is a URL string used by `PluginUpgradeCommand` to fetch
- * the plugin JAR. The numeric download statistic is a separate field: [downloadCount].
+ * Wave D2 adds [releases]: install and upgrade read only that list. [version], [downloads] and [sha256] are
+ * derived from it for older clients. The numeric download statistic is a separate field: [downloadCount].
  */
 @Serializable(with = PluginRegistryEntrySerializer::class)
 public data class PluginRegistryEntry(
@@ -29,7 +29,7 @@ public data class PluginRegistryEntry(
     val version: String,
     val kumlVersionRange: String = "",
     val manifest: String,
-    /** URL to the plugin release artefacts — used by upgrade/download. Not a count. */
+    /** Derived, for older clients: URL of the release artefacts. Not used to download. Not a count. */
     val downloads: String,
     /**
      * Signing keys for this plugin entry (V3.1.14).
@@ -53,10 +53,12 @@ public data class PluginRegistryEntry(
      */
     val screenshotUrls: List<String> = emptyList(),
     /**
-     * Optional hex SHA-256 of the artefact at [downloads] (S1). When present the downloader verifies it;
-     * absent in older indexes (backward compatible).
+     * Derived, for older clients: hex SHA-256 of the artefact at [downloads]. Not used to download, see
+     * [PluginRelease.sha256].
      */
     val sha256: String? = null,
+    /** Installable releases, in no particular order (see [PluginReleaseSelection]). Empty: nothing to install. */
+    val releases: List<PluginRelease> = emptyList(),
 ) {
     /**
      * Returns up to [limit] reviews sorted by [PluginReview.date] descending

@@ -11,21 +11,22 @@ import dev.kuml.cli.ExitCodes
 import dev.kuml.plugin.loader.install.PluginInstallSource
 import dev.kuml.plugin.loader.install.PluginInstallStore
 import dev.kuml.plugin.loader.manifest.PluginManifest
-import dev.kuml.plugin.loader.registry.DownloadedPlugin
 import dev.kuml.plugin.loader.registry.PluginDownloader
+import dev.kuml.plugin.loader.registry.PluginReleaseChoice
+import dev.kuml.plugin.loader.registry.PluginReleaseSelection
 import dev.kuml.plugin.loader.registry.PluginUpdateInfo
+import dev.kuml.plugin.loader.registry.PluginUpdateState
 import dev.kuml.plugin.loader.registry.UpdateCheckResult
 import dev.kuml.plugin.loader.registry.UpdateCheckService
 import dev.kuml.plugin.loader.scan.PluginInventory
-import java.io.IOException
 import java.net.URI
 import java.net.URISyntaxException
 
 /**
  * `kuml plugin upgrade [id] [--all]` — upgrade installed plugins to the latest registry version.
  *
- * Downloads the new JAR from the registry `downloads` URL and checks that its manifest declares the expected id
- * and the registry's version, verifies the Ed25519 signature (using the registry's `signingKeys` as the only
+ * Downloads the newest compatible release of the registry entry, checks it against the index (size, SHA-256,
+ * manifest), verifies the Ed25519 signature (using the registry's `signingKeys` as the only
  * trust anchors), asks about new permissions and then replaces the old JAR through [PluginInstaller], which
  * keeps the working plugin if anything fails.
  *
@@ -33,7 +34,7 @@ import java.net.URISyntaxException
  * the user is prompted to confirm (unless `--yes` is passed).
  */
 internal class PluginUpgradeCommand(
-    private val serviceFactory: () -> UpdateCheckService = { UpdateCheckService(installedProvider = ::installedFromManifests) },
+    private val serviceFactory: () -> UpdateCheckService = ::installedPluginUpdates,
     private val downloaderFactory: () -> PluginDownloader = { PluginDownloader() },
     private val installer: PluginInstaller = PluginInstaller(),
 ) : CliktCommand(name = "upgrade") {
@@ -87,18 +88,19 @@ internal class PluginUpgradeCommand(
 
         val targets = resolveTargets(result)
         if (targets.isEmpty()) {
-            echo("All specified plugins are already up-to-date.")
+            val allCurrent = id != null || result.plugins.all { it.status == PluginUpdateState.UP_TO_DATE }
+            echo(if (allCurrent) "All specified plugins are already up-to-date." else "No updates available.")
             return
         }
 
-        val downloader = downloaderFactory()
+        val source = RegistryPluginSource(downloader = downloaderFactory(), installer = installer)
         var upgraded = 0
         var declined = 0
         var failed = 0
 
         for (info in targets) {
             try {
-                if (upgradeOne(info = info, downloader = downloader)) upgraded++ else declined++
+                if (upgradeOne(info = info, source = source)) upgraded++ else declined++
             } catch (e: PluginInstallException) {
                 System.err.println(
                     "Failed to upgrade ${safe(info.id)}: ${safeMessage(e.message.orEmpty())}",
@@ -125,16 +127,14 @@ internal class PluginUpgradeCommand(
         if (info == null) {
             // Not installed at all
             System.err.println("Plugin not installed: '${safe(pluginId)}'")
-            System.err.println("Install it first with: kuml plugin install <path-to-plugin.jar>")
+            System.err.println("Install it first with: kuml plugin install <path-to-plugin.jar> or <id>[@version]")
             throw ProgramResult(ExitCodes.PLUGIN_NOT_FOUND)
         }
 
-        if (info.latest == null) {
-            System.err.println("Plugin '${safe(pluginId)}' is not found in the registry.")
-            throw ProgramResult(ExitCodes.PLUGIN_NOT_FOUND)
-        }
+        val latest = info.latest ?: throw nothingToInstall(info)
 
-        if (!info.updateAvailable && !force) {
+        // Never a downgrade, also not with --force.
+        if (latest < info.installed || (!info.updateAvailable && !force)) {
             echo("Plugin '${safe(pluginId)}' is already up-to-date (v${safe(info.installed.toString())}).")
             return emptyList()
         }
@@ -142,45 +142,43 @@ internal class PluginUpgradeCommand(
         return listOf(info)
     }
 
+    private fun nothingToInstall(info: PluginUpdateInfo): ProgramResult {
+        val shown = safe(info.id)
+        val entry = info.registryEntry
+        if (entry == null) {
+            System.err.println("Plugin '$shown' is not found in the registry.")
+            return ProgramResult(ExitCodes.PLUGIN_NOT_FOUND)
+        }
+        if (info.status == PluginUpdateState.NO_RELEASE) {
+            System.err.println("Plugin '$shown' has no installable release in the registry.")
+            return ProgramResult(ExitCodes.PLUGIN_NOT_FOUND)
+        }
+        val choice = PluginReleaseSelection.choose(entry = entry, runtimeVersion = parseRuntimeVersion())
+        val reason = (choice as? PluginReleaseChoice.Incompatible)?.reason.orEmpty()
+        System.err.println("Plugin '$shown' has no release that fits this kUML. ${safeMessage(reason)}")
+        return ProgramResult(ExitCodes.PLUGIN_VERSION_INCOMPATIBLE)
+    }
+
     /** `true` if upgraded, `false` if the user declined the new permissions. */
     private fun upgradeOne(
         info: PluginUpdateInfo,
-        downloader: PluginDownloader,
+        source: RegistryPluginSource,
     ): Boolean {
         val entry = info.registryEntry ?: throw upgradeFailure(message = "No registry entry for ${info.id}")
+        val release = info.release ?: throw upgradeFailure(message = "No installable release for ${info.id}")
 
         echo("Upgrading ${safe(info.id)}: v${safe(info.installed.toString())} → v${safe(info.latest.toString())} …")
 
-        // 1. Download JAR (and optional .sig)
-        val downloaded: DownloadedPlugin =
-            try {
-                downloader.download(downloadsUrl = entry.downloads, expectedSha256 = entry.sha256)
-            } catch (e: RuntimeException) {
-                // Any download failure concerns this plugin only; --all goes on.
-                throw upgradeFailure(message = "Download failed: ${e.message}", cause = e)
-            } catch (e: IOException) {
-                throw upgradeFailure(message = "Download failed: ${e.message}", cause = e)
-            }
-
-        try {
-            // 2. Manifest: id, registry version, plugin API version
-            val candidate =
-                installer.inspect(
-                    jar = downloaded.jar.toFile(),
-                    label = "downloaded JAR",
-                    expected = ExpectedPlugin(id = info.id, version = entry.version),
-                )
+        // 1. Download, size and SHA-256, then the manifest against the index
+        return source.withCandidate(entry = entry, release = release) { candidate, signature ->
             val manifest = candidate.manifest
 
-            // 3. Signature. The trust anchor MUST be the registry's signingKeys list: the manifest's
+            // 2. Signature. The trust anchor MUST be the registry's signingKeys list: the manifest's
             //    self-declared key would let anyone supply their own key and a matching .sig.
-            if (!skipSignatureCheck && !downloaded.sha256Verified) {
-                echo("  Note: the registry lists no SHA-256 for '${safe(manifest.id)}'; integrity is covered by the signature only.")
-            }
             val verified =
                 installer.verify(
                     candidate = candidate,
-                    signatureBase64 = downloaded.sig,
+                    signatureBase64 = signature,
                     options = SignatureOptions(skip = skipSignatureCheck, allowUnsigned = allowUnsigned),
                     trustedKeys = { entry.signingKeys },
                 )
@@ -190,35 +188,24 @@ internal class PluginUpgradeCommand(
                 echo("  ${safeMessage(verified.notice)}")
             }
 
-            // 4. New-permission consent gate
-            if (!consentToNewPermissions(manifest = manifest)) return false
+            // 3. New-permission consent gate
+            if (!consentToNewPermissions(manifest = manifest)) return@withCandidate false
 
-            // 5. Replace
-            val downloadName =
-                downloaded.jar.fileName
-                    .toString()
+            // 4. Replace
             installer.install(
                 plugin = verified,
-                targetNames = listOfNotNull(fileNameOrNull(downloadName), fileNameForId(info.id)).distinct(),
+                targetNames = source.targetNames(downloadedJar = candidate.source.toPath(), id = info.id),
                 replaceInstalled = true,
                 overwriteUnusable = false,
                 source = PluginInstallSource.REGISTRY,
-                origin = safeMessage(originOf(entry.downloads)),
+                origin = safeMessage(originOf(release.url)),
             )
 
             echo("  Upgraded to v${safe(manifest.version)} (${safe(info.id)})")
             if (manifest.permissions.isNotEmpty()) {
                 echo("  Permissions: ${manifest.permissions.joinToString(", ") { safe(it) }}")
             }
-            return true
-        } finally {
-            // Temp-file hygiene — delete downloaded JAR on failure paths
-            runCatching { downloaded.jar.toFile().delete() }
-            runCatching {
-                downloaded.jar.parent
-                    ?.toFile()
-                    ?.delete()
-            }
+            true
         }
     }
 
@@ -249,10 +236,7 @@ internal class PluginUpgradeCommand(
         return false
     }
 
-    private fun upgradeFailure(
-        message: String,
-        cause: Throwable? = null,
-    ) = PluginInstallException(message = message, exitCode = ExitCodes.PLUGIN_UPGRADE_FAILED, cause = cause)
+    private fun upgradeFailure(message: String) = PluginInstallException(message = message, exitCode = ExitCodes.PLUGIN_UPGRADE_FAILED)
 
     private fun promptYesNo(prompt: String): Boolean {
         print(prompt)

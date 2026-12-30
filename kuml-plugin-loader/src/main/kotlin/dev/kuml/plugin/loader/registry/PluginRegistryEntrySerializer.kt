@@ -44,6 +44,7 @@ internal object PluginRegistryEntrySerializer : KSerializer<PluginRegistryEntry>
         val reviews: List<PluginReview> = emptyList(),
         val screenshotUrls: List<String> = emptyList(),
         val sha256: String? = null,
+        val releases: List<PluginRelease> = emptyList(),
     )
 
     private val surrogateSerializer = Surrogate.serializer()
@@ -73,6 +74,7 @@ internal object PluginRegistryEntrySerializer : KSerializer<PluginRegistryEntry>
                 reviews = value.reviews,
                 screenshotUrls = value.screenshotUrls,
                 sha256 = value.sha256,
+                releases = value.releases,
             )
         encoder.encodeSerializableValue(surrogateSerializer, surrogate)
     }
@@ -114,6 +116,7 @@ internal object PluginRegistryEntrySerializer : KSerializer<PluginRegistryEntry>
             reviews = s.reviews,
             screenshotUrls = s.screenshotUrls,
             sha256 = s.sha256,
+            releases = s.releases,
         )
     }
 }

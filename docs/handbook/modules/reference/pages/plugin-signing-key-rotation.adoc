@@ -132,9 +132,11 @@ the downloaded JAR's `.sig` file was produced by either of the two active keys.
 `kuml plugin install <jar>` never trusts the key declared inside the plugin's own manifest. Add the
 publisher's key to the local keyring (`kuml plugin trust add <keyId> <publicKeyBase64> [--plugin
 dev.kuml.*]`, stored in `~/.kuml/trusted-plugin-keys.json`) or pass `--trusted-key` for one install.
-`kuml plugin upgrade` trusts the `signingKeys` of the registry entry. Without a trusted key or
-without a `.sig`, install and upgrade fail unless `--allow-unsigned` is given; an invalid signature
-always fails. The optional `sha256` field of a registry entry is verified when present.
+`kuml plugin install <id>` trusts the keys of the keyring, `--trusted-key` and the `signingKeys` of the registry
+entry; `kuml plugin upgrade` trusts the `signingKeys` of the registry entry only, so a plugin that was installed with
+your own key can be refused on upgrade. Without a trusted key or without a `.sig`, install and upgrade fail unless
+`--allow-unsigned` is given; an invalid signature always fails. Every release of a registry entry states a `sha256`
+and a size, which are always verified.
 A trusted signature does not restrict what the plugin may do, see
 xref:tooling:cli.adoc#plugin-limits[Current limits of plugins].
 

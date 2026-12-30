@@ -1,284 +1,348 @@
 package dev.kuml.plugin.loader.registry
 
+import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.longs.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.string.shouldStartWith
 import java.io.File
+import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.UnknownHostException
+import java.security.MessageDigest
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
-/**
- * Unit tests for [PluginDownloader] covering:
- *   1. http/https scheme enforcement — file:// and ftp:// must throw.
- *   2. Private/loopback host rejection (127.0.0.1, 192.168.x.x, ::1).
- *   3. Unresolvable hostname passes the SSRF guard (intentional — see below).
- *   4. A mock HTTP server returning a body larger than maxBytes verifies rejection.
- *   5. Successful download returns [DownloadedPlugin] with non-null jar and null
- *      sig when no .sig endpoint exists.
- *
- * Tests that exercise real HTTP (cases 4 and 5) use [LoopbackPermissiveDownloader]
- * which overrides [PluginDownloader.isHostAllowed] to allow loopback addresses,
- * enabling the JDK built-in [HttpServer] on 127.0.0.1.
- */
+private const val HOST = "plugins.kuml.test"
+
+/** No test uses the real network: the test host is resolved by the hook, to the loopback address of the server. */
+private open class TestDownloader(
+    maxBytes: Long = 1024 * 1024,
+    totalTimeoutSeconds: Long = 30,
+    timeoutSeconds: Long = 30,
+) : PluginDownloader(timeoutSeconds = timeoutSeconds, maxBytes = maxBytes, totalTimeoutSeconds = totalTimeoutSeconds) {
+    val lookups = AtomicInteger()
+
+    public override fun urlProblem(
+        scheme: String,
+        host: String,
+        port: Int,
+    ): String? = if (scheme == "http" && host == HOST) null else super.urlProblem(scheme = scheme, host = host, port = port)
+
+    public override fun resolve(host: String): List<InetAddress> {
+        lookups.incrementAndGet()
+        if (host != HOST) throw UnknownHostException(host)
+        return listOf(address("127.0.0.1"))
+    }
+
+    public override fun isAddressAllowed(address: InetAddress): Boolean =
+        address.hostAddress == "127.0.0.1" || super.isAddressAllowed(address)
+}
+
+private fun address(literal: String): InetAddress = InetAddress.getByName(literal)
+
+private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+private fun HttpExchange.reply(
+    status: Int,
+    body: ByteArray = ByteArray(0),
+    headers: Map<String, String> = emptyMap(),
+) {
+    headers.forEach { (name, value) -> responseHeaders.add(name, value) }
+    sendResponseHeaders(status, if (body.isEmpty()) -1 else body.size.toLong())
+    if (body.isNotEmpty()) responseBody.write(body)
+    close()
+}
+
+private class Server(
+    handler: (HttpExchange) -> Unit,
+) : AutoCloseable {
+    val requests = CopyOnWriteArrayList<Pair<String, String>>()
+    private val pool = Executors.newCachedThreadPool()
+    private val server =
+        HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            executor = pool
+            createContext("/") { exchange ->
+                requests += exchange.requestURI.toString() to exchange.requestHeaders.getFirst("Host")
+                runCatching { handler(exchange) }
+            }
+            start()
+        }
+    val port: Int get() = server.address.port
+
+    fun url(path: String) = "http://$HOST:$port$path"
+
+    override fun close() {
+        server.stop(0)
+        pool.shutdownNow()
+    }
+}
+
+/** A server with one JAR at every path and no signature. */
+private fun jarServer(
+    jar: ByteArray,
+    signature: (HttpExchange) -> Unit = { it.reply(status = 404) },
+) = Server { exchange ->
+    if (exchange.requestURI.path.endsWith(".sig")) signature(exchange) else exchange.reply(status = 200, body = jar)
+}
+
+private fun tempDirs(): Set<String> =
+    File(System.getProperty("java.io.tmpdir"))
+        .list()
+        .orEmpty()
+        .filter { it.startsWith("kuml-plugin-download-") }
+        .toSet()
+
 class PluginDownloaderTest :
     FunSpec({
+        val jar = ByteArray(100) { it.toByte() }
+        val hash = sha256(jar)
 
-        // ── 1. Scheme enforcement ─────────────────────────────────────────────
+        fun PluginDownloader.get(url: String) = download(url = url, expectedSha256 = hash, expectedSize = jar.size.toLong())
 
-        test("file:// scheme is rejected with PluginRegistryException") {
-            val downloader = PluginDownloader()
-            val ex =
-                shouldThrow<PluginRegistryException> {
-                    downloader.download(downloadsUrl = "file:///etc/passwd")
-                }
-            ex.message shouldContain "https"
+        fun failure(
+            url: String,
+            downloader: PluginDownloader = TestDownloader(),
+        ): String {
+            val before = tempDirs()
+            val error = shouldThrow<PluginRegistryException> { downloader.get(url) }
+            (tempDirs() - before) shouldBe emptySet()
+            return error.message.orEmpty()
         }
 
-        test("ftp:// scheme is rejected with PluginRegistryException") {
-            val downloader = PluginDownloader()
-            val ex =
-                shouldThrow<PluginRegistryException> {
-                    downloader.download(downloadsUrl = "ftp://plugins.example.com/plugin.jar")
-                }
-            ex.message shouldContain "https"
-        }
+        test("downloads over the checked address and keeps the host name") {
+            jarServer(jar = jar).use { server ->
+                val result = TestDownloader().get(server.url("/a/p.jar"))
 
-        // ── 2. Private/loopback host rejection ────────────────────────────────
-
-        test("loopback 127.0.0.1 is rejected by SSRF guard") {
-            val downloader = PluginDownloader()
-            val ex =
-                shouldThrow<PluginRegistryException> {
-                    downloader.download(downloadsUrl = "https://127.0.0.1:9999/plugin.jar")
-                }
-            ex.message shouldContain "private/loopback"
-        }
-
-        test("private range 192.168.1.1 is rejected by SSRF guard") {
-            val downloader = PluginDownloader()
-            val ex =
-                shouldThrow<PluginRegistryException> {
-                    downloader.download(downloadsUrl = "https://192.168.1.1/plugin.jar")
-                }
-            ex.message shouldContain "private/loopback"
-        }
-
-        test("private range 10.0.0.1 is rejected by SSRF guard") {
-            val downloader = PluginDownloader()
-            val ex =
-                shouldThrow<PluginRegistryException> {
-                    downloader.download(downloadsUrl = "https://10.0.0.1/plugin.jar")
-                }
-            ex.message shouldContain "private/loopback"
-        }
-
-        test("IPv6 loopback ::1 is rejected by SSRF guard") {
-            val downloader = PluginDownloader()
-            val ex =
-                shouldThrow<PluginRegistryException> {
-                    downloader.download(downloadsUrl = "https://[::1]/plugin.jar")
-                }
-            ex.message shouldContain "private/loopback"
-        }
-
-        test("plain http is rejected") {
-            val ex = shouldThrow<PluginRegistryException> { PluginDownloader().download(downloadsUrl = "http://plugins.example.com/p.jar") }
-            ex.message shouldContain "https"
-        }
-
-        test("CGNAT 100.64.0.1 and unique-local fd00::1 are rejected") {
-            shouldThrow<PluginRegistryException> { PluginDownloader().download(downloadsUrl = "https://100.64.0.1/p.jar") }
-                .message shouldContain "private/loopback"
-            shouldThrow<PluginRegistryException> { PluginDownloader().download(downloadsUrl = "https://[fd00::1]/p.jar") }
-                .message shouldContain "private/loopback"
-        }
-
-        // Fail closed: a host that does not resolve is rejected by the SSRF guard (it used to pass).
-        test("unresolvable hostname is rejected by the SSRF guard (fail closed)") {
-            val downloader = PluginDownloader(timeoutSeconds = 2)
-            val ex =
-                shouldThrow<PluginRegistryException> {
-                    downloader.download(downloadsUrl = "https://this-host-does-not-exist-kuml.invalid/plugin.jar")
-                }
-            ex.message shouldContain "SSRF guard"
-        }
-
-        test("redirect to a blocked host (link-local metadata address) is rejected") {
-            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-            server.createContext("/r.jar") { exchange ->
-                exchange.responseHeaders.add("Location", "http://169.254.169.254/latest/meta-data")
-                exchange.sendResponseHeaders(302, -1)
-                exchange.close()
-            }
-            server.start()
-            try {
-                val ex =
-                    shouldThrow<PluginRegistryException> {
-                        LoopbackPermissiveDownloader().download(
-                            downloadsUrl = "http://127.0.0.1:${server.address.port}/r.jar",
-                        )
-                    }
-                ex.message shouldContain "SSRF guard"
-            } finally {
-                server.stop(0)
-            }
-        }
-
-        test("more than five redirects are rejected") {
-            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-            server.createContext("/loop") { exchange ->
-                exchange.responseHeaders.add("Location", "/loop")
-                exchange.sendResponseHeaders(302, -1)
-                exchange.close()
-            }
-            server.start()
-            try {
-                val ex =
-                    shouldThrow<PluginRegistryException> {
-                        LoopbackPermissiveDownloader().download(
-                            downloadsUrl = "http://127.0.0.1:${server.address.port}/loop",
-                        )
-                    }
-                ex.message shouldContain "Too many redirects"
-            } finally {
-                server.stop(0)
-            }
-        }
-
-        test("a relative redirect to the same host is followed") {
-            val jar = byteArrayOf(0x50, 0x4B, 0x03, 0x04)
-            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-            server.createContext("/a.jar") { exchange ->
-                if (exchange.requestURI.path.endsWith(".sig")) {
-                    exchange.sendResponseHeaders(404, -1)
-                } else {
-                    exchange.responseHeaders.add("Location", "/b.jar")
-                    exchange.sendResponseHeaders(302, -1)
-                }
-                exchange.close()
-            }
-            server.createContext("/b.jar") { exchange ->
-                exchange.sendResponseHeaders(200, jar.size.toLong())
-                exchange.responseBody.use { it.write(jar) }
-            }
-            server.start()
-            try {
-                LoopbackPermissiveDownloader()
-                    .download(downloadsUrl = "http://127.0.0.1:${server.address.port}/a.jar")
-                    .jar
-                    .toFile()
-                    .readBytes() shouldBe
-                    jar
-            } finally {
-                server.stop(0)
-            }
-        }
-
-        test("SHA-256: wrong digest is rejected, right digest is verified") {
-            val jar = byteArrayOf(0x50, 0x4B, 0x03, 0x04)
-            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-            server.createContext("/h.jar") { exchange ->
-                if (exchange.requestURI.path.endsWith(".sig")) {
-                    exchange.sendResponseHeaders(404, -1)
-                    exchange.close()
-                } else {
-                    exchange.sendResponseHeaders(200, jar.size.toLong())
-                    exchange.responseBody.use { it.write(jar) }
-                }
-            }
-            server.start()
-            try {
-                val url = "http://127.0.0.1:${server.address.port}/h.jar"
-                val good =
-                    java.security.MessageDigest
-                        .getInstance("SHA-256")
-                        .digest(jar)
-                        .joinToString("") { "%02x".format(it) }
-                shouldThrow<PluginRegistryException> {
-                    LoopbackPermissiveDownloader().download(
-                        downloadsUrl = url,
-                        expectedSha256 = "00".repeat(32),
-                    )
-                }.message shouldContain "SHA-256 mismatch"
-                shouldThrow<PluginRegistryException> {
-                    LoopbackPermissiveDownloader().download(
-                        downloadsUrl = url,
-                        expectedSha256 = "not-hex",
-                    )
-                }
-                LoopbackPermissiveDownloader().download(downloadsUrl = url, expectedSha256 = good).sha256Verified shouldBe true
-                LoopbackPermissiveDownloader().download(downloadsUrl = url, expectedSha256 = null).sha256Verified shouldBe false
-            } finally {
-                server.stop(0)
-            }
-        }
-
-        // ── 4. DoS: maxBytes cap ──────────────────────────────────────────────
-
-        test("response body exceeding maxBytes throws PluginRegistryException") {
-            val bodySize = 1024 * 1024 // 1 MiB actual body
-            val maxBytes = 512 * 1024L // 512 KiB cap — body exceeds this
-
-            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-            server.createContext("/plugin.jar") { exchange ->
-                val body = ByteArray(bodySize) { 0x42 }
-                exchange.sendResponseHeaders(200, body.size.toLong())
-                exchange.responseBody.use { it.write(body) }
-            }
-            server.start()
-            val port = server.address.port
-
-            try {
-                val downloader = LoopbackPermissiveDownloader(maxBytes = maxBytes)
-                val ex =
-                    shouldThrow<PluginRegistryException> {
-                        downloader.download(downloadsUrl = "http://127.0.0.1:$port/plugin.jar")
-                    }
-                ex.message shouldContain "size limit"
-            } finally {
-                server.stop(0)
-            }
-        }
-
-        // ── 5. Happy path: no .sig endpoint → null sig ────────────────────────
-
-        test("successful download returns DownloadedPlugin with non-null jar and null sig when no sig exists") {
-            val jarContent = byteArrayOf(0x50, 0x4B, 0x03, 0x04) // PK magic bytes
-
-            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-            // Serve the JAR and explicitly 404 the .sig so the HttpServer prefix
-            // matcher does not accidentally serve the .sig via the root JAR handler.
-            server.createContext("/nosig.jar") { exchange ->
-                if (exchange.requestURI.path.endsWith(".sig")) {
-                    exchange.sendResponseHeaders(404, -1)
-                } else {
-                    exchange.sendResponseHeaders(200, jarContent.size.toLong())
-                    exchange.responseBody.use { it.write(jarContent) }
-                }
-            }
-            server.start()
-            val port = server.address.port
-
-            try {
-                val downloader = LoopbackPermissiveDownloader()
-                val result = downloader.download(downloadsUrl = "http://127.0.0.1:$port/nosig.jar")
-
-                result.jar.shouldNotBeNull()
-                result.jar.toFile().exists() shouldBe true
-                result.jar.toFile().readBytes() shouldBe jarContent
-                // .sig returned 404 → sig is null (graceful omission)
+                result.jar.toFile().readBytes() shouldBe jar
+                result.jar.fileName.toString() shouldBe "p.jar"
                 result.sig.shouldBeNull()
-            } finally {
-                server.stop(0)
+                server.requests.map { it.first } shouldBe listOf("/a/p.jar", "/a/p.jar.sig")
+                server.requests.first().second shouldBe "$HOST:${server.port}"
             }
         }
 
-        // ── 6. Temp file name ─────────────────────────────────────────────────
+        test("a host that resolves differently afterwards is never connected to the new address") {
+            val downloader =
+                object : TestDownloader() {
+                    override fun resolve(host: String): List<InetAddress> =
+                        if (lookups.getAndIncrement() == 0) listOf(address("127.0.0.1")) else listOf(address("10.0.0.1"))
+                }
+            val server =
+                Server { exchange ->
+                    exchange.reply(status = 200, body = jar, headers = mapOf("Connection" to "close"))
+                }
+            server.use {
+                val outcome = runCatching { downloader.get(it.url("/p.jar")) }
+
+                outcome.exceptionOrNull()?.message?.let { message -> message shouldContain "SSRF guard" }
+                it.requests.first().first shouldBe "/p.jar"
+            }
+        }
+
+        test("one private address among the answers rejects the host, nothing is requested") {
+            val downloader =
+                object : TestDownloader() {
+                    override fun resolve(host: String) = listOf(address("127.0.0.1"), address("10.0.0.1"))
+                }
+            jarServer(jar = jar).use { server ->
+                failure(server.url("/p.jar"), downloader) shouldContain "not public (SSRF guard)"
+                server.requests.size shouldBe 0
+            }
+        }
+
+        test("an unresolvable host is rejected") {
+            val downloader =
+                object : PluginDownloader() {
+                    override fun resolve(host: String): List<InetAddress> = throw UnknownHostException(host)
+                }
+            failure("https://nowhere.invalid/p.jar", downloader) shouldContain "does not resolve"
+        }
+
+        test("production rules: scheme, port, user information, address literals, trailing dot") {
+            val refused =
+                listOf(
+                    "http://plugins.example.com/p.jar",
+                    "ftp://plugins.example.com/p.jar",
+                    "file:///etc/passwd",
+                    "https://plugins.example.com:8443/p.jar",
+                    "https://user@plugins.example.com/p.jar",
+                    "https://user:secret@plugins.example.com/p.jar",
+                    "https://127.0.0.1/p.jar",
+                    "https://10.0.0.1/p.jar",
+                    "https://8.8.8.8/p.jar",
+                    "https://[::1]/p.jar",
+                    "https://[2606:4700::1111]/p.jar",
+                    "https://2130706433/p.jar",
+                    "https://127.1/p.jar",
+                    "https://0x7f.1/p.jar",
+                    "https://0x7f000001/p.jar",
+                    "https://plugins.example.com./p.jar",
+                )
+            val downloader =
+                object : PluginDownloader() {
+                    override fun resolve(host: String): List<InetAddress> = error("must not be resolved: $host")
+                }
+            refused.forEach { url ->
+                withClue(url) {
+                    val message = failure(url, downloader)
+                    message shouldContain "https"
+                    message shouldNotContain "secret"
+                }
+            }
+        }
+
+        test("redirects are checked like the first URL") {
+            val targets =
+                mapOf(
+                    "http://plugins.example.com/x" to "only https",
+                    "https://169.254.169.254/latest/meta-data" to "IP address",
+                    "https://internal.kuml.test/x" to "does not resolve",
+                    "ftp://plugins.example.com/x" to "not an https URL",
+                )
+            targets.forEach { (target, reason) ->
+                withClue(target) {
+                    Server { it.reply(status = 302, headers = mapOf("Location" to target)) }.use { server ->
+                        failure(server.url("/p.jar")) shouldContain reason
+                    }
+                }
+            }
+            Server { it.reply(status = 302) }.use { failure(it.url("/p.jar")) shouldContain "without Location" }
+            Server { it.reply(status = 302, headers = mapOf("Location" to "/p.jar")) }.use {
+                failure(it.url("/p.jar")) shouldContain "Too many redirects"
+                it.requests.size shouldBe 6
+            }
+        }
+
+        test("a relative redirect is followed, the signature stays next to the original URL") {
+            Server { exchange ->
+                when (exchange.requestURI.path) {
+                    "/a.jar" -> exchange.reply(status = 307, headers = mapOf("Location" to "/b.jar"))
+                    "/b.jar" -> exchange.reply(status = 200, body = jar)
+                    "/a.jar.sig" -> exchange.reply(status = 200, body = "SIG".toByteArray())
+                    else -> exchange.reply(status = 404)
+                }
+            }.use { TestDownloader().get(it.url("/a.jar")).sig shouldBe "SIG" }
+        }
+
+        test("a slow body hits the overall deadline although every read is short") {
+            val server =
+                Server { exchange ->
+                    exchange.sendResponseHeaders(200, jar.size.toLong())
+                    repeat(jar.size) {
+                        exchange.responseBody.write(jar[it].toInt())
+                        exchange.responseBody.flush()
+                        Thread.sleep(200)
+                    }
+                    exchange.close()
+                }
+            server.use {
+                val start = System.nanoTime()
+                failure(it.url("/p.jar"), TestDownloader(totalTimeoutSeconds = 2, timeoutSeconds = 2)) shouldContain
+                    "did not finish"
+                TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start) shouldBeLessThan 30L
+            }
+        }
+
+        test("a hanging lookup hits the overall deadline") {
+            val release = CountDownLatch(1)
+            val downloader =
+                object : TestDownloader(totalTimeoutSeconds = 1) {
+                    override fun resolve(host: String): List<InetAddress> {
+                        release.await(60, TimeUnit.SECONDS)
+                        return emptyList()
+                    }
+                }
+            try {
+                jarServer(jar = jar).use { server ->
+                    val start = System.nanoTime()
+                    failure(server.url("/p.jar"), downloader) shouldContain "did not finish"
+                    TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start) shouldBeLessThan 30L
+                    server.requests.size shouldBe 0
+                }
+            } finally {
+                release.countDown()
+            }
+        }
+
+        test("the size has to match exactly") {
+            listOf(101, 99).forEach { length ->
+                jarServer(jar = ByteArray(length)).use { failure(it.url("/p.jar")) shouldContain "expected size" }
+                Server { exchange ->
+                    exchange.sendResponseHeaders(200, 0) // chunked
+                    exchange.responseBody.write(ByteArray(length))
+                    exchange.close()
+                }.use { failure(it.url("/p.jar")) shouldContain "expected size" }
+            }
+        }
+
+        test("an impossible size or hash is refused before any request") {
+            jarServer(jar = jar).use { server ->
+                val downloader = TestDownloader(maxBytes = 50)
+                listOf(0L, -1L, 51L).forEach { size ->
+                    shouldThrow<PluginRegistryException> {
+                        downloader.download(url = server.url("/p.jar"), expectedSha256 = hash, expectedSize = size)
+                    }.message shouldContain "size limit"
+                }
+                listOf("", "not-hex", "0".repeat(63), "g".repeat(64)).forEach { bad ->
+                    shouldThrow<PluginRegistryException> {
+                        TestDownloader().download(url = server.url("/p.jar"), expectedSha256 = bad, expectedSize = 100)
+                    }.message shouldContain "SHA-256"
+                }
+                server.requests.size shouldBe 0
+            }
+        }
+
+        test("a wrong hash or an encoded body is refused and leaves no file") {
+            jarServer(jar = ByteArray(100)).use { failure(it.url("/p.jar")) shouldContain "SHA-256 mismatch" }
+            Server { it.reply(status = 200, body = jar, headers = mapOf("Content-Encoding" to "gzip")) }.use {
+                failure(it.url("/p.jar")) shouldContain "encoded body"
+            }
+        }
+
+        test("only 403, 404 and 410 mean that there is no signature") {
+            listOf(403, 404, 410).forEach { status ->
+                jarServer(jar = jar) { it.reply(status = status) }.use { TestDownloader().get(it.url("/p.jar")).sig.shouldBeNull() }
+            }
+            jarServer(jar = jar) { it.reply(status = 500) }.use { failure(it.url("/p.jar")) shouldContain "HTTP 500" }
+            jarServer(jar = jar) { it.reply(status = 200, body = ByteArray(64 * 1024 + 1)) }.use {
+                failure(it.url("/p.jar")) shouldContain "larger than 64 KiB"
+            }
+        }
+
+        test("no message repeats a query") {
+            val secret = "token=qqzz"
+            val answers: List<(HttpExchange, Int) -> Unit> =
+                listOf(
+                    { e, port -> e.reply(status = 302, headers = mapOf("Location" to "http://$HOST:$port/missing?$secret")) },
+                    { e, _ -> e.reply(status = 302, headers = mapOf("Location" to "https://127.0.0.1/x?$secret")) },
+                    { e, _ -> e.reply(status = 302, headers = mapOf("Location" to "https://other.kuml.test/x?$secret")) },
+                    { e, _ -> e.reply(status = 302, headers = mapOf("Location" to "ftp://x/y?$secret")) },
+                    { e, _ -> e.close() },
+                )
+            answers.forEach { answer ->
+                lateinit var server: Server
+                server =
+                    Server { exchange ->
+                        if (exchange.requestURI.path == "/missing") exchange.reply(status = 500) else answer(exchange, server.port)
+                    }
+                server.use {
+                    val error = shouldThrow<PluginRegistryException> { TestDownloader().get(it.url("/p.jar?$secret")) }
+                    error.stackTraceToString() shouldNotContain "qqzz"
+                }
+            }
+        }
+
+        // ── Temp file name ────────────────────────────────────────────────────
 
         test("tempFileName keeps a plain JAR name") {
             tempFileName("/p/my-plugin_1.0+1.jar") shouldBe "my-plugin_1.0+1.jar"
@@ -322,18 +386,6 @@ class PluginDownloaderTest :
         }
 
         test("an unsafe name in the URL does not become the temp file name") {
-            val jar = byteArrayOf(0x50, 0x4B, 0x03, 0x04)
-            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-            server.createContext("/") { exchange ->
-                if (exchange.requestURI.rawPath.endsWith(".sig")) {
-                    exchange.sendResponseHeaders(404, -1)
-                    exchange.close()
-                } else {
-                    exchange.sendResponseHeaders(200, jar.size.toLong())
-                    exchange.responseBody.use { it.write(jar) }
-                }
-            }
-            server.start()
             val tmp = File(System.getProperty("java.io.tmpdir")).canonicalFile
             val cases =
                 listOf(
@@ -344,14 +396,10 @@ class PluginDownloaderTest :
                     "x.jar%20",
                     "CON.jar",
                 ).map { it to "plugin.download" } + ("good.jar" to "good.jar")
-            try {
+            jarServer(jar = jar).use { server ->
                 cases.forEach { (segment, expected) ->
                     withClue("segment: ${segment.take(60)}") {
-                        val file =
-                            LoopbackPermissiveDownloader()
-                                .download(downloadsUrl = "http://127.0.0.1:${server.address.port}/$segment")
-                                .jar
-                                .toFile()
+                        val file = TestDownloader().get(server.url("/$segment")).jar.toFile()
                         try {
                             file.name shouldBe expected
                             file.readBytes() shouldBe jar
@@ -363,55 +411,6 @@ class PluginDownloaderTest :
                         }
                     }
                 }
-            } finally {
-                server.stop(0)
-            }
-        }
-
-        // ── Bonus: happy path with .sig present ───────────────────────────────
-
-        test("successful download returns non-null sig when sig endpoint exists") {
-            val jarContent = byteArrayOf(0x50, 0x4B, 0x03, 0x04)
-            val sigContent = "BASE64SIGCONTENT=="
-
-            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-            server.createContext("/withsig.jar") { exchange ->
-                exchange.sendResponseHeaders(200, jarContent.size.toLong())
-                exchange.responseBody.use { it.write(jarContent) }
-            }
-            server.createContext("/withsig.jar.sig") { exchange ->
-                val sigBytes = sigContent.toByteArray()
-                exchange.sendResponseHeaders(200, sigBytes.size.toLong())
-                exchange.responseBody.use { it.write(sigBytes) }
-            }
-            server.start()
-            val port = server.address.port
-
-            try {
-                val downloader = LoopbackPermissiveDownloader()
-                val result = downloader.download(downloadsUrl = "http://127.0.0.1:$port/withsig.jar")
-
-                result.jar.shouldNotBeNull()
-                result.sig.shouldNotBeNull()
-                result.sig shouldBe sigContent
-            } finally {
-                server.stop(0)
             }
         }
     })
-
-/**
- * Test-only subclass of [PluginDownloader] that allows loopback addresses.
- *
- * Overrides [isSchemeAllowed] and [isHostAllowed] to allow plain http to 127.0.0.1 only, enabling
- * tests to use a real [HttpServer] bound to 127.0.0.1 without triggering
- * the SSRF guard. **Never use this class in production code.**
- */
-private class LoopbackPermissiveDownloader(
-    maxBytes: Long = 64L * 1024 * 1024,
-) : PluginDownloader(timeoutSeconds = 10, maxBytes = maxBytes) {
-    override fun isSchemeAllowed(scheme: String): Boolean = scheme == "http" || scheme == "https"
-
-    // Only the local test server is reachable; everything else (e.g. a redirect target) stays blocked.
-    override fun isHostAllowed(host: String): Boolean = host == "127.0.0.1"
-}

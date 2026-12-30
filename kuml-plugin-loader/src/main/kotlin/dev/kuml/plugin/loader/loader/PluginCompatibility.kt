@@ -29,11 +29,28 @@ public object PluginCompatibility {
     public fun incompatibility(
         manifest: PluginManifest,
         runtimeVersion: PluginVersion,
+    ): String? =
+        incompatibility(
+            id = manifest.id,
+            pluginApiVersion = manifest.pluginApiVersion,
+            kumlVersionRange = manifest.kumlVersionRange,
+            runtimeVersion = runtimeVersion,
+        )
+
+    /**
+     * Like [incompatibility] for a manifest, for declarations that come from elsewhere, for example a release
+     * entry of the registry.
+     */
+    public fun incompatibility(
+        id: String,
+        pluginApiVersion: String?,
+        kumlVersionRange: String?,
+        runtimeVersion: PluginVersion,
     ): String? {
-        apiIncompatibility(id = manifest.id, declared = manifest.pluginApiVersion, host = host)?.let { return it }
-        val range = manifest.kumlVersionRange ?: return null
+        apiIncompatibility(id = id, declared = pluginApiVersion, host = host)?.let { return it }
+        val range = kumlVersionRange ?: return null
         if (KumlVersionRange(range).contains(runtimeVersion)) return null
-        return "Plugin '${PluginDisplayText.sanitize(raw = manifest.id)}' requires kUML " +
+        return "Plugin '${PluginDisplayText.sanitize(raw = id)}' requires kUML " +
             "${PluginDisplayText.sanitize(raw = range)} but this is kUML $runtimeVersion."
     }
 

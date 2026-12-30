@@ -16,9 +16,11 @@ import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.rememberDialogState
 import coil3.compose.AsyncImage
 import dev.kuml.codegen.m2m.TransformerRegistry
+import dev.kuml.desktop.AppVersion
 import dev.kuml.desktop.i18n.Strings
 import dev.kuml.desktop.ui.ButtonAction
 import dev.kuml.desktop.ui.IconLabel
+import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.plugin.loader.registry.KeyStatus
 import dev.kuml.plugin.loader.registry.PluginRegistryClient
 import dev.kuml.plugin.loader.registry.PluginRegistryEntry
@@ -52,7 +54,10 @@ fun PluginManagerPane(
     LaunchedEffect(Unit) {
         updateBadge =
             withContext(Dispatchers.IO) {
-                runCatching { computeUpdateBadge(UpdateCheckService().check()) }.getOrNull()
+                runCatching {
+                    val runtimeVersion = PluginVersion.parse(AppVersion.current)
+                    computeUpdateBadge(UpdateCheckService(runtimeVersion = runtimeVersion).check())
+                }.getOrNull()
             }
     }
 

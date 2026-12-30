@@ -1,25 +1,31 @@
 package dev.kuml.plugin.loader.registry
 
-import java.io.ByteArrayOutputStream
+import dev.kuml.plugin.loader.loader.BoundedPluginCall
+import okhttp3.Call
+import okhttp3.ConnectionPool
+import okhttp3.Dns
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import java.io.IOException
 import java.net.InetAddress
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
+import java.net.Proxy
+import java.net.UnknownHostException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
 import java.time.Duration
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
-/**
- * Holds a downloaded plugin JAR and (optionally) its detached signature.
- *
- * [sha256Verified] is `true` only when the registry supplied an expected SHA-256 and the JAR matched it.
- */
+/** A downloaded plugin JAR, checked against the expected size and SHA-256, and its detached signature. */
 public data class DownloadedPlugin(
     val jar: Path,
     val sig: String?,
-    val sha256Verified: Boolean = false,
 )
 
 private const val MAX_TEMP_NAME_LENGTH = 128
@@ -43,198 +49,343 @@ internal fun tempFileName(decodedPath: String?): String {
 }
 
 /**
- * Downloads a plugin JAR (and its `<url>.sig`) from a registry `downloads` URL.
+ * Downloads a plugin JAR of a registry release and its `.sig`.
  *
  * ## Security
- * - **Transport**: https only (a plain-http download can be rewritten in transit).
- * - **SSRF**: private/loopback/link-local/CGNAT/unique-local hosts are rejected. The check is fail-closed:
- *   a host that does not resolve is rejected. Redirects are never followed automatically; every hop
- *   (max [MAX_REDIRECTS]) is resolved against the previous URL and re-validated with the same rules.
- *   Known residual gap: DNS rebinding between this check and the actual connection is not closed.
- * - **Integrity**: when an expected SHA-256 is supplied it is compared in constant time; a mismatch aborts.
- *   Authenticity is the job of the signature check in the caller, not of this class.
- * - **DoS**: [maxBytes] response cap and connect/request timeouts.
- * - **Resource leak**: every response body is closed (also on redirect hops); temp files are created in a
- *   dedicated temp dir and marked delete-on-exit.
- * - **Temp file name**: the name in the URL is used only if it is a plain JAR file name on every OS
- *   (see [tempFileName]), so a registry entry cannot write outside the temp dir.
+ * - **Transport**: https on port 443 only, no user information, no IP address as host.
+ * - **SSRF and DNS rebinding**: every address of a host must be public, and the connection is made to exactly
+ *   the addresses that were checked; TLS is still verified against the host name. No proxy is used, because a
+ *   proxy would resolve the name itself. Redirects are followed by hand (at most 5) and every hop is checked
+ *   like the first URL.
+ * - **Integrity**: size and SHA-256 are mandatory and checked before anything is written. Authenticity is the
+ *   job of the signature check in the caller.
+ * - **DoS**: size cap, connect and idle timeouts, and one deadline for the whole call including DNS, all
+ *   redirects and the signature.
+ * - **Messages** name scheme, host and path only: a query can carry a signed token.
+ *
+ * @param timeoutSeconds      connect and idle read timeout
+ * @param maxBytes            largest accepted JAR
+ * @param totalTimeoutSeconds deadline of one [download] call
  */
 public open class PluginDownloader(
     private val timeoutSeconds: Long = 30,
-    private val maxBytes: Long = 64L * 1024 * 1024, // 64 MiB cap
+    private val maxBytes: Long = 64L * 1024 * 1024,
+    private val totalTimeoutSeconds: Long = 300,
 ) {
-    private val http: HttpClient =
-        HttpClient
-            .newBuilder()
-            .connectTimeout(Duration.ofSeconds(timeoutSeconds))
-            .followRedirects(HttpClient.Redirect.NEVER)
-            .build()
-
     /**
-     * Download a plugin JAR from [downloadsUrl].
-     *
-     * The `.sig` file is fetched from `"$downloadsUrl.sig"` and passes the same URL validation; if that
-     * request fails the signature is omitted and the caller decides (the CLI refuses unsigned plugins
-     * unless `--allow-unsigned` is given).
-     *
-     * @param expectedSha256 lower/upper-case hex SHA-256 from the registry, or `null` when it has none.
-     * @throws PluginRegistryException on network failure, disallowed URL scheme, blocked host (SSRF guard),
-     *   too many redirects, hash mismatch, or a response exceeding [maxBytes].
-     * @throws java.io.IOException if the temp directory or file cannot be written.
+     * @param url            https URL of the JAR
+     * @param expectedSha256 hex SHA-256 of the JAR
+     * @param expectedSize   size of the JAR in bytes
+     * @return the JAR in a new temp directory; `sig` is null only if the server answers 403, 404 or 410 for it
+     * @throws PluginRegistryException if the URL or an address is not allowed, the download fails, takes too
+     *   long or does not match
+     * @throws java.io.IOException if the temp directory or file cannot be written
      */
     public open fun download(
-        downloadsUrl: String,
-        expectedSha256: String? = null,
+        url: String,
+        expectedSha256: String,
+        expectedSize: Long,
     ): DownloadedPlugin {
-        val uri = parseAndValidateUrl(downloadsUrl)
-
-        val jarBytes = fetchBytes(uri.toString())
-
-        var verified = false
-        if (!expectedSha256.isNullOrBlank()) {
-            // New digest instance per call: MessageDigest is not thread-safe.
-            val actual = MessageDigest.getInstance("SHA-256").digest(jarBytes)
-            val expected = decodeHex(expectedSha256.trim())
-            if (expected == null || !MessageDigest.isEqual(actual, expected)) {
-                throw PluginRegistryException(message = "SHA-256 mismatch for downloaded plugin: $downloadsUrl")
-            }
-            verified = true
+        if (expectedSize < 1 || expectedSize > minOf(maxBytes, MAX_ARRAY_BYTES)) {
+            throw PluginRegistryException(
+                message = "Expected plugin size $expectedSize is not between 1 byte and the size limit of $maxBytes bytes",
+            )
         }
-        // Only now, so that a failed download leaves no empty temp dir behind.
+        val expected =
+            decodeSha256(expectedSha256)
+                ?: throw PluginRegistryException(message = "Expected SHA-256 of the plugin is not 64 hex characters")
+        val start =
+            url.toHttpUrlOrNull()
+                ?: throw PluginRegistryException(message = "Download URL is not a valid https URL")
+
+        val transfer = Transfer(deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(totalTimeoutSeconds))
+        val fetched =
+            try {
+                // Its own thread: a hanging DNS lookup cannot be interrupted or cancelled.
+                BoundedPluginCall
+                    .run(threadName = "kuml-plugin-download", loader = null, timeout = Duration.ofSeconds(totalTimeoutSeconds)) {
+                        transfer.fetch(start = start, expectedSha256 = expected, expectedSize = expectedSize)
+                    }.getOrThrow()
+            } catch (e: BoundedPluginCall.TimedOut) {
+                throw PluginRegistryException(
+                    message = "Download did not finish within $totalTimeoutSeconds seconds: ${display(start)}",
+                    cause = e,
+                )
+            } finally {
+                transfer.cancel()
+            }
+
+        // Only now, so that a failed download leaves no temp file behind.
         val tempDir = Files.createTempDirectory("kuml-plugin-download-")
-        val jarPath = tempDir.resolve(tempFileName(uri.path))
+        val jarPath = tempDir.resolve(tempFileName(decodedPath(start)))
         jarPath.toFile().deleteOnExit()
-        Files.write(jarPath, jarBytes)
-
-        // Try to fetch the detached .sig - graceful if missing
-        val sigContent =
-            runCatching {
-                val sigUrl = "$downloadsUrl.sig"
-                parseAndValidateUrl(sigUrl)
-                fetchBytes(sigUrl).toString(Charsets.UTF_8)
-            }.getOrNull()
-
-        return DownloadedPlugin(jar = jarPath, sig = sigContent, sha256Verified = verified)
+        Files.write(jarPath, fetched.first)
+        return DownloadedPlugin(jar = jarPath, sig = fetched.second)
     }
 
-    // ── Private helpers ───────────────────────────────────────────────────────
+    /**
+     * Null if this hop may be requested, otherwise the reason. `protected` so that tests can use a local
+     * server; it is not reachable as a public opt-out.
+     */
+    protected open fun urlProblem(
+        scheme: String,
+        host: String,
+        port: Int,
+    ): String? =
+        when {
+            scheme != "https" -> "only https is allowed"
+            port != HTTPS_PORT -> "only port 443 is allowed"
+            host.endsWith('.') -> "the host must not end with a dot"
+            isIpLiteral(host) -> "an IP address as host is not allowed (SSRF guard)"
+            else -> null
+        }
 
-    private fun decodeHex(hex: String): ByteArray? {
-        if (hex.length % 2 != 0 || !hex.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) return null
+    /** All addresses of [host]. */
+    protected open fun resolve(host: String): List<InetAddress> = InetAddress.getAllByName(host).toList()
+
+    protected open fun isAddressAllowed(address: InetAddress): Boolean = PublicAddress.isPublic(address)
+
+    // OkHttp connects to hosts that look like an address without asking Dns, so they must fail here. The last
+    // label of a host name is never a number, in any notation (`2130706433`, `127.1`, `0x7f.1`).
+    private fun isIpLiteral(host: String): Boolean {
+        if (':' in host) return true
+        val last = host.substringAfterLast('.')
+        if (last.isEmpty()) return true
+        if (last.all { it in '0'..'9' }) return true
+        return last.startsWith("0x", ignoreCase = true) && last.drop(2).all { it.isHexDigit() }
+    }
+
+    private fun Char.isHexDigit(): Boolean = this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
+
+    private fun decodedPath(url: HttpUrl): String = "/" + url.pathSegments.joinToString("/")
+
+    private fun display(url: HttpUrl): String {
+        val port = if (url.port == HttpUrl.defaultPort(url.scheme)) "" else ":${url.port}"
+        val host = if (':' in url.host) "[${url.host}]" else url.host
+        return "${url.scheme}://$host$port${url.encodedPath}"
+    }
+
+    private fun decodeSha256(hex: String): ByteArray? {
+        if (hex.length != SHA256_HEX_LENGTH || !hex.all { it.isHexDigit() }) return null
         return ByteArray(hex.length / 2) { hex.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
     }
 
-    private fun parseAndValidateUrl(url: String): URI {
-        val uri =
+    private class BlockedAddress(
+        val host: String,
+    ) : IOException("blocked address")
+
+    /** State of one [download] call, shared between the calling and the downloading thread. */
+    private inner class Transfer(
+        private val deadlineNanos: Long,
+    ) {
+        private val cancelled = AtomicBoolean(false)
+        private val active = AtomicReference<Call?>(null)
+
+        private val client: OkHttpClient =
+            OkHttpClient
+                .Builder()
+                .followRedirects(false)
+                .followSslRedirects(false)
+                .proxy(Proxy.NO_PROXY)
+                .protocols(listOf(Protocol.HTTP_1_1))
+                .fastFallback(false)
+                .connectionPool(ConnectionPool())
+                .connectTimeout(Duration.ofSeconds(timeoutSeconds))
+                .readTimeout(Duration.ofSeconds(timeoutSeconds))
+                .writeTimeout(Duration.ofSeconds(timeoutSeconds))
+                // The addresses returned here are the ones that get connected: checked once, no second lookup.
+                .dns(
+                    object : Dns {
+                        override fun lookup(hostname: String): List<InetAddress> {
+                            val addresses = resolve(hostname)
+                            if (addresses.isEmpty()) throw UnknownHostException(hostname)
+                            if (!addresses.all { isAddressAllowed(it) }) throw BlockedAddress(hostname)
+                            return addresses
+                        }
+                    },
+                ).build()
+
+        fun cancel() {
+            cancelled.set(true)
+            active.get()?.cancel()
+        }
+
+        fun fetch(
+            start: HttpUrl,
+            expectedSha256: ByteArray,
+            expectedSize: Long,
+        ): Pair<ByteArray, String?> =
             try {
-                URI.create(url)
-            } catch (e: IllegalArgumentException) {
-                throw PluginRegistryException(message = "Invalid download URL: $url", cause = e)
+                val jar =
+                    checkNotNull(
+                        get(start = start) { url, response -> readJar(url = url, response = response, expectedSize = expectedSize) },
+                    )
+                // A new digest per call: MessageDigest is not thread-safe.
+                val actual = MessageDigest.getInstance("SHA-256").digest(jar)
+                if (!MessageDigest.isEqual(actual, expectedSha256)) {
+                    throw PluginRegistryException(message = "SHA-256 mismatch for downloaded plugin: ${display(start)}")
+                }
+                jar to signature(start)
+            } finally {
+                client.connectionPool.evictAll()
             }
 
-        val scheme = uri.scheme?.lowercase()
-        if (scheme == null || !isSchemeAllowed(scheme)) {
-            throw PluginRegistryException(
-                message = "Download URL must use the https scheme (got '$scheme'): $url",
-            )
+        private fun signature(jarUrl: HttpUrl): String? {
+            val last = jarUrl.encodedPathSegments.size - 1
+            val url =
+                jarUrl
+                    .newBuilder()
+                    .setEncodedPathSegment(last, jarUrl.encodedPathSegments[last] + ".sig")
+                    .build()
+            return get(start = url, absent = ABSENT_STATUSES) { hop, response ->
+                val bytes = response.body.byteStream().readNBytes(MAX_SIGNATURE_BYTES + 1)
+                if (bytes.size > MAX_SIGNATURE_BYTES) {
+                    throw PluginRegistryException(message = "Signature file is larger than 64 KiB: ${display(hop)}")
+                }
+                bytes.toString(Charsets.UTF_8)
+            }
         }
 
-        val host = uri.host ?: throw PluginRegistryException(message = "Download URL has no host: $url")
-        if (!isHostAllowed(host)) {
-            throw PluginRegistryException(
-                message = "Download URL points to a private/loopback host or one that does not resolve (SSRF guard): $url",
-            )
+        private fun readJar(
+            url: HttpUrl,
+            response: Response,
+            expectedSize: Long,
+        ): ByteArray {
+            val declared = response.body.contentLength()
+            if (declared >= 0 && declared != expectedSize) {
+                throw sizeMismatch(url = url, expectedSize = expectedSize)
+            }
+            // One byte more than expected shows a body that is too long.
+            val bytes = response.body.byteStream().readNBytes(expectedSize.toInt() + 1)
+            if (bytes.size.toLong() != expectedSize) throw sizeMismatch(url = url, expectedSize = expectedSize)
+            return bytes
         }
 
-        return uri
-    }
+        private fun sizeMismatch(
+            url: HttpUrl,
+            expectedSize: Long,
+        ) = PluginRegistryException(
+            message = "Download does not have the expected size of $expectedSize bytes: ${display(url)}",
+        )
 
-    /**
-     * Returns `true` if [scheme] may be used. Production: https only. `protected` so that unit tests can
-     * allow plain http for a local test server; it is not reachable as a public opt-out.
-     */
-    protected open fun isSchemeAllowed(scheme: String): Boolean = scheme == "https"
-
-    /**
-     * Returns `true` if the given [host] is safe to connect to.
-     *
-     * The default implementation rejects loopback, private, link-local, CGNAT, unique-local and
-     * any-local addresses and hosts that do not resolve (fail closed). `protected` so tests can inject a
-     * permissive implementation without bypassing scheme validation.
-     */
-    protected open fun isHostAllowed(host: String): Boolean = !isPrivateOrLoopback(host)
-
-    private fun isPrivateOrLoopback(host: String): Boolean {
-        // Fail closed: an unresolvable host is not allowed.
-        val addr = runCatching { InetAddress.getByName(host) }.getOrNull() ?: return true
-        if (addr.isLoopbackAddress || addr.isSiteLocalAddress || addr.isLinkLocalAddress || addr.isAnyLocalAddress) return true
-        val raw = addr.address
-        if (raw.size == 4) {
-            val b0 = raw[0].toInt() and 0xFF
-            val b1 = raw[1].toInt() and 0xFF
-            if (b0 == 100 && b1 in 64..127) return true // 100.64.0.0/10 CGNAT
-        } else if (raw.size == 16) {
-            if ((raw[0].toInt() and 0xFE) == 0xFC) return true // fc00::/7 unique local
-        }
-        return false
-    }
-
-    private fun fetchBytes(startUrl: String): ByteArray {
-        var uri = parseAndValidateUrl(startUrl)
-        repeat(MAX_REDIRECTS + 1) {
-            val response =
+        /** [read] of the final response; null if the final status is in [absent]. */
+        private fun <T> get(
+            start: HttpUrl,
+            absent: Set<Int> = emptySet(),
+            read: (HttpUrl, Response) -> T,
+        ): T? {
+            var url = start
+            var redirects = 0
+            while (true) {
+                check(url)
+                val current = url
+                var next: HttpUrl? = null
+                var result: T? = null
                 try {
-                    val request =
-                        HttpRequest
-                            .newBuilder(uri)
-                            .GET()
-                            .timeout(Duration.ofSeconds(timeoutSeconds))
-                            .build()
-                    http.send(request, HttpResponse.BodyHandlers.ofInputStream())
-                } catch (e: Exception) {
-                    throw PluginRegistryException(message = "Download failed for $uri: ${e.message}", cause = e)
-                }
-            val status = response.statusCode()
-            if (status in REDIRECT_STATUSES) {
-                response.body().close()
-                val location =
-                    response.headers().firstValue("Location").orElse(null)
-                        ?: throw PluginRegistryException(message = "Redirect without Location header from $uri")
-                uri =
-                    try {
-                        parseAndValidateUrl(uri.resolve(location).toString())
-                    } catch (e: IllegalArgumentException) {
-                        throw PluginRegistryException(message = "Invalid redirect target from $uri", cause = e)
+                    execute(current).use { response ->
+                        val status = response.code
+                        when {
+                            status in REDIRECT_STATUSES -> next = redirectTarget(from = current, response = response)
+                            status in absent -> return null
+                            status != HTTP_OK ->
+                                throw PluginRegistryException(message = "Download returned HTTP $status for ${display(current)}")
+                            else -> {
+                                val encoding = response.header("Content-Encoding")
+                                if (encoding != null && !encoding.equals("identity", ignoreCase = true)) {
+                                    throw PluginRegistryException(
+                                        message = "Server sent an encoded body although none was requested: ${display(current)}",
+                                    )
+                                }
+                                result = read(current, response)
+                            }
+                        }
                     }
-                return@repeat
-            }
-            if (status != 200) {
-                response.body().close()
-                throw PluginRegistryException(message = "Download returned HTTP $status for $uri")
-            }
-            // Hard cap enforced while streaming: protects against chunked or spoofed-Content-Length bodies.
-            return response.body().use { stream ->
-                val baos = ByteArrayOutputStream()
-                val buf = ByteArray(8192)
-                var total = 0L
-                var n: Int
-                while (stream.read(buf).also { n = it } != -1) {
-                    total += n
-                    if (total > maxBytes) {
-                        throw PluginRegistryException(
-                            message = "Download exceeds size limit (${maxBytes / 1024 / 1024} MiB): $uri",
-                        )
-                    }
-                    baos.write(buf, 0, n)
+                } catch (e: IOException) {
+                    throw failure(url = current, e = e)
+                } catch (e: IllegalArgumentException) {
+                    // The message of OkHttp may repeat the input.
+                    throw PluginRegistryException(message = "Download failed for ${display(current)}: invalid request")
                 }
-                baos.toByteArray()
+                url = next ?: return result
+                if (++redirects > MAX_REDIRECTS) {
+                    throw PluginRegistryException(message = "Too many redirects (max $MAX_REDIRECTS) for ${display(start)}")
+                }
             }
         }
-        throw PluginRegistryException(message = "Too many redirects (max $MAX_REDIRECTS) for $startUrl")
+
+        private fun check(url: HttpUrl) {
+            // Never part of the hook: user information is refused in every case.
+            val problem =
+                if (url.username.isNotEmpty() || url.password.isNotEmpty()) {
+                    "user information is not allowed"
+                } else {
+                    urlProblem(scheme = url.scheme, host = url.host, port = url.port)
+                }
+            if (problem != null) {
+                throw PluginRegistryException(message = "Refusing to download from ${display(url)}: $problem")
+            }
+        }
+
+        private fun redirectTarget(
+            from: HttpUrl,
+            response: Response,
+        ): HttpUrl {
+            val location =
+                response.header("Location")
+                    ?: throw PluginRegistryException(message = "Redirect without Location header from ${display(from)}")
+            // The same parser as for the first URL; null for anything but http and https.
+            return from.resolve(location)
+                ?: throw PluginRegistryException(message = "Redirect to something that is not an https URL from ${display(from)}")
+        }
+
+        private fun execute(url: HttpUrl): Response {
+            val remaining = deadlineNanos - System.nanoTime()
+            if (remaining <= 0 || cancelled.get()) throw IOException("deadline exceeded")
+            val request =
+                Request
+                    .Builder()
+                    .url(url)
+                    // Without this OkHttp asks for gzip and unpacks silently; size and hash are of the raw bytes.
+                    .header("Accept-Encoding", "identity")
+                    .header("User-Agent", "kuml-plugin-download")
+                    .build()
+            val call = client.newCall(request)
+            call.timeout().timeout(remaining, TimeUnit.NANOSECONDS)
+            active.set(call)
+            if (cancelled.get()) call.cancel()
+            return call.execute()
+        }
+
+        /** No cause is attached: messages of network exceptions can repeat the URL. */
+        private fun failure(
+            url: HttpUrl,
+            e: IOException,
+        ): PluginRegistryException {
+            val chain = generateSequence<Throwable>(e) { it.cause }.take(MAX_CAUSES).toList()
+            val all = chain + chain.flatMap { it.suppressed.toList() }
+            val blocked = all.filterIsInstance<BlockedAddress>().firstOrNull()
+            val message =
+                when {
+                    blocked != null ->
+                        "Host '${blocked.host}' resolves to an address that is not public (SSRF guard): ${display(url)}"
+                    all.any { it is UnknownHostException } -> "Host does not resolve (SSRF guard): ${display(url)}"
+                    System.nanoTime() >= deadlineNanos ->
+                        "Download did not finish within $totalTimeoutSeconds seconds: ${display(url)}"
+                    else -> "Download failed for ${display(url)} (${e.javaClass.simpleName})"
+                }
+            return PluginRegistryException(message = message)
+        }
     }
 
     private companion object {
         const val MAX_REDIRECTS: Int = 5
+        const val MAX_SIGNATURE_BYTES: Int = 64 * 1024
+        const val MAX_ARRAY_BYTES: Long = Int.MAX_VALUE - 16L
+        const val SHA256_HEX_LENGTH: Int = 64
+        const val HTTPS_PORT: Int = 443
+        const val HTTP_OK: Int = 200
+        const val MAX_CAUSES: Int = 8
         val REDIRECT_STATUSES: Set<Int> = setOf(301, 302, 303, 307, 308)
+        val ABSENT_STATUSES: Set<Int> = setOf(403, 404, 410)
     }
 }

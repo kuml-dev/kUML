@@ -1,5 +1,6 @@
 package dev.kuml.cli.plugin
 
+import com.github.ajalt.clikt.core.BadParameterValue
 import com.github.ajalt.clikt.core.CliktCommand
 import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.ProgramResult
@@ -10,7 +11,6 @@ import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.choice
-import com.github.ajalt.clikt.parameters.types.file
 import dev.kuml.cli.ExitCodes
 import dev.kuml.cli.KumlVersion
 import dev.kuml.plugin.api.core.PluginVersion
@@ -22,10 +22,15 @@ import dev.kuml.plugin.loader.loader.PluginLoadFailure
 import dev.kuml.plugin.loader.loader.PluginLoadFailureReason
 import dev.kuml.plugin.loader.loader.PluginLoader
 import dev.kuml.plugin.loader.manifest.PluginManifest
+import dev.kuml.plugin.loader.registry.PluginDownloader
 import dev.kuml.plugin.loader.registry.PluginRegistry
 import dev.kuml.plugin.loader.registry.PluginRegistryClient
 import dev.kuml.plugin.loader.registry.PluginRegistryEntry
 import dev.kuml.plugin.loader.registry.PluginRegistryException
+import dev.kuml.plugin.loader.registry.PluginRegistryIndex
+import dev.kuml.plugin.loader.registry.PluginRelease
+import dev.kuml.plugin.loader.registry.PluginReleaseChoice
+import dev.kuml.plugin.loader.registry.PluginReleaseSelection
 import dev.kuml.plugin.loader.registry.PluginSigningKey
 import dev.kuml.plugin.loader.registry.PluginStatsFormat
 import dev.kuml.plugin.loader.scan.InstalledPlugin
@@ -46,7 +51,7 @@ import java.nio.file.Path
  * Sub-subcommands:
  * - `list`          — list installed plugins
  * - `search`        — search the remote registry (plugins.kuml.dev)
- * - `install`       — install a plugin from a JAR path
+ * - `install`       — install a plugin from a JAR file or from the registry
  * - `remove`        — remove an installed plugin
  * - `adopt`         — record a JAR that was put into a plugin directory by hand
  * - `info`          — show plugin details
@@ -96,7 +101,9 @@ internal class PluginListCommand : CliktCommand(name = "list") {
         val plugins = inventory.plugins
         if (plugins.isEmpty()) {
             echo("No plugins installed.")
-            if (inventory.failures.isEmpty()) echo("Install plugins with: kuml plugin install <path-to-plugin.jar>")
+            if (inventory.failures.isEmpty()) {
+                echo("Install plugins with: kuml plugin install <path-to-plugin.jar> or <id>[@version]")
+            }
             reportUnusableJars(inventory.failures)
             return
         }
@@ -194,11 +201,20 @@ internal class PluginSearchCommand(
             if (e.kumlVersionRange.isNotBlank()) echo("    kUML:      ${safe(e.kumlVersionRange)}")
             if (e.maintainer.isNotBlank()) echo("    Maintainer: ${safe(e.maintainer)}")
             if (e.homepage.isNotBlank()) echo("    Homepage:  ${safe(e.homepage)}")
+            echo("    Install:   ${installability(e)}")
             echo("")
         }
-        echo("Install a plugin: kuml plugin install <path-to-plugin.jar>")
-        echo("The registry does not list the plugin API version; it is checked when a plugin is installed or upgraded.")
+        echo("Install a release: kuml plugin install <id>[@version]")
+        echo("Install a JAR file: kuml plugin install <path-to-plugin.jar>")
     }
+
+    private fun installability(entry: PluginRegistryEntry): String =
+        when (val choice = PluginReleaseSelection.choose(entry = entry, runtimeVersion = parseRuntimeVersion())) {
+            is PluginReleaseChoice.Found -> "v${safe(choice.release.version)}"
+            PluginReleaseChoice.NoReleases -> "not installable (no release)"
+            is PluginReleaseChoice.UnknownVersion, is PluginReleaseChoice.Incompatible ->
+                "not installable (no compatible release)"
+        }
 
     private fun sortResults(
         entries: List<PluginRegistryEntry>,
@@ -227,18 +243,49 @@ internal class PluginSearchCommand(
 }
 
 // ── `kuml plugin install` ─────────────────────────────────────────────────────
-//
-// TODO (Folge-Welle): install by registry ID — `kuml plugin install dev.kuml.plugin.theme.pdv`
-//   Voraussetzung: PluginRegistryEntry braucht je Release vollständige jarUrl + sigUrl + sha256.
-//   Dann: fetchIndex().find(id) → HTTP-Download in Temp-Dir → bestehende Validierungs-
-//   Pipeline (Manifest-Parse, Version-Check, Signaturprüfung, Copy, Load) anwenden.
+
+// The `id` pattern of the manifest schema of the registry, optionally followed by `@X.Y.Z`.
+private val REGISTRY_ID =
+    Regex("""[a-z][a-z0-9]*(-[a-z0-9]+)*(\.[a-z][a-z0-9]*(-[a-z0-9]+)*)*""")
+private val RELEASE_VERSION = Regex("""(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})""")
+private const val MAX_ID_LENGTH = 128
+
+/** What the argument of `install` names. */
+internal sealed interface InstallSource {
+    data class JarFile(
+        val path: String,
+    ) : InstallSource
+
+    data class Registry(
+        val id: String,
+        val version: String?,
+    ) : InstallSource
+}
+
+/**
+ * Decided by the text alone, never by what exists on disk: a name ending in `.jar` or with a path separator is a
+ * file, `<id>[@X.Y.Z]` is a plugin of the registry, everything else is a file.
+ */
+internal fun installSourceOf(argument: String): InstallSource {
+    if (argument.endsWith(".jar") || '/' in argument || '\\' in argument) return InstallSource.JarFile(argument)
+    val id = argument.substringBefore('@')
+    val version = if ('@' in argument) argument.substringAfter('@') else null
+    val registry =
+        id.length <= MAX_ID_LENGTH &&
+            REGISTRY_ID.matches(id) &&
+            (version == null || RELEASE_VERSION.matches(version))
+    return if (registry) InstallSource.Registry(id = id, version = version) else InstallSource.JarFile(argument)
+}
+
+private const val REGISTRY_HINT = "To install from the registry pass <id>[@version]."
 
 internal class PluginInstallCommand(
     private val keyring: TrustedKeyring = TrustedKeyring(),
     private val installer: PluginInstaller = PluginInstaller(),
+    private val indexProvider: () -> PluginRegistryIndex = { PluginRegistryClient().fetchIndex() },
+    private val downloaderFactory: () -> PluginDownloader = { PluginDownloader() },
 ) : CliktCommand(name = "install") {
-    private val jarFile by argument(help = "Path to the plugin JAR file")
-        .file(mustExist = true, canBeDir = false, mustBeReadable = true)
+    private val source by argument(help = "Path to a plugin JAR file, or <id>[@version] of a plugin in the registry")
 
     private val force by option("--force", help = "Replace existing plugin with the same ID").flag()
 
@@ -258,30 +305,45 @@ internal class PluginInstallCommand(
     )
 
     override fun help(context: Context): String =
-        "Install a kUML plugin from a JAR file. The JAR must contain a kuml-plugin.json manifest. " +
-            "The plugin is stored and load-checked. render and generate use its themes, layout engines and code " +
-            "generators by name; renderer and reverse plugins are not used yet."
+        "Install a kUML plugin from a JAR file or, by <id>[@version], from the registry (plugins.kuml.dev). " +
+            "The JAR must contain a kuml-plugin.json manifest. The plugin is stored and load-checked. render and " +
+            "generate use its themes, layout engines and code generators by name, reverse its reverse engines; " +
+            "renderer plugins are not used yet."
 
     override fun run() {
         try {
-            installJar()
+            when (val target = installSourceOf(source)) {
+                is InstallSource.JarFile -> installJar(jarFile = readableJar(target.path))
+                is InstallSource.Registry -> installRelease(target)
+            }
         } catch (e: PluginInstallException) {
             echo("Error: ${safeMessage(e.message.orEmpty())}", err = true)
             throw ProgramResult(e.exitCode)
         }
     }
 
-    private fun installJar() {
+    // The texts are those of Clikt's `file()`: exitCodeFor turns them into exit code 4.
+    private fun readableJar(path: String): File {
+        val file = File(path)
+        val problem =
+            when {
+                !file.exists() -> "does not exist"
+                file.isDirectory -> "is a directory"
+                !file.canRead() -> "is not readable"
+                else -> return file
+            }
+        throw BadParameterValue("file \"${safe(path)}\" $problem. $REGISTRY_HINT")
+    }
+
+    private fun installJar(jarFile: File) {
         val candidate = installer.inspect(jar = jarFile, label = "'${safe(jarFile.name)}'")
         val manifest = candidate.manifest
         val verified =
-            installer.verify(
+            verify(
                 candidate = candidate,
-                signatureBase64 = if (skipSignatureCheck) null else PluginSignatureVerifier.readSigFile(jarFile),
-                options = SignatureOptions(skip = skipSignatureCheck, allowUnsigned = allowUnsigned),
-                trustedKeys = { trustAnchors(manifest.id) },
+                signature = if (skipSignatureCheck) null else PluginSignatureVerifier.readSigFile(jarFile),
+                registryKeys = emptyList(),
             )
-        echo(safeMessage(verified.notice), err = verified.skipped)
 
         val result =
             installer.install(
@@ -293,11 +355,115 @@ internal class PluginInstallCommand(
                 origin = safe(jarFile.name),
             )
 
+        report(result = result, manifest = manifest)
+        echoPermissions(manifest)
+    }
+
+    private fun installRelease(target: InstallSource.Registry) {
+        // A name that could be both is never resolved silently.
+        val sameName = File(source)
+        if (sameName.exists() && !sameName.isDirectory) {
+            echo(
+                "Error: '${safe(source)}' is a plugin id and also a file in the current directory. " +
+                    "Use './${safe(source)}' for the file, or run the command in another directory.",
+                err = true,
+            )
+            throw ProgramResult(ExitCodes.USAGE)
+        }
+        val index =
+            try {
+                indexProvider()
+            } catch (e: PluginRegistryException) {
+                echo("Error: Could not reach the plugin registry: ${safeMessage(e.message.orEmpty())}", err = true)
+                throw ProgramResult(ExitCodes.ONLINE_ERROR)
+            }
+        val entry =
+            index.find(target.id) ?: throw PluginInstallException(
+                message = "Plugin '${safe(target.id)}' is not in the registry. Search with: kuml plugin search",
+                exitCode = ExitCodes.PLUGIN_NOT_FOUND,
+            )
+        val release = releaseOf(entry = entry, version = target.version)
+        val registrySource = RegistryPluginSource(downloader = downloaderFactory(), installer = installer)
+
+        echo("Downloading ${safe(entry.id)} v${safe(release.version)} ...")
+        registrySource.withCandidate(entry = entry, release = release) { candidate, signature ->
+            val manifest = candidate.manifest
+            val verified =
+                verify(
+                    candidate = candidate,
+                    signature = if (skipSignatureCheck) null else signature,
+                    registryKeys = entry.signingKeys,
+                )
+            echoPermissions(manifest)
+            val result =
+                installer.install(
+                    plugin = verified,
+                    targetNames = registrySource.targetNames(downloadedJar = candidate.source.toPath(), id = entry.id),
+                    replaceInstalled = force,
+                    overwriteUnusable = force,
+                    source = PluginInstallSource.REGISTRY,
+                    origin = safeMessage(originOf(release.url)),
+                )
+            report(result = result, manifest = manifest)
+        }
+    }
+
+    private fun releaseOf(
+        entry: PluginRegistryEntry,
+        version: String?,
+    ): PluginRelease {
+        val id = safe(entry.id)
+        return when (
+            val choice =
+                PluginReleaseSelection.choose(entry = entry, runtimeVersion = parseRuntimeVersion(), version = version)
+        ) {
+            is PluginReleaseChoice.Found -> choice.release
+            PluginReleaseChoice.NoReleases -> throw PluginInstallException(
+                message =
+                    "Plugin '$id' has no installable release in the registry. " +
+                        "Download its JAR and run: kuml plugin install <path-to-plugin.jar>",
+                exitCode = ExitCodes.PLUGIN_NOT_FOUND,
+            )
+            is PluginReleaseChoice.UnknownVersion -> throw PluginInstallException(
+                message =
+                    "Plugin '$id' has no release '${safe(version.orEmpty())}'. " +
+                        "Available: ${choice.available.joinToString(", ") { safe(it) }}",
+                exitCode = ExitCodes.PLUGIN_NOT_FOUND,
+            )
+            is PluginReleaseChoice.Incompatible -> throw PluginInstallException(
+                message = choice.reason,
+                exitCode = ExitCodes.PLUGIN_VERSION_INCOMPATIBLE,
+            )
+        }
+    }
+
+    private fun verify(
+        candidate: PluginCandidate,
+        signature: String?,
+        registryKeys: List<PluginSigningKey>,
+    ): VerifiedPlugin {
+        val verified =
+            installer.verify(
+                candidate = candidate,
+                signatureBase64 = signature,
+                options = SignatureOptions(skip = skipSignatureCheck, allowUnsigned = allowUnsigned),
+                trustedKeys = { trustAnchors(candidate.manifest.id) + registryKeys },
+            )
+        echo(safeMessage(verified.notice), err = verified.skipped)
+        return verified
+    }
+
+    private fun report(
+        result: PluginInstallResult,
+        manifest: PluginManifest,
+    ) {
         result.removed.forEach { echo("Removed previous JAR: ${safe(it)}") }
         echo("Installed: ${safe(manifest.name)} v${safe(manifest.version)} (${safe(manifest.id)})")
-        if (manifest.permissions.isNotEmpty()) {
-            echo("  Declared permissions (not enforced at runtime): ${manifest.permissions.joinToString(", ") { safe(it) }}")
-        }
+    }
+
+    private fun echoPermissions(manifest: PluginManifest) {
+        if (manifest.permissions.isEmpty()) return
+        echo("  Declared permissions (not enforced at runtime): ${manifest.permissions.joinToString(", ") { safe(it) }}")
     }
 
     /**

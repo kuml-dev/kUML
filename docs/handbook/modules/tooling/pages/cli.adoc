@@ -937,7 +937,7 @@ Install and manage kUML plugins (Theme, Renderer, Layout, Codegen, Reverse).
 ----
 kuml plugin list                          # installed plugins
 kuml plugin search [query] [--category <c>] [--sort rating|downloads|name]
-kuml plugin install [--force] [--allow-unsigned] [--trusted-key <base64>] <plugin.jar>
+kuml plugin install [--force] [--allow-unsigned] [--trusted-key <base64>] <plugin.jar | id[@version]>
 kuml plugin trust add <keyId> <publicKeyBase64> [--plugin <id-or-prefix*>]
 kuml plugin trust list
 kuml plugin adopt [--system] <jar-file-name>   # record a JAR that was put there by hand
@@ -952,13 +952,13 @@ kuml plugin init [<category>] [--id <id>] [--name <name>] [--output <dir>]
 
 `install` verifies the plugin's Ed25519 signature against a *trusted* key: one added with
 `kuml plugin trust add` (stored in `~/.kuml/trusted-plugin-keys.json`), passed once with
-`--trusted-key`, or, for `upgrade`, listed in the registry entry's `signingKeys`. The key declared
+`--trusted-key`, or, for `upgrade` and `install <id>`, listed in the registry entry's `signingKeys`. The key declared
 in the plugin's own manifest is not a trust anchor. A missing `.sig` or no trusted key is an error
 (exit 43) unless `--allow-unsigned` is given; an invalid signature is always an error.
 `--skip-signature-check` skips verification entirely and is meant for local development JARs.
-Downloads use https only; redirects are re-validated per hop and a registry-provided `sha256` is
-checked when present. Plugins declare permissions. `install` only shows them; `upgrade` asks you to
-confirm permissions that are new compared with the installed version (`-y` accepts them). Permissions are
+Plugins declare permissions. `install` only shows them (for a release of the registry before it installs);
+`upgrade` asks you to confirm permissions that are new compared with the installed version (`-y` accepts them).
+This also holds for `install --force <id>`: it does not ask. Permissions are
 declarations only (see <<plugin-limits,Current limits>>). `reload` does not check signatures again; it checks
 the <<plugin-install-record,install record>>.
 
@@ -966,13 +966,33 @@ the <<plugin-install-record,install record>>.
 `reverse`) from templates built into the CLI. The generated project contains no Gradle wrapper, so building it
 needs a local Gradle. https://github.com/kuml-dev/plugin-template[`kuml-dev/plugin-template`] is a separate
 repository; `init` does not download from it. The registry is https://plugins.kuml.dev[plugins.kuml.dev].
-A registry entry is metadata; it does not guarantee a downloadable JAR.
+A registry entry is metadata; only its `releases` can be installed.
+
+[#plugin-registry-install]
+==== Installing from the registry
+
+`kuml plugin install <id>` installs the newest release of the registry entry that fits this kUML (plugin API
+version and `kumlVersionRange`), `<id>@<version>` exactly that release. `upgrade` uses the same rule and never
+installs an older version. The argument is read by its text: a name that ends in `.jar` or contains `/` or `\` is a
+file, `<id>` and `<id>@<major.minor.patch>` are plugins of the registry, everything else is a file. If an id is also
+the name of a file in the current directory, the command stops with exit code 2; write `./<name>` for the file.
+
+NOTE: At present no entry of the registry lists a release, so nothing can be installed by id yet. Install a JAR file.
+
+A download is https on port 443, without user information and without an IP address as host. Every address the
+host name resolves to has to be public, the connection is made to the checked addresses, and every redirect (at most
+5) is checked again. Size and SHA-256 of the release are mandatory. The manifest of the downloaded JAR has to agree
+with the index in id, version, plugin API version and permissions. No plugin code runs before these checks and the
+signature check have passed. The signature is read from the URL of the JAR with `.sig` appended.
+
+Downloads do not use a proxy (also not `-Dhttps.proxyHost`): a proxy resolves names itself. Behind a mandatory
+proxy, download the JAR yourself and install the file.
 
 `install` and `upgrade` copy the new JAR to a staging file in `~/.kuml/plugins` and load it from there
 once, before the installed plugin is touched. Only then it is renamed into place and the other JARs of
 the same id are removed, so that the directory holds exactly one JAR per id. If any of these steps
 fails, the previous state is restored. `upgrade` also requires the version in the JAR's manifest to
-equal the version listed by the registry. A JAR that belongs to another plugin is never overwritten.
+equal the version of the release in the registry. A JAR that belongs to another plugin is never overwritten.
 An interrupted installation can leave `.kuml-plugin-*` files behind, which are ignored: a `.tmp` file
 can be deleted; a `.bak` file named in an error message is the old JAR. `install`, `upgrade`, `remove` and
 `adopt` lock the plugin directory; a second process gives up after 10 seconds. The trial load happens under this
@@ -990,6 +1010,12 @@ loaded, also if it is refused because of the install record. `remove` exits 40 i
 is only installed system-wide (it is not removed), and 4 if a JAR cannot be deleted or the directory cannot be
 locked. `adopt` exits 40 if there is no such JAR or it has no readable manifest, 2 for `--system` without
 `KUML_HOME`. An unusable record or a lock that cannot be taken is exit 4 (`install`, `adopt`) or 45 (`upgrade`).
+
+`install <id>` exits 1 if the registry cannot be reached or the plugin is already installed and `--force` is not given,
+40 for an unknown id, an entry without release or an unknown release, 41 if no release fits this kUML, 43 if the
+signature is refused and 46 if the download fails, is blocked or does not match the index. `upgrade <id>` exits 40 or
+41 if there is nothing to install, `upgrade --all` skips such plugins; `check-updates` reports them as
+`no-release` or `no-compatible-release` and exits 0.
 
 A JAR may be at most 128 MiB, 256 MiB unpacked and 100,000 entries.
 
@@ -1199,15 +1225,16 @@ The value has the form `major.minor`: digits only, at most four per part, no lea
 Behaviour of the commands for an incompatible plugin:
 
 * `install` and `upgrade` refuse it before any plugin code runs (`install` exits 41; `upgrade` reports the failed
-  upgrade with exit code 45 and keeps the installed JAR).
+  upgrade with exit code 45 and keeps the installed JAR). A release of the registry that does not fit is not
+  downloaded at all.
 * `list` marks it as incompatible and exits 0; `info` shows `not supported` if the plugin API version is the reason.
 * `reload` does not load it and exits 40.
 * `remove` works. `upgrade` and `install --force` can replace it with a compatible JAR.
 
 The declaration is a statement of the plugin author. It says nothing about trust or safety.
 
-NOTE: The registry does not list the plugin API version. Its copy of the manifest still requires `kumlVersionRange` and
-does not know `pluginApiVersion`.
+NOTE: Every release in the registry states its `pluginApiVersion`; the other fields of an entry are kept for older
+versions of kUML.
 
 === Version ranges
 
@@ -1381,9 +1408,11 @@ verbosity.
 | 26 / 27
 | `kuml simulate` of a BPMN process or activity: a token-flow limit was exceeded / the flow deadlocked.
 
-| 40 – 45
-| `kuml plugin`: not found (40), incompatible version (41: plugin API version missing or not supported, or kUML outside
-the `kumlVersionRange`), permission denied (42), invalid signature (43), updates available (44), upgrade failed (45).
+| 40 – 46
+| `kuml plugin`: not found (40, also: no installable release or unknown release), incompatible version (41: plugin API
+version missing or not supported, or kUML outside the `kumlVersionRange`), permission denied (42), invalid signature
+(43), updates available (44), upgrade failed (45), download of a release failed or does not match the registry index
+(46).
 
 | 50 – 53
 | `kuml chain` / `kuml run --adapter chain-evm`: hash mismatch (50), connection error (51), invalid

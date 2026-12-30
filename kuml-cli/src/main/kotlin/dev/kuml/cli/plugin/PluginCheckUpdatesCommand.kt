@@ -27,7 +27,7 @@ import kotlinx.serialization.json.Json
  * usage-error code). Exit 44 avoids CI scripts misinterpreting a type error as "updates found".
  */
 internal class PluginCheckUpdatesCommand(
-    private val serviceFactory: () -> UpdateCheckService = { UpdateCheckService(installedProvider = ::installedFromManifests) },
+    private val serviceFactory: () -> UpdateCheckService = ::installedPluginUpdates,
 ) : CliktCommand(name = "check-updates") {
     private val json by option("--json", help = "Emit result as single-line JSON (stable contract).").flag(default = false)
 
@@ -76,6 +76,8 @@ internal class PluginCheckUpdatesCommand(
                     PluginUpdateState.UP_TO_DATE -> "✓ up-to-date"
                     PluginUpdateState.NOT_IN_REGISTRY -> "? not in registry"
                     PluginUpdateState.REGISTRY_UNREACHABLE -> "⚠ registry unreachable"
+                    PluginUpdateState.NO_RELEASE -> "– no release in the registry"
+                    PluginUpdateState.NO_COMPATIBLE_RELEASE -> "– no compatible release"
                 }
             echo(
                 "%-${idWidth}s  %-${instWidth}s  %-${latWidth}s  %s".format(
@@ -91,7 +93,8 @@ internal class PluginCheckUpdatesCommand(
         if (result.hasUpdates) {
             echo("${result.updateCount} update(s) available. Run 'kuml plugin upgrade --all' to upgrade.")
         } else if (result.registryReachable) {
-            echo("All plugins are up-to-date.")
+            val allCurrent = result.plugins.all { it.status == PluginUpdateState.UP_TO_DATE }
+            echo(if (allCurrent) "All plugins are up-to-date." else "No updates available.")
         }
     }
 
@@ -124,6 +127,8 @@ internal class PluginCheckUpdatesCommand(
                                 PluginUpdateState.UP_TO_DATE -> "up-to-date"
                                 PluginUpdateState.NOT_IN_REGISTRY -> "not-in-registry"
                                 PluginUpdateState.REGISTRY_UNREACHABLE -> "registry-unreachable"
+                                PluginUpdateState.NO_RELEASE -> "no-release"
+                                PluginUpdateState.NO_COMPATIBLE_RELEASE -> "no-compatible-release"
                             }
                         PluginUpdateInfoDto(
                             id = info.id,
@@ -137,6 +142,10 @@ internal class PluginCheckUpdatesCommand(
         echo(Json.encodeToString(dto))
     }
 }
+
+/** The update check of `check-updates` and `upgrade`. */
+internal fun installedPluginUpdates(): UpdateCheckService =
+    UpdateCheckService(installedProvider = ::installedFromManifests, runtimeVersion = parseRuntimeVersion())
 
 /** Installed plugins taken from their manifests; no plugin code runs. */
 internal fun installedFromManifests(): List<LoadedPlugin> =

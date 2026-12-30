@@ -68,6 +68,7 @@ class PluginCheckUpdatesCommandTest :
             version = version,
             manifest = "plugins/$id/kuml-plugin.json",
             downloads = "https://plugins.kuml.dev/plugins/$id/releases/latest/$id.jar",
+            releases = listOf(releaseOf(jar = null, version = version)),
         )
 
         fun fakeIndex(vararg entries: PluginRegistryEntry) = PluginRegistryIndex(plugins = entries.toList())
@@ -76,12 +77,14 @@ class PluginCheckUpdatesCommandTest :
             UpdateCheckService(
                 indexProvider = { index },
                 installedProvider = { PluginRegistry.all() },
+                runtimeVersion = parseRuntimeVersion(),
             )
 
         fun serviceUnreachable(): UpdateCheckService =
             UpdateCheckService(
                 indexProvider = { throw PluginRegistryException(message = "offline") },
                 installedProvider = { PluginRegistry.all() },
+                runtimeVersion = parseRuntimeVersion(),
             )
 
         fun commandWith(service: UpdateCheckService) = PluginCheckUpdatesCommand(serviceFactory = { service })

@@ -31,6 +31,20 @@ class UpdateCheckServiceTest :
             version: String,
         ) = LoadedPlugin(manifest = fakeManifest(id, version), plugins = emptyList(), classLoader = null)
 
+        fun release(
+            version: String,
+            range: String? = null,
+            api: String = "1.0",
+        ) = PluginRelease(
+            version = version,
+            pluginApiVersion = api,
+            kumlVersionRange = range,
+            url = "https://plugins.kuml.dev/p-$version.jar",
+            sha256 = "0".repeat(64),
+            size = 1,
+            permissions = emptyList(),
+        )
+
         fun fakeEntry(
             id: String,
             version: String,
@@ -41,6 +55,7 @@ class UpdateCheckServiceTest :
             version = version,
             manifest = "plugins/$id/kuml-plugin.json",
             downloads = "https://plugins.kuml.dev/plugins/$id/releases/latest/$id.jar",
+            releases = listOf(release(version)),
         )
 
         fun fakeIndex(vararg entries: PluginRegistryEntry) = PluginRegistryIndex(plugins = entries.toList())
@@ -51,6 +66,7 @@ class UpdateCheckServiceTest :
         ) = UpdateCheckService(
             indexProvider = indexFn,
             installedProvider = { installed },
+            runtimeVersion = PluginVersion(major = 1, minor = 0, patch = 0),
         )
 
         // ── Test cases ─────────────────────────────────────────────────────────
@@ -209,5 +225,43 @@ class UpdateCheckServiceTest :
                 .plugins
                 .single()
                 .status shouldBe PluginUpdateState.UPDATE_AVAILABLE
+        }
+
+        // ── Releases decide ───────────────────────────────────────────────────
+
+        fun checkWith(
+            entry: PluginRegistryEntry,
+            installed: String = "1.0.0",
+        ) = serviceWith(listOf(fakeLoaded(entry.id, installed)), indexFn = { fakeIndex(entry) }).check().plugins.single()
+
+        test("entry without releases is NO_RELEASE, whatever its derived version says") {
+            val info = checkWith(fakeEntry("p", "9.0.0").copy(releases = emptyList()))
+            info.status shouldBe PluginUpdateState.NO_RELEASE
+            info.latest shouldBe null
+            info.updateAvailable shouldBe false
+        }
+
+        test("only incompatible releases are NO_COMPATIBLE_RELEASE") {
+            val entry =
+                fakeEntry("p", "3.0.0").copy(releases = listOf(release("2.0.0", range = ">=99.0.0"), release("3.0.0", api = "9.0")))
+            checkWith(entry).status shouldBe PluginUpdateState.NO_COMPATIBLE_RELEASE
+        }
+
+        test("the newest compatible release is offered and entry.version is ignored") {
+            val entry =
+                fakeEntry("p", "9.9.9").copy(
+                    releases = listOf(release("1.9.0"), release("1.10.0"), release("2.0.0", range = ">=99.0.0")),
+                )
+            val info = checkWith(entry)
+            info.latest shouldBe PluginVersion(major = 1, minor = 10, patch = 0)
+            info.release?.version shouldBe "1.10.0"
+            info.status shouldBe PluginUpdateState.UPDATE_AVAILABLE
+        }
+
+        test("no downgrade when only an older release is compatible") {
+            val entry = fakeEntry("p", "3.0.0").copy(releases = listOf(release("1.0.0"), release("3.0.0", api = "9.0")))
+            val info = checkWith(entry, installed = "2.0.0")
+            info.status shouldBe PluginUpdateState.UP_TO_DATE
+            info.updateAvailable shouldBe false
         }
     })

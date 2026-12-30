@@ -122,18 +122,21 @@ class PluginInstallRecordCommandTest :
                                         version = "2.0.0",
                                         manifest = "plugins/same/kuml-plugin.json",
                                         downloads = url,
+                                        releases = listOf(releaseOf(jar = download, version = "2.0.0", url = url)),
                                     ),
                                 ),
                         )
                     },
                     installedProvider = ::installedFromManifests,
+                    runtimeVersion = parseRuntimeVersion(),
                 )
             },
             downloaderFactory = {
                 object : PluginDownloader() {
                     override fun download(
-                        downloadsUrl: String,
-                        expectedSha256: String?,
+                        url: String,
+                        expectedSha256: String,
+                        expectedSize: Long,
                     ): DownloadedPlugin = DownloadedPlugin(jar = download.toPath(), sig = null)
                 }
             },

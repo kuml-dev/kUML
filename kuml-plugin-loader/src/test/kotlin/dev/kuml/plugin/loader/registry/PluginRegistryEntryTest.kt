@@ -393,3 +393,28 @@ class PluginRegistryEntryTest :
             decoded.screenshotUrls shouldBe original.screenshotUrls
         }
     })
+
+class PluginRegistryEntryReleasesTest :
+    io.kotest.core.spec.style.FunSpec({
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        val base = """"id":"p","category":"theme","name":"P","version":"1.0.0","manifest":"m","downloads":"d""""
+
+        test("an old entry without releases has none") {
+            json.decodeFromString(PluginRegistryEntry.serializer(), "{$base}").releases shouldBe emptyList()
+        }
+
+        test("releases survive a round trip, unknown fields are ignored") {
+            val text =
+                """{$base,"releases":[{"version":"1.0.0","pluginApiVersion":"1.0","url":"https://e.test/p.jar",""" +
+                    """"sha256":"ab","size":7,"permissions":["fs.read"],"later":true}]}"""
+            val entry = json.decodeFromString(PluginRegistryEntry.serializer(), text)
+            entry.releases.single().size shouldBe 7
+            entry.releases.single().kumlVersionRange shouldBe null
+            val again =
+                json.decodeFromString(
+                    PluginRegistryEntry.serializer(),
+                    json.encodeToString(PluginRegistryEntry.serializer(), entry),
+                )
+            again shouldBe entry
+        }
+    })

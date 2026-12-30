@@ -2,7 +2,7 @@
 
 Status: accepted (decisions of 2026-12-29; marking implemented in wave B1, data-based codegen SPI in wave B2, data-based reverse SPI in wave B2b, filtered class loader in wave B3, plugin API version in
 wave B4, compatibility check in wave B5, install record in wave C1, use in the CLI in wave C2, reverse engines in the CLI
-in wave C3).
+in wave C3, installation from the registry in wave D2).
 
 ## Context
 kUML ships six plugin API modules: `kuml-plugin-api-core` and the SPIs for theme, layout, codegen, reverse and
@@ -70,8 +70,8 @@ The plugin API has its own version, independent of the kUML version. The only pl
   (`INCOMPATIBLE_VERSION`, exit code 41). The check happens before a class loader exists.
 - **`kumlVersionRange`:** optional. If present it has to be valid and restricts further; it never replaces the plugin
   API version.
-- **Registry:** the registry format and its client are unchanged and do not know the plugin API version; it is checked
-  when a plugin is installed, upgraded or loaded.
+- **Registry:** every release of a registry entry states its plugin API version (wave D2, see (l)); the manifest of
+  the JAR stays authoritative and is checked when a plugin is installed, upgraded or loaded.
 - **The declaration is a statement of the author,** not a statement about trust or safety.
 
 **Maintenance:** an additive change of the plugin API raises the minor; a breaking change of the core, theme or layout
@@ -278,7 +278,45 @@ The error for an unknown format such as `-f pdf` (a usage error with the list of
 needs decisions on the meaning of the diagram type keys, on whether the SPI gets layout and theme (a change of the
 experimental API, at least version 1.1), and on diagrams that are not UML.
 
+### (l) Installing from the registry (wave D2)
+`kuml plugin install <id>[@version]` installs a release of the registry; `upgrade` and `check-updates` use the same
+source.
+
+**Source.** Only `releases` of an index entry (version, plugin API version, optional `kumlVersionRange`, URL, SHA-256,
+size, permissions). `version`, `downloads` and `sha256` of the entry are derived fields for older clients and are not
+read for this.
+
+**Selection.** The newest release, ordered by version, whose plugin API version and `kumlVersionRange` fit (the rule of
+(c)). `@version` means exactly that release, without fallback. A version listed twice is not usable. `upgrade` never
+installs an older version, also not with `--force`.
+
+**Order of checks.** Download (URL, addresses, size, SHA-256); SHA-256 again on the bytes that are opened; manifest
+(id, version, plugin API version, permissions as a set) against the index; compatibility; signature; for `upgrade`
+consent to new permissions; installation as before (staged copy, hash, trial load, atomic rename). No plugin code runs
+before the signature check has passed, and the JAR is not opened before its hash matches.
+
+**Transport.** https on port 443, no user information, no IP address as host, no trailing dot; every address of a host
+public (the block lists of the registry check, DNS64 addresses by their embedded IPv4 address); the connection goes to
+exactly the checked addresses (OkHttp `Dns`), TLS is verified against the host name; redirects by hand, at most 5,
+each checked; one URL parser for all of it; no proxy; size cap, idle timeouts and one deadline for the whole download;
+messages never contain a query. `.sig` counts as absent only on HTTP 403, 404 or 410.
+
+**Decisions.** `install <id>` only shows permissions, it asks no question (also with `--force`). OkHttp is a direct
+dependency of `kuml-plugin-loader`; none of its types is public.
+
+**Residual risks and open points.**
+
+- The index is not signed. Whoever controls it chooses URL, hash and signing keys; with `--allow-unsigned` the hash is
+  the only protection, and it comes from the same index.
+- No proxy support for downloads; the way out is to download by hand and install the file.
+- `upgrade` trusts the registry keys only, while `install <id>` also trusts the local keyring and `--trusted-key`.
+- Fetching the index (`PluginRegistryClient`) has no size cap and no overall deadline.
+- Installing from the desktop app or through MCP does not exist.
+
 ## Alternatives considered
+- The JDK `HttpClient`: it resolves names itself and cannot be bound to a checked address.
+- Checking the address after connecting: the request would already have been sent.
+- Using `version`, `downloads` and `sha256` of an entry: they say nothing about plugin API version or size.
 - Registering plugin reverse engines in `ReverseEngineRegistry`: global state, and `--lang auto` or `--list-engines`
   would run plugin code.
 - A time limit without an option: large source trees would have no way past it.
@@ -334,3 +372,8 @@ experimental API, at least version 1.1), and on diagrams that are not UML.
   through links below the output directory. Additive ABI change of `kuml-plugin-loader`
   (`PluginContributionKind.REVERSE`, `PluginUseResult.ReverseEngine`, `PluginContributions.reverseEngine`). No plugin
   API change, no migration.
+- Wave D2: behaviour change, `upgrade` and `check-updates` read `releases` only and downloads need a size and a
+  SHA-256. ABI breaks of `kuml-plugin-loader` (`PluginDownloader.download`, `DownloadedPlugin`, `UpdateCheckService`,
+  `PluginUpdateInfo`, `PluginRegistryEntry`), additions `PluginRelease`, `PluginReleaseChoice`,
+  `PluginReleaseSelection`, a `PluginCompatibility.incompatibility` overload and two `PluginUpdateState` values. No
+  plugin API change, no migration.

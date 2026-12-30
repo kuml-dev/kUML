@@ -46,10 +46,13 @@ internal class PluginInstallException(
     cause: Throwable? = null,
 ) : RuntimeException(message, cause)
 
-/** What an upgrade expects the downloaded JAR to be. */
+/** What the registry says a downloaded JAR is. */
 internal class ExpectedPlugin(
     val id: String,
     val version: String,
+    val sha256: String,
+    val pluginApiVersion: String,
+    val permissions: List<String>,
 )
 
 /** JAR whose manifest was read and checked; not verified yet. */
@@ -105,7 +108,12 @@ internal class PluginInstaller(
     private val store: (Path) -> PluginInstallStore = { PluginInstallStore(dir = it) },
     private val writeRecords: PluginInstallUpdate.(List<PluginInstallRecord>) -> Unit = { write(it) },
 ) {
-    /** Reads and checks the manifest of [jar]; [label] names the JAR in messages. Runs no plugin code. */
+    /**
+     * Reads and checks the manifest of [jar]; [label] names the JAR in messages. Runs no plugin code.
+     *
+     * With [expected] the SHA-256 is compared before the JAR is opened, and the manifest has to say what the
+     * registry says; every deviation is [ExitCodes.PLUGIN_DOWNLOAD_FAILED].
+     */
     fun inspect(
         jar: File,
         label: String,
@@ -117,29 +125,54 @@ internal class PluginInstaller(
             } catch (e: IOException) {
                 throw PluginInstallException(message = "Cannot read $label: ${e.message}", exitCode = ExitCodes.IO_ERROR, cause = e)
             }
-        val manifest = readManifest(jar = jar, label = label)
-
-        if (expected != null) {
-            if (manifest.id != expected.id) {
-                throw PluginInstallException(
-                    message = "Downloaded JAR declares plugin id '${manifest.id}' but '${expected.id}' is being upgraded",
-                    exitCode = ExitCodes.PLUGIN_NOT_FOUND,
-                )
-            }
-            if (!sameVersion(registry = expected.version, manifest = manifest.version)) {
-                throw PluginInstallException(
-                    message =
-                        "Downloaded JAR declares version '${manifest.version}' but the registry lists '${expected.version}'",
-                    exitCode = ExitCodes.PLUGIN_NOT_FOUND,
-                )
-            }
+        if (expected != null && !expected.sha256.equals(sha256(bytes).toHexString(), ignoreCase = true)) {
+            throw mismatch(message = "The SHA-256 of the $label differs from the one the registry lists")
         }
+        val manifest =
+            try {
+                readManifest(jar = jar, label = label)
+            } catch (e: PluginInstallException) {
+                if (expected == null) throw e
+                throw mismatch(message = e.message.orEmpty(), cause = e)
+            }
+
+        if (expected != null) checkAgainstRegistry(manifest = manifest, expected = expected)
 
         PluginCompatibility.incompatibility(manifest = manifest, runtimeVersion = parseRuntimeVersion())?.let { reason ->
             throw PluginInstallException(message = reason, exitCode = ExitCodes.PLUGIN_VERSION_INCOMPATIBLE)
         }
         return PluginCandidate(source = jar, manifest = manifest, bytes = bytes)
     }
+
+    private fun checkAgainstRegistry(
+        manifest: PluginManifest,
+        expected: ExpectedPlugin,
+    ) {
+        if (manifest.id != expected.id) {
+            throw mismatch(message = "Downloaded JAR declares plugin id '${manifest.id}' but the registry entry is '${expected.id}'")
+        }
+        if (!sameVersion(registry = expected.version, manifest = manifest.version)) {
+            throw mismatch(
+                message = "Downloaded JAR declares version '${manifest.version}' but the registry lists '${expected.version}'",
+            )
+        }
+        if (manifest.pluginApiVersion != expected.pluginApiVersion) {
+            val declared = manifest.pluginApiVersion?.let { "plugin API version '$it'" } ?: "no plugin API version"
+            throw mismatch(message = "Downloaded JAR declares $declared but the registry lists '${expected.pluginApiVersion}'")
+        }
+        if (manifest.permissions.toSet() != expected.permissions.toSet()) {
+            throw mismatch(
+                message =
+                    "Downloaded JAR declares the permissions ${manifest.permissions} " +
+                        "but the registry lists ${expected.permissions}",
+            )
+        }
+    }
+
+    private fun mismatch(
+        message: String,
+        cause: Throwable? = null,
+    ) = PluginInstallException(message = message, exitCode = ExitCodes.PLUGIN_DOWNLOAD_FAILED, cause = cause)
 
     /**
      * Checks the signature of [candidate]. [trustedKeys] is not evaluated when the check is skipped.
@@ -234,8 +267,10 @@ internal class PluginInstaller(
         val report = PluginInventory.scan(dirs = listOf(userDir))
         val sameId: List<InstalledPlugin> = (report.plugins + report.duplicates).filter { it.manifest.id == id }
         if (!replaceInstalled && sameId.isNotEmpty()) {
+            val hint =
+                if (source == PluginInstallSource.REGISTRY) " To update it use: kuml plugin upgrade ${safe(id)}" else ""
             throw PluginInstallException(
-                message = "Plugin '${safe(id)}' is already installed. Use --force to replace it.",
+                message = "Plugin '${safe(id)}' is already installed. Use --force to replace it.$hint",
                 exitCode = 1,
             )
         }

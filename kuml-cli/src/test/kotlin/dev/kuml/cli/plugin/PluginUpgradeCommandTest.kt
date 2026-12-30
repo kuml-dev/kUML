@@ -124,6 +124,7 @@ class PluginUpgradeCommandTest :
         fun fakeEntry(
             id: String,
             version: String,
+            jar: java.io.File? = null,
         ) = PluginRegistryEntry(
             id = id,
             category = "theme",
@@ -131,6 +132,7 @@ class PluginUpgradeCommandTest :
             version = version,
             manifest = "plugins/$id/kuml-plugin.json",
             downloads = "https://plugins.kuml.dev/plugins/$id/releases/latest/$id.jar",
+            releases = listOf(releaseOf(jar = jar, version = version)),
         )
 
         fun fakeIndex(vararg entries: PluginRegistryEntry) = PluginRegistryIndex(plugins = entries.toList())
@@ -139,12 +141,14 @@ class PluginUpgradeCommandTest :
             UpdateCheckService(
                 indexProvider = { index },
                 installedProvider = { PluginRegistry.all() },
+                runtimeVersion = parseRuntimeVersion(),
             )
 
         fun serviceUnreachable(): UpdateCheckService =
             UpdateCheckService(
                 indexProvider = { throw PluginRegistryException(message = "offline") },
                 installedProvider = { PluginRegistry.all() },
+                runtimeVersion = parseRuntimeVersion(),
             )
 
         /** A fake downloader that returns a pre-built JAR without network. */
@@ -152,8 +156,9 @@ class PluginUpgradeCommandTest :
             val jarPath = jar.toPath()
             return object : PluginDownloader() {
                 override fun download(
-                    downloadsUrl: String,
-                    expectedSha256: String?,
+                    url: String,
+                    expectedSha256: String,
+                    expectedSize: Long,
                 ): DownloadedPlugin = DownloadedPlugin(jar = jarPath, sig = null)
             }
         }
@@ -262,7 +267,7 @@ class PluginUpgradeCommandTest :
             val newJar = buildFakeJar("p.upgrade", "2.0.0")
             val cmd =
                 command(
-                    serviceWith(fakeIndex(fakeEntry("p.upgrade", "2.0.0"))),
+                    serviceWith(fakeIndex(fakeEntry("p.upgrade", "2.0.0", newJar))),
                     fakeDownloader(newJar),
                 )
             // PluginLoader.loadJar will fail because the Stub class doesn't exist, but
@@ -278,7 +283,7 @@ class PluginUpgradeCommandTest :
         "upgrade is rejected when the downloaded JAR declares a different plugin id" {
             registerFake("p.victim", "1.0.0")
             val foreignJar = buildFakeJar("p.other", "2.0.0")
-            val cmd = command(serviceWith(fakeIndex(fakeEntry("p.victim", "2.0.0"))), fakeDownloader(foreignJar))
+            val cmd = command(serviceWith(fakeIndex(fakeEntry("p.victim", "2.0.0", foreignJar))), fakeDownloader(foreignJar))
             val result = cmd.test("p.victim --skip-signature-check")
             result.statusCode shouldBe ExitCodes.PLUGIN_UPGRADE_FAILED
             PluginRegistry.get("p.victim")?.manifest?.version shouldBe "1.0.0"
@@ -293,8 +298,9 @@ class PluginUpgradeCommandTest :
             val failingDownloader =
                 object : PluginDownloader() {
                     override fun download(
-                        downloadsUrl: String,
-                        expectedSha256: String?,
+                        url: String,
+                        expectedSha256: String,
+                        expectedSize: Long,
                     ): DownloadedPlugin = throw PluginRegistryException(message = "simulated download error")
                 }
             val cmd =
@@ -320,7 +326,7 @@ class PluginUpgradeCommandTest :
                 command(
                     serviceWith(
                         fakeIndex(
-                            fakeEntry("p.outdated", "2.0.0"),
+                            fakeEntry("p.outdated", "2.0.0", newJar),
                             fakeEntry("p.current", "3.0.0"),
                         ),
                     ),
@@ -343,7 +349,7 @@ class PluginUpgradeCommandTest :
             val newJar = buildFakeJar("p.newperm.yes", "2.0.0", permissions = listOf("network"))
             val cmd =
                 command(
-                    serviceWith(fakeIndex(fakeEntry("p.newperm.yes", "2.0.0"))),
+                    serviceWith(fakeIndex(fakeEntry("p.newperm.yes", "2.0.0", newJar))),
                     fakeDownloader(newJar),
                 )
             val result = cmd.test("p.newperm.yes --yes --skip-signature-check")
@@ -363,7 +369,7 @@ class PluginUpgradeCommandTest :
             val newJar = buildFakeJar("p.newperm.no", "2.0.0", permissions = listOf("network"))
             val cmd =
                 command(
-                    serviceWith(fakeIndex(fakeEntry("p.newperm.no", "2.0.0"))),
+                    serviceWith(fakeIndex(fakeEntry("p.newperm.no", "2.0.0", newJar))),
                     fakeDownloader(newJar),
                 )
             // Redirect System.in so readlnOrNull() in promptYesNo reads "n"
@@ -386,7 +392,7 @@ class PluginUpgradeCommandTest :
             val newJar = buildFakeJar("p.skigsig", "2.0.0")
             val cmd =
                 command(
-                    serviceWith(fakeIndex(fakeEntry("p.skigsig", "2.0.0"))),
+                    serviceWith(fakeIndex(fakeEntry("p.skigsig", "2.0.0", newJar))),
                     fakeDownloader(newJar),
                 )
             val result = cmd.test("p.skigsig --skip-signature-check")
@@ -420,6 +426,7 @@ class PluginUpgradeCommandTest :
             id: String,
             version: String,
             signingKey: PluginSigningKey,
+            jar: java.io.File,
         ) = PluginRegistryEntry(
             id = id,
             category = "theme",
@@ -428,6 +435,7 @@ class PluginUpgradeCommandTest :
             manifest = "plugins/$id/kuml-plugin.json",
             downloads = "https://plugins.kuml.dev/plugins/$id/releases/latest/$id.jar",
             signingKeys = listOf(signingKey),
+            releases = listOf(releaseOf(jar = jar, version = version)),
         )
 
         fun fakeDownloaderWithSig(
@@ -437,8 +445,9 @@ class PluginUpgradeCommandTest :
             val jarPath = jar.toPath()
             return object : PluginDownloader() {
                 override fun download(
-                    downloadsUrl: String,
-                    expectedSha256: String?,
+                    url: String,
+                    expectedSha256: String,
+                    expectedSize: Long,
                 ): DownloadedPlugin = DownloadedPlugin(jar = jarPath, sig = sig)
             }
         }
@@ -458,7 +467,7 @@ class PluginUpgradeCommandTest :
                     validUntil = "2027-12-31",
                     status = KeyStatus.ACTIVE,
                 )
-            val entry = fakeEntryWithKey("p.signed", "2.0.0", activeKey)
+            val entry = fakeEntryWithKey("p.signed", "2.0.0", activeKey, newJar)
             val cmd =
                 command(
                     serviceWith(fakeIndex(entry)),
@@ -487,7 +496,7 @@ class PluginUpgradeCommandTest :
                 )
             val cmd =
                 command(
-                    serviceWith(fakeIndex(fakeEntryWithKey("p.hostilekey", "2.0.0", key))),
+                    serviceWith(fakeIndex(fakeEntryWithKey("p.hostilekey", "2.0.0", key, newJar))),
                     fakeDownloaderWithSig(newJar, sigBase64),
                 )
 
@@ -504,6 +513,7 @@ class PluginUpgradeCommandTest :
                 UpdateCheckService(
                     indexProvider = { throw PluginRegistryException(message = hostile) },
                     installedProvider = { PluginRegistry.all() },
+                    runtimeVersion = parseRuntimeVersion(),
                 )
             val capturedErr = java.io.ByteArrayOutputStream()
             val origErr = System.err
@@ -535,7 +545,7 @@ class PluginUpgradeCommandTest :
                     validUntil = "2024-12-31",
                     status = KeyStatus.REVOKED,
                 )
-            val entry = fakeEntryWithKey("p.noactive", "2.0.0", revokedKey)
+            val entry = fakeEntryWithKey("p.noactive", "2.0.0", revokedKey, newJar)
             val cmd =
                 command(
                     serviceWith(fakeIndex(entry)),
@@ -563,24 +573,37 @@ class PluginUpgradeCommandTest :
 
         "missing .sig is refused without --allow-unsigned and accepted with it" {
             registerFake("p.nosig", "1.0.0")
-            // The command deletes the downloaded JAR when it is done, so each run gets a fresh one.
+            // The command deletes the downloaded JAR when it is done, so each run gets a fresh copy.
+            val template = buildFakeJar("p.nosig", "2.0.0")
             val downloader =
                 object : PluginDownloader() {
                     override fun download(
-                        downloadsUrl: String,
-                        expectedSha256: String?,
-                    ): DownloadedPlugin = DownloadedPlugin(jar = buildFakeJar("p.nosig", "2.0.0").toPath(), sig = null)
+                        url: String,
+                        expectedSha256: String,
+                        expectedSize: Long,
+                    ): DownloadedPlugin {
+                        val copy =
+                            java.io.File
+                                .createTempFile("nosig-", ".jar")
+                                .apply { deleteOnExit() }
+                        template.copyTo(copy, overwrite = true)
+                        return DownloadedPlugin(jar = copy.toPath(), sig = null)
+                    }
                 }
             val capturedErr = java.io.ByteArrayOutputStream()
             val origErr = System.err
             try {
                 System.setErr(java.io.PrintStream(capturedErr))
-                command(serviceWith(fakeIndex(fakeEntry("p.nosig", "2.0.0"))), downloader).test("p.nosig")
+                command(serviceWith(fakeIndex(fakeEntry("p.nosig", "2.0.0", template))), downloader).test("p.nosig")
             } finally {
                 System.setErr(origErr)
             }
             capturedErr.toString(Charsets.UTF_8) shouldContain "unsigned plugin"
-            val allowed = command(serviceWith(fakeIndex(fakeEntry("p.nosig", "2.0.0"))), downloader).test("p.nosig --allow-unsigned")
+            val allowed =
+                command(
+                    serviceWith(fakeIndex(fakeEntry("p.nosig", "2.0.0", template))),
+                    downloader,
+                ).test("p.nosig --allow-unsigned")
             (allowed.output + allowed.stderr) shouldContain "WARNING: no signature present"
         }
     })

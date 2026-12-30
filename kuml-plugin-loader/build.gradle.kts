@@ -23,6 +23,7 @@ dependencies {
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.okhttp) // PluginDownloader: the only client here that can pin a connection to checked addresses
 
     testImplementation(project(":kuml-core:kuml-core-model"))
     testImplementation(project(":kuml-metamodel:kuml-metamodel-uml"))
