@@ -227,7 +227,7 @@ https://docs.kuml.dev[Handbook]:
 
 | `-f, --format [svg\|png\|latex\|tex\|apng\|webp\|mp4]`
 | `svg` (or from `--output` suffix)
-| Output format
+| Output format. `render` also accepts the format of an installed renderer plugin (UML diagrams only; only this option selects a plugin, never the suffix of `-o`)
 
 | `-o, --output PATH`
 | INPUT with adjusted suffix

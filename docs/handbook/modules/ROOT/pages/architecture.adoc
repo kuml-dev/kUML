@@ -254,7 +254,7 @@ The loader gives each plugin JAR its own class loader that shows only the JDK, t
 plugin API; this is an API boundary, not a sandbox.
 
 `kuml render`, `kuml generate` and `kuml reverse` load an installed plugin when its theme, layout engine, generator or
-reverse engine is asked for by name; renderer plugins are not used by any command, see
+reverse engine is asked for by name, and `kuml render -f` uses a renderer plugin by its output format, see
 xref:tooling:cli.adoc#plugin-use[Using installed plugins].
 What belongs to the plugin API and which parts are experimental is described in
 xref:tooling:cli.adoc#plugin-api-stability[Plugin API and stability].

@@ -6,6 +6,31 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Renderer plugins in `render` (wave P1)
+
+*Added*
+
+- `kuml render -f <format>` renders a UML diagram with an installed renderer plugin. Only `-f` selects a plugin, never the suffix of `-o`. The plugin gets the model only, neither layout nor theme.
+
+*Changed*
+
+- An unknown `-f` now exits with code 3 (before: 2, usage error).
+- Renderer plugins that declare an invalid format name (other than lower-case letters, digits and single hyphens, at most 32 characters) are no longer loaded or installed.
+- `kuml plugin reload` reports renderer formats that are already taken, including the built-in ones.
+- Since this release the entry "Renderer plugins are still not used" of wave C3 below no longer applies to `kuml render`.
+
+*Fixed*
+
+- The PDF example renderer no longer fails for names with characters outside its font (for example Cyrillic, Georgian or line breaks).
+
+*Not included*
+
+- Desktop app, web, MCP server, Gradle plugin, `watch` and `workspace` do not use renderer plugins. No layout or theme for plugins, no sandbox, no time limit.
+
+*ABI (`kuml-plugin-loader`, additions only; the plugin API is unchanged)*
+
+- Added: `PluginRenderer`, `PluginContributions.renderer`, `PluginUseResult.Renderer`, `PluginContributionKind.RENDERER`.
+
 ### Registry client hardening and release entries (wave D3)
 
 *Added*

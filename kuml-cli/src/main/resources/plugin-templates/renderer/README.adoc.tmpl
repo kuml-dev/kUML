@@ -43,12 +43,15 @@ https://github.com/kuml-dev/plugins.kuml.dev#readme[README].
 
 == Limits
 
-* No kuml command uses installed renderer plugins yet.
+* `kuml render -f <format>` uses this plugin for UML diagrams only. The format is one of the names in
+  `renderCapabilities` that no built-in format has; the suffix of `-o` never selects a plugin.
+* The renderer gets the model only: no layout and no theme.
+* There is no time limit: a renderer that does not return blocks the command.
+* The output must be between 1 byte and 256 MiB.
 * Plugin code runs with the full rights of your user account.
 * Permissions are declarations only; they are not enforced.
 * The JAR contains only the classes of this project; third-party libraries are not bundled. Libraries of the
   kUML installation are not visible to plugins, so every library you use has to be packaged into the plugin JAR.
-* Renderer contributions are not registered by the plugin loader.
 * This plugin category uses experimental plugin API; it may change in any minor release.
 
 == Plugin metadata

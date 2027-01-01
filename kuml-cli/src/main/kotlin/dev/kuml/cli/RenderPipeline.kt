@@ -7,6 +7,7 @@ import dev.kuml.bpmn.model.ChoreographyDiagram
 import dev.kuml.bpmn.model.CollaborationDiagram
 import dev.kuml.bpmn.model.ConversationDiagram
 import dev.kuml.bpmn.model.ProcessDiagram
+import dev.kuml.cli.plugin.PluginOutputFile
 import dev.kuml.cli.plugin.PluginSource
 import dev.kuml.cli.validate.UiValidation
 import dev.kuml.core.config.KumlConfig
@@ -49,6 +50,7 @@ import dev.kuml.layout.bridge.note.NoteUndrawnCollector
 import dev.kuml.layout.elk.ElkLayoutEngineProvider
 import dev.kuml.layout.grid.GridLayoutEngineProvider
 import dev.kuml.plugin.loader.error.PluginExecutionException
+import dev.kuml.plugin.loader.renderer.PluginRenderer
 import dev.kuml.render.DiagramEmitter
 import dev.kuml.render.DiagramPreparation
 import dev.kuml.render.PreparedDiagnostic
@@ -222,6 +224,8 @@ internal object RenderPipeline {
      *   XML comment, which every SVG carries regardless of this flag.
      * @param plugins Installed plugins to ask for a theme or layout engine that is not built in; none by default, so
      *   only `kuml render` runs plugin code.
+     * @param pluginRenderer Renderer of an installed plugin that writes [output] instead of the built-in renderers;
+     *   UML diagrams only. No theme, layout engine or layout is involved then.
      * @throws ScriptEvaluationException if the script fails to compile or evaluate.
      * @throws IOException if the output file cannot be written.
      */
@@ -245,6 +249,7 @@ internal object RenderPipeline {
         latexFrame: Boolean = false,
         uiRequest: UiRenderRequest = UiRenderRequest(),
         plugins: PluginSource = PluginSource.None,
+        pluginRenderer: PluginRenderer? = null,
     ): RenderOutcome {
         val latex = LatexRenderOptions(standalone = latexStandalone, sharedPreamble = latexSharedPreamble, frame = latexFrame)
         // 1. Evaluate script
@@ -269,6 +274,16 @@ internal object RenderPipeline {
         val noteFindings = NoteChecks.of(extracted = extracted, prefixKinds = notePrefixKinds)
         val diagramCount =
             runCatching { DiagramExtractor.countRenderableDiagrams(successResult.value.returnValue) }.getOrDefault(1)
+        // Before the theme and the layout: a renderer plugin gets neither, and no other plugin code has to run.
+        if (pluginRenderer != null) {
+            printNoteFindings(noteFindings)
+            renderWithPlugin(extracted = extracted, renderer = pluginRenderer, input = input, output = output, config = config)
+            return RenderOutcome(
+                diagramCount = diagramCount,
+                noteFindings = noteFindings,
+                noteKinds = runCatching { NoteChecks.statsOf(extracted) }.getOrDefault(emptyMap()),
+            )
+        }
         val collected = mutableListOf<dev.kuml.layout.bridge.LayoutSpecFinding>()
         layoutFindingSink.set(collected)
 
@@ -305,11 +320,7 @@ internal object RenderPipeline {
         ensureLayoutEngineFor(extracted = extracted, override = layoutEngineOverride, plugins = plugins)
 
         // Note diagnostics (unknown anchors, NOTE_TRUNCATED) — printed as warnings, never abort the render.
-        noteFindings.forEach { f ->
-            System.err.println(
-                "[kuml] ${if (f.isError) "ERROR" else "WARNING"} [${f.code}] ${f.message}${f.sourceLine?.let { " (line $it)" }.orEmpty()}",
-            )
-        }
+        printNoteFindings(noteFindings)
 
         // 4–6. Branch on diagram kind: layout → render → write. The collector gathers the notes the diagram declared
         // but did not draw (KUML-NOTE-W002), which only the placement against the real layout can tell.
@@ -364,6 +375,47 @@ internal object RenderPipeline {
             noteKinds = runCatching { NoteChecks.statsOf(extracted) }.getOrDefault(emptyMap()),
             writtenFiles = written.toList(),
         )
+    }
+
+    private fun printNoteFindings(findings: List<NoteChecks.Finding>) {
+        findings.forEach { f ->
+            System.err.println(
+                "[kuml] ${if (f.isError) "ERROR" else "WARNING"} [${f.code}] ${f.message}${f.sourceLine?.let { " (line $it)" }.orEmpty()}",
+            )
+        }
+    }
+
+    /** Hands the model of a UML diagram to [renderer] and writes what it returns to [output]. */
+    private fun renderWithPlugin(
+        extracted: ExtractedDiagram,
+        renderer: PluginRenderer,
+        input: File,
+        output: Path,
+        config: KumlConfig,
+    ) {
+        val uml =
+            extracted as? ExtractedDiagram.Uml
+                ?: throw ScriptEvaluationException(message = "Installed renderer plugins render UML diagrams only")
+        val diagram = uml.diagram
+        if (!renderer.supports(diagram.type)) {
+            throw ScriptEvaluationException(
+                message =
+                    "The renderer for format '${renderer.format}' does not support " +
+                        "uml-${diagram.type.name.lowercase().replace('_', '-')} diagrams. It declares: ${renderer.diagramTypes}",
+            )
+        }
+        config.render.themeName?.let {
+            System.err.println("note: config theme '$it' does not apply to the plugin format '${renderer.format}'")
+        }
+        // Before the plugin renders, and again when writing.
+        PluginOutputFile.check(target = output, input = input)
+        val bytes =
+            try {
+                renderer.render(diagram)
+            } catch (e: PluginExecutionException) {
+                throw ScriptEvaluationException(message = e.message.orEmpty())
+            }
+        PluginOutputFile.write(target = output, input = input, bytes = bytes)
     }
 
     /**

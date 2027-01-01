@@ -2,6 +2,7 @@ package dev.kuml.plugin.loader.loader
 
 import dev.kuml.codegen.api.CodeGenRegistry
 import dev.kuml.codegen.reverse.ReverseRequest
+import dev.kuml.core.model.KumlDiagram
 import dev.kuml.layout.LayoutEngineRegistry
 import dev.kuml.plugin.api.core.PluginVersion
 import dev.kuml.plugin.loader.registry.PluginRegistry
@@ -13,6 +14,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.runBlocking
@@ -231,6 +233,104 @@ class PluginContributionsTest :
             shouldThrow<IllegalArgumentException> {
                 contributions().use(kind = PluginContributionKind.REVERSE, name = FIXTURE_REVERSE)
             }
+        }
+
+        val builtIns = setOf("svg", "png", "latex", "tex", "apng", "webp", "mp4")
+
+        fun PluginContributions.format(format: String) = renderer(format = format, builtInFormats = builtIns)
+
+        test("a built-in output format runs no renderer plugin code") {
+            categoryJar(dir = user, id = "p", "renderer" to "CountingRendererPlugin")
+            adoptAll(user)
+            val before = countingRendererRuns()
+
+            builtIns.forEach { contributions().format(it) shouldBe PluginUseResult.BuiltIn }
+
+            countingRendererRuns() shouldBe before
+        }
+
+        test("a string that cannot be a format name loads nothing") {
+            categoryJar(dir = user, id = "p", "renderer" to "CountingRendererPlugin")
+            adoptAll(user)
+            val before = countingRendererRuns()
+
+            listOf("PDF", "../x", "a/b", "", "x\u001b[2J").forEach {
+                val missing = contributions().format(it).shouldBeInstanceOf<PluginUseResult.NotFound>()
+                missing.available.shouldBeEmpty()
+                missing.failures.shouldBeEmpty()
+            }
+
+            countingRendererRuns() shouldBe before
+        }
+
+        test("the renderer of a plugin is found by format and runs with the plugin context loader") {
+            categoryJar(dir = user, id = "p", "renderer" to "FixtureRendererPlugin")
+            adoptAll(user)
+            val caller = Thread.currentThread().contextClassLoader
+            System.clearProperty(RENDERER_CONTEXT_PROPERTY)
+
+            val found = contributions().format(FIXTURE_FORMAT).shouldBeInstanceOf<PluginUseResult.Renderer>()
+
+            found.pluginId shouldBe "p"
+            found.renderer.format shouldBe FIXTURE_FORMAT
+            found.renderer.render(KumlDiagram(name = "d")).decodeToString() shouldBe "$FIXTURE_FORMAT d"
+            System.getProperty(RENDERER_CONTEXT_PROPERTY) shouldBe "plugin"
+            Thread.currentThread().contextClassLoader shouldBe caller
+        }
+
+        test("an unknown or ambiguous output format") {
+            categoryJar(dir = user, id = "b", "renderer" to "FixtureRendererPlugin")
+            categoryJar(dir = user, id = "a", "renderer" to "FixtureRendererPlugin")
+            File(user, "corrupt.jar").writeText("nope")
+            adoptAll(user)
+            val source = contributions()
+
+            source.format(FIXTURE_FORMAT).shouldBeInstanceOf<PluginUseResult.Ambiguous>().pluginIds shouldBe listOf("a", "b")
+            val missing = source.format("missing").shouldBeInstanceOf<PluginUseResult.NotFound>()
+
+            missing.available shouldBe listOf(FIXTURE_FORMAT)
+            missing.failures.map { it.jar.name } shouldBe listOf("corrupt.jar")
+        }
+
+        test("an unrecorded or incompatible renderer plugin is not used and runs no code") {
+            categoryJar(dir = user, id = "u", "renderer" to "CountingRendererPlugin")
+            val before = countingRendererRuns()
+
+            val missing = contributions().format(FIXTURE_FORMAT).shouldBeInstanceOf<PluginUseResult.NotFound>()
+            missing.failures.map { it.reason } shouldBe listOf(PluginLoadFailureReason.NOT_RECORDED)
+
+            categoryJar(dir = user, id = "u", "renderer" to "CountingRendererPlugin", apiVersion = "99.0")
+            adoptAll(user)
+            val incompatible = contributions().format(FIXTURE_FORMAT).shouldBeInstanceOf<PluginUseResult.NotFound>()
+            incompatible.failures.map { it.reason } shouldBe listOf(PluginLoadFailureReason.INCOMPATIBLE_VERSION)
+            countingRendererRuns() shouldBe before
+        }
+
+        test("an invalid output format is a registration failure") {
+            categoryJar(dir = user, id = "p", "renderer" to "BadFormatRendererPlugin")
+            adoptAll(user)
+
+            val missing = contributions().format(FIXTURE_FORMAT).shouldBeInstanceOf<PluginUseResult.NotFound>()
+
+            missing.failures.map { it.reason } shouldBe listOf(PluginLoadFailureReason.REGISTRATION_FAILED)
+            missing.failures.single().message shouldContain "invalid output format '../x'"
+        }
+
+        test("use() does not take renderers") {
+            shouldThrow<IllegalArgumentException> {
+                contributions().use(kind = PluginContributionKind.RENDERER, name = FIXTURE_FORMAT)
+            }
+        }
+
+        test("load() reports an output format that is taken") {
+            categoryJar(dir = user, id = "a", "renderer" to "FixtureRendererPlugin")
+            categoryJar(dir = user, id = "b", "renderer" to "FixtureRendererPlugin")
+            adoptAll(user)
+
+            val report = PluginLoader.reload(runtimeVersion = runtime)
+
+            report.failures.shouldBeEmpty()
+            report.conflicts.map { it.pluginId to it.name } shouldBe listOf("b" to FIXTURE_FORMAT)
         }
 
         test("load() reports a reverse engine id that is taken") {

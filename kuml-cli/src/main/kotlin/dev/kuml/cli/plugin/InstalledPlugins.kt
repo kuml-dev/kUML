@@ -9,6 +9,7 @@ import dev.kuml.layout.bridge.DiagramLayoutSetup
 import dev.kuml.plugin.loader.loader.PluginContributionKind
 import dev.kuml.plugin.loader.loader.PluginContributions
 import dev.kuml.plugin.loader.loader.PluginUseResult
+import dev.kuml.plugin.loader.renderer.PluginRenderer
 import dev.kuml.plugin.loader.text.PluginDisplayText
 import dev.kuml.renderer.theme.core.ThemeRegistry
 import java.time.Duration
@@ -86,6 +87,7 @@ internal class InstalledPlugins(
         return when (val result = contributions.reverseEngine(id = id, builtInIds = builtInIds, timeout = timeout)) {
             is PluginUseResult.ReverseEngine -> result.engine
             PluginUseResult.BuiltIn, is PluginUseResult.Registered -> error("'$shown' is a built-in engine")
+            is PluginUseResult.Renderer -> error("reverseEngine() returns no renderer")
             is PluginUseResult.Ambiguous ->
                 throw ambiguous(subject = "Reverse engine", shown = shown, pluginIds = result.pluginIds)
             is PluginUseResult.NotFound -> {
@@ -96,6 +98,31 @@ internal class InstalledPlugins(
                     result = result,
                 )
             }
+        }
+    }
+
+    /**
+     * The renderer of an installed plugin for [format]. Not part of [PluginSource]: only `kuml render` needs it.
+     *
+     * @param builtInFormats formats for which no plugin is looked at
+     */
+    fun renderer(
+        format: String,
+        builtInFormats: Set<String>,
+    ): PluginRenderer {
+        val shown = PluginDisplayText.sanitize(raw = format)
+        return when (val result = contributions.renderer(format = format, builtInFormats = builtInFormats)) {
+            is PluginUseResult.Renderer -> result.renderer
+            PluginUseResult.BuiltIn, is PluginUseResult.Registered, is PluginUseResult.ReverseEngine ->
+                error("'$shown' is not a plugin format")
+            is PluginUseResult.Ambiguous ->
+                throw ambiguous(subject = "Output format", shown = shown, pluginIds = result.pluginIds)
+            is PluginUseResult.NotFound ->
+                throw notFound(
+                    start = "Unknown output format: '$shown'",
+                    registered = "Built-in formats: ${builtInFormats.joinToString(", ")}",
+                    result = result,
+                )
         }
     }
 
@@ -111,6 +138,7 @@ internal class InstalledPlugins(
         when (val result = contributions.use(kind = kind, name = name)) {
             PluginUseResult.BuiltIn, is PluginUseResult.Registered -> Unit
             is PluginUseResult.ReverseEngine -> error("use() returns no reverse engine")
+            is PluginUseResult.Renderer -> error("use() returns no renderer")
             is PluginUseResult.Ambiguous -> throw ambiguous(subject = subject, shown = shown, pluginIds = result.pluginIds)
             is PluginUseResult.NotFound ->
                 throw notFound(start = "Unknown $unknown: '$shown'", registered = registered(), result = result)

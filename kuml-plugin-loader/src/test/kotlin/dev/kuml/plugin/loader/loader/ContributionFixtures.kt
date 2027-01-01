@@ -1,5 +1,6 @@
 package dev.kuml.plugin.loader.loader
 
+import dev.kuml.core.model.KumlModel
 import dev.kuml.layout.DiagramKind
 import dev.kuml.layout.EdgeId
 import dev.kuml.layout.EdgeRoute
@@ -16,7 +17,10 @@ import dev.kuml.layout.NodeLayout
 import dev.kuml.layout.Point
 import dev.kuml.layout.Rect
 import dev.kuml.layout.Size
+import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
 import dev.kuml.plugin.api.layout.KumlLayoutPlugin
+import dev.kuml.plugin.api.renderer.KumlRendererPlugin
+import dev.kuml.plugin.api.renderer.RendererCapabilities
 import dev.kuml.plugin.api.theme.KumlThemePlugin
 import dev.kuml.renderer.theme.core.KumlTheme
 
@@ -132,3 +136,39 @@ class CountingThemePlugin :
 
     override fun themes(): List<KumlTheme> = FixtureThemePlugin().themes()
 }
+
+const val FIXTURE_FORMAT = "fixture-txt"
+
+/** "plugin" if the context loader in the last `render()` was the one of the renderer. */
+const val RENDERER_CONTEXT_PROPERTY = "kuml.test.fixtureRendererContextLoader"
+
+private const val COUNTING_RENDERER_RUNS = "kuml.test.countingRendererRuns"
+
+fun countingRendererRuns(): Int = System.getProperty(COUNTING_RENDERER_RUNS, "0").toInt()
+
+@OptIn(ExperimentalKumlPluginApi::class)
+open class FixtureRendererPlugin(
+    format: String = FIXTURE_FORMAT,
+) : FixturePlugin(),
+    KumlRendererPlugin {
+    override val renderCapabilities =
+        RendererCapabilities(supportedFormats = setOf(format), supportedDiagramTypes = setOf("uml-class"))
+
+    override fun render(
+        model: KumlModel,
+        format: String,
+        options: Map<String, String>,
+    ): ByteArray {
+        val own = Thread.currentThread().contextClassLoader === javaClass.classLoader
+        System.setProperty(RENDERER_CONTEXT_PROPERTY, if (own) "plugin" else "host")
+        return "$format ${model.name}".toByteArray()
+    }
+}
+
+class CountingRendererPlugin : FixtureRendererPlugin() {
+    init {
+        System.setProperty(COUNTING_RENDERER_RUNS, (countingRendererRuns() + 1).toString())
+    }
+}
+
+class BadFormatRendererPlugin : FixtureRendererPlugin(format = "../x")

@@ -8,17 +8,22 @@ import java.nio.file.Path
  *
  * Format resolution priority:
  * 1. `--format` flag, if set
- * 2. Suffix of `--output` path, if it ends with `.svg` or `.png`
+ * 2. Suffix of `--output` path, if it is the extension of a built-in format
  * 3. Fallback: `"svg"`
+ *
+ * A suffix never selects a renderer plugin; only `--format` does.
  */
 internal object FormatResolver {
+    /** Formats of `kuml render` without plugins, in the order of the help text. */
+    internal val BUILT_IN_FORMATS: Set<String> = linkedSetOf("svg", "png", "latex", "tex", "apng", "webp", "mp4")
+
     /**
      * Resolves the output format from the given options.
      *
      * @param format Explicit `--format` option value, or null if not set.
      * @param output Explicit `--output` path, or null if not set.
      * @param input The input script file (used as fallback context).
-     * @return The resolved format string, either `"svg"` or `"png"`.
+     * @return The resolved format: a built-in format (`tex` becomes `latex`) or the unchanged `--format` value.
      */
     internal fun resolve(
         format: String?,
@@ -51,7 +56,7 @@ internal object FormatResolver {
      * - `order.kts` + `png` → `order.png`
      *
      * @param input The input script file.
-     * @param format The resolved output format (`"svg"` or `"png"`).
+     * @param format The resolved output format; a plugin format is used as the file extension.
      * @return The default output [Path] adjacent to the input file.
      */
     internal fun defaultOutput(

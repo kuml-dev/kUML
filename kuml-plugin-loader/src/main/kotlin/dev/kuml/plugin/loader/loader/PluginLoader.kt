@@ -21,6 +21,8 @@ import dev.kuml.plugin.loader.error.VersionMismatchException
 import dev.kuml.plugin.loader.install.PluginInstallStore
 import dev.kuml.plugin.loader.manifest.PluginManifest
 import dev.kuml.plugin.loader.registry.PluginRegistry
+import dev.kuml.plugin.loader.renderer.PluginRenderer
+import dev.kuml.plugin.loader.renderer.PluginRenderers
 import dev.kuml.plugin.loader.reverse.PluginReverseEngineAdapter
 import dev.kuml.plugin.loader.reverse.PluginReverseEngines
 import dev.kuml.plugin.loader.scan.PluginInventory
@@ -74,6 +76,10 @@ import java.nio.file.Path
  * [load] registers a contribution only if its name is not already used by a built-in or by an earlier plugin of the
  * same call; the others are reported in [PluginLoadReport.conflicts]. [loadJar] does not check names.
  * The CLI does not use [load] but [PluginContributions], which loads plugins only for a name it does not know.
+ *
+ * ## Renderers
+ * Renderer plugins are registered nowhere either: `kuml render` gets one by output format from
+ * [PluginContributions.renderer]. [load] reports a format that is taken, like the names of the other kinds.
  *
  * ## Note on ReverseEngineRegistry
  * The engines of a reverse plugin are registered nowhere: [ReverseEngineRegistry] is ServiceLoader based and holds
@@ -399,7 +405,7 @@ public object PluginLoader {
                 is KumlLayoutPlugin -> prepareEngines(pluginId = pluginId, plugin = plugin)
                 is KumlCodegenPlugin -> prepareGenerators(pluginId = pluginId, plugin = plugin)
                 is KumlReversePlugin -> prepareReverse(pluginId = pluginId, plugin = plugin)
-                is KumlRendererPlugin -> emptyList() // RendererRegistry — deferred to V3.0.29
+                is KumlRendererPlugin -> prepareRenderers(pluginId = pluginId, plugin = plugin)
                 else -> emptyList()
             }
         }
@@ -438,6 +444,20 @@ public object PluginLoader {
             return@map Contribution(kind = PluginContributionKind.LAYOUT, name = adapter.id.value, pluginId = pluginId) {
                 LayoutEngineRegistry.register(provider)
             }
+        }
+
+    /** There is no registry for renderers: the contribution carries the renderer of one output format itself. */
+    private fun prepareRenderers(
+        pluginId: String,
+        plugin: KumlRendererPlugin,
+    ): List<Contribution> =
+        PluginRenderers.adapt(plugin).map { renderer ->
+            Contribution(
+                kind = PluginContributionKind.RENDERER,
+                name = renderer.format,
+                pluginId = pluginId,
+                renderer = renderer,
+            ) {}
         }
 
     /** There is no registry for reverse engines (see KDoc): the contribution carries the engine itself. */
@@ -504,6 +524,8 @@ public object PluginLoader {
         ReverseEngineRegistry.all().forEach { taken.getValue(PluginContributionKind.REVERSE) += it.id }
         // `--lang auto` of the CLI.
         taken.getValue(PluginContributionKind.REVERSE) += "auto"
+        // The formats of `kuml render -f`.
+        taken.getValue(PluginContributionKind.RENDERER) += listOf("svg", "png", "latex", "tex", "apng", "webp", "mp4")
         return taken
     }
 
@@ -518,18 +540,23 @@ public object PluginLoader {
     }
 }
 
-/** A contribution of a plugin that was built against an incompatible plugin API. The message is host text. */
+/**
+ * A contribution of a plugin that was built against an incompatible plugin API, or that is not valid. The message is
+ * host text; plugin text in it is sanitised.
+ */
 internal class IncompatibleContributionException(
     message: String,
 ) : RuntimeException(message)
 
-/** One theme, layout engine, generator or reverse engine of a loaded plugin, not yet registered. */
+/** One theme, layout engine, generator, reverse engine or renderer format of a loaded plugin, not yet registered. */
 internal class Contribution(
     val kind: PluginContributionKind,
     val name: String,
     val pluginId: String,
     /** Set for [PluginContributionKind.REVERSE] only. */
     val reverseEngine: PluginReverseEngineAdapter? = null,
+    /** Set for [PluginContributionKind.RENDERER] only. */
+    val renderer: PluginRenderer? = null,
     val register: () -> Unit,
 )
 

@@ -19,8 +19,6 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.PrintStream
 import java.nio.file.Files
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 private class Run(
     val code: Int,
@@ -54,45 +52,12 @@ class InstalledPluginsRenderGenerateTest :
             root.deleteRecursively()
         }
 
-        fun classEntries(): Map<String, ByteArray> {
-            val dir =
-                File(
-                    UsePlugin::class.java.protectionDomain.codeSource.location
-                        .toURI(),
-                )
-            val path = UsePlugin::class.java.packageName.replace('.', '/')
-            return File(dir, path)
-                .listFiles()!!
-                .filter { it.name.startsWith("Use") || it.name.startsWith("CanaryPluginKt") || it.name.startsWith("PluginUseFixtures") }
-                .associate { "$path/${it.name}" to it.readBytes() }
-        }
-
         fun install(
             id: String,
             category: String,
             implementation: String,
             record: Boolean = true,
-        ): File {
-            val file = File(plugins, "$id.jar")
-            ZipOutputStream(file.outputStream()).use { zip ->
-                classEntries().forEach { (name, bytes) ->
-                    zip.putNextEntry(ZipEntry(name))
-                    zip.write(bytes)
-                    zip.closeEntry()
-                }
-                zip.putNextEntry(ZipEntry("kuml-plugin.json"))
-                zip.write(
-                    (
-                        """{"schemaVersion":1,"id":"$id","name":"P","version":"1.0.0","pluginApiVersion":"1.0",""" +
-                            """"extensions":[{"category":"$category","implementation":"dev.kuml.cli.plugin.$implementation",""" +
-                            """"id":"e"}]}"""
-                    ).toByteArray(),
-                )
-                zip.closeEntry()
-            }
-            if (record) adoptAll(plugins)
-            return file
-        }
+        ): File = installUsePlugin(dir = plugins, id = id, category = category, implementation = implementation, record = record)
 
         fun script(
             name: String,

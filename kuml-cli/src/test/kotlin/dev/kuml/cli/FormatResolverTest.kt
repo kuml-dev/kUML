@@ -3,6 +3,7 @@ package dev.kuml.cli
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.io.File
+import java.nio.file.Path
 import java.nio.file.Paths
 
 class FormatResolverTest :
@@ -41,5 +42,11 @@ class FormatResolverTest :
             // `latex` is the internal key, `.tex` is what lands on disk.
             val out = FormatResolver.defaultOutput(input = File("/tmp/order.kuml.kts"), format = "latex")
             out.fileName.toString() shouldBe "order.tex"
+        }
+
+        test("a plugin format is kept as given and is the extension of the default output") {
+            FormatResolver.resolve(format = "use-txt", output = null, input = anyFile) shouldBe "use-txt"
+            FormatResolver.resolve(format = null, output = Path.of("x.use-txt"), input = anyFile) shouldBe "svg"
+            FormatResolver.defaultOutput(input = File("order.kuml.kts"), format = "use-txt").fileName.toString() shouldBe "order.use-txt"
         }
     })

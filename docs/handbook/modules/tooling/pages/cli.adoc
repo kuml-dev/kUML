@@ -73,7 +73,9 @@ Options:
 * `-f`, `--format svg|png|latex|tex|apng|webp|mp4` — default `svg`. `latex` / `tex` emit TikZ output
   for UML, SysML 2 (not package diagrams), C4, BPMN process and collaboration diagrams, Service Blueprint and ERM in Martin notation; other ERM notations,
   BPMN choreography and conversation diagrams cannot be rendered as LaTeX from the CLI. `apng`, `webp` and `mp4` export an animation
-  (see `--animated`); `webp` and `mp4` need `img2webp` or `ffmpeg` on the `PATH`.
+  (see `--animated`); `webp` and `mp4` need `img2webp` or `ffmpeg` on the `PATH`. The format of an installed
+  xref:#renderer-plugins[renderer plugin] is accepted too (UML diagrams only); the suffix of `-o` never selects a
+  plugin. An unknown format exits with code 3.
 * `--theme <name>` — theme name (`kuml`, `plain`, `elegant`, `playful`, or a theme of an
   xref:#plugin-use[installed plugin]); the default is `kuml`.
   Overrides `kuml.config.kts`.
@@ -925,7 +927,7 @@ Install and manage kUML plugins (Theme, Renderer, Layout, Codegen, Reverse).
   <<plugin-use,Using installed plugins>>). `watch`, `workspace`, the Desktop app, the Gradle plugin and the MCP server
   do not.
 * When a plugin is loaded, only theme, layout and codegen contributions are registered, and only for that process.
-  Reverse engines are looked up by id by `kuml reverse`. Renderer plugins are not used by any command.
+  Reverse engines are looked up by id by `kuml reverse`, renderers by output format by `kuml render`.
 * A plugin sees only the plugin API, not the rest of the kUML installation (see
   <<plugin-api-stability,Plugin API and stability>>). Libraries it needs have to be packaged into its JAR.
 * Declared permissions are not enforced. Plugin code that runs has the full rights of your user account.
@@ -1067,6 +1069,7 @@ manifest or the URL breaks a rule (every problem is listed with a fix).
 ----
 kuml render model.kuml.kts --theme pdv-light           # theme of an installed plugin
 kuml render model.kuml.kts --layout my.engine          # layout engine (UML and ERM diagrams)
+kuml render model.kuml.kts -f pdf                      # renderer of an installed plugin (UML diagrams)
 kuml generate -i model.kuml.kts --plugin typescript -o gen/   # generator (UML class diagrams)
 kuml reverse src --lang typescript -o model.kuml.kts   # reverse engine of an installed plugin
 ----
@@ -1081,8 +1084,7 @@ The theme of `kuml.config.kts` and the layout engine named by a diagram count as
   diagram, with finite values. Otherwise the render fails.
 * An unknown name fails with the registered names, the names that plugins offer and the JARs that could not be used.
 * A reverse plugin has to return a UML class, deployment or state diagram; anything else fails with exit code 15.
-* There is no option that selects a renderer, so renderer plugins cannot be used (`kuml render -f` accepts the
-  built-in formats only).
+* A renderer plugin is selected by its output format, see <<renderer-plugins,Renderer plugins>>.
 * `watch`, `workspace`, the Desktop app, the Gradle plugin and the MCP server use built-ins only.
 * `kuml plugin reload` also reports contributions whose name is already taken.
 
@@ -1198,6 +1200,34 @@ All returned files are checked before the first one is written. One violation re
 Existing files in the output directory are overwritten, as with the built-in generators. Existing targets are checked
 before the first write too: a link, or a directory where a file has to be written, rejects the whole result. These
 checks are not a sandbox: plugin code can still access your files directly.
+
+[#renderer-plugins]
+=== Renderer plugins
+
+A renderer plugin adds an output format to `kuml render`.
+
+[source,bash]
+----
+kuml render model.kuml.kts -f pdf                # writes model.pdf
+kuml render model.kuml.kts -f pdf -o out/a.pdf
+----
+
+* Only `-f` selects a plugin. `-o model.pdf` without `-f` writes SVG.
+* UML diagrams only, and only the diagram types the plugin declares (`uml-class`, `uml-use-case`, ..., or `*`).
+* The plugin gets the model, neither a layout nor a theme. `--theme`, `--layout`, `--notation`, `--watermark`, the
+  animation and LaTeX options and `--screen`/`--variant`/`--text-scale` are usage errors (exit code 2). A theme from
+  `kuml.config.kts` only gives a note. `--width` has no effect.
+* Format names are lower-case letters, digits and single hyphens (at most 32 characters). The built-in formats
+  cannot be replaced; two plugins with the same format are refused.
+* The output has to be between 1 byte and 256 MiB. The target must not be a symbolic link or a directory and must
+  not be the input script (exit code 4); an existing file is replaced.
+* A failing plugin, an unknown format and a diagram that cannot be rendered exit with code 3.
+
+[WARNING]
+====
+There is no sandbox and no time limit: the renderer runs with the full rights of your user account, and one that
+does not return blocks the command.
+====
 
 [#reverse-plugins]
 === Reverse plugins

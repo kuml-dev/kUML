@@ -29,6 +29,12 @@ class PdfRendererPluginTest :
             result.isNotEmpty() shouldBe true
         }
 
+        test("a name the PDF font cannot encode still renders") {
+            val result = plugin.render(model = testModel("Заказ შეკვეთა\nOrder \uD83D\uDE00"), format = "pdf")
+
+            String(result.take(5).toByteArray()) shouldBe "%PDF-"
+        }
+
         test("render result starts with PDF magic bytes '%PDF-'") {
             val result = plugin.render(model = testModel(), format = "pdf")
             val header = String(result.take(5).toByteArray())

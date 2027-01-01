@@ -29,6 +29,8 @@ import dev.kuml.plugin.api.core.ExperimentalKumlPluginApi
 import dev.kuml.plugin.api.core.KumlPlugin
 import dev.kuml.plugin.api.core.PluginDescriptor
 import dev.kuml.plugin.api.layout.KumlLayoutPlugin
+import dev.kuml.plugin.api.renderer.KumlRendererPlugin
+import dev.kuml.plugin.api.renderer.RendererCapabilities
 import dev.kuml.plugin.api.reverse.KumlPluginReverseEngine
 import dev.kuml.plugin.api.reverse.KumlReversePlugin
 import dev.kuml.plugin.api.reverse.ReverseInput
@@ -42,7 +44,7 @@ import dev.kuml.renderer.theme.core.KumlTheme
 import dev.kuml.renderer.theme.core.KumlTypography
 import dev.kuml.uml.UmlClass
 
-// Plugins for the tests of `render`, `generate` and `reverse`; every constructor counts in canaryRuns().
+// Plugins for the tests of `render` (themes, layout engines, renderers), `generate` and `reverse`; every constructor counts in canaryRuns().
 
 private fun countRun() {
     System.setProperty("kuml.test.canaryPluginRuns", (canaryRuns() + 1).toString())
@@ -242,4 +244,42 @@ class UseBuiltInNameReversePlugin :
     UsePlugin(),
     KumlReversePlugin {
     override fun engines(): List<KumlPluginReverseEngine> = listOf(UseReverseEngine(id = "kotlin") { classesOfFiles(it) })
+}
+
+/** Writes "plugin <model name>" for `use-txt` and `kts`, fails for `use-throw`, returns nothing for `use-empty`. */
+class UseRendererPlugin :
+    UsePlugin(),
+    KumlRendererPlugin {
+    override val renderCapabilities =
+        RendererCapabilities(
+            supportedFormats = setOf("use-txt", "use-throw", "use-empty", "kts"),
+            supportedDiagramTypes = setOf("uml-class"),
+        )
+
+    override fun render(
+        model: KumlModel,
+        format: String,
+        options: Map<String, String>,
+    ): ByteArray =
+        when (format) {
+            "use-throw" -> throw IllegalArgumentException("\u001b[2Jsecret-text")
+            "use-empty" -> ByteArray(0)
+            else -> "plugin ${model.name}".toByteArray()
+        }
+}
+
+class UseBuiltInFormatsRendererPlugin :
+    UsePlugin(),
+    KumlRendererPlugin {
+    override val renderCapabilities =
+        RendererCapabilities(
+            supportedFormats = setOf("svg", "png", "latex", "tex", "apng", "webp", "mp4"),
+            supportedDiagramTypes = setOf("*"),
+        )
+
+    override fun render(
+        model: KumlModel,
+        format: String,
+        options: Map<String, String>,
+    ): ByteArray = "plugin".toByteArray()
 }

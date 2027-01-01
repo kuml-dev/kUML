@@ -311,8 +311,8 @@ internal class PluginInstallCommand(
     override fun help(context: Context): String =
         "Install a kUML plugin from a JAR file or, by <id>[@version], from the registry (plugins.kuml.dev). " +
             "The JAR must contain a kuml-plugin.json manifest. The plugin is stored and load-checked. render and " +
-            "generate use its themes, layout engines and code generators by name, reverse its reverse engines; " +
-            "renderer plugins are not used yet."
+            "generate use its themes, layout engines and code generators by name, render its renderers (by " +
+            "output format), reverse its reverse engines."
 
     override fun run() {
         try {

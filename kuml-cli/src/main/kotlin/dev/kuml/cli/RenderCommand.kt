@@ -1,5 +1,6 @@
 package dev.kuml.cli
 
+import com.github.ajalt.clikt.completion.CompletionCandidates
 import com.github.ajalt.clikt.core.CliktCommand
 import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.ProgramResult
@@ -17,13 +18,15 @@ import dev.kuml.cli.plugin.InstalledPlugins
 import dev.kuml.core.config.KumlConfig
 import dev.kuml.io.anim.AnimEncoderException
 import dev.kuml.io.svg.ui.UiRenderSelection
+import dev.kuml.plugin.loader.renderer.PluginRenderer
 import java.io.IOException
 
 /**
  * The `render` subcommand.
  *
  * Evaluates a `*.kuml.kts` script, runs the layout engine, and writes the
- * rendered diagram to an SVG or PNG file.
+ * rendered diagram to a file in one of the built-in formats. With `--format` naming the format of an installed
+ * renderer plugin, the plugin renders the (UML) diagram instead; it gets neither layout nor theme.
  *
  * Usage:
  * ```
@@ -37,8 +40,16 @@ internal class RenderCommand : CliktCommand(name = "render") {
     private val output by option("-o", "--output", help = "Output file path")
         .path()
 
-    private val format by option("-f", "--format", help = "Output format")
-        .choice("svg", "png", "latex", "tex", "apng", "webp", "mp4")
+    // A free value, not a choice: the format of an installed renderer plugin is accepted too.
+    private val format by option(
+        "-f",
+        "--format",
+        metavar = FormatResolver.BUILT_IN_FORMATS.joinToString("|"),
+        help =
+            "Output format, or the format of an installed renderer plugin (UML diagrams only). " +
+                "Only this option selects a plugin, never the suffix of -o",
+        completionCandidates = CompletionCandidates.Fixed(FormatResolver.BUILT_IN_FORMATS),
+    )
 
     private val width by option("-w", "--width", help = "Width in pixels (PNG only)")
         .int()
@@ -126,11 +137,49 @@ internal class RenderCommand : CliktCommand(name = "render") {
     ).int()
 
     override fun help(context: Context): String =
-        "Render a kUML script (UML, C4, SysML, BPMN, ERM or UI wireframe) to SVG, PNG, or LaTeX/TikZ source."
+        "Render a kUML script (UML, C4, SysML, BPMN, ERM or UI wireframe) to SVG, PNG, or LaTeX/TikZ source. " +
+            "UML diagrams can also be rendered by an installed renderer plugin (-f <format>)."
+
+    /** The options set by the user that only a built-in renderer honours. */
+    private fun drawingOptions(): List<String> =
+        buildList {
+            if (layoutEngine != "auto") add("--layout")
+            if (notation != null) add("--notation")
+            if (watermark) add("--watermark")
+            if (animated) add("--animated")
+            if (traceFile != null) add("--trace")
+            if (speed != 1.0) add("--speed")
+            if (latexStandalone) add("--latex-standalone")
+            if (latexFrame) add("--latex-frame")
+        }
+
+    /** A renderer plugin gets the model only: an option without effect is refused, not ignored. */
+    private fun rejectOptionsFor(renderer: PluginRenderer) {
+        val rejected =
+            drawingOptions() +
+                buildList {
+                    if (themeName != null) add("--theme")
+                    if (screen != null) add("--screen")
+                    if (variant != null) add("--variant")
+                    if (textScale != null) add("--text-scale")
+                }
+        if (rejected.isEmpty()) return
+        val verb = if (rejected.size == 1) "does" else "do"
+        throw UsageError("${rejected.joinToString(", ")} $verb not apply to the plugin format '${renderer.format}'")
+    }
 
     override fun run() {
         try {
             val resolvedFormat = FormatResolver.resolve(format = format, output = output, input = input)
+            val plugins = InstalledPlugins()
+            // Look the plugin up first: for a mistyped format, "--theme does not apply" would mislead.
+            val pluginRenderer =
+                if (resolvedFormat in FormatResolver.BUILT_IN_FORMATS) {
+                    null
+                } else {
+                    plugins.renderer(format = resolvedFormat, builtInFormats = FormatResolver.BUILT_IN_FORMATS)
+                }
+            if (pluginRenderer != null) rejectOptionsFor(pluginRenderer)
             // --animated is required for apng/webp/mp4, and only valid for svg/apng/webp/mp4
             val animFormats = setOf("svg", "apng", "webp", "mp4")
             if (animated && resolvedFormat !in animFormats) {
@@ -188,17 +237,7 @@ internal class RenderCommand : CliktCommand(name = "render") {
             val resolvedOutput = output ?: FormatResolver.defaultOutput(input = input, format = resolvedFormat)
             val config: KumlConfig = ConfigLoader.load(configFile)
             val layoutOverride = layoutEngine.takeUnless { it == "auto" }
-            val rejected =
-                buildList {
-                    if (layoutOverride != null) add("--layout")
-                    if (notation != null) add("--notation")
-                    if (watermark) add("--watermark")
-                    if (animated) add("--animated")
-                    if (traceFile != null) add("--trace")
-                    if (speed != 1.0) add("--speed")
-                    if (latexStandalone) add("--latex-standalone")
-                    if (latexFrame) add("--latex-frame")
-                }
+            val rejected = drawingOptions()
             val outcome =
                 RenderPipeline.run(
                     input = input,
@@ -215,7 +254,8 @@ internal class RenderCommand : CliktCommand(name = "render") {
                     speed = speed,
                     notation = notation,
                     watermark = watermark,
-                    plugins = InstalledPlugins(),
+                    plugins = plugins,
+                    pluginRenderer = pluginRenderer,
                     uiRequest =
                         UiRenderRequest(
                             selection =

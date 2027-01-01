@@ -13,8 +13,6 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import java.io.File
 import java.nio.file.Files
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 class InstalledPluginsReverseTest :
     FunSpec({
@@ -38,44 +36,11 @@ class InstalledPluginsReverseTest :
             root.deleteRecursively()
         }
 
-        fun classEntries(): Map<String, ByteArray> {
-            val dir =
-                File(
-                    UsePlugin::class.java.protectionDomain.codeSource.location
-                        .toURI(),
-                )
-            val path = UsePlugin::class.java.packageName.replace('.', '/')
-            return File(dir, path)
-                .listFiles()!!
-                .filter { it.name.startsWith("Use") || it.name.startsWith("CanaryPluginKt") || it.name.startsWith("PluginUseFixtures") }
-                .associate { "$path/${it.name}" to it.readBytes() }
-        }
-
         fun install(
             id: String,
             implementation: String,
             record: Boolean = true,
-        ): File {
-            val file = File(plugins, "$id.jar")
-            ZipOutputStream(file.outputStream()).use { zip ->
-                classEntries().forEach { (name, bytes) ->
-                    zip.putNextEntry(ZipEntry(name))
-                    zip.write(bytes)
-                    zip.closeEntry()
-                }
-                zip.putNextEntry(ZipEntry("kuml-plugin.json"))
-                zip.write(
-                    (
-                        """{"schemaVersion":1,"id":"$id","name":"P","version":"1.0.0","pluginApiVersion":"1.0",""" +
-                            """"extensions":[{"category":"reverse","implementation":"dev.kuml.cli.plugin.$implementation",""" +
-                            """"id":"e"}]}"""
-                    ).toByteArray(),
-                )
-                zip.closeEntry()
-            }
-            if (record) adoptAll(plugins)
-            return file
-        }
+        ): File = installUsePlugin(dir = plugins, id = id, category = "reverse", implementation = implementation, record = record)
 
         fun reverse(
             lang: String,

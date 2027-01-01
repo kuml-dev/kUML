@@ -298,8 +298,8 @@ class ExamplePluginLoadingTest :
             parent.walk().filter { it.isFile }.toList() shouldHaveSize 0
         }
 
-        // Current behaviour: there is no renderer registry, the plugin is not wired; a later plugin wave changes this.
-        test("renderer plugin is only listed in PluginRegistry and renders with its bundled PDFBox") {
+        // Renderers are registered nowhere; `kuml render` gets one by output format from PluginContributions.
+        test("renderer plugin is listed in PluginRegistry and renders with its bundled PDFBox") {
             val loaded = load("plugin-renderer-pdf")
 
             PluginRegistry.get(loaded.manifest.id).shouldNotBeNull()
@@ -327,6 +327,26 @@ class ExamplePluginLoadingTest :
             val bundled = loaded.classLoader.shouldNotBeNull().loadClass("org.apache.pdfbox.pdmodel.PDDocument")
             bundled.classLoader shouldBeSameInstanceAs loaded.classLoader
             bundled shouldNotBeSameInstanceAs Class.forName("org.apache.pdfbox.pdmodel.PDDocument")
+        }
+
+        test("the renderer of the built renderer plugin JAR is found by its format and renders") {
+            val userDir = tempDir()
+            val jar = jarOf("plugin-renderer-pdf")
+            jar.copyTo(File(userDir, jar.name))
+            PluginInstallStore(dir = userDir.toPath()).update { adopt(File(userDir, jar.name)) }
+            PluginScanPath.overrideUserPluginDirForTest(userDir.toPath())
+            PluginScanPath.overrideSystemPluginDirForTest(File(userDir, "no-system").toPath())
+            try {
+                val found =
+                    PluginContributions(runtimeVersion = PluginVersion.parse(System.getProperty("kuml.test.runtimeVersion")))
+                        .renderer(format = "pdf", builtInFormats = setOf("svg", "png"))
+                        .shouldBeInstanceOf<PluginUseResult.Renderer>()
+
+                found.renderer.supports(DiagramType.CLASS) shouldBe true
+                found.renderer.render(orderDiagram()).decodeToString(0, 5) shouldBe "%PDF-"
+            } finally {
+                PluginScanPath.clearTestOverride()
+            }
         }
 
         // The loader registers reverse engines nowhere; `kuml reverse` gets one by id from PluginContributions.

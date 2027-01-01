@@ -2,7 +2,7 @@
 
 Status: accepted (decisions of 2026-12-29; marking implemented in wave B1, data-based codegen SPI in wave B2, data-based reverse SPI in wave B2b, filtered class loader in wave B3, plugin API version in
 wave B4, compatibility check in wave B5, install record in wave C1, use in the CLI in wave C2, reverse engines in the CLI
-in wave C3, installation from the registry in wave D2).
+in wave C3, installation from the registry in wave D2, renderers in the CLI in wave P1).
 
 ## Context
 kUML ships six plugin API modules: `kuml-plugin-api-core` and the SPIs for theme, layout, codegen, reverse and
@@ -10,10 +10,10 @@ renderer. Until now it was not defined what belongs to the public plugin API and
 
 The current state of the runtime:
 - `kuml render`, `kuml generate` and `kuml reverse` use installed themes, layout engines, code generators and reverse
-  engines by name, see (j). `watch`, `workspace`, the Desktop app, the Gradle plugin and the MCP server do not use
+  engines by name, see (j); `kuml render` also uses renderer plugins by output format, see (k). `watch`, `workspace`, the Desktop app, the Gradle plugin and the MCP server do not use
   installed plugins.
 - The loader registers only theme, layout and codegen contributions, and only for its own process. Reverse engines are
-  looked up by id. Renderer contributions are not used, see (k).
+  looked up by id, renderers by output format.
 
 ## Decision
 
@@ -30,7 +30,7 @@ functions and extensions such as `LayoutGraphKt`, `PlainTheme()`) are not part o
 | codegen | `KumlPluginGenerator`, `GeneratedFile`, `CodeGenerationException`, `KumlDiagram`, `KumlElement` |
 | reverse | `KumlPluginReverseEngine`, `SourceFile`, `ReverseInput`, `ReverseOutput`, `ReverseDiagnostic`, `KumlModel`, `KumlDiagram`, `DiagramType`, `ModelingLanguage`, `ModelLevel`, `KumlElement` |
 | renderer | `KumlModel` and the `KumlDiagram`/`KumlElement` reachable from it |
-| UML (codegen and reverse) | `UmlNamedElement`, `UmlClass`, `UmlInterface`, `UmlEnumeration`, `UmlEnumerationLiteral`, `UmlDataType`, `UmlPackage`, `UmlProperty`, `UmlOperation`, `UmlParameter`, `UmlTypeRef`, `UmlAssociation`, `UmlAssociationEnd`, `UmlGeneralization`, `UmlInterfaceRealization`, `Multiplicity`, `Visibility` |
+| UML (codegen, reverse and renderer) | `UmlNamedElement`, `UmlClass`, `UmlInterface`, `UmlEnumeration`, `UmlEnumerationLiteral`, `UmlDataType`, `UmlPackage`, `UmlProperty`, `UmlOperation`, `UmlParameter`, `UmlTypeRef`, `UmlAssociation`, `UmlAssociationEnd`, `UmlGeneralization`, `UmlInterfaceRealization`, `Multiplicity`, `Visibility` |
 
 Common to all categories are the core types `KumlPlugin`, `KumlPluginApi`, `PluginDescriptor`, `PluginVersion`, `KumlVersionRange`,
 `PluginCapability` and `PluginPermission`.
@@ -194,8 +194,8 @@ that the plugin API is the only thing a plugin author can depend on by accident.
 - **Resources:** only the class files of visible classes. No `META-INF/services` of the host is visible, else
   `ServiceLoader` would find providers whose classes are hidden.
 - **Context class loader:** while the host loads a plugin, obtains its contributions and calls codegen generators,
-  reverse engines and (since wave C2) layout engines through the adapters, the context class loader is the plugin
-  loader. Themes are data and need no adapter. Renderers are still called directly, without it (open).
+  reverse engines, layout engines (since wave C2) and renderers (since wave P1) through the adapters, the context
+  class loader is the plugin loader. Themes are data and need no adapter.
 - **Messages:** if a plugin fails because of a hidden host class, the loader names that class and explains why.
 
 Ways around the boundary remain and are not closed: `KumlPlugin::class.java.classLoader` and the loader of every
@@ -236,7 +236,10 @@ A JAR in a plugin directory is loaded only if the directory records it.
 ### (j) Use in the CLI (implemented in wave C2)
 `kuml render` (`--theme`, the theme of `kuml.config.kts`, `--layout`, the layout engine named by a diagram) and
 `kuml generate --plugin` (UML class diagrams) find installed contributions by name; since wave C3 so does
-`kuml reverse --lang <engine id>`. `--lang auto` and `--list-engines` never load a plugin.
+`kuml reverse --lang <engine id>`. `--lang auto` and `--list-engines` never load a plugin. Since wave P1
+`kuml render -f <format>` finds renderer plugins by output format, see (k); an unknown format exits with the script
+error code (3, formerly the usage error 2), options that have no effect with a plugin format with 2, a target that
+cannot be written with 4.
 
 - **Built-ins first and always winning.** The built-ins are registered first. If the name is known, no plugin
   directory is read and no plugin code runs. A plugin can therefore never replace a built-in, and automatic engine
@@ -261,22 +264,36 @@ hangs, calls `System.exit` or runs out of memory can disturb that run, but not r
 Rejected alternative: registering all plugins at start. Every run would then execute all plugin code, and the order of
 registration would decide which contribution of a name wins.
 
-### (k) Renderer plugins: not wired (wave C3)
-No command calls a `KumlRendererPlugin`. The reasons are in the current code:
+### (k) Renderer plugins (implemented in wave P1)
+`kuml render -f <format>` calls an installed `KumlRendererPlugin` for a format that is not built in. The SPI is
+unchanged (`KumlModel` in, bytes out); the plugin API version stays `1.0`.
 
-1. The CLI selects no renderer anywhere. `render -f` is a fixed list of formats, and the render pipeline branches per
-   diagram type. There is no renderer id and no registry.
-2. The SPI gets a `KumlModel` only, neither a `LayoutResult` nor a theme. The layout engines of the host are hidden
-   from plugins, so a renderer would have to lay out itself.
-3. `ErmModel` and `Sysml2Model` are no `KumlElement` and do not fit into `KumlModel.root`; the plugin API has UML types
-   only.
-4. The keys in `supportedDiagramTypes` (`"uml-class"`, `"c4-container"`) are mapped to `DiagramType` nowhere. Choosing a
-   mapping is an API decision.
-5. The only example (PDF) does not draw the diagram.
+- **Selection.** Only `-f` selects a plugin, never the suffix of `-o`. The renderer is looked up before the script is
+  evaluated; there is no registry. Format names are lower-case letters, digits and single hyphens, at most 32
+  characters; a plugin that declares another name is not loaded or installed. Built-in formats cannot be taken. Two
+  plugins with the same format are ambiguous, whatever their diagram types; within one plugin the first renderer of a
+  format counts.
+- **UML only.** `ErmModel` and `Sysml2Model` are no `KumlElement` and do not fit into `KumlModel.root`, and the types
+  of C4, BPMN, Blueprint and UI are hidden from plugins. Other diagrams are a script error.
+- **Diagram type keys.** `uml-` plus the `DiagramType` in lower case with `-` for `_` (`uml-class`,
+  `uml-use-case`); `*` means everything the host passes in. The keys are experimental like the whole SPI. `c4-...`
+  keys are never asked for.
+- **No layout, no theme.** The plugin gets the model only: `root` is the `KumlDiagram`, `options` is empty. Options
+  that would have no effect (`--theme`, `--layout`, `--screen` and so on) are refused; a theme from the configuration
+  file gives a note.
+- **Output.** 1 byte to 256 MiB. The target must not be a symbolic link, must be a regular file if it exists, and must
+  not be the input script. An existing regular file is replaced. It is checked before the plugin runs and again when
+  writing.
+- **Failures.** The message of a plugin exception is never printed.
+- **No sandbox, no time limit.** The plugin runs in the process of the CLI with the rights of the user; a renderer
+  that does not return blocks the command.
 
-The error for an unknown format such as `-f pdf` (a usage error with the list of formats) stays. Wiring renderers
-needs decisions on the meaning of the diagram type keys, on whether the SPI gets layout and theme (a change of the
-experimental API, at least version 1.1), and on diagrams that are not UML.
+Still open from the reasons of wave C3: layout and theme in the SPI (a change of the experimental API, at least
+version 1.1), diagrams that are not UML, an example that draws the diagram (the PDF example writes name, language and
+level only), and a time limit.
+
+Rejected: a separate `--renderer` option (a second way to say the format), selection by the suffix of `-o` (plugin
+code would run without being asked for), and an SPI with layout and theme in this wave.
 
 ### (l) Installing from the registry (wave D2)
 `kuml plugin install <id>[@version]` installs a release of the registry; `upgrade` and `check-updates` use the same
@@ -388,7 +405,6 @@ a port of the registry's ZIP reader, and no plugin code runs. It lives entirely 
   `kuml-plugin-loader` (`PluginManifest`, `VersionMismatchException`, `PluginCompatibility`), which is not part of the
   plugin API; additive `KumlPluginApi` in the core module.
 - Wave B5: no ABI, manifest or behaviour change; only test tooling and the baseline `1.0`.
-- Open: context class loader for renderers.
 - Wave C1: behaviour change, JARs without a record are no longer loaded, also those installed by earlier versions.
   ABI change of `kuml-plugin-loader` (`PluginClassLoader`, `PluginLoader.loadJar`, the package `install`, new
   failure reasons), which is not part of the plugin API.
@@ -410,3 +426,7 @@ a port of the registry's ZIP reader, and no plugin code runs. It lives entirely 
   `kuml-plugin-loader` (`PluginRegistryClient` is `open` with new constructor parameters and `protected` hooks;
   `PluginRegistryIndex` and `UpdateCheckResult` have a `warnings` property). New command `plugin release-entry`. No
   plugin API change, no migration.
+- Wave P1: behaviour change, `render` runs renderer plugin code for a format that is not built in; an unknown `-f`
+  exits with 3 instead of 2; renderer plugins with an invalid format name are not loaded. Additive ABI change of
+  `kuml-plugin-loader` (`PluginRenderer`, `PluginContributions.renderer`, `PluginUseResult.Renderer`,
+  `PluginContributionKind.RENDERER`). No plugin API change, no migration.
