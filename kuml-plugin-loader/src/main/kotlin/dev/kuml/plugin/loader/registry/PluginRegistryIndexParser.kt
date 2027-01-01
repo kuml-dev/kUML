@@ -39,24 +39,55 @@ internal object PluginRegistryIndexParser {
         fun toList(): List<String> = if (dropped == 0) kept.toList() else kept + "… and $dropped more"
     }
 
+    /** What was skipped, complete and by raw id, unlike the capped and sanitised [Warnings]. */
+    private class Skips {
+        private val entriesById = mutableMapOf<String, Int>()
+        private var entriesWithoutId = 0
+        private val releaseIds = mutableSetOf<String>()
+        private var total = 0
+
+        fun entry(id: String?) {
+            if (id == null) entriesWithoutId++ else entriesById.merge(id, 1, Int::plus)
+            total++
+        }
+
+        fun releases(
+            id: String?,
+            count: Int,
+        ) {
+            if (count == 0) return
+            if (id != null) releaseIds += id
+            total += count
+        }
+
+        fun build() =
+            RegistrySkips(
+                entriesById = entriesById.toMap(),
+                entriesWithoutId = entriesWithoutId,
+                releaseIds = releaseIds.toSet(),
+                total = total,
+            )
+    }
+
     /** @throws PluginRegistryException if the document itself is not a registry index */
     fun parse(text: String): PluginRegistryIndex =
         try {
             val raw = json.decodeFromString(RawIndex.serializer(), text)
             val warnings = Warnings()
+            val skips = Skips()
             val entries =
                 raw.plugins.mapIndexedNotNull {
                     index,
                     element,
                     ->
-                    entry(element = element, position = index + 1, warnings = warnings)
+                    entry(element = element, position = index + 1, warnings = warnings, skips = skips)
                 }
             PluginRegistryIndex(
                 schemaVersion = raw.schemaVersion,
                 baseUrl = raw.baseUrl,
                 plugins = entries,
                 warnings = warnings.toList(),
-            )
+            ).also { it.skips = skips.build() }
         } catch (e: IllegalArgumentException) {
             // Covers SerializationException. Its message can carry the document.
             throw PluginRegistryException(message = "Failed to parse registry index: the document is not a registry index")
@@ -68,25 +99,36 @@ internal object PluginRegistryIndexParser {
         element: JsonElement,
         position: Int,
         warnings: Warnings,
+        skips: Skips,
     ): PluginRegistryEntry? {
         val source = element as? JsonObject
         val id = text(source?.get("id"))
+        val rawId = (source?.get("id") as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotEmpty() }
 
         fun skipped(reason: String): PluginRegistryEntry? {
             warnings.add { "Registry entry $position ('$id') was skipped: $reason" }
+            skips.entry(rawId)
             return null
         }
 
         if (source == null) return skipped("it is not a JSON object")
         return try {
             val releases = source["releases"]
+            var skippedReleases = 0
             val cleaned =
                 when (releases) {
                     null -> source
-                    is JsonArray -> JsonObject(source + ("releases" to readableReleases(releases = releases, id = id, warnings = warnings)))
+                    is JsonArray -> {
+                        val readable = readableReleases(releases = releases, id = id, warnings = warnings)
+                        skippedReleases = releases.size - readable.size
+                        JsonObject(source + ("releases" to readable))
+                    }
                     else -> return skipped("'releases' is not an array")
                 }
-            json.decodeFromJsonElement(PluginRegistryEntry.serializer(), cleaned)
+            val decoded = json.decodeFromJsonElement(PluginRegistryEntry.serializer(), cleaned)
+            // Counted only for an entry that stays, otherwise the entry would count twice.
+            skips.releases(id = rawId, count = skippedReleases)
+            decoded
         } catch (e: IllegalArgumentException) {
             skipped(reasonOf(e))
         }

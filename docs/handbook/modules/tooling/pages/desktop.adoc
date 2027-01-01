@@ -248,6 +248,15 @@ The dialog lists three facts: the version, the build date (the commit date of th
 
 *Open-source licenses* shows the bundled NOTICE plus the license texts of the bundled fonts (Inter and JetBrains Mono, SIL Open Font License 1.1).
 
+== Plugin Manager
+
+The Plugin Manager lists the loaded themes, transformers and reverse engines, and on the *Registry* tab the plugins of
+plugins.kuml.dev. A card shows warnings about the registry entry, for example a missing signing key or no release that
+fits this kUML, and the state of each signing key (at most six, revoked ones first). The list can be focused with the
+kbd:[Tab] key and scrolled with the arrow and page keys. The warnings come from registry data and are not a safety
+review; plugins run with your full user rights. The tab does not check installed files; use `kuml plugin info <id>` for
+that (see xref:tooling:cli.adoc#plugin-warnings[Warnings]).
+
 == Local MCP server
 
 Desktop can host an optional, local MCP server so an AI agent works on the script that is open in

@@ -13,9 +13,10 @@ class McpBridgeToolSetTest :
             val bridge = McpBridgeToolSet.create()
             val tools = bridge.bridgedTools()
             tools.shouldNotBeEmpty()
-            // Should include all 10 kuml-mcp tools
+            // All tools of the stdio registry are bridged.
             val names = tools.map { it.name }
-            names.any { it.startsWith("kuml.") } shouldBe true
+            names.size shouldBe 15
+            names.all { it.startsWith("kuml.") } shouldBe true
         }
 
         test("loop guard rejects re-entrant call") {

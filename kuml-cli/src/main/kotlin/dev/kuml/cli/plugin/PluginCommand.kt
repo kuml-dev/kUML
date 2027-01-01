@@ -22,6 +22,8 @@ import dev.kuml.plugin.loader.loader.PluginLoadFailure
 import dev.kuml.plugin.loader.loader.PluginLoadFailureReason
 import dev.kuml.plugin.loader.loader.PluginLoader
 import dev.kuml.plugin.loader.manifest.PluginManifest
+import dev.kuml.plugin.loader.registry.PluginAssessment
+import dev.kuml.plugin.loader.registry.PluginAssessor
 import dev.kuml.plugin.loader.registry.PluginDownloader
 import dev.kuml.plugin.loader.registry.PluginRegistry
 import dev.kuml.plugin.loader.registry.PluginRegistryClient
@@ -33,6 +35,9 @@ import dev.kuml.plugin.loader.registry.PluginReleaseChoice
 import dev.kuml.plugin.loader.registry.PluginReleaseSelection
 import dev.kuml.plugin.loader.registry.PluginSigningKey
 import dev.kuml.plugin.loader.registry.PluginStatsFormat
+import dev.kuml.plugin.loader.registry.PluginWarningCode
+import dev.kuml.plugin.loader.registry.PluginWarningSeverity
+import dev.kuml.plugin.loader.registry.RegistryCheck
 import dev.kuml.plugin.loader.scan.InstalledPlugin
 import dev.kuml.plugin.loader.scan.PluginInventory
 import dev.kuml.plugin.loader.scan.PluginScanPath
@@ -672,26 +677,31 @@ internal class PluginAdoptCommand : CliktCommand(name = "adopt") {
 // ── `kuml plugin info` ────────────────────────────────────────────────────────
 
 /**
- * Shows local manifest details for an installed plugin, and — on a best-effort
- * basis — overlays rating/download/review data fetched from the remote registry.
+ * Shows an installed plugin, with the warnings of [PluginAssessor] from its install record and the registry.
  *
- * Registry lookup failures are silently swallowed so that `info` continues to
- * work without network access.
+ * The registry is fetched before anything is printed. Every registry state ends with exit code 0. The warnings are
+ * not a safety review.
  *
- * @param client Injected for testing; defaults to [PluginRegistryClient] with the production URL.
+ * @param client         Injected for testing; defaults to [PluginRegistryClient] with the production URL.
+ * @param runtimeVersion Version of this kUML, `null` if it is not readable.
  */
 internal class PluginInfoCommand(
     private val client: PluginRegistryClient = PluginRegistryClient(),
+    private val runtimeVersion: PluginVersion? = PluginVersion.parseOrNull(KumlVersion.version),
 ) : CliktCommand(name = "info") {
     private val id by argument(help = "Plugin ID")
 
-    override fun help(context: Context): String = "Show details of an installed plugin."
+    override fun help(context: Context): String =
+        "Show details of an installed plugin and warnings from its install record and the registry."
 
     override fun run() {
         val plugin = findInstalled(id = id)
         val m = plugin.manifest
+        val index = fetchIndexOrNull()
+        val assessment = PluginAssessor.ofInstalled(plugin = plugin, index = index, runtimeVersion = runtimeVersion)
 
         echo("Plugin: ${safe(m.name)}")
+        echoAssessment(assessment)
         echo("  ID:           ${safe(m.id)}")
         echo("  Version:      ${safe(m.version)}")
         echo("  Plugin API:   ${apiVersionStatus(m)}")
@@ -704,7 +714,7 @@ internal class PluginInfoCommand(
             echo("    [${safe(ext.category)}] ${safe(ext.id)} -> ${safe(ext.implementation)}")
         }
         if (m.permissions.isNotEmpty()) {
-            echo("  Permissions:  ${m.permissions.joinToString(", ") { safe(it) }}")
+            echo("  Permissions:  ${m.permissions.joinToString(", ") { safe(it) }} (declared, not enforced)")
         } else {
             echo("  Permissions:  none")
         }
@@ -715,15 +725,15 @@ internal class PluginInfoCommand(
                     val fp =
                         PluginSignatureVerifier
                             .publicKeyFingerprint(rawSig)
-                    "signed (fingerprint: ${safe(fp ?: "unknown")})"
+                    "manifest names a key (fingerprint: ${safe(fp ?: "unknown")}), not verified here"
                 }
-                else -> "unsigned"
+                else -> "manifest names no key"
             }
         echo("  Signature:    $sigStatus")
         echoInstallState(plugin)
 
-        // ── Best-effort registry stats (V3.1.12 / V3.1.14) ──────────────────
-        val entry = runCatching { client.fetchIndex().find(id) }.getOrNull()
+        // ── Registry stats (V3.1.12 / V3.1.14) ──────────────────────────────
+        val entry = index?.find(id)
         if (entry != null) {
             echo("")
             echo("  Signing keys: ${safe(entry.keyStatusSummary())}")
@@ -741,6 +751,64 @@ internal class PluginInfoCommand(
                 if (extra > 0) echo("    ... $extra more")
             }
         }
+    }
+
+    private fun fetchIndexOrNull(): PluginRegistryIndex? =
+        try {
+            client.fetchIndex()
+        } catch (e: PluginRegistryException) {
+            echo("Note: registry: ${safeMessage(e.message.orEmpty())}", err = true)
+            null
+        }
+}
+
+private fun CliktCommand.echoAssessment(assessment: PluginAssessment) {
+    echo("  Warnings:     ${warningsHeadline(assessment)}")
+    for (warning in assessment.warnings) {
+        // The reason of a refusal follows in the "Not loaded:" line.
+        val detail =
+            warning.detail
+                ?.takeUnless { warning.code == PluginWarningCode.LOCAL_NOT_LOADABLE }
+                ?.let { " (${safeMessage(it)})" }
+                .orEmpty()
+        when (warning.code.severity) {
+            PluginWarningSeverity.WARNING -> echo("    ! ${warning.englishText}$detail")
+            PluginWarningSeverity.NOTE -> echo("    - Note: ${warning.englishText}$detail")
+        }
+    }
+    if (!assessment.versionRangeChecked) {
+        echo("    - Not checked: kUML version range (this kUML has no readable version)")
+    }
+}
+
+/** The text after `Warnings:`: how many warnings there are and how complete the check behind them is. */
+internal fun warningsHeadline(assessment: PluginAssessment): String {
+    val count = assessment.warnings.count { it.code.severity == PluginWarningSeverity.WARNING }
+    val none = "(no local problem found)"
+    return when (assessment.registry) {
+        RegistryCheck.CHECKED ->
+            when {
+                !assessment.versionRangeChecked ->
+                    if (count == 0) "none found, but not everything was checked" else "$count (incomplete: not everything was checked)"
+                count == 0 -> "none found (local file and registry data; not a safety review)"
+                else -> "$count"
+            }
+        RegistryCheck.UNAVAILABLE ->
+            if (count == 0) {
+                "unknown: the registry could not be loaded $none"
+            } else {
+                "$count (incomplete: the registry could not be loaded)"
+            }
+        RegistryCheck.NOT_LISTED ->
+            if (count == 0) "unknown: not in the registry $none" else "$count (the plugin is not in the registry)"
+        RegistryCheck.UNREADABLE ->
+            if (count == 0) {
+                "unknown: the registry entry could not be read $none"
+            } else {
+                "$count (incomplete: the registry entry could not be read)"
+            }
+        RegistryCheck.NOT_CHECKED ->
+            if (count == 0) "unknown: the registry was not asked $none" else "$count (incomplete: the registry was not asked)"
     }
 }
 

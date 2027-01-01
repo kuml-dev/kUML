@@ -278,7 +278,7 @@ xref:tooling:cli.adoc#plugin-api-stability[Plugin API and stability].
 | LLM backend abstraction, provider backends and the accuracy benchmark.
 
 | `kuml-mcp`
-| MCP server over stdio: 7 authoring tools and 5 behaviour-runtime tools.
+| MCP server over stdio: 7 authoring, 5 behaviour-runtime and 3 read-only plugin tools.
 |===
 
 == Applications and integrations

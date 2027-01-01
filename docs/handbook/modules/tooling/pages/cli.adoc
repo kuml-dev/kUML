@@ -606,8 +606,9 @@ kuml ai vault                         # API key vault (AES-256-GCM)
 `kuml ai` is *not* the MCP server entry point — there is no `mcp-stdio` subcommand. The
 MCP server is the standalone `kuml-mcp` binary (module `kuml-mcp`, `mainClass =
 dev.kuml.mcp.MainKt`), started directly as `/path/to/kuml-mcp/bin/kuml-mcp`. It exposes
-7 authoring tools (`kuml.render`/`validate`/`list_elements`/`describe`/`generate`/`examples`/`matrix`) and
-5 Behaviour-Runtime tools (`kuml.run.start`/`event`/`snapshot`/`patch`/`stop`) — agents
+7 authoring tools (`kuml.render`/`validate`/`list_elements`/`describe`/`generate`/`examples`/`matrix`),
+5 Behaviour-Runtime tools (`kuml.run.start`/`event`/`snapshot`/`patch`/`stop`) and 3 read-only plugin tools
+(`kuml.plugin.list`/`info`/`search`; `info` and `search` contact plugins.kuml.dev over HTTPS) — agents
 can query and drive a kUML model the same way they query a database. See
 xref:reference:authoring-mcp.adoc[Authoring MCP] and
 xref:reference:runtime-mcp.adoc[Behaviour-Runtime MCP] for the full tool reference.
@@ -965,6 +966,21 @@ This also holds for `install --force <id>`: it does not ask. Permissions are
 declarations only (see <<plugin-limits,Current limits>>). `reload` does not check signatures again; it checks
 the <<plugin-install-record,install record>>.
 
+[#plugin-warnings]
+.Warnings
+`info <id>` prints warnings about an installed plugin. The same findings are shown by the registry tab of the Plugin
+Manager in kUML Desktop and by the MCP tools `kuml.plugin.*`. They come from the local files, the
+<<plugin-install-record,install record>> and the registry data. They are not a safety review, and an empty list is not
+a statement that a plugin is safe. The line after `Warnings:` says how complete the check was:
+
+* `none found (local file and registry data; not a safety review)`: both were checked.
+* `unknown: ...`: the registry could not be loaded, does not list the plugin or its entry could not be read.
+* `none found, but not everything was checked` or `(incomplete: ...)`, with a `Not checked` line: this kUML has no
+  readable version, so the version range of the plugin was not checked.
+
+The install record does not store which key (`keyId`) signed a plugin, so a revoked key cannot be attributed to an
+installed JAR. The registry has no information about withdrawn versions or security advisories.
+
 `init` creates a starter project for one of the five categories (`theme`, `renderer`, `layout`, `codegen`,
 `reverse`) from templates built into the CLI. The generated project contains no Gradle wrapper, so building it
 needs a local Gradle. https://github.com/kuml-dev/plugin-template[`kuml-dev/plugin-template`] is a separate
@@ -1085,7 +1101,8 @@ The theme of `kuml.config.kts` and the layout engine named by a diagram count as
 * An unknown name fails with the registered names, the names that plugins offer and the JARs that could not be used.
 * A reverse plugin has to return a UML class, deployment or state diagram; anything else fails with exit code 15.
 * A renderer plugin is selected by its output format, see <<renderer-plugins,Renderer plugins>>.
-* `watch`, `workspace`, the Desktop app, the Gradle plugin and the MCP server use built-ins only.
+* `watch`, `workspace`, the Desktop app, the Gradle plugin and the MCP server use built-ins only. The Desktop app and
+  the MCP server can display information about plugins (see <<plugin-warnings,Warnings>>), without running their code.
 * `kuml plugin reload` also reports contributions whose name is already taken.
 
 [#plugin-install-record]

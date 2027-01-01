@@ -14,7 +14,7 @@ class KumlAuthoringToolsTest :
                 listOf("kuml.describe", "kuml.examples", "kuml.generate", "kuml.list_elements")
         }
 
-        test("stdio tools/list output is unchanged: 12 tools, no annotations key") {
+        test("stdio tools/list output: 15 tools, no annotations key") {
             val response = McpServer.handleLine("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""")!!
             val raw = McpServer.json.encodeToString(response)
             raw shouldNotContain "annotations"
@@ -32,6 +32,9 @@ class KumlAuthoringToolsTest :
                     "kuml.run.snapshot",
                     "kuml.run.patch",
                     "kuml.run.stop",
+                    "kuml.plugin.list",
+                    "kuml.plugin.info",
+                    "kuml.plugin.search",
                 )
             response.result!!.jsonObject.containsKey("tools") shouldBe true
         }

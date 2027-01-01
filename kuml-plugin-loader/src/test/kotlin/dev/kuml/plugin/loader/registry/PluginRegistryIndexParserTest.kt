@@ -137,4 +137,32 @@ class PluginRegistryIndexParserTest :
                 )
             json shouldNotContain "qqzz"
         }
+
+        test("what was skipped is kept by raw id and counted beyond the warning cap") {
+            val longId = "a." + "b".repeat(100)
+            val broken = """{"id":"$longId","category":"theme"}"""
+            val result = parse(index(*Array(25) { broken }, "17", """{"id":""}""", """{"id":5}"""))
+
+            result.skips.entriesById shouldBe mapOf(longId to 25)
+            result.skips.entriesWithoutId shouldBe 3
+            result.skippedCount shouldBe 28
+            result.warnings shouldHaveSize 21
+        }
+
+        test("skipped releases are counted only for an entry that stays") {
+            val kept = entry(id = "a.b", releases = "[null,${release(version = "1.0.0")},17]")
+            val dropped = """{"id":"c.d","releases":[null]}"""
+            val result = parse(index(kept, dropped))
+
+            result.skips.releaseIds shouldBe setOf("a.b")
+            result.skips.entriesById shouldBe mapOf("c.d" to 1)
+            result.skippedCount shouldBe 3
+        }
+
+        test("the skipped count is not part of the serialised index") {
+            val serialised =
+                kotlinx.serialization.json.Json
+                    .encodeToString(PluginRegistryIndex.serializer(), parse(index("17")))
+            serialised shouldNotContain "skip"
+        }
     })

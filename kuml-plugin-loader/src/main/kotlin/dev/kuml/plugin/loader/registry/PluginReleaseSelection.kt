@@ -48,11 +48,17 @@ public object PluginReleaseSelection {
         if (readable.isEmpty()) return PluginReleaseChoice.Incompatible(reason = "no release has a readable version")
 
         val wanted = version?.let { PluginVersion.parseOrNull(it) }
+        // Sorted by version, so a version listed twice has an equal neighbour. Decided once, not per candidate.
+        val duplicated =
+            BooleanArray(readable.size) { i ->
+                (i > 0 && readable[i - 1].first.compareTo(readable[i].first) == 0) ||
+                    (i < readable.lastIndex && readable[i + 1].first.compareTo(readable[i].first) == 0)
+            }
         val candidates =
             if (version == null) {
-                readable
+                readable.indices.toList()
             } else {
-                readable.filter { wanted != null && it.first.compareTo(wanted) == 0 }
+                readable.indices.filter { wanted != null && readable[it].first.compareTo(wanted) == 0 }
             }
         if (candidates.isEmpty()) {
             val available = readable.map { it.first.toString() }.distinct()
@@ -60,10 +66,10 @@ public object PluginReleaseSelection {
         }
 
         var newestReason: String? = null
-        for ((parsed, release) in candidates) {
-            val duplicate = readable.count { it.first.compareTo(parsed) == 0 } > 1
+        for (index in candidates) {
+            val (parsed, release) = readable[index]
             val reason =
-                if (duplicate) {
+                if (duplicated[index]) {
                     "Release $parsed of plugin '${PluginDisplayText.sanitize(raw = entry.id)}': $DUPLICATE_REASON."
                 } else {
                     PluginCompatibility.incompatibility(

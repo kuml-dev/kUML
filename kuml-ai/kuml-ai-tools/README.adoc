@@ -25,7 +25,7 @@ which backs the V3.0.25 diff-preview and per-patch accept/reject flow
   to stay within Koog 0.7.3's `BasicJsonSchemaGenerator` capabilities.
   Sealed result types (`PatchApplyResult`, `RenderResult`, etc.) are fine — they are
   handled by `kotlinx.serialization`.
-* `McpBridgeToolSet` bridges the 10 existing `kuml-mcp` tools (kuml.render, kuml.validate,
+* `McpBridgeToolSet` bridges all existing `kuml-mcp` tools (kuml.render, kuml.validate,
   kuml.list_elements, …) into the Koog tool surface via in-process reflection.
 
 == Quick Start
@@ -80,7 +80,7 @@ val patches = runBlocking { ctx.patches() }          // List<ModelPatch>
 
 | `McpBridgeToolSet`
 | `KumlToolRegistry.withMcpBridge(base)`
-| Bridges 10 kuml-mcp tools via in-process reflection
+| Bridges all kuml-mcp tools in process
 |===
 
 == Token-Budget Discipline

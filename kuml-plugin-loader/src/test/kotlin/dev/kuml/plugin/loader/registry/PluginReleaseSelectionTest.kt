@@ -5,6 +5,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlin.time.Duration.Companion.seconds
 
 class PluginReleaseSelectionTest :
     FunSpec({
@@ -69,6 +70,11 @@ class PluginReleaseSelectionTest :
             val choice = choose(entry(release("1.0.0"), release("2.0.0", api = "2.0")), version = "2.0.0")
             choice.shouldBeInstanceOf<PluginReleaseChoice.Incompatible>()
             choose(entry(release("1.0.0"), release("2.0.0")), version = "1.0.0").found() shouldBe "1.0.0"
+        }
+
+        test("a large entry is decided in reasonable time").config(timeout = 60.seconds) {
+            val many = entry(*Array(40_000) { release(version = "1.0.$it", api = "7.0") })
+            choose(many).shouldBeInstanceOf<PluginReleaseChoice.Incompatible>()
         }
 
         test("a version listed twice is not usable") {

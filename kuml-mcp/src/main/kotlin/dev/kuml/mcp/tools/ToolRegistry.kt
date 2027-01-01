@@ -40,6 +40,10 @@ internal object ToolRegistry {
                     RunSnapshotTool(sessionManager),
                     RunPatchTool(sessionManager),
                     RunStopTool(sessionManager),
+                    // Wave P2 — read-only plugin information
+                    PluginListTool(),
+                    PluginInfoTool(),
+                    PluginSearchTool(),
                 ),
         )
 

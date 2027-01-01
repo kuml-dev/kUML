@@ -82,9 +82,9 @@ class RuntimeToolsIntegrationTest :
             names shouldContain "kuml.run.stop"
         }
 
-        test("ToolRegistry.descriptors size includes the 7 authoring tools plus 5 runtime tools") {
-            // 5 original + kuml.examples + kuml.matrix + 5 runtime = 12 total
-            ToolRegistry.tools.size shouldBe 12
+        test("ToolRegistry.descriptors size includes 7 authoring, 5 runtime and 3 plugin tools") {
+            // 5 original + kuml.examples + kuml.matrix + 5 runtime + 3 plugin = 15 total
+            ToolRegistry.tools.size shouldBe 15
         }
 
         // ── STM full round-trip ────────────────────────────────────────────────

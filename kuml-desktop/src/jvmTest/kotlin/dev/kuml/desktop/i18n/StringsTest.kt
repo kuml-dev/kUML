@@ -729,6 +729,21 @@ class PdfExportStringsTest :
                 }
         }
 
+        test("plugin warning texts are non-blank, differ between DE and EN and do not gender") {
+            fun texts(strings: Strings): List<String> =
+                PluginWarningStrings::class.java.declaredFields
+                    .filter { it.type == String::class.java }
+                    .map {
+                        it.isAccessible = true
+                        it.get(strings.pluginWarnings) as String
+                    }
+            val german = texts(Strings.DE)
+            val english = texts(Strings.EN)
+            (german + english).forEach { it.shouldNotBeBlank() }
+            german.zip(english).forEach { (de, en) -> de shouldNotBe en }
+            german.forEach { text -> listOf("*in", ":in", "_in", "/in").forEach { text.contains(it) shouldBe false } }
+        }
+
         // --- Knowledge Workspace column dividers ---
         val layoutKeys: (Strings) -> List<String> = {
             listOf(it.workspaceLayout.navDividerDescription, it.workspaceLayout.editorDividerDescription)

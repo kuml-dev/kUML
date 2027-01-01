@@ -6,6 +6,31 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Plugin visibility (wave P2)
+
+*Added*
+
+- `kuml plugin info <id>` shows warnings about an installed plugin, from its files, the install record and the registry.
+- MCP server: three read-only tools `kuml.plugin.list`, `kuml.plugin.info` and `kuml.plugin.search`. `info` and `search` contact plugins.kuml.dev over HTTPS. The MCP distribution now contains the plugin loader and its HTTP client.
+- Desktop Plugin Manager: warnings on the registry tab, key state in German and English, a scrollable list that works with the keyboard.
+
+*Changed*
+
+- `kuml plugin info` prints permissions as "declared, not enforced" and says that the key named in a manifest is not verified there.
+- The signing key summary counts the effective status: expired, not yet valid and unreadable dates are listed separately.
+
+*Fixed*
+
+- Desktop Plugin Manager: a long registry tab no longer pushes the close button out of the window.
+
+*Not included*
+
+- The registry index has no information about withdrawn versions or security advisories, so none are shown. The install record has no `keyId`. No key warnings in `plugin search`, no plugin tools in the MCP server of kUML Desktop. No sandbox; permissions are not enforced.
+
+*ABI (`kuml-plugin-loader`, additions only)*
+
+- Added: `PluginAssessor`, `PluginAssessment`, `PluginWarning`, `PluginWarningCode`, `PluginWarningSeverity`, `RegistryCheck`, `EffectiveKeyStatus`, `effectiveStatus`, `PluginRegistryIndex.skippedCount`.
+
 ### Renderer plugins in `render` (wave P1)
 
 *Added*

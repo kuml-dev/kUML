@@ -346,6 +346,17 @@ public final class dev/kuml/plugin/loader/registry/DownloadedPlugin {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/kuml/plugin/loader/registry/EffectiveKeyStatus : java/lang/Enum {
+	public static final field ACTIVE Ldev/kuml/plugin/loader/registry/EffectiveKeyStatus;
+	public static final field EXPIRED Ldev/kuml/plugin/loader/registry/EffectiveKeyStatus;
+	public static final field NOT_YET_VALID Ldev/kuml/plugin/loader/registry/EffectiveKeyStatus;
+	public static final field REVOKED Ldev/kuml/plugin/loader/registry/EffectiveKeyStatus;
+	public static final field UNREADABLE_DATE Ldev/kuml/plugin/loader/registry/EffectiveKeyStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/plugin/loader/registry/EffectiveKeyStatus;
+	public static fun values ()[Ldev/kuml/plugin/loader/registry/EffectiveKeyStatus;
+}
+
 public final class dev/kuml/plugin/loader/registry/KeyStatus : java/lang/Enum {
 	public static final field ACTIVE Ldev/kuml/plugin/loader/registry/KeyStatus;
 	public static final field EXPIRED Ldev/kuml/plugin/loader/registry/KeyStatus;
@@ -353,6 +364,21 @@ public final class dev/kuml/plugin/loader/registry/KeyStatus : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/plugin/loader/registry/KeyStatus;
 	public static fun values ()[Ldev/kuml/plugin/loader/registry/KeyStatus;
+}
+
+public final class dev/kuml/plugin/loader/registry/PluginAssessment {
+	public final fun getRegistry ()Ldev/kuml/plugin/loader/registry/RegistryCheck;
+	public final fun getVersionRangeChecked ()Z
+	public final fun getWarnings ()Ljava/util/List;
+}
+
+public final class dev/kuml/plugin/loader/registry/PluginAssessor {
+	public static final field INSTANCE Ldev/kuml/plugin/loader/registry/PluginAssessor;
+	public final fun localOnly (Ldev/kuml/plugin/loader/scan/InstalledPlugin;Ldev/kuml/plugin/api/core/PluginVersion;)Ldev/kuml/plugin/loader/registry/PluginAssessment;
+	public final fun ofEntry (Ldev/kuml/plugin/loader/registry/PluginRegistryEntry;Ldev/kuml/plugin/loader/registry/PluginRegistryIndex;Ldev/kuml/plugin/api/core/PluginVersion;Ljava/time/LocalDate;)Ldev/kuml/plugin/loader/registry/PluginAssessment;
+	public static synthetic fun ofEntry$default (Ldev/kuml/plugin/loader/registry/PluginAssessor;Ldev/kuml/plugin/loader/registry/PluginRegistryEntry;Ldev/kuml/plugin/loader/registry/PluginRegistryIndex;Ldev/kuml/plugin/api/core/PluginVersion;Ljava/time/LocalDate;ILjava/lang/Object;)Ldev/kuml/plugin/loader/registry/PluginAssessment;
+	public final fun ofInstalled (Ldev/kuml/plugin/loader/scan/InstalledPlugin;Ldev/kuml/plugin/loader/registry/PluginRegistryIndex;Ldev/kuml/plugin/api/core/PluginVersion;Ljava/time/LocalDate;)Ldev/kuml/plugin/loader/registry/PluginAssessment;
+	public static synthetic fun ofInstalled$default (Ldev/kuml/plugin/loader/registry/PluginAssessor;Ldev/kuml/plugin/loader/scan/InstalledPlugin;Ldev/kuml/plugin/loader/registry/PluginRegistryIndex;Ldev/kuml/plugin/api/core/PluginVersion;Ljava/time/LocalDate;ILjava/lang/Object;)Ldev/kuml/plugin/loader/registry/PluginAssessment;
 }
 
 public class dev/kuml/plugin/loader/registry/PluginDownloader {
@@ -466,6 +492,7 @@ public final class dev/kuml/plugin/loader/registry/PluginRegistryIndex {
 	public final fun getBaseUrl ()Ljava/lang/String;
 	public final fun getPlugins ()Ljava/util/List;
 	public final fun getSchemaVersion ()I
+	public final fun getSkippedCount ()I
 	public final fun getWarnings ()Ljava/util/List;
 	public fun hashCode ()I
 	public final fun search (Ljava/lang/String;)Ljava/util/List;
@@ -620,6 +647,8 @@ public final class dev/kuml/plugin/loader/registry/PluginSigningKey {
 	public final fun component5 ()Ldev/kuml/plugin/loader/registry/KeyStatus;
 	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/plugin/loader/registry/KeyStatus;)Ldev/kuml/plugin/loader/registry/PluginSigningKey;
 	public static synthetic fun copy$default (Ldev/kuml/plugin/loader/registry/PluginSigningKey;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ldev/kuml/plugin/loader/registry/KeyStatus;ILjava/lang/Object;)Ldev/kuml/plugin/loader/registry/PluginSigningKey;
+	public final fun effectiveStatus (Ljava/time/LocalDate;)Ldev/kuml/plugin/loader/registry/EffectiveKeyStatus;
+	public static synthetic fun effectiveStatus$default (Ldev/kuml/plugin/loader/registry/PluginSigningKey;Ljava/time/LocalDate;ILjava/lang/Object;)Ldev/kuml/plugin/loader/registry/EffectiveKeyStatus;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getKeyId ()Ljava/lang/String;
 	public final fun getPublicKey ()Ljava/lang/String;
@@ -692,6 +721,53 @@ public final class dev/kuml/plugin/loader/registry/PluginUpdateState : java/lang
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/plugin/loader/registry/PluginUpdateState;
 	public static fun values ()[Ldev/kuml/plugin/loader/registry/PluginUpdateState;
+}
+
+public final class dev/kuml/plugin/loader/registry/PluginWarning {
+	public final fun getCode ()Ldev/kuml/plugin/loader/registry/PluginWarningCode;
+	public final fun getDetail ()Ljava/lang/String;
+	public final fun getEnglishText ()Ljava/lang/String;
+}
+
+public final class dev/kuml/plugin/loader/registry/PluginWarningCode : java/lang/Enum {
+	public static final field LOCAL_INCOMPATIBLE Ldev/kuml/plugin/loader/registry/PluginWarningCode;
+	public static final field LOCAL_NOT_LOADABLE Ldev/kuml/plugin/loader/registry/PluginWarningCode;
+	public static final field REGISTRY_DUPLICATE_ID Ldev/kuml/plugin/loader/registry/PluginWarningCode;
+	public static final field REGISTRY_ENTRY_PARTLY_UNREADABLE Ldev/kuml/plugin/loader/registry/PluginWarningCode;
+	public static final field REGISTRY_HASH_DIFFERS Ldev/kuml/plugin/loader/registry/PluginWarningCode;
+	public static final field REGISTRY_KEY_REVOKED Ldev/kuml/plugin/loader/registry/PluginWarningCode;
+	public static final field REGISTRY_NO_COMPATIBLE_RELEASE Ldev/kuml/plugin/loader/registry/PluginWarningCode;
+	public static final field REGISTRY_NO_RELEASE Ldev/kuml/plugin/loader/registry/PluginWarningCode;
+	public static final field REGISTRY_NO_SIGNING_KEY Ldev/kuml/plugin/loader/registry/PluginWarningCode;
+	public static final field REGISTRY_NO_USABLE_KEY Ldev/kuml/plugin/loader/registry/PluginWarningCode;
+	public static final field REGISTRY_VERSION_AMBIGUOUS Ldev/kuml/plugin/loader/registry/PluginWarningCode;
+	public static final field REGISTRY_VERSION_NOT_LISTED Ldev/kuml/plugin/loader/registry/PluginWarningCode;
+	public static final field SIGNATURE_CHECK_SKIPPED Ldev/kuml/plugin/loader/registry/PluginWarningCode;
+	public static final field SIGNATURE_NOT_CHECKED Ldev/kuml/plugin/loader/registry/PluginWarningCode;
+	public static final field SIGNATURE_NOT_VERIFIED Ldev/kuml/plugin/loader/registry/PluginWarningCode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getSeverity ()Ldev/kuml/plugin/loader/registry/PluginWarningSeverity;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/plugin/loader/registry/PluginWarningCode;
+	public static fun values ()[Ldev/kuml/plugin/loader/registry/PluginWarningCode;
+}
+
+public final class dev/kuml/plugin/loader/registry/PluginWarningSeverity : java/lang/Enum {
+	public static final field NOTE Ldev/kuml/plugin/loader/registry/PluginWarningSeverity;
+	public static final field WARNING Ldev/kuml/plugin/loader/registry/PluginWarningSeverity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/plugin/loader/registry/PluginWarningSeverity;
+	public static fun values ()[Ldev/kuml/plugin/loader/registry/PluginWarningSeverity;
+}
+
+public final class dev/kuml/plugin/loader/registry/RegistryCheck : java/lang/Enum {
+	public static final field CHECKED Ldev/kuml/plugin/loader/registry/RegistryCheck;
+	public static final field NOT_CHECKED Ldev/kuml/plugin/loader/registry/RegistryCheck;
+	public static final field NOT_LISTED Ldev/kuml/plugin/loader/registry/RegistryCheck;
+	public static final field UNAVAILABLE Ldev/kuml/plugin/loader/registry/RegistryCheck;
+	public static final field UNREADABLE Ldev/kuml/plugin/loader/registry/RegistryCheck;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/kuml/plugin/loader/registry/RegistryCheck;
+	public static fun values ()[Ldev/kuml/plugin/loader/registry/RegistryCheck;
 }
 
 public final class dev/kuml/plugin/loader/registry/UpdateCheckResult {

@@ -5,6 +5,9 @@ import kotlinx.serialization.Transient
 
 /**
  * Full parsed representation of `plugins/index.json`.
+ *
+ * `copy` does not carry over what was skipped while reading (see [skippedCount]), because that is not part of
+ * the constructor.
  */
 @Serializable
 public data class PluginRegistryIndex(
@@ -14,6 +17,19 @@ public data class PluginRegistryIndex(
     /** What was left out while reading the index; not part of the document. */
     @Transient val warnings: List<String> = emptyList(),
 ) {
+    /** What the parser left out, by raw id. Set by the parser only, before the index is handed out. */
+    @Transient
+    internal var skips: RegistrySkips = RegistrySkips.NONE
+
+    // Built once: asking for every entry must not be quadratic in the size of the index.
+    private val countsById: Map<String, Int> by lazy { plugins.groupingBy { it.id }.eachCount() }
+
+    /** Number of entries and releases that could not be read. Unlike [warnings] it is not capped. */
+    public val skippedCount: Int get() = skips.total
+
+    /** How many readable entries have the id [id]. */
+    internal fun readableCount(id: String): Int = countsById[id] ?: 0
+
     /** Find a plugin by its ID. */
     public fun find(id: String): PluginRegistryEntry? = plugins.firstOrNull { it.id == id }
 
@@ -34,5 +50,24 @@ public data class PluginRegistryIndex(
                 it.name.lowercase().contains(q) ||
                 it.category.lowercase().contains(q)
         }
+    }
+}
+
+/**
+ * What could not be read in the registry index. Ids are raw, not sanitised.
+ *
+ * @param entriesById      skipped entries per id
+ * @param entriesWithoutId skipped entries without a readable id
+ * @param releaseIds       ids of readable entries that have skipped releases
+ * @param total            skipped entries plus skipped releases
+ */
+internal class RegistrySkips(
+    val entriesById: Map<String, Int>,
+    val entriesWithoutId: Int,
+    val releaseIds: Set<String>,
+    val total: Int,
+) {
+    companion object {
+        val NONE = RegistrySkips(entriesById = emptyMap(), entriesWithoutId = 0, releaseIds = emptySet(), total = 0)
     }
 }

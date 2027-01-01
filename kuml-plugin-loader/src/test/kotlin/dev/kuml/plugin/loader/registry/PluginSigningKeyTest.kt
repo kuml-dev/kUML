@@ -153,4 +153,29 @@ class PluginSigningKeyTest :
                 )
             key.isUsable(today) shouldBe false
         }
+
+        "effectiveStatus names the reason and is ACTIVE exactly when the key is usable" {
+            fun key(
+                from: String = "2025-01-01",
+                until: String? = null,
+                status: KeyStatus = KeyStatus.ACTIVE,
+            ) = PluginSigningKey(publicKey = "p", keyId = "k", validFrom = from, validUntil = until, status = status)
+
+            val cases =
+                listOf(
+                    key() to EffectiveKeyStatus.ACTIVE,
+                    key(from = "2026-06-23", until = "2026-06-23") to EffectiveKeyStatus.ACTIVE,
+                    // An unreadable validUntil counts as no expiry, as before.
+                    key(until = "never") to EffectiveKeyStatus.ACTIVE,
+                    key(from = "2026-06-24") to EffectiveKeyStatus.NOT_YET_VALID,
+                    key(until = "2026-06-22") to EffectiveKeyStatus.EXPIRED,
+                    key(status = KeyStatus.EXPIRED) to EffectiveKeyStatus.EXPIRED,
+                    key(from = "soon", status = KeyStatus.REVOKED) to EffectiveKeyStatus.REVOKED,
+                    key(from = "soon") to EffectiveKeyStatus.UNREADABLE_DATE,
+                )
+            cases.forEach { (candidate, expected) ->
+                candidate.effectiveStatus(today) shouldBe expected
+                candidate.isUsable(today) shouldBe (expected == EffectiveKeyStatus.ACTIVE)
+            }
+        }
     })

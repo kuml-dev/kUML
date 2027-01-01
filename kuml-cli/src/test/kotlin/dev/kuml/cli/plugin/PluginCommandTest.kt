@@ -2,13 +2,20 @@ package dev.kuml.cli.plugin
 
 import com.github.ajalt.clikt.testing.test
 import com.sun.net.httpserver.HttpServer
+import dev.kuml.plugin.api.core.PluginVersion
+import dev.kuml.plugin.loader.install.PluginInstallStore
+import dev.kuml.plugin.loader.install.PluginSignatureState
 import dev.kuml.plugin.loader.manifest.ExtensionEntry
 import dev.kuml.plugin.loader.manifest.PluginManifest
+import dev.kuml.plugin.loader.registry.PluginAssessor
 import dev.kuml.plugin.loader.registry.PluginRegistry
 import dev.kuml.plugin.loader.registry.PluginRegistryClient
+import dev.kuml.plugin.loader.registry.PluginRegistryIndex
+import dev.kuml.plugin.loader.scan.PluginInventory
 import dev.kuml.plugin.loader.scan.PluginScanPath
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -106,13 +113,13 @@ class PluginCommandTest :
         // ── kuml plugin info ──────────────────────────────────────────────────────
 
         "info: unknown id exits with PLUGIN_NOT_FOUND (40)" {
-            val result = PluginInfoCommand().test("unknown.plugin.id")
+            val result = offlineInfoCommand().test("unknown.plugin.id")
             result.statusCode shouldBe 40
         }
 
         "info: known id shows id and version" {
             installFakeJar(id = "dev.kuml.plugin.info-test", name = "Info Test", version = "3.0.0")
-            val result = PluginInfoCommand().test("dev.kuml.plugin.info-test")
+            val result = offlineInfoCommand().test("dev.kuml.plugin.info-test")
             result.statusCode shouldBe 0
             result.output shouldContain "Info Test"
             result.output shouldContain "3.0.0"
@@ -121,27 +128,27 @@ class PluginCommandTest :
 
         "info: shows permissions when declared" {
             installFakeJar(id = "perm-test", permissions = listOf("fs.read", "fs.write"))
-            val result = PluginInfoCommand().test("perm-test")
+            val result = offlineInfoCommand().test("perm-test")
             result.output shouldContain "fs.read"
             result.output shouldContain "fs.write"
         }
 
         "info: shows 'none' for plugins without permissions" {
             installFakeJar(id = "no-perm-test")
-            val result = PluginInfoCommand().test("no-perm-test")
+            val result = offlineInfoCommand().test("no-perm-test")
             result.output shouldContain "Permissions:  none"
         }
 
         "info: shows maintainer when set" {
             installFakeJar(id = "maintainer-test", name = "Maintainer Test", maintainer = "Test Author <test@example.com>")
-            val result = PluginInfoCommand().test("maintainer-test")
+            val result = offlineInfoCommand().test("maintainer-test")
             result.output shouldContain "Test Author"
         }
 
-        "info: shows signature status as unsigned" {
+        "info: a manifest without a key is named as such" {
             installFakeJar(id = "sig-test")
-            val result = PluginInfoCommand().test("sig-test")
-            result.output shouldContain "unsigned"
+            val result = offlineInfoCommand().test("sig-test")
+            result.output shouldContain "manifest names no key"
         }
 
         // ── kuml plugin permissions ───────────────────────────────────────────────
@@ -366,7 +373,7 @@ class PluginCommandTest :
             val (server, port) = startMockRegistry(indexWithStats)
             try {
                 installFakeJar(id = "dev.kuml.plugin.info-stats", name = "Info Stats Plugin", version = "1.0.0")
-                val cmd = PluginInfoCommand(mockRegistryClient(port))
+                val cmd = PluginInfoCommand(client = mockRegistryClient(port))
                 val result = cmd.test("dev.kuml.plugin.info-stats")
                 withClue(result.output) { result.statusCode shouldBe 0 }
                 result.output shouldContain "4.3/5.0"
@@ -381,7 +388,7 @@ class PluginCommandTest :
         "info: registry unreachable still prints local info (graceful degradation)" {
             // No mock server — client will fail immediately
             installFakeJar(id = "dev.kuml.plugin.offline-test", name = "Offline Test", version = "2.0.0")
-            val cmd = PluginInfoCommand(PluginRegistryClient(baseUrl = "http://127.0.0.1:1", timeoutSeconds = 2))
+            val cmd = PluginInfoCommand(client = PluginRegistryClient(baseUrl = "http://127.0.0.1:1", timeoutSeconds = 2))
             val result = cmd.test("dev.kuml.plugin.offline-test")
             withClue(result.output) { result.statusCode shouldBe 0 }
             result.output shouldContain "Offline Test"
@@ -396,7 +403,7 @@ class PluginCommandTest :
             val (server, port) = startMockRegistry(emptyIndex)
             try {
                 installFakeJar(id = "dev.kuml.plugin.not-listed", name = "Not Listed", version = "1.0.0")
-                val cmd = PluginInfoCommand(mockRegistryClient(port))
+                val cmd = PluginInfoCommand(client = mockRegistryClient(port))
                 val result = cmd.test("dev.kuml.plugin.not-listed")
                 withClue(result.output) { result.statusCode shouldBe 0 }
                 result.output shouldContain "Not Listed"
@@ -405,6 +412,109 @@ class PluginCommandTest :
             } finally {
                 server.stop(0)
             }
+        }
+
+        // ── kuml plugin info: warnings (wave P2) ─────────────────────────────
+
+        // A verified record, so that the installation itself gives no warning.
+        fun installVerified(
+            id: String,
+            signature: PluginSignatureState = PluginSignatureState.VERIFIED,
+        ) {
+            installFakeJar(id = id)
+            PluginInstallStore(dir = tempPluginsDir).update {
+                val record = adopt(tempPluginsDir.resolve("$id.jar").toFile())
+                write(without(records = records(), fileNames = listOf(record.fileName)) + record.copy(signature = signature))
+            }
+        }
+
+        fun listedEntry(
+            id: String,
+            extra: String = "",
+        ) = """{"id":"$id","category":"theme","name":"N","version":"1.0.0","manifest":"m","downloads":"d"$extra}"""
+
+        fun infoAgainst(
+            entries: String,
+            id: String,
+            runtimeVersion: PluginVersion? = PluginVersion(major = 1, minor = 0, patch = 0),
+        ): String {
+            val (server, port) = startMockRegistry("""{"schemaVersion":1,"plugins":[$entries]}""")
+            try {
+                val result = PluginInfoCommand(client = mockRegistryClient(port), runtimeVersion = runtimeVersion).test(id)
+                withClue(result.output) { result.statusCode shouldBe 0 }
+                return result.stdout
+            } finally {
+                server.stop(0)
+            }
+        }
+
+        "info: today's registry shape gives 'none found' and one note" {
+            installVerified("w-listed")
+            val out = infoAgainst(entries = listedEntry("w-listed"), id = "w-listed")
+            out shouldContain "Warnings:     none found (local file and registry data; not a safety review)"
+            out shouldContain "- Note: The registry lists no installable release."
+            out.indexOf("Warnings:") shouldBeLessThan out.indexOf("ID:")
+        }
+
+        "info: a plugin that is not in the registry is unknown, not free of warnings" {
+            installVerified("w-absent")
+            infoAgainst(entries = "", id = "w-absent") shouldContain
+                "Warnings:     unknown: not in the registry (no local problem found)"
+        }
+
+        "info: an unreadable entry is unknown" {
+            installVerified("w-broken")
+            infoAgainst(entries = """{"id":"w-broken"}""", id = "w-broken") shouldContain
+                "Warnings:     unknown: the registry entry could not be read (no local problem found)"
+        }
+
+        "info: an unreachable registry is unknown and the reason goes to stderr" {
+            installVerified("w-offline")
+            val result = offlineInfoCommand().test("w-offline")
+            result.statusCode shouldBe 0
+            result.stdout shouldContain "Warnings:     unknown: the registry could not be loaded (no local problem found)"
+            result.stderr shouldContain "Note: registry:"
+        }
+
+        "info: warnings are counted and listed, with and without the registry" {
+            installVerified(id = "w-warned", signature = PluginSignatureState.CHECK_SKIPPED)
+            val revoked =
+                ",\"signingKeys\":[{\"publicKey\":\"p\",\"keyId\":\"k\",\"validFrom\":\"2025-01-01\",\"status\":\"REVOKED\"}]"
+            val out = infoAgainst(entries = listedEntry(id = "w-warned", extra = revoked), id = "w-warned")
+            out shouldContain "Warnings:     2"
+            out shouldContain "! Installed with the signature check skipped."
+            out shouldContain "! The registry lists no signing key that is usable today. (1 revoked)"
+
+            offlineInfoCommand().test("w-warned").stdout shouldContain
+                "Warnings:     1 (incomplete: the registry could not be loaded)"
+        }
+
+        "info: without a readable kUML version the range is named as not checked" {
+            installVerified("w-range")
+            val out = infoAgainst(entries = listedEntry("w-range"), id = "w-range", runtimeVersion = null)
+            out shouldContain "Warnings:     none found, but not everything was checked"
+            out shouldContain "- Not checked: kUML version range"
+        }
+
+        "info: hostile registry text stays neutralised" {
+            installVerified("w-hostile")
+            val release =
+                """{"version":"1.0.0","pluginApiVersion":"1.0","url":"https://x.dev/p.jar","sha256":"0","size":1,""" +
+                    """"permissions":[],"kumlVersionRange":">=9\u001b[31m\u202e"}"""
+            val out = infoAgainst(entries = listedEntry(id = "w-hostile", extra = ",\"releases\":[$release]"), id = "w-hostile")
+            out shouldNotContain "\u001b"
+            out shouldNotContain "\u202e"
+        }
+
+        "warningsHeadline covers every registry state" {
+            installVerified("w-head")
+            val plugin = PluginInventory.scan(dirs = listOf(tempPluginsDir)).plugins.single()
+            warningsHeadline(PluginAssessor.localOnly(plugin = plugin, runtimeVersion = null)) shouldBe
+                "unknown: the registry was not asked (no local problem found)"
+            warningsHeadline(PluginAssessor.ofInstalled(plugin = plugin, index = PluginRegistryIndex(), runtimeVersion = null)) shouldBe
+                "unknown: not in the registry (no local problem found)"
+            warningsHeadline(PluginAssessor.ofInstalled(plugin = plugin, index = null, runtimeVersion = null)) shouldBe
+                "unknown: the registry could not be loaded (no local problem found)"
         }
 
         // ── kuml plugin search: --sort + stats (V3.1.12) ─────────────────────
@@ -577,6 +687,10 @@ private fun startMockRegistry(indexJson: String): Pair<HttpServer, Int> {
     server.start()
     return server to server.address.port
 }
+
+/** `plugin info` without network: the registry is on a closed port of an address the client refuses. */
+private fun offlineInfoCommand(): PluginInfoCommand =
+    PluginInfoCommand(client = PluginRegistryClient(baseUrl = "http://127.0.0.1:1", timeoutSeconds = 2))
 
 /** Client for [startMockRegistry]; the generous timeout covers a loaded build machine. */
 private fun mockRegistryClient(port: Int): PluginRegistryClient = LoopbackRegistryClient(port)

@@ -280,6 +280,9 @@ data class Strings(
     // Nested in about (255-parameter constructor limit): the MCP dialog hint.
     val mcpHint: McpHintStrings get() = about.mcpHint
 
+    // Nested in about (255-parameter constructor limit): plugin warnings of the Plugin Manager.
+    val pluginWarnings: PluginWarningStrings get() = about.pluginWarnings
+
     // Nested in pdfExport: Strings itself is at the JVM constructor limit of 255 parameters.
     val pdfStatus: PdfStatusStrings get() = pdfExport.status
     val pdfPageStrategy: String get() = pdfExport.pdfPageStrategy
@@ -634,6 +637,38 @@ data class Strings(
                                 activityNoCalls = "Noch kein Aufruf",
                                 activityBusy = "läuft",
                                 activityFailed = "Fehler",
+                            ),
+                        pluginWarnings =
+                            PluginWarningStrings(
+                                localNotLoadable = "kUML lädt die installierte Datei nicht.",
+                                localIncompatible = "Das installierte Plugin ist mit dieser kUML-Version nicht kompatibel.",
+                                signatureNotVerified = "Ohne geprüfte Signatur installiert (--allow-unsigned).",
+                                signatureCheckSkipped = "Mit übersprungener Signaturprüfung installiert.",
+                                signatureNotChecked = "In den Installationsnachweis übernommen; eine Signatur wurde nicht geprüft.",
+                                duplicateId = "Die Registry führt diese Plugin-ID mehrfach; verwendet wird der erste lesbare Eintrag.",
+                                entryPartlyUnreadable = "Einige Releases dieses Registry-Eintrags sind nicht lesbar.",
+                                noSigningKey = "Die Registry nennt keinen Signaturschlüssel für dieses Plugin.",
+                                noUsableKey = "Die Registry nennt keinen heute nutzbaren Signaturschlüssel.",
+                                noCompatibleRelease = "Kein aufgeführtes Release lässt sich auf dieser kUML-Version installieren.",
+                                versionNotListed = "Die installierte Version ist in der Registry nicht aufgeführt.",
+                                versionAmbiguous = "Die Registry führt die installierte Version mehrfach.",
+                                hashDiffers = "Die installierte Datei weicht vom Registry-Release derselben Version ab.",
+                                keyRevokedNote = "Mindestens ein Signaturschlüssel ist widerrufen; ein anderer ist nutzbar.",
+                                noRelease = "Die Registry führt kein installierbares Release.",
+                                warningLine = "⚠ Warnung: %s",
+                                noteLine = "Hinweis: %s",
+                                detail = "Details (englisch): %s",
+                                disclaimer =
+                                    "Hinweise stammen aus den Registry-Daten und sind keine Sicherheitsprüfung. Plugins laufen " +
+                                        "mit Ihren vollen Benutzerrechten.",
+                                skipped = "Nicht lesbare Einträge oder Releases der Registry: %d",
+                                rangeNotChecked = "Nicht geprüft: kUML-Versionsbereich der Plugins (diese kUML-Version ist nicht lesbar).",
+                                unavailableNote = "Ob etwas gegen ein Plugin spricht, ist daher unbekannt.",
+                                keyActive = "aktiv",
+                                keyNotYetValid = "noch nicht gültig",
+                                keyExpired = "abgelaufen",
+                                keyRevoked = "widerrufen",
+                                keyUnreadableDate = "Datum nicht lesbar",
                             ),
                     ),
                 workspaceLayout =
@@ -1143,6 +1178,38 @@ data class Strings(
                                 activityBusy = "running",
                                 activityFailed = "failed",
                             ),
+                        pluginWarnings =
+                            PluginWarningStrings(
+                                localNotLoadable = "kUML will not load the installed file.",
+                                localIncompatible = "The installed plugin is not compatible with this kUML.",
+                                signatureNotVerified = "Installed without a verified signature (--allow-unsigned).",
+                                signatureCheckSkipped = "Installed with the signature check skipped.",
+                                signatureNotChecked = "Adopted into the install record; no signature was checked.",
+                                duplicateId = "The registry lists this plugin ID more than once; the first readable entry is used.",
+                                entryPartlyUnreadable = "Some releases of this registry entry could not be read.",
+                                noSigningKey = "The registry lists no signing key for this plugin.",
+                                noUsableKey = "The registry lists no signing key that is usable today.",
+                                noCompatibleRelease = "No listed release can be installed on this kUML.",
+                                versionNotListed = "The installed version is not listed in the registry.",
+                                versionAmbiguous = "The registry lists the installed version more than once.",
+                                hashDiffers = "The installed file differs from the registry release of the same version.",
+                                keyRevokedNote = "One or more signing keys are revoked; another key is usable.",
+                                noRelease = "The registry lists no installable release.",
+                                warningLine = "⚠ Warning: %s",
+                                noteLine = "Note: %s",
+                                detail = "Details: %s",
+                                disclaimer =
+                                    "Warnings come from registry data and are not a safety review. Plugins run with your full " +
+                                        "user rights.",
+                                skipped = "Unreadable registry entries or releases: %d",
+                                rangeNotChecked = "Not checked: kUML version range of the plugins (this kUML has no readable version).",
+                                unavailableNote = "Whether anything speaks against a plugin is therefore unknown.",
+                                keyActive = "active",
+                                keyNotYetValid = "not yet valid",
+                                keyExpired = "expired",
+                                keyRevoked = "revoked",
+                                keyUnreadableDate = "unreadable date",
+                            ),
                     ),
                 workspaceLayout =
                     WorkspaceLayoutStrings(
@@ -1644,6 +1711,40 @@ data class McpHintStrings(
     val activityFailed: String,
 )
 
+/** Texts of the plugin warnings in the Plugin Manager (see [Strings.pluginWarnings]). */
+data class PluginWarningStrings(
+    val localNotLoadable: String,
+    val localIncompatible: String,
+    val signatureNotVerified: String,
+    val signatureCheckSkipped: String,
+    val signatureNotChecked: String,
+    val duplicateId: String,
+    val entryPartlyUnreadable: String,
+    val noSigningKey: String,
+    val noUsableKey: String,
+    val noCompatibleRelease: String,
+    val versionNotListed: String,
+    val versionAmbiguous: String,
+    val hashDiffers: String,
+    val keyRevokedNote: String,
+    val noRelease: String,
+    // Formats with the sentence above.
+    val warningLine: String,
+    val noteLine: String,
+    // Format with the English detail.
+    val detail: String,
+    val disclaimer: String,
+    // Format with the number of unreadable entries and releases.
+    val skipped: String,
+    val rangeNotChecked: String,
+    val unavailableNote: String,
+    val keyActive: String,
+    val keyNotYetValid: String,
+    val keyExpired: String,
+    val keyRevoked: String,
+    val keyUnreadableDate: String,
+)
+
 /** Texts of the About dialog and its license view (see [Strings.about]). */
 data class AboutStrings(
     // Nested here because [Strings] has no constructor parameters left.
@@ -1666,4 +1767,6 @@ data class AboutStrings(
     val licensesUnavailable: String,
     // MCP server dialog hint; nested here because Strings is at the JVM 255-parameter constructor limit.
     val mcpHint: McpHintStrings,
+    // Plugin Manager warnings; nested here for the same reason.
+    val pluginWarnings: PluginWarningStrings,
 )

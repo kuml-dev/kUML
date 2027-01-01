@@ -10,9 +10,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Bridges the existing kuml-mcp tool surface (kuml.render, kuml.validate,
- * kuml.list_elements, kuml.describe, kuml.generate, all kuml.run.*) into the
- * Koog ToolRegistry — exposing them as Koog tools the AIAgent can call.
+ * Bridges the existing kuml-mcp tool surface (all tools of its stdio registry: authoring,
+ * `kuml.run.*` and the read-only `kuml.plugin.*`) into the Koog ToolRegistry — exposing them
+ * as Koog tools the AIAgent can call. `kuml.plugin.info` and `kuml.plugin.search` contact the
+ * plugin registry and return third-party text.
  *
  * Bridge mechanism: InProcessMcpTransport routes JSON-RPC requests to kuml-mcp's
  * internal ToolRegistry via reflection, bypassing the internal visibility restriction.

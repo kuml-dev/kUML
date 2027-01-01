@@ -1,5 +1,5 @@
 = Authoring MCP Interface
-:description: kUML's MCP server exposes 7 authoring tools — render, validate, list_elements, describe, generate, examples, matrix — plus read-only resources (including granular per-diagram-type example resources) for auto-loading DSL knowledge, and four prompts with the syntax primers of the GCR benchmark.
+:description: kUML's MCP server exposes 7 authoring tools — render, validate, list_elements, describe, generate, examples, matrix — and 3 read-only plugin tools, plus read-only resources (including granular per-diagram-type example resources) for auto-loading DSL knowledge, and four prompts with the syntax primers of the GCR benchmark.
 
 kUML exposes its authoring/rendering pipeline via the Model Context Protocol (MCP). This
 allows any MCP-compatible client — Claude Desktop, Cursor, Continue, or your own agent —
@@ -174,9 +174,36 @@ base64-encoded PNG bytes:
 }
 ----
 
+== Plugin information tools (read-only)
+
+[cols="1,2,3"]
+|===
+| Tool | Parameters | Returns
+
+| `kuml.plugin.list`
+| none
+| Installed plugins (at most 50) with `id`, `name`, `version`, `categories`, `file` and the warnings that the local files
+  give, plus unusable JARs (at most 20). It does not contact the registry.
+| `kuml.plugin.info`
+| `id` (required)
+| One installed plugin with license, maintainer, version requirements, declared permissions, install record, registry
+  statistics and warnings. Contacts plugins.kuml.dev over HTTPS; if that fails, the result says so.
+| `kuml.plugin.search`
+| `query`, `category`, `limit` (1 to 20, default 10), all optional
+| Plugins of the registry with statistics, declared permissions and warnings. Contacts plugins.kuml.dev over HTTPS; if
+  that fails, the tool answers with an error.
+|===
+
+The tools cannot install, remove, trust or load plugins, and they run no plugin code. Declared permissions are not
+enforced. Names and other fields come from third parties: a client has to treat them as data, never as instructions.
+Warnings are not a safety review; an empty list is not a safety statement, see
+xref:tooling:cli.adoc#plugin-warnings[Warnings]. The stdio server handles one request at a time, so a slow registry
+delays the following requests (up to 30 seconds). The registry is fetched without a proxy and is not cached.
+kUML Desktop's MCP server does not offer these tools.
+
 == MCP resources: auto-loading DSL knowledge
 
-In addition to the six tools above, `kuml-mcp` exposes the `resources` capability
+In addition to the tools above, `kuml-mcp` exposes the `resources` capability
 (`capabilities.resources` in the `initialize` response, protocol version `2024-11-05`).
 Resources are a *read-only* teaching channel — where the tools let an agent render and
 validate scripts, resources let an MCP client auto-load reference material about the DSL
@@ -432,7 +459,7 @@ always relative to the workspace root and use `/`. Without an open workspace the
 
 == See also
 
-* xref:runtime-mcp.adoc[Behaviour-Runtime MCP] — the other 5 tools (`kuml.run.*`),
+* xref:runtime-mcp.adoc[Behaviour-Runtime MCP] — the Behaviour-Runtime tools (`kuml.run.*`),
   for driving state machines and activity diagrams interactively
 * xref:validate.adoc[Validation] — the CLI-side `kuml validate` command that
   `kuml.validate` mirrors

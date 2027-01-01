@@ -2,6 +2,15 @@ package dev.kuml.plugin.loader.registry
 
 import kotlinx.serialization.Serializable
 
+private val SUMMARY_ORDER =
+    listOf(
+        EffectiveKeyStatus.ACTIVE to "active",
+        EffectiveKeyStatus.REVOKED to "revoked",
+        EffectiveKeyStatus.EXPIRED to "expired",
+        EffectiveKeyStatus.NOT_YET_VALID to "not yet valid",
+        EffectiveKeyStatus.UNREADABLE_DATE to "with unreadable date",
+    )
+
 /**
  * One entry in the `plugins/index.json` registry index.
  *
@@ -80,38 +89,19 @@ public data class PluginRegistryEntry(
     /**
      * Human-readable summary of the key roster, suitable for CLI/desktop display.
      *
-     * Counts keys by **effective** status (an `ACTIVE` key with a past `validUntil`
-     * is counted as expired, consistent with [PluginSigningKey.isUsable]).
+     * Counts keys by **effective** status, see [PluginSigningKey.effectiveStatus].
      *
      * Examples:
      * - `"2 active, 1 revoked"`
-     * - `"1 active"`
+     * - `"1 active, 1 not yet valid"`
      * - `"no keys"`
      *
      * Zero-count groups are omitted.
      */
     public fun keyStatusSummary(today: java.time.LocalDate = java.time.LocalDate.now()): String {
-        if (signingKeys.isEmpty()) return "no keys"
-
-        var active = 0
-        var revoked = 0
-        var expired = 0
-
-        for (key in signingKeys) {
-            when {
-                key.status == KeyStatus.REVOKED -> revoked++
-                key.status == KeyStatus.EXPIRED -> expired++
-                key.isUsable(today) -> active++
-                else -> expired++ // ACTIVE but date-expired
-            }
-        }
-
+        val counts = signingKeys.groupingBy { it.effectiveStatus(today) }.eachCount()
         val parts =
-            buildList {
-                if (active > 0) add("$active active")
-                if (revoked > 0) add("$revoked revoked")
-                if (expired > 0) add("$expired expired")
-            }
+            SUMMARY_ORDER.mapNotNull { (status, label) -> counts[status]?.let { "$it $label" } }
         return if (parts.isEmpty()) "no keys" else parts.joinToString(", ")
     }
 }

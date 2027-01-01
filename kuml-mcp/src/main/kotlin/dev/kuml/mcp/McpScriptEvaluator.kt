@@ -11,8 +11,8 @@ import dev.kuml.core.script.ScriptSecurityException
  * The single [ScriptEvaluator] shared by every script-tracking MCP tool.
  *
  * Wave 2 of the MCP-Sandbox architecture routes **all six** untrusted script
- * entry points — the five authoring tools (render / validate / list / describe
- * / generate) **and** the `kuml.run.*` runtime session manager — through this
+ * entry points — the script-evaluating authoring tools (render / validate / list /
+ * describe / generate) **and** the `kuml.run.*` runtime session manager — through this
  * one evaluator instead of calling `KumlScriptHost.eval` directly. That is the
  * whole point of the abstraction: a single, swappable, sandboxed seam.
  *

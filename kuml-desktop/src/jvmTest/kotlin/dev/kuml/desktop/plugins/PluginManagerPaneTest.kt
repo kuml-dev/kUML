@@ -2,7 +2,10 @@ package dev.kuml.desktop.plugins
 
 import dev.kuml.codegen.m2m.TransformerRegistry
 import dev.kuml.desktop.i18n.Strings
+import dev.kuml.plugin.loader.registry.KeyStatus
 import dev.kuml.plugin.loader.registry.PluginRegistryEntry
+import dev.kuml.plugin.loader.registry.PluginSigningKey
+import dev.kuml.plugin.loader.registry.PluginWarningCode
 import dev.kuml.renderer.theme.core.ThemeRegistry
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -12,6 +15,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotBeBlank
+import java.time.LocalDate
 
 /**
  * V3.0.13 — Unit-Tests für Plugin-Manager-Logik.
@@ -168,7 +172,51 @@ class PluginManagerPaneTest :
             registryTabLabels(Strings.DE) shouldBe listOf("Themes", "Transformer", "Reverse-Engines", "Registry")
         }
 
-        // ── V3.1.12: registryCardSubtitle() ──────────────────────────────────────
+        // ── warnings and key badges ──────────────────────────────────────────────
+
+        test("every warning code has its own sentence, and DE differs from EN") {
+            listOf(Strings.DE, Strings.EN).forEach { strings ->
+                val texts = PluginWarningCode.entries.map { warningText(code = it, strings = strings) }
+                texts.forEach { it.shouldNotBeBlank() }
+                texts.distinct().size shouldBe PluginWarningCode.entries.size
+            }
+            PluginWarningCode.entries.forEach {
+                warningText(code = it, strings = Strings.DE) shouldNotBe warningText(code = it, strings = Strings.EN)
+            }
+        }
+
+        test("signingKeyBadge uses the effective status in DE and EN") {
+            val today = LocalDate.of(2027, 1, 1)
+            val cases =
+                listOf(
+                    key() to ("aktiv" to "active"),
+                    key(validFrom = "2028-01-01") to ("noch nicht gültig" to "not yet valid"),
+                    key(validUntil = "2026-01-01") to ("abgelaufen" to "expired"),
+                    key(status = KeyStatus.REVOKED) to ("widerrufen" to "revoked"),
+                    key(validFrom = "soon") to ("Datum nicht lesbar" to "unreadable date"),
+                )
+            cases.forEach { (key, words) ->
+                signingKeyBadge(key = key, strings = Strings.DE, today = today) shouldBe "k: ${words.first}"
+                signingKeyBadge(key = key, strings = Strings.EN, today = today) shouldBe "k: ${words.second}"
+            }
+        }
+
+        test("signingKeyBadge neutralises the key id") {
+            val badge = signingKeyBadge(key = key(keyId = "a\u001b[31m\u202eb"), strings = Strings.EN, today = LocalDate.of(2027, 1, 1))
+            badge.none { it == '\u001b' || it == '\u202e' } shouldBe true
+        }
+
+        test("visibleSigningKeys puts revoked keys first and shows at most six") {
+            val keys = List(8) { key(keyId = "a$it") } + key(keyId = "r", status = KeyStatus.REVOKED)
+
+            val (shown, more) = visibleSigningKeys(keys = keys, today = LocalDate.of(2027, 1, 1))
+
+            shown.size shouldBe 6
+            shown.first().keyId shouldBe "r"
+            more shouldBe 3
+        }
+
+        // ── V3.1.12: registryCardSubtitle() ──
 
         test("registryCardSubtitle: rated entry shows stars and rating line") {
             val entry = makeRegistryEntry(rating = 4.3, ratingCount = 12)
@@ -194,6 +242,13 @@ class PluginManagerPaneTest :
     })
 
 // ── Test helpers ──────────────────────────────────────────────────────────────
+
+private fun key(
+    keyId: String = "k",
+    status: KeyStatus = KeyStatus.ACTIVE,
+    validFrom: String = "2025-01-01",
+    validUntil: String? = null,
+) = PluginSigningKey(keyId = keyId, publicKey = "p", status = status, validFrom = validFrom, validUntil = validUntil)
 
 private fun makeRegistryEntry(
     id: String = "dev.kuml.plugin.test",

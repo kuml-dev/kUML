@@ -14,6 +14,17 @@ public enum class KeyStatus {
     EXPIRED,
 }
 
+/** What a [PluginSigningKey] amounts to on a given day, see [PluginSigningKey.effectiveStatus]. */
+public enum class EffectiveKeyStatus {
+    ACTIVE,
+    NOT_YET_VALID,
+    EXPIRED,
+    REVOKED,
+
+    /** `validFrom` is not an ISO-8601 date. */
+    UNREADABLE_DATE,
+}
+
 /**
  * A single Ed25519 public key entry in a [PluginRegistryEntry]'s `signingKeys` list.
  *
@@ -66,5 +77,21 @@ public data class PluginSigningKey(
         val until = validUntil?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
         if (until != null && today.isAfter(until)) return false
         return true
+    }
+
+    /**
+     * Why this key is or is not usable on [today]. [EffectiveKeyStatus.ACTIVE] exactly when [isUsable] is `true`.
+     * A declared [KeyStatus.REVOKED] or [KeyStatus.EXPIRED] wins over the dates. An unreadable [validUntil]
+     * counts as no expiry, as in [isUsable].
+     */
+    public fun effectiveStatus(today: java.time.LocalDate = java.time.LocalDate.now()): EffectiveKeyStatus {
+        if (status == KeyStatus.REVOKED) return EffectiveKeyStatus.REVOKED
+        if (status == KeyStatus.EXPIRED) return EffectiveKeyStatus.EXPIRED
+        val from =
+            runCatching { java.time.LocalDate.parse(validFrom) }.getOrNull() ?: return EffectiveKeyStatus.UNREADABLE_DATE
+        if (today.isBefore(from)) return EffectiveKeyStatus.NOT_YET_VALID
+        val until = validUntil?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+        if (until != null && today.isAfter(until)) return EffectiveKeyStatus.EXPIRED
+        return EffectiveKeyStatus.ACTIVE
     }
 }

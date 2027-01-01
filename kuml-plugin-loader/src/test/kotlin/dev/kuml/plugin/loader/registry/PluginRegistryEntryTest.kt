@@ -256,14 +256,20 @@ class PluginRegistryEntryTest :
             entry.signingKeys shouldHaveSize 3
         }
 
-        "V3.1.14: keyStatusSummary returns '1 active, 1 revoked, 1 expired'" {
+        "V3.1.14: a key with a future validFrom is counted as not yet valid" {
             val entry = json.decodeFromString<PluginRegistryEntry>(signingKeysJson)
             // 2025-primary: validUntil 2026-09-30 — still active on 2026-06-23 → active
-            // 2026-primary: validFrom 2026-07-01 — not yet active on 2026-06-23 → expired (future)
+            // 2026-primary: validFrom 2026-07-01 — not yet active on 2026-06-23 → not yet valid
             // 2024-primary: REVOKED → revoked
-            // Expected: "1 active, 1 revoked, 1 expired"
             val summary = entry.keyStatusSummary(today)
-            summary shouldBe "1 active, 1 revoked, 1 expired"
+            summary shouldBe "1 active, 1 revoked, 1 not yet valid"
+        }
+
+        "keyStatusSummary lists an unreadable date last" {
+            val entry = json.decodeFromString<PluginRegistryEntry>(signingKeysJson)
+            val unreadable = PluginSigningKey(publicKey = "p", keyId = "k", validFrom = "soon")
+            entry.copy(signingKeys = listOf(unreadable) + entry.signingKeys).keyStatusSummary(today) shouldBe
+                "1 active, 1 revoked, 1 not yet valid, 1 with unreadable date"
         }
 
         "V3.1.14: keyStatusSummary shows all three groups simultaneously" {

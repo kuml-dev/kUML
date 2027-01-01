@@ -127,6 +127,13 @@ During the 90 days after introducing the new key:
 The CLI reports: `Signing keys: 2 active, 1 revoked`. Verification succeeds as long as
 the downloaded JAR's `.sig` file was produced by either of the two active keys.
 
+The summary counts the effective status of a key: an `ACTIVE` key whose `validUntil` has passed is counted as
+`expired`, one whose `validFrom` lies in the future as `not yet valid`, and a key whose date cannot be read as
+`with unreadable date`.
+
+NOTE: A revoked old key next to a usable key is shown as a note, not as a warning: this is the normal state after a
+rotation. The install record does not store which key signed an installed JAR.
+
 == Trust anchors (S1)
 
 `kuml plugin install <jar>` never trusts the key declared inside the plugin's own manifest. Add the
